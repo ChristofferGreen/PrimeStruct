@@ -11,6 +11,7 @@ src/ir_lowerer/IrLowererBuiltinNameHelpers.cpp collection,soa
 src/ir_lowerer/IrLowererCallResolution.cpp soa
 src/ir_lowerer/IrLowererCountAccessClassifiers.cpp soa
 src/ir_lowerer/IrLowererCountAccessHelpers.cpp collection
+src/ir_lowerer/IrLowererEmitTailRules.cpp collection,soa
 src/ir_lowerer/IrLowererFlowControlHelpers.cpp collection,soa
 src/ir_lowerer/IrLowererHelpers.cpp collection
 src/ir_lowerer/IrLowererInlineNativeCallDispatch.cpp collection,soa

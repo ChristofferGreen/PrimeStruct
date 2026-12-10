@@ -23,6 +23,8 @@
 #include "primec/ir_lowerer/IrLowererBindingInit.h"
 #include "primec/ir_lowerer/IrLowererBindingValueInit.h"
 #include "IrLowererReturnStatementPrep.h"
+#include "IrLowererKeyValueDirectHelper.h"
+#include "IrLowererEmitTailRules.h"
 #include "primec/ir_lowerer/IrLowererBindingVectorTail.h"
 #include "primec/ir_lowerer/IrLowererStructInitializerCallee.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
@@ -648,11 +650,50 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     return true;
   };
 
+  ir_lowerer::TailDispatchContext tailDispatchHelpers(
+      setupStage, stateOut, callResolutionAdapters, error);
+  const SemanticProductIndex *const tailDispatchSemanticIndexPtr =
+      semanticProgram == nullptr ? nullptr
+                                 : &callResolutionAdapters.semanticProductTargets.semanticIndex;
+  const ir_lowerer::EmitTailRuleContext emitTailRuleContext{
+      tailDispatchHelpers,
+      function,
+      error,
+      defMap,
+      semanticProgram,
+      tailDispatchSemanticIndexPtr,
+      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
+      [&](const Expr &e, const LocalMap &m) { return inferExprKind(e, m); },
+      [&]() { return allocTempLocal(); },
+      [&]() { emitArrayIndexOutOfBounds(); },
+      [&](const Expr &e) { return resolveExprPath(e); },
+      resolveStructTypeName,
+      resolveStructSlotLayout};
+  const ir_lowerer::ReturnPrepServices returnPrepServices{
+      sumHelpers,
+      defMap,
+      resolveStructTypeName,
+      resolveStructSlotLayout,
+      emitStructCopySlots,
+      emitStructCopyFromPtrs,
+      [&]() { return allocTempLocal(); },
+      emitInlineDefinitionCall,
+      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
+      [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
+      [&](const Expr &e, const LocalMap &m) { return inferStructExprPath(e, m); }};
+
 #include "IrLowererLowerEmitExpr.h"
 #include "IrLowererLowerEmitExprContinued.h"
 #include "IrLowererLowerOperators.h"
 
   ir_lowerer::StatementsExprContext statementsExprHelpers(setupStage, stateOut, callResolutionAdapters, error);
+  const ir_lowerer::KeyValueCallServices keyValueCallServices{
+      statementsExprHelpers,
+      emitInlineDefinitionCall,
+      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
+      [&](const Expr &e) { return resolveExprPath(e); },
+      semanticProgram,
+      &callResolutionAdapters.semanticProductTargets.semanticIndex};
 
 #include "IrLowererLowerStatementsExpr.h"
 #include "IrLowererLowerStatementsExprContinued.h"

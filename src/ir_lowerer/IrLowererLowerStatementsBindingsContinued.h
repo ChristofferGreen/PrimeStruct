@@ -416,18 +416,6 @@ if (!ir_lowerer::resolveStructInitializerSurface(
     ir_lowerer::ReturnRewrite returnRewrite;
     const Expr *emittedReturnStmt = &stmt;
     const LocalMap *emittedReturnLocals = &localsIn;
-    const ir_lowerer::ReturnPrepServices returnPrepServices{
-        sumHelpers,
-        defMap,
-        resolveStructTypeName,
-        resolveStructSlotLayout,
-        emitStructCopySlots,
-        emitStructCopyFromPtrs,
-        [&]() { return allocTempLocal(); },
-        emitInlineDefinitionCall,
-        [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
-        [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
-        [&](const Expr &e, const LocalMap &m) { return inferStructExprPath(e, m); }};
     // `return(holder.values)` or `return(holders[i].values)` of a builtin vector that a place owns hands the caller a
     // vector of its own: the elements are copied into a new buffer, like a `mut` binding of the same place, and the
     // place keeps its vector (docs/spec/value-lifecycle.md, Copies). `return(local)` moves the local instead.

@@ -56,11 +56,10 @@ bool rewriteReturnedVectorPlace(const Expr &stmt,
           ? builtinVectorResultElementText(*defIt->second, &setupStage.inferredVectorResults)
           : std::string{};
   std::string elementStructPath;
-  if (elementText.empty() ||
-      !resolveBuiltinVectorElementStructPath(elementText,
-                                             defIt->second->namespacePrefix,
-                                             services.resolveStructTypeName,
-                                             elementStructPath)) {
+  if (elementText.empty() || !resolveBuiltinVectorElementStructPath(elementText,
+                                                                    defIt->second->namespacePrefix,
+                                                                    services.resolveStructTypeName,
+                                                                    elementStructPath)) {
     return true;
   }
   constexpr int32_t VectorRecordSlots = 5;
@@ -108,15 +107,16 @@ bool rewriteReturnedVectorPlace(const Expr &stmt,
   return true;
 }
 
-SumReturnResult tryEmitResultSumReturn(const Expr &returnValueExpr,
-                                       const LocalMap &locals,
-                                       const Definition *returnSumDef,
-                                       bool returnsStdlibResultSum,
-                                       const std::function<bool(const Expr &)> &returnValueIsPackedResult,
-                                       const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,
-                                       LowerSetupStageState &setupStage,
-                                       const ReturnPrepServices &services,
-                                       std::string &error) {
+SumReturnResult
+tryEmitResultSumReturn(const Expr &returnValueExpr,
+                       const LocalMap &locals,
+                       const Definition *returnSumDef,
+                       bool returnsStdlibResultSum,
+                       const std::function<bool(const Expr &)> &returnValueIsPackedResult,
+                       const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,
+                       LowerSetupStageState &setupStage,
+                       const ReturnPrepServices &services,
+                       std::string &error) {
   SumHelpersContext &sumHelpers = services.sumHelpers;
   std::vector<IrInstruction> &instructions = setupStage.function.instructions;
   int32_t &nextLocal = setupStage.nextLocal;
@@ -140,10 +140,12 @@ SumReturnResult tryEmitResultSumReturn(const Expr &returnValueExpr,
     sumHelpers.emitLoweredSumHeader(baseLocal, totalSlots);
     instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(ptrLocal)});
-    if (!sumHelpers.emitLoweredSumConstructionIntoLocal(baseLocal, *returnSumDef, returnValueExpr, locals)) {
+    if (!sumHelpers.emitLoweredSumConstructionIntoLocal(
+            baseLocal, *returnSumDef, returnValueExpr, locals)) {
       return SumReturnResult::Failed;
     }
-    return emitReturnSumStorage(ptrLocal, totalSlots) ? SumReturnResult::Emitted : SumReturnResult::Failed;
+    return emitReturnSumStorage(ptrLocal, totalSlots) ? SumReturnResult::Emitted
+                                                      : SumReturnResult::Failed;
   }
   if (returnsStdlibResultSum && returnValueIsPackedResult(returnValueExpr)) {
     // A hand-packed Result (the stdlib error helpers, legacy producers) is decoded into sum
@@ -196,20 +198,22 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
       }();
   StructSlotLayoutInfo layout;
   std::string aggregateStructPath;
-  const std::string inferredStructPath = services.inferStructExprPath(stableReturnValueExpr, *emittedLocals);
+  const std::string inferredStructPath =
+      services.inferStructExprPath(stableReturnValueExpr, *emittedLocals);
   if (!inferredStructPath.empty() && services.resolveStructSlotLayout(inferredStructPath, layout)) {
     aggregateStructPath = inferredStructPath;
   }
   if (aggregateStructPath.empty() && !stableReturnValueIsPackedResult) {
     const std::string declaredStructPath = inputs.declaredStructReturnPath();
-    if (!declaredStructPath.empty() && services.resolveStructSlotLayout(declaredStructPath, layout)) {
+    if (!declaredStructPath.empty() &&
+        services.resolveStructSlotLayout(declaredStructPath, layout)) {
       aggregateStructPath = declaredStructPath;
     }
   }
-  const bool shouldStabilizeAggregateReturn =
-      !aggregateStructPath.empty() && !inputs.declaredReturnIsPointerLikeHandle &&
-      (stableReturnValueExpr.kind() == Expr::Kind::Call ||
-       stableReturnValueExpr.kind() == Expr::Kind::Name);
+  const bool shouldStabilizeAggregateReturn = !aggregateStructPath.empty() &&
+                                              !inputs.declaredReturnIsPointerLikeHandle &&
+                                              (stableReturnValueExpr.kind() == Expr::Kind::Call ||
+                                               stableReturnValueExpr.kind() == Expr::Kind::Name);
   const bool inRealCall = inputs.realCallStructReturnLocal >= 0 && !inputs.inInlinedCall;
   if (inRealCall && definitionReturnsBuiltinVector(services.defMap, inputs.functionName)) {
     if (!emitRealCallVectorReturn(*emittedStmt,
@@ -226,7 +230,8 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
     emittedStmt = &rewrite.stmt;
     emittedLocals = &rewrite.locals;
   } else if (inRealCall && !shouldStabilizeAggregateReturn && inputs.packedResultBlockSlots == 0) {
-    error = "a real call that returns a struct needs a struct value to return: " + inputs.functionName;
+    error =
+        "a real call that returns a struct needs a struct value to return: " + inputs.functionName;
     return false;
   }
   if (!shouldStabilizeAggregateReturn) {

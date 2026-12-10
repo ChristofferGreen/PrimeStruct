@@ -229,32 +229,9 @@
               return resolveStructTypeName(
                 typeName, directCallee->namespacePrefix, resolvedStructPath);
             };
-            auto isWrapperReturnedKeyValueAccessCall = [&](const Expr &candidate) {
-              if (candidate.kind() != Expr::Kind::Call || candidate.args().size() < 2 ||
-                  candidate.args().front().kind() != Expr::Kind::Call) {
-                return false;
-              }
-              std::string helperName;
-              if (resolveKeyValueHelperAliasName(candidate, helperName)) {
-                return helperName == "at" || helperName == "at_unsafe" ||
-                helperName == primec::collection_helpers::kAtRef ||
-                helperName == primec::collection_helpers::kAtUnsafeRef;
-              }
-              auto isAccessHelperPath = [&](std::string path) {
-                path = classifierStripGeneratedHelperSuffix(
-                    normalizeCollectionHelperPath(std::move(path)));
-                return statementsExprHelpers.isKeyValueHelperMemberPath(path, "at") ||
-                statementsExprHelpers.isKeyValueHelperMemberPath(path, "at_unsafe") ||
-                path == "at" || path == "at_unsafe" ||
-                path == primec::collection_helpers::kCanonicalMapAt ||
-                path == primec::collection_helpers::kCanonicalMapAtUnsafe;
-              };
-              return isAccessHelperPath(candidate.name()) ||
-                     isAccessHelperPath(statementsExprHelpers.resolveDirectHelperPath(candidate)) ||
-                     isAccessHelperPath(resolveExprPath(candidate));
-            };
             if (!expr.args().empty() && directCalleeFirstParameterIsStruct() &&
-                isWrapperReturnedKeyValueAccessCall(expr.args().front())) {
+                ir_lowerer::isWrapperReturnedKeyValueAccessCall(expr.args().front(),
+                                                                keyValueCallServices)) {
               error = "struct parameter type mismatch";
               return false;
             }
@@ -341,151 +318,19 @@
                 return true;
               }
             }
-            if (statementsExprHelpers.hasKeyValueEntryCtorArgs(expr) &&
-              statementsExprHelpers.extractHelperTail(normalizeCollectionHelperPath(directCallee->fullPath)) ==
-              "map" &&
-              (statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath) ||
-                statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(resolvedExprPath)) &&
-              statementsExprHelpers.isDirectHelperDefinitionFamily(expr, *directCallee)) {
-              if (!emitInlineDefinitionCall(expr, *directCallee, localsIn, true)) {
-                return false;
-              }
-              return true;
-            }
-            if (!statementsExprHelpers.hasKeyValueEntryCtorArgs(expr) &&
-              (statementsExprHelpers.isCanonicalKeyValueConstructorPath(rawPath) ||
-                statementsExprHelpers.isCanonicalKeyValueConstructorPath(resolvedExprPath) ||
-                statementsExprHelpers.isCanonicalKeyValueConstructorPath(directCallee->fullPath)) &&
-              statementsExprHelpers.isDirectHelperDefinitionFamily(expr, *directCallee) &&
-              ir_lowerer::resolveCollectionPairTypeInfo(
-                expr,
-                localsIn,
-                {},
-                semanticProgram,
-                &callResolutionAdapters.semanticProductTargets.semanticIndex)
-              .isKeyValueTarget) {
-              if (!emitInlineDefinitionCall(expr, *directCallee, localsIn, true)) {
-                return false;
-              }
-              return true;
-            }
-            std::string helperName;
-            const bool hasKeyValueHelperAlias = resolveKeyValueHelperAliasName(expr, helperName);
-            bool hasSameFamilyKeyValueHelperAlias = false;
-            if (!hasKeyValueHelperAlias) {
-              const size_t leafStart = rawPath.find_last_of('/');
-              std::string helperLeaf =
-              leafStart == std::string::npos ? rawPath : rawPath.substr(leafStart + 1);
-              const size_t generatedSuffix = helperLeaf.find("__");
-              if (generatedSuffix != std::string::npos) {
-                helperLeaf.erase(generatedSuffix);
-              }
-              if (primec::collection_helpers::isTryAtHelperName(helperLeaf)) {
-                helperName = "tryAt";
-              } else if (primec::collection_helpers::isAtHelperName(helperLeaf)) {
-                helperName = "at";
-              } else if (primec::collection_helpers::isAtUnsafeHelperName(helperLeaf)) {
-                helperName = "at_unsafe";
-              }
-              if (helperName.empty() && !expr.args().empty()) {
-                hasSameFamilyKeyValueHelperAlias =
-                    statementsExprHelpers.resolveSameFamilyKeyValueHelperMemberName(
-                        expr, expr.args().front(), helperName, localsIn);
-              }
-            }
-            const bool hasCanonicalKeyValueHelperFamily =
-            statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath) ||
-            statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(directCallee->fullPath);
-            if (!helperName.empty() &&
-              (helperName == "count" || helperName == "contains" ||
-                helperName == "tryAt" || helperName == "at" ||
-                helperName == "at_unsafe" || primec::collection_helpers::isInsertHelperName(helperName)) &&
-              (hasCanonicalKeyValueHelperFamily ||
-                hasSameFamilyKeyValueHelperAlias) &&
-              statementsExprHelpers.isDirectHelperDefinitionFamily(expr, *directCallee)) {
-              const bool deferKeyValueCountToBuiltinEmitter =
-                  helperName == "count" && expr.args().size() == 1 &&
-                  expr.args().front().kind() == Expr::Kind::Call &&
-                  statementsExprHelpers.hasSemanticKeyValueHelperDefinition(helperName) &&
-                  statementsExprHelpers
-                      .resolveKeyValueAccessReceiverInfo(expr, expr.args().front(), localsIn)
-                      .isKeyValueTarget;
-              const bool deferWrapperReturnedKeyValueAccessDiagnostic =
-                  (helperName == "at" || helperName == "at_unsafe") && expr.args().size() == 2 &&
-                  expr.args().front().kind() == Expr::Kind::Call;
-              if (deferWrapperReturnedKeyValueAccessDiagnostic) {
-                error = "struct parameter type mismatch";
-                return false;
-              }
-              if (!deferKeyValueCountToBuiltinEmitter &&
-                !deferWrapperReturnedKeyValueAccessDiagnostic) {
-                if (!emitInlineDefinitionCall(expr, *directCallee, localsIn, true)) {
-                  return false;
-                } else {
-                  return true;
-                }
-              }
-            }
-            std::string accessName;
-            std::string explicitKeyValueAccessHelperName;
-            std::string canonicalKeyValueAccessLeaf;
-            if (statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath)) {
-              const size_t leafStart = rawPath.find_last_of('/');
-              canonicalKeyValueAccessLeaf =
-              leafStart == std::string::npos ? rawPath : rawPath.substr(leafStart + 1);
-              const size_t generatedSuffix = canonicalKeyValueAccessLeaf.find("__");
-              if (generatedSuffix != std::string::npos) {
-                canonicalKeyValueAccessLeaf.erase(generatedSuffix);
-              }
-            }
-            const bool isExplicitCanonicalKeyValueAccess =
-                (getBuiltinArrayAccessName(expr, accessName) && expr.args().size() == 2 &&
-                 statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath)) ||
-                (resolveKeyValueHelperAliasName(expr, explicitKeyValueAccessHelperName) &&
-                 (primec::collection_helpers::isAtHelperName(explicitKeyValueAccessHelperName) ||
-                  primec::collection_helpers::isAtUnsafeHelperName(
-                      explicitKeyValueAccessHelperName)) &&
-                 expr.args().size() == 2 &&
-                 statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath)) ||
-                ((primec::collection_helpers::isAtHelperName(canonicalKeyValueAccessLeaf) ||
-                  primec::collection_helpers::isAtUnsafeHelperName(canonicalKeyValueAccessLeaf)) &&
-                 expr.args().size() == 2 &&
-                 statementsExprHelpers.isCanonicalKeyValueHelperFamilyPath(rawPath));
-            if (isExplicitCanonicalKeyValueAccess &&
-              statementsExprHelpers.isDirectHelperDefinitionFamily(expr, *directCallee)) {
-              if (ir_lowerer::resolveCollectionPairTypeInfo(
-                      expr.args().front(),
-                      localsIn,
-                      {},
-                      semanticProgram,
-                      &callResolutionAdapters.semanticProductTargets.semanticIndex)
-                      .isKeyValueTarget) {
-                std::string builtinAccessName = accessName;
-                if (builtinAccessName.empty()) {
-                  builtinAccessName = explicitKeyValueAccessHelperName;
-                }
-                if (builtinAccessName.empty()) {
-                  builtinAccessName = canonicalKeyValueAccessLeaf;
-                }
-                if (builtinAccessName == primec::collection_helpers::kAtRef) {
-                  builtinAccessName = "at";
-                } else if (builtinAccessName == primec::collection_helpers::kAtUnsafeRef) {
-                  builtinAccessName = "at_unsafe";
-                }
-                Expr rewrittenExpr = expr;
-                rewrittenExpr.setName(builtinAccessName);
-                rewrittenExpr.mutableNamespacePrefix().clear();
-                rewrittenExpr.semanticNodeId = 0;
-                rewrittenExpr.mutableTemplateArgs().clear();
-                return emitExpr(rewrittenExpr, localsIn);
-              }
-              error = "native backend only supports "
-                      "arithmetic/comparison/clamp/min/max/abs/sign/saturate/convert/pointer/"
-                      "assign/increment/decrement calls in expressions (call=" +
-                      resolveExprPath(expr) + ", name=" + expr.name() +
-                      ", args=" + std::to_string(expr.args().size()) +
-                      ", method=" + std::string(expr.isMethodCall ? "true" : "false") + ")";
+            switch (ir_lowerer::tryLowerKeyValueDirectCall(expr,
+                                                           localsIn,
+                                                           *directCallee,
+                                                           rawPath,
+                                                           resolvedExprPath,
+                                                           keyValueCallServices,
+                                                           error)) {
+            case ir_lowerer::KeyValueCallResult::Failed:
               return false;
+            case ir_lowerer::KeyValueCallResult::Emitted:
+              return true;
+            case ir_lowerer::KeyValueCallResult::NotThisKind:
+              break;
             }
           }
         }

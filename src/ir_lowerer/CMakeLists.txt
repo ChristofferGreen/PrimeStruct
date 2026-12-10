@@ -43,6 +43,8 @@ set(_primestruct_ir_lowerer_sources
   IrLowererBindingCopyInit.cpp
   IrLowererBindingValueInit.cpp
   IrLowererReturnStatementPrep.cpp
+  IrLowererKeyValueDirectHelper.cpp
+  IrLowererEmitTailRules.cpp
   IrLowererStructInitializerCallee.cpp
   IrLowererLower.cpp
   IrLowererLowerEffects.cpp

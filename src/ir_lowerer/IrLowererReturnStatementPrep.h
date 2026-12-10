@@ -21,12 +21,14 @@ namespace primec::ir_lowerer {
 struct ReturnPrepServices {
   SumHelpersContext &sumHelpers;
   const std::unordered_map<std::string, const Definition *> &defMap;
-  std::function<bool(const std::string &, const std::string &, std::string &)> resolveStructTypeName;
+  std::function<bool(const std::string &, const std::string &, std::string &)>
+      resolveStructTypeName;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopySlots;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopyFromPtrs;
   std::function<int32_t()> allocTempLocal;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> emitInlineDefinitionCall;
+  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+      emitInlineDefinitionCall;
   std::function<bool(const Expr &, const LocalMap &)> emitExpr;
   std::function<bool(const Expr &, const LocalMap &)> isTemporaryStructCopySource;
   std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
@@ -64,15 +66,16 @@ enum class SumReturnResult { NotThisKind, Emitted, Failed };
 // The sum-storage returns of a function returning the stdlib Result sum: a value built by a Result constructor is
 // constructed in place, and a hand-packed Result is decoded into sum storage. `returnSumDef` is the declared sum.
 // `emitReturnSumStorage(ptrLocal, totalSlots)` emits the return of the storage.
-SumReturnResult tryEmitResultSumReturn(const Expr &returnValueExpr,
-                                       const LocalMap &locals,
-                                       const Definition *returnSumDef,
-                                       bool returnsStdlibResultSum,
-                                       const std::function<bool(const Expr &)> &returnValueIsPackedResult,
-                                       const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,
-                                       LowerSetupStageState &setupStage,
-                                       const ReturnPrepServices &services,
-                                       std::string &error);
+SumReturnResult
+tryEmitResultSumReturn(const Expr &returnValueExpr,
+                       const LocalMap &locals,
+                       const Definition *returnSumDef,
+                       bool returnsStdlibResultSum,
+                       const std::function<bool(const Expr &)> &returnValueIsPackedResult,
+                       const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,
+                       LowerSetupStageState &setupStage,
+                       const ReturnPrepServices &services,
+                       std::string &error);
 
 // What `stabilizeAggregateReturn` reads of the function being lowered.
 struct AggregateReturnInputs {
