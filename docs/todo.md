@@ -252,9 +252,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the workaround comment in base_outline.prime is removed
   - stop_rule: the empty text of host calls that take text; no other host-call type.
 
-- [ ] TODO-7198: The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key
+- [~] TODO-7198: The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a6837dfd919314980), 2026-12-10
   - created_at: 2026-12-09
   - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 8; left open by TODO-7175)
   - parallel_track: dev-ide-8
