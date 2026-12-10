@@ -7,7 +7,7 @@ namespace app {
 
   [i32 effects(none)]
   second([i32] value) {
-    [i32] bumped{plus(value, 2)}
+    bumped{plus(value, 2)}
     return(bumped + 0i32)
   }
 

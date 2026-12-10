@@ -145,4 +145,75 @@ main() {
   CHECK_FALSE(has(result.out, "\"lint\""));
 }
 
+TEST_CASE("the raise lint leaves out a binding type that inference gives") {
+  const std::string path = writeSource("inferred_binding/app.prime", R"([struct]
+Point() {
+  [i32] x{1}
+}
+
+[i32]
+main() {
+  [i32] step{2}
+  [i32 mut] counter{0}
+  [i64] wide{9}
+  [Point] p{Point{4}}
+  counter = counter + step
+  return(counter + p.x + convert<i32>(wide))
+}
+)");
+  const RunResult result = lint(path);
+  CHECK(result.exitCode == 0);
+  // `step`, `counter` and `p` have the type inference gives; `wide` would become an i32, and a field keeps its type.
+  CHECK(countOf(result.err, "\"code\":\"PSL0006\"") == 3);
+  CHECK(has(result.err, "\"replacement\":\"[mut]\""));
+  CHECK(has(result.err, "\"line\":8,\"column\":3"));
+  CHECK(has(result.err, "\"line\":9,\"column\":3"));
+  CHECK(has(result.err, "\"line\":11,\"column\":3"));
+  CHECK_FALSE(has(result.err, "\"line\":10,\"column\":3"));
+  CHECK_FALSE(has(result.err, "\"line\":3,\"column\":3"));
+}
+
+TEST_CASE("the raise lint leaves out template arguments that inference gives") {
+  const std::string path = writeSource("inferred_template/app.prime", R"([return<T>]
+twice<T>([T] v) {
+  return(v + v)
+}
+
+[i32]
+main() {
+  [i32] a{twice<i32>(4)}
+  [i64] b{twice<i64>(5)}
+  return(a + convert<i32>(b))
+}
+)");
+  const RunResult result = lint(path);
+  CHECK(result.exitCode == 0);
+  // `twice(4)` is the same instance; `twice(5)` is an i32 one, so the arguments of `twice<i64>(5)` stay.
+  CHECK(countOf(result.err, "\"code\":\"PSL0007\"") == 1);
+  CHECK(has(result.err, "\"line\":8,\"column\":16"));
+  CHECK_FALSE(has(result.err, "\"line\":9,\"column\":16"));
+  // Both bindings have the type that inference gives, `b` because `twice<i64>(5)` is an i64.
+  CHECK(countOf(result.err, "\"code\":\"PSL0006\"") == 2);
+}
+
+TEST_CASE("the raise lint reports nothing for a program that already leaves types out") {
+  const std::string path = writeSource("inferred_none/app.prime", R"([return<T>]
+twice<T>([T] v) {
+  return(v + v)
+}
+
+[i32]
+main() {
+  [mut] counter{0}
+  step{twice(2)}
+  counter = counter + step
+  return(counter)
+}
+)");
+  const RunResult result = lint(path);
+  CHECK(result.exitCode == 0);
+  CHECK(countOf(result.err, "PSL0006") == 0);
+  CHECK(countOf(result.err, "PSL0007") == 0);
+}
+
 TEST_SUITE_END();

@@ -184,7 +184,7 @@ main() {
 TEST_CASE("the raise lint is silent on a program that is already plain") {
   const std::string path = writeSource("plain/app.prime", R"([i32]
 main() {
-  [i32] value{40}
+  value{40}
   return(value + 2)
 }
 )");

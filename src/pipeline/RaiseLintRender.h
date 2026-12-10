@@ -20,6 +20,10 @@ struct RenderedOperand {
   int precedence = UnknownPrecedence;
 };
 
+// Whether the token at `i` starts a statement: it follows an opening or closing brace, or the end of an earlier line's
+// statement. A token inside an argument list (`return(if(...))`) does not.
+bool startsStatement(const std::vector<Token> &tokens, size_t i);
+
 // Whether a comment sits between two tokens of [first, last]: a rule leaves such a range alone, because its
 // replacement is built from the tokens and would drop the comment.
 bool commentBetween(const RaiseScan &scan, size_t first, size_t last);

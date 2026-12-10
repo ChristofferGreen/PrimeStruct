@@ -139,6 +139,7 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
   const std::vector<RaiseLintFile> files = userSourceFiles(baseOutput, options);
 
   const RaiseCanonicalizer canonicalize = [&](const std::map<std::string, std::string> &overrides,
+                                              RaiseComparison comparison,
                                               std::string &digest) {
     const ScopedSourceOverrides scope(overrides);
     CompilePipelineErrorStage variantStage = CompilePipelineErrorStage::None;
@@ -146,7 +147,9 @@ int runRaiseLintCommand(const Options &options, std::ostream &out, std::ostream 
     CompilePipelineResult variant =
         runCompilePipelineResult(compileOptions, variantStage, variantError);
     if (const auto *success = std::get_if<CompilePipelineSuccessResult>(&variant)) {
-      digest = sha256Hex(canonicalProgramText(success->output));
+      digest = sha256Hex(comparison == RaiseComparison::Inferred
+                             ? inferredCanonicalProgramText(success->output)
+                             : canonicalProgramText(success->output));
       return true;
     }
     return false;

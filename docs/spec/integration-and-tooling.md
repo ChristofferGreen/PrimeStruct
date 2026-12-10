@@ -760,6 +760,17 @@ hold costs two compiles per rule and each rejected candidate adds about two more
 | `PSL0002` | `operator-call` | a call of an operator helper (`plus(a, b)`, `less_than`, `and`, `not`, `negate`, ...) that reads as the operator; the replacement is parenthesized where its neighbors would bind into it |
 | `PSL0003` | `index-call` | `at(values, i)` that reads `values[i]`; a member `x.at(i)` is left alone |
 | `PSL0004` | `control-call` | an `if`, `while` or `loop` call in statement position with closure arguments, which has the block form `if(c) { ... } else { ... }`; an `if` whose value is used stays a call |
+| `PSL0006` | `inferred-binding-type` | a local binding `[T] name{init}` whose written type is the type inference gives (`[T mut]` becomes `[mut]`); a parameter, a field, `[i64] wide{9}` (inference gives `i32`) and a binding inside a generic keep their type |
+| `PSL0007` | `inferred-template-arguments` | a call `name<T>(...)` that resolves to the same instance without its template arguments; `convert<T>`, a declaration and `twice<i64>(5)` (inference gives `twice<i32>`) are left alone |
+
+The two inference rules need a comparison that the other rules do not: the canonical form keeps the written type of a
+binding and the template arguments of a call, so `[i32] step{2}` and `step{2}` never print equal. For these rules the
+lint compares `inferredCanonicalProgramText` (`src/pipeline/CanonicalProgramText.cpp`): the validated AST with the written
+type of every local binding left out, the definitions as parsed with the written types and the template arguments of
+their calls left out (the validated AST holds what a call resolved to, so `twice<i32>(4)` and `twice(4)` are equal exactly
+when both name the same instance), and the type the compiler resolved for each local binding (the `local` binding facts
+of the semantic product, `int` and `float` read as `i32` and `f32`). A rewrite is reported when that text is equal with and
+without it; generics keep their written types and arguments, so nothing in a generic body is reported.
 
 The files linted are the primary file and the user files it imports (the standard library is not). Files that
 docs/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list

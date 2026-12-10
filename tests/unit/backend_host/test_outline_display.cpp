@@ -492,10 +492,9 @@ TEST_CASE(
   const std::string whole = fixesOnVm(outline, "", "main.prime", source);
   CHECK(whole.rfind("file main.prime\nok 1 count 3 skipped 0 range 5:12-11:25\n", 0) == 0);
   // The replacement text is the source between the first and the last finding with every finding applied.
-  CHECK(
-      whole.find(
-          "1)\n  }\n\n  [i32 effects(none)]\n  second([i32] value) {\n    [i32] bumped{value + 2}\n"
-          "    return(bumped + 0") != std::string::npos);
+  CHECK(whole.find(
+            "1)\n  }\n\n  [i32 effects(none)]\n  second([i32] value) {\n    bumped{value + 2}\n"
+            "    return(bumped + 0") != std::string::npos);
   // Only the findings inside the box.
   const std::string second = fixesOnVm(outline, "/app/second", "main.prime", source);
   CHECK(second.rfind("file main.prime\nok 1 count 2 skipped 0 range 10:", 0) == 0);

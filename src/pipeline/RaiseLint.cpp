@@ -71,6 +71,7 @@ void verifyRange(const std::vector<RaiseLintFile> &files,
                  size_t first,
                  size_t last,
                  const std::string &baseDigest,
+                 RaiseComparison comparison,
                  const RaiseCanonicalizer &canonicalize,
                  int &compiles,
                  std::vector<bool> &accepted) {
@@ -79,7 +80,8 @@ void verifyRange(const std::vector<RaiseLintFile> &files,
   }
   std::string digest;
   ++compiles;
-  if (canonicalize(applyProposals(files, proposals, first, last), digest) && digest == baseDigest) {
+  if (canonicalize(applyProposals(files, proposals, first, last), comparison, digest) &&
+      digest == baseDigest) {
     for (size_t i = first; i < last; ++i) {
       accepted[i] = true;
     }
@@ -89,8 +91,10 @@ void verifyRange(const std::vector<RaiseLintFile> &files,
     return;
   }
   const size_t middle = first + (last - first) / 2;
-  verifyRange(files, proposals, first, middle, baseDigest, canonicalize, compiles, accepted);
-  verifyRange(files, proposals, middle, last, baseDigest, canonicalize, compiles, accepted);
+  verifyRange(
+      files, proposals, first, middle, baseDigest, comparison, canonicalize, compiles, accepted);
+  verifyRange(
+      files, proposals, middle, last, baseDigest, comparison, canonicalize, compiles, accepted);
 }
 
 RaiseFinding makeFinding(const RaiseLintFile &file, const Proposal &proposal) {
@@ -112,9 +116,23 @@ RaiseFinding makeFinding(const RaiseLintFile &file, const Proposal &proposal) {
 RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
                              const RaiseCanonicalizer &canonicalize) {
   RaiseLintResult result;
+  // The digest of the program as written in each canonical form, made when the first rule that needs it has a proposal.
+  std::map<RaiseComparison, std::string> baseDigests;
+  const auto baseDigestFor = [&](RaiseComparison comparison, std::string &digest) {
+    const auto found = baseDigests.find(comparison);
+    if (found != baseDigests.end()) {
+      digest = found->second;
+      return true;
+    }
+    ++result.compiles;
+    if (!canonicalize({}, comparison, digest)) {
+      return false;
+    }
+    baseDigests.emplace(comparison, digest);
+    return true;
+  };
   std::string baseDigest;
-  ++result.compiles;
-  if (!canonicalize({}, baseDigest)) {
+  if (!baseDigestFor(RaiseComparison::Canonical, baseDigest)) {
     result.error = "the program does not compile";
     return result;
   }
@@ -126,8 +144,18 @@ RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
   for (const RaiseRule &rule : raiseRules()) {
     const std::vector<Proposal> proposals = collectProposals(rule, files, lintable, scans);
     std::vector<bool> accepted(proposals.size(), false);
-    verifyRange(
-        files, proposals, 0, proposals.size(), baseDigest, canonicalize, result.compiles, accepted);
+    std::string ruleDigest;
+    if (!proposals.empty() && baseDigestFor(rule.comparison, ruleDigest)) {
+      verifyRange(files,
+                  proposals,
+                  0,
+                  proposals.size(),
+                  ruleDigest,
+                  rule.comparison,
+                  canonicalize,
+                  result.compiles,
+                  accepted);
+    }
     for (size_t i = 0; i < proposals.size(); ++i) {
       if (accepted[i]) {
         result.findings.push_back(makeFinding(files[proposals[i].file], proposals[i]));

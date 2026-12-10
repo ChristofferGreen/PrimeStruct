@@ -5,6 +5,7 @@
 // lint does that by compiling the file with the rewrite applied.
 
 #include "RaiseLintScan.h"
+#include "primec/pipeline/RaiseLint.h"
 
 #include <vector>
 
@@ -15,6 +16,8 @@ struct RaiseRule {
   const char *code;
   const char *name;
   std::vector<RaiseCandidate> (*scan)(const RaiseScan &);
+  // The canonical form the rule's rewrites are compared in.
+  RaiseComparison comparison;
 };
 
 // The rules in the order their findings are listed for the same position.
@@ -31,5 +34,11 @@ std::vector<RaiseCandidate> scanIndexCalls(const RaiseScan &scan);
 
 // A statement-position `if`, `while` or `loop` call with closure arguments that has a block form.
 std::vector<RaiseCandidate> scanControlCalls(const RaiseScan &scan);
+
+// A local binding `[T] name{init}` whose type may be left out, `[T mut]` becoming `[mut]`.
+std::vector<RaiseCandidate> scanInferredBindingTypes(const RaiseScan &scan);
+
+// A call `name<T>(...)` whose template arguments may be left out.
+std::vector<RaiseCandidate> scanInferredTemplateArguments(const RaiseScan &scan);
 
 } // namespace primec

@@ -35,10 +35,18 @@ struct RaiseLintFile {
   std::string text;
 };
 
+// The canonical form a rule's rewrite is compared in. `Canonical` is the validated AST and the generic definitions as
+// written (canonicalProgramText); `Inferred` leaves the written type of every local binding out and adds the type the
+// compiler resolved for it (inferredCanonicalProgramText), so a rule that leaves a type or the template arguments of a call out
+// can show that inference gives the same ones.
+enum class RaiseComparison { Canonical, Inferred };
+
 // Compiles the program with the text of the files in `overrides` (keyed by sourceOverrideKey) and returns a digest of
-// its canonical form; false when the compile fails. The lint calls it with no overrides for the program as written.
-using RaiseCanonicalizer =
-    std::function<bool(const std::map<std::string, std::string> &overrides, std::string &digest)>;
+// its canonical form in `comparison`; false when the compile fails. The lint calls it with no overrides for the program
+// as written.
+using RaiseCanonicalizer = std::function<bool(const std::map<std::string, std::string> &overrides,
+                                              RaiseComparison comparison,
+                                              std::string &digest)>;
 
 struct RaiseLintResult {
   // Sorted by file, then position, then code; a function of the files alone.

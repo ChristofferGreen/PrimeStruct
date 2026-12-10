@@ -7,24 +7,6 @@
 namespace primec {
 namespace {
 
-// Whether the token at `i` starts a statement: it follows an opening or closing brace, or the end of an earlier line's
-// statement. A token inside an argument list (`return(if(...))`) does not.
-bool startsStatement(const std::vector<Token> &tokens, size_t i) {
-  if (i == 0) {
-    return true;
-  }
-  const Token &previous = tokens[i - 1];
-  if (previous.kind == TokenKind::LBrace || previous.kind == TokenKind::RBrace ||
-      previous.kind == TokenKind::Semicolon) {
-    return true;
-  }
-  const bool endsOperand =
-      previous.kind == TokenKind::RParen || previous.kind == TokenKind::RBracket ||
-      previous.kind == TokenKind::Identifier || previous.kind == TokenKind::Number ||
-      previous.kind == TokenKind::String || previous.kind == TokenKind::Question;
-  return endsOperand && previous.line < tokens[i].line;
-}
-
 // Whether the tokens [first, last] are `name() { ... }`: a named block, as `then`, `else` and `do` write one.
 bool isNamedBlock(const RaiseScan &scan, size_t first, size_t last, const char *name) {
   const std::vector<Token> &tokens = scan.tokens();

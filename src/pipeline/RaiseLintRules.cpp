@@ -58,10 +58,15 @@ std::vector<RaiseCandidate> scanLiteralSuffixes(const RaiseScan &scan) {
 
 const std::vector<RaiseRule> &raiseRules() {
   static const std::vector<RaiseRule> rules = {
-      {"PSL0001", "literal-suffix", scanLiteralSuffixes},
-      {"PSL0002", "operator-call", scanOperatorCalls},
-      {"PSL0003", "index-call", scanIndexCalls},
-      {"PSL0004", "control-call", scanControlCalls},
+      {"PSL0001", "literal-suffix", scanLiteralSuffixes, RaiseComparison::Canonical},
+      {"PSL0002", "operator-call", scanOperatorCalls, RaiseComparison::Canonical},
+      {"PSL0003", "index-call", scanIndexCalls, RaiseComparison::Canonical},
+      {"PSL0004", "control-call", scanControlCalls, RaiseComparison::Canonical},
+      {"PSL0006", "inferred-binding-type", scanInferredBindingTypes, RaiseComparison::Inferred},
+      {"PSL0007",
+       "inferred-template-arguments",
+       scanInferredTemplateArguments,
+       RaiseComparison::Inferred},
   };
   return rules;
 }

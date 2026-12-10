@@ -12,4 +12,13 @@ namespace primec {
 
 std::string canonicalProgramText(const CompilePipelineOutput &output);
 
+// The canonical form with the written type of every local binding left out and the type the compiler resolved for each
+// one added (the `local` binding facts of the semantic product, the alias spellings `int` and `float` read as `i32` and
+// `f32`, in program order). `[i32] step{2}` and `step{2}` give the same text exactly when the written type is the type
+// inference gives, which is what the raise lint's `inferred-binding-type` rule needs to prove. The definitions as parsed
+// also leave out the template arguments of their calls (what they resolved to is in the validated definitions), so
+// `twice<i32>(4)` and `twice(4)` are equal exactly when both resolve to the same instance. The bindings of a struct
+// (its fields) and the generic definitions as written keep their types and arguments.
+std::string inferredCanonicalProgramText(const CompilePipelineOutput &output);
+
 } // namespace primec

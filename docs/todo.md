@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7198 | The native UI has no event for a moved text cursor, so the lowered pane misses an arrow key | ready | dev-ide-8 |
 | TODO-7199 | The coverage document has no size for a definition no test reaches | ready | dev-ide-10 |
 | TODO-7205 | `PrimeStruct_native_ui_stdlib` and `PrimeStruct_native_ui_process` reach the hard cap in a loaded gate | ready | gate-stability |
-| TODO-7186 | The raise lint proves binding types and template arguments that inference gives anyway | ready | dev-ide-9 |
 | TODO-7187 | The raise lint reports a free call that reads as a method call | ready | dev-ide-9 |
 | TODO-7136 | The outline merges coverage and the coverage lens shows the tests that reach a box | ready | dev-ide-10 |
 | TODO-7138 | The trust lens colors boxes up to Contracted | blocked | dev-ide-11 |
@@ -295,21 +294,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: these two suites; no change to the watchdog or to timeouts.
   - repro: full `./scripts/compile.sh --release` on a machine at load 100 or more: both entries end with `test_watchdog: killed ... hard cap`.
-
-- [~] TODO-7186: The raise lint proves binding types and template arguments that inference gives anyway
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a4e8858b63d75dd31), 2026-12-10
-  - created_at: 2026-12-09
-  - phase: Development mode (docs/AiWorkflowPlan.md section 9, slice 9)
-  - parallel_track: dev-ide-9
-  - scope: The canonical form the lint compares (the printed validated AST plus the generic definitions as written) keeps the written type of a binding and the written template arguments of a call, so `[i32] step{2}` and `step{2}`, and `twice<i32>(4)` and `twice(4)`, never compare equal and the two rules of TODO-7132 cannot be reported safely. Compare a form in which an inferred binding type and call template arguments are normalized (for example the lowered IR of the definition, as `--dump-definition` gives it), and add the rules `inferred-binding-type` and `inferred-template-arguments` (`[T] x{init}` to `x{init}`, `[T mut]` to `[mut]`, `name<T>(...)` to `name(...)`; parameters, fields and `convert<T>` keep their types).
-  - acceptance:
-    - the two rules report with a replacement and a negative case each (`[i64] wide{9}` stays; `twice<i64>(5)` stays)
-    - a program whose lowered form differs after a rewrite is not reported
-    - full release gate green
-  - stop_rule: the two rules and the comparison they need; no new rule.
-  - repro: `primec --emit=outline` on `[i32] step{2}` against `step{2}` in one function gives different `body` hashes; `twice<i32>(4)` against `twice(4)` likewise.
 
 - [~] TODO-7187: The raise lint reports a free call that reads as a method call
   - owner: ai
