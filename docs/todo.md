@@ -130,7 +130,7 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6888 | A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07 | deferred | hsk1-tutor |
-| TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | blocked | hsk1-tutor |
+| TODO-7018 | The StepByStep build and route CTest entries add about 700 s to a loaded gate | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-7151 | The optexe compile of the tutor spends its time in the -O2 back end on functions of 34,000 lines | ready | emit-size |
 | TODO-7211 | The formatter keeps comments and offers the raise lint's fixes with the layout | deferred | dev-ide-12 |
@@ -469,10 +469,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the review of the tags.
   - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
-- [ ] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
+- [~] TODO-7018: The StepByStep build and route CTest entries add about 700 s to a loaded gate
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7097
+  - claimed_by: lang-b (worktree-agent-af612e204ca5b8c28), 2026-12-10
+  - status: ready
   - created_at: 2026-12-08
   - phase: HSK 1 tutor reliability (follow-up of TODO-6995, TODO-6998 and TODO-6999)
   - parallel_track: hsk1-tutor
