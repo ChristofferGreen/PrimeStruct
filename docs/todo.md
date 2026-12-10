@@ -261,7 +261,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the ladder up to Contracted and its lens; no property testing, no proof.
 
-- [ ] TODO-7139: The review queue lists impure, unreviewed boxes with trust None or Tested
+- [~] TODO-7139: The review queue lists impure, unreviewed boxes with trust None or Tested
+  - claimed_by: lang-a (worktree-agent-ac84afe127c753d76), 2026-12-10
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7138
