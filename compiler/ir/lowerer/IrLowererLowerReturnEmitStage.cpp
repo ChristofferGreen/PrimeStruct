@@ -41,6 +41,7 @@
 #include "IrLowererFieldAccessEmit.h"
 #include "IrLowererResultCombinators.h"
 #include "IrLowererResultFileCalls.h"
+#include "IrLowererEmitExprDispatch.h"
 #include "IrLowererStorageAccess.h"
 #include "IrLowererPackedResultPayload.h"
 #include "IrLowererCallHeadRules.h"
@@ -801,7 +802,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       [&](const std::vector<int32_t> &scope) { emitFileScopeCleanup(scope); }};
 
 #include "IrLowererLowerEmitExpr.h"
-#include "IrLowererLowerEmitExprContinued.h"
 
   ir_lowerer::StatementsExprContext statementsExprHelpers(setupStage, stateOut, callResolutionAdapters, error);
   const ir_lowerer::KeyValueCallServices keyValueCallServices{
@@ -856,7 +856,52 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       [&]() { return allocTempLocal(); },
       [&]() { emitStringIndexOutOfBounds(); }};
 
-#include "IrLowererLowerStatementsExpr.h"
+  const ir_lowerer::EmitExprServices emitExprServices{
+      setupStage,
+      error,
+      emitExpr,
+      emitMovePassthroughCall,
+      emitFloatLiteral,
+      statementTemporaryServices,
+      nameLiteralServices,
+      callHeadServices,
+      fieldAccessServices,
+      storageAccessServices,
+      [&](const Expr &e, const LocalMap &m) {
+        return tryLowerEmitExprTryHelper(
+            setupStage, stateOut, callResolutionAdapters, sumHelpers, e, m, error);
+      },
+      resultCombinatorServices,
+      resultFileCallServices,
+      [&, semanticProgram](const Expr &e, const LocalMap &m) {
+        return tryLowerEmitExprCollectionHelpers(defMap,
+                                                 function,
+                                                 nextLocal,
+                                                 emitExpr,
+                                                 allocTempLocal,
+                                                 emitStructCopySlots,
+                                                 resolveDefinitionCall,
+                                                 resolveExprPath,
+                                                 resolveStructSlotLayout,
+                                                 inferExprKind,
+                                                 inferStructExprPath,
+                                                 emitArrayIndexOutOfBounds,
+                                                 callResolutionAdapters,
+                                                 semanticProgram,
+                                                 e,
+                                                 m,
+                                                 error,
+                                                 stateOut.isTemporaryStructCopySource);
+      },
+      tailCallServices,
+      operatorExprServices,
+      directDefinitionCallServices,
+      countAccessServices,
+      methodDefinitionCallServices,
+      collectionAccessServices};
+  emitExpr = [&](const Expr &e, const LocalMap &m) -> bool {
+    return ir_lowerer::emitExprDispatch(emitExprServices, e, m);
+  };
 
   emitPrintArg = [&](const Expr &printArgExpr, const LocalMap &printArgLocals,
                      const PrintBuiltin &printBuiltin) -> bool {

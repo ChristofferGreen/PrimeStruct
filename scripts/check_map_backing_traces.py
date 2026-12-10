@@ -102,8 +102,6 @@ ALLOWED_MAX_COUNTS: dict[tuple[str, str], int] = {
     ): 1,
     ("compiler/ir/lowerer/IrLowererLowerInlineCalls.h", "experimental-map-path"): 4,
     ("compiler/ir/lowerer/IrLowererLowerInlineCalls.h", "map-backing-type-symbol"): 1,
-    ("compiler/ir/lowerer/IrLowererLowerStatementsExpr.h", "experimental-map-path"): 2,
-    ("compiler/ir/lowerer/IrLowererLowerStatementsExpr.h", "map-backing-type-symbol"): 1,
     (
         "compiler/ir/lowerer/IrLowererOperatorCollectionMutationHelpers.cpp",
         "experimental-map-path",
