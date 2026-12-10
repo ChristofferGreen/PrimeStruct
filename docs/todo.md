@@ -1007,9 +1007,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_primestruct_compile_run_vm_temporaries$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 154.5 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7240: `PrimeStruct_primestruct_program_matrix_closures_routers_slow_7_9` takes 151 s in a loaded gate, over half of its 300 s timeout
+- [~] TODO-7240: `PrimeStruct_primestruct_program_matrix_closures_routers_slow_7_9` takes 151 s in a loaded gate, over half of its 300 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_primestruct_program_matrix_closures_routers_slow_7_9` (program-matrix shard of the closures_routers_slow group (tests/unit/program_matrix/)) took 150.7 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 300 s), above 120 s and above half of its timeout. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
