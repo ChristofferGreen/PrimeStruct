@@ -34,7 +34,7 @@ std::optional<bool>
 tryEmitCallHeadRule(const CallHeadServices &services, const Expr &expr, const LocalMap &localsIn);
 
 // A key-value helper spelled with a path, namespace or template arguments that resolves to no definition
-// (`/std/collections/map/count(m)`) is lowered as the builtin helper it names. Returns nothing when `expr` is not such
+// (a map `count` spelled with its full path) is lowered as the builtin helper it names. Returns nothing when `expr` is not such
 // a call.
 std::optional<bool> tryEmitKeyValueHelperAlias(const CallHeadServices &services,
                                                const Expr &expr,

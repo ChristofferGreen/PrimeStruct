@@ -284,7 +284,7 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
   return false;
 }
 
-// `soa_vector.storage` of a builtin soa vector local: the raw storage record is rebuilt from the vector's first
+// The storage field of a builtin soa vector local: the raw storage record is rebuilt from the vector's first
 // three slots as a `SoaColumn` value and its address is the result.
 bool FieldAccessEmitter::emitRawSoaStorageField(const StructSlotFieldInfo &fieldInfo) {
   IrFunction &function = s_.setupStage.function;
