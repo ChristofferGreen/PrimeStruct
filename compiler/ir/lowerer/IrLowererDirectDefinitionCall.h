@@ -23,12 +23,14 @@ struct DirectDefinitionCallServices {
   std::string &error;
   std::function<const Definition *(const Expr &)> resolveDefinitionCall;
   std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
-  std::function<bool(const std::string &, const std::string &, std::string &)> resolveStructTypeName;
+  std::function<bool(const std::string &, const std::string &, std::string &)>
+      resolveStructTypeName;
 };
 
 // Whether the first parameter of `callee` is a plain (not templated) struct type.
 bool definitionFirstParameterIsStruct(
-    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
     const Definition &callee);
 
 // Lowers a call that is not a method call when it resolves to a definition the helper families know: the

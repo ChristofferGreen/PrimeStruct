@@ -28,7 +28,8 @@ struct StructAssignServices {
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopySlots;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopyFromPtrs;
   std::function<bool(const LowerSetupStageState::DropEntry &)> emitBuiltinVectorDrop;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> emitInlineDefinitionCall;
+  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+      emitInlineDefinitionCall;
   std::function<bool(const Expr &, const LocalMap &)> isTemporaryStructCopySource;
   std::function<void()> emitArrayIndexOutOfBounds;
 };

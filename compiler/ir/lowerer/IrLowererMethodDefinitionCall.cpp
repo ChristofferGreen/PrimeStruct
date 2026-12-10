@@ -18,15 +18,18 @@ using RuleResult = std::optional<bool>;
 bool isInternalSoaStoragePath(const std::string &path) {
   return path == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
                                               collection_paths::kSoaColumnTypeName) ||
-         path == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView");
+         path == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                              "SoaFieldView");
 }
 
 // `Reference<T>` and `Pointer<T>` name the struct they wrap.
 std::string unwrapInternalSoaMetadataPath(std::string structPath) {
   structPath = trimTemplateTypeText(structPath);
   for (std::string_view wrapper : {"Reference<", "Pointer<"}) {
-    if (structPath.rfind(wrapper, 0) == 0 && structPath.size() > wrapper.size() && structPath.back() == '>') {
-      structPath = trimTemplateTypeText(structPath.substr(wrapper.size(), structPath.size() - wrapper.size() - 1));
+    if (structPath.rfind(wrapper, 0) == 0 && structPath.size() > wrapper.size() &&
+        structPath.back() == '>') {
+      structPath = trimTemplateTypeText(
+          structPath.substr(wrapper.size(), structPath.size() - wrapper.size() - 1));
       break;
     }
   }
@@ -47,22 +50,26 @@ std::string stripGeneratedSpecialization(std::string path) {
   return path;
 }
 
-bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s, const Expr &receiver, const LocalMap &localsIn) {
+bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
+                                   const Expr &receiver,
+                                   const LocalMap &localsIn) {
   if (receiver.kind() == Expr::Kind::Name) {
     auto localIt = localsIn.find(receiver.name());
     if (localIt != localsIn.end()) {
-      const std::string localStructPath =
-          stripGeneratedSpecialization(unwrapInternalSoaMetadataPath(localIt->second.structTypeName));
+      const std::string localStructPath = stripGeneratedSpecialization(
+          unwrapInternalSoaMetadataPath(localIt->second.structTypeName));
       if (isInternalSoaStoragePath(localStructPath)) {
         return true;
       }
     }
   }
-  return isInternalSoaStoragePath(
-      stripGeneratedSpecialization(unwrapInternalSoaMetadataPath(s.inferStructExprPath(receiver, localsIn))));
+  return isInternalSoaStoragePath(stripGeneratedSpecialization(
+      unwrapInternalSoaMetadataPath(s.inferStructExprPath(receiver, localsIn))));
 }
 
-bool emitInternalSoaMetadataBase(const DirectDefinitionCallServices &s, const Expr &receiver, const LocalMap &localsIn) {
+bool emitInternalSoaMetadataBase(const DirectDefinitionCallServices &s,
+                                 const Expr &receiver,
+                                 const LocalMap &localsIn) {
   if (receiver.kind() == Expr::Kind::Name) {
     auto localIt = localsIn.find(receiver.name());
     if (localIt != localsIn.end() && isInternalSoaMetadataReceiver(s, receiver, localsIn)) {
@@ -74,11 +81,14 @@ bool emitInternalSoaMetadataBase(const DirectDefinitionCallServices &s, const Ex
 }
 
 // Reads the field count or capacity slot of the record the receiver evaluates to.
-bool emitInternalSoaMetadataRead(const DirectDefinitionCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+bool emitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
+                                 const Expr &expr,
+                                 const LocalMap &localsIn) {
   if (!emitInternalSoaMetadataBase(s, expr.args().front(), localsIn)) {
     return false;
   }
-  const uint64_t slotOffset = isSimpleCallName(expr, "field_capacity") ? IrSlotBytes * 2 : IrSlotBytes;
+  const uint64_t slotOffset =
+      isSimpleCallName(expr, "field_capacity") ? IrSlotBytes * 2 : IrSlotBytes;
   s.instructions.push_back({IrOpcode::PushI64, slotOffset});
   s.instructions.push_back({IrOpcode::AddI64, 0});
   s.instructions.push_back({IrOpcode::LoadIndirect, 0});
@@ -86,7 +96,8 @@ bool emitInternalSoaMetadataRead(const DirectDefinitionCallServices &s, const Ex
 }
 
 bool isMetadataMethodName(const Expr &expr) {
-  return expr.args().size() == 1 && (isSimpleCallName(expr, "field_count") || isSimpleCallName(expr, "field_capacity"));
+  return expr.args().size() == 1 &&
+         (isSimpleCallName(expr, "field_count") || isSimpleCallName(expr, "field_capacity"));
 }
 
 // A resolved method: a struct parameter given the access of a wrapper's key-value result is a type mismatch,
@@ -97,7 +108,8 @@ bool emitResolvedMethod(const MethodDefinitionCallServices &services,
                         const Definition &methodCallee,
                         const std::string &priorError) {
   const DirectDefinitionCallServices &s = services.direct;
-  if (expr.args().size() == 1 && definitionFirstParameterIsStruct(s.resolveStructTypeName, methodCallee) &&
+  if (expr.args().size() == 1 &&
+      definitionFirstParameterIsStruct(s.resolveStructTypeName, methodCallee) &&
       isWrapperReturnedKeyValueAccessCall(expr.args().front(), s.keyValue) &&
       !services.readsStatementVectorTemporary(expr.args().front(), localsIn)) {
     s.error = "struct parameter type mismatch";
@@ -119,7 +131,8 @@ std::optional<bool> tryLowerMethodDefinitionCall(const MethodDefinitionCallServi
     return std::nullopt;
   }
   const DirectDefinitionCallServices &s = services.direct;
-  if (isMetadataMethodName(expr) && isInternalSoaMetadataReceiver(s, expr.args().front(), localsIn)) {
+  if (isMetadataMethodName(expr) &&
+      isInternalSoaMetadataReceiver(s, expr.args().front(), localsIn)) {
     return emitInternalSoaMetadataRead(s, expr, localsIn);
   }
   const std::string priorError = s.error;
@@ -128,11 +141,14 @@ std::optional<bool> tryLowerMethodDefinitionCall(const MethodDefinitionCallServi
     methodCallee = s.keyValue.helpers.findDirectHelperDefinition(s.keyValue.resolveExprPath(expr));
   }
   if (methodCallee != nullptr && isMetadataMethodName(expr) &&
-      (methodCallee->fullPath.rfind(collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
-                                                                 collection_paths::kSoaColumnTypeName),
-                                    0) == 0 ||
+      (methodCallee->fullPath.rfind(
+           collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                        collection_paths::kSoaColumnTypeName),
+           0) == 0 ||
        methodCallee->fullPath.rfind(
-           collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView"), 0) == 0)) {
+           collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                        "SoaFieldView"),
+           0) == 0)) {
     if (!emitInternalSoaMetadataRead(s, expr, localsIn)) {
       return false;
     }

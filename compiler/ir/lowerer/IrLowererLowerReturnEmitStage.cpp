@@ -779,7 +779,9 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveStructFieldSlot,
       emitStructCopyFromPtrs,
       resolveDefinitionCall,
-      [&]() { return activeInlineContext != nullptr ? activeInlineContext->defPath : function.name; },
+      [&]() {
+        return activeInlineContext != nullptr ? activeInlineContext->defPath : function.name;
+      },
       resolveExprPath,
       isBindingMutable,
       hasExplicitBindingTypeTransform,

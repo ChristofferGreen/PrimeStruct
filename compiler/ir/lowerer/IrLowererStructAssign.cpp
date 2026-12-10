@@ -53,11 +53,14 @@ bool stageCopyOfSource(const StructAssignServices &services,
 }
 
 // Whether the value `rhsExpr` makes is a fresh builtin vector, which the assignment takes over instead of copying.
-bool isFreshVectorSource(const StructAssignServices &services, const Expr &rhsExpr, const LocalMap &locals) {
-  return isFreshBuiltinVectorExpr(
-      rhsExpr,
-      makeCallOrMethodResolver(services.resolveDefinitionCall, services.resolveMethodCallDefinition, locals),
-      &services.setupStage.inferredVectorResults);
+bool isFreshVectorSource(const StructAssignServices &services,
+                         const Expr &rhsExpr,
+                         const LocalMap &locals) {
+  return isFreshBuiltinVectorExpr(rhsExpr,
+                                  makeCallOrMethodResolver(services.resolveDefinitionCall,
+                                                           services.resolveMethodCallDefinition,
+                                                           locals),
+                                  &services.setupStage.inferredVectorResults);
 }
 
 // A builtin vector local that owns its record (`destPtrLocal` is the local holding the record pointer): a fresh
@@ -72,17 +75,17 @@ bool assignOwnedArrayLocal(const StructAssignServices &services,
                            const Expr &rhsExpr,
                            int32_t destDropFlagLocal) {
   const std::string_view prefix = OwnedArrayLocalAssignPath;
-  return emitOwnedArrayLocalElementsAssign(services.setupStage.function.instructions,
-                                           services.allocTempLocal,
-                                           destPtrLocal,
-                                           destDropFlagLocal,
-                                           srcPtrLocal,
-                                           rhsExpr,
-                                           locals,
-                                           slotCount,
-                                           services.setupStage.ownedArrayElementHelpers(
-                                               structPath.substr(prefix.size()), locals),
-                                           [&]() { services.emitArrayIndexOutOfBounds(); });
+  return emitOwnedArrayLocalElementsAssign(
+      services.setupStage.function.instructions,
+      services.allocTempLocal,
+      destPtrLocal,
+      destDropFlagLocal,
+      srcPtrLocal,
+      rhsExpr,
+      locals,
+      slotCount,
+      services.setupStage.ownedArrayElementHelpers(structPath.substr(prefix.size()), locals),
+      [&]() { services.emitArrayIndexOutOfBounds(); });
 }
 
 bool assignOwnedArrayField(const StructAssignServices &services,
@@ -138,14 +141,17 @@ bool assignBuiltinVectorField(const StructAssignServices &services,
   const auto resolveLayout = [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
     return services.resolveStructSlotLayout(path, layoutOut);
   };
-  const auto findDestroy = [&](const std::string &path) { return findDestroyHelper(services, path); };
+  const auto findDestroy = [&](const std::string &path) {
+    return findDestroyHelper(services, path);
+  };
   const auto findCopy = [&](const std::string &path) { return findCopyHelper(services, path); };
   const std::string &elementPath = fieldInfo.builtinVectorElementStructPath;
   DropEntry entry{destPtrLocal, -1, std::string{}};
   StructSlotLayoutInfo elementLayout;
-  entry.builtinVectorElementSlots = !elementPath.empty() && resolveLayout(elementPath, elementLayout)
-                                        ? std::max<int32_t>(1, elementLayout.totalSlots)
-                                        : 1;
+  entry.builtinVectorElementSlots =
+      !elementPath.empty() && resolveLayout(elementPath, elementLayout)
+          ? std::max<int32_t>(1, elementLayout.totalSlots)
+          : 1;
   entry.builtinVectorElementCopyPath = elementPath;
   if (!elementPath.empty() && structNeedsDestroyHelpers(elementPath, findDestroy, resolveLayout)) {
     entry.structPath = elementPath;
@@ -201,7 +207,8 @@ MovedVectorKind classifyMovedVector(const Expr &rhsExpr,
       if (movedIt->second.index == destPtrLocal && destDropFlagLocal >= 0) {
         return MovedVectorKind::MovedIntoItself;
       }
-      return movedIt->second.index != destPtrLocal ? MovedVectorKind::TakenOver : MovedVectorKind::NotMoved;
+      return movedIt->second.index != destPtrLocal ? MovedVectorKind::TakenOver
+                                                   : MovedVectorKind::NotMoved;
     }
   }
   return MovedVectorKind::NotMoved;
@@ -222,7 +229,8 @@ bool assignBuiltinVectorLocal(const StructAssignServices &services,
     emit(services, IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
     return true;
   }
-  const MovedVectorKind moved = classifyMovedVector(rhsExpr, locals, destPtrLocal, destDropFlagLocal);
+  const MovedVectorKind moved =
+      classifyMovedVector(rhsExpr, locals, destPtrLocal, destDropFlagLocal);
   if (moved == MovedVectorKind::MovedIntoItself) {
     emit(services, IrOpcode::PushI32, 1);
     emit(services, IrOpcode::StoreLocal, static_cast<uint64_t>(destDropFlagLocal));
@@ -232,7 +240,9 @@ bool assignBuiltinVectorLocal(const StructAssignServices &services,
   const auto resolveLayout = [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
     return services.resolveStructSlotLayout(path, layoutOut);
   };
-  const auto findDestroy = [&](const std::string &path) { return findDestroyHelper(services, path); };
+  const auto findDestroy = [&](const std::string &path) {
+    return findDestroyHelper(services, path);
+  };
   const auto findCopy = [&](const std::string &path) { return findCopyHelper(services, path); };
   std::vector<IrInstruction> &instructions = services.setupStage.function.instructions;
   DropEntry entry{destPtrLocal, destDropFlagLocal, std::string{}};
@@ -308,7 +318,8 @@ bool assignOwningSum(const StructAssignServices &services,
     return false;
   }
   if (!services.isTemporaryStructCopySource(rhsExpr, locals) &&
-      !services.sumHelpers.emitActiveSumPayloadCopyFromSumPtrs(sumDef, newPtrLocal, srcPtrLocal, locals)) {
+      !services.sumHelpers.emitActiveSumPayloadCopyFromSumPtrs(
+          sumDef, newPtrLocal, srcPtrLocal, locals)) {
     return false;
   }
   emit(services, IrOpcode::LoadLocal, static_cast<uint64_t>(destDropFlagLocal));
@@ -339,7 +350,9 @@ bool assignStruct(const StructAssignServices &services,
   const auto resolveLayout = [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
     return services.resolveStructSlotLayout(path, layoutOut);
   };
-  const auto findDestroy = [&](const std::string &path) { return findDestroyHelper(services, path); };
+  const auto findDestroy = [&](const std::string &path) {
+    return findDestroyHelper(services, path);
+  };
   const auto findCopy = [&](const std::string &path) { return findCopyHelper(services, path); };
   std::vector<IrInstruction> &instructions = services.setupStage.function.instructions;
   const bool needsDestroy = structNeedsDestroyHelpers(structPath, findDestroy, resolveLayout);
@@ -417,26 +430,47 @@ bool emitStructAssign(const StructAssignServices &services,
                       const Expr &rhsExpr,
                       int32_t destDropFlagLocal) {
   if (hasPrefix(structPath, OwnedArrayLocalAssignPath)) {
-    return assignOwnedArrayLocal(
-        services, locals, destPtrLocal, srcPtrLocal, slotCount, structPath, rhsExpr, destDropFlagLocal);
+    return assignOwnedArrayLocal(services,
+                                 locals,
+                                 destPtrLocal,
+                                 srcPtrLocal,
+                                 slotCount,
+                                 structPath,
+                                 rhsExpr,
+                                 destDropFlagLocal);
   }
   if (hasPrefix(structPath, OwnedArrayFieldAssignPath)) {
-    return assignOwnedArrayField(services, locals, destPtrLocal, srcPtrLocal, slotCount, structPath, rhsExpr);
+    return assignOwnedArrayField(
+        services, locals, destPtrLocal, srcPtrLocal, slotCount, structPath, rhsExpr);
   }
   if (hasPrefix(structPath, BuiltinVectorFieldAssignPath)) {
-    return assignBuiltinVectorField(services, locals, destPtrLocal, srcPtrLocal, slotCount, structPath, rhsExpr);
+    return assignBuiltinVectorField(
+        services, locals, destPtrLocal, srcPtrLocal, slotCount, structPath, rhsExpr);
   }
   if (structPath == BuiltinVectorAssignPath) {
     return assignBuiltinVectorLocal(
         services, locals, destPtrLocal, srcPtrLocal, slotCount, rhsExpr, destDropFlagLocal);
   }
   if (const Definition *sumDef = services.sumHelpers.resolveSumDefinitionByPath(structPath);
-      sumDef != nullptr && destDropFlagLocal >= 0 && services.sumHelpers.sumPayloadsNeedDestroy(*sumDef)) {
-    return assignOwningSum(
-        services, locals, *sumDef, destPtrLocal, srcPtrLocal, slotCount, rhsExpr, destDropFlagLocal);
+      sumDef != nullptr && destDropFlagLocal >= 0 &&
+      services.sumHelpers.sumPayloadsNeedDestroy(*sumDef)) {
+    return assignOwningSum(services,
+                           locals,
+                           *sumDef,
+                           destPtrLocal,
+                           srcPtrLocal,
+                           slotCount,
+                           rhsExpr,
+                           destDropFlagLocal);
   }
-  return assignStruct(
-      services, locals, destPtrLocal, srcPtrLocal, slotCount, structPath, rhsExpr, destDropFlagLocal);
+  return assignStruct(services,
+                      locals,
+                      destPtrLocal,
+                      srcPtrLocal,
+                      slotCount,
+                      structPath,
+                      rhsExpr,
+                      destDropFlagLocal);
 }
 
 } // namespace primec::ir_lowerer

@@ -61,13 +61,15 @@ RuleResult resolveDirectCallee(const DirectDefinitionCallServices &s,
   if (const std::string semanticResolvedPath = helpers.resolveSemanticCallTargetPath(expr);
       !semanticResolvedPath.empty() && helpers.isSamePathSoaHelperPath(semanticResolvedPath) &&
       (directCallee == nullptr || !helpers.isSamePathSoaHelperPath(directCallee->fullPath))) {
-    if (const Definition *semanticSoaHelper = helpers.findDirectHelperDefinition(semanticResolvedPath)) {
+    if (const Definition *semanticSoaHelper =
+            helpers.findDirectHelperDefinition(semanticResolvedPath)) {
       directCallee = semanticSoaHelper;
     }
   }
   if (directCallee != nullptr && helpers.isSoaWrapperHelperFamilyPath(rawPath) &&
       !helpers.isSamePathSoaHelperPath(directCallee->fullPath)) {
-    if (const Definition *preferredSoaWrapper = helpers.findDirectSoaWrapperDefinition(expr, rawPath, localsIn)) {
+    if (const Definition *preferredSoaWrapper =
+            helpers.findDirectSoaWrapperDefinition(expr, rawPath, localsIn)) {
       directCallee = preferredSoaWrapper;
     }
   }
@@ -112,8 +114,8 @@ RuleResult resolveDirectCallee(const DirectDefinitionCallServices &s,
 const Definition *findVectorMetadataMethodDefinition(const DirectDefinitionCallServices &s,
                                                      const Expr &expr,
                                                      const LocalMap &localsIn) {
-  if (expr.args().empty() ||
-      (!isSimpleCallName(expr, "set_field_count") && !isSimpleCallName(expr, "set_field_capacity"))) {
+  if (expr.args().empty() || (!isSimpleCallName(expr, "set_field_count") &&
+                              !isSimpleCallName(expr, "set_field_capacity"))) {
     return nullptr;
   }
   const Expr &receiver = expr.args().front();
@@ -160,7 +162,8 @@ bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
     structPath.erase(templateStart);
   }
   const size_t leafStart = structPath.find_last_of('/');
-  const size_t suffixStart = structPath.find("__", leafStart == std::string::npos ? 0 : leafStart + 1);
+  const size_t suffixStart =
+      structPath.find("__", leafStart == std::string::npos ? 0 : leafStart + 1);
   if (suffixStart != std::string::npos) {
     structPath.erase(suffixStart);
   }
@@ -176,11 +179,13 @@ bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
 }
 
 bool isInternalSoaStorageDefinition(const Definition &definition) {
-  return definition.fullPath.rfind(collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
-                                                                collection_paths::kSoaColumnTypeName),
-                                   0) == 0 ||
-         definition.fullPath.rfind(
-             collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView"), 0) == 0;
+  return definition.fullPath.rfind(
+             collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
+                                          collection_paths::kSoaColumnTypeName),
+             0) == 0 ||
+         definition.fullPath.rfind(collection_paths::memberPath(
+                                       collection_paths::kInternalSoaStorageFolder, "SoaFieldView"),
+                                   0) == 0;
 }
 
 // `field_count` or `field_capacity` when `definition` is that helper of the internal soa storage, else empty.
@@ -189,8 +194,8 @@ std::string internalSoaMetadataHelperLeaf(const Definition &definition) {
     return {};
   }
   const size_t leafStart = definition.fullPath.find_last_of('/');
-  std::string leaf =
-      leafStart == std::string::npos ? definition.fullPath : definition.fullPath.substr(leafStart + 1);
+  std::string leaf = leafStart == std::string::npos ? definition.fullPath
+                                                    : definition.fullPath.substr(leafStart + 1);
   const size_t generatedSuffix = leaf.find("__");
   if (generatedSuffix != std::string::npos) {
     leaf.erase(generatedSuffix);
@@ -224,9 +229,11 @@ RuleResult tryEmitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
       return true;
     }
   }
-  const bool hasInternalSoaMetadataCallee = directCallee != nullptr && isInternalSoaStorageDefinition(*directCallee);
+  const bool hasInternalSoaMetadataCallee =
+      directCallee != nullptr && isInternalSoaStorageDefinition(*directCallee);
   if (isInternalSoaMetadataMethodCall(expr) &&
-      (isInternalSoaMetadataReceiver(s, expr.args().front(), localsIn) || hasInternalSoaMetadataCallee)) {
+      (isInternalSoaMetadataReceiver(s, expr.args().front(), localsIn) ||
+       hasInternalSoaMetadataCallee)) {
     if (!s.keyValue.emitExpr(expr.args().front(), localsIn)) {
       return false;
     }
@@ -264,9 +271,9 @@ RuleResult tryEmitVectorFamilyHelper(const DirectDefinitionCallServices &s,
       expr.args().front().kind() == Expr::Kind::Call && !expr.args().front().isFieldAccess &&
       helpers.resolveDirectHelperDefinition(expr.args().front()) != nullptr &&
       (vectorHelperName == "count" || vectorHelperName == "capacity");
-  const bool isExplicitVectorMetadataHelper = resolveVectorHelperAliasName(expr, vectorHelperName) &&
-                                              expr.args().size() == 1 &&
-                                              (vectorHelperName == "count" || vectorHelperName == "capacity");
+  const bool isExplicitVectorMetadataHelper =
+      resolveVectorHelperAliasName(expr, vectorHelperName) && expr.args().size() == 1 &&
+      (vectorHelperName == "count" || vectorHelperName == "capacity");
   if (isExplicitVectorMetadataHelper && firstParameterCollectionName(callee) == "map") {
     return emitInline(s, expr, callee, localsIn);
   }
@@ -298,12 +305,13 @@ RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
     return emitInline(s, expr, callee, localsIn);
   }
   if (!isInternalSoaMetadataMethodCall(expr) &&
-      callee.fullPath.rfind(collection_paths::modulePrefix(collection_paths::kInternalSoaStorageFolder), 0) == 0 &&
+      callee.fullPath.rfind(
+          collection_paths::modulePrefix(collection_paths::kInternalSoaStorageFolder), 0) == 0 &&
       helpers.isInternalSoaHelperFamilyPath(callee.fullPath)) {
     return emitInline(s, expr, callee, localsIn);
   }
-  const bool isVisibleSamePathSoaHelper =
-      helpers.isSamePathSoaHelperPath(rawPath) && helpers.isDirectHelperDefinitionFamily(expr, callee);
+  const bool isVisibleSamePathSoaHelper = helpers.isSamePathSoaHelperPath(rawPath) &&
+                                          helpers.isDirectHelperDefinitionFamily(expr, callee);
   const bool isResolvedSoaWrapperHelper = helpers.isSoaWrapperHelperFamilyPath(callee.fullPath);
   if (isResolvedSoaWrapperHelper || isVisibleSamePathSoaHelper) {
     return emitInline(s, expr, callee, localsIn);
@@ -314,7 +322,8 @@ RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
       helpers.isDirectHelperDefinitionFamily(expr, callee)) {
     return emitInline(s, expr, callee, localsIn);
   }
-  if ((rawPath.rfind(collectionMemberRoot("vector"), 0) == 0 || rawPath.rfind(vectorBackingMemberRoot(), 0) == 0 ||
+  if ((rawPath.rfind(collectionMemberRoot("vector"), 0) == 0 ||
+       rawPath.rfind(vectorBackingMemberRoot(), 0) == 0 ||
        callee.fullPath.rfind(collectionMemberRoot("vector"), 0) == 0 ||
        callee.fullPath.rfind(vectorBackingMemberRoot(), 0) == 0) &&
       helpers.isDirectHelperDefinitionFamily(expr, callee)) {
@@ -323,7 +332,8 @@ RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
       return vectorResult;
     }
   }
-  switch (tryLowerKeyValueDirectCall(expr, localsIn, callee, rawPath, resolvedExprPath, s.keyValue, s.error)) {
+  switch (tryLowerKeyValueDirectCall(
+      expr, localsIn, callee, rawPath, resolvedExprPath, s.keyValue, s.error)) {
   case KeyValueCallResult::Failed:
     return false;
   case KeyValueCallResult::Emitted:
@@ -337,7 +347,8 @@ RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
 } // namespace
 
 bool definitionFirstParameterIsStruct(
-    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
     const Definition &callee) {
   if (callee.parameters.empty()) {
     return false;
@@ -365,18 +376,22 @@ std::optional<bool> tryLowerDirectDefinitionCall(const DirectDefinitionCallServi
   }
   const Definition *directCallee = nullptr;
   std::string resolvedExprPath;
-  if (const RuleResult calleeResult = resolveDirectCallee(services, expr, localsIn, rawPath, resolvedExprPath, directCallee);
+  if (const RuleResult calleeResult =
+          resolveDirectCallee(services, expr, localsIn, rawPath, resolvedExprPath, directCallee);
       calleeResult.has_value()) {
     return calleeResult;
   }
-  if (const Definition *vectorMetadataMethod = findVectorMetadataMethodDefinition(services, expr, localsIn)) {
+  if (const Definition *vectorMetadataMethod =
+          findVectorMetadataMethodDefinition(services, expr, localsIn)) {
     return emitInline(services, expr, *vectorMetadataMethod, localsIn);
   }
-  if (const RuleResult soaResult = tryEmitInternalSoaMetadataRead(services, expr, localsIn, directCallee);
+  if (const RuleResult soaResult =
+          tryEmitInternalSoaMetadataRead(services, expr, localsIn, directCallee);
       soaResult.has_value()) {
     return soaResult;
   }
-  if (directCallee != nullptr && isStructDefinition(*directCallee) && !isStructConstructorCallShape(expr)) {
+  if (directCallee != nullptr && isStructDefinition(*directCallee) &&
+      !isStructConstructorCallShape(expr)) {
     directCallee = nullptr;
   }
   if (directCallee == nullptr) {

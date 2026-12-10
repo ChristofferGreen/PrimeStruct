@@ -17,7 +17,8 @@ namespace {
 // Every rule answers: nothing (not mine), true (handled), or false (failed).
 using RuleResult = std::optional<bool>;
 
-RuleResult arithmeticRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+arithmeticRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   std::vector<IrInstruction> &instructions = s.setupStage.function.instructions;
   const OperatorArithmeticEmitResult result = emitArithmeticOperatorExpr(
       expr,
@@ -38,7 +39,8 @@ RuleResult arithmeticRule(const OperatorExprServices &s, const Expr &expr, const
   return std::nullopt;
 }
 
-RuleResult comparisonRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+comparisonRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   const OperatorComparisonEmitResult result = emitComparisonOperatorExpr(
       expr,
       localsIn,
@@ -68,16 +70,18 @@ RuleResult comparisonRule(const OperatorExprServices &s, const Expr &expr, const
   return std::nullopt;
 }
 
-RuleResult clampMinMaxTrigRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
-  const OperatorClampMinMaxTrigEmitResult result = emitClampMinMaxTrigOperatorExpr(expr,
-                                                                                   localsIn,
-                                                                                   s.setupStage.hasMathImport,
-                                                                                   s.emitExpr,
-                                                                                   s.inferExprKind,
-                                                                                   s.combineNumericKinds,
-                                                                                   s.allocTempLocal,
-                                                                                   s.setupStage.function.instructions,
-                                                                                   s.error);
+RuleResult
+clampMinMaxTrigRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+  const OperatorClampMinMaxTrigEmitResult result =
+      emitClampMinMaxTrigOperatorExpr(expr,
+                                      localsIn,
+                                      s.setupStage.hasMathImport,
+                                      s.emitExpr,
+                                      s.inferExprKind,
+                                      s.combineNumericKinds,
+                                      s.allocTempLocal,
+                                      s.setupStage.function.instructions,
+                                      s.error);
   if (result == OperatorClampMinMaxTrigEmitResult::Error) {
     return false;
   }
@@ -87,15 +91,17 @@ RuleResult clampMinMaxTrigRule(const OperatorExprServices &s, const Expr &expr, 
   return std::nullopt;
 }
 
-RuleResult arcHyperbolicRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
-  const OperatorArcHyperbolicEmitResult result = emitArcHyperbolicOperatorExpr(expr,
-                                                                               localsIn,
-                                                                               s.setupStage.hasMathImport,
-                                                                               s.emitExpr,
-                                                                               s.inferExprKind,
-                                                                               s.allocTempLocal,
-                                                                               s.setupStage.function.instructions,
-                                                                               s.error);
+RuleResult
+arcHyperbolicRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+  const OperatorArcHyperbolicEmitResult result =
+      emitArcHyperbolicOperatorExpr(expr,
+                                    localsIn,
+                                    s.setupStage.hasMathImport,
+                                    s.emitExpr,
+                                    s.inferExprKind,
+                                    s.allocTempLocal,
+                                    s.setupStage.function.instructions,
+                                    s.error);
   if (result == OperatorArcHyperbolicEmitResult::Error) {
     return false;
   }
@@ -105,17 +111,19 @@ RuleResult arcHyperbolicRule(const OperatorExprServices &s, const Expr &expr, co
   return std::nullopt;
 }
 
-RuleResult powAbsSignRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
-  const OperatorPowAbsSignEmitResult result = emitPowAbsSignOperatorExpr(expr,
-                                                                         localsIn,
-                                                                         s.setupStage.hasMathImport,
-                                                                         s.emitExpr,
-                                                                         s.inferExprKind,
-                                                                         s.combineNumericKinds,
-                                                                         s.allocTempLocal,
-                                                                         s.emitPowNegativeExponent,
-                                                                         s.setupStage.function.instructions,
-                                                                         s.error);
+RuleResult
+powAbsSignRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+  const OperatorPowAbsSignEmitResult result =
+      emitPowAbsSignOperatorExpr(expr,
+                                 localsIn,
+                                 s.setupStage.hasMathImport,
+                                 s.emitExpr,
+                                 s.inferExprKind,
+                                 s.combineNumericKinds,
+                                 s.allocTempLocal,
+                                 s.emitPowNegativeExponent,
+                                 s.setupStage.function.instructions,
+                                 s.error);
   if (result == OperatorPowAbsSignEmitResult::Error) {
     return false;
   }
@@ -125,7 +133,9 @@ RuleResult powAbsSignRule(const OperatorExprServices &s, const Expr &expr, const
   return std::nullopt;
 }
 
-RuleResult saturateRoundingRootsRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult saturateRoundingRootsRule(const OperatorExprServices &s,
+                                     const Expr &expr,
+                                     const LocalMap &localsIn) {
   const OperatorSaturateRoundingRootsEmitResult result =
       emitSaturateRoundingRootsOperatorExpr(expr,
                                             localsIn,
@@ -144,7 +154,8 @@ RuleResult saturateRoundingRootsRule(const OperatorExprServices &s, const Expr &
   return std::nullopt;
 }
 
-RuleResult conversionsAndCallsRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+conversionsAndCallsRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   bool handled = false;
   if (!emitConversionsAndCallsOperatorExpr(
           expr,
@@ -183,7 +194,9 @@ RuleResult conversionsAndCallsRule(const OperatorExprServices &s, const Expr &ex
             fieldStructPath = fieldInfo.structPath;
             return true;
           },
-          [&](const std::string &structTypeName, const std::string &fieldName, LayoutFieldBinding &fieldBindingOut) {
+          [&](const std::string &structTypeName,
+              const std::string &fieldName,
+              LayoutFieldBinding &fieldBindingOut) {
             return resolveStructLayoutFieldBinding(structTypeName,
                                                    fieldName,
                                                    s.setupStage.structFieldInfoByName,
@@ -203,8 +216,14 @@ RuleResult conversionsAndCallsRule(const OperatorExprServices &s, const Expr &ex
               const std::string &structPath,
               const Expr &rhsExpr,
               int32_t destDropFlagLocal) -> bool {
-            return emitStructAssign(
-                s.structAssign, localsIn, destPtrLocal, srcPtrLocal, slotCount, structPath, rhsExpr, destDropFlagLocal);
+            return emitStructAssign(s.structAssign,
+                                    localsIn,
+                                    destPtrLocal,
+                                    srcPtrLocal,
+                                    slotCount,
+                                    structPath,
+                                    rhsExpr,
+                                    destDropFlagLocal);
           })) {
     return false;
   }
@@ -214,7 +233,8 @@ RuleResult conversionsAndCallsRule(const OperatorExprServices &s, const Expr &ex
   return std::nullopt;
 }
 
-RuleResult controlTailRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+controlTailRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   std::vector<std::optional<OnErrorHandler>> scopeStack;
   bool handled = false;
   if (!emitConversionsAndCallsControlExprTail(
