@@ -1,10 +1,18 @@
 #include <stdint.h>
 #include <stdio.h>
 
-typedef struct { uint64_t a, b; } Pair;
-typedef struct { uint64_t a, b, c; } Trio;
-typedef struct { uint64_t a, b, c, d; } Quad;
-typedef struct { uint64_t a, b, c, d, e, f; } Hexad;
+typedef struct {
+  uint64_t a, b;
+} Pair;
+typedef struct {
+  uint64_t a, b, c;
+} Trio;
+typedef struct {
+  uint64_t a, b, c, d;
+} Quad;
+typedef struct {
+  uint64_t a, b, c, d, e, f;
+} Hexad;
 
 int main(void) {
   uint64_t sum = 0;

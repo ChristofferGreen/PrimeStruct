@@ -3251,6 +3251,7 @@ are left unarchived.
 | TODO-7247 | `PrimeStruct_hsk1_native_build` takes 127 s in a loaded gate, under half of its 1800 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7248 | `PrimeStruct_native_ui_editor_acceptance` takes 121 s in a loaded gate, under half of its 300 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-7249 | `PrimeStruct_inspector_vm` takes 120 s in a loaded gate, under half of its 600 s timeout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-7254 | Struct field copies in a hot optexe loop run no slower after the out-of-line copy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 
 <!-- INDEX-END -->
 

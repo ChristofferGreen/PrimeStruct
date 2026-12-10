@@ -1,10 +1,18 @@
 #include <cstdint>
 #include <iostream>
 
-struct Pair { uint64_t a, b; };
-struct Trio { uint64_t a, b, c; };
-struct Quad { uint64_t a, b, c, d; };
-struct Hexad { uint64_t a, b, c, d, e, f; };
+struct Pair {
+  uint64_t a, b;
+};
+struct Trio {
+  uint64_t a, b, c;
+};
+struct Quad {
+  uint64_t a, b, c, d;
+};
+struct Hexad {
+  uint64_t a, b, c, d, e, f;
+};
 
 int main() {
   uint64_t sum = 0;
