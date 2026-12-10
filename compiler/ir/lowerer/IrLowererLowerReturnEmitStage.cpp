@@ -42,6 +42,7 @@
 #include "IrLowererResultCombinators.h"
 #include "IrLowererResultFileCalls.h"
 #include "IrLowererEmitExprDispatch.h"
+#include "IrLowererEmitHelpers.h"
 #include "IrLowererExprStatements.h"
 #include "IrLowererStorageAccess.h"
 #include "IrLowererPackedResultPayload.h"
@@ -251,7 +252,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   auto &getMathConstantName = stateOut.getMathConstantName;
   auto &resolveDefinitionCall = stateOut.resolveDefinitionCall;
   auto &resolveResultExprInfo = stateOut.resolveResultExprInfo;
-  auto &emitStringValueForCall = stateOut.emitStringValueForCall;
   auto &emitPrintArg = stateOut.emitPrintArg;
   auto &emitExpr = stateOut.emitExpr;
   auto &emitStatement = stateOut.emitStatement;
@@ -278,7 +278,14 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                                               stateOut.allocTempLocal,
                                                               stateOut.emitInlineDefinitionCall};
 
-#include "IrLowererLowerReturnInfo.h"
+  ir_lowerer::installEmitHelpers(
+      {setupStage, stateOut, error, callResolutionAdapters, scopeCleanupServices});
+  auto emitBuiltinVectorDrop = [&](const LowerSetupStageState::DropEntry &entry) -> bool {
+    return ir_lowerer::emitBuiltinVectorDropEntry(entry, scopeCleanupServices);
+  };
+  auto emitDropEntryCleanup = [&](const LowerSetupStageState::DropEntry &entry) {
+    return ir_lowerer::emitDropEntryCleanup(entry, scopeCleanupServices);
+  };
 
   // `items[i]` of a builtin vector written inside a `/std/` namespace resolves to the stdlib vector `at` helper
   // (or `at_unsafe`, with a generated suffix); the lowerer emits it as the element's own address, so it is a place

@@ -1,4 +1,53 @@
+#include "IrLowererEmitHelpers.h"
+
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererIndexKindHelpers.h"
+#include "IrLowererOwnedArrayLocal.h"
+#include "IrLowererScopeCleanup.h"
+#include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererStringLiteralHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
+
+namespace primec::ir_lowerer {
+
+void installEmitHelpers(const EmitHelperServices &services) {
+  LowerSetupStageState &setupStage = services.setupStage;
+  LowerReturnEmitStageState &stateOut = services.state;
+  std::string &error = services.error;
+  const CallResolutionAdapters &callResolutionAdapters = services.callResolutionAdapters;
+  const ScopeCleanupServices &scopeCleanupServices = services.scopeCleanup;
+  IrFunction &function = setupStage.function;
+  auto &defMap = setupStage.defMap;
+  int32_t &nextLocal = setupStage.nextLocal;
+  auto &fileScopeStack = setupStage.fileScopeStack;
+  const auto &setupLocalsOrchestration = setupStage.setupLocalsOrchestration;
+  const auto &runtimeErrorAndStringLiteralSetup = setupLocalsOrchestration.runtimeErrorAndStringLiteralSetup;
+  auto &internString = runtimeErrorAndStringLiteralSetup.stringLiteralHelpers.internString;
+  auto &emitArrayIndexOutOfBounds = runtimeErrorAndStringLiteralSetup.runtimeErrorEmitters.emitArrayIndexOutOfBounds;
+  auto &isEntryArgsName = setupLocalsOrchestration.entryCountAccessSetup.classifiers.isEntryArgsName;
+  auto &resolveStructSlotLayout = setupLocalsOrchestration.structSlotResolutionAdapters.resolveStructSlotLayout;
+  auto &resolveExprPath = callResolutionAdapters.resolveExprPath;
+  auto &getReturnInfo = setupStage.inferenceSetupBootstrap.getReturnInfo;
+  auto &inferExprKind = setupStage.inferenceSetupBootstrap.inferExprKind;
+  auto &resolveMethodCallDefinition = setupStage.inferenceSetupBootstrap.resolveMethodCallDefinition;
+  auto &allocTempLocal = stateOut.allocTempLocal;
+  auto &emitStructCopyFromPtrs = stateOut.emitStructCopyFromPtrs;
+  auto &emitStructCopySlots = stateOut.emitStructCopySlots;
+  auto &emitInlineDefinitionCall = stateOut.emitInlineDefinitionCall;
+  auto &emitFileScopeCleanup = stateOut.emitFileScopeCleanup;
+  auto &emitFileScopeCleanupAll = stateOut.emitFileScopeCleanupAll;
+  auto &pushFileScope = stateOut.pushFileScope;
+  auto &popFileScope = stateOut.popFileScope;
+  auto &emitBlock = stateOut.emitBlock;
+  auto &emitFloatLiteral = stateOut.emitFloatLiteral;
+  auto &emitCompareToZero = stateOut.emitCompareToZero;
+  auto &resolveDefinitionCall = stateOut.resolveDefinitionCall;
+  auto &resolveResultExprInfo = stateOut.resolveResultExprInfo;
+  auto &emitStringValueForCall = stateOut.emitStringValueForCall;
+  auto &emitExpr = stateOut.emitExpr;
+  auto &emitStatement = stateOut.emitStatement;
+
   allocTempLocal = [&]() -> int32_t {
     return nextLocal++;
   };
@@ -32,12 +81,6 @@
     return ir_lowerer::emitStructCopySlots(
         function.instructions, destBaseLocal, srcPtrLocal, slotCount, [&]() { return allocTempLocal(); });
   };
-  auto emitBuiltinVectorDrop = [&](const LowerSetupStageState::DropEntry &entry) -> bool {
-    return ir_lowerer::emitBuiltinVectorDropEntry(entry, scopeCleanupServices);
-  };
-  auto emitDropEntryCleanup = [&](const LowerSetupStageState::DropEntry &entry) {
-    return ir_lowerer::emitDropEntryCleanup(entry, scopeCleanupServices);
-  };
   emitFileScopeCleanup = [&](const std::vector<int32_t> &scopeRef) {
     ir_lowerer::emitScopeCleanup(scopeRef, scopeCleanupServices);
   };
@@ -53,7 +96,7 @@
   auto &sharedReturnExits = stateOut.sharedReturnExits;
   stateOut.beginSharedReturnExits = [&](bool enabled) { sharedReturnExits.begin(enabled); };
   // `valueLocal >= 0`: the value to return is that local, not on the operand stack yet.
-  stateOut.emitSharedReturn = [&](IrOpcode returnOp, int32_t valueLocal) -> bool {
+  stateOut.emitSharedReturn = [&, liveScopeEntries](IrOpcode returnOp, int32_t valueLocal) -> bool {
     const std::vector<int32_t> entries = liveScopeEntries();
     if (!sharedReturnExits.shouldShare(entries)) {
       return false;
@@ -78,7 +121,7 @@
       }
       const LowerSetupStageState::DropEntry entry =
           setupStage.dropEntries[static_cast<size_t>(-scopeEntry - 1)];
-      return emitDropEntryCleanup(entry);
+      return ir_lowerer::emitDropEntryCleanup(entry, scopeCleanupServices);
     });
     fileScopeStack.pop_back();
     return finished;
@@ -209,3 +252,6 @@
         argvCheckedOut,
         error);
   };
+}
+
+} // namespace primec::ir_lowerer
