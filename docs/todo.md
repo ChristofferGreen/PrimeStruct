@@ -977,7 +977,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: registration and test fixture cost of this suite only; no change to the outline display itself.
   - repro: `ctest --test-dir build-release -R PrimeStruct_outline_display_vm` takes about 108 s on a quiet machine; in a gate run beside other workers it failed at 595.96 s (2026-12-10, `.lang-a/base_gate.log`).
 
-- [ ] TODO-6876: Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`)
+- [~] TODO-6876: Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`)
+  - claimed_by: lang-a (worktree-agent-a0e72cacc4929c876), 2026-12-10
   - owner: ai
   - status: ready
   - created_at: 2026-12-06
