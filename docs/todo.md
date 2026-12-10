@@ -137,6 +137,7 @@ of sync with them.
 | TODO-7270 | A `vector<String>` index fails after unrelated template instances disappear | ready | vector-instance-spelling |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
+| TODO-7275 | The table selection, activation and context menu handlers use `AppHandlers.addEvent` | ready | native-ui-events |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
@@ -779,6 +780,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - progress: 2026-12-10 (lang-a), step seventeen: the lowering of a method call that resolves to a definition (the internal soa field_count and field_capacity reads, the struct-parameter mismatch against a wrapper's key-value access, the inlined method) is tryLowerMethodDefinitionCall in compiler/ir/lowerer/IrLowererMethodDefinitionCall.{h,cpp} over MethodDefinitionCallServices; IrLowererLowerStatementsExprContinued.h went from 844 to 686 lines. IR dumps (--dump-stage ir_lowered, --emit=vm and --emit=optcpp, _ms= lines removed) of all six example apps, hsk1_tutor included, are byte-identical to the baseline primec.
   - progress: 2026-12-10 (lang-a), step eighteen: the collection access calls that end the lowering of a call (the variadic entry constructor error, vector capacity, key-value insert, method and plain element access of vectors, arrays and key-value maps, bare key-value access, vector count and capacity, and the unsupported-call error) are lowerCollectionAccessCall in compiler/ir/lowerer/IrLowererCollectionAccessCalls.{h,cpp}: a class with one named rule per call family over CollectionAccessServices; IrLowererLowerStatementsExprContinued.h went from 686 to 182 lines. IR dumps (--dump-stage ir_lowered, --emit=vm and --emit=optcpp, _ms= lines removed) of all six example apps, hsk1_tutor included, are byte-identical to the baseline primec.
   - progress: 2026-12-10 (lang-a), step nineteen: the primitive default value, the builtin element access, the string and collection count and capacity paths that start the lowering of a call (the rest of IrLowererLowerStatementsExpr.h and the first 170 lines of IrLowererLowerStatementsExprContinued.h) are tryLowerCountAccessCall in compiler/ir/lowerer/IrLowererCountAccessCalls.{h,cpp}: a class with five named rules over CountAccessServices; IrLowererLowerStatementsExprContinued.h is deleted and IrLowererLowerStatementsExpr.h is 23 lines (the rule calls and the default case of emitExpr). IR dumps (--dump-stage ir_lowered, --emit=vm and --emit=optcpp, _ms= lines removed) of all six example apps, hsk1_tutor included, are byte-identical to the baseline primec. Left: still include-only fragments: IrLowererLowerEmitExpr.h (1,148 lines) and IrLowererLowerEmitExprContinued.h (547, with EmitExprResultHelpers.h and EmitExprStorageHelpers.h), IrLowererLowerStatementsBindings.h (569) and ...BindingsContinued.h (600), IrLowererLowerStatementsExpr.h (23, the rule calls), IrLowererLowerStatementsLoops.h (217), IrLowererLowerReturnInfo.h (211), IrLowererLowerEmitExprTryHelpersBody.h, IrLowererLowerInlineCallsBody.h, IrLowererInlineNativeCallDispatchBody.h and IrLowererLowerSetup*.h; the leaf stays open.
+
+- [~] TODO-7275: The table selection, activation and context menu handlers use `AppHandlers.addEvent`
+  - claimed_by: lang-b (worktree-agent-aae650b7ed42ed023), 2026-12-10
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-10
+  - phase: Native UI
+  - parallel_track: native-ui-events
+  - scope: `onTableSelectionChange`, `onTableRowActivate` and `onTableContextMenu` in stdlib/std/ui/native/handlers.prime keep three typed vectors (`tableSelections`, `tableActivations`, `tableContextMenus`) and the run loop reads their payloads (kinds 22 to 24) for every app; move them onto `AppHandlers.addEvent` like the other payload kinds (TODO-7264), so the code that reads a table payload is compiled only for an app that registers one. TODO-7264 measured hello_button going from 295,435 to about 231,700 bytes with them moved. Drop the typed-`Function`-local workaround of the registrations if TODO-7269 makes it unnecessary, and lower the `bytecode_medium` limit in benchmarks/benchmark_baseline.json to the new size.
+  - repro: `primec --emit=ir examples/apps/hello_button/main.prime` and its size.
+  - acceptance:
+    - the three handlers use `addEvent` kinds 22 to 24 and the typed vectors, `NativeTableRowHandler` and `NativeTableContextMenuHandler` are gone
+    - every UI test passes, examples/apps/text_editor and hello_button compile, and the `bytecode_medium` limit follows the measured size
+  - stop_rule: the three table handlers and the limit; no change to the event kinds of the C ABI.
 
 - [~] TODO-7269: A lambda passed straight to a `Function` parameter inside a generic method is rejected
   - claimed_by: lang-b (worktree-agent-aae650b7ed42ed023), 2026-12-10
