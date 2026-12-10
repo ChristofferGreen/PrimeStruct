@@ -247,7 +247,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the empty text of host calls that take text; no other host-call type.
 
 
-- [ ] TODO-7138: The trust lens colors boxes up to Contracted
+- [~] TODO-7138: The trust lens colors boxes up to Contracted
+  - claimed_by: lang-a (worktree-agent-ac84afe127c753d76), 2026-12-10
   - owner: ai
   - status: ready
   - created_at: 2026-12-09
