@@ -391,4 +391,51 @@ TEST_CASE("a non-text argument on a view of an imported struct's field is reject
         std::string::npos);
 }
 
+// A vector instance keeps the spelling of its element type from the first instantiation (`/std/text/String`), a
+// binding the spelling it was written with (`String`); an index of the vector must not depend on which came first.
+namespace {
+const char *const StringVectorIndexHead = R"(
+import /std/text/*
+import /std/collections/*
+import /std/ui/native/*
+
+[struct]
+Greeter() {
+  [i32] n{0}
+}
+
+[effects(heap_alloc)]
+count_in([vector<i32> mut] values) {
+  return(values.count())
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [AppHandlers<Greeter> mut] handlers{AppHandlers<Greeter>{[state] Greeter{}}}
+  [vector<String> mut] names{vector<String>{}}
+  names.push(stringFrom("a"))
+)";
+} // namespace
+
+TEST_CASE("a vector of strings indexes beside an AppHandlers instance") {
+  const std::string source = std::string(StringVectorIndexHead) + R"(
+  [String] shown{names[0]}
+  return(0)
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
+TEST_CASE("a vector of strings is not a vector of integers beside an AppHandlers instance") {
+  const std::string source = std::string(StringVectorIndexHead) + R"(
+  [i32] total{count_in(names)}
+  return(0)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK(error.find("argument type mismatch for /count_in parameter values") != std::string::npos);
+}
+
 TEST_SUITE_END();

@@ -226,8 +226,8 @@ bool TypeCheckerExprs::validateExprResolvedCallArguments(
       }
       if (!actualVectorSurface.empty() &&
           (actualVectorSurface != "vector" ||
-           normalizeBindingTypeName(expectedExperimentalVectorElemType) !=
-               normalizeBindingTypeName(actualElemType))) {
+           !vectorElementTypesMatch(
+               expectedExperimentalVectorElemType, actualElemType, arg->namespacePrefix()))) {
         return failResolvedCallArgumentDiagnostic(
             "argument type mismatch for " + *context.diagnosticResolved +
             " parameter " + param.name + ": expected " + expectedTypeText +

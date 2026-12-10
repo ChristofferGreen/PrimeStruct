@@ -87,6 +87,33 @@ TypeCheckerExprs::argumentStructMismatchDiagnostic(std::string_view diagnosticRe
   return prefix + "expected " + expectedTypePath + " got " + actualTypePath;
 }
 
+bool TypeCheckerExprs::vectorElementTypesMatch(const std::string &expectedElemType,
+                                               const std::string &actualElemType,
+                                               const std::string &namespacePrefix) const {
+  const std::string expected = normalizeBindingTypeName(expectedElemType);
+  const std::string actual = normalizeBindingTypeName(actualElemType);
+  if (expected == actual) {
+    return true;
+  }
+  auto structPathOf = [&](const std::string &typeName) {
+    std::string path = resolveStructTypePath(typeName, namespacePrefix, state_.structNames);
+    if (!path.empty()) {
+      return path;
+    }
+    for (const auto *aliases : {&nameResolver_.directImportAliases(),
+                                &nameResolver_.transitiveImportAliases(),
+                                &nameResolver_.importAliases()}) {
+      const auto aliasIt = aliases->find(typeName);
+      if (aliasIt != aliases->end() && state_.structNames.count(aliasIt->second) > 0) {
+        return aliasIt->second;
+      }
+    }
+    return std::string();
+  };
+  const std::string expectedPath = structPathOf(expected);
+  return !expectedPath.empty() && expectedPath == structPathOf(actual);
+}
+
 bool TypeCheckerExprs::validateCollectionElementType(
     const Expr &arg,
     const std::string &typeName,
@@ -683,8 +710,8 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     std::string actualElemType;
     if (dispatchResolvers.resolveVectorTarget != nullptr &&
         dispatchResolvers.resolveVectorTarget(arg, actualElemType)) {
-      if (normalizeBindingTypeName(expectedExplicitVectorElemType) ==
-          normalizeBindingTypeName(actualElemType)) {
+      if (vectorElementTypesMatch(
+              expectedExplicitVectorElemType, actualElemType, arg.namespacePrefix())) {
         return true;
       }
       return failArgumentValidation(
@@ -843,8 +870,8 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     }
     if (dispatchResolvers.resolveVectorTarget != nullptr &&
         dispatchResolvers.resolveVectorTarget(arg, actualVectorElemType) &&
-        normalizeBindingTypeName(expectedExperimentalVectorElemType) ==
-            normalizeBindingTypeName(actualVectorElemType)) {
+        vectorElementTypesMatch(
+            expectedExperimentalVectorElemType, actualVectorElemType, arg.namespacePrefix())) {
       return true;
     }
     std::string inferredBase;
@@ -855,12 +882,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
       if (!normalizedInferredBase.empty() && normalizedInferredBase.front() == '/') {
         normalizedInferredBase.erase(normalizedInferredBase.begin());
       }
-      if ((normalizedInferredBase == "vector" ||
-           normalizedInferredBase == "Vector" ||
-           isLegacyExperimentalVectorCompatibilityPath(
-               "/" + normalizedInferredBase)) &&
-          normalizeBindingTypeName(expectedExperimentalVectorElemType) ==
-              normalizeBindingTypeName(inferredArgs.front())) {
+      if ((normalizedInferredBase == "vector" || normalizedInferredBase == "Vector" ||
+           isLegacyExperimentalVectorCompatibilityPath("/" + normalizedInferredBase)) &&
+          vectorElementTypesMatch(
+              expectedExperimentalVectorElemType, inferredArgs.front(), arg.namespacePrefix())) {
         return true;
       }
     }
@@ -868,8 +893,9 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     if (nameResolver_.resolveCallCollectionTemplateArgs(
             arg, "vector", params, locals, resolvedVectorArgs) &&
         resolvedVectorArgs.size() == 1 &&
-        normalizeBindingTypeName(expectedExperimentalVectorElemType) ==
-            normalizeBindingTypeName(resolvedVectorArgs.front())) {
+        vectorElementTypesMatch(expectedExperimentalVectorElemType,
+                                resolvedVectorArgs.front(),
+                                arg.namespacePrefix())) {
       return true;
     }
     std::string inferredTypeText;
@@ -890,12 +916,10 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     if (!normalizedInferredBase.empty() && normalizedInferredBase.front() == '/') {
       normalizedInferredBase.erase(normalizedInferredBase.begin());
     }
-    return (normalizedInferredBase == "vector" ||
-            normalizedInferredBase == "Vector" ||
-            isLegacyExperimentalVectorCompatibilityPath(
-                "/" + normalizedInferredBase)) &&
-           normalizeBindingTypeName(expectedExperimentalVectorElemType) ==
-               normalizeBindingTypeName(inferredTypeArgs.front());
+    return (normalizedInferredBase == "vector" || normalizedInferredBase == "Vector" ||
+            isLegacyExperimentalVectorCompatibilityPath("/" + normalizedInferredBase)) &&
+           vectorElementTypesMatch(
+               expectedExperimentalVectorElemType, inferredTypeArgs.front(), arg.namespacePrefix());
   }();
   const bool isCompatibleExperimentalSoaVectorReceiver = [&] {
     if (!nameResolver_.extractExperimentalSoaVectorElementTypeFromStructPath(

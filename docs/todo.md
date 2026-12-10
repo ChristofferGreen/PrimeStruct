@@ -134,7 +134,6 @@ of sync with them.
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-7269 | A lambda passed straight to a `Function` parameter inside a generic method is rejected | ready | lambda-generic |
-| TODO-7270 | A `vector<String>` index fails after unrelated template instances disappear | ready | vector-instance-spelling |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-7275 | The table selection, activation and context menu handlers use `AppHandlers.addEvent` | ready | native-ui-events |
@@ -219,7 +218,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
@@ -310,7 +308,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
-
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai
@@ -813,19 +810,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the repro compiles without the typed local and a test pins it
   - stop_rule: the Function-value rewrite for method calls in template bodies; no change to the closure layout.
 
-- [~] TODO-7270: A `vector<String>` index fails after unrelated template instances disappear
-  - claimed_by: lang-b (worktree-agent-aae650b7ed42ed023), 2026-12-10
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Language
-  - parallel_track: vector-instance-spelling
-  - scope: with `AppHandlers<Greeter>` instantiated, `names[0]` on a `[vector<String> mut] names` fails semantic validation (`argument type mismatch for /std/collections/vector/at parameter values: expected /std/collections/vector/Vector__tf25186461204c207 got vector<String>`) when stdlib/std/ui/native/handlers.prime no longer holds the vectors of table handlers (`tableSelections`, `tableActivations`, `tableContextMenus`) and the run-loop blocks for the payload kinds 6, 14 to 18 and 20 to 27; with any of them the program compiles, and examples/apps/text_editor/main.prime (`startDebug`, `breakpointFiles[at]`) fails the same way. Removing any one block alone does not trigger it. The expected instance is `Vector</std/text/String>`; a change of `isCompatibleCanonicalVectorReceiver` (compiler/sema/src/SemanticsValidatorExprArgumentValidation.cpp) to compare element types by resolved struct path did not cure it, so the cause is elsewhere (which spelling the instance is registered under, or the order of instantiation). After the cure, `onTableSelectionChange`, `onTableRowActivate` and `onTableContextMenu` move to `AppHandlers.addEvent` kinds 22 to 24 and hello_button's bytecode drops by about 64 KB more (295,435 to about 232,000 bytes).
-  - repro: apply the payload-kind change of TODO-7264 with the table vectors removed too (git history of stdlib/std/ui/native/handlers.prime) and compile this: `import /std/text/*`, `import /std/collections/*`, `import /std/ui/native/*`, a struct `Greeter() { [i32] n{0i32} }`, `main` holding `[AppHandlers<Greeter> mut] handlers{AppHandlers<Greeter>{[state] Greeter{}}}`, `[vector<String> mut] names{vector<String>{}}`, `names.push(stringFrom("a"))` and `[String] shown{names[0]}`.
-  - acceptance:
-    - the repro and the editor compile with the table vectors gone, a test pins the vector case, and TODO-7264's table follow-up is done
-  - stop_rule: find the cause with a smaller repro first; no change to vector semantics.
-
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai
   - status: deferred
@@ -1002,5 +986,4 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
 

@@ -134,7 +134,7 @@
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.struct_methods": 24,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.struct_transforms": 53,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.tags": 16,
-    "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.text_views": 15,
+    "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.text_views": 17,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.transforms": 59,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.type_aliases": 6,
     "PrimeStruct_semantics_tests|--test-suite=primestruct.semantics.type_resolution_graph": 169,

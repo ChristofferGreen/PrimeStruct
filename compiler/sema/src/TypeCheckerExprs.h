@@ -217,6 +217,12 @@ public:
                                                std::string_view paramName,
                                                const std::string &expectedTypePath,
                                                const std::string &actualTypePath) const;
+  // Whether two spellings of a vector element type name the same type. A vector instance keeps the spelling of the
+  // element type it was first instantiated with (`/std/text/String`), the argument's binding the spelling it was
+  // written with (`String`), so the texts are resolved to struct paths when they differ.
+  bool vectorElementTypesMatch(const std::string &expectedElemType,
+                               const std::string &actualElemType,
+                               const std::string &namespacePrefix) const;
   bool validateCollectionElementType(const Expr &arg,
                                      const std::string &typeName,
                                      const std::string &errorPrefix,
