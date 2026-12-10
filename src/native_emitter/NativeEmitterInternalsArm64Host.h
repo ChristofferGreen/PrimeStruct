@@ -115,6 +115,14 @@ inline bool Arm64Emitter::emitHostCall(const HostCallSite &site, std::string &er
   }
 
   flushValueStackCache();
+  // An empty text is the null block (a block address of 0), which the host would read as no text: a `Text` argument
+  // of 0 is passed as the address of a NUL byte in a slot of the machine stack, kept for the call.
+  const bool passesText =
+      std::find(parameters.begin(), parameters.end(), IrHostValueKind::Text) != parameters.end();
+  if (passesText) {
+    emitSubRegImm(31, 31, 16);
+    emit(encodeStrbRegBase(31, 31, 0)); // STRB WZR, [sp]
+  }
   // The last argument is on top of the stack.
   for (size_t i = parameters.size(); i-- > 0;) {
     const uint8_t reg = registerOf[i];
@@ -144,6 +152,15 @@ inline bool Arm64Emitter::emitHostCall(const HostCallSite &site, std::string &er
       emitMovReg(reg, 13);
       break;
     }
+    case IrHostValueKind::Text: {
+      emitPopReg(reg);
+      emitCompareRegZero(reg);
+      const size_t jumpPresent = emitCondBranchPlaceholder(CondCode::Ne);
+      emitMovReg(reg, 31); // ADD reg, sp, #0
+      const size_t present = currentWordIndex();
+      patchCondBranch(jumpPresent, static_cast<int32_t>(present - jumpPresent), CondCode::Ne);
+      break;
+    }
     default:
       emitPopReg(reg);
       break;
@@ -152,6 +169,9 @@ inline bool Arm64Emitter::emitHostCall(const HostCallSite &site, std::string &er
 
   *site.slotFixup = emitHostSlotLoad(16);
   emit(0xD63F0200u); // BLR x16
+  if (passesText) {
+    emitAddRegImm(31, 31, 16);
+  }
 
   switch (site.returnKind) {
   case IrHostValueKind::Void:

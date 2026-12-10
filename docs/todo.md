@@ -176,7 +176,6 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
-| TODO-7170 | `App.writeText` with an empty text returns false in the natively compiled editor | ready | compiled-backends |
 | TODO-7138 | The trust lens colors boxes up to Contracted | ready | dev-ide-11 |
 | TODO-7139 | The review queue lists impure, unreviewed boxes with trust None or Tested | blocked | dev-ide-11 |
 
@@ -229,21 +228,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
-- [~] TODO-7170: `App.writeText` with an empty text returns false in the natively compiled editor
-  - owner: ai
-  - claimed_by: lang-b (worktree-agent-a0be6d7b2383b4693), 2026-12-10
-  - status: ready
-  - created_at: 2026-12-09
-  - phase: Compiled backends (found by TODO-7128)
-  - parallel_track: compiled-backends
-  - scope: `app.writeText(path, stringFrom(""))` (`ps_ui_write_text`) returns true on the VM and on the optexe-compiled editor but false in the editor compiled by `primec --emit=native` (`editor_headless_native`, the second mirror of tests/unit/ui/CompiledEditorMirror.h): the headless call checks `text != nullptr`, and the native backend most likely hands an empty String over as a null pointer. Find which, and make an empty text a valid text on every backend (a host call that takes a `Text` must see an empty one as empty, not as null).
-  - repro: in tests/unit/ui/test_native_ui_editor_boxview.cpp the case "the change lens runs git, tar and the compiler once per commit and colors the boxes by class" with `BaseOutline.advance` (stdlib/std/ui/native/base_outline.prime) writing `.ps/base/.keep` with `stringFrom("")` instead of `stringFrom("kept\n")`: the mirror reports `ps_ui_write_text(".../.ps/base/abc123.keep", "") -> false` against `-> true` of the VM.
-  - acceptance:
-    - the repro passes with an empty text on the VM, optexe and the native backend
-    - a unit test of `ps_ui_write_text` with an empty text on the compiled backends
-    - the workaround comment in base_outline.prime is removed
-  - stop_rule: the empty text of host calls that take text; no other host-call type.
 
 
 - [~] TODO-7138: The trust lens colors boxes up to Contracted

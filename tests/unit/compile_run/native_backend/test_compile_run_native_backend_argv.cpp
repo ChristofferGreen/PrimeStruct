@@ -352,5 +352,33 @@ main([array<string>] args) {
   CHECK(err.find("^") != std::string::npos);
 }
 
+TEST_CASE("native host call passes an empty text as an empty C string, not null") {
+  const std::string source = R"(
+import /std/text/*
+
+[host return<u64>]
+strlen([/std/text/String] text) {
+}
+
+[i32 effects(heap_alloc)]
+main() {
+  [u64] empty{strlen(stringFrom(""))}
+  [u64] word{strlen(stringFrom("abc"))}
+  if(empty != 0u64) {
+    return(1)
+  }
+  return(convert<i32>(word))
+}
+)";
+  const std::string srcPath = writeTemp("compile_native_host_empty_text.prime", source);
+  const std::string exePath = (testScratchPath("") / "primec_native_host_empty_text_exe").string();
+
+  const std::string compileCmd =
+      "./primec --emit=native " + srcPath + " -o " + exePath + " --entry /main";
+  CHECK(runCommand(compileCmd) == 0);
+  // The empty text has length 0 (a null pointer would crash in strlen); a text with bytes keeps its length.
+  CHECK(runCommand(exePath) == 3);
+}
+
 TEST_SUITE_END();
 #endif

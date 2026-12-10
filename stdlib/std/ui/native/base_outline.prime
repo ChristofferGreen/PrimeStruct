@@ -152,12 +152,12 @@ namespace native {
           this.finish(app)
           return()
         }
-        // Makes the folder `.ps/base` (`writeText` makes the folders of its file); the text is not empty because the
-        // natively compiled editor passes an empty text as no text.
+        // Makes the folder `.ps/base` (`writeText` makes the folders of its file); the file is empty, which every
+        // backend passes as an empty text.
         [String mut] keepPath{stringFrom("")}
         keepPath.appendString(this.folder)
         keepPath.append("/.ps/base/.keep")
-        [bool] made{app.writeText(keepPath, stringFrom("kept\n"))}
+        [bool] made{app.writeText(keepPath, stringFrom(""))}
         [String mut] arguments{stringFrom("archive\n--format=tar\n--prefix=")}
         arguments.appendString(this.commit)
         arguments.append("/\n--output=")
