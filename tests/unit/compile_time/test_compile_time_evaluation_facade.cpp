@@ -108,7 +108,8 @@ void addCompileTimeEffect(primec::SemanticProgram &program,
 
 std::filesystem::path repoRootPath() {
   const std::filesystem::path cwd = std::filesystem::current_path();
-  if (std::filesystem::exists(cwd / "src" / "frontend" / "CompileTimeEvaluation.cpp")) {
+  if (std::filesystem::exists(cwd / "compiler" / "syntax" / "src" / "frontend" /
+                              "CompileTimeEvaluation.cpp")) {
     return cwd;
   }
   return cwd.parent_path();
@@ -486,10 +487,12 @@ TEST_CASE("compile-time value predicates use shared VM kernel numeric API") {
 TEST_CASE("compile-time VM facade stays source locked to compiler-host boundary") {
   const std::filesystem::path repoRoot = repoRootPath();
   const std::vector<std::filesystem::path> boundarySources = {
-      repoRoot / "include" / "primec" / "frontend" / "CompileTimeEvaluation.h",
-      repoRoot / "include" / "primec" / "frontend" / "CompileTimeCallable.h",
-      repoRoot / "src" / "frontend" / "CompileTimeEvaluation.cpp",
-      repoRoot / "src" / "frontend" / "CompileTimeCallable.cpp",
+      repoRoot / "compiler" / "syntax" / "include" / "primec" / "frontend" /
+          "CompileTimeEvaluation.h",
+      repoRoot / "compiler" / "syntax" / "include" / "primec" / "frontend" /
+          "CompileTimeCallable.h",
+      repoRoot / "compiler" / "syntax" / "src" / "frontend" / "CompileTimeEvaluation.cpp",
+      repoRoot / "compiler" / "syntax" / "src" / "frontend" / "CompileTimeCallable.cpp",
   };
   const std::vector<std::string_view> forbiddenFinalArtifacts = {
       "primevm_main",
@@ -517,10 +520,12 @@ TEST_CASE("compile-time VM facade stays source locked to compiler-host boundary"
   }
 
   const std::string compileTimeSource =
-      readSourceFile(repoRoot / "src" / "frontend" / "CompileTimeEvaluation.cpp") +
-      readSourceFile(repoRoot / "src" / "frontend" / "CompileTimeEvaluationFileLocal.h");
-  const std::string kernelBoundaryHeader =
-      readSourceFile(repoRoot / "include" / "primec" / "runtime" / "VmKernelBoundary.h");
+      readSourceFile(repoRoot / "compiler" / "syntax" / "src" / "frontend" /
+                     "CompileTimeEvaluation.cpp") +
+      readSourceFile(repoRoot / "compiler" / "syntax" / "src" / "frontend" /
+                     "CompileTimeEvaluationFileLocal.h");
+  const std::string kernelBoundaryHeader = readSourceFile(
+      repoRoot / "runtime" / "vm" / "include" / "primec" / "runtime" / "VmKernelBoundary.h");
   CHECK(compileTimeSource.find("#include \"primec/runtime/VmKernelBoundary.h\"") !=
         std::string::npos);
   CHECK(compileTimeSource.find("executePureNumericOpcode(") !=
@@ -529,11 +534,12 @@ TEST_CASE("compile-time VM facade stays source locked to compiler-host boundary"
         std::string::npos);
   CHECK(kernelBoundaryHeader.find("primec/runtime/Vm.h") == std::string::npos);
 
-  const std::string supportCmake = readSourceFile(repoRoot / "src" / "support" / "CMakeLists.txt");
+  const std::string supportCmake =
+      readSourceFile(repoRoot / "compiler" / "support" / "CMakeLists.txt");
   const std::string frontendCmake =
-      readSourceFile(repoRoot / "src" / "frontend" / "CMakeLists.txt");
+      readSourceFile(repoRoot / "compiler" / "syntax" / "CMakeLists.txt");
   const std::string unitTargetsCmake = readSourceFile(repoRoot / "tests" / "UnitTargets.cmake");
-  CHECK(supportCmake.find("src/runtime/VmKernelBoundary.cpp") != std::string::npos);
+  CHECK(supportCmake.find("runtime/vm/src/VmKernelBoundary.cpp") != std::string::npos);
   CHECK(frontendCmake.find("CompileTimeEvaluation.cpp") != std::string::npos);
   CHECK(frontendCmake.find("CompileTimeCallable.cpp") != std::string::npos);
   CHECK(unitTargetsCmake.find("target_link_libraries(PrimeStruct_compile_time_tests "

@@ -38,9 +38,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_vector_trace_clean_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "include").mkdir()
-        (scanned_root / "src").mkdir()
-        (scanned_root / "include" / "AllowedStdVector.h").write_text(
+        (scanned_root / "compiler").mkdir()
+        (scanned_root / "runtime").mkdir()
+        (scanned_root / "compiler" / "AllowedStdVector.h").write_text(
             "#include <vector>\nstd::vector<int> values;\n",
             encoding="utf-8",
         )
@@ -55,9 +55,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_vector_trace_bad_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "include").mkdir()
-        (scanned_root / "src").mkdir()
-        (scanned_root / "src" / "BadTrace.cpp").write_text(
+        (scanned_root / "compiler").mkdir()
+        (scanned_root / "runtime").mkdir()
+        (scanned_root / "runtime" / "BadTrace.cpp").write_text(
             'const char *path = "/std/collections/vector/count";\n',
             encoding="utf-8",
         )
@@ -69,7 +69,7 @@ def main() -> int:
         if "Vector surface trace check failed" not in failed.stderr:
             print(f"Unexpected failing checker stderr: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/BadTrace.cpp: pattern canonical-vector-path has 1 traces" not in failed.stderr:
+        if "runtime/BadTrace.cpp: pattern canonical-vector-path has 1 traces" not in failed.stderr:
             print(f"Unexpected trace diagnostic: {failed.stderr!r}", file=sys.stderr)
             return 1
 

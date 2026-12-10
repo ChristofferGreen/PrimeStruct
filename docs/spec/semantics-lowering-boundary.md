@@ -467,7 +467,7 @@ Current inspection-surface relationship:
 
 Current semantic validation pass manifest:
 - The authoritative `Semantics::validate` pass order is
-  `semanticValidationPassManifest()` in `include/primec/SemanticValidationPlan.h`.
+  `semanticValidationPassManifest()` in `compiler/sema/include/primec/semantics/SemanticValidationPlan.h`.
   The manifest records each pass name, executable pass id, pass kind,
   input/output ownership, action (`MutatesAst`, `ValidatesOnly`, or
   `PublishesFacts`), and whether the pass is a compatibility rewrite.
@@ -487,7 +487,7 @@ Current semantic validation pass manifest:
 
 Current IR preparation phase manifest:
 - `prepareIrModule(...)` publishes its backend-facing phase contract through
-  `irPreparationPhaseManifest()` in `include/primec/IrPreparation.h`.
+  `irPreparationPhaseManifest()` in `compiler/ir/include/primec/ir/IrPreparation.h`.
   The manifest names the semantic-product preflight, semantic-product-to-IR
   lowering, lowered-IR validation, optional call inlining, post-inline
   validation, and lowered-AST body release phases.

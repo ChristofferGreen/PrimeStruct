@@ -359,7 +359,7 @@ main() {
 TEST_CASE(
     "a user function named like a math builtin in its own namespace is called, not the builtin") {
   // /mylib/min and /mylib/abs are ordinary functions: only a bare, rooted single-segment or /std/math spelling is
-  // the math builtin (include/primec/support/MathNames.h).
+  // the math builtin (compiler/support/include/primec/support/MathNames.h).
   program_matrix::ProgramCase program;
   program.name = "user_function_named_like_math_builtin";
   program.extraConfigs = {"wasm-wasi"};

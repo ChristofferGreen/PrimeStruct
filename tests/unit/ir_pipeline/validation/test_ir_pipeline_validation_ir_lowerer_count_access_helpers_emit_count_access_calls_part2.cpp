@@ -741,7 +741,7 @@ TEST_CASE("ir lowerer template type parse helper splits template type names") {
   CHECK(base == "Result");
   CHECK(arg == " map<string, i64> , FileError ");
 
-  // One convention in every layer (include/primec/support/TypeText.h): a failed split leaves the whole text as the
+  // One convention in every layer (compiler/support/include/primec/support/TypeText.h): a failed split leaves the whole text as the
   // base and no argument.
   CHECK_FALSE(primec::ir_lowerer::splitTemplateTypeName("Result<i64", base, arg));
   CHECK(base == "Result<i64");

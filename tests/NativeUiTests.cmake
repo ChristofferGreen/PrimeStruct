@@ -75,19 +75,19 @@ target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
 # On macOS/arm64 the editor is also compiled by primec's own native backend (no C++ compiler) against the
 # headless backend and the scenario/log fixture built as a dylib, and must leave the same logs.
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
-  add_library(primec_ui_headless_dylib SHARED ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadless.cpp
-                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessControl.cpp
-                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessControls.cpp
-                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessToolbar.cpp
-                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessScript.cpp
-                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessTree.cpp
-                                ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessDisplay.cpp
-                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessProcess.cpp
-                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessInput.cpp
+  add_library(primec_ui_headless_dylib SHARED ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadless.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessControl.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessControls.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessToolbar.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessScript.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessTree.cpp
+                                ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessDisplay.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessProcess.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessInput.cpp
                                               ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
                                               ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp)
   set_target_properties(primec_ui_headless_dylib PROPERTIES OUTPUT_NAME ps_ui_headless)
-  target_include_directories(primec_ui_headless_dylib PRIVATE ${CMAKE_SOURCE_DIR}/include
+  target_include_directories(primec_ui_headless_dylib PRIVATE ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS}
                                                               ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls)
   target_link_libraries(primec_ui_headless_dylib PRIVATE primec_ui_highlight_lib)
   set(PRIMESTRUCT_COMPILED_EDITOR_NATIVE ${CMAKE_BINARY_DIR}/native_ui_compiled/editor_headless_native)
@@ -128,7 +128,7 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_headless
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
-# The one shortcut parser the backends map from (include/primec/ui/NativeUiShortcut.h).
+# The one shortcut parser the backends map from (runtime/ui/include/primec/ui/NativeUiShortcut.h).
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
           "--test-suite=primestruct.ui.shortcut"
           "--order-by=file")
@@ -313,7 +313,7 @@ if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_macos.mm
   )
   set_target_properties(PrimeStruct_os_macos_tests PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
-  target_include_directories(PrimeStruct_os_macos_tests PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
+  target_include_directories(PrimeStruct_os_macos_tests PRIVATE ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
   target_link_libraries(PrimeStruct_os_macos_tests PRIVATE "-framework Foundation")
   primestructEnableWarnings(PrimeStruct_os_macos_tests)
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_os_macos_tests>

@@ -1117,22 +1117,24 @@ TEST_CASE("semantic memory ci artifact wrapper ignores stale reports on benchmar
 
 TEST_CASE("semantic benchmark plumbing keeps production validate surface narrow") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path semanticsHeaderPath = repoRoot / "include" / "primec" / "semantics" / "Semantics.h";
+  const std::filesystem::path semanticsHeaderPath =
+      repoRoot / "compiler" / "sema" / "include" / "primec" / "semantics" / "Semantics.h";
   const std::filesystem::path semanticsBenchmarkHeaderPath =
-      repoRoot / "include" / "primec" / "semantics" / "SemanticsBenchmark.h";
+      repoRoot / "compiler" / "sema" / "include" / "primec" / "semantics" / "SemanticsBenchmark.h";
   const std::filesystem::path benchmarkOrchestrationHeaderPath =
-      repoRoot / "src" / "semantics" / "SemanticsValidationBenchmarkOrchestration.h";
+      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationBenchmarkOrchestration.h";
   const std::filesystem::path benchmarkOrchestrationSourcePath =
-      repoRoot / "src" / "semantics" / "SemanticsValidationBenchmarkOrchestration.cpp";
+      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationBenchmarkOrchestration.cpp";
   const std::filesystem::path publicationOrchestrationHeaderPath =
-      repoRoot / "src" / "semantics" / "SemanticsValidationPublicationOrchestration.h";
+      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationPublicationOrchestration.h";
   const std::filesystem::path publicationOrchestrationSourcePath =
-      repoRoot / "src" / "semantics" / "SemanticsValidationPublicationOrchestration.cpp";
+      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationPublicationOrchestration.cpp";
   const std::filesystem::path semanticsValidatePath =
-      repoRoot / "src" / "semantics" / "SemanticsValidate.cpp";
+      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidate.cpp";
   const std::filesystem::path pipelineHeaderPath =
-      repoRoot / "include" / "primec" / "pipeline" / "CompilePipeline.h";
-  const std::filesystem::path pipelinePath = repoRoot / "src" / "pipeline" / "CompilePipeline.cpp";
+      repoRoot / "compiler" / "driver" / "include" / "primec" / "pipeline" / "CompilePipeline.h";
+  const std::filesystem::path pipelinePath =
+      repoRoot / "compiler" / "driver" / "src" / "CompilePipeline.cpp";
   const std::string semanticsHeader = readFile(semanticsHeaderPath.string());
   const std::string semanticsBenchmarkHeader = readFile(semanticsBenchmarkHeaderPath.string());
   const std::string benchmarkOrchestrationHeader = readFile(benchmarkOrchestrationHeaderPath.string());

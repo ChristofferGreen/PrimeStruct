@@ -46,9 +46,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_soa_surface_clean_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "include").mkdir()
-        (scanned_root / "src").mkdir()
-        (scanned_root / "include" / "AllowedSubstrate.h").write_text(
+        (scanned_root / "compiler").mkdir()
+        (scanned_root / "runtime").mkdir()
+        (scanned_root / "compiler" / "AllowedSubstrate.h").write_text(
             "\n".join(
                 [
                     "struct SoaColumn {};",
@@ -71,9 +71,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_soa_surface_bad_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "include").mkdir()
-        (scanned_root / "src").mkdir()
-        (scanned_root / "src" / "BadTrace.cpp").write_text(
+        (scanned_root / "compiler").mkdir()
+        (scanned_root / "runtime").mkdir()
+        (scanned_root / "runtime" / "BadTrace.cpp").write_text(
             "\n".join(
                 [
                     'const char *path = "/std/collections/soa/count";',
@@ -93,16 +93,16 @@ def main() -> int:
         if "SoA surface trace zero audit failed" not in failed.stderr:
             print(f"Unexpected failing checker stderr: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/BadTrace.cpp: pattern canonical-soa-path has 2 traces" not in failed.stderr:
+        if "runtime/BadTrace.cpp: pattern canonical-soa-path has 2 traces" not in failed.stderr:
             print(f"Unexpected canonical trace diagnostic: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/BadTrace.cpp: pattern soa-vector-helper-symbol has 1 traces" not in failed.stderr:
+        if "runtime/BadTrace.cpp: pattern soa-vector-helper-symbol has 1 traces" not in failed.stderr:
             print(f"Unexpected helper trace diagnostic: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/BadTrace.cpp: pattern soa-vector-type-symbol has 1 traces" not in failed.stderr:
+        if "runtime/BadTrace.cpp: pattern soa-vector-type-symbol has 1 traces" not in failed.stderr:
             print(f"Unexpected type trace diagnostic: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/BadTrace.cpp: pattern soa-conversion-helper has 1 traces" not in failed.stderr:
+        if "runtime/BadTrace.cpp: pattern soa-conversion-helper has 1 traces" not in failed.stderr:
             print(
                 f"Unexpected conversion trace diagnostic: {failed.stderr!r}",
                 file=sys.stderr,
@@ -111,9 +111,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_soa_surface_registry_bad_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "include").mkdir()
-        (scanned_root / "src").mkdir()
-        (scanned_root / "src" / "RegistryTrace.cpp").write_text(
+        (scanned_root / "compiler").mkdir()
+        (scanned_root / "runtime").mkdir()
+        (scanned_root / "runtime" / "RegistryTrace.cpp").write_text(
             "\n".join(
                 [
                     "enum class Surface { CollectionsSoaHelpers };",

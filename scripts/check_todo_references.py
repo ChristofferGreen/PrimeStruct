@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-SCAN_DIRS = ("src", "include")
+SCAN_DIRS = ("compiler", "runtime")
 BASELINE_CLOSED_CITATIONS = 253
 ID_RE = re.compile(r"TODO-(\d+)")
 

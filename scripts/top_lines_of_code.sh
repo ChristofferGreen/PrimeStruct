@@ -2,13 +2,13 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TARGET_DIRS=("$ROOT_DIR/src" "$ROOT_DIR/include" "$ROOT_DIR/tests")
+TARGET_DIRS=("$ROOT_DIR/compiler" "$ROOT_DIR/runtime" "$ROOT_DIR/tests")
 TOP_N=10
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   echo "Usage: ./scripts/top_lines_of_code.sh [top_n]"
   echo
-  echo "Shows the files with the most lines in src/, include/, and tests/."
+  echo "Shows the files with the most lines in compiler/, runtime/, and tests/."
   echo "Defaults to top 10."
   exit 0
 fi
@@ -21,7 +21,7 @@ if [[ $# -gt 0 ]]; then
   TOP_N="$1"
 fi
 
-echo "PrimeStruct top $TOP_N files by lines of code (src/include/tests)"
+echo "PrimeStruct top $TOP_N files by lines of code (compiler/runtime/tests)"
 printf "%8s  %s\n" "lines" "file"
 
 while IFS= read -r file; do

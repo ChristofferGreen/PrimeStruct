@@ -1,8 +1,8 @@
 TEST_CASE("main routes glsl and spirv through ir backends without legacy fallback branches") {
   const std::filesystem::path cwd = std::filesystem::current_path();
-  std::filesystem::path mainPath = cwd / "src" / "bin" / "main.cpp";
+  std::filesystem::path mainPath = cwd / "compiler" / "bin" / "src" / "main.cpp";
   if (!std::filesystem::exists(mainPath)) {
-    mainPath = cwd.parent_path() / "src" / "bin" / "main.cpp";
+    mainPath = cwd.parent_path() / "compiler" / "bin" / "src" / "main.cpp";
   }
   REQUIRE(std::filesystem::exists(mainPath));
 
@@ -18,17 +18,20 @@ TEST_CASE("main routes glsl and spirv through ir backends without legacy fallbac
 
 TEST_CASE("stdlib surface registry stays source locked") {
   const std::filesystem::path cwd = std::filesystem::current_path();
-  std::filesystem::path cmakePath = cwd / "src" / "support" / "CMakeLists.txt";
-  std::filesystem::path headerPath = cwd / "include" / "primec" / "support" / "StdlibSurfaceRegistry.h";
-  std::filesystem::path sourcePath = cwd / "src" / "support" / "StdlibSurfaceRegistry.cpp";
+  std::filesystem::path cmakePath = cwd / "compiler" / "support" / "CMakeLists.txt";
+  std::filesystem::path headerPath =
+      cwd / "compiler" / "support" / "include" / "primec" / "support" / "StdlibSurfaceRegistry.h";
+  std::filesystem::path sourcePath =
+      cwd / "compiler" / "support" / "src" / "StdlibSurfaceRegistry.cpp";
   if (!std::filesystem::exists(cmakePath)) {
-    cmakePath = cwd.parent_path() / "src" / "support" / "CMakeLists.txt";
+    cmakePath = cwd.parent_path() / "compiler" / "support" / "CMakeLists.txt";
   }
   if (!std::filesystem::exists(headerPath)) {
-    headerPath = cwd.parent_path() / "include" / "primec" / "support" / "StdlibSurfaceRegistry.h";
+    headerPath = cwd.parent_path() / "compiler" / "support" / "include" / "primec" / "support" /
+                 "StdlibSurfaceRegistry.h";
   }
   if (!std::filesystem::exists(sourcePath)) {
-    sourcePath = cwd.parent_path() / "src" / "support" / "StdlibSurfaceRegistry.cpp";
+    sourcePath = cwd.parent_path() / "compiler" / "support" / "src" / "StdlibSurfaceRegistry.cpp";
   }
 
   REQUIRE(std::filesystem::exists(cmakePath));
@@ -275,9 +278,11 @@ TEST_CASE("collection helper surface registry resolves preferred compatibility s
 
 TEST_CASE("map insert semantic rewrite uses stdlib surface adapter") {
   const std::filesystem::path cwd = std::filesystem::current_path();
-  std::filesystem::path sourcePath = cwd / "src" / "semantics" / "SemanticsValidateKeyValueRewrites.cpp";
+  std::filesystem::path sourcePath =
+      cwd / "compiler" / "sema" / "src" / "SemanticsValidateKeyValueRewrites.cpp";
   if (!std::filesystem::exists(sourcePath)) {
-    sourcePath = cwd.parent_path() / "src" / "semantics" / "SemanticsValidateKeyValueRewrites.cpp";
+    sourcePath =
+        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsValidateKeyValueRewrites.cpp";
   }
   REQUIRE(std::filesystem::exists(sourcePath));
 
@@ -297,9 +302,9 @@ TEST_CASE("map insert semantic rewrite uses stdlib surface adapter") {
 TEST_CASE("gfx buffer semantic rewrite uses stdlib surface adapter") {
   const std::filesystem::path cwd = std::filesystem::current_path();
   std::filesystem::path sourcePath =
-      cwd / "src" / "semantics" / "SemanticsValidateExperimentalGfxConstructors.cpp";
+      cwd / "compiler" / "sema" / "src" / "SemanticsValidateExperimentalGfxConstructors.cpp";
   if (!std::filesystem::exists(sourcePath)) {
-    sourcePath = cwd.parent_path() / "src" / "semantics" /
+    sourcePath = cwd.parent_path() / "compiler" / "sema" / "src" /
                  "SemanticsValidateExperimentalGfxConstructors.cpp";
   }
   REQUIRE(std::filesystem::exists(sourcePath));
@@ -330,15 +335,17 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
   std::filesystem::path irLowererStageContractsApiPath =
       cwd / "tests" / "support" / "IrLowererStageContracts.h";
   std::filesystem::path soaPathHelpersApiPath =
-      cwd / "include" / "primec" / "ir" / "SoaPathHelpers.h";
-  std::filesystem::path parserTestApiPath = cwd / "src" / "parser" / "ParserTestHooks.h";
+      cwd / "compiler" / "ir" / "include" / "primec" / "ir" / "SoaPathHelpers.h";
+  std::filesystem::path parserTestApiPath =
+      cwd / "compiler" / "syntax" / "src" / "parser" / "ParserTestHooks.h";
   std::filesystem::path semanticsControlFlowApiPath =
-      cwd / "src" / "semantics" / "SemanticsControlFlowProbes.h";
+      cwd / "compiler" / "sema" / "src" / "SemanticsControlFlowProbes.h";
   std::filesystem::path semanticsGraphTestApiPath =
-      cwd / "src" / "semantics" / "SemanticsGraphHelpers.h";
+      cwd / "compiler" / "sema" / "src" / "SemanticsGraphHelpers.h";
   std::filesystem::path semanticsTestApiPath =
-      cwd / "src" / "semantics" / "SemanticsValidationHelpers.h";
-  std::filesystem::path textFilterTestApiPath = cwd / "src" / "text_filter" / "TextFilterHelpers.h";
+      cwd / "compiler" / "sema" / "src" / "SemanticsValidationHelpers.h";
+  std::filesystem::path textFilterTestApiPath =
+      cwd / "compiler" / "syntax" / "src" / "text_filter" / "TextFilterHelpers.h";
   std::filesystem::path parserHelperTestPath =
       cwd / "tests" / "unit" / "parser" / "test_parser_basic_parser_helpers.cpp";
   std::filesystem::path textFilterHelperTestPath =
@@ -356,13 +363,18 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
         cwd.parent_path() / "tests" / "support" / "IrLowererCountAccessContracts.h";
     irLowererStageContractsApiPath =
         cwd.parent_path() / "tests" / "support" / "IrLowererStageContracts.h";
-    soaPathHelpersApiPath = cwd.parent_path() / "include" / "primec" / "ir" / "SoaPathHelpers.h";
-    parserTestApiPath = cwd.parent_path() / "src" / "parser" / "ParserTestHooks.h";
+    soaPathHelpersApiPath =
+        cwd.parent_path() / "compiler" / "ir" / "include" / "primec" / "ir" / "SoaPathHelpers.h";
+    parserTestApiPath =
+        cwd.parent_path() / "compiler" / "syntax" / "src" / "parser" / "ParserTestHooks.h";
     semanticsControlFlowApiPath =
-        cwd.parent_path() / "src" / "semantics" / "SemanticsControlFlowProbes.h";
-    semanticsGraphTestApiPath = cwd.parent_path() / "src" / "semantics" / "SemanticsGraphHelpers.h";
-    semanticsTestApiPath = cwd.parent_path() / "src" / "semantics" / "SemanticsValidationHelpers.h";
-    textFilterTestApiPath = cwd.parent_path() / "src" / "text_filter" / "TextFilterHelpers.h";
+        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsControlFlowProbes.h";
+    semanticsGraphTestApiPath =
+        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsGraphHelpers.h";
+    semanticsTestApiPath =
+        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsValidationHelpers.h";
+    textFilterTestApiPath =
+        cwd.parent_path() / "compiler" / "syntax" / "src" / "text_filter" / "TextFilterHelpers.h";
     parserHelperTestPath =
         cwd.parent_path() / "tests" / "unit" / "parser" / "test_parser_basic_parser_helpers.cpp";
     textFilterHelperTestPath =
@@ -410,53 +422,59 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
         std::string::npos);
   CHECK(allowlist.find("# No current lowerer -> private semantics helper dependencies.") !=
         std::string::npos);
-  CHECK(allowlist.find("src/ir_lowerer/IrLowererBindingTypeHelpers.cpp -> src/semantics/SemanticsHelpers.h") ==
+  CHECK(allowlist.find("compiler/ir/lowerer/IrLowererBindingTypeHelpers.cpp -> "
+                       "compiler/sema/src/SemanticsHelpers.h") == std::string::npos);
+  CHECK(allowlist.find("compiler/ir/lowerer/ -> compiler/sema/src/") == std::string::npos);
+  CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> compiler/ir/lowerer/") ==
         std::string::npos);
-  CHECK(allowlist.find("src/ir_lowerer/ -> src/semantics/") == std::string::npos);
-  CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> src/ir_lowerer/") == std::string::npos);
-  CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> src/semantics/SemanticsValidatorExprCaptureSplitStep.h") ==
+  CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> "
+                       "compiler/sema/src/SemanticsValidatorExprCaptureSplitStep.h") ==
         std::string::npos);
-  CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> src/semantics/SemanticsValidatorStatementLoopCountStep.h") ==
+  CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> "
+                       "compiler/sema/src/SemanticsValidatorStatementLoopCountStep.h") ==
         std::string::npos);
-  CHECK(allowlist.find("tests/unit/test_parser_basic_parser_helpers.h -> src/parser/ParserHelpers.h") ==
-        std::string::npos);
-  CHECK(allowlist.find("tests/unit/test_text_filter_helpers.cpp -> src/text_filter/TextFilterHelpers.h") ==
-        std::string::npos);
+  CHECK(allowlist.find("tests/unit/test_parser_basic_parser_helpers.h -> "
+                       "compiler/syntax/src/parser/ParserHelpers.h") == std::string::npos);
+  CHECK(allowlist.find("tests/unit/test_text_filter_helpers.cpp -> "
+                       "compiler/syntax/src/text_filter/TextFilterHelpers.h") == std::string::npos);
 
   const std::string irLowererTestApi = readTextFile(irLowererTestApiPath);
   const std::string irLowererCountAccessContractsApi =
       readTextFile(irLowererCountAccessContractsApiPath);
   const std::string irLowererStageContractsApi = readTextFile(irLowererStageContractsApiPath);
   CHECK(irLowererTestApi.find("namespace primec::ir_lowerer") != std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererSharedTypes.h\"") !=
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererSharedTypes.h\"") !=
         std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererFlowHelpers.h\"") !=
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererFlowHelpers.h\"") !=
         std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererStringCallHelpers.h\"") !=
-        std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererUninitializedTypeHelpers.h\"") !=
-        std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererLowerInferenceSetup.h\"") ==
-        std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererLowerSetupStage.h\"") ==
-        std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererLowerReturnEmitStage.h\"") ==
-        std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererLowerStatementsCallsStage.h\"") ==
-        std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"src/ir_lowerer/IrLowererLowerStatementsCallsStep.h\"") ==
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererStringCallHelpers.h\"") !=
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"src/ir_lowerer/IrLowererLowerStatementsEntryExecutionStep.h\"") ==
+            "#include \"compiler/ir/lowerer/IrLowererUninitializedTypeHelpers.h\"") !=
+        std::string::npos);
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererLowerInferenceSetup.h\"") ==
+        std::string::npos);
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererLowerSetupStage.h\"") ==
+        std::string::npos);
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererLowerReturnEmitStage.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"src/ir_lowerer/IrLowererLowerStatementsEntryStatementStep.h\"") ==
+            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsCallsStage.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"src/ir_lowerer/IrLowererLowerStatementsFunctionTableStep.h\"") ==
+            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsCallsStep.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"src/ir_lowerer/IrLowererLowerStatementsSourceMapStep.h\"") ==
+            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsEntryExecutionStep.h\"") ==
+        std::string::npos);
+  CHECK(irLowererTestApi.find(
+            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsEntryStatementStep.h\"") ==
+        std::string::npos);
+  CHECK(irLowererTestApi.find(
+            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsFunctionTableStep.h\"") ==
+        std::string::npos);
+  CHECK(irLowererTestApi.find(
+            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsSourceMapStep.h\"") ==
         std::string::npos);
 
   CHECK(irLowererCountAccessContractsApi.find("IrLowererCountAccessHelpers.h") !=
@@ -473,13 +491,15 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
         std::string::npos);
 
   CHECK(irLowererStageContractsApi.find(
-            "#include \"src/ir_lowerer/IrLowererLowerInferenceSetup.h\"") != std::string::npos);
-  CHECK(irLowererStageContractsApi.find("#include \"src/ir_lowerer/IrLowererLowerSetupStage.h\"") !=
+            "#include \"compiler/ir/lowerer/IrLowererLowerInferenceSetup.h\"") !=
         std::string::npos);
   CHECK(irLowererStageContractsApi.find(
-            "#include \"src/ir_lowerer/IrLowererLowerReturnEmitStage.h\"") != std::string::npos);
+            "#include \"compiler/ir/lowerer/IrLowererLowerSetupStage.h\"") != std::string::npos);
   CHECK(irLowererStageContractsApi.find(
-            "#include \"src/ir_lowerer/IrLowererLowerStatementsCallsStage.h\"") !=
+            "#include \"compiler/ir/lowerer/IrLowererLowerReturnEmitStage.h\"") !=
+        std::string::npos);
+  CHECK(irLowererStageContractsApi.find(
+            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsCallsStage.h\"") !=
         std::string::npos);
   CHECK(irLowererStageContractsApi.find("IrLowererLowerStatementsCallsStep.h") ==
         std::string::npos);
@@ -555,13 +575,15 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
 
   const std::string parserHelperTest = readTextFile(parserHelperTestPath);
   CHECK(parserHelperTest.find("#include \"tests/support/ParserHelpers.h\"") != std::string::npos);
-  CHECK(parserHelperTest.find("#include \"src/parser/ParserHelpers.h\"") == std::string::npos);
+  CHECK(parserHelperTest.find("#include \"compiler/syntax/src/parser/ParserHelpers.h\"") ==
+        std::string::npos);
 
   const std::string textFilterHelperTest = readTextFile(textFilterHelperTestPath);
   CHECK(textFilterHelperTest.find("#include \"tests/support/TextFilterHelpers.h\"") !=
         std::string::npos);
-  CHECK(textFilterHelperTest.find("#include \"src/text_filter/TextFilterHelpers.h\"") == std::string::npos);
-
+  CHECK(textFilterHelperTest.find(
+            "#include \"compiler/syntax/src/text_filter/TextFilterHelpers.h\"") ==
+        std::string::npos);
 
   const std::string irPipelineTest = readTextFile(irPipelineTestPath);
   const std::string validationHelpersTest = readTextFile(validationHelpersTestPath);
@@ -570,10 +592,12 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
         std::string::npos);
   CHECK(irPipelineTest.find("#include \"tests/support/SemanticsValidationHelpers.h\"") !=
         std::string::npos);
-  CHECK(irPipelineTest.find("#include \"src/ir_lowerer/") == std::string::npos);
-  CHECK(irPipelineTest.find("#include \"src/semantics/SemanticsValidatorExprCaptureSplitStep.h\"") ==
+  CHECK(irPipelineTest.find("#include \"compiler/ir/lowerer/") == std::string::npos);
+  CHECK(irPipelineTest.find(
+            "#include \"compiler/sema/src/SemanticsValidatorExprCaptureSplitStep.h\"") ==
         std::string::npos);
-  CHECK(irPipelineTest.find("#include \"src/semantics/SemanticsValidatorStatementLoopCountStep.h\"") ==
+  CHECK(irPipelineTest.find(
+            "#include \"compiler/sema/src/SemanticsValidatorStatementLoopCountStep.h\"") ==
         std::string::npos);
   CHECK(validationHelpersTest.find("#include \"tests/support/IrLowererTestHelpers.h\"") !=
         std::string::npos);

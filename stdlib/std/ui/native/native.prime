@@ -1,4 +1,4 @@
-// Native UI surface over the version-0 C ABI (include/primec/ui/NativeUi.h,
+// Native UI surface over the version-0 C ABI (runtime/ui/include/primec/ui/NativeUi.h,
 // docs/NativeUiPlan.md). The runner binds the ps_ui_* host functions; programs
 // use App, Window, TextView and Menu and loop on App.waitEvent().
 // Text that comes back from the platform, and text the program builds, is the owned
@@ -2218,7 +2218,7 @@ joinProcessItems([Vector</std/text/String>] items) {
 // A description drawn with native boxes, labels and badges in a scroll area that fills the development area of a window
 // (`Window.developmentDisplay`). The program lays the description out and adds its nodes in drawing order, a node inside a
 // box through its `parent` (0 for the display itself); positions are absolute in layout units. A `color` is a token the
-// backend maps to its theme (see `ps_ui_display_create` in include/primec/ui/NativeUi.h). A click on a box that has an id
+// backend maps to its theme (see `ps_ui_display_create` in runtime/ui/include/primec/ui/NativeUi.h). A click on a box that has an id
 // reaches `AppHandlers.onDisplayClick`. `handle` is 0 when there is no display.
 [public struct]
 Display() {

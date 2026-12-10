@@ -32,13 +32,13 @@ CMake readability, and logical coupling visibility.
 ### Source subdirectory sizes
 
 ```
-src/semantics:       219 files
-src/ir_lowerer:      204 files
+compiler/sema/src:       219 files
+compiler/ir/lowerer:      204 files
 src/emitter:         116 files
-src/parser:           11 files
-src/text_filter:      11 files
-src/native_emitter:    9 files
-src/wasm_emitter:      9 files
+compiler/syntax/src/parser:           11 files
+compiler/syntax/src/text_filter:      11 files
+compiler/backends/native/src:    9 files
+compiler/backends/wasm/src:      9 files
 src/glsl_emitter:      8 files
 ```
 
@@ -141,28 +141,28 @@ include/primec/
 
 | Current location | New location |
 |---|---|
-| `src/Vm.cpp` | `src/runtime/Vm.cpp` |
-| `src/VmDebug*.cpp` (6 files) | `src/runtime/` |
-| `src/VmExecution.cpp` | `src/runtime/` |
-| `src/VmExecutionKernel.cpp` | `src/runtime/` |
-| `src/VmExecutionNumeric.cpp` | `src/runtime/` |
-| `src/VmHeapHelpers.cpp` | `src/runtime/` |
-| `src/VmIoHelpers.cpp` | `src/runtime/` |
-| `src/VmKernelBoundary.cpp` | `src/runtime/` |
-| `src/VmControlFlowOpcodeShared.cpp` | `src/runtime/` |
-| `src/VmNumericOpcodeShared.cpp` | `src/runtime/` |
-| `src/IrPrinter.cpp`, `IrPrinterHelpers.cpp` | `src/ir/` |
-| `src/IrSerializer.cpp` | `src/ir/` |
-| `src/IrValidation.cpp` | `src/ir/` |
-| `src/IrInliner.cpp` | `src/ir/` |
-| `src/IrPreparation.cpp` | `src/ir/` |
-| `src/IrVirtualRegister*.cpp` (6 files) | `src/ir/` |
-| `src/IrBackendProfiles.cpp` | `src/ir/` |
-| `src/CompilePipeline.cpp` | `src/pipeline/` |
-| `src/CliDriver.cpp` | `src/pipeline/` |
-| `src/main.cpp` | `src/bin/` (or keep at top) |
-| `src/primevm_main.cpp` | `src/bin/` (or keep at top) |
-| `src/ImportResolver.cpp`, `ImportResolverHelpers.cpp` | `src/frontend/` |
+| `src/Vm.cpp` | `runtime/vm/src/Vm.cpp` |
+| `src/VmDebug*.cpp` (6 files) | `runtime/vm/src/` |
+| `src/VmExecution.cpp` | `runtime/vm/src/` |
+| `src/VmExecutionKernel.cpp` | `runtime/vm/src/` |
+| `src/VmExecutionNumeric.cpp` | `runtime/vm/src/` |
+| `src/VmHeapHelpers.cpp` | `runtime/vm/src/` |
+| `src/VmIoHelpers.cpp` | `runtime/vm/src/` |
+| `src/VmKernelBoundary.cpp` | `runtime/vm/src/` |
+| `src/VmControlFlowOpcodeShared.cpp` | `runtime/vm/src/` |
+| `src/VmNumericOpcodeShared.cpp` | `runtime/vm/src/` |
+| `src/IrPrinter.cpp`, `IrPrinterHelpers.cpp` | `compiler/ir/src/` |
+| `src/IrSerializer.cpp` | `compiler/ir/src/` |
+| `src/IrValidation.cpp` | `compiler/ir/src/` |
+| `src/IrInliner.cpp` | `compiler/ir/src/` |
+| `src/IrPreparation.cpp` | `compiler/ir/src/` |
+| `src/IrVirtualRegister*.cpp` (6 files) | `compiler/ir/src/` |
+| `src/IrBackendProfiles.cpp` | `compiler/ir/src/` |
+| `src/CompilePipeline.cpp` | `compiler/driver/src/` |
+| `src/CliDriver.cpp` | `compiler/driver/src/` |
+| `src/main.cpp` | `compiler/bin/src/` (or keep at top) |
+| `src/primevm_main.cpp` | `compiler/bin/src/` (or keep at top) |
+| `src/ImportResolver.cpp`, `ImportResolverHelpers.cpp` | `compiler/syntax/src/frontend/` |
 
 The `emitter/`, `ir_lowerer/`, `parser/`, `text_filter/`, `native_emitter/`,
 `glsl_emitter/`, `wasm_emitter/` directories stay as-is.
@@ -195,7 +195,7 @@ Suggested commit order:
 
 ### Phase 3: Top-level src consolidation (lowest priority)
 
-1. Create `src/runtime/`, `src/ir/`, `src/pipeline/`, `src/frontend/`, `src/bin/`.
+1. Create `runtime/vm/src/`, `compiler/ir/src/`, `compiler/driver/src/`, `compiler/syntax/src/frontend/`, `compiler/bin/src/`.
 2. `git mv` the loose files.
 3. Update `CMakeLists.txt` source lists.
 4. Verify: `./scripts/compile.sh --release` passes.
@@ -383,16 +383,16 @@ file. The largest:
 
 | File | Lines | Statements |
 |---|---|---|
-| `src/semantics/TemplateMonomorphExpressionRewrite.h` | 3,226 | ~1,221 |
-| `src/ir_lowerer/IrLowererLowerSumHelpers.h` | 2,876 | ~1,193 |
-| `src/ir_lowerer/IrLowererLowerStatementsExpr.h` | 2,615 | ~1,010 |
-| `src/ir_lowerer/IrLowererLowerEmitExprTailDispatch.h` | 1,674 | ~642 |
-| `src/semantics/TemplateMonomorphImplicitTemplateInference.h` | 1,361 | — |
-| `src/ir_lowerer/IrLowererLowerEmitExprTryHelpers.h` | 1,239 | — |
-| `src/ir_lowerer/IrLowererLowerInlineCalls.h` | 1,021 | — |
-| `src/semantics/TemplateMonomorphExperimentalCollectionReceiverResolution.h` | 894 | — |
-| `src/semantics/TemplateMonomorphCoreUtilities.h` | 820 | — |
-| `src/ir_lowerer/IrLowererLowerEmitExprCollectionHelpers.h` | 818 | — |
+| `compiler/sema/src/TemplateMonomorphExpressionRewrite.h` | 3,226 | ~1,221 |
+| `compiler/ir/lowerer/IrLowererLowerSumHelpers.h` | 2,876 | ~1,193 |
+| `compiler/ir/lowerer/IrLowererLowerStatementsExpr.h` | 2,615 | ~1,010 |
+| `compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h` | 1,674 | ~642 |
+| `compiler/sema/src/TemplateMonomorphImplicitTemplateInference.h` | 1,361 | — |
+| `compiler/ir/lowerer/IrLowererLowerEmitExprTryHelpers.h` | 1,239 | — |
+| `compiler/ir/lowerer/IrLowererLowerInlineCalls.h` | 1,021 | — |
+| `compiler/sema/src/TemplateMonomorphExperimentalCollectionReceiverResolution.h` | 894 | — |
+| `compiler/sema/src/TemplateMonomorphCoreUtilities.h` | 820 | — |
+| `compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.h` | 818 | — |
 
 These fragments defeat separate compilation, inflate the translation unit
 that includes them, and make it impossible to build or test the contained

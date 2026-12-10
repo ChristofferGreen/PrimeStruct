@@ -689,7 +689,7 @@ value predicates in one `require<...>` transform.
   `Reference<T>`: a struct named `File`, `Buffer`, `Pointer` or `Reference` is constructed, bound, passed and returned
   by its bare name, and `Buffer<i32>`, `Pointer<i32>` and `Reference<i32>` next to such a user struct stay the
   builtin types. A bare `File{}` or `Buffer{}` with no such struct is still an error. The names are
-  listed in one place, `include/primec/support/BuiltinGenericTypes.h`; a site that matches such a name by spelling
+  listed in one place, `compiler/support/include/primec/support/BuiltinGenericTypes.h`; a site that matches such a name by spelling
   asks `spellingNamesBuiltinGenericType` instead of comparing the name, so a further name is added to that list only.
 - The map's entry type is named by its path only (`/std/collections/map/Entry<K, V>`). A bare `Entry` is an ordinary
   struct name: a user struct named `Entry` is the user's struct everywhere, including in the vector helpers instantiated
@@ -761,7 +761,7 @@ still accepted and merges with the default, and an `Equal` or `NotEqual` the enu
     rebinds the field, as assigning to a reference member does in C++. The field must be declared `mut`
     (`[Reference<T> mut] kept`); a write through one that is not is the diagnostic `Reference field is not mutable:
     kept`. Binding a `Reference` local to `location(this.kept)` and assigning that local works too. The validator asks one component (`fieldBindingFor`,
-    `src/semantics/SemanticsFieldModifiers.h`) whether a field is set only by construction, so a later field modifier
+    `compiler/sema/src/SemanticsFieldModifiers.h`) whether a field is set only by construction, so a later field modifier
     with a related rule extends that one place.
   - **Construction-only fields (`ctor_only`):** a field marked `[ctor_only T] name` (a modifier like `[mut]`, `[public]`;
     stdlib surface syntax, valid only on a field of a `[struct]`) takes the brace argument like any field, and the

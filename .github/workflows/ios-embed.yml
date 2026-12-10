@@ -7,8 +7,8 @@ on:
       - "scripts/build_ios_embed.sh"
       - "examples/ios/**"
       - ".github/workflows/ios-embed.yml"
-      - "src/embed/**"
-      - "include/primec/embed/**"
+      - "runtime/embed/src/**"
+      - "runtime/embed/include/primec/embed/**"
       - "CMakeLists.txt"
       - "cmake/**"
   workflow_dispatch:

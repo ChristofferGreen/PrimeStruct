@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the IR opcode tables against `enum class IrOpcode` in Ir.h (TODO-5361, TODO-5922).
 
-include/primec/ir/IrOpcodeTable.h has one row per opcode; include/primec/ir/IrOperandTable.h has one row per
+compiler/ir/include/primec/ir/IrOpcodeTable.h has one row per opcode; compiler/ir/include/primec/ir/IrOperandTable.h has one row per
 opcode saying what its immediate operand names (so the IR linker knows how to rewrite it). Fails when an
 enumerator has no row in either table, a row has no enumerator, the rows are not in enum order, or an operand row
 is `Unclassified`.
@@ -55,12 +55,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     root = parser.parse_args().root.resolve()
-    enum_names = enum_opcodes((root / "include/primec/ir/Ir.h").read_text(encoding="utf-8"))
+    enum_names = enum_opcodes((root / "compiler/ir/include/primec/ir/Ir.h").read_text(encoding="utf-8"))
     problems = check(
         enum_names,
-        table_opcodes((root / "include/primec/ir/IrOpcodeTable.h").read_text(encoding="utf-8")),
+        table_opcodes((root / "compiler/ir/include/primec/ir/IrOpcodeTable.h").read_text(encoding="utf-8")),
     )
-    rows = operand_rows((root / "include/primec/ir/IrOperandTable.h").read_text(encoding="utf-8"))
+    rows = operand_rows((root / "compiler/ir/include/primec/ir/IrOperandTable.h").read_text(encoding="utf-8"))
     problems += [f"operand table: {p}" for p in check(enum_names, [name for name, _ in rows])]
     problems += check_operand_classes(rows)
     if problems:

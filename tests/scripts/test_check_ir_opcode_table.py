@@ -30,15 +30,15 @@ def main() -> int:
     expect(module.check(["A", "B", "C"], ["A", "B"]) != [], "an opcode without a row fails")
     expect(module.check(["A"], ["A", "Z"]) != [], "a row without an opcode fails")
     expect(module.check(["A", "B"], ["B", "A"]) != [], "a reordered table fails")
-    ir = (repo / "include/primec/ir/Ir.h").read_text(encoding="utf-8")
-    table = (repo / "include/primec/ir/IrOpcodeTable.h").read_text(encoding="utf-8")
+    ir = (repo / "compiler/ir/include/primec/ir/Ir.h").read_text(encoding="utf-8")
+    table = (repo / "compiler/ir/include/primec/ir/IrOpcodeTable.h").read_text(encoding="utf-8")
     expect(module.check(module.enum_opcodes(ir), module.table_opcodes(table)) == [], "the repository table matches the enum")
     # Negative test on the real header: add an enumerator without a row.
     extended = re.sub(r"(enum class IrOpcode : uint8_t \{.*?)\n\};", r"\1\n  BrandNewOpcode,\n};", ir, count=1, flags=re.S)
     expect(extended != ir, "test setup: enumerator inserted")
     expect(module.check(module.enum_opcodes(extended), module.table_opcodes(table)) != [], "a new opcode without a row fails")
 
-    operands = (repo / "include/primec/ir/IrOperandTable.h").read_text(encoding="utf-8")
+    operands = (repo / "compiler/ir/include/primec/ir/IrOperandTable.h").read_text(encoding="utf-8")
     rows = module.operand_rows(operands)
     expect(len(rows) == len(module.enum_opcodes(ir)), "the operand table parses with one row per opcode")
     expect(module.check(module.enum_opcodes(ir), [name for name, _ in rows]) == [], "the operand table matches the enum")

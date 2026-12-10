@@ -6,7 +6,8 @@ orig = sys.argv[1]
 parts = sys.argv[2:]
 candidates = [
     Path("CMakeLists.txt"),
-    *sorted(Path("src").rglob("CMakeLists.txt")),
+    *sorted(Path("compiler").rglob("CMakeLists.txt")),
+    *sorted(Path("runtime").rglob("CMakeLists.txt")),
     Path("tests/CMakeLists.txt"),
     *sorted(Path("tests").glob("*.cmake")),
 ]

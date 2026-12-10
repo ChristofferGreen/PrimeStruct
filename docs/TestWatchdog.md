@@ -22,7 +22,7 @@ A beat is never written by a timer thread. A thread that beats every second woul
 written where one unit of work starts stops when the work stops. The unit of work is what a test does between two beats,
 and the silence limit has to cover one unit under heavy load, not the whole test.
 
-C++ writers use `primec::emitProgressBeat` (`include/primec/support/ProgressBeat.h`), Python writers write the line
+C++ writers use `primec::emitProgressBeat` (`compiler/support/include/primec/support/ProgressBeat.h`), Python writers write the line
 themselves.
 
 ## The wrapper
@@ -153,7 +153,7 @@ more beats, not a longer limit. `-DPRIMESTRUCT_TEST_WATCHDOG=OFF` keeps the regi
 
 ### Waiting for a child
 
-`SystemProcessRunner` (`src/support/ProcessRunner.cpp`, the `clang++` step of `primec --emit=exe` and the like) waits for
+`SystemProcessRunner` (`compiler/support/src/ProcessRunner.cpp`, the `clang++` step of `primec --emit=exe` and the like) waits for
 its child with one blocking `waitpid` unless `PRIMESTRUCT_BEAT_FD` is set. Behind the watchdog it polls instead and beats
 `primec: <tool> is running` whenever the child's CPU time grew since the last look (once a second at most). A `clang++`
 compile of the generated C++ is one unit that no `primec` stage beat can split, and a gate at load 100 stretched it past

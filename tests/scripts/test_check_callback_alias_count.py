@@ -24,12 +24,12 @@ def main() -> int:
     checks = Checks("callback alias count")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        write(root / "src/a.h", "using ExprPredicateFn = std::function<bool(const Expr &)>;\n"
+        write(root / "runtime/a.h", "using ExprPredicateFn = std::function<bool(const Expr &)>;\n"
                                 "using OtherFn = std::function<void(int)>;\n")
-        write(root / "include/b.h", "  using LocalFn = std::function<void(int)>;\n")
+        write(root / "compiler/b.h", "  using LocalFn = std::function<void(int)>;\n")
         write(root / "tests/c.cpp", "int x;\n")
         aliases = module.collect_aliases(root)
-        checks.expect(set(aliases) == {"ExprPredicateFn", "OtherFn", "LocalFn"}, "aliases are collected from src, include, tests")
+        checks.expect(set(aliases) == {"ExprPredicateFn", "OtherFn", "LocalFn"}, "aliases are collected from compiler, runtime, tests")
         checks.expect(module.find_problems(aliases, 3) == [], "the canonical alias and distinct signatures pass")
         checks.expect(module.find_problems(aliases, 2) != [], "growth past the baseline fails")
         aliases["IsThingFn"] = "bool(const Expr &)"

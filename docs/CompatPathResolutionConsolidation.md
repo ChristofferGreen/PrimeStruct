@@ -364,7 +364,7 @@ simplest consistent rule, called out per-commit.
 Implemented (commits `c2e6cf0`, `e3bbc67`, `2adc871`):
 
 - `classifyCollectionHelperSpelling` in
-  `include/primec/CollectionSpellingClassifier.h` /
+  `compiler/support/include/primec/support/CollectionSpellingClassifier.h` /
   `src/CollectionSpellingClassifier.cpp`, with the removed/retired name
   sets as the single authoritative source (D2) and 13 unit test cases
   pinning the rule-table rows

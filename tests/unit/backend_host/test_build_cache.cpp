@@ -1,4 +1,4 @@
-// `primec build` skips steps whose inputs did not change (docs/BuildSystemPlan.md section 8, src/pipeline/BuildCache.h).
+// `primec build` skips steps whose inputs did not change (docs/BuildSystemPlan.md section 8, compiler/driver/src/BuildCache.h).
 // Every case builds a small project of two IR compile steps in a scratch directory: `alpha` imports a helper file and
 // `beta` reads nothing else. A run prints `built <id>` or `up to date <id>` per step, so the cases compare those lines.
 // No case depends on timestamps or sleeps: the cache compares content hashes only.

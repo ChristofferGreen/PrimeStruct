@@ -2,7 +2,7 @@
 
 `docs/CollectionHelperTargets.md` is generated and records the collection
 call targets the compiler publishes. Three predicates in
-`src/ir_lowerer/IrLowererSetupTypeMethodCallResolution.cpp` decide how the
+`compiler/ir/lowerer/IrLowererSetupTypeMethodCallResolution.cpp` decide how the
 lowerer treats a semantic-product method-call target. They were considered
 for a (family x helper x receiver kind -> routing) table (TODO-5387) and are
 kept as predicates because each one reads state that a table row cannot

@@ -38,8 +38,8 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_map_adapter_clean_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "src" / "ir_lowerer").mkdir(parents=True)
-        (scanned_root / "src" / "ir_lowerer" / "AllowedStdMap.cpp").write_text(
+        (scanned_root / "compiler" / "ir" / "lowerer").mkdir(parents=True)
+        (scanned_root / "compiler" / "ir" / "lowerer" / "AllowedStdMap.cpp").write_text(
             "#include <map>\nstd::map<int, int> values;\n",
             encoding="utf-8",
         )
@@ -54,8 +54,8 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_map_adapter_bad_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "src" / "ir_lowerer").mkdir(parents=True)
-        (scanned_root / "src" / "ir_lowerer" / "BadTrace.cpp").write_text(
+        (scanned_root / "compiler" / "ir" / "lowerer").mkdir(parents=True)
+        (scanned_root / "compiler" / "ir" / "lowerer" / "BadTrace.cpp").write_text(
             'const char *helper = "mapTryAt";\n',
             encoding="utf-8",
         )
@@ -67,7 +67,7 @@ def main() -> int:
         if "Map adapter trace check failed" not in failed.stderr:
             print(f"Unexpected failing checker stderr: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/ir_lowerer/BadTrace.cpp: pattern map-wrapper-helper-symbol has 1 traces" not in failed.stderr:
+        if "compiler/ir/lowerer/BadTrace.cpp: pattern map-wrapper-helper-symbol has 1 traces" not in failed.stderr:
             print(f"Unexpected trace diagnostic: {failed.stderr!r}", file=sys.stderr)
             return 1
 

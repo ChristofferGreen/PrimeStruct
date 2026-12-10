@@ -900,17 +900,14 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
   };
 
   const std::filesystem::path repoRoot =
-      std::filesystem::exists(std::filesystem::path("src/semantics/SemanticsValidator.cpp"))
+      std::filesystem::exists(std::filesystem::path("compiler/sema/src/SemanticsValidator.cpp"))
           ? std::filesystem::path(".")
           : std::filesystem::path("..");
-  const std::string collectionMutation =
-      readText(repoRoot / "src" / "ir_lowerer" /
-               "IrLowererOperatorCollectionMutationHelpers.cpp");
+  const std::string collectionMutation = readText(repoRoot / "compiler" / "ir" / "lowerer" /
+                                                  "IrLowererOperatorCollectionMutationHelpers.cpp");
   const std::string inlineCalls =
-      readText(repoRoot / "src" / "ir_lowerer" /
-               "IrLowererLowerInlineCalls.cpp") +
-      readText(repoRoot / "src" / "ir_lowerer" /
-               "IrLowererLowerInlineCallsBody.h");
+      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererLowerInlineCalls.cpp") +
+      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererLowerInlineCallsBody.h");
 
   CHECK(collectionMutation.find("nextLocal += 8") == std::string::npos);
   CHECK(inlineCalls.find("nextLocal += 4") == std::string::npos);

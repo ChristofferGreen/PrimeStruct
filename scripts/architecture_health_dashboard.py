@@ -95,7 +95,7 @@ def collect_include_layer_allowlist(repo_root: Path) -> dict[str, Any]:
 
 
 def collect_semantic_product_fact_families(repo_root: Path) -> dict[str, Any]:
-  path = repo_root / "src" / "frontend" / "SemanticProduct.cpp"
+  path = repo_root / "compiler" / "syntax" / "src" / "frontend" / "SemanticProduct.cpp"
   text = path.read_text(encoding="utf-8")
   families: list[dict[str, str]] = []
   by_ownership: dict[str, int] = {}
@@ -128,7 +128,7 @@ def count_lines(path: Path) -> int:
 
 def collect_largest_files(repo_root: Path, top_files: int) -> list[dict[str, Any]]:
   files: list[dict[str, Any]] = []
-  for subsystem in ("src", "include", "tests"):
+  for subsystem in ("compiler", "runtime", "tests"):
     base = repo_root / subsystem
     if not base.exists():
       continue
@@ -278,7 +278,7 @@ def parse_args() -> argparse.Namespace:
       "--top-files",
       type=int,
       default=10,
-      help="Number of largest src/include/tests files to report.",
+      help="Number of largest compiler/runtime/tests files to report.",
   )
   parser.add_argument(
       "--format",

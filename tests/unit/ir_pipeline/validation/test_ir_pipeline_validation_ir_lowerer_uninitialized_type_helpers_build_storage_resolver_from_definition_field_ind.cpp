@@ -373,11 +373,11 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
                        std::istreambuf_iterator<char>());
   };
   const std::filesystem::path repoRoot =
-      std::filesystem::exists(std::filesystem::path("src/semantics/SemanticsValidator.cpp"))
+      std::filesystem::exists(std::filesystem::path("compiler/sema/src/SemanticsValidator.cpp"))
           ? std::filesystem::path(".")
           : std::filesystem::path("..");
   const std::filesystem::path bindingTypeHelpersPath =
-      repoRoot / "src" / "ir_lowerer" / "IrLowererBindingTypeHelpers.cpp";
+      repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererBindingTypeHelpers.cpp";
   REQUIRE(std::filesystem::exists(bindingTypeHelpersPath));
   const std::string bindingTypeHelpersSource = readText(bindingTypeHelpersPath);
   CHECK(bindingTypeHelpersSource.find(

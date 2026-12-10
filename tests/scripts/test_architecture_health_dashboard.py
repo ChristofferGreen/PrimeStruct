@@ -44,9 +44,8 @@ def load_dashboard_module(repo_root: Path):
 def write_minimal_repo(repo_root: Path, *, with_budget_artifacts: bool) -> None:
   (repo_root / "docs").mkdir(parents=True)
   (repo_root / "scripts").mkdir()
-  (repo_root / "src").mkdir()
-  (repo_root / "src" / "frontend").mkdir()
-  (repo_root / "include").mkdir()
+  (repo_root / "compiler" / "syntax" / "src" / "frontend").mkdir(parents=True)
+  (repo_root / "runtime").mkdir()
   (repo_root / "tests").mkdir()
 
   (repo_root / "docs" / "source_lock_inventory.md").write_text(
@@ -62,10 +61,10 @@ def write_minimal_repo(repo_root: Path, *, with_budget_artifacts: bool) -> None:
       "# private dependency exceptions\n"
       "\n"
       "tests/unit/Private.cpp -> src/private/Thing.h\n"
-      "src/ir_lowerer/Thing.cpp -> src/semantics/\n",
+      "compiler/ir/lowerer/Thing.cpp -> compiler/sema/src/\n",
       encoding="utf-8",
   )
-  (repo_root / "src" / "frontend" / "SemanticProduct.cpp").write_text(
+  (repo_root / "compiler" / "syntax" / "src" / "frontend" / "SemanticProduct.cpp").write_text(
       "const std::vector<SemanticProgramFactFamilyInfo> &semanticProgramFactFamilyInfos() {\n"
       "  static const std::vector<SemanticProgramFactFamilyInfo> Families = {\n"
       "      {\"definitions\",\n"
@@ -82,9 +81,9 @@ def write_minimal_repo(repo_root: Path, *, with_budget_artifacts: bool) -> None:
       "}\n",
       encoding="utf-8",
   )
-  (repo_root / "src" / "Large.cpp").write_text("".join(f"line {index}\n" for index in range(30)),
+  (repo_root / "compiler" / "syntax" / "src" / "Large.cpp").write_text("".join(f"line {index}\n" for index in range(30)),
                                                 encoding="utf-8")
-  (repo_root / "include" / "Medium.h").write_text("a\nb\nc\n", encoding="utf-8")
+  (repo_root / "runtime" / "Medium.h").write_text("a\nb\nc\n", encoding="utf-8")
   (repo_root / "tests" / "Small.cpp").write_text("a\nb\n", encoding="utf-8")
 
   if with_budget_artifacts:
@@ -126,8 +125,8 @@ def test_representative_parsing(module, scratch_parent: Path | None) -> None:
         "SemanticProduct": 1,
     }
     assert [entry["path"] for entry in report["largest_files"]] == [
-        "src/Large.cpp",
-        "src/frontend/SemanticProduct.cpp",
+        "compiler/syntax/src/Large.cpp",
+        "compiler/syntax/src/frontend/SemanticProduct.cpp",
     ]
     available_paths = {entry["path"] for entry in report["budget_summaries"]["available"]}
     assert "benchmarks/type_graph_budget_baseline.json" in available_paths
@@ -193,7 +192,7 @@ def test_cli_json_output(repo_root: Path, scratch_parent: Path | None) -> None:
     file_report = json.loads(json_output.read_text(encoding="utf-8"))
     assert stdout_report["schema"] == module_schema()
     assert file_report["schema"] == module_schema()
-    assert stdout_report["largest_files"][0]["path"] == "src/Large.cpp"
+    assert stdout_report["largest_files"][0]["path"] == "compiler/syntax/src/Large.cpp"
     assert file_report["source_lock_inventory"]["count"] == 2
 
 

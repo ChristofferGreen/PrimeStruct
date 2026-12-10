@@ -1,6 +1,6 @@
 # Refactoring helpers (TODO-5418)
 
-Tools used to split the giant `src/semantics` files and functions (TODO-5384/5385).
+Tools used to split the giant `compiler/sema/src` files and functions (TODO-5384/5385).
 They rewrite source in place and are meant to be run on a clean tree with the
 release gate as the check. Run each from the repo root.
 

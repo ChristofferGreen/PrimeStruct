@@ -1,5 +1,5 @@
 // Writes the compiler build id: a SHA-256 over the compiler's source files, as the one string literal of an include
-// file that `src/support/CompilerSourceId.cpp` compiles in (include/primec/support/CompilerSourceId.h).
+// file that `compiler/support/src/CompilerSourceId.cpp` compiles in (compiler/support/include/primec/support/CompilerSourceId.h).
 //
 //   compiler_source_id <root> <file list> <output>
 //

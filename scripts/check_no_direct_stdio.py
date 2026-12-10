@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when production sources write to std::cerr / std::cout or throw.
 
-Instrumentation goes through primec::support::emitBenchmarkLine; src/bin
+Instrumentation goes through primec::support::emitBenchmarkLine; compiler/bin/src
 (the CLI front ends) may print. The IrToCpp emitters generate C++ text that
 mentions std::cerr/std::cout, so they are allowlisted.
 """
@@ -14,20 +14,21 @@ import sys
 from pathlib import Path
 
 ALLOWLIST = {
-    "src/support/BenchmarkSink.cpp",
-    "src/support/CompileArena.cpp",  # throws std::bad_alloc by design
+    "compiler/support/src/BenchmarkSink.cpp",
+    "compiler/support/src/CompileArena.cpp",  # throws std::bad_alloc by design
+    "runtime/vm/src/primevm_main.cpp",  # a CLI front end like compiler/bin/src
 }
 PATTERN = re.compile(r"\bstd::(cerr|cout)\b|^\s*throw\b[^;]*;|\bthrow\s+std::")
 
 
 def find_violations(root: Path) -> list[str]:
     problems: list[str] = []
-    for base in ("src", "include"):
+    for base in ("compiler", "runtime"):
         for path in sorted((root / base).rglob("*")):
             if path.suffix not in (".cpp", ".h"):
                 continue
             rel = path.relative_to(root).as_posix()
-            if rel.startswith("src/bin/") or rel in ALLOWLIST:
+            if rel.startswith("compiler/bin/src/") or rel in ALLOWLIST:
                 continue
             for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
                 if PATTERN.search(line):

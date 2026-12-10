@@ -505,7 +505,7 @@ the definitions it reaches instead of the whole module (the semantic-product pea
 operator helper (`mat4_mul_vec4_internal`) of a typed operator site as needed: the
 operator rewrite names the helper after the text scan, so the validator records the
 helpers its operator sites on math types lower to (`Program::operatorRewriteDemand`).
-A scan of the parsed program (`src/pipeline/OperatorHelperPrediction.cpp`) names the
+A scan of the parsed program (`compiler/driver/src/OperatorHelperPrediction.cpp`) names the
 helpers of the sites it can type (a parameter, a typed binding, a brace constructor,
 a nested operator, a call of a definition with `return<T>`, a method of a math type, a
 math field of a struct of the program) and the program is imported and parsed again with

@@ -9,12 +9,16 @@ import sys
 from pathlib import Path
 
 
-# The lowerer entry point other components may include; every other lowerer header is private to src/ir_lowerer/
-# (TODO-6875). IrLowerer.h itself is public under include/primec/ir/.
+# The lowerer entry point other components may include; every other lowerer header is private to compiler/ir/lowerer/
+# (TODO-6875). IrLowerer.h itself is public under compiler/ir/include/primec/ir/.
 PUBLIC_LOWERER_HEADERS = {"IrLowererLegacyCollectionBranchCounters.h"}
-# tests/support/ is the one test seam that may reach into src/: it forwards private headers to the tests, which
+# tests/support/ is the one test seam that may reach into the components' private sources: it forwards private headers to the tests, which
 # include them only through tests/support/ (anything else under tests/ needs an allowlist entry).
 TEST_SEAM_PREFIX = "tests/support/"
+# A component (compiler/<name>/, runtime/<name>/) keeps its public headers in include/primec/ and everything else
+# (src/, lowerer/, hir/) private (TODO-6876).
+PUBLIC_HEADER_RE = re.compile(r"^(?:compiler|runtime)/.+?/include/primec/")
+COMPONENT_ROOTS = ("compiler/", "runtime/")
 TARGET_INCLUDE_RE = re.compile(r"target_include_directories\s*\(\s*(\S+)\s+([^)]*)\)")
 INCLUDE_KEYWORDS = {"PUBLIC", "PRIVATE", "INTERFACE", "SYSTEM", "BEFORE", "AFTER"}
 INCLUDE_RE = re.compile(r'^\s*#include\s*[<"]([^">]+)[">]')
@@ -31,6 +35,14 @@ def parse_args() -> argparse.Namespace:
         help="allowlist for private include-layer dependencies",
     )
     return parser.parse_args()
+
+
+def is_public_header(rel_path: str) -> bool:
+    return PUBLIC_HEADER_RE.match(rel_path) is not None
+
+
+def is_private_component_path(rel_path: str) -> bool:
+    return rel_path.startswith(COMPONENT_ROOTS) and not is_public_header(rel_path)
 
 
 def normalize_path(path: Path) -> str:
@@ -51,7 +63,7 @@ def load_allowlist(path: Path) -> list[tuple[str, str]]:
 
 
 def iter_includes(root: Path):
-    scan_roots = [root / "include", root / "src", root / "tests"]
+    scan_roots = [root / "compiler", root / "runtime", root / "tests"]
     for scan_root in scan_roots:
         if not scan_root.exists():
             continue
@@ -75,32 +87,34 @@ def resolve_repo_include_path(rel_path: str, include_path: str) -> str:
     if include_path.startswith("."):
         return posixpath.normpath(posixpath.join(posixpath.dirname(rel_path), include_path))
     if include_path.startswith("semantics/"):
-        return posixpath.normpath(posixpath.join("src", include_path))
+        return posixpath.normpath(posixpath.join("compiler/sema/src", include_path[len("semantics/"):]))
     return include_path
 
 
 def check_layout(root: Path) -> list[str]:
     """Private headers must not sit in the public include root."""
     violations: list[str] = []
-    testing = root / "include" / "primec" / "testing"
-    if testing.exists() and any(testing.rglob("*.h")):
-        violations.append("include/primec/testing/ must not hold headers: test helpers live in tests/support/")
-    lowerer = root / "include" / "primec" / "ir_lowerer"
+    for testing in sorted([*root.glob("compiler/**/include/primec/testing"), *root.glob("runtime/**/include/primec/testing")]):
+        if testing.is_dir() and any(testing.rglob("*.h")):
+            violations.append("include/primec/testing/ must not hold headers: test helpers live in tests/support/")
+    lowerer = root / "compiler" / "ir" / "include" / "primec" / "ir_lowerer"
     if lowerer.is_dir():
         for header in sorted(lowerer.rglob("*")):
             if header.is_file() and header.name not in PUBLIC_LOWERER_HEADERS:
                 violations.append(
                     f"{normalize_path(header.relative_to(root))}: private lowerer header in the public include root; "
-                    "move it beside its .cpp under src/ir_lowerer/"
+                    "move it beside its .cpp under compiler/ir/lowerer/"
                 )
     return violations
 
 
 def check_cmake_include_dirs(root: Path) -> list[str]:
-    """No library may propagate the repository root, src/ or tests/ (PUBLIC/INTERFACE); only include/ is public."""
+    """No library may propagate the repository root, a component source directory or tests/ (PUBLIC/INTERFACE); only the
+    components' include/ directories are public."""
     violations: list[str] = []
     cmake_files = [root / "CMakeLists.txt", *sorted(root.glob("cmake/*.cmake")), *sorted(root.glob("tests/*.cmake")),
-                   *sorted(root.glob("tests/CMakeLists.txt")), *sorted(root.glob("src/**/CMakeLists.txt"))]
+                   *sorted(root.glob("tests/CMakeLists.txt")), *sorted(root.glob("compiler/**/CMakeLists.txt")),
+                   *sorted(root.glob("runtime/**/CMakeLists.txt"))]
     for cmake_file in cmake_files:
         if not cmake_file.is_file():
             continue
@@ -114,12 +128,13 @@ def check_cmake_include_dirs(root: Path) -> list[str]:
                 if scope not in {"PUBLIC", "INTERFACE"}:
                     continue
                 path = re.sub(r"^\$<BUILD_INTERFACE:|>$", "", token).rstrip("/")
-                if path in {"${CMAKE_SOURCE_DIR}", "${PROJECT_SOURCE_DIR}"} or re.search(
-                    r"\$\{CMAKE_SOURCE_DIR\}/(src|tests)(/|$)", path
+                if path in {"${CMAKE_SOURCE_DIR}", "${PROJECT_SOURCE_DIR}"} or (
+                    re.search(r"\$\{CMAKE_SOURCE_DIR\}/(compiler|runtime|tests)(/|$)", path)
+                    and not path.endswith("/include")
                 ):
                     violations.append(
                         f"{normalize_path(cmake_file.relative_to(root))}: target {match.group(1)} exposes {path} "
-                        f"as a {scope} include directory; only include/ may be public"
+                        f"as a {scope} include directory; only the components' include/ directories may be public"
                     )
     return violations
 
@@ -134,8 +149,8 @@ def main() -> int:
 
     for rel_path, lineno, include_path in iter_includes(root):
         repo_include_path = resolve_repo_include_path(rel_path, include_path)
-        if rel_path.startswith("include/primec/"):
-            if repo_include_path.startswith("src/"):
+        if is_public_header(rel_path):
+            if is_private_component_path(repo_include_path):
                 violations.append(
                     f"{rel_path}:{lineno}: public headers must not include private src headers: {include_path}"
                 )
@@ -145,12 +160,12 @@ def main() -> int:
                 )
             continue
 
-        if rel_path.startswith("src/"):
+        if rel_path.startswith(COMPONENT_ROOTS):
             if repo_include_path.startswith("tests/"):
                 violations.append(
                     f"{rel_path}:{lineno}: production sources must not include test headers: {include_path}"
                 )
-            if rel_path.startswith("src/ir_lowerer/") and repo_include_path.startswith("src/semantics/"):
+            if rel_path.startswith("compiler/ir/lowerer/") and repo_include_path.startswith("compiler/sema/src/"):
                 matched = False
                 for entry in allowlist:
                     allow_source, allow_target = entry
@@ -168,7 +183,7 @@ def main() -> int:
         if rel_path.startswith(TEST_SEAM_PREFIX):
             continue
 
-        if rel_path.startswith("tests/") and repo_include_path.startswith("src/"):
+        if rel_path.startswith("tests/") and is_private_component_path(repo_include_path):
             matched = False
             for entry in allowlist:
                 allow_source, allow_target = entry

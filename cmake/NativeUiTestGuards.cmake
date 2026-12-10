@@ -2,7 +2,7 @@
 # NativeUiCompiledAppTest). These tests run the real AppKit backend. By default they stay out of the way of whoever
 # works at the machine: in snapshot mode the app can never become active (NSApplicationActivationPolicyProhibited)
 # and its windows are transparent, ignore the mouse and are ordered in without becoming key
-# (src/ui/appkit/NativeUiAppKit.mm, ps_ui_init and presentWindow), so the keyboard focus stays in the user's app.
+# (runtime/ui/src/appkit/NativeUiAppKit.mm, ps_ui_init and presentWindow), so the keyboard focus stays in the user's app.
 # A snapshot run that becomes active anyway exits with status 3, which fails the driver. Only the open-menu steps
 # cannot avoid activating, and they are opt-in:
 #

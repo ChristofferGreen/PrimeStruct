@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
-SCANNED_SUBDIRS = (Path("src/semantics"),)
+SCANNED_SUBDIRS = (Path("compiler/sema/src"),)
 
 
 @dataclass(frozen=True)

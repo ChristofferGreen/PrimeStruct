@@ -615,7 +615,7 @@ has. The deterministic scheduler stays; it is not replaced.
 - **One OS thread per task**, started with an 8 MiB stack as `optexe` does, with a task table of handles and
   generations behind one mutex. The task opcodes, handle format, ordering rules and fault behavior of docs/spec/
   vm-design.md (Tasks, Tasks on threads) apply unchanged.
-- **Heaps:** the VM allocates through `VmHeapArenas` (include/primec/runtime/VmHeapArenas.h), one arena per thread,
+- **Heaps:** the VM allocates through `VmHeapArenas` (runtime/vm/include/primec/runtime/VmHeapArenas.h), one arena per thread,
   arena 0 for the main task, so a single-task program keeps today's addresses and pays nothing until a second arena is
   asked for. Blocks freed by another thread go through the owner's remote-free queue, as on `optexe`.
 - **Sharing:** the sendable rules are unchanged. A `Reference` never crosses to another thread, so the only shared
@@ -652,13 +652,13 @@ has. The deterministic scheduler stays; it is not replaced.
 ### Heaps
 
 The arm64 native allocator is still one unsynchronized structure
-(`src/native_emitter/NativeEmitterInternalsArm64Heap.h`): the chunk cursor and end and one free-list head per
+(`compiler/backends/native/src/NativeEmitterInternalsArm64Heap.h`): the chunk cursor and end and one free-list head per
 size class sit in the writable data segment (`HeapStateBytes`). The VM has one `VmHeapCore` and one
 `VmTextHeap` and no locks.
 
 The design is per-thread arenas, with a lock only on a shared slow path:
 
-- **optexe** (done, TODO-5794; `include/primec/runtime/VmHeapCore*.{h,inc}`, `VmTextHeap*`,
+- **optexe** (done, TODO-5794; `runtime/vm/include/primec/runtime/VmHeapCore*.{h,inc}`, `VmTextHeap*`,
   `VmHeapArenas*`): one arena per thread, a `VmHeapCore` and a `VmTextHeap`, handed out by `VmHeapArenas`
   (`acquire`, `release`; an arena whose thread ended is reused, its live blocks stay). The arena number goes in
   address bits 41 to 46, so arena 0 (the main thread, and the VM) keeps today's addresses and the VM/`optexe`
@@ -716,7 +716,7 @@ user never writes it on a type. Decided 2026-11-09 after a review of what Rust's
   references. Sharing happens only through `Mutex`, `Atomic` and `Channel`, which are sendable handles; copying one
   of them shares the cell. That is why one concept is enough.
 - **Checked only at the boundary:** every argument of a spawned call, by the concrete type of the callee parameter
-  that receives it (implemented, TODO-5790, `src/semantics/SemanticsSendable.{h,cpp}`); the element type of
+  that receives it (implemented, TODO-5790, `compiler/sema/src/SemanticsSendable.{h,cpp}`); the element type of
   `Mutex<T>` and `Channel<T>`; and a closure converted to `Function` (implemented). There are no sendability bounds in generic
   signatures: templates are monomorphized, so the check runs on the concrete instance, and when the offending type
   came in through a template argument the diagnostic carries the instantiation chain.

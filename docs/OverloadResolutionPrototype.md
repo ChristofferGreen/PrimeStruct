@@ -68,8 +68,8 @@ concatenation/`rfind` prefix-matching in at least:
   (`overloadPrefix = rawPath + "__ov"` again), and `:480`/`:489`
   (`rfind(canonicalPath + "__ov", 0) == 0`, twice, for different path
   variants)
-- 18 files total under `src/semantics/*`
-- 10 files under `src/ir_lowerer/*` — `IrLowererCallResolution.cpp`,
+- 18 files total under `compiler/sema/src/*`
+- 10 files under `compiler/ir/lowerer/*` — `IrLowererCallResolution.cpp`,
   `IrLowererStatementCallEmission.cpp`,
   `IrLowererStatementBindingStatementEmit.cpp`,
   `IrLowererSetupTypeMethodCallResolution.cpp`,
@@ -123,7 +123,7 @@ Implemented and verified (exact test-name diff of the full semantics suite,
 2923 cases, between an unmodified baseline and the modified tree: identical
 178 pre-existing failures, zero regression):
 
-- `Expr::resolvedCallPath` (`include/primec/Ast.h`), populated once during
+- `Expr::resolvedCallPath` (`compiler/syntax/include/primec/ast/Ast.h`), populated once during
   `TemplateMonomorphization` for both direct and method calls
   (`TemplateMonomorphExpressionRewrite.h:2978-2984`, `:3360-3372`), at the
   exact point the existing rewrite logic already trusts its own
@@ -163,7 +163,7 @@ monomorphization's `resolveCalleePath` does not fully replicate today.
 
 This means the remaining Phase 0 scope (the rest of the validator's
 `preferredCollectionHelperResolvedPath`-first sites, the publication step,
-and all 10 `src/ir_lowerer/*` files) cannot be safely migrated by simply
+and all 10 `compiler/ir/lowerer/*` files) cannot be safely migrated by simply
 trusting `resolvedCallPath` — the two resolvers have different
 canonicalization goals for at least the SOA compat-spelling family, and
 possibly others not exercised by the current test corpus. The actual
@@ -541,9 +541,9 @@ Phase 0 — consolidate before extending:
 - [ ] attach that reference to the call's AST/semantic-product node
 - [ ] migrate `SemanticsValidatorExprCallResolution.cpp`'s four independent
   `path + "__ov"` reconstructions (`:45`, `:146-157`, `:194`, `:480`/`:489`)
-  and the rest of the 18 `src/semantics/*` sites to read the attached
+  and the rest of the 18 `compiler/sema/src/*` sites to read the attached
   reference instead of rebuilding/re-parsing the string convention
-- [ ] migrate all 10 `src/ir_lowerer/*` sites to read the attached
+- [ ] migrate all 10 `compiler/ir/lowerer/*` sites to read the attached
   reference instead of parsing `__ov`
 - [ ] verify behavior-preserving: existing arity-only overload tests pass
   unchanged with no diagnostic or resolution-outcome differences

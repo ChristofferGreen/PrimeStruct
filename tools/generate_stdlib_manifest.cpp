@@ -7,7 +7,7 @@
 // key=value manifest file colocated with the module source.
 //
 // Shares its source-slicing, namespace-wrapping, and hashing logic with
-// include/primec/frontend/StdlibSymbolManifest.h (TODO-5227), which the compile
+// compiler/syntax/include/primec/frontend/StdlibSymbolManifest.h (TODO-5227), which the compile
 // pipeline (in a later leaf) uses to re-derive and verify the same slices
 // at compile time - keeping both sides of the manifest contract in sync by
 // construction rather than by convention.

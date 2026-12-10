@@ -402,7 +402,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
     added, 0.390s - a 66% reduction, already captured before this
     investigation.
   - `--emit=native` doesn't invoke an external toolchain at all - it's
-    `src/native_emitter/`'s own direct machine-code emitter (confirmed by
+    `compiler/backends/native/src/`'s own direct machine-code emitter (confirmed by
     grep: no `clang`/`g++`/`ld`/`ProcessRunner` references in that
     directory) - so the toolchain-cost premise only applies to
     `--emit=cpp`/`exe`.
@@ -477,7 +477,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   1. **Stage classification by text alone is unreliable.** A message can
      sound semantics-owned (grep confirms "template arguments are only
      supported on templated definitions" originates in
-     `src/semantics/TemplateMonomorph*`) yet still only be reachable via
+     `compiler/sema/src/TemplateMonomorph*`) yet still only be reachable via
      a later pipeline stage in practice - empirically, this pilot's soa
      test source passes cleanly through `--dump-stage ast-semantic`,
      `--dump-stage semantic-product`, AND `--dump-stage ir` (all exit 0)
@@ -675,7 +675,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   (parse-stage text scanning, ~6.5% combined). libc malloc/free/memcpy/
   strlen/memcmp churn collectively ~25-30% of total instructions.
   Verified `normalizeBindingTypeName`, `splitTemplateTypeName`, and
-  `splitTopLevelTemplateArgs` (`src/semantics/
+  `splitTopLevelTemplateArgs` (`compiler/sema/src/
   SemanticsBindingTypeHelpers.cpp`) are pure functions of their string
   input with no external mutable state - safe to memoize. Added
   `thread_local unordered_map` caches (thread_local because definition
@@ -718,9 +718,9 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   remaining cost is the sheer CALL VOLUME itself (2.5+ million calls to
   derive facts about a 361-line stdlib file plus a 5-line user program),
   not per-call string-parsing cost. That volume traces to
-  `parseBindingInfo` (`src/semantics/SemanticsHelpersCore.cpp`) being
+  `parseBindingInfo` (`compiler/sema/src/SemanticsHelpersCore.cpp`) being
   called from ~50 distinct validator-pass call sites across
-  `src/semantics/` (confirmed via `grep -rn "parseBindingInfo("`), each
+  `compiler/sema/src/` (confirmed via `grep -rn "parseBindingInfo("`), each
   re-deriving `BindingInfo` for the same AST node from scratch across
   different passes (uninitialized-locals, effect-free, struct-field
   building, return-kind inference, printability, etc.), compounded by at
@@ -744,7 +744,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   ~1165-1340s baseline range given this session's heavier machine
   load/oversubscription contention on a 4-core sandbox).
 - 2026-08-13 (TODO-5231, characterization): Instrumented `parseBindingInfo`
-  (`src/semantics/SemanticsHelpersCore.cpp`) with a temporary
+  (`compiler/sema/src/SemanticsHelpersCore.cpp`) with a temporary
   `thread_local`-free debug counter (mutex-protected, since large
   definition sets validate via concurrent `std::async` workers) recording
   total call count, unique `Expr*` pointers touched, unique
@@ -767,7 +767,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   (by caller return address) showed **two call sites alone account for
   744,672 of the 804,142 calls (92.6%)**: both inside
   `makeCompileTimeIfRequirementContext` in `SemanticsValidate.cpp`
-  (`src/semantics/SemanticsValidate.cpp`, formerly lines 6882 and 6919).
+  (`compiler/sema/src/SemanticsValidate.cpp`, formerly lines 6882 and 6919).
   Reading the surrounding function found the root cause:
   `rewriteCompileTimeIfBranches` loops over every `Definition` in
   `program.definitions` (`N` definitions - stdlib pulls in ~50-100 for
@@ -891,7 +891,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   **real, deterministic memory-corruption bug** on the full `semantics`
   suite: process-lifetime "magic static" values (`static const
   std::string`/`std::vector` computed once on first call, a pattern used
-  dozens of times across `src/semantics/`, distinct from and more numerous
+  dozens of times across `compiler/sema/src/`, distinct from and more numerous
   than the `thread_local` caches the design had already planned to
   invalidate) get arena-allocated if first constructed during an active
   compile scope, then silently corrupted when the *next* scope's reset
@@ -1086,7 +1086,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   per-definition context builds across the hundreds of spliced-in stdlib
   definitions was pure waste - the context was built, then walked past
   without ever being read, for every single definition.
-  **Fix**: added `LazyCompileTimeIfContext` (`src/semantics/SemanticsValidate.cpp`,
+  **Fix**: added `LazyCompileTimeIfContext` (`compiler/sema/src/SemanticsValidate.cpp`,
   next to `makeCompileTimeIfRequirementContext`) - a small wrapper that
   stores only pointers to the build inputs (`definition`, `structNames`,
   `sumNames`, `importAliases`, `candidateFacts`; no copies) until `.get()`
@@ -1148,8 +1148,8 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   copy, `SemanticsValidator::inferQueryExprTypeText`'s string
   concatenation) each account for well under 1% of the remaining 4.98M
   blocks (~15K-35K blocks apiece). Bucketing the full post-fix `mini_vec.prime`
-  dhat profile by subsystem: `src/semantics` still dominates at **87.9%** of
-  blocks, `parser`/lexer/envelope-splicing at 3.7%, `src/ir_lowerer` at
+  dhat profile by subsystem: `compiler/sema/src` still dominates at **87.9%** of
+  blocks, `parser`/lexer/envelope-splicing at 3.7%, `compiler/ir/lowerer` at
   4.2% - so per the task's own instruction to let the data decide rather
   than assume, `ir_lowerer` and `parser` were checked and are genuinely not
   where the remaining volume lives for this repro; `semantics` still is,
@@ -1170,7 +1170,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   post-TODO-5238 baseline (4,770,140,374 retired instructions this session -
   matches the previously-recorded 4,791,446,809 within normal run-to-run
   noise) and found the hot-spot landscape had shifted entirely out of
-  `src/semantics` and into PARSING: `primec::envelope_internal::findNextEnvelopeStart`
+  `compiler/sema/src` and into PARSING: `primec::envelope_internal::findNextEnvelopeStart`
   (8.72%), `primec::envelope_internal::(anonymous namespace)::parseNamespaceBlock`
   (8.67%), `primec::findMatchingCloseWithComments` (4.32%), plus generic
   string scanning (`memcmp`, `memcpy`) plausibly downstream of the same
@@ -1178,7 +1178,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   (`g_filterPassCalls`/`g_findNextEnvelopeStartCalls`, guarded by a
   `PRIMESTRUCT_TODO5239_DEBUG_COUNTERS` macro, removed before landing) around
   `applyPerEnvelope`'s per-filter driving loop in
-  `src/text_filter/TextFilterPipelineEnvelope.cpp` and re-ran `mini_vec.prime`.
+  `compiler/syntax/src/text_filter/TextFilterPipelineEnvelope.cpp` and re-ran `mini_vec.prime`.
   **Result: exactly four identical full-tree passes**, one per default text
   filter (`collections`, `operators`, `implicit-utf8`, `implicit-i32` -
   `include/primec/Options.h`'s `Options::textFilters` default), each
@@ -1193,7 +1193,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   Read every structural-scan function involved
   (`findNextEnvelopeStart`/`parseNamespaceBlock`/`parseDefinitionBlock`/
   `advanceNamespaceScan`/`advanceDefinitionScan`, all in
-  `src/text_filter/TextFilterPipelineEnvelopeHelpers.cpp`) and confirmed
+  `compiler/syntax/src/text_filter/TextFilterPipelineEnvelopeHelpers.cpp`) and confirmed
   **none of them take a filter-identity parameter or consult which filter is
   active** - envelope/namespace/definition boundary discovery is a pure
   function of the source text and body-depth, entirely independent of which
@@ -1226,7 +1226,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   down into the (per-leaf-chunk, cheap) text-transform step instead of
   looping the whole structural walk once per filter.
 - 2026-08-14 (TODO-5240, fix the envelope-parsing/text-transform
-  redundancy): Restructured `src/text_filter/TextFilterPipelineEnvelope.cpp`
+  redundancy): Restructured `compiler/syntax/src/text_filter/TextFilterPipelineEnvelope.cpp`
   so the envelope/namespace/definition structural walk happens once per
   distinct *filter set* instead of once per individual filter.
   `applyPerEnvelopeFilterPass`'s single `filter` (`std::string`) parameter
@@ -1438,7 +1438,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   importing or using SoA/`SoaVector`. **Root cause**: `soa_paths` functions
   like `collectionPath()` and `isLegacyOrCanonicalSoaHelperPath()` are
   called from ~200 call sites spread across nearly every call/method-
-  resolution file in `src/semantics/` (`SemanticsValidatorExprCallResolution.cpp`,
+  resolution file in `compiler/sema/src/` (`SemanticsValidatorExprCallResolution.cpp`,
   `SemanticsValidatorExprMethodResolution.cpp`,
   `SemanticsValidatorExprCollectionAccess.cpp`,
   `TemplateMonomorphExpressionRewrite.h`, and many more) - these are part
@@ -1474,7 +1474,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   targets in `isLegacyOrCanonicalSoaHelperPath()`,
   `canonicalizeLegacySoaRefHelperPath()`, `canonicalizeLegacySoaGetHelperPath()`,
   `isCanonicalSoaRefLikeHelperPath()` (`include/primec/SoaPathHelpers.h`),
-  and `isCanonicalStdlibSoaHelperPath()` (`src/semantics/SemanticsBuiltinPathHelpers.cpp`)
+  and `isCanonicalStdlibSoaHelperPath()` (`compiler/sema/src/SemanticsBuiltinPathHelpers.cpp`)
   as function-local `static const` values (the same thread-safe
   magic-static pattern already used by `legacySoaFolder()`/`publicSoaFolder()`
   above them, TODO-5235) instead of rebuilding them per call; rewrote
@@ -1566,7 +1566,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   value changes for any input, no per-compile gating.
   **Also checked** the other functions the TODO-5244 task description
   named as leads (`resolveCalleePath` in
-  `src/semantics/SemanticsValidatorBuildCallResolution.cpp`,
+  `compiler/sema/src/SemanticsValidatorBuildCallResolution.cpp`,
   `stdlibSurfaceMatchesSpelling`/`resolveStdlibSurfaceMemberName` in
   `src/StdlibSurfaceRegistry.cpp`) and confirmed they are **not** this
   pattern: `resolveCalleePath` already routes its per-call work through
@@ -2000,7 +2000,7 @@ Remaining top costs in that profile: monomorphization `rewriteExpr` (13%), text 
 
 ## TODO-5352: SemanticsValidator.h fan-out (2026-10-02)
 
-Measure: `touch src/semantics/SemanticsValidator.h` + `cmake --build build-release --target primec -j4`
+Measure: `touch compiler/sema/src/SemanticsValidator.h` + `cmake --build build-release --target primec -j4`
 (4 cores, release): **125 translation units, 102 s**. A TU that only includes the header costs
 ~1.4 s to parse of a typical ~4.4 s unit (about a third of all rebuild CPU). Because every one of
 those units implements a member of the single `SemanticsValidator` class, splitting the class would
@@ -2015,7 +2015,7 @@ precompiled (the same code is clean without the PCH), so those two warnings are 
 
 Attempt 2: also precompile the most common secondary headers (`CollectionHelperNames.h`,
 `StdlibSurfaceRegistry.h`, `StdlibCollectionPaths.h`, `<algorithm>`, `<sstream>`, `<cctype>`) via
-`src/semantics/SemanticsPch.h`: no further gain (69 s), kept for tidiness.
+`compiler/sema/src/SemanticsPch.h`: no further gain (69 s), kept for tidiness.
 
 The 40% target was not reached; the recorded stop_rule threshold (under 20% after two attempts) was
 not hit either. The remaining time is the per-unit body compile at -O3 (~2.2 s x 125), which only

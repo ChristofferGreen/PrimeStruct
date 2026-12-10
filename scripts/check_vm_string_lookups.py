@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Every VM string lookup goes through resolveVmString (TODO-5364).
 
-src/runtime must not index or size `stringTable` directly; the helper lives in
-include/primec/runtime/VmStringLookup.h, outside the scanned directory.
+runtime/vm/src must not index or size `stringTable` directly; the helper lives in
+runtime/vm/include/primec/runtime/VmStringLookup.h, outside the scanned directory.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def main() -> int:
     root = parser.parse_args().root.resolve()
     files = {
         p.relative_to(root).as_posix(): p.read_text(encoding="utf-8", errors="replace")
-        for p in sorted((root / "src" / "runtime").rglob("*"))
+        for p in sorted((root / "runtime" / "vm" / "src").rglob("*"))
         if p.suffix in {".cpp", ".h"}
     }
     problems = find_violations(files)

@@ -142,7 +142,7 @@ The mechanism: this codebase has many function-local "magic static" values
 - `static const std::string`/`std::vector`/etc. computed once on first call
 and reused for the rest of the process, e.g. `SemanticsValidate.cpp`'s
 `static const std::unordered_set<std::string> emptyStructTypes;` pattern
-(dozens of instances across `src/semantics/`) and similar one-time-computed
+(dozens of instances across `compiler/sema/src/`) and similar one-time-computed
 prefix/suffix strings elsewhere. These are a distinct hazard from the
 `thread_local` caches the original design already knew about and had a plan
 for (`normalizeBindingTypeName`'s cache in
@@ -204,7 +204,7 @@ one long-lived process" is precisely the shape that makes "never reset" and
 "reset per compile" both wrong for a different reason each ("never reset"
 grows unboundedly; "reset per compile" corrupts magic statics) - so rather
 than solve a harder version of the same problem, the test binaries simply
-don't participate. `src/semantics/SemanticsBindingTypeHelpers.cpp`,
+don't participate. `compiler/sema/src/SemanticsBindingTypeHelpers.cpp`,
 `src/StdlibSurfaceRegistry.cpp`, and `src/SourceLocationMapper.cpp` were
 reverted to their pre-arena state (their `thread_local` caches persist
 across compiles exactly as they always have, under the system allocator,
@@ -363,7 +363,7 @@ via a `thread_local` `tls_forceSystemHeap` depth counter checked by
 fixed-capacity array to avoid any static-initialization-order/bootstrapping
 hazard in the registry itself) that `ScopedCompileArena`'s destructor runs,
 along with resetting the arena, whenever the outermost scope on a thread
-ends. Both are declared in `include/primec/CompileArena.h` and implemented
+ends. Both are declared in `compiler/support/include/primec/support/CompileArena.h` and implemented
 in `src/CompileArena.cpp`. **These are unconditionally safe regardless of
 whether resets are ever turned on for a given binary** - they change *where*
 specific allocations land, not *when* anything gets reclaimed - so they
@@ -375,7 +375,7 @@ the CLI binaries' arena never resets regardless):
 
 - Every function-local `static const std::string`/`std::vector<...>`/
   `std::unordered_set<...>` with a non-trivial (heap-allocating) initializer
-  found by grepping `src/semantics`, `src/ir_lowerer`, and `src/parser`
+  found by grepping `compiler/sema/src`, `compiler/ir/lowerer`, and `compiler/syntax/src/parser`
   (per the TODO's original scope) - wrapped in `systemHeapValue()` at its
   declaration. Default-constructed statics (e.g. `static const
   std::unordered_set<std::string> emptyStructTypes;`) were left alone:
@@ -407,7 +407,7 @@ same failure signature TODO-5234's own writeup already described almost
 verbatim. Root cause: exactly the known-magic-static class the escape hatch
 was built for, in files this leaf's fix pass hadn't reached yet.
 Fixed by wrapping every magic static found by the TODO's suggested grep
-scope (`src/semantics`, `src/ir_lowerer`, `src/parser`).
+scope (`compiler/sema/src`, `compiler/ir/lowerer`, `compiler/syntax/src/parser`).
 
 **Round 2**: crashed again, earlier (2nd-3rd `TEST_CASE`), inside
 `splitTopLevelTemplateArgs` - one of the exact functions whose
@@ -431,7 +431,7 @@ every (re)allocation - not just its first one - lands on the system heap.
 reading a `TransformRegistry`'s (a custom struct type, not a bare
 `std::string`/`std::vector`) transform-name table. Root cause: a magic
 static in `src/TransformRegistry.cpp`, a file outside the three directories
-(`src/semantics`, `src/ir_lowerer`, `src/parser`) the TODO's own
+(`compiler/sema/src`, `compiler/ir/lowerer`, `compiler/syntax/src/parser`) the TODO's own
 `implementation_notes` suggested searching. Broadening the grep to all of
 `src/` and `include/` (and to custom struct types, not just literal
 `std::string`/`std::vector`/etc. spellings - the original grep pattern
@@ -496,7 +496,7 @@ A later session built option (a) above - a real, mechanical
 exhaustiveness-audit tool, gated behind a new `PRIMESTRUCT_ARENA_POISON_AUDIT`
 CMake option (default `OFF`, never compiled into a shipped build) - rather
 than repeating more manual grep-and-fix rounds. Mechanism, in
-`src/support/CompileArena.cpp`'s `reset()`: under this flag (which also
+`compiler/support/src/CompileArena.cpp`'s `reset()`: under this flag (which also
 forces `-fsanitize=address` for the whole build),
 `CompileArena::reset()` does not rewind and reuse its chunks as it
 normally does. Instead it calls `__asan_poison_memory_region()` over every
@@ -526,27 +526,27 @@ configuration found real, exact-stack-trace hazards on essentially every
 attempt, each fixed with the established `systemHeapValue()` pattern, in
 this order:
 
-1. `src/support/StdlibSurfaceRegistry.cpp`'s `registry()` - the
+1. `compiler/support/src/StdlibSurfaceRegistry.cpp`'s `registry()` - the
    file-level surface-metadata table itself was an **unwrapped** magic
    static (its backing `std::vector<StdlibSurfaceMetadata>` was
    arena-allocated on first call), outside the three directories
-   (`src/semantics`, `src/ir_lowerer`, `src/parser`) the original TODO
+   (`compiler/sema/src`, `compiler/ir/lowerer`, `compiler/syntax/src/parser`) the original TODO
    text suggested searching and never touched by the 2026-08-13 round
    above. Its two dependent caches
    (`stdlibSurfaceSpellingIndex()`/`stdlibSurfaceMemberNameSet()`) had the
    same problem.
-2. `include/primec/ir/SoaPathHelpers.h` - flagged as an *unverified*
+2. `compiler/ir/include/primec/ir/SoaPathHelpers.h` - flagged as an *unverified*
    grep hit in the 2026-08-13 round and never crash-confirmed; this round
    confirmed it: `publicSoaFolder()`/`legacySoaFolder()`/etc. (the base
    folder-name builders) were already wrapped, but nearly every helper
    built *on top of* them (`legacyPrefix`, `canonicalPrefix`,
    `specializedPrefix`, `typePrefix` and eight siblings) was not -
    wrapping the base case is not enough when derived magic statics exist.
-3. `src/semantics/SemanticsBuiltinPathHelpers.cpp`'s
+3. `compiler/sema/src/SemanticsBuiltinPathHelpers.cpp`'s
    `compatibilityPrefix`/`publicPrefix` in
    `isCanonicalStdlibSoaHelperPath()` - same "derived-from-a-wrapped-base
    but itself unwrapped" pattern as (2).
-4. `src/ir_lowerer/IrLowererLegacyCollectionBranchCounters.cpp`'s
+4. `compiler/ir/lowerer/IrLowererLegacyCollectionBranchCounters.cpp`'s
    `path` (an opt-in benchmark log-sink path) - unwrapped.
 5. **`third_party/doctest.h`'s own `g_infoContexts`** (a
    `DOCTEST_THREAD_LOCAL std::vector<IContextScope*>` doctest's library
@@ -706,12 +706,12 @@ different, genuine bug: an ODR violation causing a real stack-buffer-
 overflow. `tests/support/ir_lowerer_helpers/*.h` fragments are
 `#include`d *inside* `namespace primec::ir_lowerer { ... }` by
 `tests/support/IrLowererTestHelpers.h`, so a struct declared there is
-the SAME type as its identically-named `src/ir_lowerer/` counterpart, not
+the SAME type as its identically-named `compiler/ir/lowerer/` counterpart, not
 an independent testing copy. `ArrayVectorAccessTargetInfo` gained a
 `bool isStructBoxedRecordTarget` member on the `src/` side (TODO-4628) that
 was never mirrored into the testing-header copy - 56 bytes vs. the real
 struct's 64 - so every test declaring this type by value and calling the
-real lowerer wrote 8 bytes past its own stack slot. (The mirror headers were later removed by TODO-5404: the one real copy of each lowerer header now lives in `include/primec/ir_lowerer/`.) This is
+real lowerer wrote 8 bytes past its own stack slot. (The mirror headers were later removed by TODO-5404: the one real copy of each lowerer header now lives in `compiler/ir/include/primec/ir_lowerer/`.) This is
 build-configuration-independent silent UB present in ordinary (non-ASan)
 release test builds too; ASan classified it as `unknown-crash` rather than
 `use-after-poison` (the first byte written is addressable; only the tail
@@ -1044,17 +1044,17 @@ static under `src/` (2026-10-02). Verdicts:
 
 | Item | Where | Writers | Verdict | Notes |
 | --- | --- | --- | --- | --- |
-| `tls_arena`, `tls_scopeDepth`, `tls_forceSystemHeap` | `src/support/CompileArena.cpp:240-247` | `CompileArenaScope`, `SystemHeapScope` | stateful (per-thread, scoped) | The arena itself is the existing per-compilation lifetime; it is bound to the thread, not to an object. First candidate to hang off `CompileContext`. |
+| `tls_arena`, `tls_scopeDepth`, `tls_forceSystemHeap` | `compiler/support/src/CompileArena.cpp:240-247` | `CompileArenaScope`, `SystemHeapScope` | stateful (per-thread, scoped) | The arena itself is the existing per-compilation lifetime; it is bound to the thread, not to an object. First candidate to hang off `CompileContext`. |
 | `g_arenaResetCallbacks[32]`, `g_arenaResetCallbackCount` | `CompileArena.cpp:258-438` | static-init registration of thread_local cache clearers | stateful (process-global registry) | Fixed capacity 32 and registration order = static-init order. Disappears once caches are owned by the context. |
-| ~~`g_cachedSource/Generation/UnitCount/SegmentCount/Mapper`~~ (migrated, TODO-5359) | `src/support/SourceLocationMapper.cpp` | `SourceLocationMapper` lookup | stateful | Keyed by the address of the `ExpandedSource`; address reuse caused the stale-mapping bug (TODO-5340). Generation counter is the band-aid. Output-affecting. |
-| ~~`g_normalizeBindingTypeNameCache`, `g_splitTemplateTypeNameCache`, `g_splitTopLevelTemplateArgsCache`~~ (migrated, TODO-5359) | `src/semantics/SemanticsBindingTypeHelpers.cpp` | binding type helpers (pure string functions) | pure cache | Cleared by an arena reset callback only to avoid dangling arena memory, not for correctness. |
-| `g_resolvedPathCache` | `src/support/StdlibSurfaceRegistry.cpp:1599` | `findStdlibSurfaceMetadataByResolvedPath` | pure cache | Key is a resolved path, value points into the immutable registry. |
+| ~~`g_cachedSource/Generation/UnitCount/SegmentCount/Mapper`~~ (migrated, TODO-5359) | `compiler/support/src/SourceLocationMapper.cpp` | `SourceLocationMapper` lookup | stateful | Keyed by the address of the `ExpandedSource`; address reuse caused the stale-mapping bug (TODO-5340). Generation counter is the band-aid. Output-affecting. |
+| ~~`g_normalizeBindingTypeNameCache`, `g_splitTemplateTypeNameCache`, `g_splitTopLevelTemplateArgsCache`~~ (migrated, TODO-5359) | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp` | binding type helpers (pure string functions) | pure cache | Cleared by an arena reset callback only to avoid dangling arena memory, not for correctness. |
+| `g_resolvedPathCache` | `compiler/support/src/StdlibSurfaceRegistry.cpp:1599` | `findStdlibSurfaceMetadataByResolvedPath` | pure cache | Key is a resolved path, value points into the immutable registry. |
 | `rewriteRecursionDepth` | `SemanticsValidatorExprLateUnknownTargetFallbacks.cpp:86` | recursion guard, RAII-like inc/dec | stateful (scoped counter) | Must return to 0 on every exit path; an exception/early return leak would change later compiles on that thread. Move into validator state. |
 | `gDisableSemanticAllocatorReliefForBenchmark` | `SemanticsValidationBenchmarkOrchestration.cpp:19` | benchmark scope guard | stateful (test/benchmark knob) | Does not affect output; becomes a `CompileContext` option. |
 | `StdlibSurfaceRegistry` storage / index / path sets (`systemHeapValue` statics) | `StdlibSurfaceRegistry.cpp:1024,1067,1099` | first use (reads stdlib files from disk) | process-global, environment-dependent | Depends on the stdlib directory found at first use, so two compiles with different `--stdlib` roots in one process would share the first root's registry. Embedding with multiple stdlib roots is unsupported until this is context-owned. |
 | `LegacyCollectionBranchCounters` instance, env flag, log path, `registered` | `IrLowererLegacyCollectionBranchCounters.cpp:39-74` | lowering diagnostics counters | stateful (diagnostic only) | Counters accumulate across compiles; never feed output. Move to context diagnostics. |
-| `TempPaths` root + counter | `src/support/TempPaths.cpp:67,86` | temp path allocation | process-global (keep) | Atomic counter, unique names; per-process by design. |
-| `main.cpp` counter | `src/bin/main.cpp:74` | CLI only | process-global (keep) | |
+| `TempPaths` root + counter | `compiler/support/src/TempPaths.cpp:67,86` | temp path allocation | process-global (keep) | Atomic counter, unique names; per-process by design. |
+| `main.cpp` counter | `compiler/bin/src/main.cpp:74` | CLI only | process-global (keep) | |
 
 ### Immutable lazily-built statics (process-global, keep)
 
@@ -1140,7 +1140,7 @@ performs no migration.
   cache. This is simpler than the design's "context-unique id": the source already
   is the per-compilation object.
 - **Binding-type caches -> `CompileContext::typeNames`.** `CompileContext`
-  (`include/primec/support/CompileContext.h`) is installed by
+  (`compiler/support/include/primec/support/CompileContext.h`) is installed by
   `runCompilePipeline` through `CompileContext::Scope`; the three caches live in
   it and their thread-locals and reset callback are deleted. A thread without an
   installed context (unit tests calling a single stage, semantic definition
@@ -1196,7 +1196,7 @@ buffer of `g_oss` the system-heap allocator; two consecutive cases in
 
 ## TODO-6856 (2026-12-06): Global `operator new`/`delete` override removed
 
-`src/support/CompileArena.cpp`'s process-wide `operator new` / `operator new[]` / `operator delete` / `operator delete[]`
+`compiler/support/src/CompileArena.cpp`'s process-wide `operator new` / `operator new[]` / `operator delete` / `operator delete[]`
 overrides, `ScopedCompileArena`, `SystemHeapScope`, `systemHeapValue`, the `PRIMESTRUCT_ARENA_POISON_AUDIT` /
 `PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE` CMake scaffolding (`scripts/run_arena_poison_audit.sh`), and the local
 `third_party/doctest.h` `PrimeStructSystemHeapAllocator` patch have been removed:

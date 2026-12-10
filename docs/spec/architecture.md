@@ -95,7 +95,7 @@
   author lights).
 - **IR definition (stable, PSIR v27):**
   - **Module:** `{ string_table, struct_layouts, functions, instruction_source_map, host_imports, entry_index, version }`.
-    The canonical contract constants live in `include/primec/Ir.h` as `IrSchemaMagic`,
+    The canonical contract constants live in `compiler/ir/include/primec/ir/Ir.h` as `IrSchemaMagic`,
     `IrSchemaVersion`, and the supported-version range; serializer implementations
     must use those constants rather than private version literals.
   - **Function:** `{ name, metadata, parameter_count, local_debug_slots, instructions }` where instructions are

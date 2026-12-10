@@ -54,8 +54,8 @@ def make_scanned_root(repo_root: Path, name: str) -> Path:
     scratch_root = repo_root / ".primec_test_scratch" / "map_vector_compiler_knowledge"
     scanned_root = scratch_root / f"{name}_{os.getpid()}"
     shutil.rmtree(scanned_root, ignore_errors=True)
-    (scanned_root / "include").mkdir(parents=True)
-    (scanned_root / "src").mkdir()
+    (scanned_root / "compiler").mkdir(parents=True)
+    (scanned_root / "runtime").mkdir()
     return scanned_root
 
 
@@ -69,7 +69,7 @@ def main() -> int:
         clean_root = make_scanned_root(repo_root, "clean")
         created_roots.append(clean_root)
         write(
-            clean_root / "include" / "AllowedStdContainers.h",
+            clean_root / "compiler" / "AllowedStdContainers.h",
             "#include <map>\n#include <vector>\n"
             "std::map<int, std::vector<int>> values;\n"
             "// source-map and SourceMap terminology is unrelated debug metadata.\n",
@@ -87,7 +87,7 @@ def main() -> int:
             "fn map() -> void {}\n",
         )
         write(
-            clean_root / "src" / "semantics" / "SemanticsGraphHelpers.h",
+            clean_root / "compiler" / "sema" / "src" / "SemanticsGraphHelpers.h",
             "bool isMapValue();\n",
         )
         clean = run_checker(repo_root, clean_root)
@@ -124,7 +124,7 @@ def main() -> int:
         bad_root = make_scanned_root(repo_root, "bad")
         created_roots.append(bad_root)
         write(
-            bad_root / "src" / "CompilerKnowledge.cpp",
+            bad_root / "runtime" / "CompilerKnowledge.cpp",
             '\n'.join(
                 [
                     'auto vectorMetadata = findStdlibSurfaceMetadataByBridgeKey("collections.vector_helpers");',

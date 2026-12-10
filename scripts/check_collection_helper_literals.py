@@ -4,7 +4,7 @@
 The helper spellings the compiler matches on - borrowed `_ref` helper names,
 rooted same-namespace paths (`/vector/...`, `/soa/...`, `/map/...`, `/array/...`,
 `/string/...`), and canonical `/std/collections/...` member paths - are owned by
-`include/primec/support/CollectionHelperNames.h`. Every other file must use those
+`compiler/support/include/primec/support/CollectionHelperNames.h`. Every other file must use those
 constants. Allowed owners that legitimately carry the literals:
 
   - the constants header itself,
@@ -12,7 +12,7 @@ constants. Allowed owners that legitimately carry the literals:
   - the compat-spelling classifier.
 
 Directories not yet migrated are ratcheted per file (RATCHET below): a file may not
-gain literals, and the entries only ever shrink. `src/semantics` is fully migrated
+gain literals, and the entries only ever shrink. `compiler/sema/src` is fully migrated
 and must stay at zero.
 
 Usage: python3 scripts/check_collection_helper_literals.py [--root ROOT]
@@ -30,13 +30,13 @@ LITERAL = re.compile(
     r'|(?:count|get|ref|at_unsafe|at|to_aos|tryAt|contains|insert)_ref)"'
 )
 SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc"}
-SCANNED_ROOTS = ("src", "include")
+SCANNED_ROOTS = ("compiler", "runtime")
 
 OWNERS = {
-    "include/primec/support/CollectionHelperNames.h",
-    "src/support/StdlibSurfaceRegistry.cpp",
-    "src/support/StdlibSurfaceTables.h",
-    "src/support/CollectionSpellingClassifier.cpp",
+    "compiler/support/include/primec/support/CollectionHelperNames.h",
+    "compiler/support/src/StdlibSurfaceRegistry.cpp",
+    "compiler/support/src/StdlibSurfaceTables.h",
+    "compiler/support/src/CollectionSpellingClassifier.cpp",
 }
 
 # Remaining literals in directories that have not been migrated yet. Counts are
@@ -112,7 +112,7 @@ def main() -> int:
         if n > allowed:
             failures.append(
                 f"{rel}: {n} hard-coded collection helper literal(s), allowed {allowed}; "
-                "use primec::collection_helpers constants (include/primec/support/CollectionHelperNames.h)"
+                "use primec::collection_helpers constants (compiler/support/include/primec/support/CollectionHelperNames.h)"
             )
     if failures:
         print("collection helper literal check failed:", file=sys.stderr)

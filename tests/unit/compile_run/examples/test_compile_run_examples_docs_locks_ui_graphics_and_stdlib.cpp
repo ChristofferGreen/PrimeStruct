@@ -282,14 +282,16 @@ TEST_CASE("image api docs and stdlib stay source locked") {
 
 TEST_CASE("file readByte docs and helpers stay source locked") {
   std::filesystem::path primeStructPath = std::filesystem::path("..") / "docs" / "PrimeStruct.md";
-  std::filesystem::path lowererPath = std::filesystem::path("..") / "src" / "ir_lowerer" / "IrLowererFileWriteHelpers.cpp";
+  std::filesystem::path lowererPath =
+      std::filesystem::path("..") / "compiler" / "ir" / "lowerer" / "IrLowererFileWriteHelpers.cpp";
   std::filesystem::path fileStdlibPath = std::filesystem::path("..") / "stdlib" / "std" / "file" / "file.prime";
   std::filesystem::path fileErrorsPath = std::filesystem::path("..") / "stdlib" / "std" / "file" / "errors.prime";
   if (!std::filesystem::exists(primeStructPath)) {
     primeStructPath = std::filesystem::current_path() / "docs" / "PrimeStruct.md";
   }
   if (!std::filesystem::exists(lowererPath)) {
-    lowererPath = std::filesystem::current_path() / "src" / "ir_lowerer" / "IrLowererFileWriteHelpers.cpp";
+    lowererPath = std::filesystem::current_path() / "compiler" / "ir" / "lowerer" /
+                  "IrLowererFileWriteHelpers.cpp";
   }
   if (!std::filesystem::exists(fileStdlibPath)) {
     fileStdlibPath = std::filesystem::current_path() / "stdlib" / "std" / "file" / "file.prime";

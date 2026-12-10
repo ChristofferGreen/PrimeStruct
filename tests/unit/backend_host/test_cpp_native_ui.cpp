@@ -66,11 +66,12 @@ const std::string &compiledProgram(const std::string &example, const std::string
   }
   const std::string program = scratch(name);
   const std::string log = program + ".log";
-  const std::string command = shellQuote(Primec) + " --emit=optexe " + shellQuote(example) + " -o " + shellQuote(program) +
-                              " --link-arg " + shellQuote(SourceDir + "/tests/fixtures/host_calls/headless_log_dump.cpp") +
-                              " --link-arg " + shellQuote("-I" + SourceDir + "/include") + " --link-arg " +
-                              shellQuote(PRIMESTRUCT_UI_HEADLESS_LIB) + " --link-arg " +
-                              shellQuote(PRIMESTRUCT_UI_HIGHLIGHT_LIB) + " > " + shellQuote(log) + " 2>&1";
+  const std::string command =
+      shellQuote(Primec) + " --emit=optexe " + shellQuote(example) + " -o " + shellQuote(program) +
+      " --link-arg " + shellQuote(SourceDir + "/tests/fixtures/host_calls/headless_log_dump.cpp") +
+      " --link-arg " + shellQuote("-I" + SourceDir + "/runtime/ui/include") + " --link-arg " +
+      shellQuote(PRIMESTRUCT_UI_HEADLESS_LIB) + " --link-arg " +
+      shellQuote(PRIMESTRUCT_UI_HIGHLIGHT_LIB) + " > " + shellQuote(log) + " 2>&1";
   const int status = run(command);
   REQUIRE_MESSAGE(status == 0, readFile(log));
   return programs.emplace(example, program).first->second;

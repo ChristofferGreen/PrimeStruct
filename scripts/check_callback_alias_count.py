@@ -2,7 +2,7 @@
 """Ratchet on distinct `using Name = std::function<...>` alias names.
 
 Callback signatures are shared through the canonical aliases in
-include/primec/support/CallbackTypes.h and src/ir_lowerer/IrLowererSharedTypes.h.
+compiler/support/include/primec/support/CallbackTypes.h and compiler/ir/lowerer/IrLowererSharedTypes.h.
 Adding a new bespoke alias for an already-named signature fails; the baseline
 only ever shrinks.
 """
@@ -32,7 +32,7 @@ CANONICAL = {
 
 def collect_aliases(root: Path) -> dict[str, str]:
     aliases: dict[str, str] = {}
-    for base in ("src", "include", "tests"):
+    for base in ("compiler", "runtime", "tests"):
         for path in sorted((root / base).rglob("*")):
             if path.suffix not in (".cpp", ".h"):
                 continue

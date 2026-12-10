@@ -54,8 +54,10 @@ TEST_CASE("the PrimeScroll make.prime prints the graph of the script's optexe bu
   CHECK_MESSAGE(dryRun(dir.string(), "--option backend=headless --option build_dir=out_libs", headless) == 0,
                 readFile(headless + ".err"));
   const std::string text = readFile(headless);
-  CHECK(contains(text, "\"link_args\":[\"-I../../../include\",\"out_libs/libprimec_ui_headless_lib.a\","
-                       "\"out_libs/libprimec_ui_highlight_lib.a\"]"));
+  CHECK(contains(
+      text,
+      "\"link_args\":[\"-I../../../runtime/ui/include\",\"out_libs/libprimec_ui_headless_lib.a\","
+      "\"out_libs/libprimec_ui_highlight_lib.a\"]"));
   CHECK_FALSE(contains(text, "-framework"));
 }
 

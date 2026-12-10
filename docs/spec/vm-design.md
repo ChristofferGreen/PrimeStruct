@@ -40,7 +40,7 @@
   120 MB (5.17 million lines) to 70.5 MB (2.96 million lines).
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
   these modes emit backend output directly without requiring PSIR serialization.
-- **PSIR versioning:** current portable IR is PSIR v43 (v24 to v43 are listed in `include/primec/ir/Ir.h`'s opcode
+- **PSIR versioning:** current portable IR is PSIR v43 (v24 to v43 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
   comments and the finished TODO log). v43 appends the bitwise opcodes `AndI32` to `ShrU64` (see Bitwise operations);
   a v33 to v42 module still loads. v42 appends `FunctionAddress`, `CallIndirect` and `CallIndirectVoid` (see
   Function addresses). v40 appends `FmaF32` and `FmaF64` (see Fused multiply-add). Migration: the
@@ -109,7 +109,7 @@
   nothing); the handle is consumed, so a second wait faults (`task handle already waited`), as does a value that is
   not a handle (`invalid task handle in IR`). Each call stack numbers its own locals from 0, so a local address does
   not cross to another task; all tasks share the heap. The VM runs every task on its one OS thread
-  (`VmTaskScheduler` in `src/runtime/VmTaskScheduler.cpp`) and switches only at a spawn, a wait and a task's end.
+  (`VmTaskScheduler` in `runtime/vm/src/VmTaskScheduler.cpp`) and switches only at a spawn, a wait and a task's end.
   The default schedule is eager: a spawn runs the new task until it ends or blocks, then its spawner continues, so a
   program prints exactly what it prints with each spawned call run inline; a blocked task yields to the
   lowest-numbered runnable task (tasks are numbered in spawn order, the main task is 0). `--vm-schedule-seed <n>`
@@ -251,13 +251,13 @@
   for `deadlock: every task is waiting`. The flat loop hands a task to the scheduler at each mutex opcode (Tasks). `optexe` stores the holder's thread state address in the slot: taking a free lock and freeing one that
   nobody waits for is one atomic operation on the slot, and a thread that finds the lock held sleeps on a
   condition variable of the program that an unlock signals (`OptCppMutexRuntime` in
-  `src/backend/IrToOptCppRuntime.h`, pasted only into a module with mutex opcodes, so other programs are
+  `compiler/backends/opt_cpp/src/IrToOptCppRuntime.h`, pasted only into a module with mutex opcodes, so other programs are
   unchanged). A thread that sleeps for a lock counts as waiting (Tasks on threads, below), so a wait that can
   never finish is the VM's `deadlock: every task is waiting` there too. arm64 native (TODO-5951) keeps the holder's thread token (the thread pointer, TPIDRRO_EL0 without its low
   bits) in the slot: taking a free lock is one `casal`, freeing one nobody sleeps for a store-release; a contended
   thread sleeps on a program-wide `pthread_cond_t` behind a `pthread_mutex_t` in the data segment, with the live,
   blocked and round counts of `optexe`'s `OptCppWaitRuntime`, so a wait that can never finish is `deadlock: every
-  task is waiting` there too (`src/native_emitter/NativeEmitterInternalsArm64Sync.h`; the entry function of a module
+  task is waiting` there too (`compiler/backends/native/src/NativeEmitterInternalsArm64Sync.h`; the entry function of a module
   with a lock or condition opcode writes the static initializers of the gate and the condition variable, and its
   tasks count themselves as live and signal when they end). The WASI profile of Wasm (TODO-6322) runs them on one thread,
   as the VM's step kernel does where one call stack runs: `MutexLock` of a free lock stores 1 in the slot, `MutexUnlock`
@@ -406,7 +406,7 @@
   condition opcode (Tasks). On `optexe` the slot counts the notifies: a wait reads the count and
   frees the lock with the program's wait gate held, then sleeps on the program's condition variable until the
   count has changed, and a notify adds one and signals when a thread sleeps (`OptCppConditionRuntime` in
-  `src/backend/IrToOptCppRuntime.h`, pasted only into a module with condition opcodes, so other programs are
+  `compiler/backends/opt_cpp/src/IrToOptCppRuntime.h`, pasted only into a module with condition opcodes, so other programs are
   unchanged). A thread that sleeps for a notify counts as waiting (Tasks on threads, below). arm64 native sleeps a condition
   waiter on the same program-wide condition variable (the slot counts the notifies). The WASI profile of Wasm
   (TODO-6322) runs `ConditionNotify` as a check of its address (it wakes nobody) and `ConditionWait` as a check that the
@@ -435,7 +435,7 @@
   instruction and apply to every task. A program without tasks takes none of this path, and its DAP and `--debug-json`
   output is unchanged. `--debug-json` and `--debug-trace` record each step with the snapshot of the task that ran it;
   replaying such a trace (`--debug-replay`) is not covered.
-- **State snapshot (`primestruct/snapshot`, `--debug-json-state`; `include/primec/runtime/VmStateSnapshot.h`):** at
+- **State snapshot (`primestruct/snapshot`, `--debug-json-state`; `runtime/vm/include/primec/runtime/VmStateSnapshot.h`):** at
   a stop of a debug session the VM answers the typed state of the program, for tools that draw it (the VM inspector of
   `docs/VmInspectorPlan.md`). The DAP request `primestruct/snapshot` takes no arguments and answers, in the `body` of
   its response, one JSON object; `primevm --debug-json --debug-json-state` adds the same object as the `state` member
@@ -468,7 +468,7 @@
     size_bytes, generation, created_by, owner}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size`
     counts 16-byte slots) or `bytes` (a byte region), `address` is a hex string, and a free run's address has no
     generation. Slot entries come first, then byte entries, each in address order.
-  - **Owner and type of a block** (`include/primec/runtime/VmHeapOwners.h`, `docs/VmInspectorPlan.md` section 3): a
+  - **Owner and type of a block** (`runtime/vm/include/primec/runtime/VmHeapOwners.h`, `docs/VmInspectorPlan.md` section 3): a
     typed walk gives each live block `owner: {task, function, path}` plus `type`, `elements` and `retained_bytes`;
     `owner` is `null` (and the block has no `type`) when no walk reaches it. The roots are the locals of every frame:
     a struct local is read through the field types of its `IrStructLayout` (the declared type; the frame slot of a
@@ -487,7 +487,7 @@
   - `heap.no_owner`: `{count, size_bytes, blocks}` of the live blocks with `owner: null` (a leak, or memory held only
     through a raw integer): "No owner" of the inspector. It is `{"count":0,"size_bytes":0,"blocks":[]}` when every
     block has an owner.
-  - **Allocation table** (`include/primec/runtime/VmAllocationTable.h`): a debug session records, per live heap block,
+  - **Allocation table** (`runtime/vm/include/primec/runtime/VmAllocationTable.h`): a debug session records, per live heap block,
     the function, instruction, task and allocation number that made it, in a side table filled only when the step is a
     `HeapAlloc`, `HeapAllocBytes`, `HeapRealloc` or `HeapFree` (a normal run has no table, and the heap's layout is the
     same with and without it). Each block of `heap.blocks` has `created_by: {function, function_index,
@@ -522,7 +522,7 @@
   scheduler; the default stays the deterministic scheduler and threads are opt-in (decided 2026-11-18), so without the
   flag nothing changes, and a program without tasks runs as before (its heap is the first
   arena, with today's addresses). The calling thread is the main task. A spawned task is a detached pthread with an
-  8 MiB stack that runs a call stack of its own (`VmThreadedTasks` in `src/runtime/VmThreadedTasks.cpp`) and numbers
+  8 MiB stack that runs a call stack of its own (`VmThreadedTasks` in `runtime/vm/src/VmThreadedTasks.cpp`) and numbers
   its locals from 0, as every task does. Each task runs on the flat loop (the fast kernel of Tasks above: its
   `VmFastTask` holds the task's operand stack, locals arena and frames) between scheduler opcodes, so a task costs
   the instructions of the same code in a program without tasks, plus a stop poll at every call and every jump that
@@ -534,7 +534,7 @@
   handle already waited`). A thread is started per live task (`too many live tasks` past a million, and
   `cannot start a task thread: <reason>` when the system refuses one), so a program that has thousands of tasks live
   at once is bounded by the operating system. **Heaps:** the VM allocates through `VmHeapArenas`
-  (`include/primec/runtime/VmHeapArenas.h`, shared with `optexe`): the main task uses arena 0 and each task thread
+  (`runtime/vm/include/primec/runtime/VmHeapArenas.h`, shared with `optexe`): the main task uses arena 0 and each task thread
   an arena its spawner acquired, found by the arena number in address bits 41 to 46, so a block a task allocates has
   a non-zero arena number and an arena whose task ended is used again. The first spawn moves arena 0's storage into
   its address-space reservation while the main task is the only thread, so every address stays valid. A block a task
@@ -582,7 +582,7 @@
   Schema v41 writes the instruction source map with each distinct source unit once (a table of strings; an entry holds a
   delta debug id, line, column, provenance and a unit index as LEB128 numbers), so a large program's map no longer
   repeats a file path per entry; v33 to v40 files still load and are rewritten as v41 (notes next to `IrSchemaVersion`
-  in `include/primec/ir/Ir.h`, golden `tests/fixtures/ir/schema40_two_units.bytecode`).
+  in `compiler/ir/include/primec/ir/Ir.h`, golden `tests/fixtures/ir/schema40_two_units.bytecode`).
 - **IR link (`primevm --link`; TODO-5922; docs/ModulesAndLibrariesPlan.md, section 9):** `primevm <program> --link
   <module.psir>` (repeatable; `--link=<path>` too) runs a program merged with serialized IR modules. The program is a
   source file or a `.psir` file; a `.psir` input is loaded and run without compiling. `linkIrModule`
@@ -626,7 +626,7 @@
   condition and atomic events it is made of. Host input and output, string and heap operations and plain loads and
   stores are not recorded; a program that reads from the outside is replayed only if the host calls return the same
   bytes. **Ordering point:** the events are appended to one buffer under one mutex (`SyncLogRecorder`,
-  `src/runtime/VmSyncLog.h`). A lock event is appended after the lock was taken and an unlock event before it is
+  `runtime/vm/src/VmSyncLog.h`). A lock event is appended after the lock was taken and an unlock event before it is
   released, so the log has the unlock before the next holder's lock; a condition wait is appended with the run's mutex
   held before its lock is freed and a notify with the mutex held, a spawn with the task numbered and a wait when the
   task has ended. An atomic operation is the one place the recorder serializes tasks: it holds the record mutex across
@@ -654,7 +654,7 @@
   record has events left, the same diagnostic, and when the record is used up and every task waits, the deadlock fault
   of the run that was recorded.
 - **Tasks on threads (arm64 native, PSIR v34):** the direct Mach-O emitter runs each `TaskSpawn` on a pthread
-  (TODO-5942; `src/native_emitter/NativeEmitterInternalsArm64Tasks.h`). The spawner allocates a task block on the
+  (TODO-5942; `compiler/backends/native/src/NativeEmitterInternalsArm64Tasks.h`). The spawner allocates a task block on the
   heap (result, `pthread_t`, argc, argv, then the parameters; the handle is its address), fills it from the value
   stack and calls the spawn routine of the callee, which starts a pthread with an 8 MiB stack (`pthread_create`,
   bound from libSystem like any imported function) at a thread entry of its own per callee: it saves x19-x30, gives
@@ -679,7 +679,7 @@
   unmapped by whoever frees them. Four tasks that allocate and free 2,000,000 small blocks each ran 70 times faster
   than with the one lock of TODO-5942 (0.022 s against 1.55 s), and one task takes the time it took (0.067 s).
 - **Tasks on threads (`optexe`, `optcpp`):** the optimized C++ emitter runs each `TaskSpawn` on an OS thread of its
-  own (`OptCppTaskRuntime` in `src/backend/IrToOptCppRuntime.h`, pasted into the program only when the module has
+  own (`OptCppTaskRuntime` in `compiler/backends/opt_cpp/src/IrToOptCppRuntime.h`, pasted into the program only when the module has
   task opcodes, so a program without tasks is unchanged). The spawner copies the arguments into a task block,
   acquires a heap arena for the task and starts a pthread with an 8 MiB stack (the main thread's size; a secondary
   thread's default is 512 KiB on macOS, too little for 4096 calls); the thread builds its own `Rt` (call depth,
@@ -714,14 +714,14 @@
   written only where a program stores a value or a free clears one, so a growing heap is not copied and the slots of
   an allocation that are never written cost no memory. The VM, the
   debugger, the native execution tier and the IR-to-C++ and optexe runtimes share one implementation
-  (`include/primec/runtime/VmHeapCore.h`), so all of them produce the same addresses. The arm64 native backend uses
+  (`runtime/vm/include/primec/runtime/VmHeapCore.h`), so all of them produce the same addresses. The arm64 native backend uses
   machine addresses instead: a block of up to 32 KiB (header included) comes from 256 KiB chunks that every size class
   shares (exact sizes up to 128 bytes, then four classes per doubling), a freed one goes on its class's free list and
   is handed out again zeroed, and a larger block has a mapping of its own; a double free or a realloc of a freed block
   prints `invalid heap free address` / `invalid heap realloc address` and exits with code 3
-  (`src/native_emitter/NativeEmitterInternalsArm64Heap.h`). The x86_64 native backend maps every block on its own.
+  (`compiler/backends/native/src/NativeEmitterInternalsArm64Heap.h`). The x86_64 native backend maps every block on its own.
   Wasm ports `VmHeapCore`'s single-arena algorithm to hand-assembled helper functions of the module
-  (`src/wasm_emitter/WasmEmitterHeap.cpp`, `WasmEmitterHeapRegions.cpp`) over four regions of its linear memory (values,
+  (`compiler/backends/wasm/src/WasmEmitterHeap.cpp`, `WasmEmitterHeapRegions.cpp`) over four regions of its linear memory (values,
   states, allocation sizes and a sorted table of free runs; their base addresses are mutable globals), so its addresses,
   reuse and fault texts equal the VM's. The regions start with room for 16,384 slots; when the slots handed out outgrow
   them the helper `ensureCapacity` takes `memory.grow` pages at the end of the memory for twice the slots, copies the
@@ -771,12 +771,12 @@
   (`VmTextHeapSource`, from `VmTextHeapBody.inc`), so byte addresses, faults and `stringMemory()` figures match the
   VM. `VmHeapCore` holds both arenas, so the debugger and the C++ runtimes that paste it share the same addresses.
 - **Native execution tier:** on Linux x86_64, `primevm` at `-O2` (its default) runs a module as native code in its own
-  process (`include/primec/backend/NativeJit.h`) with the VM's observable behavior. Integer, f64 and f32
+  process (`compiler/backends/native/include/primec/backend/NativeJit.h`) with the VM's observable behavior. Integer, f64 and f32
   arithmetic (f32 results zero-extended as in the VM), comparisons, branches, calls, returns, prints of numbers and module strings, argc, string bytes and lengths, and
   indirect loads and stores are machine code; addresses keep the VM's values (frame addresses are byte offsets into the
   current frame, heap addresses are tagged slot offsets) and are translated on access. Heap allocation, freeing and
   reallocation, files, prints of argv and dynamic strings, dynamic string bytes and the float-to-i32/u64 and u64-to-f32
-  conversions call into the runtime (`src/runtime/VmNativeJitHost.cpp`), which runs them with the VM's own
+  conversions call into the runtime (`runtime/vm/src/VmNativeJitHost.cpp`), which runs them with the VM's own
   handlers; the heap the runtime keeps uses the VM's addresses and the code reads and writes it directly. The VM's
   runtime faults (division by zero, string index out of bounds, invalid string index, unaligned or invalid indirect
   address, heap misuse, I/O handler errors, more than 4096 frames, a missing return) are reported with the VM's
@@ -809,7 +809,7 @@
   File operations use OS descriptors stored as `i64` values and must be explicitly closed or they close on scope end via
   lowering.
 - **No run-time string indices (PSIR v31):** a string value is only an index into the module string table, resolved
-  by `resolveVmString(module, index)` (`include/primec/runtime/VmStringLookup.h`), which faults with `invalid string
+  by `resolveVmString(module, index)` (`runtime/vm/include/primec/runtime/VmStringLookup.h`), which faults with `invalid string
   index in IR` for anything else. The earlier VM-owned dynamic strings (bit-63 indices into a per-run `VmStringHeap`,
   created by host calls that returned `string` and by embed string arguments) are gone: run-time text is the stdlib
   `String`, a block of the string heap below, and crosses the host boundary as `Text`. A host function that returns
@@ -952,7 +952,7 @@
   that the target did not reserve; the scalar ABI has rules of its own that the report names only for its parameters, `host`, `struct`, `sum`, `compute` and `on_error` shapes). The report
   follows `--emit`: without it, and in `primevm`, the listing is lowered for the backend-neutral scalar ABI, where
   every struct, `mut` and collection parameter keeps a definition inline. The text of each code is
-  `realCallBlocker` (`src/ir_lowerer/IrLowererRecursionAnalysis.cpp`); the counts come from the lowerer's call sites
+  `realCallBlocker` (`compiler/ir/lowerer/IrLowererRecursionAnalysis.cpp`); the counts come from the lowerer's call sites
   (`InlineExpansionCounter`). The report changes no decision.
   Measured for the web examples under `--emit=optcpp` in docs/OptimizingBackendsPlan.md (section 9, Real calls for web
   apps): `examples/apps/todo_web` went from 12.7 MB of C++ to under 1.4 MB.
@@ -960,7 +960,7 @@
   syntactically, nested blocks included) shares the destruction of its owning locals between them. A `return` whose
   live scope entries include a drop entry (an owning struct, sum or builtin vector local) stores its value in a local
   of the body (one per return opcode), jumps to a cleanup chain and does not expand the destruction itself. The chains
-  are emitted once, after the body (`SharedReturnExits`, `src/ir_lowerer/IrLowererSharedReturnExits.h`): the
+  are emitted once, after the body (`SharedReturnExits`, `compiler/ir/lowerer/IrLowererSharedReturnExits.h`): the
   chain of one exit is its live entries last declared first, so an exit shares the chain of every exit whose live
   entries are a prefix of its own, and each chain node is the destruction of one entry (the same drop-flag check, flag
   clear and destroy helpers that a scope's own exit emits) followed by its parent, ending in the load of the stored value
@@ -978,5 +978,5 @@
 - Struct copies: a struct of fewer than 16 slots is copied by one load/store sequence per slot. A struct of 16 slots
   or more (a `Request` is about 23) is copied by a loop over chunks of 8 slots through advancing copies of the two
   addresses, then the remaining slots in line (`emitStructCopyFromPtrs`, `StructCopyLoopMinSlots` and
-  `StructCopyLoopUnrollSlots` in `src/ir_lowerer/IrLowererFlowHelpers.h`); the loop takes three
+  `StructCopyLoopUnrollSlots` in `compiler/ir/lowerer/IrLowererFlowHelpers.h`); the loop takes three
   temporary locals per copy site. Every backend sees ordinary `Jump`/`JumpIfZero` IR.

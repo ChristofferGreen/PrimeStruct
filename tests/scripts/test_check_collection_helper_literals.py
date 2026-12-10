@@ -43,18 +43,18 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        write(root, "src/semantics/ok.cpp", '// "/vector/count" in a comment\nint a = 1; // "count_ref"\nconst char *s = "count";\n')
-        write(root, "include/primec/support/CollectionHelperNames.h", 'inline constexpr char kCountRef[] = "count_ref";\n')
-        write(root, "src/support/StdlibSurfaceRegistry.cpp", 'const char *x = "/std/collections/vector/count";\n')
+        write(root, "compiler/sema/src/ok.cpp", '// "/vector/count" in a comment\nint a = 1; // "count_ref"\nconst char *s = "count";\n')
+        write(root, "compiler/support/include/primec/support/CollectionHelperNames.h", 'inline constexpr char kCountRef[] = "count_ref";\n')
+        write(root, "compiler/support/src/StdlibSurfaceRegistry.cpp", 'const char *x = "/std/collections/vector/count";\n')
         ok = run(repo_root, root)
         if ok.returncode != 0:
             print("allowed text should pass:\n" + ok.stderr, file=sys.stderr)
             return 1
 
         for rel, text in (
-            ("src/semantics/bad_ref.cpp", 'bool f(std::string n) { return n == "get_ref"; }\n'),
-            ("src/ir_lowerer/bad_path.cpp", 'auto p = std::string("/array/count");\n'),
-            ("src/semantics/bad_std.cpp", 'auto p = "/std/collections/soa/get";\n'),
+            ("compiler/sema/src/bad_ref.cpp", 'bool f(std::string n) { return n == "get_ref"; }\n'),
+            ("compiler/ir/lowerer/bad_path.cpp", 'auto p = std::string("/array/count");\n'),
+            ("compiler/sema/src/bad_std.cpp", 'auto p = "/std/collections/soa/get";\n'),
         ):
             write(root, rel, text)
             bad = run(repo_root, root)

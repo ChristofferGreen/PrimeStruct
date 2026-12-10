@@ -1,7 +1,7 @@
 /* The reference editor of the launch-time harness (docs/NativeUiPlan.md section 1, scripts/measure_startup.sh).
  *
  * A text editor written directly in Objective-C++ with the window, tab, menu, toolbar and text view setup of the
- * PrimeStruct editor (src/ui/appkit/NativeUiAppKit.mm, examples/apps/text_editor/main.prime) and the startup rules of
+ * PrimeStruct editor (runtime/ui/src/appkit/NativeUiAppKit.mm, examples/apps/text_editor/main.prime) and the startup rules of
  * section 1: AppKit and Foundation only, a plain NSWindow, no window restoration, no AutoFill, completion or Writing
  * Tools, the window shown before anything else is loaded, the file loaded in one batch, no child processes. It is
  * the yardstick for the budget "within 5 ms of a pure Objective-C++ editor": what the PrimeStruct editor costs beyond

@@ -14,18 +14,18 @@ import surface_audit_exemptions  # noqa: E402
 
 
 SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
-SCANNED_ROOTS = ("include", "src")
+SCANNED_ROOTS = ("compiler", "runtime")
 # Test hooks (TODO-6875: declared beside their implementation, formerly include/primec/testing/) are not compiler knowledge.
 IGNORED_PREFIXES = (
-    "src/native_emitter/NativeEmitterEncodings.h",
-    "src/parser/ParserTestHooks.h",
-    "src/runtime/VmKernelSelection.h",
-    "src/semantics/EffectInference.h",
-    "src/semantics/SemanticsControlFlowProbes.h",
-    "src/semantics/SemanticsDefinitionWorkerProbes.h",
-    "src/semantics/SemanticsGraphHelpers.h",
-    "src/semantics/SemanticsValidationHelpers.h",
-    "src/text_filter/TextFilterHelpers.h",
+    "compiler/backends/native/src/NativeEmitterEncodings.h",
+    "compiler/syntax/src/parser/ParserTestHooks.h",
+    "runtime/vm/src/VmKernelSelection.h",
+    "compiler/sema/src/EffectInference.h",
+    "compiler/sema/src/SemanticsControlFlowProbes.h",
+    "compiler/sema/src/SemanticsDefinitionWorkerProbes.h",
+    "compiler/sema/src/SemanticsGraphHelpers.h",
+    "compiler/sema/src/SemanticsValidationHelpers.h",
+    "compiler/syntax/src/text_filter/TextFilterHelpers.h",
 )
 
 
@@ -227,7 +227,7 @@ def should_scan_rel_path(rel_path: str, suffix: str) -> bool:
         return False
     if any(rel_path.startswith(prefix) for prefix in IGNORED_PREFIXES):
         return False
-    return rel_path.startswith("include/") or rel_path.startswith("src/")
+    return rel_path.startswith(("compiler/", "runtime/"))
 
 
 def tracked_sources(root: Path) -> list[Path]:

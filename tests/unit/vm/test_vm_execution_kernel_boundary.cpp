@@ -198,19 +198,19 @@ TEST_CASE("vm execution kernel avoids runtime-only dependencies") {
                        std::istreambuf_iterator<char>());
   };
   const std::filesystem::path repoRoot =
-      std::filesystem::exists(std::filesystem::path("src/semantics/SemanticsValidator.cpp"))
+      std::filesystem::exists(std::filesystem::path("compiler/sema/src/SemanticsValidator.cpp"))
           ? std::filesystem::path(".")
           : std::filesystem::path("..");
   const std::filesystem::path headerPath =
-      repoRoot / "include" / "primec" / "runtime" / "VmExecutionKernel.h";
+      repoRoot / "runtime" / "vm" / "include" / "primec" / "runtime" / "VmExecutionKernel.h";
   const std::filesystem::path sourcePath =
-      repoRoot / "src" / "runtime" / "VmExecutionKernel.cpp";
+      repoRoot / "runtime" / "vm" / "src" / "VmExecutionKernel.cpp";
   const std::filesystem::path pureSemanticsPath =
-      repoRoot / "include" / "primec" / "ir" / "IrPureSemantics.h";
+      repoRoot / "compiler" / "ir" / "include" / "primec" / "ir" / "IrPureSemantics.h";
   const std::filesystem::path kernelBoundaryHeaderPath =
-      repoRoot / "include" / "primec" / "runtime" / "VmKernelBoundary.h";
+      repoRoot / "runtime" / "vm" / "include" / "primec" / "runtime" / "VmKernelBoundary.h";
   const std::filesystem::path kernelBoundarySourcePath =
-      repoRoot / "src" / "runtime" / "VmKernelBoundary.cpp";
+      repoRoot / "runtime" / "vm" / "src" / "VmKernelBoundary.cpp";
   REQUIRE(std::filesystem::exists(headerPath));
   REQUIRE(std::filesystem::exists(sourcePath));
   REQUIRE(std::filesystem::exists(pureSemanticsPath));

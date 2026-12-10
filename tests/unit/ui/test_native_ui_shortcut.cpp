@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-// The one shortcut parser (include/primec/ui/NativeUiShortcut.h) that every backend maps from, and the headless
+// The one shortcut parser (runtime/ui/include/primec/ui/NativeUiShortcut.h) that every backend maps from, and the headless
 // backend's use of it (docs/NativeUiPlan.md section 4).
 TEST_SUITE_BEGIN("primestruct.ui.shortcut");
 

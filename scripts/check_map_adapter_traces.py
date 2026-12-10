@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
-SCANNED_SUBDIRS = (Path("src/ir_lowerer"),)
+SCANNED_SUBDIRS = (Path("compiler/ir/lowerer"),)
 
 
 @dataclass(frozen=True)

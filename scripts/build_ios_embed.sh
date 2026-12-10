@@ -59,7 +59,7 @@ fi
 
 HEADERS="$OUT/headers"
 mkdir -p "$HEADERS/primec/embed"
-cp "$ROOT"/include/primec/embed/*.h "$HEADERS/primec/embed/"
+cp "$ROOT"/runtime/embed/include/primec/embed/*.h "$HEADERS/primec/embed/"
 
 for set in runtime full; do
   name="PrimeStructEmbed"; [[ "$set" == runtime ]] && name="PrimeStructEmbedRuntime"

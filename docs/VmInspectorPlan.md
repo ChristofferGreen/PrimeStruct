@@ -27,8 +27,8 @@ Checked in the sources on 2026-11-10.
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Paused state | `VmDebugSnapshotPayload` (`include/primec/runtime/Vm.h`) | Call stack, every frame's locals and the operand stack, as raw `u64` values |
-| Local names and types | `IrLocalDebugSlot` (`include/primec/ir/Ir.h`) | Slot index, name and type name per function; no range in which the local is live |
+| Paused state | `VmDebugSnapshotPayload` (`runtime/vm/include/primec/runtime/Vm.h`) | Call stack, every frame's locals and the operand stack, as raw `u64` values |
+| Local names and types | `IrLocalDebugSlot` (`compiler/ir/include/primec/ir/Ir.h`) | Slot index, name and type name per function; no range in which the local is live |
 | Struct layouts | `IrStructLayout` | Field name, offset, size, alignment, padding kind, visibility, static flag |
 | Source maps | `IrInstructionSourceMapEntry` | Line, column, source unit and provenance per instruction |
 | Breakpoints | `VmDebugSession::addBreakpoint`, `VmDebugAdapter::setSourceBreakpoints` | By instruction and by source line; a line can resolve to several instructions |

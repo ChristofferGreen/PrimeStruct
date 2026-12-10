@@ -66,7 +66,7 @@ open-work-only scope rule as `docs/todo.md` itself.
 
   What the numbers say. (1) A library of a module that is the whole cost of a program is 2 to 3.3 times cheaper than its source (color 0.48, vector 0.30): the archive load, the splice and the link are about 2 ms, and the 129M of build id is what remains. (2) A typical program that imports several modules is dominated by `import /std/text/*` and `/std/text/view/*`: 5750M, 77 percent of the 7508M of the three-module program, and that is `String`, which cannot be a library (TODO-6032: `stringFrom` takes a `string` parameter used beyond `count()`). With text from source the three libraries save 1510M, 20.1 percent of the program; path alone saves 9 percent (its own cost is mostly the text imports of its source). So the measured gain reaches the 20 percent bar only in a program that imports exactly the three library-able modules and nothing else of weight, and it misses it for one module. (3) `import /std/math/*` is 3291M because it also brings matrix and quaternion, which cannot be libraries; color and vector as libraries would save at most about 0.5G of that.
 
-  Why the real stdlib cannot be consumed as a library today, apart from the numbers. Every stdlib library has the root `/std` (the root of a library is the first path segment of its symbols), and `loadLibraries` refuses two libraries that own one root: `--library color.psa --library vector.psa` gives `library color and library vector both own /std`. And `import /std/math/*` splices the library interface (the root is owned) and then also the stdlib source (the stdlib pass reads `sourceStdImports` of the expanded text without asking who owns the root), so the definitions exist twice: `cannot link library color: duplicate definition of /std/math/linearToSrgbChannel`; with `import /std/math/linearToSrgbChannel` it is the same. A stdlib library therefore needs a decision, not a patch: one `std.psa` for all of `/std` (then every stdlib module has to build, and text, image, matrix and quaternion do not), or roots below `/std` (`/std/math`), and in both cases the stdlib pass must skip a module the library owns. `IrLinkOptions::sharedRoots` (`/std`, src/pipeline/LibraryLink.cpp) only removes a duplicate at the link, after the front end has already paid for the source; the namespace-ownership check (`checkProgramDefinesNoOwnedPath`, src/pipeline/LibraryOwnership.cpp) looks at the program's own definitions and imports, not at stdlib splices.
+  Why the real stdlib cannot be consumed as a library today, apart from the numbers. Every stdlib library has the root `/std` (the root of a library is the first path segment of its symbols), and `loadLibraries` refuses two libraries that own one root: `--library color.psa --library vector.psa` gives `library color and library vector both own /std`. And `import /std/math/*` splices the library interface (the root is owned) and then also the stdlib source (the stdlib pass reads `sourceStdImports` of the expanded text without asking who owns the root), so the definitions exist twice: `cannot link library color: duplicate definition of /std/math/linearToSrgbChannel`; with `import /std/math/linearToSrgbChannel` it is the same. A stdlib library therefore needs a decision, not a patch: one `std.psa` for all of `/std` (then every stdlib module has to build, and text, image, matrix and quaternion do not), or roots below `/std` (`/std/math`), and in both cases the stdlib pass must skip a module the library owns. `IrLinkOptions::sharedRoots` (`/std`, compiler/driver/src/LibraryLink.cpp) only removes a duplicate at the link, after the front end has already paid for the source; the namespace-ownership check (`checkProgramDefinesNoOwnedPath`, compiler/driver/src/LibraryOwnership.cpp) looks at the program's own definitions and imports, not at stdlib splices.
 
   Cannot be a library today (`--emit=lib` of the file): math/matrix and math/quaternion (`unsupported return type`), image/image (`unsupported return type`), text/string (`stringFrom`, a `string` parameter used beyond `count()`, TODO-6032), text/shared, text/view (`unsupported binding`), collections/map (`unknown import path: /std/collections/equality/*`), collections/equality, errors, buffer_checked, buffer_unchecked, ring_buffer and slice (result, receiver or body shape, TODO-6032), file, dir, glob, sync, scene, ui/events, http/http and http/server, build, build_runner, build_step, gfx, ui/native and web (shapes, `on_error` handlers, unknown call targets). Builds: math/color, math/vector, path, os, json, html, net, maybe, result, panic, tuple, cursor, text/interner, secret, string_map, unicode, unicode_data, unicode_norm, unicode_norm_data, collections/vector, soa and soa_storage, http/files, bench_non_math.
 
@@ -105,7 +105,7 @@ open-work-only scope rule as `docs/todo.md` itself.
   (ThreadSanitizer build of primevm, primec and PrimeStruct_vm_byte_tests, 5 threads runs per
   program) ran the 19 corpus programs and the runtime suites vm_threads, vm_threads_sync,
   vm_threads_host, vm_sync_replay (TODO-5901: tests/unit/runtime/test_vm_sync_replay.cpp,
-  src/runtime/VmSyncLog.cpp), heap_arenas, tasks, atomics, mutexes and conditions: no
+  runtime/vm/src/VmSyncLog.cpp), heap_arenas, tasks, atomics, mutexes and conditions: no
   ThreadSanitizer report, exit 0. The embed sync-replay suite (test_embed_sync_replay.cpp) is a
   `repeated` corpus line and is covered by the release gate, not by this script's ThreadSanitizer
   build. TODO-6027 left the 382 corpus entries alone (each at most 2.9 s alone).
@@ -118,7 +118,7 @@ open-work-only scope rule as `docs/todo.md` itself.
   (`primescroll.cpp`, 1,153,458 bytes, SHA-256 3b0b0cb3...) and the
   `otool -L` library list of the executables. Differences: (1) the
   runner always passes `-O<n>`; without one `primec` optimizes a native
-  program at level 2 (src/bin/main.cpp), so make.prime says
+  program at level 2 (compiler/bin/src/main.cpp), so make.prime says
   `cc.optimize(2i32)`; with the default 0 the executable is 1.8 MB
   instead of 1.0 MB. (2) The executables differ in 8 bytes of size and
   in content (1,015,336 and 1,015,344 bytes): paths in the object
@@ -359,7 +359,7 @@ open-work-only scope rule as `docs/todo.md` itself.
 
 ## TODO-5933
 
-- 2026-11-21 (reading, no code run): `ScriptEngine::compileEntry` builds an `Options` and calls `runCompilePipelineResult` then `prepareIrModule`; `prepareIrModule` links `options.libraryPaths` (src/ir/IrPreparation.cpp). `loadLibraries` reads each archive and checks `compilerBuildId` against `currentCompilerBuildId()`, the linker UUID of `selfExecutablePath("")`, the running executable. With 5M instructions for the id (TODO-6093) and about 2 ms for the link, the cost of a library per process is small; the id of an embed host differs from `primec`'s, so archives from `primec --emit=lib` are refused there.
+- 2026-11-21 (reading, no code run): `ScriptEngine::compileEntry` builds an `Options` and calls `runCompilePipelineResult` then `prepareIrModule`; `prepareIrModule` links `options.libraryPaths` (compiler/ir/src/IrPreparation.cpp). `loadLibraries` reads each archive and checks `compilerBuildId` against `currentCompilerBuildId()`, the linker UUID of `selfExecutablePath("")`, the running executable. With 5M instructions for the id (TODO-6093) and about 2 ms for the link, the cost of a library per process is small; the id of an embed host differs from `primec`'s, so archives from `primec --emit=lib` are refused there.
 
 ## TODO-6032
 
@@ -368,7 +368,7 @@ open-work-only scope rule as `docs/todo.md` itself.
 
 ## TODO-6174
 
-- 2026-11-22 (release build, macOS arm64, wall seconds of `primec --emit=optexe` incl. the C++ compile, machine not idle, one run each): empty `main` 2.09 s with `PRIMEC_OPTEXE_PCH=0`, 1.71 s on the cold run that builds the header (one-off, 15.6 MB), 0.95 s warm; examples/apps/http_hello 3.74 s without, 3.33 s with. The header is `build-release/optexe-pch/pch-<key>.pch`, key = hash of the compiler's `-dM -E` macros under the compile flags, the flags and the header text (src/support/CppPrecompiledHeader.cpp).
+- 2026-11-22 (release build, macOS arm64, wall seconds of `primec --emit=optexe` incl. the C++ compile, machine not idle, one run each): empty `main` 2.09 s with `PRIMEC_OPTEXE_PCH=0`, 1.71 s on the cold run that builds the header (one-off, 15.6 MB), 0.95 s warm; examples/apps/http_hello 3.74 s without, 3.33 s with. The header is `build-release/optexe-pch/pch-<key>.pch`, key = hash of the compiler's `-dM -E` macros under the compile flags, the flags and the header text (compiler/support/src/CppPrecompiledHeader.cpp).
 
 ## TODO-6149
 
@@ -556,7 +556,7 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
 ## TODO-6429
 
 - 2026-12-07 (step-a, not landed): making the `enum` rewrite (`rewriteEnumDefinition` in
-  src/semantics/SemanticsValidateTransformsEnums.cpp) append `Equal` and `NotEqual` to the enum's `generate`
+  compiler/sema/src/SemanticsValidateTransformsEnums.cpp) append `Equal` and `NotEqual` to the enum's `generate`
   transform (adding one when missing, skipping a helper the program defines) makes `[enum] Role() { check  practice }`
   compare with `==`/`!=` on the VM, optexe and native. A full gate then failed outside the enum tests:
   `text_filters_dumps_1_10`, `emit_interface_1_4`, `emit_interface_9_12`, `emit_outline_1_4` and
@@ -582,7 +582,7 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   project in PrimeScroll and choose `structure` in the first row of the development area; the boxes should be
   colored by state (`dead`, `duplicate`, `large`, `ok` tokens, which the theme maps), leaf boxes taller the longer
   the code, and a hover on a box names the definition behind its color. The plates are green (ok), orange (large), yellow
-  (duplicate) and red (dead) in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge; the tooltip is in the
+  (duplicate) and red (dead) in runtime/ui/src/appkit/NativeUiAppKitDisplay.mm, which a person should judge; the tooltip is in the
   description but the display cannot show one yet (TODO-7147). Startup: a
   launch that never opens a project makes no display call (editor_boxview "a launch with no folder and a folder
   that is no project make no display call" passes), and `/std/outline` was already imported by the editor.
@@ -592,19 +592,19 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   the date, and entering the box shows `reviewed <date>` in its report. Edit the body of that definition and save: the badge
   reads `changed since review` and the link comes back; a summary whose body changed is drawn in the `stale` token (green and orange
   plates for `reviewed` and `changed`, an orange text for `stale` and a faint one for `missing`, in
-  src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge) and the report lists `stale summaries` and `missing summaries`. The date is local
+  runtime/ui/src/appkit/NativeUiAppKitDisplay.mm, which a person should judge) and the report lists `stale summaries` and `missing summaries`. The date is local
   time (`ps_ui_today`).
 - 2026-12-09 (lang-a, TODO-7152 tooltip): hand check pending (a person, in a real window): open a PrimeStruct project in
   PrimeScroll, choose `structure` in the first row of the development area and hold the pointer over a box: a tooltip
   `<path>: <why>` appears (for a dead function `<path>: dead, not reached from the entry point or a public definition`); in
   the effects lens no box has a tooltip. The call is `ps_ui_display_set_tooltip` (`NSView.toolTip` in
-  src/ui/appkit/NativeUiAppKitDisplay.mm).
+  runtime/ui/src/appkit/NativeUiAppKitDisplay.mm).
 - 2026-12-09 (lang-a, TODO-7125 purity lens): hand check pending (a person, in a real window): open a PrimeStruct project in
   PrimeScroll, choose `purity` in the first row of the development area: boxes are green (pure), yellow (allocates), orange
   (mutates arguments), brown (mutates global state) or red (touches the world); a namespace is as red as the worst
   definition beneath it, and hovering it shows `touches_world, made by <path>` with the function that makes it red. Enter a
   box: the report shows `purity <level>` and a link to the responsible definition. The colors are in
-  src/ui/appkit/NativeUiAppKitDisplay.mm.
+  runtime/ui/src/appkit/NativeUiAppKitDisplay.mm.
 - 2026-12-09 (lang-a, TODO-7128 change lens): hand check pending (a person, in a real window, on a real git project): open a
   PrimeStruct project that is a git repository in PrimeScroll and choose `change` in the first row of the development area. After
   a moment (git, tar and the compiler run in the background, the first time per commit; the files are under `.ps/base/`) the
@@ -612,7 +612,7 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   red effects changed, purple contract changed, brown for a namespace that lost a definition; hovering a box shows
   `<path>: <class>` (a namespace names the child that makes its class). Edit a function body and save: its box turns yellow;
   respell it (`a + b` to `plus(a, b)`) and it stays gray. A folder that is not a git repository shows `no base: not a git
-  repository`. The colors are in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
+  repository`. The colors are in runtime/ui/src/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
 - 2026-12-09 (lang-a, TODO-7130 lowered pane): hand check pending (a person, in a real window): open a PrimeStruct project
   in PrimeScroll, click a function that the entry point calls for real (a recursive one) in the box view, then choose
   `lowered` in the first row. The area shows `function <n> <path> ...` and one muted line per instruction; choosing
@@ -624,11 +624,11 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   instruction reached), yellow (some), red (none) or gray (not listed, such as a test); hovering a box shows `<path>: <r> of
   <t> instructions reached by <tests>`, and entering a box lists the tests that reach it and the functions nothing reaches.
   Break a test and run again: the row says `tests failed, coverage of the last good run` and the colors stay. The colors
-  are in src/ui/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
+  are in runtime/ui/src/appkit/NativeUiAppKitDisplay.mm, which a person should judge.
 - 2026-12-10 (lang-a, TODO-7181 gutter, TODO-7198 selection event): hand check pending (a person, in a real window): open a
   PrimeStruct project, show the line numbers (View > Show Line Numbers) and click a line number of a file in the project:
   a red dot appears beside the number and a click on it again removes the dot; with Run > Inspect Program the program stops
-  at that line. The dot is `PSLineNumberRuler` in src/ui/appkit/NativeUiAppKitText.mm (position, size and color are for a
+  at that line. The dot is `PSLineNumberRuler` in runtime/ui/src/appkit/NativeUiAppKitText.mm (position, size and color are for a
   person to judge, as is whether a click on the number's right edge hits the line). With the lowered pane shown, move the
   cursor into another function with the arrow keys or a click in the text: the pane follows at once, without typing.
 - 2026-12-10 (lang-a, TODO-7180 breakpoint at the caret): hand check pending (a person, in a real window): open a PrimeStruct
@@ -691,7 +691,7 @@ compared before reporting.
 
 ## 2026-12-09: instruction hit counts (TODO-7135)
 
-`primec --test --emit-coverage` counts through the debug session's `beforeInstruction` hook (`src/runtime/VmTestRunner.cpp`).
+`primec --test --emit-coverage` counts through the debug session's `beforeInstruction` hook (`runtime/vm/src/VmTestRunner.cpp`).
 No code of the plain step path changed: `VmDebugSession` already tested `hooks_.beforeInstruction` before this change and a
 plain `Vm::execute` (what `--test` without coverage and every other run take) does not use the session, so the per-step
 cost of a run that does not ask is the one of TODO-6338 unchanged; no new timing was taken. A test of the cost of the

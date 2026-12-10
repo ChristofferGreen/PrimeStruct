@@ -19,7 +19,7 @@ and individually selectable passes. The C++-emitting path (`--emit=exe`,
 
 ### 1.1 The IR the two backends share
 
-- PSIR (`include/primec/ir/Ir.h`, schema v27) is a linear stack machine: one
+- PSIR (`compiler/ir/include/primec/ir/Ir.h`, schema v27) is a linear stack machine: one
   `IrFunction` per callable, a flat `std::vector<IrInstruction>` of
   `{opcode, imm, debugId}`, 16-byte local slots, raw `u64` operand stack
   values. Control flow is `Jump`/`JumpIfZero` to instruction indices.
@@ -40,13 +40,13 @@ and individually selectable passes. The C++-emitting path (`--emit=exe`,
 - `IrValidation.cpp` checks opcode ranges, jump targets, string indices and
   effect masks. It does **not** check stack balance; only the virtual-register
   lowering and the native emitter's `computeMaxStackDepth` do.
-- `prepareIrModule` (`src/ir/IrPreparation.cpp`) is the only place all
+- `prepareIrModule` (`compiler/ir/src/IrPreparation.cpp`) is the only place all
   backends pass through: lower, validate, optional `--ir-inline`, re-validate,
   release AST bodies. That is where a target-independent optimizer belongs.
 
 ### 1.2 The direct native backend
 
-`src/native_emitter/`: an `X64Emitter` (Linux/x86_64, ELF) and `Arm64Emitter`
+`compiler/backends/native/src/`: an `X64Emitter` (Linux/x86_64, ELF) and `Arm64Emitter`
 (macOS/arm64, Mach-O) behind one template driver,
 `emitNativeFunctions` (`NativeEmitterFunctionEmit.cpp`). It is a template
 expander: each IR opcode becomes a fixed machine sequence that pops its
@@ -103,7 +103,7 @@ An optimizing backend would emit one `add` with both operands in registers.
 The loop test (`repeat` counter against zero) is `movabs $0,%rax; ...; cmp;
 setg; movzbq; mov; mov; test; je`, where `cmp $0; jle` suffices.
 
-There is also a complete but **unwired** register pipeline in `src/ir/`:
+There is also a complete but **unwired** register pipeline in `compiler/ir/src/`:
 `IrVirtualRegisterLowering` (stack IR -> basic blocks with block-local virtual
 registers for operand-stack values), `Liveness`, linear-scan `Allocator`,
 `SpillInsertion`, `Scheduler`, `Verifier`, and a lift back to stack IR.
@@ -119,7 +119,7 @@ the native optimization path, but no production code calls any of it; only the
 
 ### 1.3 The VM
 
-`src/runtime/VmExecutionKernel.cpp` `stepImpl` executes one instruction per
+`runtime/vm/src/VmExecutionKernel.cpp` `stepImpl` executes one instruction per
 call. Per instruction it currently:
 
 1. Re-derives `frames.back()`, `fn`, `locals`, `ip` from the frame vector.
@@ -462,8 +462,8 @@ fixed, with `heap_realloc` as the regression.
 4.4 Out-of-line fault paths and host dispatch (print/file via function
     pointers set once per run rather than virtual calls per instruction).
 
-Status (2026-10-03): 4.1 and 4.3 are implemented in `src/runtime/VmFastKernel.cpp` (the loop) and
-`src/runtime/VmFastKernelPrepare.cpp` (eligibility and fusion) (TODO-5479). `executeVmKernel`
+Status (2026-10-03): 4.1 and 4.3 are implemented in `runtime/vm/src/VmFastKernel.cpp` (the loop) and
+`runtime/vm/src/VmFastKernelPrepare.cpp` (eligibility and fusion) (TODO-5479). `executeVmKernel`
 (plain runs; never debug sessions) first asks the fast loop to take the module. It accepts a module when every
 function passes `buildIrCfg`, every reachable return leaves the caller's stack balanced and the entry takes no
 parameters; otherwise the step kernel runs it unchanged. The loop keeps `ip`, the operand-stack pointer and the
@@ -518,7 +518,7 @@ store followed by the first test, or `x = ...; if (x < c)`) is one form: call_fi
 
 Native execution tier (2026-10-04): after fusion the loop costs 1.3-2.4 ns per dispatch at 6-7 dispatches per loop
 iteration, so the next step was to stop interpreting. `primevm -O2` on Linux x86_64 now compiles eligible modules with
-the native backend into executable memory and calls them (`src/native_emitter/NativeJit.cpp`):
+the native backend into executable memory and calls them (`compiler/backends/native/src/NativeJit.cpp`):
 
 - The image is the native backend's position-independent code and string data, a trampoline and one read-write page
   (saved stack pointer, call depth, fault code and argument) the code addresses RIP-relative. The trampoline saves the
@@ -548,7 +548,7 @@ slots, zeroed at entry as the VM's are. Native-tier programs: 70 to 162 of 507; 
 the next obstacle.
 
 Runtime bridge (2026-10-05): the remaining opcodes no longer keep a module on the interpreter. In JIT mode every
-opcode without exact machine code (`nativeJitBridgesOpcode`, `src/native_emitter/NativeJitOpcodes.h`) goes through the
+opcode without exact machine code (`nativeJitBridgesOpcode`, `compiler/backends/native/src/NativeJitOpcodes.h`) goes through the
 register-allocated code's template path, but instead of a template the code calls
 `VmNativeJitHost::bridge(host, function << 32 | instruction, operand stack top, frame locals)` with the stack aligned;
 the runtime reads the operands off the operand stack, runs the VM's own handler (heap, print, file, dynamic string
@@ -579,7 +579,7 @@ Heap reuse (2026-10-05): the VM heap only ever grew, so a loop building and drop
 several GB and spent its time in page faults (JIT 20 s, interpreter 22 s). Rule chosen with the user: memory may be
 reused as long as an object whose address the program can see keeps that address; objects nobody can locate may move.
 Live allocations never move, so the rule holds without tracking which addresses were seen. `VmHeapCore`
-(`include/primec/runtime/VmHeapCore.h`) keeps free runs coalesced (best fit, free tail extended) and a 16-bit state per
+(`runtime/vm/include/primec/runtime/VmHeapCore.h`) keeps free runs coalesced (best fit, free tail extended) and a 16-bit state per
 slot, `live | generation`; an address carries its allocation's generation in bits 48-62, and an access is valid when
 the slot's state equals the address's top 16 bits, which keeps use-after-free a deterministic fault after reuse. The
 JIT checks that inline (index from bits 0-47, a 16-bit load, shift and xor), the interpreter, the debugger and the JIT
@@ -641,7 +641,7 @@ decoded-instruction cache holds).
 
 Register allocation (2026-10-04): at -O2 the x86_64 native backend allocates registers for every value of a function,
 locals and operands alike, instead of promoting at most seven locals and deferring operands
-(`src/native_emitter/NativeEmitterRegAlloc.{h,cpp}`, `NativeEmitterInternalsX64RegAlloc.h`):
+(`compiler/backends/native/src/NativeEmitterRegAlloc.{h,cpp}`, `NativeEmitterInternalsX64RegAlloc.h`):
 
 - The function is lowered to the block register form with promoted locals (`IrVirtualRegisterLowering`, now in
   `primec_ir_core_lib`). Constant pushes become immediates, and LoadLocal/StoreLocal of a promoted local, Dup and Pop
@@ -755,7 +755,7 @@ Reading the table:
   program that re-implements the stack machine (`psEnsureStack`,
   `psResolveHeapSlot`, a `std::deque` operand stack), and
   `compileCppExecutable` builds it with `clang++ -O0`
-  (`src/support/ExternalTooling.cpp:42`), deliberately, for compile speed.
+  (`compiler/support/src/ExternalTooling.cpp:42`), deliberately, for compile speed.
   Compiling the same generated source at `-O2` by hand gives:
 
   | Benchmark | exe at `-O0` (run / compile) | same source at `-O2` (run / compile) | C `-O3` |
@@ -925,7 +925,7 @@ per case) is paid once per program instead of once per backend.
 
 ## 9. Starting with the C++ emitter
 
-`IrToCppEmitter` (`src/backend/IrToCppEmitter*.cpp`, about 1,600 lines) emits
+`IrToCppEmitter` (`compiler/backends/registry/src/IrToCppEmitter*.cpp`, about 1,600 lines) emits
 a stack machine in C++: every function is `while (true) { switch (pc) { case
 N: ... } }`, one `case` per IR instruction, with the operand stack in a
 `std::deque`-backed `PsStack`, locals in a `std::vector<uint64_t>`, a
@@ -1011,7 +1011,7 @@ than changing `exe`/`cpp` in place:
 
 #### Implementation status and measurements (2026-10-03)
 
-`optexe` and `optcpp` are implemented in `src/backend/IrToOptCppEmitter.cpp` with its runtime text in
+`optexe` and `optcpp` are implemented in `compiler/backends/opt_cpp/src/IrToOptCppEmitter.cpp` with its runtime text in
 `IrToOptCppRuntime.h`. Deviation from the plan above: there is no register form. The emitter works on the stack
 form directly, using the shared CFG (`IrCfg.h`) for per-block stack depths: stack depth *d* is the C++ variable
 `s<d>`, locals are `l<n>`, blocks are labels, jumps are `goto`. Because depths are proven consistent at joins no
@@ -1197,7 +1197,7 @@ with two four-instruction constants where `cset` is one instruction.
 ### 12.2 What the IR passes do and do not do
 
 At `-O2` the native target runs `cfg-simplify`, `const-fold`, `peephole`, `copy-prop`, `dead-store` and `if-convert`
-(`src/ir/IrOptimizer.cpp`); `loop-rotate` is VM-only. On PrimeScroll they take 58,274 lowered instructions to 44,950,
+(`compiler/ir/src/IrOptimizer.cpp`); `loop-rotate` is VM-only. On PrimeScroll they take 58,274 lowered instructions to 44,950,
 cfg-simplify doing most of it. Unreachable functions are not emitted on native since TODO-5747 (3b6c7e162). There is no
 inlining pass beyond the lowerer's, no CSE, no LICM and no tail-call pass.
 
@@ -1216,7 +1216,7 @@ What the IR leaves on the table:
   once; `dead-store` keeps it because it is read. A register allocator folds it away; the VM and the template emitter
   pay for it.
 - **`--dump-stage=ir-optimized` did not show what the native backend gets** (fixed by TODO-5777, 12.7). The dump
-  prepared the module for `IrValidationTarget::Any` (`runIrModuleDump` in `src/pipeline/CliDriver.cpp`), so
+  prepared the module for `IrValidationTarget::Any` (`runIrModuleDump` in `compiler/driver/src/CliDriver.cpp`), so
   target-only passes (`if-convert`) were missing from it, and a program with host calls (PrimeScroll) failed with
   "host calls are only supported by the vm target".
 
@@ -1343,7 +1343,7 @@ count equals the native `--opt-report`.
 
 ### 12.8 Result: register allocation for integer code on arm64 (TODO-5772, 2026-11-09)
 
-`Arm64Emitter::emitRegisterAllocatedFunction` (`src/native_emitter/NativeEmitterInternalsArm64RegAlloc.h`) emits the
+`Arm64Emitter::emitRegisterAllocatedFunction` (`compiler/backends/native/src/NativeEmitterInternalsArm64RegAlloc.h`) emits the
 plan `planNativeRegisterAllocation` already builds for x86_64. The plan is unchanged but for 64-bit register masks
 (arm64 numbers registers up to 28) and a switch that keeps every class out of the xmm pool. arm64 takes a function
 when it has no `Call`/`CallVoid`, no float opcode and no `AddressOfLocal`; `--opt-report` names the reason otherwise
@@ -1476,7 +1476,7 @@ host calls) still go through the x28 value stack, which is what TODO-5771 now ha
 
 ### 12.11 Result: local addresses that stay in their function (TODO-5776, 2026-11-09)
 
-The shared IR pass `local-sroa` (`src/ir/optimizer/IrPassLocalSroa.cpp`, -O2, every target but GLSL, before
+The shared IR pass `local-sroa` (`compiler/ir/src/optimizer/IrPassLocalSroa.cpp`, -O2, every target but GLSL, before
 `copy-prop`) runs a forward analysis over the CFG that gives every local and every operand-stack entry one of three
 values: not an address, the frame address of byte offset `k` (from `AddressOfLocal`, copied through
 `LoadLocal`/`StoreLocal` and moved by a constant pushed right before an `AddI*`/`SubI*`), or "an address on some path
@@ -1555,7 +1555,7 @@ PrimeScroll (`examples/apps/text_editor/main.prime`), release `primec` of 6aa47b
 | native executable, `__text` | 241,316 bytes | 241,316 bytes (byte-identical file) |
 
 The native emitter already emitted only the functions a call reaches from the entry
-(src/native_emitter/NativeEmitterEmit.cpp), so the native executable does not change and neither does its launch; the
+(compiler/backends/native/src/NativeEmitterEmit.cpp), so the native executable does not change and neither does its launch; the
 `functions=` count of `--opt-report` drops from 245 to 104 (all register-allocated). The optimizing C++ emitters
 pruned the same way (`pruneIrModuleToReachableFunctions`). What shrinks is what the VM loads and what every pass,
 validation and the serializer work through: `--emit=native` compile time stayed within noise (2.94 s and 2.96 s, the

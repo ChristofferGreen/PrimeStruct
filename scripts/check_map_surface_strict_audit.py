@@ -126,7 +126,7 @@ def normalize_path(path: Path) -> str:
 def tracked_sources(root: Path) -> list[Path]:
     try:
         result = subprocess.run(
-            ["git", "-C", str(root), "ls-files", "--", "include", "src"],
+            ["git", "-C", str(root), "ls-files", "--", "compiler", "runtime"],
             text=True,
             capture_output=True,
             check=False,
@@ -148,7 +148,7 @@ def tracked_sources(root: Path) -> list[Path]:
 
 def recursive_sources(root: Path) -> list[Path]:
     sources: list[Path] = []
-    for scan_root in (root / "include", root / "src"):
+    for scan_root in (root / "compiler", root / "runtime"):
         if not scan_root.exists():
             continue
         for path in scan_root.rglob("*"):

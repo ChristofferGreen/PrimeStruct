@@ -302,7 +302,7 @@ timing, process or machine-dependent text is written. One definition is one entr
 | `raisable`, `lowLevel` | Only in an outline made with `--lint=raise` (below): the raise lint's findings (`raisable`) and the deliberately low-level constructs (`lowLevel`) in the text of the definition, plus those of the definitions beneath it for an entry that has children (a namespace, a struct with methods); `0` for a stdlib definition, which the lint does not read |
 
 **Hashes.** `signature` and `body` are the first 64 bits (16 lowercase hex digits) of the SHA-256 of the canonical AST
-text of the definition (`src/ast/AstPrinter.cpp`, after semantic validation), and `whole` is the same over both texts
+text of the definition (`compiler/syntax/src/ast/AstPrinter.cpp`, after semantic validation), and `whole` is the same over both texts
 together. The signature text is the transforms (effects and contracts among them; `summary` is left out, so a changed
 summary does not clear a review), the template parameters and the parameters, followed by the return type the
 compiler resolved (so a body that infers another type changes it); the definition's name is not part of it, so two
@@ -314,7 +314,7 @@ or template instances; a template, and every instance reported under it, has the
 scheme, so a stored hash of an older scheme is recognized as such (docs/AiWorkflowPlan.md, section 4.3).
 
 **Purity.** The level is computed from what the bodies do, not from what they declare, by one analysis
-(`src/semantics/PurityAnalysis.h`, `Program::purity`) that the purity lens and the `[pure]` check read as well. Each
+(`compiler/sema/src/PurityAnalysis.h`, `Program::purity`) that the purity lens and the `[pure]` check read as well. Each
 effect a body demands directly maps to a level: `heap_alloc` is `allocates`, `global_write` is `mutates_global`, and every
 other effect (output, files, network, tasks, GPU, locks, atomics, channels) is `touches_world`. A write through a parameter
 is `mutates_arguments`: an assignment, increment, decrement or collection mutator whose target is rooted at a `mut` or
@@ -423,7 +423,7 @@ the payloads in table order. Integers are little-endian. Sections are sorted by 
 | `symbols` | The text of `primec --emit=symbols` |
 
 `compiler` identifies the compiler build that wrote the archive: `src-<64 hex>`, the SHA-256 of the compiler's own source
-files (`src/` and `include/primec/`, not the executables, the UI or the embed API: each file adds its path, its size and
+files (`compiler/` and `runtime/`, not the executables, the UI or the embed API: each file adds its path, its size and
 its bytes, in sorted order). The build computes it (`tools/compiler_source_id.cpp`) and compiles it into the support
 library, so `primec`, an embed host and a test binary built from one source tree carry the same id and agree on which
 archives they load, and loading an archive reads no executable. An archive written under an older id form (`uuid-<hex>`,
@@ -768,7 +768,7 @@ Every finding is a warning with a stable code, the span of the text to replace a
 person fixes it without judgement. The lint rewrites each candidate in the file text and compiles the program with the
 rewrite applied (the file is read from memory; nothing on disk changes). A candidate is reported only when the
 canonical form of the whole program is the same with and without it: the validated AST and the generic definitions as
-written, printed by `src/ast/AstPrinter.cpp`, which is the text the definition hashes of the program outline are taken
+written, printed by `compiler/syntax/src/ast/AstPrinter.cpp`, which is the text the definition hashes of the program outline are taken
 from. A rewrite that would pick another type, resolve another call or change a template instance is not reported. The
 candidates of one rule are compiled together and the set is halved when they differ, so a program whose findings all
 hold costs two compiles per rule and each rejected candidate adds about two more.
@@ -785,7 +785,7 @@ hold costs two compiles per rule and each rejected candidate adds about two more
 
 The two inference rules need a comparison that the other rules do not: the canonical form keeps the written type of a
 binding and the template arguments of a call, so `[i32] step{2}` and `step{2}` never print equal. For these rules the
-lint compares `inferredCanonicalProgramText` (`src/pipeline/CanonicalProgramText.cpp`): the validated AST with the written
+lint compares `inferredCanonicalProgramText` (`compiler/driver/src/CanonicalProgramText.cpp`): the validated AST with the written
 type of every local binding left out, the definitions as parsed with the written types and the template arguments of
 their calls left out (the validated AST holds what a call resolved to, so `twice<i32>(4)` and `twice(4)` are equal exactly
 when both name the same instance), and the type the compiler resolved for each local binding (the `local` binding facts
@@ -799,7 +799,7 @@ the method form finds another function.
 
 The files linted are the primary file and the user files it imports (the standard library is not). Files that
 docs/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list
-is `ExemptPatterns` in `src/pipeline/RaiseLintExemptions.cpp` and `scripts/check_raise_lint_exemptions.py` keeps it equal
+is `ExemptPatterns` in `compiler/driver/src/RaiseLintExemptions.cpp` and `scripts/check_raise_lint_exemptions.py` keeps it equal
 to the document. Findings are sorted by file, line, column and code, so the output is a function of the files.
 
 With `--emit-diagnostics` the findings are the usual diagnostics JSON on stderr; each has `"severity":"warning"`, the
@@ -822,8 +822,8 @@ primec --lint=raise --emit-diagnostics app.prime
 
 `primec --format <file>` writes the file in the canonical layout of docs/CodeExamples.md (Formatter) to standard output;
 `primec --format --write <file>` rewrites the file in place when its text changes and prints nothing. The layout is
-`formatSourceText` in `src/pipeline/SourceFormatter.cpp`: it reads the file as tokens (`Lexer`) and writes only the
-whitespace between them, so it is idempotent and keeps every token. `src/pipeline/FormatCommand.cpp` compiles the program
+`formatSourceText` in `compiler/driver/src/SourceFormatter.cpp`: it reads the file as tokens (`Lexer`) and writes only the
+whitespace between them, so it is idempotent and keeps every token. `compiler/driver/src/FormatCommand.cpp` compiles the program
 as a module (as `--lint=raise` does), formats the named file, compiles the program again with the formatted text in
 place of the file (`ScopedSourceOverrides`) and compares the canonical form (`CanonicalProgramText.h`, the text the
 outline hashes come from) with the first compile's; a different form is an error and nothing is printed or written, so
@@ -840,7 +840,7 @@ raise lint reads, bridge and substrate files exempt) whose text differs from `fo
 `--emit-diagnostics` and as `file:1:1: warning: ... [PSL0005]` text otherwise. A file is reported only after the program
 compiled with the formatted text has the same canonical form (the check of `--format`); a file with a comment or that does
 not lex is left out. It is off by default, writes nothing and exits 0 whenever the program compiles
-(`src/pipeline/FormatLintCommand.cpp`).
+(`compiler/driver/src/FormatLintCommand.cpp`).
 
 The editor's development mode has Run > Format Document (command 1000079, cmd+alt+f): it runs `primec --format` on the saved
 file of the active tab in a process, and the output replaces the tab's text with one range replacement, so one undo step

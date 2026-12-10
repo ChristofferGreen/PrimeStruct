@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The raise lint skips the files docs/CodeExamples.md classes as bridge or substrate code.
 
-The list is kept in src/pipeline/RaiseLintExemptions.cpp (`ExemptPatterns`). This check fails when it differs from the
+The list is kept in compiler/driver/src/RaiseLintExemptions.cpp (`ExemptPatterns`). This check fails when it differs from the
 document's "Internal implementation, bridge, or substrate-oriented code:" list, so the documented boundary and the lint
 cannot drift apart.
 """
@@ -49,7 +49,7 @@ def main() -> int:
     args = parser.parse_args()
     root = Path(args.root)
     documented = documented_patterns((root / "docs/CodeExamples.md").read_text())
-    coded = coded_patterns((root / "src/pipeline/RaiseLintExemptions.cpp").read_text())
+    coded = coded_patterns((root / "compiler/driver/src/RaiseLintExemptions.cpp").read_text())
     if not documented:
         print("docs/CodeExamples.md: the bridge/substrate list is empty", file=sys.stderr)
         return 1

@@ -35,7 +35,7 @@ Root causes, most important first:
    (section 3).
 3. Builtin-name recognition is re-implemented per layer and the copies
    disagree (section 4).
-4. The shared classifiers in `src/support` were only half adopted (section 5).
+4. The shared classifiers in `compiler/support/src` were only half adopted (section 5).
 5. The 1,200-line file cap is met by cutting functions into numbered phases
    instead of extracting components (section 6).
 6. Copy, then drift, inside semantics (sections 7 and 8).
@@ -57,13 +57,13 @@ lines) and `src/glsl_emitter` (the AST to GLSL emitter, 8 files, about 2,900
 lines) are compiled into the codegen library (`PRIMESTRUCT_CODEGEN_SOURCES`
 in `CMakeLists.txt`, about lines 607-664) but no production path reaches them.
 
-- `resolveIrBackendEmitKind` (`src/support/EmitKind.cpp:45`) rewrites
+- `resolveIrBackendEmitKind` (`compiler/support/src/EmitKind.cpp:45`) rewrites
   `cpp`→`cpp-ir`, `exe`→`exe-ir`, `optcpp`→`optcpp-ir`,
   `optexe`→`optexe-ir`, `glsl`→`glsl-ir`, `spirv`→`spirv-ir`.
-- `src/ir/IrBackends.cpp` instantiates only `IrToCppEmitter`,
+- `compiler/backends/registry/src/IrBackends.cpp` instantiates only `IrToCppEmitter`,
   `IrToOptCppEmitter`, `IrToGlslEmitter`, `WasmEmitter` and `NativeEmitter`.
 - Nothing outside `src/emitter` and `src/glsl_emitter` includes their headers
-  (`include/primec/backend/Emitter.h`, `include/primec/backend/GlslEmitter.h`).
+  (`compiler/backends/registry/include/primec/backend/Emitter.h`, `compiler/backends/registry/include/primec/backend/GlslEmitter.h`).
 - The September archive (`docs/todo_archive/2026-09.md`, around line 14209)
   already says the emitter helper "is not in the shipped compiler" and that its
   pinned tests go "if the legacy `src/emitter` AST emitter is ever deleted as a
@@ -98,9 +98,9 @@ this, so nothing in it should be refactored first.
 
 Verified. There is no structured type object. A type is a `std::string`
 ("type text") in every layer, and the semantic product publishes about 45
-`*TypeText*` string fields (`include/primec/frontend/SemanticProduct.h`).
-`include/primec/ast/Ast.h` stores types as `Transform{name, templateArgs,
-templateArgDetails}`. `include/primec/support/CanonicalReceiverType.h` is the
+`*TypeText*` string fields (`compiler/syntax/include/primec/frontend/SemanticProduct.h`).
+`compiler/syntax/include/primec/ast/Ast.h` stores types as `Transform{name, templateArgs,
+templateArgDetails}`. `compiler/support/include/primec/support/CanonicalReceiverType.h` is the
 only structured piece: a receiver-only struct with one producer (the lowerer's
 `resolveReceiverType`).
 
@@ -108,11 +108,11 @@ Copies of the parsers:
 
 | Function | Definitions | Call sites |
 | --- | --- | --- |
-| `splitTemplateTypeName` | `src/semantics/SemanticsBindingTypeHelpers.cpp:605` (wrapper over `splitTemplateTypeNameUncached` at :567, with a cache in `typeNameCaches()`), `src/ir_lowerer/IrLowererHelpers.cpp:550`, `src/emitter/EmitterHelpersTypes.cpp:219`, `src/ir/IrPrinterHelpers.cpp:21` | semantics 341, lowerer 163, emitter 28, IR printer 4 |
-| `splitTopLevelTemplateArgs` | `src/semantics/SemanticsBindingTypeHelpers.cpp:587`, `src/semantics/SemanticPublicationBuildersSupport.cpp:249`, `src/emitter/EmitterHelpersTypes.cpp:249`, `src/ir/IrPrinterHelpers.cpp:51` | semantics 220, emitter 20, IR printer 4 |
-| `trimTemplateTypeText` | `src/ir_lowerer/IrLowererTemplateTypeParseHelpers.cpp:13` | about 600 in the lowerer |
-| `returnKindForTypeName` | `src/semantics/SemanticsBindingTypeHelpers.cpp:673`, `src/emitter/EmitterHelpersTypes.cpp:603`, `src/ir/IrPrinterHelpers.cpp:413` | |
-| `valueKindFromTypeName` | `src/ir_lowerer/IrLowererSetupTypeHelpers.cpp:28` (returns `LocalInfo::ValueKind`; the lowerer's fourth variant of the above) | about 288 |
+| `splitTemplateTypeName` | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp:605` (wrapper over `splitTemplateTypeNameUncached` at :567, with a cache in `typeNameCaches()`), `compiler/ir/lowerer/IrLowererHelpers.cpp:550`, `src/emitter/EmitterHelpersTypes.cpp:219`, `compiler/ir/src/IrPrinterHelpers.cpp:21` | semantics 341, lowerer 163, emitter 28, IR printer 4 |
+| `splitTopLevelTemplateArgs` | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp:587`, `compiler/sema/src/SemanticPublicationBuildersSupport.cpp:249`, `src/emitter/EmitterHelpersTypes.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:51` | semantics 220, emitter 20, IR printer 4 |
+| `trimTemplateTypeText` | `compiler/ir/lowerer/IrLowererTemplateTypeParseHelpers.cpp:13` | about 600 in the lowerer |
+| `returnKindForTypeName` | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp:673`, `src/emitter/EmitterHelpersTypes.cpp:603`, `compiler/ir/src/IrPrinterHelpers.cpp:413` | |
+| `valueKindFromTypeName` | `compiler/ir/lowerer/IrLowererSetupTypeHelpers.cpp:28` (returns `LocalInfo::ValueKind`; the lowerer's fourth variant of the above) | about 288 |
 | `normalizeBindingTypeName` | semantics, plus an emitter copy | semantics 1104, emitter 87 |
 
 Divergence (verified):
@@ -132,9 +132,9 @@ the inference files (`IrLowererLowerInference*`, about 5,400 lines) and the
 type setup files (`IrLowererSetupType*`, about 5,700 lines) re-split type text
 163 times. `docs/spec/semantics-lowering-boundary.md` says production lowering
 should consume the product without AST re-derivation; the remaining fallbacks
-are marked at `src/ir_lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp:446`
+are marked at `compiler/ir/lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp:446`
 ("structural-only fallbacks") and
-`src/ir_lowerer/IrLowererLowerStatementsCallsStage.cpp:314` ("re-derive it
+`compiler/ir/lowerer/IrLowererLowerStatementsCallsStage.cpp:314` ("re-derive it
 here"). Lowerer-specific data such as `LocalInfo` (slot and kind) is
 legitimate; re-parsing type text is the duplicate part.
 
@@ -145,18 +145,18 @@ control-flow calls:
 
 | Function | Definitions |
 | --- | --- |
-| `parseMathName` | `src/semantics/SemanticsBuiltinPathHelpersShared.h:44`, `src/ir_lowerer/IrLowererBuiltinNameHelpers.cpp:206`, `src/ir_lowerer/IrLowererSetupMathHelpers.cpp:16` (different signature, a `hasMathImport` flag), `src/emitter/EmitterBuiltinCallPathHelpers.cpp:822` |
-| `getBuiltinMinMaxName` | `src/semantics/SemanticsBuiltinPathHelpers.cpp:336`, `src/ir_lowerer/IrLowererBuiltinNameHelpers.cpp:266`, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:860`, `src/ir/IrPrinterHelpers.cpp:238` |
+| `parseMathName` | `compiler/sema/src/SemanticsBuiltinPathHelpersShared.h:44`, `compiler/ir/lowerer/IrLowererBuiltinNameHelpers.cpp:206`, `compiler/ir/lowerer/IrLowererSetupMathHelpers.cpp:16` (different signature, a `hasMathImport` flag), `src/emitter/EmitterBuiltinCallPathHelpers.cpp:822` |
+| `getBuiltinMinMaxName` | `compiler/sema/src/SemanticsBuiltinPathHelpers.cpp:336`, `compiler/ir/lowerer/IrLowererBuiltinNameHelpers.cpp:266`, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:860`, `compiler/ir/src/IrPrinterHelpers.cpp:238` |
 | `getBuiltinAbsSignName` | semantics :343, lowerer :318, emitter :867, IR printer :256 |
 | `getBuiltinSaturateName` | semantics :350, lowerer :322, emitter :874, IR printer :274 |
-| `getBuiltinConvertName` | `src/semantics/SemanticsBuiltinPathHelpersRewrites.cpp:176`, lowerer :342, emitter :946, IR printer :292 |
+| `getBuiltinConvertName` | `compiler/sema/src/SemanticsBuiltinPathHelpersRewrites.cpp:176`, lowerer :342, emitter :946, IR printer :292 |
 | `getBuiltinClampName` | semantics :329, lowerer :261, IR printer :220 |
-| `isSimpleCallName` | `src/semantics/SemanticsCallPathHelpers.cpp:123`, `src/semantics/SemanticsValidatorStatementBindingsPhasesBReferencePhasesA.cpp:459`, `src/ir_lowerer/IrLowererHelpers.cpp:296` and :589, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:639`, `src/ir/IrPrinterHelpers.cpp:165`, `src/glsl_emitter/GlslEmitterHelpers.cpp:81` |
-| `isReturnCall` | `src/semantics/SemanticsCallPathHelpers.cpp:160`, `src/ir_lowerer/IrLowererHelpers.cpp:413`, `src/emitter/EmitterHelpersBuiltins.cpp:249`, `src/ir/IrPrinterHelpers.cpp:151`, `src/ast/AstPrinter.cpp:17` |
+| `isSimpleCallName` | `compiler/sema/src/SemanticsCallPathHelpers.cpp:123`, `compiler/sema/src/SemanticsValidatorStatementBindingsPhasesBReferencePhasesA.cpp:459`, `compiler/ir/lowerer/IrLowererHelpers.cpp:296` and :589, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:639`, `compiler/ir/src/IrPrinterHelpers.cpp:165`, `src/glsl_emitter/GlslEmitterHelpers.cpp:81` |
+| `isReturnCall` | `compiler/sema/src/SemanticsCallPathHelpers.cpp:160`, `compiler/ir/lowerer/IrLowererHelpers.cpp:413`, `src/emitter/EmitterHelpersBuiltins.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:151`, `compiler/syntax/src/ast/AstPrinter.cpp:17` |
 | `isIfCall`, `isLoopCall`, `isWhileCall`, `isForCall`, `isRepeatCall` | 3 copies each: `SemanticsCallPathHelpers.cpp`, `IrLowererHelpers.cpp`, and the IR printer or the emitter |
-| `trimLeadingSlash` | `src/semantics/SemanticsCallPathHelpers.cpp:15`, three more in `src/semantics/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `src/ir_lowerer/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
+| `trimLeadingSlash` | `compiler/sema/src/SemanticsCallPathHelpers.cpp:15`, three more in `compiler/sema/src/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `compiler/ir/lowerer/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
 
-`include/primec/ast/AstCallPathHelpers.h` (`normalizedCallName`) exists as a
+`compiler/syntax/include/primec/ast/AstCallPathHelpers.h` (`normalizedCallName`) exists as a
 shared header but is rarely used.
 
 Divergence (verified for `parseMathName` and `getBuiltinMinMaxName`):
@@ -182,7 +182,7 @@ site that classifies first would miscompile.
 
 ## 5. Collection spelling predicates (TODO-5963, TODO-5964)
 
-Verified in part. `src/support/CollectionSpellingClassifier.cpp` (235 lines)
+Verified in part. `compiler/support/src/CollectionSpellingClassifier.cpp` (235 lines)
 holds the authoritative removed-name sets (for example
 `classifierRemovedVectorCompatibilityHelper`, lines 52-58). Adoption:
 
@@ -193,16 +193,16 @@ holds the authoritative removed-name sets (for example
 | `ReceiverElementFamilyClassifier` | 6 files | via `CanonicalReceiverType` | 0 |
 | `StdlibSurfaceRegistry` | 92 files | 19 files | 4 files |
 
-Even adopters keep wrappers: `src/semantics/SemanticsBuiltinPathHelpersShared.h:27`
+Even adopters keep wrappers: `compiler/sema/src/SemanticsBuiltinPathHelpersShared.h:27`
 re-wraps the classifier, and the lowerer wrapper at
-`src/ir_lowerer/IrLowererSetupTypeCollectionHelpers.cpp:393` adds its own
+`compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:393` adds its own
 suffix stripping.
 
 Divergence (verified): the list `count`, `capacity`, `at`, `at_unsafe`,
 `push`, `pop`, `reserve`, `clear`, `remove_at`, `remove_swap` exists three
 times: in the classifier, hard-coded in the lowerer's
 `allowsArrayVectorCompatibilitySuffix`
-(`src/ir_lowerer/IrLowererSetupTypeCollectionHelpers.cpp:220`), and
+(`compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:220`), and
 registry-driven in the emitter
 (`src/emitter/EmitterBuiltinCallPathHelpers.cpp:206`), which returns `true`
 when registry metadata is missing.
@@ -215,10 +215,10 @@ Copies by name (from the duplicate-definition scan):
   `allowsArrayVectorCompatibilitySuffix` (5), `isRemovedVectorCompatibilityHelper`
   (5, including `TemplateMonomorphCollectionCompatibilityPaths.cpp`),
   `experimentalCollectionTypePath`, `collectionHelperPathCandidates`.
-- `stripGeneratedHelperSuffix` (6): `src/ir_lowerer/IrLowererCountAccessInternal.h:132`,
-  `src/ir_lowerer/IrLowererSetupTypeCollectionHelpers.cpp:18`,
-  `src/semantics/SemanticsValidatorExprArgumentValidationCollections.cpp:15`,
-  `src/semantics/SemanticsValidatorBuildTransforms.cpp:32`, and two in the emitter.
+- `stripGeneratedHelperSuffix` (6): `compiler/ir/lowerer/IrLowererCountAccessInternal.h:132`,
+  `compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:18`,
+  `compiler/sema/src/SemanticsValidatorExprArgumentValidationCollections.cpp:15`,
+  `compiler/sema/src/SemanticsValidatorBuildTransforms.cpp:32`, and two in the emitter.
 - Semantics: `isSpecializedExperimentalKeyValueBackingPath` is defined in 8
   files (`SemanticsValidatorBuildInitializerInferenceCalls.cpp`,
   `SemanticsValidatorBuildInitializerInferenceHelpers.h`,
@@ -233,7 +233,7 @@ Copies by name (from the duplicate-definition scan):
   `keyValueConstructorSurfaceMetadataLocal` and
   `keyValueHelperSurfaceMetadataLocal` (4 layers each).
 - The helper-path matching code (canonical root, then the helper token after
-  it) is copied between `src/semantics/SemanticsCallPathHelpers.cpp:38` and
+  it) is copied between `compiler/sema/src/SemanticsCallPathHelpers.cpp:38` and
   `src/emitter/EmitterHelpersBuiltins.cpp:33`; only the handling of a trailing
   member path containing `/` differs.
 
@@ -278,10 +278,10 @@ file over the cap gets a component extracted, never a phase split.
 ## 7. Execution vs Definition intra-body diagnostics (TODO-5960)
 
 Verified. `SemanticsValidator::collectExecutionIntraBodyCallDiagnostics`
-(`src/semantics/SemanticsValidatorExecutionDiagnostics.cpp`, 490 lines,
+(`compiler/sema/src/SemanticsValidatorExecutionDiagnostics.cpp`, 490 lines,
 called from `SemanticsValidatorPassesExecutions.cpp:151`) and
 `collectDefinitionIntraBodyCallDiagnostics`
-(`src/semantics/SemanticsValidatorPassesDiagnostics.cpp:77`, 528 lines, called
+(`compiler/sema/src/SemanticsValidatorPassesDiagnostics.cpp:77`, 528 lines, called
 from `SemanticsValidatorPassesDefinitions.cpp:514`) are 75 to 90% the same
 code, including file-local copies of `isBuiltinCollectionHelperName`,
 `isRootedKeyValueCountShadowPath`, `isFlowEffectDiagnosticMessage` and
@@ -321,7 +321,7 @@ file.
 ## 9. Float math lowering (TODO-5969)
 
 Reported, sizes verified. The six files
-`src/ir_lowerer/IrLowererOperator{AngleTrig,ArcHyperbolic,ClampMinMaxTrig,
+`compiler/ir/lowerer/IrLowererOperator{AngleTrig,ArcHyperbolic,ClampMinMaxTrig,
 ExpLogHyperbolic,PowAbsSign,SaturateRoundingRoots}Helpers.cpp` (437, 210, 503,
 701, 526, 488 lines; 2,865 in total) hand-emit IR sequences, for example a
 Taylor-series loop for `exp` near the top of
@@ -343,7 +343,7 @@ constants as data).
 ## 10. Semantic-product fact plumbing (TODO-5970, TODO-5971)
 
 Reported. `SemanticsValidator::rebindMergedWorkerPublicationFactSemanticNodeIds`
-(`src/semantics/SemanticsValidatorSnapshotsPublicationFacts.cpp:140` to about
+(`compiler/sema/src/SemanticsValidatorSnapshotsPublicationFacts.cpp:140` to about
 510) repeats one sequence per fact kind (direct call, method call, bridge,
 callable summary, binding, return, query, try, on-error and more): define a
 key lambda, `pruneReplacedEntriesBySnapshotKey`,
@@ -355,7 +355,7 @@ vector; `SemanticsValidatorSnapshotLocals.cpp` is the query/call/try variant
 of the same shape. A per-fact-kind traits struct (key function, ordering
 tuple) turns these into one template.
 
-`src/frontend/SemanticProductLookups.cpp` (730 lines, 82%
+`compiler/syntax/src/frontend/SemanticProductLookups.cpp` (730 lines, 82%
 identifier-normalized self-duplication) has about 20
 `semanticProgramLookupPublished*By*` functions of one shape (guard on id 0 or
 `InvalidSymbolId`, find in an index map, `lookupPublishedSemanticEntryByIndex`),
@@ -380,8 +380,8 @@ Lowerer:
   drift: the Dispatch copy says "KeyValue" where the Base copy still says
   "Map", and only Dispatch has `inferDispatchSetupNameValueKindFromTypeText`.
 - `resultErrorTypesMatch` is identical in
-  `src/ir_lowerer/IrLowererPackedResultHelpers.cpp:68` and
-  `src/ir_lowerer/IrLowererResultWhyHelpers.cpp:31` (the two files share 73
+  `compiler/ir/lowerer/IrLowererPackedResultHelpers.cpp:68` and
+  `compiler/ir/lowerer/IrLowererResultWhyHelpers.cpp:31` (the two files share 73
   exact 8-line windows).
 - `IrLowererInlineParamHelpers.cpp` and `IrLowererInlinePackedArgs.cpp` both
   define `isPublishedKeyValueConstructorExpr`, `extractParameterTypeName`
@@ -428,34 +428,34 @@ style boundary in `AGENTS.md`.
 
 Verified unless noted.
 
-- `jsonEscape`: `src/bin/primevm_main.cpp:29`, `src/runtime/VmDebugAdapter.cpp:11`,
-  `src/runtime/VmDebugDapProtocol.cpp:311` (declared in `VmDebugDapProtocol.h:15`),
-  `src/support/Diagnostics.cpp:9`. Same escaping; the last builds `\u00XX`
+- `jsonEscape`: `runtime/vm/src/primevm_main.cpp:29`, `runtime/vm/src/VmDebugAdapter.cpp:11`,
+  `runtime/vm/src/VmDebugDapProtocol.cpp:311` (declared in `VmDebugDapProtocol.h:15`),
+  `compiler/support/src/Diagnostics.cpp:9`. Same escaping; the last builds `\u00XX`
   with an `ostringstream`.
 - C string literal escapers, three variants:
-  - `escapeCppStringLiteral` (`src/backend/IrToCppEmitter.cpp:19`, used for
+  - `escapeCppStringLiteral` (`compiler/backends/registry/src/IrToCppEmitter.cpp:19`, used for
     `cpp-ir`/`exe-ir`) escapes only `\\`, `"`, `\n`, `\r`, `\t` and copies every
     other byte raw, including NUL, `?` and bytes of 0x7F and above.
-  - `quote` (`src/backend/IrToOptCppEmitter.cpp:43`) escapes `"` and `\\` and
+  - `quote` (`compiler/backends/opt_cpp/src/IrToOptCppEmitter.cpp:43`) escapes `"` and `\\` and
     writes everything outside 0x20-0x7E, and `?`, as a three-digit octal escape.
-  - `quote` (`src/ir/IrModulePrinter.cpp:21`) escapes `\n`, `\t`, `\r`, `"`,
+  - `quote` (`compiler/ir/src/IrModulePrinter.cpp:21`) escapes `\n`, `\t`, `\r`, `"`,
     `\\` and (reported) writes `\xNN` for other bytes.
   Not tested whether the `cpp-ir` variant produces wrong C++ for any string.
-- `fnv1a64` (4, reported): `src/frontend/StdlibSymbolManifest.cpp:42`,
-  `src/semantics/SemanticsValidatorResultHelpers.cpp:43`,
-  `src/semantics/TemplateMonomorphSetupUtilities.cpp:13`,
-  `src/support/TempPaths.cpp:32`. Same algorithm; `std::string` vs
+- `fnv1a64` (4, reported): `compiler/syntax/src/frontend/StdlibSymbolManifest.cpp:42`,
+  `compiler/sema/src/SemanticsValidatorResultHelpers.cpp:43`,
+  `compiler/sema/src/TemplateMonomorphSetupUtilities.cpp:13`,
+  `compiler/support/src/TempPaths.cpp:32`. Same algorithm; `std::string` vs
   `std::string_view` signatures.
-- `isAsciiDigit` and `isAsciiAlpha` (4 each): `src/frontend/Lexer.cpp:46-50`,
-  `src/frontend/ImportResolverHelpers.cpp:30-34`, `src/parser/ParserHelpers.cpp:17-21`,
-  `src/semantics/SemanticsHelpersValidation.cpp:10-14`.
-- `isHexDigitChar` (3): `src/frontend/Lexer.cpp:42`, `src/parser/ParserHelpers.cpp:191`,
-  `src/text_filter/TextFilterHelpers.cpp:38`.
+- `isAsciiDigit` and `isAsciiAlpha` (4 each): `compiler/syntax/src/frontend/Lexer.cpp:46-50`,
+  `compiler/syntax/src/frontend/ImportResolverHelpers.cpp:30-34`, `compiler/syntax/src/parser/ParserHelpers.cpp:17-21`,
+  `compiler/sema/src/SemanticsHelpersValidation.cpp:10-14`.
+- `isHexDigitChar` (3): `compiler/syntax/src/frontend/Lexer.cpp:42`, `compiler/syntax/src/parser/ParserHelpers.cpp:191`,
+  `compiler/syntax/src/text_filter/TextFilterHelpers.cpp:38`.
 - `trim` / `trimAscii` / `trimWhitespace` (3 each, including
-  `src/frontend/ImportResolverHelpers.cpp`, `src/ui/Markdown.cpp`,
-  `src/ui/MarkdownTable.cpp`).
+  `compiler/syntax/src/frontend/ImportResolverHelpers.cpp`, `runtime/ui/src/Markdown.cpp`,
+  `runtime/ui/src/MarkdownTable.cpp`).
 - Parser: `isIgnorableToken` (5 files), `isArgumentLabelValueStart` (3).
-- Wasm: `appendI32MemArg` in `src/wasm_emitter/WasmEmitter.cpp:91`,
+- Wasm: `appendI32MemArg` in `compiler/backends/wasm/src/WasmEmitter.cpp:91`,
   `WasmEmitterIo.cpp:46`, `WasmEmitterWasiHelpers.cpp:41`.
 
 ## 14. IR opcode metadata (TODO-5975)
@@ -469,27 +469,27 @@ Reported. About 20 independent `switch` statements over `IrOpcode` exist
 `NativeEmitterInternalsX64RegAlloc.h` 85, `NativeEmitterPromotion.h` 83,
 `NativeEmitterRegAlloc.cpp` 77). The per-target emit switches are legitimate.
 
-Already shared and good: `include/primec/ir/IrOpcodeTable.h` (name and
-validator flags per opcode), the stack-effect table in `src/ir/IrCfg.cpp:42`
+Already shared and good: `compiler/ir/include/primec/ir/IrOpcodeTable.h` (name and
+validator flags per opcode), the stack-effect table in `compiler/ir/src/IrCfg.cpp:42`
 (used by validation, virtual-register lowering, local SROA and constant
 folding), and `IrPureSemantics.h` (`evalPureOpcode`, `IrPureOpcodeArityTable`;
 used by both VM kernels, the kernel boundary, the native JIT host, `optcpp` and
 constant folding).
 
 Missing: the table has no category (pure, memory, control, I/O) and no result
-kind, so passes re-derive them: `isReturnOpcode` (`src/ir/IrCfg.cpp:9`,
-`src/ir/IrInliner.cpp:12`, `src/runtime/VmFastKernelPrepare.cpp:12`),
-`isConstantPush` (`src/ir/optimizer/IrPassCfgSimplify.cpp:9`,
-`src/ir/optimizer/IrPassConstFold.cpp:17`, `src/runtime/VmFastKernelPrepare.cpp:82`),
+kind, so passes re-derive them: `isReturnOpcode` (`compiler/ir/src/IrCfg.cpp:9`,
+`compiler/ir/src/IrInliner.cpp:12`, `runtime/vm/src/VmFastKernelPrepare.cpp:12`),
+`isConstantPush` (`compiler/ir/src/optimizer/IrPassCfgSimplify.cpp:9`,
+`compiler/ir/src/optimizer/IrPassConstFold.cpp:17`, `runtime/vm/src/VmFastKernelPrepare.cpp:82`),
 `arithmeticKind` (`VmFastKernelPrepare.cpp:53`), `pureOpcodeUnderflowMessage`
-(`src/runtime/VmKernelBoundary.cpp:31`), the latency switch in
+(`runtime/vm/src/VmKernelBoundary.cpp:31`), the latency switch in
 `IrVirtualRegisterScheduler.cpp`, and the whitelist switches in
 `NativeEmitterPromotion.h:54` and `NativeJitOpcodes.h:23`.
 
 ## 15. Diagnostics helpers (TODO-5977)
 
 Reported. `failExprDiagnostic` is a proper member
-(`src/semantics/SemanticsValidatorPrivateCore.h:399`, used from 63 files), but
+(`compiler/sema/src/SemanticsValidatorPrivateCore.h:399`, used from 63 files), but
 there are also 81 local `auto fail*Diagnostic = [&]` lambdas
 (`failExprRootDiagnostic` x9, `failStatementDiagnostic` x4, and two each of
 `failPassesEffects*`, `failNamedArgument*`, `failInferDefinition*`,
@@ -510,7 +510,7 @@ behavior.
   register-style emitter, 1,040 lines plus an 856-line runtime header) share no
   code. Merging them would change the default `cpp` output, so that is a
   product decision, not a cleanup.
-- `src/ui` has almost no duplication (0.2%). `NativeUiHeadless*` is a test
+- `runtime/ui/src` has almost no duplication (0.2%). `NativeUiHeadless*` is a test
   double for `NativeUiAppKit.mm`, not a copy.
 
 ## 17. Working these items

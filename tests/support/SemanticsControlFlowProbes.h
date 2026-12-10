@@ -1,4 +1,4 @@
 #pragma once
 
-// Test seam (TODO-6875): the declaration lives beside its implementation in src/semantics/; tests reach it only through tests/support/.
-#include "src/semantics/SemanticsControlFlowProbes.h"
+// Test seam (TODO-6875): the declaration lives beside its implementation in compiler/sema/src/; tests reach it only through tests/support/.
+#include "compiler/sema/src/SemanticsControlFlowProbes.h"

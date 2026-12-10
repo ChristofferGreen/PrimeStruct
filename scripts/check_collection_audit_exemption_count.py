@@ -55,10 +55,10 @@ SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 # that every file pushing the count from 126 to 134
 # (SemanticsValidatorMethodTarget{ArgsPack,KeyValue,ResolutionDetail,
 # String,StructSum,Vector}Resolvers.cpp,
-# src/support/BuiltinArrayAccessNameClassifier.cpp,
-# src/support/ReceiverElementFamilyClassifier.cpp) was added by a TODO-5293/
+# compiler/support/src/BuiltinArrayAccessNameClassifier.cpp,
+# compiler/support/src/ReceiverElementFamilyClassifier.cpp) was added by a TODO-5293/
 # TODO-5294 commit, not by unrelated new code.
-# TODO-5350: moving the helper spellings into include/primec/support/
+# TODO-5350: moving the helper spellings into compiler/support/include/primec/support/
 # CollectionHelperNames.h made 52 files literal-free, so their exemption markers
 # were dropped and the baseline ratcheted down from 134 to 83.
 # TODO-5384: splitting SemanticsValidatorExprMethodTargetResolution.cpp left one
@@ -104,7 +104,7 @@ def normalize_path(path: Path) -> str:
 
 def iter_sources(root: Path) -> list[Path]:
     sources: list[Path] = []
-    for scan_root in (root / "include", root / "src"):
+    for scan_root in (root / "compiler", root / "runtime"):
         if not scan_root.exists():
             continue
         for path in scan_root.rglob("*"):

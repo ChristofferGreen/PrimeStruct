@@ -16,9 +16,9 @@ import sys
 from pathlib import Path
 
 BASELINE_COMPARE_COUNT = 0
-SCAN_DIRS = ("src", "include")
+SCAN_DIRS = ("compiler", "runtime")
 # The enum owner itself compares the spellings in its parse/format functions.
-EXEMPT = {"include/primec/support/CollectionHelperNames.h"}
+EXEMPT = {"compiler/support/include/primec/support/CollectionHelperNames.h"}
 FAMILY = r"(?:collection_helpers::)?kRooted(?:Vector|Map|Soa|Array|String)"
 COMPARE_RE = re.compile(rf"(?:[=!]=\s*{FAMILY}\b)|(?:\b{FAMILY}\s*[=!]=)")
 

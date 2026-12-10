@@ -24,9 +24,9 @@ def main() -> int:
         if not condition:
             failures.append(message)
 
-    expect(module.find_violations({"src/runtime/A.cpp": "x = y;"}) == [], "clean file passes")
-    expect(module.find_violations({"src/runtime/A.cpp": "m.stringTable[i]"}) != [], "direct access is reported")
-    expect(module.find_violations({"src/runtime/A.cpp": "// stringTable is fine in comments"}) == [], "comments are ignored")
+    expect(module.find_violations({"runtime/vm/src/A.cpp": "x = y;"}) == [], "clean file passes")
+    expect(module.find_violations({"runtime/vm/src/A.cpp": "m.stringTable[i]"}) != [], "direct access is reported")
+    expect(module.find_violations({"runtime/vm/src/A.cpp": "// stringTable is fine in comments"}) == [], "comments are ignored")
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}", file=sys.stderr)

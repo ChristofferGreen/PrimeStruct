@@ -3,14 +3,14 @@
 TEST_CASE("semantic product routing fact v1 shape markers match public fields") {
   const std::filesystem::path cwd = std::filesystem::current_path();
   std::filesystem::path directCallFactsPath =
-      cwd / "include" / "primec" / "semantic_product" / "DirectCallFacts.h";
+      cwd / "compiler" / "sema" / "include" / "primec" / "semantic_product" / "DirectCallFacts.h";
   std::filesystem::path methodCallFactsPath =
-      cwd / "include" / "primec" / "semantic_product" / "MethodCallFacts.h";
+      cwd / "compiler" / "sema" / "include" / "primec" / "semantic_product" / "MethodCallFacts.h";
   if (!std::filesystem::exists(directCallFactsPath)) {
-    directCallFactsPath =
-        cwd.parent_path() / "include" / "primec" / "semantic_product" / "DirectCallFacts.h";
-    methodCallFactsPath =
-        cwd.parent_path() / "include" / "primec" / "semantic_product" / "MethodCallFacts.h";
+    directCallFactsPath = cwd.parent_path() / "compiler" / "sema" / "include" / "primec" /
+                          "semantic_product" / "DirectCallFacts.h";
+    methodCallFactsPath = cwd.parent_path() / "compiler" / "sema" / "include" / "primec" /
+                          "semantic_product" / "MethodCallFacts.h";
   }
   REQUIRE(std::filesystem::exists(directCallFactsPath));
   REQUIRE(std::filesystem::exists(methodCallFactsPath));
@@ -107,7 +107,8 @@ TEST_CASE("semantic product routing fact v1 shape markers match public fields") 
 TEST_CASE("semantic-product consumer coverage matrix stays source locked") {
   const std::filesystem::path cwd = std::filesystem::current_path();
   const std::filesystem::path root =
-      std::filesystem::exists(cwd / "include" / "primec" / "frontend" / "SemanticProduct.h")
+      std::filesystem::exists(cwd / "compiler" / "syntax" / "include" / "primec" / "frontend" /
+                              "SemanticProduct.h")
           ? cwd
           : cwd.parent_path();
   auto readRepoFile = [&](const std::filesystem::path &relativePath) {
@@ -126,7 +127,8 @@ TEST_CASE("semantic-product consumer coverage matrix stays source locked") {
     return text;
   };
 
-  const std::string semanticProductSource = readRepoFile("src/frontend/SemanticProduct.cpp");
+  const std::string semanticProductSource =
+      readRepoFile("compiler/syntax/src/frontend/SemanticProduct.cpp");
   const std::string matrix = readRepoFile("docs/SemanticProductConsumerMatrix.md");
   const std::string registryTests =
       readRepoFile("tests/unit/ir_pipeline/backends/test_ir_pipeline_backends_registry_native_semantic_product_result.cpp") +

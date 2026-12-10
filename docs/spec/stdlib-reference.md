@@ -232,29 +232,29 @@
     through their code field before entering the value-carrying or status-only bridge. Direct source C++
     `Result.ok(value)` uses the same single-field success-struct packing path before entering the bridge.
     Result helper compatibility adapter inventory:
-    - **Semantic validation and type inference:** `src/semantics/SemanticsValidatorExprResultFile.cpp`,
-      `src/semantics/SemanticsValidatorResultHelpers.cpp`, `src/semantics/SemanticsValidatorExprSumConstructors.cpp`,
-      `src/semantics/SemanticsValidatorStatementReturns.cpp`, `src/semantics/SemanticsValidatorBuildParameters.cpp`,
-      `src/semantics/SemanticsValidatorInferGraph.cpp`, `src/semantics/SemanticsValidatorInferPreDispatchCalls.cpp`,
-      `src/semantics/TemplateMonomorphBindingCallInference.h`, and
-      `src/semantics/TemplateMonomorphExperimentalCollectionValueRewrites.h` own the remaining semantic acceptance,
+    - **Semantic validation and type inference:** `compiler/sema/src/SemanticsValidatorExprResultFile.cpp`,
+      `compiler/sema/src/SemanticsValidatorResultHelpers.cpp`, `compiler/sema/src/SemanticsValidatorExprSumConstructors.cpp`,
+      `compiler/sema/src/SemanticsValidatorStatementReturns.cpp`, `compiler/sema/src/SemanticsValidatorBuildParameters.cpp`,
+      `compiler/sema/src/SemanticsValidatorInferGraph.cpp`, `compiler/sema/src/SemanticsValidatorInferPreDispatchCalls.cpp`,
+      `compiler/sema/src/TemplateMonomorphBindingCallInference.h`, and
+      `compiler/sema/src/TemplateMonomorphExperimentalCollectionValueRewrites.h` own the remaining semantic acceptance,
       type inference, parameter inference, and collection-payload rewrite paths for `Result.ok`, `Result.map`,
       `Result.and_then`, and `Result.map2` compatibility. Retirement decision: keep them fenced until the same helper
       calls are either implemented as ordinary `/std/result/*` helpers or intentionally rejected with deterministic
       migration diagnostics.
-    - **IR metadata and helper-call inference:** `src/ir_lowerer/IrLowererResultHelpers.cpp`,
-      `src/ir_lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp`,
-      `src/ir_lowerer/IrLowererLowerInferenceDispatchSetup.cpp`,
-      `src/ir_lowerer/IrLowererLowerEmitExprTryHelpers.cpp`,
-      `src/ir_lowerer/IrLowererStatementBindingTypeMetadata.cpp`, and
-      `src/ir_lowerer/IrLowererUninitializedStructInference.cpp` own helper-result metadata, base-kind inference,
+    - **IR metadata and helper-call inference:** `compiler/ir/lowerer/IrLowererResultHelpers.cpp`,
+      `compiler/ir/lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp`,
+      `compiler/ir/lowerer/IrLowererLowerInferenceDispatchSetup.cpp`,
+      `compiler/ir/lowerer/IrLowererLowerEmitExprTryHelpers.cpp`,
+      `compiler/ir/lowerer/IrLowererStatementBindingTypeMetadata.cpp`, and
+      `compiler/ir/lowerer/IrLowererUninitializedStructInference.cpp` own helper-result metadata, base-kind inference,
       direct-call `try(...)` operand inference, binding metadata, and direct `Result.ok(...)` payload-struct inference.
       Retirement decision: delete the syntax-fallback pieces after semantic-product facts fully describe helper-call
       results and stdlib sum construction covers the payload cases directly.
-    - **IR/backend lowering:** `src/ir_lowerer/IrLowererLowerSumHelpers.cpp`,
-      `src/ir_lowerer/IrLowererLowerEmitExprResultHelpers.h`,
-      `src/ir_lowerer/IrLowererPackedResultHelpers.cpp`, and
-      `src/ir_lowerer/IrLowererStatementBindingStatementEmit.cpp` own the remaining VM/native sum lowering and packed
+    - **IR/backend lowering:** `compiler/ir/lowerer/IrLowererLowerSumHelpers.cpp`,
+      `compiler/ir/lowerer/IrLowererLowerEmitExprResultHelpers.h`,
+      `compiler/ir/lowerer/IrLowererPackedResultHelpers.cpp`, and
+      `compiler/ir/lowerer/IrLowererStatementBindingStatementEmit.cpp` own the remaining VM/native sum lowering and packed
       bridge emission for `Result.ok`, `Result.map`, `Result.and_then`, and `Result.map2` compatibility. Retirement
       decision: keep the stdlib-sum lowering only until ordinary stdlib helper calls can lower without bespoke
       result-helper branches, and delete packed bridge emission after source and IR-backed paths no longer need packed
@@ -599,7 +599,7 @@ primec --emit=optexe server.prime -o server --link-arg stdlib/std/os/os_posix.cp
 
 On the VM, `primevm` and `primec --emit=vm` answer the file and environment functions themselves (`envOr`,
 `fileSize`, `readFile`, `writeFileAtomic`, `makeDirectories`, `removeFile`) with the shim's results
-(src/runtime/VmOsHost.cpp). The clock, the stop signal, `logLine`, `randomBytes` and `runProcess` stay unbound there:
+(runtime/vm/src/VmOsHost.cpp). The clock, the stop signal, `logLine`, `randomBytes` and `runProcess` stay unbound there:
 a program that calls one fails at that call with `unbound host function: <name>`. An embedding host
 (`primec::embed::ScriptEngine`) binds none of them unless it binds them itself.
 
@@ -2150,7 +2150,7 @@ Inside the stdlib a bare type name means the definition its own file imports: `/
 writes `Writer`, `/std/acme/client` imports `/std/json` and writes `Writer`, and a program that loads both modules
 compiles. When more than one loaded module exports a bare type name used in a stdlib definition, and no namespace
 around the definition defines it, the compiler gives it the full path of the one module the definition's file imports
-(src/pipeline/StdlibBareTypeNames.cpp, run after parsing). Names in user files resolve as before.
+(compiler/driver/src/StdlibBareTypeNames.cpp, run after parsing). Names in user files resolve as before.
 
 ### Whole files by path (`/std/file_path`)
 

@@ -42,9 +42,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_map_surface_clean_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "include").mkdir()
-        (scanned_root / "src").mkdir()
-        (scanned_root / "include" / "AllowedStdMap.h").write_text(
+        (scanned_root / "compiler").mkdir()
+        (scanned_root / "runtime").mkdir()
+        (scanned_root / "compiler" / "AllowedStdMap.h").write_text(
             "#include <map>\nstd::map<int, int> values;\n",
             encoding="utf-8",
         )
@@ -59,9 +59,9 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_map_surface_bad_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "include").mkdir()
-        (scanned_root / "src").mkdir()
-        (scanned_root / "src" / "BadTrace.cpp").write_text(
+        (scanned_root / "compiler").mkdir()
+        (scanned_root / "runtime").mkdir()
+        (scanned_root / "runtime" / "BadTrace.cpp").write_text(
             'const char *path = "/std/collections/map/count";\n',
             encoding="utf-8",
         )
@@ -73,14 +73,14 @@ def main() -> int:
         if "Map surface strict audit failed" not in failed.stderr:
             print(f"Unexpected failing checker stderr: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/BadTrace.cpp: pattern canonical-map-path has 1 traces" not in failed.stderr:
+        if "runtime/BadTrace.cpp: pattern canonical-map-path has 1 traces" not in failed.stderr:
             print(f"Unexpected trace diagnostic: {failed.stderr!r}", file=sys.stderr)
             return 1
 
     with tempfile.TemporaryDirectory(prefix="ps_map_surface_helper_bad_") as temp:
         scanned_root = Path(temp)
-        current_path = scanned_root / "src" / "ir_lowerer"
-        (scanned_root / "include").mkdir()
+        current_path = scanned_root / "runtime" / "ir_lowerer"
+        (scanned_root / "compiler").mkdir()
         current_path.mkdir(parents=True)
         (current_path / "IrLowererLowerStatementsExpr.h").write_text(
             'auto helperName = bareName == "at" ? "mapAt" : "mapAtUnsafe";\n',

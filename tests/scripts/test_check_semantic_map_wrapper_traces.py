@@ -38,8 +38,8 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_semantic_map_clean_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "src" / "semantics").mkdir(parents=True)
-        (scanned_root / "src" / "semantics" / "AllowedMap.cpp").write_text(
+        (scanned_root / "compiler" / "sema" / "src").mkdir(parents=True)
+        (scanned_root / "compiler" / "sema" / "src" / "AllowedMap.cpp").write_text(
             (
                 "#include <map>\n"
                 'const char *helper = "/std/collections/map/count_ref";\n'
@@ -58,8 +58,8 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="ps_semantic_map_bad_") as temp:
         scanned_root = Path(temp)
-        (scanned_root / "src" / "semantics").mkdir(parents=True)
-        (scanned_root / "src" / "semantics" / "BadTrace.cpp").write_text(
+        (scanned_root / "compiler" / "sema" / "src").mkdir(parents=True)
+        (scanned_root / "compiler" / "sema" / "src" / "BadTrace.cpp").write_text(
             'const char *helper = "/std/collections/experimental_map/mapAtRef";\n',
             encoding="utf-8",
         )
@@ -71,7 +71,7 @@ def main() -> int:
         if "Semantic map wrapper trace check failed" not in failed.stderr:
             print(f"Unexpected failing checker stderr: {failed.stderr!r}", file=sys.stderr)
             return 1
-        if "src/semantics/BadTrace.cpp: pattern semantic-map-wrapper-symbol has 1 traces" not in failed.stderr:
+        if "compiler/sema/src/BadTrace.cpp: pattern semantic-map-wrapper-symbol has 1 traces" not in failed.stderr:
             print(f"Unexpected trace diagnostic: {failed.stderr!r}", file=sys.stderr)
             return 1
 

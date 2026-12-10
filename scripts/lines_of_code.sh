@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TARGET_DIRS=("src" "include" "tests")
+TARGET_DIRS=("compiler" "runtime" "tests")
 
 count_files() {
   local dir="$1"

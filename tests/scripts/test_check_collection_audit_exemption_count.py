@@ -76,8 +76,8 @@ def main() -> int:
     # Case 2: an artificial fixture with baseline + 1 exempt files must fail.
     with tempfile.TemporaryDirectory(prefix="ps_collection_exempt_count_") as temp:
         scanned_root = Path(temp)
-        include_dir = scanned_root / "include"
-        src_dir = scanned_root / "src"
+        include_dir = scanned_root / "compiler"
+        src_dir = scanned_root / "runtime"
         include_dir.mkdir()
         src_dir.mkdir()
 
@@ -117,8 +117,8 @@ def main() -> int:
     # Case 3: exactly baseline exempt files must still pass.
     with tempfile.TemporaryDirectory(prefix="ps_collection_exempt_count_ok_") as temp:
         scanned_root = Path(temp)
-        include_dir = scanned_root / "include"
-        src_dir = scanned_root / "src"
+        include_dir = scanned_root / "compiler"
+        src_dir = scanned_root / "runtime"
         include_dir.mkdir()
         src_dir.mkdir()
 

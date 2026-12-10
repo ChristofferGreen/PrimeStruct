@@ -133,25 +133,24 @@ endif()
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
-add_subdirectory(src/support)
-add_subdirectory(src/semantics)
-add_subdirectory(src/frontend)
-add_subdirectory(src/hir)
-add_subdirectory(src/ir_lowerer)
-add_subdirectory(src/ir)
-add_subdirectory(src/runtime)
-add_subdirectory(src/backend)
-add_subdirectory(src/embed)
-add_subdirectory(src/ui)
+include(cmake/PrimeStructComponents.cmake)
+add_subdirectory(compiler/support)
+add_subdirectory(compiler/sema)
+add_subdirectory(compiler/syntax)
+add_subdirectory(compiler/ir)
+add_subdirectory(runtime/vm)
+add_subdirectory(compiler/backends/registry)
+add_subdirectory(runtime/embed)
+add_subdirectory(runtime/ui)
 if(NOT PRIMESTRUCT_EMBED_ONLY)
-  add_subdirectory(src/bin)
+  add_subdirectory(compiler/bin)
 endif()
 
 # Install rules + CMake package so a host project can
 #   find_package(PrimeStruct REQUIRED)
 #   target_link_libraries(host PRIVATE PrimeStruct::embed)         # compile + run
 #   target_link_libraries(host PRIVATE PrimeStruct::embed_runtime) # bytecode only
-install(DIRECTORY include/primec/embed DESTINATION include/primec FILES_MATCHING PATTERN "*.h")
+install(DIRECTORY runtime/embed/include/primec/embed DESTINATION include/primec FILES_MATCHING PATTERN "*.h")
 install(DIRECTORY stdlib/ DESTINATION share/primestruct/stdlib)
 install(EXPORT PrimeStructTargets
         NAMESPACE PrimeStruct::

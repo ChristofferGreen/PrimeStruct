@@ -42,7 +42,7 @@ build([Build mut] b) {
   }
   [bool] headless{backend.equalsText("headless")}
   if(!direct && headless) {
-    cc.linkArg("-I../../../include")
+    cc.linkArg("-I../../../runtime/ui/include")
     cc.linkArg(library_path(buildDir, "libprimec_ui_headless_lib.a").view())
     cc.linkArg(library_path(buildDir, "libprimec_ui_highlight_lib.a").view())
   }

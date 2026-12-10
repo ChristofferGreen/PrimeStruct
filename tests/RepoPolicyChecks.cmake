@@ -6,7 +6,7 @@ add_test(
 )
 set_tests_properties(PrimeStruct_include_layers PROPERTIES TIMEOUT 60)
 
-# The lowerer helper headers live once under src/ir_lowerer; this fails if a
+# The lowerer helper headers live once under compiler/ir/lowerer; this fails if a
 # second copy of one appears (the old hand-kept mirrors caused an ODR bug).
 add_test(
   NAME PrimeStruct_testing_mirror_structs
@@ -505,7 +505,7 @@ add_test(
           --repo-root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_ir_opcode_table_self_test PROPERTIES TIMEOUT 60)
-# TODO-5353: src/semantics files stay under 1200 lines (allowlist only shrinks).
+# TODO-5353: compiler/sema/src files stay under 1200 lines (allowlist only shrinks).
 add_test(
   NAME PrimeStruct_source_file_sizes
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_source_file_sizes.py

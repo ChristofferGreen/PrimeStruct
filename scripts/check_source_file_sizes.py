@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 MAX_LINES = 1200
-SCAN_DIRS = ("src", "include")
+SCAN_DIRS = ("compiler", "runtime")
 ALLOWLIST = "scripts/source_file_size_allowlist.txt"
 
 

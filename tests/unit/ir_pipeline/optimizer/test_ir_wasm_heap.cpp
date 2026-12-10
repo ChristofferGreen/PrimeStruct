@@ -23,7 +23,7 @@
 
 TEST_SUITE_BEGIN("primestruct.ir.wasm_heap");
 
-// The slot heap of a Wasm module (src/wasm_emitter/WasmEmitterHeap.cpp) is a port of the VM's `VmHeapCore`: the same
+// The slot heap of a Wasm module (compiler/backends/wasm/src/WasmEmitterHeap.cpp) is a port of the VM's `VmHeapCore`: the same
 // addresses, the same reuse of freed memory and the same fault texts. Every test builds an IR module, runs it on the VM
 // and as a WASI module under node, and compares what they print, the exit code and the fault text.
 
@@ -1039,7 +1039,7 @@ TEST_CASE("the browser profile has byte regions and traps on a bad byte address"
 
 // ---- the string heap (`__pstext_alloc` and its relatives) ----
 //
-// The string heap of a Wasm module (src/wasm_emitter/WasmEmitterTextHeap.cpp) is a port of the VM's `VmTextHeap`: the same
+// The string heap of a Wasm module (compiler/backends/wasm/src/WasmEmitterTextHeap.cpp) is a port of the VM's `VmTextHeap`: the same
 // size classes, chunks, block addresses (which carry the generation of the chunk's byte region), reuse, and fault texts.
 
 namespace {

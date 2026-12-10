@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Guard against header mirrors between src/ir_lowerer and the public include tree.
+"""Guard against header mirrors between compiler/ir/lowerer and the public include tree.
 
-The lowerer helper headers used to exist twice (src/ir_lowerer/X.h and a hand-kept
+The lowerer helper headers used to exist twice (compiler/ir/lowerer/X.h and a hand-kept
 copy under tests/support/ir_lowerer_helpers/X.h) and an ODR bug came from the
-copies drifting apart. The private headers now live once in src/ir_lowerer/ (the one public entry point stays in include/primec/ir_lowerer/);
+copies drifting apart. The private headers now live once in compiler/ir/lowerer/ (the one public entry point stays in compiler/ir/include/primec/ir_lowerer/);
 this check fails if a header basename ever appears again in two of the trees
-src/ir_lowerer, include/primec/ir_lowerer and tests/support.
+compiler/ir/lowerer, compiler/ir/include/primec/ir_lowerer and tests/support.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 
 # A tests/support/ header that only forwards to the private header (TODO-6875) is a seam, not a mirror.
 SEAM_MARKER = "Test seam (TODO-6875)"
-TREES = ("src/ir_lowerer", "include/primec/ir_lowerer", "tests/support")
+TREES = ("compiler/ir/lowerer", "compiler/ir/include/primec/ir_lowerer", "tests/support")
 
 
 def find_duplicates(root: Path) -> list[str]:

@@ -1,4 +1,4 @@
 #pragma once
 
-// Test seam (TODO-6875): src/semantics/NameResolver.h is private to its component; tests reach it only through tests/support/.
-#include "src/semantics/NameResolver.h"
+// Test seam (TODO-6875): compiler/sema/src/NameResolver.h is private to its component; tests reach it only through tests/support/.
+#include "compiler/sema/src/NameResolver.h"

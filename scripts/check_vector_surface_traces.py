@@ -88,7 +88,7 @@ def normalize_path(path: Path) -> str:
 
 def iter_sources(root: Path) -> list[Path]:
     sources: list[Path] = []
-    for scan_root in (root / "include", root / "src"):
+    for scan_root in (root / "compiler", root / "runtime"):
         if not scan_root.exists():
             continue
         for path in scan_root.rglob("*"):

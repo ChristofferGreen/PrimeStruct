@@ -13,7 +13,7 @@
 #include <string>
 #include <thread>
 
-// The contract of the native UI C ABI (include/primec/ui/NativeUi.h) for every backend, written against the C calls
+// The contract of the native UI C ABI (runtime/ui/include/primec/ui/NativeUi.h) for every backend, written against the C calls
 // only (docs/NativeUiPlan.md section 9, Backend contract). The scenarios need no event loop and open no visible
 // window. The only backend-specific code of this file is `ContractBackend`; a backend gets the same suite by giving
 // that class its own setUp, tearDown and callFromSecondThread.

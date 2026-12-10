@@ -144,9 +144,9 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - **Benchmark helper:** `./scripts/benchmark.sh --build-dir build-release` runs the benchmark suite against an existing build. Add `--report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json` for regression checks.
 - **Optional Wasm runtime checks:** `./scripts/run_wasm_runtime_checks.sh` executes Wasm outputs with `wasmtime` when available and emits an explicit skip message otherwise.
 - **Coverage helper:** `./scripts/code_coverage.sh` runs a clean debug coverage build, prints total function/line coverage, and writes reports to `build-debug/coverage/coverage.txt` plus `build-debug/coverage/html/`.
-- **Lines-of-code helper:** `./scripts/lines_of_code.sh` reports line totals for `src/` and `include/`.
+- **Lines-of-code helper:** `./scripts/lines_of_code.sh` reports line totals for `compiler/`, `runtime/` and `tests/`.
 - **Test-count helper:** `./scripts/test_count.sh` reports total defined `TEST_CASE` macros under `tests/` and, when test binaries exist, sums doctest `--count` output across `build-release/PrimeStruct_*_tests`.
-- **Top-lines helper:** `./scripts/top_lines_of_code.sh` reports the top files by line count across `src/`, `include/`, and `tests/` (default: top 10).
+- **Top-lines helper:** `./scripts/top_lines_of_code.sh` reports the top files by line count across `compiler/`, `runtime/`, and `tests/` (default: top 10).
 - **CTest must run multithreaded:** `ctest`'s own default is `--parallel 1`
   (serial), and `--parallel 0` does **not** mean "auto-detect cores" - it
   measured as serial too. Always pass an explicit `--parallel <N>` (`N` = 2x
@@ -198,7 +198,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 
 ## Semantics pipeline note
 - `Semantics::validate` pass order and ownership metadata are declared by
-  `semanticValidationPassManifest()` in `include/primec/semantics/SemanticValidationPlan.h`.
+  `semanticValidationPassManifest()` in `compiler/sema/include/primec/semantics/SemanticValidationPlan.h`.
   The manifest is the executable dispatch authority, so update it and add typed
   pass-id runner coverage whenever semantic validation order, AST mutation
   ownership, compatibility-rewrite status, or semantic-product publication
@@ -278,16 +278,16 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   definition; build a prepass when parent metadata is needed (struct/helper relationships, etc).
 - **Semantic rewrites:** `Semantics::validate` mutates the AST in-place (enum expansion, loop
   desugaring, omitted struct initializers), so backend passes should assume canonicalized forms.
-- **Implementation layout:** semantics is ~200 `.cpp` translation units under `src/semantics/`
+- **Implementation layout:** semantics is ~200 `.cpp` translation units under `compiler/sema/src/`
   that implement one class, `SemanticsValidator` (declared in `SemanticsValidator.h`, whose
   four `SemanticsValidatorPrivate*.h` files are member-declaration fragments included inside
-  the class body); the IR lowerer is likewise compileable units under `src/ir_lowerer/`
+  the class body); the IR lowerer is likewise compileable units under `compiler/ir/lowerer/`
   (for example `IrLowererLowerEffects.{h,cpp}`). Touching `SemanticsValidator.h` rebuilds
   every unit that includes it (~125); `PRIMESTRUCT_SEMANTICS_PCH` (default ON) precompiles it
   for those units. Prefer adding new reusable logic as explicit `.h/.cpp` units with clear
   interfaces instead of adding new member-declaration or include-only fragments.
 - **File-size cap and how to meet it:** `scripts/check_source_file_sizes.py` caps `.cpp`/`.h`
-  files under `src/` and `include/` at 1,200 lines. A file over the cap gets a *component* extracted:
+  files under `compiler/` and `runtime/` at 1,200 lines. A file over the cap gets a *component* extracted:
   a named class, or a set of free functions with explicit inputs, in its own `.h/.cpp` unit that can be
   read and tested alone. Never split a long function into numbered phases (`FooPhase1..N`,
   `*PhasesA/B/C.cpp`, `*Continued.h`): phases pass a shared state struct of `std::function` members
@@ -296,6 +296,16 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   named rules (one function per rule, named for what it checks or rewrites, each taking only the inputs
   it uses) run by one short function, and put rules that belong together in one file named for the
   component. TODO-5966/5981/5982 apply this to binding validation; TODO-5967 and TODO-5968 reuse it.
+- **Source tree layout (TODO-6876):** production code lives in two top-level trees, each component a directory
+  with its own `CMakeLists.txt`, `include/primec/<area>/` (public headers) and `src/` (implementation and private
+  headers): `compiler/support`, `compiler/syntax` (`src/{text_filter,parser,ast,frontend}`), `compiler/sema`,
+  `compiler/ir` (`src`, `hir/`, `lowerer/`), `compiler/driver` (the pipeline and CLI commands),
+  `compiler/backends/{registry,opt_cpp,glsl,native,wasm}`, `compiler/bin` (`primec`) and `runtime/{vm,embed,ui}`
+  (`runtime/vm` also holds `primevm`). There is no top-level `src/` or `include/`. Sources still include public headers as
+  `"primec/<area>/Header.h"`: every library exposes the same list of component include directories
+  (`PRIMESTRUCT_PUBLIC_INCLUDE_DIRS`), so a header's spelling does not name its component. The CMake targets are
+  unchanged and cut across directories (the frontend library holds the parser and the semantics sources; the IR library
+  holds the pipeline sources); the next step is `TODO-6877` (a manifest-driven dependency graph).
 - **CMake subsystem layout:** place new build sources in the narrowest library that fits:
   `primec_support_lib` (shared utilities), `primec_frontend_lib` (import/parser/semantics/text
   filtering), `primec_ir_lib` (IR preparation/lowering/validation tooling),
@@ -316,29 +326,30 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   routing it through one of the broader backend binaries (`PrimeStruct_backend_ir_tests`,
   `PrimeStruct_backend_runtime_tests`, `PrimeStruct_compile_run_tests`) or the `primec_lib`
   compatibility umbrella.
-- **Include-layer guardrails:** `ctest` runs `scripts/check_include_layers.py`. `include/` holds only public
-  headers: private lowerer headers live beside their `.cpp` files in `src/ir_lowerer/` (the one public entry point
-  there is `include/primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h`; `IrLowerer.h` is
-  `include/primec/ir/IrLowerer.h`), and `include/primec/testing/` no longer exists. Public headers must not include
-  `src/` or `tests/` files, production sources must not include `tests/`, `src/ir_lowerer` must not include
-  `src/semantics` headers, and no library may expose the repository root, `src/` or `tests/` as a `PUBLIC` or
-  `INTERFACE` include directory (only `include/` is public; test targets add the repository root `PRIVATE`). Tests
-  reach private `src/` headers only through `tests/support/`: an entry of `scripts/include_layer_allowlist.txt` is
+- **Include-layer guardrails:** `ctest` runs `scripts/check_include_layers.py`. Each component's `include/` holds only
+  public headers: private lowerer headers live beside their `.cpp` files in `compiler/ir/lowerer/` (the one public entry point
+  there is `compiler/ir/include/primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h`; `IrLowerer.h` is
+  `compiler/ir/include/primec/ir/IrLowerer.h`), and `include/primec/testing/` no longer exists. Public headers must not include
+  private component sources (`<component>/src`, `lowerer/`, `hir/`) or `tests/` files, production sources must not include `tests/`, `compiler/ir/lowerer` must not include
+  `compiler/sema/src` headers, and no library may expose the repository root, a component's `src/` or `tests/` as a `PUBLIC` or
+  `INTERFACE` include directory (only the components' `include/` directories, listed in
+  `cmake/PrimeStructComponents.cmake`, are public; test targets add the repository root `PRIVATE`). Tests
+  reach private component sources only through `tests/support/`: an entry of `scripts/include_layer_allowlist.txt` is
   the exception, and the file is empty today.
 - **Testing helper APIs:** `tests/support/` is the one test seam. Pure test helpers (`TestScratch.h`,
   `DumpNormalization.h`, `IrLowerer*Contracts.h`, ...) live there and tests include them as
   `tests/support/<Name>.h`. A test hook that production code implements (declared in a header such as
-  `src/semantics/SemanticsGraphHelpers.h`) is declared beside its implementation, and `tests/support/<Name>.h`
+  `compiler/sema/src/SemanticsGraphHelpers.h`) is declared beside its implementation, and `tests/support/<Name>.h`
   forwards to it (`tests/support/semantics/`, `tests/support/ir_lowerer/` forward the private headers tests use
-  directly); `src/` may not include `tests/support/`. When a test needs stable access to parser/text-filter helper
+  directly); production code may not include `tests/support/`. When a test needs stable access to parser/text-filter helper
   logic, add a declaration beside the implementation plus a forwarding header there instead of allowlisting a
-  `tests -> src/` include. When adding lowerer validation tests, prefer narrow
+  `tests -> component source` include. When adding lowerer validation tests, prefer narrow
   `tests/support/IrLowerer*Contracts.h` headers over the full `tests/support/IrLowererTestHelpers.h` umbrella
   whenever the shard only needs one contract family.
 - **Visibility transforms:** `public`/`private` are valid on definitions (controls import
   visibility) and bindings (field visibility). Executions still reject them.
 - **VM/native strings:** a `string` value is a `u64` index into the immutable module string table, read through
-  `resolveVmString` (`include/primec/runtime/VmStringLookup.h`); run-time text is the stdlib `String` (byte regions and
+  `resolveVmString` (`runtime/vm/include/primec/runtime/VmStringLookup.h`); run-time text is the stdlib `String` (byte regions and
   the string heap of `VmTextHeap.h`), which runs on the VM and the optimized C++ emitters (`optcpp`, `optexe`). Host
   functions take and return it as `Text`. `LoadStringByteDynamic` loads a byte of a module-table string by a computed
   index and is VM-only; native, wasm, GLSL and the simple C++ emitters have no `String` yet.

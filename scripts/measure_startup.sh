@@ -161,7 +161,7 @@ PROBE="$WORK/startup_probe.dylib"
 # Rebuilt only when the source changed: new code pays the Gatekeeper assessment on its first load, which the
 # warm-up launch absorbs either way.
 if [[ "$MARKS" == "probe" ]] && [[ ! -f "$PROBE" || "$ROOT_DIR/tools/startup_probe/startup_probe.c" -nt "$PROBE" ]]; then
-  clang -O1 -dynamiclib -o "$PROBE" "$ROOT_DIR/tools/startup_probe/startup_probe.c" -I"$ROOT_DIR/include" -lobjc \
+  clang -O1 -dynamiclib -o "$PROBE" "$ROOT_DIR/tools/startup_probe/startup_probe.c" -I"$ROOT_DIR/runtime/ui/include" -lobjc \
     -Wl,-undefined,dynamic_lookup
 fi
 POLLER="$WORK/window_poll"

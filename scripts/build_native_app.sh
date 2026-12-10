@@ -12,7 +12,7 @@
 #   cmake --build build-release --target primec primec_ui_appkit_dylib
 #
 # --backend appkit (the default on macOS) links the AppKit backend; headless links the scripted
-# test backend (src/ui/headless). Extra --link-arg values go to the C++ compiler after the libraries
+# test backend (runtime/ui/src/headless). Extra --link-arg values go to the C++ compiler after the libraries
 # (a source that drives the headless backend, for instance). The build directory holds primec and
 # the backend libraries (default build-release); build them first:
 #   cmake --build build-release --target primec primec_ui_appkit_lib primec_ui_headless_lib
@@ -85,7 +85,7 @@ case "$BACKEND" in
     ;;
   headless)
     require "$BUILD_DIR/libprimec_ui_headless_lib.a" primec_ui_headless_lib
-    LINK+=("--link-arg" "-I$ROOT_DIR/include")
+    LINK+=("--link-arg" "-I$ROOT_DIR/runtime/ui/include")
     LINK+=("--link-arg" "$BUILD_DIR/libprimec_ui_headless_lib.a")
     # The OS functions (`makeDirectories` and the others of /std/os); the AppKit link adds them in bundle_macos_app.sh.
     LINK+=("--link-arg" "$ROOT_DIR/stdlib/std/os/os_posix.cpp")
