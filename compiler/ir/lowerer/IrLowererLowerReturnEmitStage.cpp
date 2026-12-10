@@ -35,6 +35,7 @@
 #include "IrLowererStructInitializerCallee.h"
 #include "IrLowererStructAssign.h"
 #include "IrLowererDirectDefinitionCall.h"
+#include "IrLowererMethodDefinitionCall.h"
 #include "IrLowererOperatorExprRules.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
 #include "IrLowererLocalDebugNames.h"
@@ -808,6 +809,11 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveDefinitionCall,
       inferStructExprPath,
       resolveStructTypeName};
+
+  const ir_lowerer::MethodDefinitionCallServices methodDefinitionCallServices{
+      directDefinitionCallServices,
+      resolveMethodCallDefinition,
+      [&](const Expr &e, const LocalMap &m) { return readsStatementVectorTemporary(e, m); }};
 
 #include "IrLowererLowerStatementsExpr.h"
 #include "IrLowererLowerStatementsExprContinued.h"

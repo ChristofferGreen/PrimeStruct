@@ -26,6 +26,11 @@ struct DirectDefinitionCallServices {
   std::function<bool(const std::string &, const std::string &, std::string &)> resolveStructTypeName;
 };
 
+// Whether the first parameter of `callee` is a plain (not templated) struct type.
+bool definitionFirstParameterIsStruct(
+    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const Definition &callee);
+
 // Lowers a call that is not a method call when it resolves to a definition the helper families know: the
 // experimental vector constructor spellings, the vector metadata setters, the internal soa field count and capacity
 // reads, struct constructors, and the soa, array, vector and key-value helpers, each inlined. Returns the result of

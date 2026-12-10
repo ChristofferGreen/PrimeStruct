@@ -239,20 +239,6 @@ RuleResult tryEmitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
   return std::nullopt;
 }
 
-bool firstParameterIsStruct(const DirectDefinitionCallServices &s, const Definition &callee) {
-  if (callee.parameters.empty()) {
-    return false;
-  }
-  std::string typeName;
-  std::vector<std::string> templateArgs;
-  if (!extractFirstBindingTypeTransform(callee.parameters.front(), typeName, templateArgs) ||
-      !templateArgs.empty()) {
-    return false;
-  }
-  std::string resolvedStructPath;
-  return s.resolveStructTypeName(typeName, callee.namespacePrefix, resolvedStructPath);
-}
-
 std::string firstParameterCollectionName(const Definition &callee) {
   if (callee.parameters.empty()) {
     return std::string{};
@@ -303,7 +289,7 @@ RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
                                  const std::string &rawPath,
                                  const std::string &resolvedExprPath) {
   StatementsExprContext &helpers = s.keyValue.helpers;
-  if (!expr.args().empty() && firstParameterIsStruct(s, callee) &&
+  if (!expr.args().empty() && definitionFirstParameterIsStruct(s.resolveStructTypeName, callee) &&
       isWrapperReturnedKeyValueAccessCall(expr.args().front(), s.keyValue)) {
     s.error = "struct parameter type mismatch";
     return false;
@@ -349,6 +335,22 @@ RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
 }
 
 } // namespace
+
+bool definitionFirstParameterIsStruct(
+    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const Definition &callee) {
+  if (callee.parameters.empty()) {
+    return false;
+  }
+  std::string typeName;
+  std::vector<std::string> templateArgs;
+  if (!extractFirstBindingTypeTransform(callee.parameters.front(), typeName, templateArgs) ||
+      !templateArgs.empty()) {
+    return false;
+  }
+  std::string resolvedStructPath;
+  return resolveStructTypeName(typeName, callee.namespacePrefix, resolvedStructPath);
+}
 
 std::optional<bool> tryLowerDirectDefinitionCall(const DirectDefinitionCallServices &services,
                                                  const Expr &expr,
