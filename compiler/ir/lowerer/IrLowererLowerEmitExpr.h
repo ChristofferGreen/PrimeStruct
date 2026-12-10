@@ -114,6 +114,18 @@
                                                                       resolveStructSlotLayout,
                                                                       packedResultPayloadServices};
 
+  const ir_lowerer::StorageAccessServices storageAccessServices{setupStage,
+                                                                nextLocal,
+                                                                emitExpr,
+                                                                emitStatement,
+                                                                allocTempLocal,
+                                                                emitStructCopyFromPtrs,
+                                                                resolveUninitializedStorage,
+                                                                resolveStructSlotLayout,
+                                                                pushFileScope,
+                                                                popFileScope,
+                                                                emitFileScopeCleanup};
+
   emitExpr = [&, semanticProgram](const Expr &expr, const LocalMap &localsIn) -> bool {
     if (expr.isLambda) {
       error = "IR backends do not support lambdas";
@@ -165,7 +177,16 @@
           aliasResult.has_value()) {
         return *aliasResult;
       }
-#include "IrLowererLowerEmitExprStorageHelpers.h"
+      if (const std::optional<bool> storageResult =
+              ir_lowerer::tryEmitStorageTakeOrBorrow(storageAccessServices, expr, localsIn);
+          storageResult.has_value()) {
+        return *storageResult;
+      }
+      if (const std::optional<bool> bodyResult =
+              ir_lowerer::tryEmitCallWithBody(storageAccessServices, expr, localsIn);
+          bodyResult.has_value()) {
+        return *bodyResult;
+      }
       if (auto tryHelperResult = tryLowerEmitExprTryHelper(
               setupStage, stateOut, callResolutionAdapters, sumHelpers, expr, localsIn, error);
           tryHelperResult.has_value()) {

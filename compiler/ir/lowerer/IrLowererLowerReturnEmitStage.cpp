@@ -40,6 +40,7 @@
 #include "IrLowererMethodDefinitionCall.h"
 #include "IrLowererFieldAccessEmit.h"
 #include "IrLowererResultCombinators.h"
+#include "IrLowererStorageAccess.h"
 #include "IrLowererPackedResultPayload.h"
 #include "IrLowererCallHeadRules.h"
 #include "IrLowererNameLiteralEmit.h"
@@ -191,7 +192,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   auto &resolveStructSlotLayout = structSlotResolutionAdapters.resolveStructSlotLayout;
   auto &resolveStructFieldSlot = structSlotResolutionAdapters.resolveStructFieldSlot;
 
-  using UninitializedStorageAccess = ir_lowerer::UninitializedStorageAccessInfo;
   const auto &uninitializedResolutionAdapters = setupLocalsOrchestration.uninitializedResolutionAdapters;
   auto &resolveUninitializedTypeInfo = uninitializedResolutionAdapters.resolveUninitializedTypeInfo;
   auto &resolveUninitializedStorage = uninitializedResolutionAdapters.resolveUninitializedStorage;
