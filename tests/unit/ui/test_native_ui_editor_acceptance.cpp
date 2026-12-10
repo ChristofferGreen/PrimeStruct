@@ -261,6 +261,8 @@ TEST_CASE("acceptance: the menu bar has the standard macOS structure and shortcu
       "Run>Continue (cmd+shift+g)",
       "Run>Step (cmd+shift+j)",
       "Run>Stop Debugging (cmd+shift+k)",
+      "Run>-",
+      "Run>Format Document (cmd+alt+f)",
       "View>Enter Full Screen (cmd+ctrl+f)",
       "View>Show Tab Bar",
       "View>Show Line Numbers (cmd+shift+l)",
