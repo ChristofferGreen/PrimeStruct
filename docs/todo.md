@@ -981,9 +981,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7238: `PrimeStruct_hsk1_routes` takes 156 s in a loaded gate, under half of its 1800 s timeout
+- [~] TODO-7238: `PrimeStruct_hsk1_routes` takes 156 s in a loaded gate, under half of its 1800 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_hsk1_routes` (examples/apps/hsk1_tutor checks (tests/RepoPolicyChecks.cmake, one CTest entry running check_hsk1_routes.py; the app sources are not edited here)) took 156.1 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 1800 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -994,9 +995,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_hsk1_routes$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 156.1 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7239: `PrimeStruct_primestruct_compile_run_vm_temporaries` takes 154 s in a loaded gate, under half of its 900 s timeout
+- [~] TODO-7239: `PrimeStruct_primestruct_compile_run_vm_temporaries` takes 154 s in a loaded gate, under half of its 900 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_primestruct_compile_run_vm_temporaries` (one doctest suite in PrimeStruct_compile_run_tests (tests/unit/compile_run/vm/test_compile_run_vm_temporaries.cpp)) took 154.5 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 900 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1021,9 +1023,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_primestruct_program_matrix_closures_routers_slow_7_9$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 150.7 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7241: `PrimeStruct_native_ui_startup_guard_editor` takes 150 s in a loaded gate, under half of its 600 s timeout
+- [~] TODO-7241: `PrimeStruct_native_ui_startup_guard_editor` takes 150 s in a loaded gate, under half of its 600 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_native_ui_startup_guard_editor` (native UI startup guard of the editor app (cmake/NativeUiStartupGuardTest.cmake)) took 150.1 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1034,9 +1037,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_native_ui_startup_guard_editor$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 150.1 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7242: `PrimeStruct_cpp_native_ui_5_5` takes 131 s in a loaded gate, under half of its 600 s timeout
+- [~] TODO-7242: `PrimeStruct_cpp_native_ui_5_5` takes 131 s in a loaded gate, under half of its 600 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_cpp_native_ui_5_5` (one case of primestruct.backend.cpp_native_ui (tests/unit/backend_host/test_cpp_native_ui.cpp, registered one case per entry)) took 130.8 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1047,9 +1051,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_cpp_native_ui_5_5$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 130.8 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7243: `PrimeStruct_cpp_native_ui_6_6` takes 131 s in a loaded gate, under half of its 600 s timeout
+- [~] TODO-7243: `PrimeStruct_cpp_native_ui_6_6` takes 131 s in a loaded gate, under half of its 600 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_cpp_native_ui_6_6` (one case of primestruct.backend.cpp_native_ui (same registration as _5_5)) took 130.6 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1060,9 +1065,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_cpp_native_ui_6_6$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 130.6 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7244: `PrimeStruct_cpp_native_ui_7_7` takes 131 s in a loaded gate, under half of its 600 s timeout
+- [~] TODO-7244: `PrimeStruct_cpp_native_ui_7_7` takes 131 s in a loaded gate, under half of its 600 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_cpp_native_ui_7_7` (one case of primestruct.backend.cpp_native_ui (same registration as _5_5)) took 130.6 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1073,9 +1079,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_cpp_native_ui_7_7$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 130.6 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7245: `PrimeStruct_cpp_native_ui_8_8` takes 130 s in a loaded gate, under half of its 600 s timeout
+- [~] TODO-7245: `PrimeStruct_cpp_native_ui_8_8` takes 130 s in a loaded gate, under half of its 600 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_cpp_native_ui_8_8` (one case of primestruct.backend.cpp_native_ui (same registration as _5_5)) took 129.6 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1086,9 +1093,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_cpp_native_ui_8_8$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 129.6 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7246: `PrimeStruct_cpp_native_ui_9_9` takes 129 s in a loaded gate, under half of its 600 s timeout
+- [~] TODO-7246: `PrimeStruct_cpp_native_ui_9_9` takes 129 s in a loaded gate, under half of its 600 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_cpp_native_ui_9_9` (one case of primestruct.backend.cpp_native_ui (same registration as _5_5)) took 129.4 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1099,9 +1107,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_cpp_native_ui_9_9$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 129.4 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7247: `PrimeStruct_hsk1_native_build` takes 127 s in a loaded gate, under half of its 1800 s timeout
+- [~] TODO-7247: `PrimeStruct_hsk1_native_build` takes 127 s in a loaded gate, under half of its 1800 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_hsk1_native_build` (build of the HSK 1 tutor as a native app (tests/RepoPolicyChecks.cmake)) took 126.8 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 1800 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1112,9 +1121,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_hsk1_native_build$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 126.8 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7248: `PrimeStruct_native_ui_editor_acceptance` takes 121 s in a loaded gate, under half of its 300 s timeout
+- [~] TODO-7248: `PrimeStruct_native_ui_editor_acceptance` takes 121 s in a loaded gate, under half of its 300 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_native_ui_editor_acceptance` (editor acceptance doctest (tests/unit/ui/test_native_ui_editor_acceptance.cpp, tests/NativeUiTests.cmake)) took 121.2 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 300 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
@@ -1125,9 +1135,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this entry's registration and fixture cost only; no change to the code under test.
   - repro: `ctest --test-dir build-release -R '^PrimeStruct_native_ui_editor_acceptance$'` after `./scripts/compile.sh --release`; the gate of 2026-12-10 measured 121.2 s (loaded machine, so measure alone before splitting; the quiet time may be lower).
 
-- [ ] TODO-7249: `PrimeStruct_inspector_vm` takes 120 s in a loaded gate, under half of its 600 s timeout
+- [~] TODO-7249: `PrimeStruct_inspector_vm` takes 120 s in a loaded gate, under half of its 600 s timeout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a30ee1284bde174d1), 2026-12-10
   - created_at: 2026-12-10
   - parallel_track: test-runtime
   - scope: `PrimeStruct_inspector_vm` (inspector suite on the VM (tests/unit/backend_host/test_inspector.cpp, tests/BackendHostTests.cmake)) took 120.1 s in the full release gate of 2026-12-10 (3607 tests, `./scripts/compile.sh --release`, beside other workers, TIMEOUT 600 s), above 120 s. Find where the time goes (per-case CPU, compile of the same program repeated per case, fixed sleeps) and cut it: split the entry into focused CTest entries (`addPrimeStructManagedDoctestSuite` / `primestructAddDoctestShards`) or make the work cheaper (one compile per process). Never raise the timeout.
