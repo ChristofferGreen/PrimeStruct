@@ -119,7 +119,6 @@ of sync with them.
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
-| TODO-7222 | A new debug session starts with the breakpoints of one file only | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -316,20 +315,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [~] TODO-7222: A new debug session starts with the breakpoints of one file only
-  - claimed_by: lang-a (worktree-agent-ac84afe127c753d76), 2026-12-10
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12; found by TODO-7180)
-  - parallel_track: dev-vm-inspector
-  - scope: `DebugClient` holds one `source` and its `lines`, so a session started with breakpoints in two files sends only those of the file toggled last (`BreakpointSet.activeFile`); breakpoints set while a session goes are kept by the adapter per file. Make the client hold the lines of several files (`setBreakpoints` per file, all sent at the `initialized` event) so a new session starts with every breakpoint the editor lists.
-  - acceptance:
-    - a client test: breakpoints in two files before `begin()` send two `setBreakpoints` requests at `initialized`, one per file
-    - the editor test: toggles in two files, Run > Inspect Program, both lines are sent
-    - full release gate green
-  - stop_rule: the client's file list and the session start; no conditional breakpoints.
-  - repro: toggle a breakpoint in `a.prime`, then one in `b.prime`, stop debugging and start Inspect Program: only the `b.prime` line is sent (the Breakpoints rows list both).
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai

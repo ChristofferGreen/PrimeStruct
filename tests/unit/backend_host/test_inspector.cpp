@@ -167,6 +167,30 @@ main() {
     report(client)
     sent(client)
   }
+  if(scenario.equalsText("two_files")) {
+    [vector<i32> mut] first{vector<i32>()}
+    first.push(3)
+    client.setBreakpoints("/p/a.prime", first)
+    [vector<i32> mut] second{vector<i32>()}
+    second.push(5)
+    second.push(6)
+    client.setBreakpoints("/p/b.prime", second)
+    [vector<i32> mut] again{vector<i32>()}
+    again.push(7)
+    client.setBreakpoints("/p/a.prime", again)
+    [vector<i32> mut] none{vector<i32>()}
+    client.setBreakpoints("/p/c.prime", none)
+    client.begin()
+    sent(client)
+    feed_frames(client, start.view(), 100000)
+    report(client)
+    sent(client)
+    client.clearBreakpoints()
+    client.begin()
+    sent(client)
+    feed_frames(client, start.view(), 100000)
+    sent(client)
+  }
   if(scenario.equalsText("failure")) {
     client.begin()
     sent(client)
@@ -265,6 +289,29 @@ TEST_CASE(
   CHECK(lines[2] ==
         "sent=" + frame(R"({"seq":4,"type":"request","command":"disconnect","arguments":{}})"));
   CHECK(lines[3] == "phase=0");
+}
+
+TEST_CASE("a session starts with the breakpoints of every file, one request per file") {
+  const Run run = runScenario("two_files");
+  CHECK_MESSAGE(run.status == 0, run.error);
+  const std::string &out = run.output;
+  const size_t first =
+      out.find("\"path\":\"/p/b.prime\"},\"breakpoints\":[{\"line\":5},{\"line\":6}]");
+  const size_t second = out.find("\"path\":\"/p/a.prime\"},\"breakpoints\":[{\"line\":7}]");
+  // Setting a file again replaces its lines only; the files go in the order they were first set (b, then a, which a replaced
+  // in place of nothing: it was dropped and set again).
+  CHECK(first != std::string::npos);
+  CHECK(second != std::string::npos);
+  CHECK(first < second);
+  CHECK(out.find("{\"line\":3}") == std::string::npos);
+  // A file with no line sends nothing, and a client cleared of its breakpoints sends none at `initialized`.
+  CHECK(out.find("/p/c.prime") == std::string::npos);
+  size_t requests = 0;
+  for (size_t at = out.find("\"command\":\"setBreakpoints\""); at != std::string::npos;
+       at = out.find("\"command\":\"setBreakpoints\"", at + 1)) {
+    ++requests;
+  }
+  CHECK(requests == 2);
 }
 
 TEST_CASE("a session reads a stop, steps to the next line and ends with the program") {

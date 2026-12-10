@@ -1,6 +1,7 @@
 // /std/inspector, the line breakpoints a person has set (docs/VmInspectorPlan.md section 12). `BreakpointSet` keeps them
 // as pairs of an absolute file path and a line from 1, in the order they were set, apart from any session: a session
-// starts with them and a toggle while it goes is sent as the lines of one file (`DebugClient.setBreakpoints`).
+// starts with all of them (one request per file) and a toggle while it goes is sent as the lines of one file
+// (`DebugClient.setBreakpoints`).
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -64,7 +65,25 @@ namespace inspector {
       return(found)
     }
 
-    // The file a session sends: the one toggled last, or the first that still has a breakpoint (empty for none).
+    // The files that have a breakpoint, each once, in the order they were first set.
+    [vector<String> effects(heap_alloc)]
+    distinctFiles() {
+      [vector<String> mut] found{vector<String>{}}
+      for([i32 mut] at{0}; at < this.lines.count(); ++at) {
+        [bool mut] seen{false}
+        for([i32 mut] before{0}; before < found.count(); ++before) {
+          if(found[before].view().equals(this.files[at].view())) {
+            seen = true
+          }
+        }
+        if(!seen) {
+          found.push(this.files[at])
+        }
+      }
+      return(found)
+    }
+
+    // The file a toggle sends to a session that goes: the one toggled last, or the first that still has a breakpoint (empty for none).
     [String effects(heap_alloc)]
     activeFile() {
       if(this.latest.count() > 0 && this.linesOf(this.latest.view()).count() > 0) {

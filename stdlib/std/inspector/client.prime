@@ -39,12 +39,15 @@ namespace inspector {
     [public String mut] snapshot{String{}}
     [public i32 mut] stops{0}
     [public i32 mut] exitCode{0}
-    // The line breakpoints of one source file, as the adapter takes them (a file name or path, and lines from 1).
-    [public String mut] source{String{}}
+    // The line breakpoints of every source file, as the adapter takes them: one entry per breakpoint, the file (a name or
+    // path), its line from 1 and its column. A session sends them one `setBreakpoints` request per file.
+    [public vector<String> mut] files{vector<String>{}}
     [public vector<i32> mut] lines{vector<i32>{}}
     // The column of each line (0 for none): a line that holds several statements is ambiguous to the adapter until one is
     // named, which `onResponse` does from its answer.
     [public vector<i32> mut] columns{vector<i32>{}}
+    // The file of the breakpoint a column was named for last, whose breakpoints are sent again.
+    [String mut] namedFile{String{}}
     // What the adapter wrote to its standard error, for the words of a failure.
     [public String mut] errors{String{}}
     [String mut] pending{String{}}
@@ -101,45 +104,86 @@ namespace inspector {
       return(text)
     }
 
-    // The breakpoint arguments of `setBreakpoints`.
+    // The breakpoint arguments of `setBreakpoints` for `file`: the lines (none is an empty list, which clears the file).
     [String effects(heap_alloc)]
-    breakpointArguments() {
+    breakpointArguments([StringView] file) {
       [Writer mut] arguments{Writer{}}
       arguments.beginObject()
       arguments.key("source")
       arguments.beginObject()
       arguments.key("path")
-      arguments.stringValue(this.source.view())
+      arguments.stringValue(file)
       arguments.endObject()
       arguments.key("breakpoints")
       arguments.beginArray()
       for([i32 mut] at{0}; at < this.lines.count(); ++at) {
-        arguments.beginObject()
-        arguments.key("line")
-        arguments.i64Value(convert<i64>(this.lines[at]))
-        if(at < this.columns.count() && this.columns[at] > 0) {
-          arguments.key("column")
-          arguments.i64Value(convert<i64>(this.columns[at]))
+        if(this.files[at].view().equals(file)) {
+          arguments.beginObject()
+          arguments.key("line")
+          arguments.i64Value(convert<i64>(this.lines[at]))
+          if(at < this.columns.count() && this.columns[at] > 0) {
+            arguments.key("column")
+            arguments.i64Value(convert<i64>(this.columns[at]))
+          }
+          arguments.endObject()
         }
-        arguments.endObject()
       }
       arguments.endArray()
       arguments.endObject()
       return(arguments.out)
     }
 
-    // Replaces the line breakpoints with `lines` of `file`; a running session takes them at once.
+    // Replaces the line breakpoints of `file` with `wanted`, leaving those of other files; a running session takes them at
+    // once.
     [mut effects(heap_alloc)]
     setBreakpoints([StringView] file, [vector<i32> copy] wanted) {
-      this.source = String{}
-      appendView(this.source, file)
-      this.lines = wanted
-      this.columns = vector<i32>{}
+      this.forgetFile(file)
       for([i32 mut] at{0}; at < wanted.count(); ++at) {
+        this.files.push(file.toOwned())
+        this.lines.push(wanted[at])
         this.columns.push(0)
       }
       if(this.phase == DebugPhase.paused || this.phase == DebugPhase.starting) {
-        this.request("setBreakpoints", this.breakpointArguments().view())
+        this.request("setBreakpoints", this.breakpointArguments(file).view())
+      }
+    }
+
+    // Drops the breakpoints of `file` without a request.
+    [mut effects(heap_alloc)]
+    forgetFile([StringView] file) {
+      [i32 mut] at{0}
+      while(at < this.lines.count()) {
+        if(this.files[at].view().equals(file)) {
+          this.files.remove_at(at)
+          this.lines.remove_at(at)
+          this.columns.remove_at(at)
+        } else {
+          at = at + 1
+        }
+      }
+    }
+
+    // Drops every breakpoint without a request: a new session starts from the ones the caller sets.
+    [mut effects(heap_alloc)]
+    clearBreakpoints() {
+      this.files = vector<String>{}
+      this.lines = vector<i32>{}
+      this.columns = vector<i32>{}
+    }
+
+    // One `setBreakpoints` request for each file that has a breakpoint, in the order the files were first set.
+    [mut effects(heap_alloc)]
+    sendAllBreakpoints() {
+      for([i32 mut] at{0}; at < this.lines.count(); ++at) {
+        [bool mut] first{true}
+        for([i32 mut] before{0}; before < at; ++before) {
+          if(this.files[before].view().equals(this.files[at].view())) {
+            first = false
+          }
+        }
+        if(first) {
+          this.request("setBreakpoints", this.breakpointArguments(this.files[at].view()).view())
+        }
       }
     }
 
@@ -259,9 +303,7 @@ namespace inspector {
       [StringView] name{message.text(message.get(root, "event"))}
       [i32] detail{message.get(root, "body")}
       if(name.equalsText("initialized")) {
-        if(this.lines.count() > 0) {
-          this.request("setBreakpoints", this.breakpointArguments().view())
-        }
+        this.sendAllBreakpoints()
         this.request("configurationDone", "{}")
         return()
       }
@@ -289,7 +331,7 @@ namespace inspector {
       [StringView] command{message.text(message.get(root, "command"))}
       if(!message.boolValue(message.get(root, "success"))) {
         if(command.equalsText("setBreakpoints") && this.nameColumn(message.text(message.get(root, "message")))) {
-          this.request("setBreakpoints", this.breakpointArguments().view())
+          this.request("setBreakpoints", this.breakpointArguments(this.namedFile.view()).view())
         }
         if(command.equalsText("launch") || command.equalsText("initialize")) {
           this.phase = DebugPhase.failed
@@ -347,6 +389,7 @@ namespace inspector {
       for([i32 mut] at{0}; at < this.lines.count(); ++at) {
         if(this.lines[at] == line && at < this.columns.count() && this.columns[at] == 0) {
           this.columns[at] = column
+          this.namedFile = this.files[at]
           return(true)
         }
       }

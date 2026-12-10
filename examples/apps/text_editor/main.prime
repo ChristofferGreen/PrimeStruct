@@ -1643,9 +1643,11 @@ Editor() {
     this.debugProcess = this.app.startProcess(stringFrom("primevm"), arguments, this.projectFolder, 0)
     this.inspecting = true
     this.inspectorSelected = String{}
-    [String] breakpointFile{this.breakpoints.activeFile()}
-    if(breakpointFile.count() > 0) {
-      this.debug.setBreakpoints(breakpointFile.view(), this.breakpoints.linesOf(breakpointFile.view()))
+    // A new session starts with the breakpoints of every file the editor lists, one request per file at `initialized`.
+    this.debug.clearBreakpoints()
+    [vector<String>] breakpointFiles{this.breakpoints.distinctFiles()}
+    for([i32 mut] at{0}; at < breakpointFiles.count(); ++at) {
+      this.debug.setBreakpoints(breakpointFiles[at].view(), this.breakpoints.linesOf(breakpointFiles[at].view()))
     }
     if(this.debugProcess.started()) {
       this.debug.begin()

@@ -2544,7 +2544,7 @@ process and draws nothing; the editor's development mode (`examples/apps/text_ed
   snapshot") and `stops` counts them, so a window knows when to draw again. `resume()` sends `continue`; `stepLine()` steps to
   the next source line, into calls (a VM step is one instruction, so the client sends `next` again while the position, the
   function and the line, has not left the line it started on, at most 400 times, and publishes only the settled stop);
-  `setBreakpoints(file, lines)` replaces the line breakpoints of one file (sent at once to a session that has started; a
+  `setBreakpoints(file, lines)` replaces the line breakpoints of one file and keeps those of the others (sent at once to a session that has started, for that file; one `setBreakpoints` request per file that has a line goes at `initialized`, in the order the files were first set; `clearBreakpoints()` drops all of them; a
   line the adapter answers with "ambiguous source breakpoint at line N; specify column (matches: a,b)" is sent again with
   the first column named, once per line, in `columns`);
   `finish()` sends `disconnect` and ends the session; `processEnded(status, timedOut)` says the process ended: a program that
@@ -2579,15 +2579,15 @@ process and draws nothing; the editor's development mode (`examples/apps/text_ed
   per line of text, drawn as a muted "Breakpoints" title and a row each, the box `dbg-bp:<n>` for the nth (a click removes
   it); empty text draws nothing, and `describe_inspector` is the call with empty text. `BreakpointSet` keeps them as pairs of
   an absolute file path and a line from 1, apart from any session: `toggle(file, line)` (true when it was set), `removeAt`,
-  `linesOf(file)`, `activeFile()` (the file toggled last) and `rows(folder)` (the file relative to `folder`).
+  `linesOf(file)`, `distinctFiles()` (each file that has a line, in the order first set), `activeFile()` (the file toggled last) and `rows(folder)` (the file relative to `folder`).
 
 The editor adds Run > Inspect Program (the project's entry under `primevm --debug-dap`, in a process of its own; only for
 an opened project), Continue, Step and Stop Debugging, with the controls of the description as the same actions, and
 Run > Toggle Breakpoint (cmd+shift+b), which sets the line breakpoint at the caret line of the current tab (a tab that has a
 file; development mode only) or removes it (a click on a line number in the gutter of that tab does the same for that line,
 and every tab with a file shows a red dot beside the lines that have a breakpoint), starts each later session with the breakpoints and, while a session goes, sends
-them. The client sends the breakpoints of one file at a time (the adapter keeps each file's until that file is sent again), so a
-new session starts with those of the file toggled last. A crash
+them. A toggle while a session goes sends the lines of that file (the adapter keeps each file's until that file is sent again); a
+new session starts with the breakpoints of every file, one request per file, after the client was cleared and given each file's lines. A crash
 or a hang of the program ends or holds only the session; the editor goes on.
 
 ### Paths (`/std/path`)

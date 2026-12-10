@@ -175,6 +175,57 @@ TEST_CASE("Toggle Breakpoint sends the caret line, the stop shows its reason and
   CHECK(lineWith(nodes, "id=dbg-bp:") < 0);
 }
 
+// The window and the text view of the tab of `title`, found in a window of the last run (0 when there is none).
+std::pair<uint64_t, uint64_t> tabOf(const std::string &title) {
+  for (uint64_t handle = 1; handle < 80; ++handle) {
+    const auto state = headless::windowState(handle);
+    if (state.exists && state.title == title) {
+      return {handle, state.content};
+    }
+  }
+  return {0, 0};
+}
+
+TEST_CASE("a new session starts with the breakpoints of every file, one request per file") {
+  namespace fs = std::filesystem;
+  const std::string root = makeProject("two_files");
+  fs::copy_file(root + "/main.prime", root + "/other.prime");
+  // A first run learns the handles of the second tab.
+  headless::reset();
+  headless::pushProcessAnswer(outlineRuns());
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushOpenFile(root + "/other.prime");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor({root + "/main.prime"});
+  const auto other = tabOf(root + "/other.prime");
+  REQUIRE(other.first != 0);
+  // Toggles in both tabs while no session goes, then Inspect Program: both lines are sent at `initialized`.
+  headless::reset();
+  headless::pushProcessAnswer(outlineRuns());
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushOpenFile(root + "/other.prime");
+  headless::pushActivateWindow(EditorWindow);
+  headless::pushSelectText(EditorView, Line24, Line24);
+  headless::pushCommand(CommandToggleBreakpoint);
+  headless::pushActivateWindow(other.first);
+  headless::pushSelectText(other.second, 4, 4);
+  headless::pushCommand(CommandToggleBreakpoint);
+  headless::pushCommand(CommandInspect);
+  headless::pushCloseWindow(EditorWindow);
+  headless::pushProcessAnswer(session({}));
+  runEditor({root + "/main.prime"});
+  const std::string written = writtenToProcess();
+  CHECK(occurrences(written, "\\\"command\\\":\\\"setBreakpoints\\\"") == 2);
+  CHECK(written.find("\\\"path\\\":\\\"" + root +
+                     "/main.prime\\\"},\\\"breakpoints\\\":[{\\\"line\\\":24}]") !=
+        std::string::npos);
+  CHECK(written.find("\\\"path\\\":\\\"" + root +
+                     "/other.prime\\\"},\\\"breakpoints\\\":[{\\\"line\\\":3}]") !=
+        std::string::npos);
+}
+
 TEST_CASE("a set breakpoint is listed in the inspector and a click on its row removes it") {
   const std::string root = makeProject("row");
   toggleSession(root, session({}), {CommandToggleBreakpoint});
