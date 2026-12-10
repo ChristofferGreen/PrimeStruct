@@ -111,15 +111,15 @@ auto resolveSemanticProductPackedResultPayload =
   if (const SemanticProgramBindingFact *bindingFact =
           findSemanticProductBindingFact(semanticTargets, valueExpr);
       bindingFact != nullptr) {
-    appendSemanticProductTypeTextCandidate(
+    appendTypeTextCandidate(
         candidateTypeTexts, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
   }
   if (const SemanticProgramQueryFact *queryFact =
           findSemanticProductQueryFact(semanticTargets, valueExpr);
       queryFact != nullptr) {
-    appendSemanticProductTypeTextCandidate(
+    appendTypeTextCandidate(
         candidateTypeTexts, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
-    appendSemanticProductTypeTextCandidate(
+    appendTypeTextCandidate(
         candidateTypeTexts, queryFact->queryTypeText, queryFact->queryTypeTextId);
   }
   if (candidateTypeTexts.empty()) {
