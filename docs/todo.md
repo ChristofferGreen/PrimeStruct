@@ -880,9 +880,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving the two headers and updating include lines only.
 
-- [ ] TODO-7304: `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker
+- [~] TODO-7304: `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a5f911ec4138b182b), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
