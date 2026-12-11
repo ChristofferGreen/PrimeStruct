@@ -164,7 +164,6 @@ of sync with them.
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | blocked | repo-architecture |
-| TODO-7316 | `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella | ready | repo-architecture |
 | TODO-7317 | One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella | ready | repo-architecture |
 | TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | ready | repo-architecture |
 | TODO-7319 | Each target sees only the include directories of its component and its `depends` | blocked | repo-architecture |
@@ -881,22 +880,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a target's public include directories are those of its component and its `depends`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: closes when TODO-7314..TODO-7319 are finished; no work of its own.
-
-- [~] TODO-7316: `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ab24ec2659f11f237), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - depends_on: TODO-7314
-  - scope: `primec_frontend_lib` compiles the syntax sources (lexer, parser, text filter, AST printer, frontend) and, through `PRIMESTRUCT_SEMANTICS_SOURCES`, the `compiler/sema/src` sources. Give `compiler/sema` a `primec_sema_lib` linking the syntax sources' library, with the semantics precompiled header and its per-source detection moving to it, and keep `primec_frontend_lib` as the umbrella over the two. Add `compiler/syntax` before `compiler/sema` in the top CMakeLists.txt. Record the real link edges of the syntax product facts and VM kernel boundary as link exceptions tied to TODO-7302.
-  - acceptance:
-    - the syntax library compiles only `compiler/syntax` sources and `primec_sema_lib` only `compiler/sema` sources; the matching source exceptions are deleted
-    - the semantics precompiled header still applies to exactly the units that include the validator headers
-    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` are byte-identical to master's
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: target restructuring only; no source changes beyond include lines.
 
 - [~] TODO-7317: One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella
   - owner: ai

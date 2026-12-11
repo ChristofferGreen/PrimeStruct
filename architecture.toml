@@ -111,8 +111,8 @@ todo = "TODO-7303"
 #   todo = "TODO-NNNN"
 
 [[link_exceptions]]
-name = "frontend-lib-links-vm-kernel-boundary"
-from_target = "primec_frontend_lib"
+name = "syntax-lib-links-vm-kernel-boundary"
+from_target = "primec_syntax_lib"
 to_target = "primec_runtime_lib"
 reason = "The compile-time evaluator reads the VM kernel boundary description, which the VM library compiles."
 todo = "TODO-7302"
@@ -121,13 +121,6 @@ todo = "TODO-7302"
 # Source exceptions: a target that compiles sources of another component. `files` names single sources, `components`
 # allows every source of a component. Each is removed by the child leaf of TODO-7309 it names; an exception no source
 # uses any more is stale and fails the check.
-
-[[source_exceptions]]
-name = "frontend-lib-compiles-sema-sources"
-target = "primec_frontend_lib"
-components = ["compiler/sema"]
-reason = "The frontend library defined by syntax also compiles every semantics source."
-todo = "TODO-7316"
 
 [[source_exceptions]]
 name = "emitters-lib-compiles-every-backend"

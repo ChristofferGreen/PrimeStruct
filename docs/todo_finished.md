@@ -3281,6 +3281,7 @@ are left unarchived.
 | TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7314 | Every CMake target compiles only the sources of its own component, and `check_include_layers.py` checks it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7315 | `primec_support_lib` compiles only `compiler/support` sources | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7316 | `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

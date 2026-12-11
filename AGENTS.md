@@ -307,8 +307,8 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   unchanged and cut across directories (the frontend library holds the parser and the semantics sources; the IR library
   holds the pipeline sources); the next step is `TODO-6877` (a manifest-driven dependency graph).
 - **CMake subsystem layout:** place new build sources in the narrowest library that fits:
-  `primec_support_lib` (shared utilities), `primec_frontend_lib` (import/parser/semantics/text
-  filtering), `primec_ir_lib` (IR preparation/lowering/validation tooling),
+  `primec_support_lib` (shared utilities), `primec_syntax_lib` (import/lexer/parser/text
+  filtering), `primec_sema_lib` (semantics), `primec_frontend_lib` (umbrella over both), `primec_ir_lib` (IR preparation/lowering/validation tooling),
   `primec_backend_emitters_lib` (IR backend emitters and backend-only external tooling),
   `primec_runtime_lib` (VM runtime/debugger), and `primec_backend_registry_lib` (backend registry
   glue such as `IrBackends.cpp`). Keep `primec_codegen_lib`, `primec_backend_lib`, and

@@ -21,7 +21,7 @@ endif()
 # see docs/LibrarySymbolManifestLazyImports.md. Only needs the frontend
 # (Lexer/Parser/Ast/AstPrinter), not the full compile pipeline.
 add_executable(generate_stdlib_manifest ${CMAKE_SOURCE_DIR}/tools/generate_stdlib_manifest.cpp)
-target_link_libraries(generate_stdlib_manifest PRIVATE primec_frontend_lib)
+target_link_libraries(generate_stdlib_manifest PRIVATE primec_syntax_lib)
 primestructEnableWarnings(generate_stdlib_manifest)
 
 

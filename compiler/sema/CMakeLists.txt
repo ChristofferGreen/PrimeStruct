@@ -286,4 +286,44 @@ set(_primestruct_semantics_sources
   src/RequirementPredicateFactsPredicates.cpp
 )
 list(TRANSFORM _primestruct_semantics_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
-set(PRIMESTRUCT_SEMANTICS_SOURCES ${_primestruct_semantics_sources} PARENT_SCOPE)
+
+add_library(primec_sema_lib ${_primestruct_semantics_sources})
+target_include_directories(primec_sema_lib PUBLIC
+  ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
+target_link_libraries(primec_sema_lib PUBLIC primec_syntax_lib primec_support_lib)
+primestructEnableWarnings(primec_sema_lib)
+
+# TODO-5352: SemanticsValidator.h (and the standard headers it pulls in) is
+# about a third of the compile time of each of the ~120 translation units that
+# include it. Precompile it for exactly those units; every other semantics unit
+# skips the precompiled header. Detected from the sources so a new unit that
+# includes the header is picked up without editing this block.
+if(PRIMESTRUCT_SEMANTICS_PCH)
+  # With the precompiled header GCC 13 changes inlining enough to report
+  # -Warray-bounds/-Wstringop-overflow false positives inside std::string operator+ chains (the
+  # memcpy "bounds" are the temporaries' own SSO buffers); the same code builds
+  # clean without the PCH. Scoped to this library and GCC only.
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_compile_options(primec_sema_lib PRIVATE -Wno-array-bounds -Wno-stringop-overflow)
+  endif()
+  target_precompile_headers(primec_sema_lib PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/SemanticsPch.h")
+  foreach(_primestruct_semantics_source IN LISTS _primestruct_semantics_sources)
+    file(STRINGS "${_primestruct_semantics_source}"
+         _primestruct_includes_validator
+         REGEX "^#include \"(SemanticsValidator|NameResolver|TypeChecker|SemanticDiagnostics|EffectChecker|BorrowChecker).*\\.h\"")
+    if(NOT _primestruct_includes_validator)
+      set_source_files_properties("${_primestruct_semantics_source}"
+        PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    endif()
+  endforeach()
+endif()
+
+# The front end as one library: the syntax library and the semantics on top of it.
+add_library(primec_frontend_lib INTERFACE)
+target_include_directories(primec_frontend_lib INTERFACE ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
+target_link_libraries(primec_frontend_lib INTERFACE primec_sema_lib)
+
+install(TARGETS primec_sema_lib primec_frontend_lib
+        EXPORT PrimeStructTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
