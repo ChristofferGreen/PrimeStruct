@@ -736,16 +736,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [~] TODO-5977: Semantics diagnostics go through one builder
   - owner: ai
-  - status: deferred
+  - status: ready
   - claimed_by: lang-a (worktree-agent-a788a302f1abe2cce), 2026-12-10
   - created_at: 2026-11-12
   - phase: Code reuse (docs/CodeReusePlan.md, section 15)
   - parallel_track: reuse-diagnostic-builder
-  - scope: `failExprDiagnostic` is a member (compiler/sema/src/SemanticsValidatorPrivateCore.h:399, used from 63 files), but 81 local `auto fail*Diagnostic = [&]` lambdas also exist (`failExprRootDiagnostic` x9, `failStatementDiagnostic` x4, two each of `failPassesEffects*`, `failNamedArgument*`, `failInferDefinition*`, `failContainerHelper*`), each choosing its own span, label and related-span logic. First list them with what each does differently (a table in docs/todo_log.md under this id); then decide whether a builder is worth it. Deferred: not checked whether the lambdas differ in behavior.
+  - scope: Survey done (table in docs/todo_log.md under this id): the sink `SemanticDiagnostics` already is the builder, so no lambda picks a span, label or related span of its own. 65 of the 81 local `fail*Diagnostic` lambdas only bind a node (one line each) and stay as named shorthand, because replacing them would put `diagnostics_.failExprDiagnostic(expr, ...)` at several hundred call sites for no change in behavior. Nine lambdas repeat the same fallback ladder (expression, else definition, else no context) in four to eight lines; they become calls to one `SemanticDiagnostics::failInContext(expr, def, message)`. Six lambdas with logic of their own stay (`failCapabilityDiagnostic`, `failInferDefinitionDiagnostic` x2, `failReturnKindDiagnostic`, `failInferGraphCycleDiagnostic`, `failKeyValueKeyDiagnostic`).
   - acceptance:
-    - to be written after the survey: the lambdas that only set a message and a span use one builder, and diagnostic text of the semantics tests is unchanged
-  - stop_rule: survey first; do not refactor before the table exists.
-  - notes: deferred: needs the survey. Do not run alongside TODO-5960.
+    - `SemanticDiagnostics::failInContext` exists and the nine ladder lambdas (`failBuildDefinitionMapDiagnostic`, `failImportDiagnostic`, `failEntryDiagnostic`, `failPassesStructLayoutsDiagnostic`, `failOnErrorTransformDiagnostic`, `failContainerHelperDiagnostic` x2, `failPassesDefinitionsDiagnostic`, `failPassesOmittedInitializersDiagnostic`) call it
+    - every diagnostic text and span unchanged: the semantics diagnostics tests and golden files are unchanged
+    - full release gate green
+  - stop_rule: the nine ladder lambdas; do not replace the node-binding lambdas.
+  - notes: do not run alongside TODO-5960.
 
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout

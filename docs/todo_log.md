@@ -7,6 +7,26 @@ resolution note in `docs/todo_finished.md` and delete its section
 here - this file only ever tracks OPEN tasks' history, same
 open-work-only scope rule as `docs/todo.md` itself.
 
+## TODO-5977
+
+- 2026-12-10 (survey of the 81 `auto fail*Diagnostic = [&]` lambdas under compiler/sema/src; the shared sink is `SemanticDiagnostics`, reached as `diagnostics_`, which already owns `failExprDiagnostic`, `failDefinitionDiagnostic`, `failDefinitionDiagnosticAt`, `failExecutionDiagnostic` and `failUncontextualizedDiagnostic`; the primary span, the label and the related spans are all chosen there, from the node passed, so no lambda picks a span, label or related span of its own):
+
+  | Group | Lambdas | What differs | Behavior |
+  | --- | --- | --- | --- |
+  | Bind one expression | 51: `failExprRootDiagnostic` x9, `failStatementDiagnostic` x4, `failNamedArgumentDiagnostic` x2, `failBorrowedBindingDiagnostic` x2 (they wrap another lambda), `failReturnEscapeDiagnostic` (wraps `failReturnDiagnostic`) and 38 single-use ones (`failTryDiagnostic`, `failNumericDiagnostic`, `failCollectionAccessDiagnostic`, `failMethodResolutionDiagnostic`, ...) | the captured expression only (`expr`, `stmt`, `arg`, `param`, `fieldStmt`, `rhsExpr`, `initializer`, `receiver`) | `diagnostics_.failExprDiagnostic(<node>, message)`; the span is that node, no label, no related span |
+  | Take the expression per call | 7: `failBlockDiagnostic`, `failExprBodyArgumentDiagnostic`, `failIfDiagnostic`, `failFieldResolutionDiagnostic`, `failLambdaDiagnostic`, `failPickDiagnostic`, `failPickStatementDiagnostic` | the expression is a first parameter instead of a capture | the same `failExprDiagnostic(<param>, message)` |
+  | Bind one definition or execution | 4: `failLifecycleDiagnostic`, `failBuildParameterDefinitionDiagnostic`, `failTraitDiagnostic` (definition as a parameter), `failPassesExecutionsDiagnostic` (execution) | the captured node | `failDefinitionDiagnostic(<def>, message)` or `failExecutionDiagnostic(<exec>, message)` |
+  | Return a `ReturnKind` | 3: `failInferLateFallbackDiagnostic`, `failInferPreDispatchDiagnostic`, `failInferResolvedCallDiagnostic` | the return value (`Unknown`, the first two through `finish`) | `failExprDiagnostic(expr, message)` then return |
+  | Uncontextualized | 1: `failInferGraphDiagnostic` | no node | `failUncontextualizedDiagnostic(message)` |
+  | Fallback ladder: definition, else none | 3: `failBuildDefinitionMapDiagnostic`, `failImportDiagnostic`, `failEntryDiagnostic` | an optional `const Definition *` parameter | definition when given, else no context |
+  | Fallback ladder: current definition, else none | 4: `failPassesStructLayoutsDiagnostic`, `failOnErrorTransformDiagnostic`, `failContainerHelperDiagnostic` x2 | the validator's current definition, read at call time | the same ladder |
+  | Fallback ladder: expression, else current definition, else none | 2: `failPassesDefinitionsDiagnostic`, `failPassesOmittedInitializersDiagnostic` | an optional `const Expr *` parameter | the same ladder with the expression first |
+  | Own behavior | 6: `failCapabilityDiagnostic` (execution first, then definition, then none: a third rung), `failInferDefinitionDiagnostic` x2 (drops the message when an error is already set), `failReturnKindDiagnostic` (computes a signature span with `failDefinitionDiagnosticAt`), `failInferGraphCycleDiagnostic` (sorts the cycle's definitions and builds a structured record with related spans), `failKeyValueKeyDiagnostic` (picks one of three messages from the helper name and key type) | real logic | stay, named for what they do |
+
+  Count check: 51 + 7 + 4 + 3 + 1 + 3 + 4 + 2 + 6 = 81.
+
+  Decision: a builder is worth it only for the three fallback ladders (9 lambdas, each repeating the same four-to-eight-line chain of `if` and `return`); `SemanticDiagnostics::failInContext(expr, def, message)` is that chain. The 65 lambdas that only bind a node (the first four groups) are not worth replacing: each is one line, replacing them would put `diagnostics_.failExprDiagnostic(expr, ...)` at every call site (several hundred, touching 60 files) for no change in behavior, and a lambda keeps the captured node out of every call. They stay as the named bind-a-node shorthand. The six lambdas with logic of their own stay.
+
 ## TODO-5688
 
 - 2026-11-30 (TODO-6231, release build, macOS arm64, `primec --emit=ir examples/apps/todo_web/main.prime`, `/usr/bin/time -p`, 6 runs each alternating, load average 15 to 22 from other workers): before (no recording) 1.98 to 2.13 s, after (demands and call edges recorded, inference run once per validation) 1.96 to 2.05 s (one 2.44 s outlier under load). No measurable cost, so the inference can be used by option A or C without a time argument.
