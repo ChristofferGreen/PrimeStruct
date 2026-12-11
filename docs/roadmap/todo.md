@@ -790,6 +790,29 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - phase: Repo architecture moonshot — Phase 1 (scripts organization)
   - parallel_track: repo-architecture
   - scope: `scripts/` currently has 94 flat files mixing human dev entrypoints, 30+ CI architecture checks, app bundlers, demo runners, and code generators. Group scripts into `scripts/dev/` (`benchmark.sh`, `code_coverage.sh`, `lines_of_code.sh`, `test_count.sh`, etc.), `scripts/checks/` (all `check_*.py` and their allowlists/waivers), `scripts/packaging/` (`bundle_macos_app.sh`, `build_ios_embed.sh`, `make_app_icon.py`, etc.), `scripts/demos/` (`run_*_spinning_cube*.sh`, `run_canonical_*.sh`), and `scripts/codegen/` (`generate_*.py`). Keep `./scripts/compile.sh` at its existing path and contract per `AGENTS.md`, and update all CMake, CTest, `tests/scripts/`, CI, and doc references. Coordinates with `TODO-6868` and `TODO-6869`.
+  - mapping (file -> directory, decided 2026-12-11; `compile.sh` and `refactor/` stay):
+    - `dev/` (25 files; human and agent helpers (benchmarks, coverage, test wrappers, TODO tools)):
+      `archive_todo_finished.py`, `benchmark.sh`, `benchmark_backends.py`, `benchmark_strings.py`, `code_coverage.sh`,
+      `collect_backtrace.sh`, `collect_test_durations.py`, `finish_todo.py`, `http_load.py`, `lines_of_code.sh`,
+      `measure_startup.sh`, `migrate_compile_run_cases.py`, `openssl3_flags.sh`, `rerun_backend_shard.sh`,
+      `run_semantics_tsan_smoke.sh`, `run_wasm_runtime_checks.sh`, `run_with_pebble.sh`,
+      `semantic_memory_benchmark.py`, `semantic_memory_benchmark.sh`, `semantic_memory_ci_artifacts.py`,
+      `start_orphaned_snapshot_run.py`, `test_count.sh`, `test_watchdog.py`, `top_lines_of_code.sh`,
+      `tsan_vm_check.sh`
+    - `checks/` (48 files; all `check_*` plus the libraries and data files the checks read) non-check_* files:
+      `architecture_health_dashboard.py`, `architecture_includes.py`, `architecture_layers.py`,
+      `architecture_sources.py`, `ctest_scratch.py`, `differential_opt_check.py`, `include_layer_allowlist.txt`,
+      `source_file_size_allowlist.txt`, `surface_audit_exemptions.py`, `surface_audit_exemptions.txt`,
+      `test_duration_waivers.json`, `test_shard_manifest.py`
+    - `packaging/` (6 files; app bundling): `build_ios_embed.sh`, `build_native_app.sh`, `bundle_macos_app.sh`,
+      `document_types_plist.py`, `make_app_icon.py`, `warm_macos_app.sh`
+    - `demos/` (8 files; spinning-cube demos and their preflight): `preflight_native_spinning_cube_window.sh`,
+      `run_browser_spinning_cube.sh`, `run_canonical_browser_sample.sh`, `run_canonical_gfx_native_window.sh`,
+      `run_canonical_metal_host.sh`, `run_metal_spinning_cube.sh`, `run_native_spinning_cube_window.sh`,
+      `run_spinning_cube_demo.sh`
+    - `codegen/` (5 files; generators): `generate_slice_stdlib.py`, `generate_test_inventory.py`,
+      `generate_test_shard_counts.py`, `generate_unicode_case.py`, `generate_unicode_text.py`
+    - root compatibility entrypoints (thin wrappers that run the moved script; for commands that `AGENTS.md`, the docs and workers type): `archive_todo_finished.py`, `benchmark.sh`, `check_format.py`, `check_spec_docs.py`, `check_todo_references.py`, `check_failing_tests_doc.py`, `code_coverage.sh`, `collect_backtrace.sh`, `finish_todo.py`, `generate_test_inventory.py`, `generate_test_shard_counts.py`, `lines_of_code.sh`, `rerun_backend_shard.sh`, `run_wasm_runtime_checks.sh`, `test_count.sh`, `top_lines_of_code.sh`.
   - acceptance:
     - `scripts/` is organized into `dev/`, `checks/`, `packaging/`, `demos/`, `codegen/`, and `refactor/` with `./scripts/compile.sh` preserved unchanged in contract
     - all script self-tests under `tests/scripts/` and all CTest script checks pass
