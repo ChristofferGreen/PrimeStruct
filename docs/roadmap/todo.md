@@ -687,7 +687,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [~] TODO-6860: Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier
   - owner: ai
   - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-06
+  - claimed_by: lang-a (worktree-agent-aefcb7214e2002809), 2026-12-11 (taken over from gemini-audit at the user's request)
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: gemini-audit
