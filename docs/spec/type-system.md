@@ -761,7 +761,7 @@ still accepted and merges with the default, and an `Equal` or `NotEqual` the enu
     rebinds the field, as assigning to a reference member does in C++. The field must be declared `mut`
     (`[Reference<T> mut] kept`); a write through one that is not is the diagnostic `Reference field is not mutable:
     kept`. Binding a `Reference` local to `location(this.kept)` and assigning that local works too. The validator asks one component (`fieldBindingFor`,
-    `compiler/sema/src/SemanticsFieldModifiers.h`) whether a field is set only by construction, so a later field modifier
+    `compiler/sema/src/definitions/SemanticsFieldModifiers.h`) whether a field is set only by construction, so a later field modifier
     with a related rule extends that one place.
   - **Construction-only fields (`ctor_only`):** a field marked `[ctor_only T] name` (a modifier like `[mut]`, `[public]`;
     stdlib surface syntax, valid only on a field of a `[struct]`) takes the brace argument like any field, and the

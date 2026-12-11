@@ -1,5 +1,5 @@
 #include "typecheck/NameResolver.h"
-#include "SemanticsPrivateFieldAccess.h"
+#include "definitions/SemanticsPrivateFieldAccess.h"
 #include "primec/support/Hash.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"

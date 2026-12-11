@@ -20,10 +20,10 @@
 #include "SemanticsValidateSoaBindingExtraction.h"
 #include "primec/semantics/SemanticsValidateTransforms.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
-#include "RequirementPredicateFacts.h"
+#include "product/RequirementPredicateFacts.h"
 #include "helpers/SemanticsHelpers.h"
-#include "SemanticsValidationBenchmarkOrchestration.h"
-#include "SemanticsValidationPublicationOrchestration.h"
+#include "pipeline/SemanticsValidationBenchmarkOrchestration.h"
+#include "pipeline/SemanticsValidationPublicationOrchestration.h"
 #include "graph/TypeResolutionGraphPreparation.h"
 
 #include <algorithm>

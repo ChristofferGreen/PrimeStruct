@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SemanticPublicationSurface.h"
+#include "product/SemanticPublicationSurface.h"
 
 #include "primec/frontend/SymbolInterner.h"
 

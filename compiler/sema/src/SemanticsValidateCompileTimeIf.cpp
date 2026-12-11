@@ -1,6 +1,6 @@
 #include "SemanticsValidateCompileTimeIf.h"
 
-#include "RequirementPredicateFacts.h"
+#include "product/RequirementPredicateFacts.h"
 #include "helpers/SemanticsHelpers.h"
 
 #include <algorithm>

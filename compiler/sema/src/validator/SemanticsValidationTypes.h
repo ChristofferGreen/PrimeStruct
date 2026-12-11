@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "BorrowCheckerState.h"
-#include "SemanticsDefinitionWorkerResult.h"
+#include "pipeline/SemanticsDefinitionWorkerResult.h"
 #include "helpers/SemanticsHelpers.h"
 #include "SemanticsVectorElementPlaces.h"
 #include "primec/semantics/SemanticValidationPlan.h"

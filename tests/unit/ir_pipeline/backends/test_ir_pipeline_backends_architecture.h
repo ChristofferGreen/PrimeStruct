@@ -431,7 +431,7 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
                        "compiler/sema/src/SemanticsValidatorExprCaptureSplitStep.h") ==
         std::string::npos);
   CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> "
-                       "compiler/sema/src/SemanticsValidatorStatementLoopCountStep.h") ==
+                       "compiler/sema/src/statements/SemanticsValidatorStatementLoopCountStep.h") ==
         std::string::npos);
   CHECK(allowlist.find("tests/unit/test_parser_basic_parser_helpers.h -> "
                        "compiler/syntax/src/parser/ParserHelpers.h") == std::string::npos);
@@ -597,7 +597,7 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
             "#include \"compiler/sema/src/SemanticsValidatorExprCaptureSplitStep.h\"") ==
         std::string::npos);
   CHECK(irPipelineTest.find(
-            "#include \"compiler/sema/src/SemanticsValidatorStatementLoopCountStep.h\"") ==
+            "#include \"compiler/sema/src/statements/SemanticsValidatorStatementLoopCountStep.h\"") ==
         std::string::npos);
   CHECK(validationHelpersTest.find("#include \"tests/support/IrLowererTestHelpers.h\"") !=
         std::string::npos);

@@ -2,7 +2,7 @@
 #include "typecheck/NameResolver.h"
 #include "typecheck/TypeCheckerInference.h"
 #include "effects/SemanticsArrayCopyEffect.h"
-#include "SemanticsFieldModifiers.h"
+#include "definitions/SemanticsFieldModifiers.h"
 #include "SemanticsReadOnlyRoots.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"

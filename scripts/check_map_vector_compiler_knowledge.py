@@ -22,7 +22,7 @@ IGNORED_PREFIXES = (
     "runtime/vm/src/VmKernelSelection.h",
     "compiler/sema/src/EffectInference.h",
     "compiler/sema/src/validator/SemanticsControlFlowProbes.h",
-    "compiler/sema/src/SemanticsDefinitionWorkerProbes.h",
+    "compiler/sema/src/pipeline/SemanticsDefinitionWorkerProbes.h",
     "compiler/sema/src/graph/SemanticsGraphHelpers.h",
     "compiler/sema/src/helpers/SemanticsValidationHelpers.h",
     "compiler/syntax/src/text_filter/TextFilterHelpers.h",

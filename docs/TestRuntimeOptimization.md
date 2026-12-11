@@ -767,7 +767,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   (by caller return address) showed **two call sites alone account for
   744,672 of the 804,142 calls (92.6%)**: both inside
   `makeCompileTimeIfRequirementContext` in `SemanticsValidate.cpp`
-  (`compiler/sema/src/SemanticsValidate.cpp`, formerly lines 6882 and 6919).
+  (`compiler/sema/src/pipeline/SemanticsValidate.cpp`, formerly lines 6882 and 6919).
   Reading the surrounding function found the root cause:
   `rewriteCompileTimeIfBranches` loops over every `Definition` in
   `program.definitions` (`N` definitions - stdlib pulls in ~50-100 for
@@ -1086,7 +1086,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   per-definition context builds across the hundreds of spliced-in stdlib
   definitions was pure waste - the context was built, then walked past
   without ever being read, for every single definition.
-  **Fix**: added `LazyCompileTimeIfContext` (`compiler/sema/src/SemanticsValidate.cpp`,
+  **Fix**: added `LazyCompileTimeIfContext` (`compiler/sema/src/pipeline/SemanticsValidate.cpp`,
   next to `makeCompileTimeIfRequirementContext`) - a small wrapper that
   stores only pointers to the build inputs (`definition`, `structNames`,
   `sumNames`, `importAliases`, `candidateFacts`; no copies) until `.get()`
@@ -1566,7 +1566,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   value changes for any input, no per-compile gating.
   **Also checked** the other functions the TODO-5244 task description
   named as leads (`resolveCalleePath` in
-  `compiler/sema/src/SemanticsValidatorBuildCallResolution.cpp`,
+  `compiler/sema/src/definitions/SemanticsValidatorBuildCallResolution.cpp`,
   `stdlibSurfaceMatchesSpelling`/`resolveStdlibSurfaceMemberName` in
   `src/StdlibSurfaceRegistry.cpp`) and confirmed they are **not** this
   pattern: `resolveCalleePath` already routes its per-call work through

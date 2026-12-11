@@ -1,7 +1,7 @@
 #include "validator/SemanticsValidator.h"
 
 #include "helpers/SemanticsHelpers.h"
-#include "SemanticsWorkerSymbolMerge.h"
+#include "pipeline/SemanticsWorkerSymbolMerge.h"
 #include "primec/frontend/SymbolInterner.h"
 #include "primec/semantics/SemanticsDefinitionPartitioner.h"
 

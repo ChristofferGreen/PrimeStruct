@@ -1,6 +1,6 @@
 #include "primec/semantics/SemanticsValidateTransforms.h"
 
-#include "SemanticsFieldModifiers.h"
+#include "definitions/SemanticsFieldModifiers.h"
 #include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateTransformsInternal.h"
 #include "primec/support/TransformRegistry.h"

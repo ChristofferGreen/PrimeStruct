@@ -4,10 +4,10 @@ set(_primestruct_semantics_sources
   src/helpers/SemanticsBuiltinPathHelpersRewrites.cpp
   src/helpers/SemanticsBuiltinPathHelpersSoa.cpp
   src/helpers/SemanticsCallPathHelpers.cpp
-  src/SemanticsDefinitionPrepass.cpp
-  src/SemanticsDefinitionPartitioner.cpp
-  src/SemanticValidationResult.cpp
-  src/SemanticValidationPlan.cpp
+  src/pipeline/SemanticsDefinitionPrepass.cpp
+  src/pipeline/SemanticsDefinitionPartitioner.cpp
+  src/pipeline/SemanticValidationResult.cpp
+  src/pipeline/SemanticValidationPlan.cpp
   src/helpers/SemanticsReturnKindHelpers.cpp
   src/graph/SemanticReturnDependencyOrder.cpp
   src/helpers/SemanticsHelpersCore.cpp
@@ -64,20 +64,20 @@ set(_primestruct_semantics_sources
   src/graph/StronglyConnectedComponents.cpp
   src/graph/TypeResolutionGraph.cpp
   src/graph/TypeResolutionGraphPreparation.cpp
-  src/SemanticPublicationBuilders.cpp
-  src/SemanticPublicationBuildersSupport.cpp
-  src/SemanticPublicationBuildersRouting.cpp
-  src/SemanticPublicationBuildersRequirements.cpp
-  src/SemanticPublicationBuildersFacts.cpp
-  src/SemanticsValidationBenchmarkOrchestration.cpp
-  src/SemanticsValidationPublicationOrchestration.cpp
+  src/product/SemanticPublicationBuilders.cpp
+  src/product/SemanticPublicationBuildersSupport.cpp
+  src/product/SemanticPublicationBuildersRouting.cpp
+  src/product/SemanticPublicationBuildersRequirements.cpp
+  src/product/SemanticPublicationBuildersFacts.cpp
+  src/pipeline/SemanticsValidationBenchmarkOrchestration.cpp
+  src/pipeline/SemanticsValidationPublicationOrchestration.cpp
   src/effects/EffectCeiling.cpp
   src/effects/EffectChecker.cpp
   src/effects/EffectInference.cpp
   src/effects/PurityAnalysis.cpp
   src/effects/PurityAssertions.cpp
   src/TestTransform.cpp
-  src/SemanticsValidate.cpp
+  src/pipeline/SemanticsValidate.cpp
   src/SemanticsValidateKeyValueRewrites.cpp
   src/SemanticsValidateBuiltinSoaMetadata.cpp
   src/SemanticsValidateBuiltinSoaRewrites.cpp
@@ -97,7 +97,7 @@ set(_primestruct_semantics_sources
   src/SemanticsSoaFieldReceivers.cpp
   src/SemanticsValidateSliceLoans.cpp
   src/SemanticsBorrowedParameterMessages.cpp
-  src/SemanticsFieldModifiers.cpp
+  src/definitions/SemanticsFieldModifiers.cpp
   src/SemanticsReadOnlyRoots.cpp
   src/SemanticsVectorElementPlaces.cpp
   src/SemanticsSendable.cpp
@@ -124,38 +124,38 @@ set(_primestruct_semantics_sources
   src/SemanticsValidateTransformsEnums.cpp
   src/SemanticsValidateTransforms.cpp
   src/SemanticsValidatorGraphLocalAuto.cpp
-  src/SemanticsWorkerSymbolMerge.cpp
+  src/pipeline/SemanticsWorkerSymbolMerge.cpp
   src/typecheck/NameResolver.cpp
   src/typecheck/TypeCheckerInference.cpp
   src/typecheck/TypeChecker.cpp
   src/validator/SemanticsValidator.cpp
-  src/SemanticsValidatorSnapshots.cpp
-  src/SemanticsValidatorSnapshotsFacts.cpp
-  src/SemanticsValidatorSnapshotsPublicationFacts.cpp
-  src/SemanticsValidatorSnapshotLocals.cpp
+  src/product/SemanticsValidatorSnapshots.cpp
+  src/product/SemanticsValidatorSnapshotsFacts.cpp
+  src/product/SemanticsValidatorSnapshotsPublicationFacts.cpp
+  src/product/SemanticsValidatorSnapshotLocals.cpp
   src/validator/SemanticsValidatorValidationContext.cpp
   src/validator/SemanticsValidatorDiagnostics.cpp
   src/BorrowChecker.cpp
   src/BorrowCheckerEscapes.cpp
   src/BorrowCheckerTaskHandles.cpp
   src/validator/SemanticsValidatorResultHelpers.cpp
-  src/SemanticsValidatorBuild.cpp
-  src/SemanticsValidatorBuildTransforms.cpp
-  src/SemanticsValidatorBuildRequirements.cpp
-  src/SemanticsValidatorDefinitionPathIndex.cpp
-  src/SemanticsValidatorBuildImports.cpp
-  src/SemanticsValidatorBuildReturnKinds.cpp
-  src/SemanticsValidatorBuildLifecycle.cpp
-  src/SemanticsValidatorBuildParameters.cpp
-  src/SemanticsValidatorBuildCallResolution.cpp
-  src/SemanticsValidatorBuildStructFields.cpp
-  src/SemanticsValidatorBuildUninitialized.cpp
-  src/SemanticsValidatorBuildUtility.cpp
-  src/SemanticsValidatorBuildDirectCallBinding.cpp
-  src/SemanticsValidatorBuildInitializerInference.cpp
-  src/SemanticsValidatorBuildInitializerInferenceSoaHelpers.cpp
-  src/SemanticsValidatorBuildInitializerInferenceBindings.cpp
-  src/SemanticsValidatorBuildInitializerInferenceCalls.cpp
+  src/definitions/SemanticsValidatorBuild.cpp
+  src/definitions/SemanticsValidatorBuildTransforms.cpp
+  src/definitions/SemanticsValidatorBuildRequirements.cpp
+  src/definitions/SemanticsValidatorDefinitionPathIndex.cpp
+  src/definitions/SemanticsValidatorBuildImports.cpp
+  src/definitions/SemanticsValidatorBuildReturnKinds.cpp
+  src/definitions/SemanticsValidatorBuildLifecycle.cpp
+  src/definitions/SemanticsValidatorBuildParameters.cpp
+  src/definitions/SemanticsValidatorBuildCallResolution.cpp
+  src/definitions/SemanticsValidatorBuildStructFields.cpp
+  src/definitions/SemanticsValidatorBuildUninitialized.cpp
+  src/definitions/SemanticsValidatorBuildUtility.cpp
+  src/definitions/SemanticsValidatorBuildDirectCallBinding.cpp
+  src/definitions/SemanticsValidatorBuildInitializerInference.cpp
+  src/definitions/SemanticsValidatorBuildInitializerInferenceSoaHelpers.cpp
+  src/definitions/SemanticsValidatorBuildInitializerInferenceBindings.cpp
+  src/definitions/SemanticsValidatorBuildInitializerInferenceCalls.cpp
   src/effects/SemanticsValidatorEffectFreeCollections.cpp
   src/SemanticsValidatorExprBlock.cpp
   src/SemanticsValidatorExprCaptureSplitStep.cpp
@@ -212,8 +212,8 @@ set(_primestruct_semantics_sources
   src/SemanticsValidatorExprResolvedCallSetup.cpp
   src/SemanticsValidatorExprResolvedCallArguments.cpp
   src/SemanticsValidatorExprStructConstructors.cpp
-  src/SemanticsPrivateDefinitionAccess.cpp
-  src/SemanticsPrivateFieldAccess.cpp
+  src/definitions/SemanticsPrivateDefinitionAccess.cpp
+  src/definitions/SemanticsPrivateFieldAccess.cpp
   src/SemanticsValidatorExprSumConstructors.cpp
   src/SemanticsValidatorExprPick.cpp
   src/SemanticsValidatorExprTry.cpp
@@ -250,40 +250,40 @@ set(_primestruct_semantics_sources
   src/SemanticsValidatorInferUtility.cpp
   src/SemanticsValidatorInferStructReturn.cpp
   src/SemanticsValidatorInfer.cpp
-  src/SemanticsValidatorPassesDiagnostics.cpp
-  src/SemanticsValidatorPassesDefinitions.cpp
-  src/SemanticsFunctionAddressDeclarations.cpp
-  src/SemanticsFunctionRoutines.cpp
-  src/SemanticsValidatorPassesEffectFree.cpp
-  src/SemanticsValidatorPassesExecutions.cpp
-  src/SemanticsValidatorPassesOmittedInitializers.cpp
-  src/SemanticsValidatorPassesStructLayouts.cpp
-  src/SemanticsValidatorPassesUninitialized.cpp
-  src/SemanticsValidatorPasses.cpp
-  src/SemanticsValidatorBindingHelpers.cpp
-  src/SemanticsValidatorBindingFormRules.cpp
-  src/SemanticsValidatorBindingInitializerRules.cpp
-  src/SemanticsValidatorBindingStorageRules.cpp
+  src/pipeline/SemanticsValidatorPassesDiagnostics.cpp
+  src/pipeline/SemanticsValidatorPassesDefinitions.cpp
+  src/definitions/SemanticsFunctionAddressDeclarations.cpp
+  src/definitions/SemanticsFunctionRoutines.cpp
+  src/pipeline/SemanticsValidatorPassesEffectFree.cpp
+  src/pipeline/SemanticsValidatorPassesExecutions.cpp
+  src/pipeline/SemanticsValidatorPassesOmittedInitializers.cpp
+  src/pipeline/SemanticsValidatorPassesStructLayouts.cpp
+  src/pipeline/SemanticsValidatorPassesUninitialized.cpp
+  src/pipeline/SemanticsValidatorPasses.cpp
+  src/bindings/SemanticsValidatorBindingHelpers.cpp
+  src/bindings/SemanticsValidatorBindingFormRules.cpp
+  src/bindings/SemanticsValidatorBindingInitializerRules.cpp
+  src/bindings/SemanticsValidatorBindingStorageRules.cpp
   src/effects/SemanticsArrayCopyEffect.cpp
   src/typecheck/SemanticsInferredCollectionReturn.cpp
-  src/SemanticsValidatorBindingReferenceResolver.cpp
-  src/SemanticsValidatorBindingReferenceRules.cpp
-  src/SemanticsValidatorBindingRecordRules.cpp
-  src/SemanticsValidatorStatementBodyArguments.cpp
-  src/SemanticsValidatorStatementBuiltins.cpp
-  src/SemanticsValidatorStatementContainerHelpers.cpp
-  src/SemanticsValidatorStatementControlFlow.cpp
-  src/SemanticsValidatorRangeForElementType.cpp
-  src/SemanticsValidatorStatementLoopCountStep.cpp
-  src/SemanticsValidatorStatementPrintability.cpp
-  src/SemanticsValidatorStatementReturns.cpp
-  src/SemanticsValidatorStatementReturnsAlways.cpp
-  src/SemanticsValidatorStatement.cpp
+  src/bindings/SemanticsValidatorBindingReferenceResolver.cpp
+  src/bindings/SemanticsValidatorBindingReferenceRules.cpp
+  src/bindings/SemanticsValidatorBindingRecordRules.cpp
+  src/statements/SemanticsValidatorStatementBodyArguments.cpp
+  src/statements/SemanticsValidatorStatementBuiltins.cpp
+  src/statements/SemanticsValidatorStatementContainerHelpers.cpp
+  src/statements/SemanticsValidatorStatementControlFlow.cpp
+  src/definitions/SemanticsValidatorRangeForElementType.cpp
+  src/statements/SemanticsValidatorStatementLoopCountStep.cpp
+  src/statements/SemanticsValidatorStatementPrintability.cpp
+  src/statements/SemanticsValidatorStatementReturns.cpp
+  src/statements/SemanticsValidatorStatementReturnsAlways.cpp
+  src/statements/SemanticsValidatorStatement.cpp
   src/validator/SemanticsValidatorTraits.cpp
-  src/RequirementPredicateFacts.cpp
-  src/RequirementPredicateFactsCore.cpp
-  src/RequirementPredicateFactsOperands.cpp
-  src/RequirementPredicateFactsPredicates.cpp
+  src/product/RequirementPredicateFacts.cpp
+  src/product/RequirementPredicateFactsCore.cpp
+  src/product/RequirementPredicateFactsOperands.cpp
+  src/product/RequirementPredicateFactsPredicates.cpp
 )
 list(TRANSFORM _primestruct_semantics_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 

@@ -1,8 +1,8 @@
 #include "typecheck/TypeChecker.h"
 
 #include "typecheck/NameResolver.h"
-#include "SemanticsValidatorBindingContext.h"
-#include "SemanticsValidatorBindingReferenceContext.h"
+#include "bindings/SemanticsValidatorBindingContext.h"
+#include "bindings/SemanticsValidatorBindingReferenceContext.h"
 #include "primec/support/BenchmarkSink.h"
 
 #include <algorithm>

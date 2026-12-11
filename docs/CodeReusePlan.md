@@ -109,7 +109,7 @@ Copies of the parsers:
 | Function | Definitions | Call sites |
 | --- | --- | --- |
 | `splitTemplateTypeName` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:605` (wrapper over `splitTemplateTypeNameUncached` at :567, with a cache in `typeNameCaches()`), `compiler/ir/lowerer/IrLowererHelpers.cpp:550`, `src/emitter/EmitterHelpersTypes.cpp:219`, `compiler/ir/src/IrPrinterHelpers.cpp:21` | semantics 341, lowerer 163, emitter 28, IR printer 4 |
-| `splitTopLevelTemplateArgs` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:587`, `compiler/sema/src/SemanticPublicationBuildersSupport.cpp:249`, `src/emitter/EmitterHelpersTypes.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:51` | semantics 220, emitter 20, IR printer 4 |
+| `splitTopLevelTemplateArgs` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:587`, `compiler/sema/src/product/SemanticPublicationBuildersSupport.cpp:249`, `src/emitter/EmitterHelpersTypes.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:51` | semantics 220, emitter 20, IR printer 4 |
 | `trimTemplateTypeText` | `compiler/ir/lowerer/IrLowererTemplateTypeParseHelpers.cpp:13` | about 600 in the lowerer |
 | `returnKindForTypeName` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:673`, `src/emitter/EmitterHelpersTypes.cpp:603`, `compiler/ir/src/IrPrinterHelpers.cpp:413` | |
 | `valueKindFromTypeName` | `compiler/ir/lowerer/IrLowererSetupTypeHelpers.cpp:28` (returns `LocalInfo::ValueKind`; the lowerer's fourth variant of the above) | about 288 |
@@ -218,7 +218,7 @@ Copies by name (from the duplicate-definition scan):
 - `stripGeneratedHelperSuffix` (6): `compiler/ir/lowerer/IrLowererCountAccessInternal.h:132`,
   `compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:18`,
   `compiler/sema/src/SemanticsValidatorExprArgumentValidationCollections.cpp:15`,
-  `compiler/sema/src/SemanticsValidatorBuildTransforms.cpp:32`, and two in the emitter.
+  `compiler/sema/src/definitions/SemanticsValidatorBuildTransforms.cpp:32`, and two in the emitter.
 - Semantics: `isSpecializedExperimentalKeyValueBackingPath` is defined in 8
   files (`SemanticsValidatorBuildInitializerInferenceCalls.cpp`,
   `SemanticsValidatorBuildInitializerInferenceHelpers.h`,
@@ -281,7 +281,7 @@ Verified. `SemanticsValidator::collectExecutionIntraBodyCallDiagnostics`
 (`compiler/sema/src/SemanticsValidatorExecutionDiagnostics.cpp`, 490 lines,
 called from `SemanticsValidatorPassesExecutions.cpp:151`) and
 `collectDefinitionIntraBodyCallDiagnostics`
-(`compiler/sema/src/SemanticsValidatorPassesDiagnostics.cpp:77`, 528 lines, called
+(`compiler/sema/src/pipeline/SemanticsValidatorPassesDiagnostics.cpp:77`, 528 lines, called
 from `SemanticsValidatorPassesDefinitions.cpp:514`) are 75 to 90% the same
 code, including file-local copies of `isBuiltinCollectionHelperName`,
 `isRootedKeyValueCountShadowPath`, `isFlowEffectDiagnosticMessage` and
@@ -343,7 +343,7 @@ constants as data).
 ## 10. Semantic-product fact plumbing (TODO-5970, TODO-5971)
 
 Reported. `SemanticsValidator::rebindMergedWorkerPublicationFactSemanticNodeIds`
-(`compiler/sema/src/SemanticsValidatorSnapshotsPublicationFacts.cpp:140` to about
+(`compiler/sema/src/product/SemanticsValidatorSnapshotsPublicationFacts.cpp:140` to about
 510) repeats one sequence per fact kind (direct call, method call, bridge,
 callable summary, binding, return, query, try, on-error and more): define a
 key lambda, `pruneReplacedEntriesBySnapshotKey`,

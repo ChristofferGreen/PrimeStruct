@@ -1,6 +1,6 @@
 #include "typecheck/TypeCheckerExprs.h"
 #include "typecheck/TypeCheckerInference.h"
-#include "SemanticsPrivateFieldAccess.h"
+#include "definitions/SemanticsPrivateFieldAccess.h"
 
 #include <functional>
 #include <optional>

@@ -1,6 +1,6 @@
 #include "typecheck/TypeCheckerExprs.h"
 #include "typecheck/NameResolver.h"
-#include "SemanticsPrivateDefinitionAccess.h"
+#include "definitions/SemanticsPrivateDefinitionAccess.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ir/StdlibCollectionPaths.h"

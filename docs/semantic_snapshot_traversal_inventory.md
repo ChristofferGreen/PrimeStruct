@@ -3,7 +3,7 @@
 ## Scope
 
 This note fulfills Group 15 `P2-01` by inventorying snapshot collectors in
-`compiler/sema/src/SemanticsValidatorSnapshots.cpp` by traversal shape and then
+`compiler/sema/src/product/SemanticsValidatorSnapshots.cpp` by traversal shape and then
 selecting the highest-overlap merge pair for `P2-02`.
 
 ## Traversal Shapes
@@ -43,8 +43,8 @@ Selected pair for `P2-02`:
 
 - They duplicate the same recursive walk shape (`S4`) over the same AST
   surfaces:
-  - `directCallTargetSnapshotForSemanticProduct`: `compiler/sema/src/SemanticsValidatorSnapshots.cpp:472`
-  - `bridgePathChoiceSnapshotForSemanticProduct`: `compiler/sema/src/SemanticsValidatorSnapshots.cpp:582`
+  - `directCallTargetSnapshotForSemanticProduct`: `compiler/sema/src/product/SemanticsValidatorSnapshots.cpp:472`
+  - `bridgePathChoiceSnapshotForSemanticProduct`: `compiler/sema/src/product/SemanticsValidatorSnapshots.cpp:582`
 - Both gate on the same non-method call predicate and derive from
   `resolveCalleePath(...)`; the bridge collector only adds one extra filter
   (`collectionBridgeChoiceFromResolvedPath(...)`).
@@ -56,7 +56,7 @@ output-order parity checks in `P2-03`.
 
 ## Implementation Status (Group 15 P2)
 
-- `P2-02` implemented in `compiler/sema/src/SemanticsValidate.cpp`:
+- `P2-02` implemented in `compiler/sema/src/pipeline/SemanticsValidate.cpp`:
   - when both `direct_call_targets` and `bridge_path_choices` collectors are
     enabled, bridge snapshots are now derived from the already-collected direct
     call snapshots inside semantic-product build, avoiding a second redundant
@@ -68,8 +68,8 @@ output-order parity checks in `P2-03`.
     `compile pipeline direct and bridge collector merge keeps output-order parity`
     compares combined collector output order against direct-only and
     bridge-only runs.
-- `P2-04` implemented in `compiler/sema/src/SemanticsValidatorSnapshotLocals.cpp` +
-  `compiler/sema/src/SemanticsValidatorSnapshots.cpp`:
+- `P2-04` implemented in `compiler/sema/src/product/SemanticsValidatorSnapshotLocals.cpp` +
+  `compiler/sema/src/product/SemanticsValidatorSnapshots.cpp`:
   - query snapshot collection now runs once through
     `ensureQuerySnapshotFactCaches()` and populates cached outputs for:
     `queryCallTypeSnapshotForTesting`, `queryBindingSnapshotForTesting`,
@@ -88,7 +88,7 @@ output-order parity checks in `P2-03`.
     covered by the public semantic-product contract
     `semantic product query and try projections expose stable public lookup
     keys` in `tests/unit/test_ir_pipeline_backends_graph_contexts.h`.
-- `P2-11` implemented in `compiler/sema/src/SemanticsValidatorSnapshots.cpp`:
+- `P2-11` implemented in `compiler/sema/src/product/SemanticsValidatorSnapshots.cpp`:
   - callable-summary definition snapshots and `on_error` snapshots now share
     `ensureCallableAndOnErrorSnapshotFactCaches()`, so both outputs read from
     one cache-backed definition traversal.
@@ -96,7 +96,7 @@ output-order parity checks in `P2-03`.
     `semantic snapshot shared traversal keeps callable summary and on_error
     ordering keys` in `tests/unit/test_ir_pipeline_backends_graph_contexts.h`.
 - `TODO-4201` implemented in
-  `compiler/sema/src/SemanticsValidatorSnapshots.cpp`:
+  `compiler/sema/src/product/SemanticsValidatorSnapshots.cpp`:
   - method-call target publication now derives resolved-path and receiver
     binding data from `inferQuerySnapshotData(...)` instead of repeating a
     separate method-target plus receiver-binding inference branch.

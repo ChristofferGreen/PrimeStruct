@@ -1,7 +1,7 @@
 #include "typecheck/TypeCheckerExprs.h"
 #include "typecheck/NameResolver.h"
 #include "typecheck/TypeCheckerInference.h"
-#include "SemanticsFieldModifiers.h"
+#include "definitions/SemanticsFieldModifiers.h"
 #include "SemanticsReadOnlyRoots.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"

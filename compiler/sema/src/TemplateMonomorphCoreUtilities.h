@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "RequirementPredicateFacts.h"
+#include "product/RequirementPredicateFacts.h"
 #include "TemplateMonomorphContext.h"
 #include "primec/ast/Ast.h"
 
