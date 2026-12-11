@@ -42,6 +42,8 @@ primestructEnableWarnings(primec_ir_core_lib)
 add_library(primec_ir_lib ${PRIMESTRUCT_IR_SOURCES})
 target_include_directories(primec_ir_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
+# The private lowerer headers sit in domain directories and are included as "<domain>/IrLowererX.h".
+target_include_directories(primec_ir_lib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lowerer)
 target_link_libraries(primec_ir_lib PUBLIC primec_ir_core_lib primec_hir_lib primec_frontend_lib primec_support_lib)
 primestructEnableWarnings(primec_ir_lib)
 

@@ -808,5 +808,22 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - zero flat `.cpp` sprawl remains at the root of `compiler/ir/lowerer/`; every file belongs to a named domain subdirectory
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
+  - implementation_notes: mapping from what each file does (406 files, `IrLowerer*.cpp/.h`, counts per directory; `compiler/ir/lowerer/<dir>/`). Include convention: `compiler/ir/lowerer` is a private include root of `primec_ir_lib` and every private include is spelled `#include "<dir>/IrLowererX.h"` (one spelling for every includer, no `../`); test targets that reach lowerer headers through `tests/support/` add the same root privately. `compiler/ir/include/primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h` stays public where it is.
+    - `core/` (27): shared types and helpers every stage uses (`Helpers`, `SharedTypes`, definition path index, library roots, local debug names, recursion analysis, semantic product adapters and semantic type text, error locator, builtin name and template type parse helpers)
+    - `pipeline/` (29): `Lower` and the setup, return, statements and entry stages and steps it runs in order
+    - `effects/` (8): effect lowering for the VM, native and GPU targets
+    - `inference/` (31): base-kind, return-kind, method-target and collection type inference of the lowerer
+    - `inline/` (52): inline call expansion, dispatch, parameter binding, packed arguments and the inline-call steps
+    - `calls/` (27): call resolution, direct and method definition calls, real-call blockers, function addresses, task spawn, file write helpers
+    - `emit/` (17): expression emit dispatch, tail-call dispatch, print arguments and name literals
+    - `operators/` (32): operator, math and conversion emitters
+    - `access/` (28): index, field, storage and count access, element locations and loads
+    - `collections/` (24): collection record shapes, key-value rewrites, owned and returned arrays, vector layout
+    - `statements/` (33): statement dispatch, calls, binding statements, loops, returns, storage and temporary reads
+    - `bindings/` (22): binding initialization, local info, binding types and uninitialized bindings
+    - `flow/` (22): control flow, try and on_error handling, scope cleanup, shared return exits
+    - `results/` (16): `Result` helpers, packed results and error types, file calls
+    - `structs/` (28): struct layout, copy, assign, initialization and sum-type lowering
+    - `strings/` (10): string literals, calls, parameter and result use, push marks
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
