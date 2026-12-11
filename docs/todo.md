@@ -165,7 +165,6 @@ of sync with them.
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker | ready | repo-architecture |
-| TODO-7305 | `primevm_main.cpp` lives in `compiler/bin`, not in the VM component | ready | repo-architecture |
 | TODO-7306 | `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public | ready | repo-architecture |
 | TODO-7307 | `native` and the VM share the JIT host header through a public header | ready | repo-architecture |
 | TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | ready | repo-architecture |
@@ -894,19 +893,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: inverting two dependencies of one function; no change of what preparation produces.
-
-- [~] TODO-7305: `primevm_main.cpp` lives in `compiler/bin`, not in the VM component
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a5763cc61d1aa90b8), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: `runtime/vm/src/primevm_main.cpp` is the `primevm` executable's `main`, compiled by `compiler/bin/CMakeLists.txt`, but it includes `primec/backend/NativeJit.h`, `primec/backend/IrBackendProfiles.h`, `primec/pipeline/CliDriver.h`, `CliUsage.h` and `CompilePipeline.h`, which the VM component sits below. `git mv` it to `compiler/bin/src/`, update `compiler/bin/CMakeLists.txt` and the scripts that name its path, and delete `vm-main-includes-native-jit`, `vm-main-includes-backend-profiles` and `vm-main-includes-driver-pipeline` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has none of the three exceptions and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: moving one file and its path references only.
 
 - [~] TODO-7306: `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public
   - owner: ai

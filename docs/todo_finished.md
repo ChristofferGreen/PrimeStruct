@@ -3273,6 +3273,7 @@ are left unarchived.
 | TODO-7285 | The remaining type-text classifiers take the type reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7290 | Each document window describes the VM inspector for itself | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7295 | UI tests find headless windows by listing them, not by scanning guessed handle ranges | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7305 | `primevm_main.cpp` lives in `compiler/bin`, not in the VM component | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

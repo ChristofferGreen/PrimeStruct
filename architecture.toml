@@ -134,33 +134,6 @@ reason = "IR preparation includes the driver's library linker."
 todo = "TODO-7304"
 
 [[exceptions]]
-name = "vm-main-includes-native-jit"
-from = "runtime/vm"
-to = "compiler/backends/native"
-includes = ["primec/backend/NativeJit.h"]
-files = ["runtime/vm/src/primevm_main.cpp"]
-reason = "primevm_main.cpp is the primevm executable's main, compiled by compiler/bin, but it sits in the VM component."
-todo = "TODO-7305"
-
-[[exceptions]]
-name = "vm-main-includes-backend-profiles"
-from = "runtime/vm"
-to = "compiler/backends/registry"
-includes = ["primec/backend/IrBackendProfiles.h"]
-files = ["runtime/vm/src/primevm_main.cpp"]
-reason = "primevm_main.cpp is the primevm executable's main, compiled by compiler/bin, but it sits in the VM component."
-todo = "TODO-7305"
-
-[[exceptions]]
-name = "vm-main-includes-driver-pipeline"
-from = "runtime/vm"
-to = "compiler/driver"
-includes = ["primec/pipeline/CliDriver.h", "primec/pipeline/CliUsage.h", "primec/pipeline/CompilePipeline.h"]
-files = ["runtime/vm/src/primevm_main.cpp"]
-reason = "primevm_main.cpp is the primevm executable's main, compiled by compiler/bin, but it sits in the VM component."
-todo = "TODO-7305"
-
-[[exceptions]]
 name = "driver-includes-embed-script-engine"
 from = "compiler/driver"
 to = "runtime/embed"

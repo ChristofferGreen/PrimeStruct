@@ -13,7 +13,7 @@
 #include "primec/runtime/VmOsHost.h"
 #include "primec/runtime/VmDebugDap.h"
 #include "primec/runtime/VmStateSnapshot.h"
-#include "VmDebugDapProtocol.h"
+#include "primec/runtime/VmDebugDapProtocol.h"
 
 #include <cctype>
 #include <cstdint>

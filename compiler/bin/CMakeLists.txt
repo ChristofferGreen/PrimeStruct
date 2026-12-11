@@ -29,7 +29,7 @@ if(TARGET primec_generated_cpp_pch)
   add_dependencies(primec primec_generated_cpp_pch)
 endif()
 
-add_executable(primevm ${CMAKE_SOURCE_DIR}/runtime/vm/src/primevm_main.cpp)
+add_executable(primevm src/primevm_main.cpp)
 target_link_libraries(primevm PRIVATE primec_ir_lib primec_runtime_lib primec_native_jit_lib)
 if(PRIMESTRUCT_MIMALLOC_LINKED)
   target_link_libraries(primevm PRIVATE mimalloc)

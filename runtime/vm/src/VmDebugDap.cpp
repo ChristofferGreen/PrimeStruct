@@ -1,7 +1,7 @@
 #include "primec/runtime/VmDebugDap.h"
 #include "primec/support/Json.h"
 
-#include "VmDebugDapProtocol.h"
+#include "primec/runtime/VmDebugDapProtocol.h"
 #include "primec/runtime/VmDebugAdapter.h"
 
 #include <cstdint>

@@ -16,7 +16,7 @@ from pathlib import Path
 ALLOWLIST = {
     "compiler/support/src/BenchmarkSink.cpp",
     "compiler/support/src/CompileArena.cpp",  # throws std::bad_alloc by design
-    "runtime/vm/src/primevm_main.cpp",  # a CLI front end like compiler/bin/src
+    "compiler/bin/src/primevm_main.cpp",  # a CLI front end like compiler/bin/src
 }
 PATTERN = re.compile(r"\bstd::(cerr|cout)\b|^\s*throw\b[^;]*;|\bthrow\s+std::")
 
