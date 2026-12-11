@@ -158,7 +158,7 @@ struct Options {
   bool benchmarkSemanticGraphLocalAutoLegacySideChannelShadow = false;
   bool benchmarkSemanticDisableGraphLocalAutoDependencyScratchPmr = false;
   std::optional<uint32_t> benchmarkSemanticRepeatCompileCount;
-  // TODO-4699 (docs/todo.md): reachability instrumentation for the legacy
+  // TODO-4699 (docs/roadmap/todo.md): reachability instrumentation for the legacy
   // hardcoded-3-slot vector-or-soa struct-layout branches and legacy
   // collection-vector method-call-resolution branches TODO-4700/TODO-4701
   // are evaluating for deletion.

@@ -6,7 +6,7 @@
   - created_at: 2026-10-08
   - phase: Strings and slices (docs/spec/strings-and-views.md)
   - parallel_track: string-host
-  - scope: The host boundary for owned text, independent of the `string` view. A `[host]` definition may name the stdlib `String` as a parameter or result type. A `String` parameter crosses as `IrHostValueKind::Text`: the compiler passes the string's data block and the VM hands the host a pointer to its NUL-terminated bytes without a copy. A `String` result crosses as `Text` too: the host returns text, the VM copies it into a fresh string-heap block, and the call builds the `String` (length, capacity, data, owning) in the program. The embedding API gains `HostText` (result) and `HostTextView` (parameter) next to the existing `std::string` forms. PSIR v30. docs/Embedding.md and docs/spec/vm-design.md updated. A module-table `string` literal in `String` argument position and `[host("link_name")]` are deferred to TODO-5571, which needs them.
+  - scope: The host boundary for owned text, independent of the `string` view. A `[host]` definition may name the stdlib `String` as a parameter or result type. A `String` parameter crosses as `IrHostValueKind::Text`: the compiler passes the string's data block and the VM hands the host a pointer to its NUL-terminated bytes without a copy. A `String` result crosses as `Text` too: the host returns text, the VM copies it into a fresh string-heap block, and the call builds the `String` (length, capacity, data, owning) in the program. The embedding API gains `HostText` (result) and `HostTextView` (parameter) next to the existing `std::string` forms. PSIR v30. docs/guides/Embedding.md and docs/spec/vm-design.md updated. A module-table `string` literal in `String` argument position and `[host("link_name")]` are deferred to TODO-5571, which needs them.
   - acceptance:
     - embed tests: String arguments and results round-trip, empty text, a loop of 10000 host text calls keeps the string heap constant, discarded results are freed; full release gate green
   - stop_rule: the host boundary on the VM and the embedding API; the native UI port is TODO-5571 and the C++ emitters are TODO-5564.
@@ -61,7 +61,7 @@
   - created_at: 2026-10-21
   - phase: Native UI compiled
   - parallel_track: native-ui-compiled
-  - scope: `scripts/bundle_macos_app.sh --native` bundles the program compiled by `scripts/build_native_app.sh` (the optimized C++ emitter linked with the AppKit backend) instead of the bytecode runner and `app.psir`, with the icon, `Info.plist` and an ad-hoc signature; `build_native_app.sh` removes the generated `.cpp` primec leaves next to the executable. `scripts/measure_app_startup.sh` runs an app in snapshot mode N times and reports mean wall time and peak resident set. The installed `~/Applications/PrimeScroll.app` is now the native build (288 KB executable against a 1.3 MB runner plus 1.1 MB of bytecode), replaced at the same path so the Dock entry still points at it; the bytecode bundle is kept at `build-release/apps/PrimeScroll-bytecode.app`. Measurements are in docs/NativeUiPlan.md section 1.
+  - scope: `scripts/bundle_macos_app.sh --native` bundles the program compiled by `scripts/build_native_app.sh` (the optimized C++ emitter linked with the AppKit backend) instead of the bytecode runner and `app.psir`, with the icon, `Info.plist` and an ad-hoc signature; `build_native_app.sh` removes the generated `.cpp` primec leaves next to the executable. `scripts/measure_app_startup.sh` runs an app in snapshot mode N times and reports mean wall time and peak resident set. The installed `~/Applications/PrimeScroll.app` is now the native build (288 KB executable against a 1.3 MB runner plus 1.1 MB of bytecode), replaced at the same path so the Dock entry still points at it; the bytecode bundle is kept at `build-release/apps/PrimeScroll-bytecode.app`. Measurements are in docs/architecture/NativeUiPlan.md section 1.
   - acceptance:
     - the native bundle launches and passes the AppKit snapshot check (CTest `PrimeStruct_native_ui_compiled_app` bundles the editor with `--native`, checks it carries no bytecode and snapshots it); the measured startup is recorded; the installed app is the native build; full release gate green
   - stop_rule: bundling, measurement and installation.
@@ -103,7 +103,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native UI (docs/NativeUiPlan.md)
+  - phase: Native UI (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-ui-editor
   - scope: PrimeScroll shows an optional bar of line numbers to the left of the text. The C ABI gains `ps_ui_text_view_set_line_numbers(view, bool)`, `ps_ui_menu_set_checked(menu, commandId, bool)` and the boolean preferences `ps_ui_pref_get_bool(key, fallback)` / `ps_ui_pref_set_bool(key, value)` (`TextView.setLineNumbers`, `Menu.setChecked`, `App.boolPref` / `setBoolPref` in `/std/ui/native`, bound in the engine bindings, now 51 functions). AppKit draws the bar with an `NSRulerView` (`PSLineNumberRuler`) over the TextKit 2 layout fragments of the visible part, numbering paragraphs, sized to the digit count; preferences live in `NSUserDefaults` (`ps.pref.<key>`) unless `PRIMESTRUCT_UI_PREFS` or snapshot mode answers them from the environment. The headless backend records the same calls, check marks (`[checked]` in `menuBarItems`) and preferences (`headless::lineNumbersVisible`, `menuItemChecked`, `setBoolPref`, `boolPref`, `pref:key=1` in scenarios). The editor gets View > Show Line Numbers (command 7, Cmd+Shift+L, check-marked) which toggles every tab, and an application menu item *Start with Line Numbers* (command 8, check-marked) that stores the launch preference; new tabs follow the current setting and the bar is off until chosen.
   - acceptance:
@@ -114,7 +114,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native UI (docs/NativeUiPlan.md)
+  - phase: Native UI (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-ui-editor
   - scope: PrimeScroll gets View > Wrap Lines (command 9, check-marked, on by default, applied to every tab and to new ones) and File > Open Recent. The C ABI gains `ps_ui_text_view_set_wrapping`, the submenu calls `ps_ui_menu_add_submenu` and `ps_ui_menu_clear`, `ps_ui_menu_add_recent_files(menu, firstCommandId, maxItems)` and the recent-files list `ps_ui_recent_add`, `ps_ui_recent_path`, `ps_ui_recent_clear` (58 functions now; `TextView.setWrapping`, `Menu.submenu/clear/addRecentFiles`, `App.addRecent/recentPath/clearRecent` in `/std/ui/native`). AppKit switches wrapping through the text container (`widthTracksTextView`, a horizontal scroller), builds the submenu with `NSMenuItem.submenu` and keeps the list in `NSDocumentController`'s recent documents; titles are the file name plus the folder name when two recent files share one (`include/primec/ui/NativeUiRecentFiles.h`, shared with the headless backend). The headless backend keeps the list in memory (at most 10, most recent first), shows submenus in `menuBarOutline`/`menuBarItems` (`File>Open Recent>` followed by its items), and scenarios preset it with `recent:path`. The editor refactors opening into `open_path`, rebuilds the submenu after every open, save and clear, adds files it opened, saved or got on the command line, and opens a chosen recent file like Open does. The Open Recent menu takes a handle, so the second tab's window and text view are now 10 and 11 in the tests.
   - acceptance:
@@ -125,7 +125,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native UI (docs/NativeUiPlan.md)
+  - phase: Native UI (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-ui-editor
   - scope: PrimeScroll remembers its window frame and its tabs between sessions. The C ABI gains `ps_ui_window_set_autosave_name` (`NSWindow` frame autosave on AppKit), integer preferences `ps_ui_pref_get_int/set_int` and list preferences `ps_ui_pref_list_clear/add/count/get` (65 functions now; `Window.setAutosaveName`, `App.intPref/setIntPref/listClear/listAdd/listCount/listGet`), kept in `NSUserDefaults` (`ps.pref.<key>`, `ps.list.<key>`) unless `PRIMESTRUCT_UI_PREFS` or snapshot mode answers them from memory so tests never touch the user's defaults or saved frames. The headless backend keeps them in memory (`WindowState::autosaveName`, `headless::intPref/setIntPref/prefList/setPrefList`; scenarios preset them with `pint:` and `plist:`). The editor names the first window `PrimeScroll`, saves `session.files` (the tabs that have a path, in tab-bar order) and `session.active` after every command and before the tabs close on quit (again when the quit is cancelled), and at launch without a command-line file reopens them one tab each, skips files that are gone and selects the active tab; closing the last tab forgets the session.
   - acceptance:
@@ -136,9 +136,9 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native UI (docs/NativeUiPlan.md)
+  - phase: Native UI (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-ui-editor
-  - scope: A bug in the session restore of TODO-5577: closing the last tab (the red button) ends the app, and the editor saved an empty session after that close, so a file opened before closing was not reopened at the next launch. The editor now saves the session after a command only while some window remains; closing the last tab leaves the session as it was, like Quit, and closing one of several tabs still drops that tab from the session. docs/NativeUiPlan.md says so.
+  - scope: A bug in the session restore of TODO-5577: closing the last tab (the red button) ends the app, and the editor saved an empty session after that close, so a file opened before closing was not reopened at the next launch. The editor now saves the session after a command only while some window remains; closing the last tab leaves the session as it was, like Quit, and closing one of several tabs still drops that tab from the session. docs/architecture/NativeUiPlan.md says so.
   - acceptance:
     - editor tests: open a file and close its tab, then the session still lists the file; a restored session that is closed straight away is kept; closing one of two tabs leaves only the other in the session (each also run on the compiled editor through the mirror); full release gate green
   - stop_rule: the session saved around closing tabs.
@@ -147,7 +147,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native UI (docs/NativeUiPlan.md)
+  - phase: Native UI (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-ui-editor
   - scope: A bug in the recent files menu of TODO-5576: the AppKit backend read the list from the system recent documents, which are tied to the app's code signature and bundle, so replacing the app with an update lost the list. The backend now keeps the list in its own defaults (`ps.recent.files`, newest first, at most 10), still notes each file with the system for its Open Recent services, and reads only its own list.
   - acceptance:
@@ -158,7 +158,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-backend-bytes
   - scope: The arm64 native backend (`--emit=native`, macOS) emits the byte opcodes: HeapAllocBytes (a zeroed region of the popped byte count, 0 for 0), LoadU8, StoreU8 and ZextU8. A byte region has the block layout of a slot allocation with its own header magic, so HeapFree takes both kinds and HeapRealloc counts bytes for a byte region and keeps its kind; the realloc copy now moves whole 16-byte slots. The validator lets the byte opcodes through for the native target on macOS/arm64 only; Linux/x86_64 keeps rejecting them. Part of the split of TODO-5574 (the simple C++ emitters stay there; String, host calls and the editor are TODO-5581 to TODO-5585).
   - acceptance:
@@ -169,7 +169,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-backend-strings
   - scope: The arm64 native backend (`--emit=native`, macOS) answers the stdlib `String` heap functions `__pstext_alloc`, `__pstext_try_alloc`, `__pstext_free`, `__pstext_capacity`, `__pstext_length` and `__pstext_usable` with emitted code (`include/primec/ir/IrNativeTextHost.h` names them; the validator lets exactly these host calls through for the native target on arm64). A text block is a byte region of its own sized by the VM's size classes (32 bytes, then four per doubling, `size` itself above 64 KiB), zeroed, with its size in the header, so capacity and usable match the VM. The pooled heap, `__pstext_stat`, `__pstext_set_limit` and `__pstext_argument` are TODO-5586 (they need writable global state, which comes with TODO-5582); other host calls are TODO-5583.
   - acceptance:
@@ -180,7 +180,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-backend-imports
   - scope: The hand-built Mach-O of the arm64 native backend (`src/native_emitter/NativeEmitterMachO.cpp`) can import C functions and has a writable data segment. `buildMachO(code, image, error, &MachOData)` adds a `__DATA` segment holding one 8-byte pointer slot per imported libSystem function followed by `stateBytes` of zeroed runtime state; `LC_DYLD_INFO_ONLY` bind opcodes make dyld fill the slots at load (a missing symbol stops the program before it runs); `machODataVmAddr(codeOffset, codeSize)` gives the segment's address so the emitter can patch ADRP/LDR fixups. The ad-hoc code signature covers the new pages, and its last partial page is now hashed as far as the code goes instead of zero-padded (the old padding was never exercised, since the image ended on a page boundary). Extra dylibs are TODO-5584; calling imports from IR is TODO-5583.
   - acceptance:
@@ -191,7 +191,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-backend-imports
   - scope: The arm64 native backend (`--emit=native`, macOS) lowers `CallHost` for any host function that is not a string heap function: the program imports the function by name through a pointer slot of the image's data segment (TODO-5582), the arguments are popped into the AAPCS64 registers by their host kinds (integers and pointers in x0-x7, `f32`/`f64` in s0-s7/d0-d7 with the two classes counted separately, at most eight of each), the call goes through the slot, and the result is pushed (`i32` sign-extended, `bool` normalised, `f32`/`f64` as bits). A `string` argument is the NUL-terminated text of its string-table entry, a `Text`/`String` argument is its data block pointer, and text a host returns is copied into a fresh text block (0 for null or empty). The image builder patches the slot loads once the data segment's address is known, and the validator lets host calls through for the native target on arm64. The symbols bind to libSystem only; a library of their own is TODO-5584.
   - acceptance:
@@ -202,7 +202,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-backend-imports
   - scope: The AppKit backend builds as `libps_ui_appkit.dylib` (target `primec_ui_appkit_dylib`, 65 `ps_ui_*` exports), and `primec --emit=native ... --link-arg <path>.dylib` makes the image load it: `MachOData::dylibs` adds an `LC_LOAD_DYLIB` per library and the imports bind by flat lookup (libSystem first). The image also declares the SDK it was built with (`LC_BUILD_VERSION`, taken from `Availability.h`, minos 11.0) and a hash-derived `LC_UUID`, which dyld requires with it; without a build version AppKit drew the legacy look. `scripts/build_native_app.sh --direct` copies the dylib next to the output and loads it through `@executable_path`, with no C++ compiler.
   - acceptance:
@@ -213,7 +213,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-backend-strings
   - scope: The arm64 native backend (`--emit=native`, macOS) answers `__pstext_argument(index)`, the stdlib `argumentText` the editor uses for the file named on its command line. A function that calls it keeps argc and argv in locals (captured from x19 and x20, which hold them for the whole program, as PrintArgv does); an index outside 0 to argc - 1 or an empty argument gives the null block, and any other argument is copied into a fresh text block. With it the editor compiles on the native backend (`primec --emit=native examples/apps/text_editor/main.prime`).
   - acceptance:
@@ -224,7 +224,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: native-backend-editor
   - scope: `examples/apps/text_editor/main.prime` compiles with `primec --emit=native` against the AppKit dylib and ships as PrimeScroll. The headless backend and its call-log fixture build as `libps_ui_headless.dylib` (target `primec_ui_headless_dylib`), so the compiled-editor mirror (`tests/unit/ui/CompiledEditorMirror.h`) replays every editor scenario on two compiled editors, the optexe build and the editor built by primec's native backend, and each must leave the VM's call log, exit code and files. `scripts/bundle_macos_app.sh --native` now builds from `build_native_app.sh --direct`: the bundle holds the native executable and `libps_ui_appkit.dylib` in `Contents/MacOS`, the dylib signed first and then the bundle, and the native bundle test checks the dylib is there, that `codesign --verify --deep --strict` passes and that the bundle launches and draws.
   - acceptance:
@@ -235,7 +235,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Markdown preview (docs/NativeUiPlan.md section 14)
+  - phase: Markdown preview (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
   - scope: `primec::ui::markdownToHtml` and `markdownPreviewPage` (`include/primec/ui/Markdown.h`, `src/ui/Markdown.cpp`, built into `primec_ui_highlight_lib`): a CommonMark and GitHub-flavoured subset in C++ that every backend and every compile mode shares. Blocks: ATX and setext headings, paragraphs with hard breaks, fenced and indented code with the language class, block quotes (lazy continuation), bullet and ordered lists (nested, tight and loose, start numbers, task items), thematic breaks and pipe tables with alignment. Inline: code spans, emphasis, strong and strikethrough by the delimiter-run rules (flanking, the rule of three, no intraword underscores), links, images, autolinks, bare http(s) URLs and backslash escapes, entities passed through. Raw HTML is escaped, and targets are limited to http, https, mailto, relative references and `data:image/` (images), so a preview cannot run scripts. The page wrapper carries a stylesheet that follows the system's light or dark mode.
   - acceptance:
@@ -246,7 +246,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Markdown preview (docs/NativeUiPlan.md section 14)
+  - phase: Markdown preview (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
   - scope: The native UI ABI gains four functions (69 in all): `ps_ui_window_set_preview(window, on)`, `ps_ui_window_has_preview(window)`, `ps_ui_window_refresh_preview(window)` and `ps_ui_menu_follow_preview(menu, commandId)` (a menu item whose check mark shows whether the active window has a preview, so it stays right when the user clicks another tab; the editor cannot see tab clicks). The headless backend renders `primec::ui::markdownPreviewPage` of the window's text view when the preview turns on or is refreshed, and exposes the page (`headless::previewPage`) and the render count (`WindowState::previewRenders`); the bindings and the stdlib (`Window.setPreview/hasPreview/refreshPreview`, `Menu.followPreview`) carry them; the AppKit backend keeps only the on/off state until TODO-5590. The editor has View > Show Markdown Preview (Command-Shift-M, command 10, one preview per tab) and refreshes a tab's preview on every text change and whenever a file opens into the tab.
   - acceptance:
@@ -257,7 +257,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Markdown preview (docs/NativeUiPlan.md section 14)
+  - phase: Markdown preview (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
   - scope: The AppKit backend (`NativeUiAppKit.mm`, in the static library and in `libps_ui_appkit.dylib`) answers the preview calls for real. Turning a tab's preview on puts its text view and a `WKWebView` side by side in an `NSSplitView` (half and half) and loads `markdownPreviewPage` of the text; turning it off restores the text view alone and releases the web view. WebKit is loaded on first use (`dlopen`, classes looked up by name, no `-framework WebKit`), so a session that never previews neither links nor loads it. JavaScript is off in the page, navigation is locked (the loaded page and in-page fragments are allowed; a click on an http, https or mailto link opens the default browser), refreshes are coalesced to one load per run-loop turn and keep the scroll position, the View item's check mark follows the active tab through `validateMenuItem:` (`ps_ui_menu_follow_preview`), and snapshot mode waits for the page and draws the web view into the picture with `takeSnapshotWithConfiguration:`.
   - acceptance:
@@ -268,7 +268,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-23
-  - phase: Markdown preview (docs/NativeUiPlan.md section 14)
+  - phase: Markdown preview (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
   - scope: Scrolling is locked between the text view and the web view of a preview: both sit at the same fraction of the height they can scroll (proportional, not line-accurate; when one view cannot scroll the other is left alone). The AppKit backend observes the text view's clip view and moves the page with a script; the page has no scroll notification, so one local event monitor sees the scroll wheel, key presses and drags over a page, reads its position back with a script and moves the text view (a guard keeps the two from chasing each other, and keys get a second look after 250 ms for the page's scrolling animation). A page that finishes loading goes to where the text view is, which replaces the old restore of an absolute scroll offset. Snapshot runs can scroll one view (`PRIMESTRUCT_UI_SCROLL=text:1` or `preview:1`) and wait for the other.
   - acceptance:
@@ -279,7 +279,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-24
-  - phase: Settings window (docs/NativeUiPlan.md section 15)
+  - phase: Settings window (docs/architecture/NativeUiPlan.md section 15)
   - parallel_track: settings-window
   - scope: The native UI ABI grows to 88 functions with the pieces of a settings window: labels, check boxes, pop-up buttons, forms (heading rows, labelled rows, control-only rows) and tabs (`ps_ui_label_*`, `ps_ui_checkbox_*`, `ps_ui_popup_*`, `ps_ui_form_*`, `ps_ui_tabs_*`); `ps_ui_window_set_content` takes any control that nothing holds yet; `ps_ui_window_set_style` with `PS_UI_WINDOW_SETTINGS` makes a window that is never a tab; `PS_UI_EVENT_CONTROL_CHANGED` reports the user's click on a check box or choice in a pop-up (the program's own changes make no event); `ps_ui_text_view_set_font_size` and `ps_ui_preview_set_scroll_lock` complete what the editor's settings need (the AppKit backend already switches the preview's scroll lock; the controls, the style and the font size answer false there until TODO-5593). The headless backend (`NativeUiHeadlessControls.cpp`, `Control` in the shared state) keeps it all in memory, answers scripted clicks (`headless::pushToggleCheckBox`, `pushSelectPopupItem`; `check:H` and `popup:H:I` in scenarios) and prints a control tree (`headless::controlOutline`). The bindings and the stdlib carry it: `Widget`, `Label`, `CheckBox` (`isChecked`), `Popup`, `Form`, `Tabs`, `AppEvent.controlChanged`, `App.label/checkBox/popup/form/tabs`, `Window.setContentWidget/setSettingsStyle`, `TextView.setFontSize`, `App.setPreviewScrollLock`. A pick over `AppEvent` must now name `controlChanged`: the sample and the editor do, doing nothing yet.
   - acceptance:
@@ -290,7 +290,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-24
-  - phase: Settings window (docs/NativeUiPlan.md section 15)
+  - phase: Settings window (docs/architecture/NativeUiPlan.md section 15)
   - parallel_track: settings-window
   - scope: The AppKit backend (`NativeUiAppKit.mm`, static library and dylib) answers the controls of TODO-5592: labels (`NSTextField`), check boxes (`NSButton` switches), pop-ups (`NSPopUpButton`), forms (an `NSGridView` with a trailing-aligned label column, a control column and bold heading rows), tabs (`NSTabView`), a window whose content is a control, `ps_ui_window_set_style` (a settings window: no tabbing, no resize, minimize or zoom, sized to its content and centered), `ps_ui_text_view_set_font_size` (kept through highlighting) and the control events (`PS_UI_EVENT_CONTROL_CHANGED` from the control's action, with the control and its window). Snapshot mode clicks controls with `PRIMESTRUCT_UI_CLICK` (`check:H`, `popup:H:I`); `tests/fixtures/ui/screenshot/settings_demo.prime` is the picture.
   - acceptance:
@@ -302,7 +302,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-24
-  - phase: Settings window (docs/NativeUiPlan.md section 15)
+  - phase: Settings window (docs/architecture/NativeUiPlan.md section 15)
   - parallel_track: settings-window
   - scope: PrimeScroll gets a settings window: Command-Comma, "Settings..." in the application menu (it replaces "Start with Line Numbers"), a `PS_UI_WINDOW_SETTINGS` window with tabs General, Editor and Markdown. Settings, all kept as preferences and applied at once: `restoreSession` (default on: whether the last session's files come back at launch), `lineNumbers` (existing key, default off), `wrapLines` (default on), `fontSize` (default 13; a pop-up of 11, 12, 13, 14, 16, 18, 20, 24), `previewMarkdown` (default off: a file named `*.md` or `*.markdown` opens with its preview on), `lockScroll` (default on). The editor reads the preferences instead of carrying `lineNumbers` and `wrapLines` through its functions; the View menu's Show Line Numbers, Wrap Lines items and the settings check boxes stay in step; the settings window does not count as a document (the app ends when no document window is left and the settings window closes with it) and opens once (a second Command-Comma brings it forward).
   - acceptance:
@@ -314,7 +314,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-24
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md section 14)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
   - scope: The proportional scroll lock drifted wherever the source and the page differ in height (code blocks, tables, images). `markdownToHtml(text, true)` (and the preview page) tags every block and list item with `data-line`, the 0-based source line it starts on (nested list items and quoted blocks keep their own lines; the plain output is unchanged). The AppKit backend keeps both views at a source line: the text view's top line with the fraction through it (`textScrollLine`), the page's from its blocks' tops (`webLineScript`), and each view is scrolled to a line by interpolating between the blocks around it (`setTextScrollLine`, `webScrollToLineScript`); the ends of the views match.
   - acceptance:
@@ -325,7 +325,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-24
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md section 14)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
   - scope: Scrolling the preview put the text view in the wrong place (far down a long file the source lagged the page by sections: TextKit's position of text it had not laid out was an estimate), and one lock does not suit every use. The text is now laid out in full before a line is mapped to a position (TextKit 2 layout fragments), and `ps_ui_preview_set_scroll_lock(bool)` became `ps_ui_preview_set_scroll_mode(mode)` with `PS_UI_SCROLL_OFF`, `LINEAR` (the same fraction), `BLOCKS` (the same source line; the default) and `CURSOR` (the page follows the text cursor, `textViewDidChangeSelection:`). The headless backend, bindings, stdlib (`App.setPreviewScrollMode`) and the editor follow: the Markdown tab of the settings window has a "Scroll source and preview" pop-up kept as the `scrollMode` preference (replacing `lockScroll`).
   - acceptance:
@@ -337,9 +337,9 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-24
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md section 14)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
-  - scope: Editing a markdown tab rebuilds its preview page, which starts at the top; in the cursor mode (and in the independent one) nothing put it back, and after an edit the text view's top line was read as the end of the text (`characterIndexForInsertionAtPoint:` on a stale layout), which sent a block-scrolled page to the end. After every load the page now goes to the place the scroll mode gives (`restorePreviewPosition`: the text view's line, the cursor's line, or where an independent page was), the top line comes from TextKit 2 layout fragments, a document opens with its cursor at the start, and `ps_ui_preview_set_scroll_mode` moves the open previews at once. View > Scroll Preview (Independently, Linearly, By Block, With the Cursor, check mark following the preference) joins the settings pop-up. The snapshot harness learned `PRIMESTRUCT_UI_CARET`, `PRIMESTRUCT_UI_TYPE_AFTER_SCROLL` and `PRIMESTRUCT_UI_REPORT`, and `PrimeStruct_native_ui_appkit_scroll` (`cmake/NativeUiAppKitScrollTest.cmake`) asserts 18 scenarios over the four modes (scroll either view, the ends, the cursor, typing, scrolling then typing, a page of tall blocks). `docs/PreviewScrollTests.md` is the test set: automated scenarios and the by-hand checks.
+  - scope: Editing a markdown tab rebuilds its preview page, which starts at the top; in the cursor mode (and in the independent one) nothing put it back, and after an edit the text view's top line was read as the end of the text (`characterIndexForInsertionAtPoint:` on a stale layout), which sent a block-scrolled page to the end. After every load the page now goes to the place the scroll mode gives (`restorePreviewPosition`: the text view's line, the cursor's line, or where an independent page was), the top line comes from TextKit 2 layout fragments, a document opens with its cursor at the start, and `ps_ui_preview_set_scroll_mode` moves the open previews at once. View > Scroll Preview (Independently, Linearly, By Block, With the Cursor, check mark following the preference) joins the settings pop-up. The snapshot harness learned `PRIMESTRUCT_UI_CARET`, `PRIMESTRUCT_UI_TYPE_AFTER_SCROLL` and `PRIMESTRUCT_UI_REPORT`, and `PrimeStruct_native_ui_appkit_scroll` (`cmake/NativeUiAppKitScrollTest.cmake`) asserts 18 scenarios over the four modes (scroll either view, the ends, the cursor, typing, scrolling then typing, a page of tall blocks). `docs/guides/PreviewScrollTests.md` is the test set: automated scenarios and the by-hand checks.
   - acceptance:
     - the scroll ctest passes with believable numbers for the typing scenarios (the page neither at the top nor at the end after an edit); the editor tests pass with the View > Scroll Preview submenu in the outline; full release gate green
   - stop_rule: the scroll modes' restore after reloads, the harness and the test set; the by-hand list stays by hand.
@@ -349,7 +349,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-24
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md section 14)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md section 14)
   - parallel_track: markdown-preview
   - scope: A tab whose markdown preview was on when the app shut down shows it again at the next launch. `save_session` writes the list preference `session.previews` ("1" for a tab with a preview, "0" without) next to `session.files`, one entry per tab with a file, and `restore_session` switches the preview of each restored tab on by its position (`restore_preview`); a session saved before this has no list and restores no previews; tabs without a file are not restored and so are not remembered. While testing it, restoring turned out to leave the last-opened tab active when the saved active tab was the first one (the selection only happened for an index above 0); it now selects the saved tab whenever more than one tab was restored.
   - acceptance:
@@ -361,7 +361,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: The native UI ABI grows to 98 functions for making an app the system's default for file types: a push button (`ps_ui_button_create/set_title`; a click is `PS_UI_EVENT_CONTROL_CHANGED`), `PS_UI_EVENT_OPEN_FILE` with `ps_ui_event_text` (the path the system asks the app to open), the file types the app declares (`ps_ui_document_type_count/name/extensions`), `ps_ui_app_path`, `ps_ui_default_app(extension)`, `ps_ui_set_default_app(extensions, appPath)` ("" is this app) and `ps_ui_open_application_panel` (choose an application). The headless backend keeps the registry of default applications, a fixed list of document types, application panel answers, and the new scripted actions (`click:H`, `openfile:PATH`, `appanswer:PATH`, `headless::pushClickButton/pushOpenFile/pushApplicationPanelAnswer/defaultApp`, a `button "..."` line in `controlOutline`). `examples/apps/text_editor/file_types.txt` is the one list of the editor's file types (name, extensions, an optional exported type identifier; `.prime` included) and a test keeps the headless list equal to it. The bindings and the stdlib carry it (`Button`, `AppEvent.openFile`, `App.button/eventText/documentType*/appPath/defaultApp/setDefaultApp/applicationPanel`); a pick over `AppEvent` must now name `openFile`. The AppKit backend answers the new functions as unsupported until TODO-5600.
   - acceptance:
@@ -372,7 +372,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: The AppKit backend answers the functions of TODO-5599: `ps_ui_button_create/set_title` (an `NSButton` whose action is a `PS_UI_EVENT_CONTROL_CHANGED`), `PS_UI_EVENT_OPEN_FILE` with `ps_ui_event_text` (`application:openFiles:` of the app delegate), `ps_ui_document_type_*` (the bundle's `CFBundleDocumentTypes`, read on the first call), `ps_ui_app_path` (the bundle path), `ps_ui_default_app` (`NSWorkspace URLForApplicationToOpenContentType:` of the extension's `UTType`), `ps_ui_set_default_app` (`NSWorkspace setDefaultApplicationAtURL:toOpenContentType:completionHandler:`, each answer awaited with the run loop running; the system may ask the user to confirm) and `ps_ui_open_application_panel` (an `NSOpenPanel` limited to applications, starting in /Applications). `scripts/document_types_plist.py` turns a `file_types.txt` (next to the program, or `PS_DOCUMENT_TYPES`) into `CFBundleDocumentTypes` (an alternate handler per type, the owner for the exported `.prime` type) and `UTExportedTypeDeclarations`, and `scripts/bundle_macos_app.sh` puts them in Info.plist. The UniformTypeIdentifiers framework is linked; AppKit already loads it at launch, so the set of libraries a launch loads is unchanged (measured with `DYLD_PRINT_LIBRARIES`: the same 1404 lines as the installed PrimeScroll). The snapshot harness learned `PRIMESTRUCT_UI_CLICK=button:H`, `PRIMESTRUCT_UI_OPEN_FILE_EVENT=path` and `PRIMESTRUCT_UI_APP_PANEL=path`.
   - acceptance:
@@ -384,7 +384,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: PrimeScroll's settings window has a Files tab. A button shows the application the file types are made to open with ("Choose... (PrimeScroll)"; a click opens the Open dialog limited to applications, so another editor is chosen the normal macOS way, kept as the `defaultApp` list preference), one button per file type the bundle declares (`file_types.txt`: Plain text, Markdown, PrimeStruct source, JSON, YAML, Configuration, C and C++, Shell scripts, Python, Web scripts and styles, Logs) titled "<Name> (.ext, .ext) - Make Default" or "- Default" when the chosen application already opens the type's first extension, and "Make All Default". Every lookup and every change of a default happens only when the settings window is built or one of these buttons is pressed; a test runs the editor without opening Settings and asserts that none of `ps_ui_document_type_*`, `ps_ui_default_app`, `ps_ui_set_default_app`, `ps_ui_app_path`, `ps_ui_open_application_panel` or the buttons was called, so the launch time does not change. The editor opens the files the system asks it to open (`openFile` events, which macOS also sends for a file named on the command line): in the untitled tab or a new one, joining the recent files, and a file that is already open selects its tab instead of opening a second one; with the settings window active the file goes to a document.
   - acceptance:
@@ -396,7 +396,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: Native PrimeScroll (docs/NativeUiPlan.md)
+  - phase: Native PrimeScroll (docs/architecture/NativeUiPlan.md)
   - parallel_track: bytecode-startup
   - scope: The bytecode-only runner of a bundle (`primestruct_app_runtime`) took its first argument for a `.psir` path and refused anything else, so a program started from a bytecode bundle could not read command-line arguments as a native bundle's can. Started from a bundle (`Contents/Resources/app.psir` next to the executable) it now runs that bytecode and passes every argument to the program, dropping the `-psn_` process serial number argument Launch Services used to add; anywhere else the first argument still names the program (`primestruct_app program.prime|program.psir [args...]` is unchanged).
   - acceptance:
@@ -408,7 +408,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: The UI ABI grows to 104 functions with a list control (`ps_ui_list_create/add_item/set_item/item_count/set_selected/is_selected`): rows of text of which any number can be selected, and the user's change of the selection is a `PS_UI_EVENT_CONTROL_CHANGED` (the program's own changes make none). The headless backend keeps the rows and the selection (`list [a|b] selected=1,3` in `controlOutline`, `headless::pushSelectListRows`/`listSelection`, `rows:H:1,3` in scenarios); the bindings and the stdlib carry it (`ItemList`, `App.itemList()`); the AppKit backend is an `NSTableView` in an `NSScrollView` (multiple selection, alternating rows, no header). The editor's Files tab is rebuilt on it, replacing the per-type buttons and "Make All Default": a hint label, a list with one row per declared file type ("✓ Markdown (.md, .markdown) - PrimeScroll": a check mark when the chosen application already is the default of the first extension, then the application that is, or "no default") and a Make Default button that makes the chosen application the default of the selected rows. Selecting rows alone changes nothing and the button with nothing selected makes no call. The smoke harness learned `PRIMESTRUCT_UI_CLICK=rows:H:1,3`; the smoke test takes pictures of the real editor's Files tab with and without two selected rows. Test bundles that do not check document types no longer declare them (`PS_NO_DOCUMENT_TYPES=1`) and the smoke test unregisters the ones that do: build-directory bundles had become the system's handlers of `.prime` and the configuration types.
   - acceptance:
@@ -420,7 +420,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: Files dropped on PrimeScroll open in it. The text views are `PSDropTextView` (applied with `object_setClass` after `[NSTextView scrollableTextView]`; it adds no instance variables): `acceptableDragTypes` adds `NSPasteboardTypeFileURL`, a drag that carries files is accepted as a copy and each dropped file (directories skipped) is a `PS_UI_EVENT_OPEN_FILE` for the program instead of its path being pasted into the text, while other drags (text) are the text view's own. The bundle's Info.plist (`scripts/document_types_plist.py`) also declares a catch-all document type ("Any file", `public.data`, handler rank None): any file can be dropped on the Dock icon and the app is offered in Open With for every file, without ever becoming anybody's default by itself. The snapshot harness has `PRIMESTRUCT_UI_DROP=path`, which runs the same code as a real drop. The editor already opened or selected the tab of an open request.
   - acceptance:
@@ -432,7 +432,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: The Files tab had a "Default application" heading and a "Choose... (PrimeScroll)" button that opened an Open dialog limited to applications, kept as the `defaultApp` preference, so that another editor than PrimeScroll could be made the default of the selected types. It came from reading "specify the binary the normal macOS way" as a feature of the app; that is Finder's Open With and Change All, which the declared document types support. The button, its heading, the preference and the unused `ps_ui_open_application_panel` (ABI 104 -> 103 functions, with the headless answers, `appanswer:` scenario entries, the binding, `App.applicationPanel` and `PRIMESTRUCT_UI_APP_PANEL`) are removed. The tab is the hint, the list of file types and Make Default, which makes PrimeScroll the default of the selected rows. Handles of the Files tab: the form 22, the hint 23, the list 24, Make Default 25.
   - acceptance:
@@ -443,7 +443,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: macOS asks the user to confirm every content type that `setDefaultApplicationAtURL:toOpenContentType:` is called for, and Make Default called it once per extension, so a few selected types meant many questions. A request is now cut down to what the system must be asked: the extensions are mapped to content types and each content type is asked about once (txt and text, md and markdown, yml and yaml, cc, cpp and cxx share types), and the types the application already is the default of are skipped; the editor sends all selected rows in one request (one comma separated list). The older Launch Services call (`LSSetDefaultRoleHandlerForContentType`, what duti uses) was tried as a way around the questions and is none: on a scratch content type with two scratch applications it returned success every time and changed nothing (the read-back stayed the same). The hint under the list says that macOS asks to confirm each type. `PRIMESTRUCT_UI_DEFAULT_APP_PLAN=file` is a dry run: the content types the system would be asked about are written to the file and nothing is changed. The `.ts` extension left the web scripts group: the system types it as an MPEG-2 transport stream (video), so making PrimeScroll its default would have taken over video files.
   - acceptance:
@@ -455,7 +455,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: File associations (docs/NativeUiPlan.md section 16)
+  - phase: File associations (docs/architecture/NativeUiPlan.md section 16)
   - parallel_track: file-associations
   - scope: A file dropped on the markdown preview did nothing: the preview is a web view, which tries to navigate to a dropped file, and the preview refuses every navigation. The preview's web view is now made from a run-time subclass of `WKWebView` (`PSDropWebView`, made when the first preview is shown, so WebKit is still loaded lazily) registered for file URLs: a drag that carries files is an open request (`PS_UI_EVENT_OPEN_FILE` per file, as for the text views), so the editor opens a new tab with the document, or selects the tab that already holds it; any other drag is WebKit's own. The snapshot harness has `PRIMESTRUCT_UI_DROP_PREVIEW=path`, which drops a file on the preview through a stand-in for the dragging information.
   - acceptance:
@@ -466,7 +466,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: Markdown toolbar (docs/NativeUiPlan.md section 17)
+  - phase: Markdown toolbar (docs/architecture/NativeUiPlan.md section 17)
   - parallel_track: markdown-toolbar
   - scope: `primec::ui::markdownEdit` (`include/primec/ui/MarkdownEdit.h`, `src/ui/MarkdownEdit.cpp` and `MarkdownTable.cpp` in `primec_ui_highlight_lib`): UTF-8 text, a byte selection and an operation in, the change (replace range, replacement) and the new selection out, or "not applicable". Operations: inline marks (bold, italic, strikethrough, code) that wrap, unwrap and expand to the word at the cursor; link and image; heading levels 0 to 6; bulleted, numbered and task lists and quote with conversion between list kinds and toggling; fenced code block; horizontal rule; tables: insert (columns and rows), format, add and delete row and column, align a column, next and previous cell (adding a row after the last cell). The behaviour is the one described in section 17.
   - acceptance:
@@ -478,7 +478,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: Markdown toolbar (docs/NativeUiPlan.md section 17)
+  - phase: Markdown toolbar (docs/architecture/NativeUiPlan.md section 17)
   - parallel_track: markdown-toolbar
   - scope: The UI ABI gets `ps_ui_toolbar_create/add_button/add_segments/add_menu/add_separator`, `ps_ui_window_set_toolbar` (0 hides) and `ps_ui_window_toolbar_select` (a toolbar item is a command: a click is `PS_UI_EVENT_COMMAND`), `ps_ui_window_set_preview_mode/preview_mode` (0 text, 1 split, 2 preview alone; `set_preview` is 0 or 1), `ps_ui_text_view_markdown_edit(view, operation, a, b)` (applies the library as one edit, the user-visible change raises `PS_UI_EVENT_TEXT_CHANGED`) and `ps_ui_text_view_set_markdown_editing` (Tab moves between table cells). The headless backend keeps the toolbars and their outline (`headless::toolbarOutline`), the preview mode, the selection of a text view (`headless::setSelection`) and applies the edits with the library; the bindings and the stdlib (`Toolbar`, `Window.setToolbar/setPreviewMode/previewMode/selectToolbarItem`, `TextView.markdownEdit/setMarkdownEditing`) carry it; AppKit answers as unsupported until TODO-5611.
   - acceptance:
@@ -490,7 +490,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: Markdown toolbar (docs/NativeUiPlan.md section 17)
+  - phase: Markdown toolbar (docs/architecture/NativeUiPlan.md section 17)
   - parallel_track: markdown-toolbar
   - scope: The AppKit backend: an `NSToolbar` per window made from a toolbar description (buttons with SF Symbols, a segmented control, menu buttons from `Menu`s, separators), shown or hidden by `ps_ui_window_set_toolbar`; the preview-only mode (the text view's scroll view is hidden, the page fills the window); `ps_ui_text_view_markdown_edit` as one undoable edit that keeps the scroll position and raises the text-changed event; Tab and Shift-Tab in a markdown text view (`textView:doCommandBySelector:`) move between table cells through the library. The snapshot harness can show a toolbar item pressed.
   - acceptance:
@@ -502,7 +502,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-10-26
-  - phase: Markdown toolbar (docs/NativeUiPlan.md section 17)
+  - phase: Markdown toolbar (docs/architecture/NativeUiPlan.md section 17)
   - parallel_track: markdown-toolbar
   - scope: PrimeScroll shows the toolbar for markdown windows only (file ends in `.md` or `.markdown`, or the preview is on), decided when a file opens, is saved or the preview changes, and built when the first markdown window needs it: the segmented Editor, Split and Preview control, then Bold, Italic, Strikethrough, Code, Link, Image, a Heading menu (1 to 3 and Paragraph), Bulleted, Numbered and Task lists, Quote, Code Block, Horizontal Rule and a Table menu (Insert 2 by 2, 3 by 3, 4 by 3, 5 by 4; Format, Add Row, Add Column, Delete Row, Delete Column, Align Left, Center, Right). A Format menu offers the same commands with shortcuts (Bold, Italic and Link at least), View gets Editor, Split View and Preview commands, and a format command in the preview-only mode switches to split first. The session keeps the preview mode of every tab (0, 1 or 2). Tests through the headless backend on the VM, optexe and native editors; the installed PrimeScroll shows the toolbar.
   - acceptance:
@@ -529,7 +529,7 @@
   - completed_at: 2026-11-17
   - depends_on: TODO-5911
   - created_at: 2026-11-11
-  - phase: Build system (docs/BuildSystemPlan.md)
+  - phase: Build system (docs/architecture/BuildSystemPlan.md)
   - parallel_track: build-cli
   - scope: `primec build [--dry-run] [dir]` finds `make.prime` in `dir` (default: the working directory), runs it on the VM under `--profile build` through a stdlib wrapper entry that constructs `Build`, calls the script's `build`, and hands the returned graph to the runner. With `--dry-run` the runner prints the export. Without it the command reports `running a graph is not supported yet` until TODO-5913. Diagnostics point at positions in `make.prime`. The subcommand is parsed in src/pipeline/CliDriver.cpp.
   - acceptance:
@@ -546,9 +546,9 @@
   - status: done
   - completed_at: 2026-11-17
   - created_at: 2026-11-11
-  - phase: Build system (docs/BuildSystemPlan.md)
+  - phase: Build system (docs/architecture/BuildSystemPlan.md)
   - parallel_track: build-runner
-  - scope: The runner in `primec` executes the compile steps of the graph: each through the in-process compile pipeline (include/primec/pipeline/CompilePipeline.h) with the step's settings, writing under `--out-dir`. Independent steps run in parallel, `--jobs N` (default: the core count) bounds them. A failed step stops its dependents and reports the step name and the compiler's diagnostics; the exit code is non-zero. Library and link nodes are rejected with `static libraries are not supported by this compiler yet`. The embed library stays free of process spawning (scripts/check_embed_no_process.sh): the runner lives in `primec`. Whether to compile in-process or start `primec` per step is decided here and recorded in docs/BuildSystemPlan.md section 11; in-process is the starting point.
+  - scope: The runner in `primec` executes the compile steps of the graph: each through the in-process compile pipeline (include/primec/pipeline/CompilePipeline.h) with the step's settings, writing under `--out-dir`. Independent steps run in parallel, `--jobs N` (default: the core count) bounds them. A failed step stops its dependents and reports the step name and the compiler's diagnostics; the exit code is non-zero. Library and link nodes are rejected with `static libraries are not supported by this compiler yet`. The embed library stays free of process spawning (scripts/check_embed_no_process.sh): the runner lives in `primec`. Whether to compile in-process or start `primec` per step is decided here and recorded in docs/architecture/BuildSystemPlan.md section 11; in-process is the starting point.
   - acceptance:
     - a `make.prime` builds a program as `--emit=exe` and one as `--emit=optexe` with a link argument, and both outputs run
     - two independent steps both produce their outputs with `--jobs 2` (no timing assertion)
@@ -556,7 +556,7 @@
     - a graph with a library node fails with the diagnostic
     - full release gate green
   - stop_rule: compile steps only; no cache (TODO-5915), no command or function steps, no `run` in the script.
-  - result: `primec build` without `--dry-run` starts `primec build --dry-run` for the graph, parses the export (src/pipeline/BuildGraphJson.cpp) and runs each compile and executable node as one `primec` process (src/pipeline/BuildRunner.cpp), `--jobs N` at a time, writing under `--out-dir`. The in-process versus process-per-step decision (a process per step, because the compile pipeline has process-wide state) is recorded in docs/BuildSystemPlan.md section 11. Library and link nodes and graph problems run nothing and exit 1; a failed step names itself and prints the compiler diagnostics, steps not yet started are reported skipped. Tests: tests/unit/backend_host/test_build_graph.cpp.
+  - result: `primec build` without `--dry-run` starts `primec build --dry-run` for the graph, parses the export (src/pipeline/BuildGraphJson.cpp) and runs each compile and executable node as one `primec` process (src/pipeline/BuildRunner.cpp), `--jobs N` at a time, writing under `--out-dir`. The in-process versus process-per-step decision (a process per step, because the compile pipeline has process-wide state) is recorded in docs/architecture/BuildSystemPlan.md section 11. Library and link nodes and graph problems run nothing and exit 1; a failed step names itself and prints the compiler diagnostics, steps not yet started are reported skipped. Tests: tests/unit/backend_host/test_build_graph.cpp.
 
 - [x] TODO-5525: `Result.ok(x)` passes as a stdlib Result argument
   - owner: ai
@@ -603,7 +603,7 @@
   - owner: ai
   - status: deferred
   - created_at: 2026-10-08
-  - phase: Native UI (docs/NativeUiPlan.md)
+  - phase: Native UI (docs/architecture/NativeUiPlan.md)
   - parallel_track: pick-bindings
   - scope: a static helper of an imported `[public struct]` called as `Type.staticHelper()` does not resolve through `import`, which `App.start(...)` of the native UI found. (The other half found with it, a method call on a `pick` payload binding, is done.)
   - acceptance:
@@ -659,19 +659,19 @@
   - owner: ai
   - status: done
   - created_at: 2026-11-20
-  - phase: Modules and libraries (docs/ModulesAndLibrariesPlan.md, section 12; from the TODO-6093 measurements in docs/todo_log.md)
+  - phase: Modules and libraries (docs/architecture/ModulesAndLibrariesPlan.md, section 12; from the TODO-6093 measurements in docs/roadmap/todo_log.md)
   - parallel_track: lib-stdlib-roots
   - scope: Every stdlib library has the root `/std` (the root of a library is the first path segment of its symbols), and `loadLibraries` refuses two that own one root: `--library color.psa --library vector.psa` gives `library color and library vector both own /std`. And `import /std/math/*` splices the library interface (the root is owned) and then also the stdlib source (the stdlib pass reads `sourceStdImports` of the expanded text without asking who owns the root), so the definitions exist twice: `cannot link library color: duplicate definition of /std/math/linearToSrgbChannel`; `import /std/math/linearToSrgbChannel` gives the same. `IrLinkOptions::sharedRoots` (`/std`, src/pipeline/LibraryLink.cpp) only removes a duplicate at the link, after the front end has already paid for the source; `checkProgramDefinesNoOwnedPath` (src/pipeline/LibraryOwnership.cpp) looks at the program's own definitions and imports, not at stdlib splices.
-  - decision: 2026-11-20 (stdlib ownership): roots below `/std`, one per module family (for example `/std/math`, `/std/path`), so several stdlib libraries can be linked, and the stdlib pass skips every module a linked library owns. One `std.psa` for all of `/std` is not taken (most stdlib modules do not build with `--emit=lib`: math/matrix, math/quaternion, image, text/string, collections/map and others; the list is in docs/todo_log.md, TODO-6093).
-  - implementation_notes: the root of a library (its owned namespace) becomes the module family path instead of the first path segment, derived from the interface's public symbols or declared by the library's build step (pick the smaller; document it in docs/ModulesAndLibrariesPlan.md sections 4 and 6); `loadLibraries` refuses two libraries only when one root is a prefix of the other or equal; the stdlib pass (the reader of `sourceStdImports`) is given the set of owned roots and drops the stdlib modules below them, so `import /std/math/*` with `--library` for `/std/math` splices the interface once and no stdlib source; `sharedRoots` is deleted or narrowed to what remains. Corpus tests live under tests/unit/library (search `--library`).
+  - decision: 2026-11-20 (stdlib ownership): roots below `/std`, one per module family (for example `/std/math`, `/std/path`), so several stdlib libraries can be linked, and the stdlib pass skips every module a linked library owns. One `std.psa` for all of `/std` is not taken (most stdlib modules do not build with `--emit=lib`: math/matrix, math/quaternion, image, text/string, collections/map and others; the list is in docs/roadmap/todo_log.md, TODO-6093).
+  - implementation_notes: the root of a library (its owned namespace) becomes the module family path instead of the first path segment, derived from the interface's public symbols or declared by the library's build step (pick the smaller; document it in docs/architecture/ModulesAndLibrariesPlan.md sections 4 and 6); `loadLibraries` refuses two libraries only when one root is a prefix of the other or equal; the stdlib pass (the reader of `sourceStdImports`) is given the set of owned roots and drops the stdlib modules below them, so `import /std/math/*` with `--library` for `/std/math` splices the interface once and no stdlib source; `sharedRoots` is deleted or narrowed to what remains. Corpus tests live under tests/unit/library (search `--library`).
   - acceptance:
     - `--library color.psa --library vector.psa` (stdlib math/color and math/vector built with `--emit=lib`) links and the program gives the same results as the whole-program build
     - `import /std/math/*` plus `--library` for the same root no longer gives `duplicate definition`; the stdlib source of an owned module is not read (a test counts it)
     - two libraries with overlapping roots are still refused with a message that names both
-    - the TODO-5931 benchmark (docs/todo_log.md, TODO-5931 and TODO-6093 tables) rerun with the real stdlib imports and recorded in docs/todo_log.md, with a note on whether the 20 percent bar of a typical program is met
+    - the TODO-5931 benchmark (docs/roadmap/todo_log.md, TODO-5931 and TODO-6093 tables) rerun with the real stdlib imports and recorded in docs/roadmap/todo_log.md, with a note on whether the 20 percent bar of a typical program is met
     - full release gate green
   - stop_rule: library roots and stdlib splice skipping only; no new library shapes (TODO-6032), no `String` as a library.
-  - completed: 2026-11-20. Roots below `/std` are the first three segments of the public symbols (`/std/math/ColorRGB`), because a library is built per stdlib file and `/std/math` holds four of them (the decision said one root per family, which would refuse color and vector together; docs/ModulesAndLibrariesPlan.md section 12). A library built from a stdlib file records the file and its stdlib imports (`stdlib` and `stdimport` manifest lines); the stdlib pass skips a recorded file without reading it and splices the imports and the library interface once (`--emit-deps` shows it; `tests/unit/compile_run/text_filters/test_compile_run_text_filters_library_stdlib.cpp`, 5 cases). `import</std/math>` splices every library whose root lies in or below the path. `sharedRoots` stays for the stdlib routines a library's code reached, without the exemption for a library that owned `/std`. Benchmark (docs/todo_log.md, TODO-6097): color and vector make `import /std/math/*` 27 percent cheaper, all three libraries make a program that also imports the text modules 17.8 percent cheaper, so the 20 percent bar is not met and nothing is added to the default build.
+  - completed: 2026-11-20. Roots below `/std` are the first three segments of the public symbols (`/std/math/ColorRGB`), because a library is built per stdlib file and `/std/math` holds four of them (the decision said one root per family, which would refuse color and vector together; docs/architecture/ModulesAndLibrariesPlan.md section 12). A library built from a stdlib file records the file and its stdlib imports (`stdlib` and `stdimport` manifest lines); the stdlib pass skips a recorded file without reading it and splices the imports and the library interface once (`--emit-deps` shows it; `tests/unit/compile_run/text_filters/test_compile_run_text_filters_library_stdlib.cpp`, 5 cases). `import</std/math>` splices every library whose root lies in or below the path. `sharedRoots` stays for the stdlib routines a library's code reached, without the exemption for a library that owned `/std`. Benchmark (docs/roadmap/todo_log.md, TODO-6097): color and vector make `import /std/math/*` 27 percent cheaper, all three libraries make a program that also imports the text modules 17.8 percent cheaper, so the 20 percent bar is not met and nothing is added to the default build.
 
 - [x] TODO-6112: An overload on `App<S>` loses to a generic `H` overload
   - owner: ai
@@ -701,17 +701,17 @@
   - owner: ai
   - status: done
   - created_at: 2026-11-20
-  - phase: Modules and libraries (docs/ModulesAndLibrariesPlan.md, section 6)
+  - phase: Modules and libraries (docs/architecture/ModulesAndLibrariesPlan.md, section 6)
   - parallel_track: lib-build-id
   - scope: `currentCompilerBuildId` (src/pipeline/LibraryLink.cpp) hashes the whole `primec` executable once per compile that has `--library`; since TODO-6092 that is 14 ms on arm64 (SHA-2 instructions) and still most of the 129M instructions a linked library costs over an empty `main` (61.5M against about 190M); on x86_64 and Linux the portable routine is about 5 times slower. The id makes an archive refuse a compiler that did not write it, and that meaning must survive. Options considered: a sidecar next to the executable (A), a stamp embedded at link time (B), a hash tree (D) and no check inside a build graph (E).
   - decision: 2026-11-20, option C: the id is the linker's own UUID (`LC_UUID` on macOS, the GNU `.note.gnu.build-id` with `--build-id`, `lld --build-id=sha1`), read from the first kilobytes of the executable. Cost near zero, no sidecar and no build-graph step, and the linker derives it from the content, so it changes with the code. Fall back to the full SHA-256 of the executable when the executable carries no UUID or build-id note (`-no_uuid`, a deterministic-build flag, a PE build); the two forms are distinguishable in the id text so an archive written under one is refused by a compiler that computes the other. Make sure the release and debug builds link with a UUID (`--build-id` on Linux). Option A may be added later if a toolchain without a UUID matters.
   - acceptance:
     - the build id of `primec` is its linker UUID or build-id note when present and the full hash otherwise (both paths tested; the fallback by a test hook or a stripped copy)
     - a library built by one compiler is refused by another, as the corpus tests it today
-    - instructions retired of a linked library compile against an empty `main`, recorded in docs/todo_log.md
+    - instructions retired of a linked library compile against an empty `main`, recorded in docs/roadmap/todo_log.md
   - stop_rule: the definition of the compiler build id; no change to what an archive carries.
-  - notes: the measurements are in docs/todo_log.md, TODO-6093.
-  - completed: 2026-11-20. `executableBuildId` (src/support/ExecutableBuildId.cpp) reads `LC_UUID` / the GNU build-id note from the headers; ids are `uuid-<hex>` or `sha256-<hex>`; primec links with `--build-id` off macOS. The build runner passes the library id, not the cache hash, to the cutoff (a regression of the first version, TODO-6122). Numbers in docs/todo_log.md.
+  - notes: the measurements are in docs/roadmap/todo_log.md, TODO-6093.
+  - completed: 2026-11-20. `executableBuildId` (src/support/ExecutableBuildId.cpp) reads `LC_UUID` / the GNU build-id note from the headers; ids are `uuid-<hex>` or `sha256-<hex>`; primec links with `--build-id` off macOS. The build runner passes the library id, not the cache hash, to the cutoff (a regression of the first version, TODO-6122). Numbers in docs/roadmap/todo_log.md.
 
 - [x] TODO-6122: The library cutoff of the build runner passed the cache hash as the compiler build id
   - owner: ai
@@ -771,7 +771,7 @@
   - owner: ai
   - status: done
   - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, "Needed first")
+  - phase: Development mode (docs/architecture/AiWorkflowPlan.md section 4.1, "Needed first")
   - parallel_track: dev-folder-abi
   - scope: Opening a PrimeStruct project needs a choose-folder call (`openPanel` picks files only) and a folder-watch call that delivers an event when a file under the folder is created, changed or deleted (an AI editing files on disk). Add both to the UI ABI (`include/primec/ui/NativeUi.h`), the AppKit backend (`NSOpenPanel` with `canChooseDirectories`, FSEvents) and the headless backend (scripted answers and scripted change events), plus the `/std/ui` surface. Watching starts only when asked, never at launch. Directory listing already exists in `/std/dir`.
   - acceptance:
@@ -786,16 +786,16 @@
   - owner: ai
   - status: ready
   - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
+  - phase: Development mode (docs/architecture/AiWorkflowPlan.md section 4.1)
   - parallel_track: editor-folder-tree
   - scope: Decided 2026-12-01: the editor (examples/apps/text_editor) gets File > Open Folder…, which opens any folder in a panel on the left: a tree with collapsible folders and the operating system's own file icons (AppKit: `NSWorkspace iconForFile:`), listed lazily as folders expand (`/std/dir`), sorted folders first then by name. Clicking a file opens it as a tab. The folder is watched (TODO-6334): the tree updates, a tab with no unsaved edits reloads, a tab with unsaved edits is marked changed on disk and is not overwritten. The open folder joins File > Open Recent and is restored like tabs are. Add a native tree view component with icons to the UI ABI, the AppKit backend (`NSOutlineView`) and the headless backend. Nothing of this loads at launch unless a folder is restored.
   - acceptance:
     - headless UI tests: a scripted folder shows its tree, expanding a folder lists its children, clicking a file opens a tab, a scripted change on disk updates the tree and reloads a clean tab and marks a dirty one
-    - the AppKit tree component compiles and is exercised without opening a window; a person checks the panel and its icons once (note in docs/todo_log.md)
+    - the AppKit tree component compiles and is exercised without opening a window; a person checks the panel and its icons once (note in docs/roadmap/todo_log.md)
     - launch time with no folder is unchanged
     - full release gate green
   - stop_rule: Open Folder, the file tree panel, watching and recents; no development mode.
-  - completed: 2026-12-02. A native tree view with the operating system's file icons (UI ABI feature, AppKit `NSOutlineView` in a split view beside the tab body, headless backend, `/std/ui` surface), File > Open Folder…, watching, recents and restore in the editor. The tree lists folders itself in the backend (`primec::ui::FolderTree`, shared by both backends) because the native arm64 backend has no `__pstext_dir_list`. Launch numbers and the note that a person checks the panel and icons once are in docs/todo_log.md under TODO-6341.
+  - completed: 2026-12-02. A native tree view with the operating system's file icons (UI ABI feature, AppKit `NSOutlineView` in a split view beside the tab body, headless backend, `/std/ui` surface), File > Open Folder…, watching, recents and restore in the editor. The tree lists folders itself in the backend (`primec::ui::FolderTree`, shared by both backends) because the native arm64 backend has no `__pstext_dir_list`. Launch numbers and the note that a person checks the panel and icons once are in docs/roadmap/todo_log.md under TODO-6341.
 
 - [x] TODO-6366: File > Reload loads the current tab's file again from disk
   - owner: ai
@@ -816,14 +816,14 @@
   - owner: ai
   - status: done
   - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
+  - phase: Development mode (docs/architecture/AiWorkflowPlan.md section 4.1, slice 4)
   - parallel_track: dev-mode-shell
   - scope: Decided 2026-12-01: the development GUI (box view, lenses, VM inspector) is a mode of the text editor (examples/apps/text_editor) that is on only when the folder opened with File > Open Folder… (TODO-6341) looks like a PrimeStruct project: a `main.prime` or `make.prime` at its root, or a `.ps` folder. A user who never opens such a folder sees none of it, and the editor's launch loads none of it. In development mode the folder is an import root; `main.prime` at its root is the entry point, otherwise it is a library. The window gets the development area (empty placeholder for the box view of TODO-6337) beside the file tree; the outline is rebuilt on save and on a watched change.
   - acceptance:
     - headless UI tests: opening a scripted folder with `main.prime` shows the development area; a folder of plain text files shows only the file tree; without such a folder no development item exists in the menus or the window
-    - launch time of PrimeScroll with no folder is unchanged (measured as in docs/NativeUiPlan.md section 1, numbers in docs/todo_log.md)
+    - launch time of PrimeScroll with no folder is unchanged (measured as in docs/architecture/NativeUiPlan.md section 1, numbers in docs/roadmap/todo_log.md)
     - full release gate green
   - notes: Read 2026-12-02 (no build, disk too low): detect the project in `showFolder` of examples/apps/text_editor/main.prime (the restore path in `restoreSession` goes through it too); the UI ABI has `ps_ui_window_set_sidebar` but no second pane, so the placeholder area needs one new call (NativeUi.h, NativeUiBindings.cpp, stdlib/std/ui/native/native.prime, AppKit NativeUiAppKitTree.mm, headless NativeUiHeadlessTree.cpp and the window state in NativeUiHeadless.h); tests fit suite primestruct.ui.editor_folder (helpers `makeFolder`, `folderHandles`); create the area only in the project branch of `showFolder` so the no-folder launch is unchanged; measure with scripts/measure_startup.sh. A first release build plus the gate needs roughly 10 GiB free.
   - stop_rule: project detection and the mode switch; no box view.
   - done_at: 2026-12-02
-  - result: `is_project_folder` in examples/apps/text_editor/main.prime (`main.prime` or `make.prime` at the root, or a `.ps` folder) sets `developmentMode` in `showFolder` (so the restore path and Open Recent go through it too); `syncSidebars` shows the development area in every document window (`Window.setDevelopmentArea`, ABI `ps_ui_window_set_development_area`; AppKit: one more subview of the sidebar split view; headless: `WindowState.developmentArea`) and takes it away when a later folder is no project. `ps_ui_path_is_file` (`App.isFile`) is the one new query. Five headless cases in suite editor_folder, a contract case, the bindings signature list and the AppKit tree probe. Launch with no folder: no new call (the no-folder test checks it), images loaded 1164 as before; numbers in docs/todo_log.md. The outline rebuild is TODO-6382.
+  - result: `is_project_folder` in examples/apps/text_editor/main.prime (`main.prime` or `make.prime` at the root, or a `.ps` folder) sets `developmentMode` in `showFolder` (so the restore path and Open Recent go through it too); `syncSidebars` shows the development area in every document window (`Window.setDevelopmentArea`, ABI `ps_ui_window_set_development_area`; AppKit: one more subview of the sidebar split view; headless: `WindowState.developmentArea`) and takes it away when a later folder is no project. `ps_ui_path_is_file` (`App.isFile`) is the one new query. Five headless cases in suite editor_folder, a contract case, the bindings signature list and the AppKit tree probe. Launch with no folder: no new call (the no-folder test checks it), images loaded 1164 as before; numbers in docs/roadmap/todo_log.md. The outline rebuild is TODO-6382.

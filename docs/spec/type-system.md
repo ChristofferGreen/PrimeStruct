@@ -174,7 +174,7 @@ language/runtime-owned, which remain hybrid, and which should move fully into st
 
 ### Stdlib Surface-Style Boundary
 This boundary is the scope reference for the stdlib surface-style cleanup lane in
-`docs/todo.md`. It decides which `stdlib/std` paths should read like
+`docs/roadmap/todo.md`. It decides which `stdlib/std` paths should read like
 user-facing library code and which ones remain intentionally canonical,
 bridge-oriented, or substrate-heavy while ownership migrations are still in
 flight.
@@ -351,7 +351,7 @@ re-defining it piecemeal.
 
 ### Stdlib De-Experimentalization Policy
 This policy is the scope reference for the stdlib de-experimentalization lane
-in `docs/todo.md`. Use it to classify every `experimental` stdlib namespace
+in `docs/roadmap/todo.md`. Use it to classify every `experimental` stdlib namespace
 before renaming, deleting, or promoting that surface.
 
 - **Canonical public API:** a non-`experimental` namespace that docs, examples,

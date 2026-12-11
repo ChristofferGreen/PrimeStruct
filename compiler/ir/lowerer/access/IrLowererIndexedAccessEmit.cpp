@@ -463,7 +463,7 @@ bool emitBuiltinArrayAccess(
       semanticProgram,
       semanticIndex);
   std::string nestedAccessName;
-  // TODO-5287 (see docs/todo_finished.md): this is the emission-side twin of
+  // TODO-5287 (see docs/roadmap/todo_finished.md): this is the emission-side twin of
   // the gating check `isKeyValueAccessTarget`/
   // `isKeyValueAccessReceiverArgsPackOfMap` in IrLowererLowerStatementsExpr.h
   // (around its TODO-4760 comment). That gating check only special-cases a

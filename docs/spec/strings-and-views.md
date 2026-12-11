@@ -290,7 +290,7 @@ is a valid `[host]` parameter and result type and crosses as the block's `u64` a
   VM's recycled chunks do. A region larger than the standard one is unmapped when its arena ends (a loop of arenas
   with large text runs in bounded memory), so text of such a block used afterwards faults the same way. The handler
   (`SIGBUS` and `SIGSEGV`) is installed when the first region is mapped. Each arena that reuses a region costs two
-  system calls, about 1.9 microseconds (measurements in docs/todo_log.md). A module with tasks gives every thread arenas of its own (the innermost arena and the free
+  system calls, about 1.9 microseconds (measurements in docs/roadmap/todo_log.md). A module with tasks gives every thread arenas of its own (the innermost arena and the free
   regions are in the thread's allocator state, as each VM task thread has a text heap of its own; a thread's free
   regions stay with its state for the next thread that takes it). A block freed on another thread than the one whose
   arena holds it is ignored, as the arena's end gives it back. A threaded module that also has a `SharedString` (found by

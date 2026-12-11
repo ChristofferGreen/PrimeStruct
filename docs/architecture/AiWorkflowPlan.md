@@ -1,7 +1,7 @@
 # AI Workflow: Plan
 
 Classification: **design direction**. Nothing here is implemented yet. The first filed leaves are TODO-5841,
-TODO-5843 and TODO-5842 (namespaces as envelopes, and summaries); the other slices in section 9 become `docs/todo.md`
+TODO-5843 and TODO-5842 (namespaces as envelopes, and summaries); the other slices in section 9 become `docs/roadmap/todo.md`
 entries as the open decisions in section 10 are made.
 
 ## 1. Goal

@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-// The editor acceptance gate (docs/todo.md, TODO-5552 .. TODO-5554). It runs in
+// The editor acceptance gate (docs/roadmap/todo.md, TODO-5552 .. TODO-5554). It runs in
 // ctest as PrimeStruct_native_ui_editor_acceptance together with the
 // primestruct.ui.editor scenarios, which already cover cancelled dialogs, failing
 // open and save (the error is surfaced in an alert), and the dirty-flag close

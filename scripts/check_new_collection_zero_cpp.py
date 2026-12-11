@@ -22,7 +22,7 @@ shards in cmake/PrimeStructManagedCompileRunSmokeSuites.cmake match
 source files by an explicit per-file SOURCE_FILE glob, so a new test
 file needs a new shard block there too. TODO-4702's own diff touched
 exactly those two build-config files alongside its stdlib/tests/docs
-changes (see its progress_2026-08-21 note in docs/todo.md), and that is
+changes (see its progress_2026-08-21 note in docs/roadmap/todo.md), and that is
 a genuine, unavoidable requirement of "add a new compile_run test" in
 the current build, not a violation of the zero-C++ property this gate
 exists to protect.

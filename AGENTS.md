@@ -26,6 +26,11 @@ build and layout solidify.
 - **Constants:** PascalCase (`DefaultIncludePath`, `MaxRecursionDepth`). Avoid `k`-prefix.
 
 ## Language/design docs
+- Docs layout: `docs/PrimeStruct.md` (index) and `docs/spec/` (the specification); `docs/guides/` (contributor guides and
+  references such as `CodeExamples.md`, `PrimeStruct_SyntaxSpec.md`, `Embedding.md`, `TestWatchdog.md`);
+  `docs/architecture/` (design plans, prototypes and design notes); `docs/roadmap/` (`todo.md`, `todo_finished.md`,
+  `todo_log.md`, `todo_archive/`, inventories and generated tables). `docs/failing_tests.md` stays at the top level
+  because `scripts/compile.sh` writes that path (see `TODO-7334`).
 - Primary design doc: `docs/PrimeStruct.md` (the index of the split specification in `docs/spec/*.md`; each part is
   classified normative / design direction / implementation note / roadmap, and `scripts/check_spec_docs.py` keeps the
   index and links consistent).
@@ -68,12 +73,12 @@ build and layout solidify.
 - When adding or editing examples in docs, keep them minimal but runnable and
   re-check them with the current compiler before treating them as style
   guidance.
-- When ownership classification changes for a public type/surface, update the canonical `core` / `hybrid` / `stdlib-owned` matrix in `docs/spec/type-system.md` and keep the summary note in `docs/todo.md` aligned in the same change.
+- When ownership classification changes for a public type/surface, update the canonical `core` / `hybrid` / `stdlib-owned` matrix in `docs/spec/type-system.md` and keep the summary note in `docs/roadmap/todo.md` aligned in the same change.
 - If new public syntax/IR features are added, document them with a minimal runnable
   example and expected IR snippet.
 - When specs change, add a matching TODO entry only if implementation, validation, or follow-up work remains open; do not add a TODO for spec changes that are already fully completed in the same change. Use an explicit docs-only/no TODO note when that exception needs to be called out.
 - If a TODO item becomes too large for one code-affecting commit, split it into
-  smaller `TODO-XXXX` task blocks in `docs/todo.md` with explicit `scope`,
+  smaller `TODO-XXXX` task blocks in `docs/roadmap/todo.md` with explicit `scope`,
   `acceptance`, and `stop_rule`, then complete them incrementally across separate
   commits.
 
@@ -95,7 +100,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 ## Struct helper notes
 - Planned construction rule: all value construction uses braces (`Type{...}` and context-typed `{...}`), never
   call syntax. `Type(...)` is an ordinary execution/call shape only. Struct constructor braces map arguments to fields
-  (positional/labeled); they do not forward to `Create()`. Implementation is tracked in `docs/todo.md`.
+  (positional/labeled); they do not forward to `Create()`. Implementation is tracked in `docs/roadmap/todo.md`.
 - Lifecycle helpers (`Create`/`Destroy`) must be `void` and accept no parameters.
 - `Copy`/`Move` lifecycle helpers must be `void` and accept exactly one
   `Reference<Self>` parameter; `Copy(other)` / `Move(other)` shorthand
@@ -252,10 +257,10 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - **Doctest runtime guardrail:** if a doctest case with multiple subcases takes more than 5 seconds in routine release validation, split it into smaller focused cases; if a single-focus doctest still takes more than 5 seconds, optimize it or add a brief justification in the test source or nearby registration.
 
 ## TODO slicing workflow
-- Follow `docs/todo.md` as the canonical open-work log; keep only `[ ]`/`[~]` tasks
-  in that file and move completed tasks below the marker in `docs/todo_finished.md`,
+- Follow `docs/roadmap/todo.md` as the canonical open-work log; keep only `[ ]`/`[~]` tasks
+  in that file and move completed tasks below the marker in `docs/roadmap/todo_finished.md`,
   then run `python3 scripts/archive_todo_finished.py` (files the block verbatim under
-  `docs/todo_archive/` and regenerates the index; ctest `PrimeStruct_todo_finished_index`
+  `docs/roadmap/todo_archive/` and regenerates the index; ctest `PrimeStruct_todo_finished_index`
   fails otherwise).
 - Use stable `TODO-XXXX` IDs and keep `Ready Now`, `Immediate Next 10`,
   `Priority Lanes`, and `Execution Queue` synchronized with task blocks.
@@ -263,8 +268,8 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   and must target a value outcome (behavior change, perf/memory gain, or
   compatibility subsystem deletion).
 - If the highest-priority TODO is too large for one code-affecting commit, split it
-  into explicit sub-items in `docs/todo.md` before continuing implementation.
-- Keep the live execution queue short: no more than 8 leaf tasks in the `Ready Now` section at once. Additional dependency-blocked follow-up leaves may remain lower in `docs/todo.md`, but only `Ready Now` counts toward the active queue cap.
+  into explicit sub-items in `docs/roadmap/todo.md` before continuing implementation.
+- Keep the live execution queue short: no more than 8 leaf tasks in the `Ready Now` section at once. Additional dependency-blocked follow-up leaves may remain lower in `docs/roadmap/todo.md`, but only `Ready Now` counts toward the active queue cap.
 
 ## Code guidelines
 - **Language:** C++23 for compiler/VM tooling unless otherwise documented.
@@ -382,7 +387,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - Reproduce and validate bugs in release mode first (`./scripts/compile.sh --release`, `build-release/ctest`, or the matching `build-release` test binary). Use debug-mode reruns only when the release path does not provide enough information to finish the fix.
 - If the current `./scripts/compile.sh --release` or focused release `ctest` run has failing targets, prioritize reducing those failures before starting new TODO implementation slices.
 - Do not claim a bug is fixed unless you can no longer reproduce it after the change.
-- File a `TODO-XXXX` leaf in `docs/todo.md` (with `scope`, `acceptance`, `stop_rule` and a repro) for every bug you find, whether or not you fix it in the same change, before you report. Check id collisions against `origin/master` right before filing. A bug that is only mentioned in a report or a commit message is lost; list each one in the report with its TODO id.
+- File a `TODO-XXXX` leaf in `docs/roadmap/todo.md` (with `scope`, `acceptance`, `stop_rule` and a repro) for every bug you find, whether or not you fix it in the same change, before you report. Check id collisions against `origin/master` right before filing. A bug that is only mentioned in a report or a commit message is lost; list each one in the report with its TODO id.
 
 ## Git commit guidelines
 - Work directly on `master` and push there (`git push origin HEAD:master`
@@ -452,7 +457,7 @@ these steps when a release run fails:
 2. Record failures
    - Immediately add every failing case under "Open Failures" in
      `docs/failing_tests.md` (``- `<exact ctest name>`: location, command, note``).
-     Keep only current failures there; history lives in `docs/todo_archive/`.
+     Keep only current failures there; history lives in `docs/roadmap/todo_archive/`.
      Remove an entry only after the fix is verified in a release-mode run
      (ctest `PrimeStruct_failing_tests_doc` fails on a listed test that passes).
 
@@ -477,7 +482,7 @@ these steps when a release run fails:
      refactors unless the root cause requires it.
    - Add or update unit tests when the fix closes a behavior gap.
    - Keep changes minimal and localized; update `docs/failing_tests.md` and
-     `docs/todo.md` with intent and follow-up work as needed.
+     `docs/roadmap/todo.md` with intent and follow-up work as needed.
 
 6. Verify locally and in release mode
    - First, run the affected doctest binary directly (e.g.,

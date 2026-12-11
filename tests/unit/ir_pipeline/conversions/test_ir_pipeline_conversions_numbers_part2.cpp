@@ -496,7 +496,7 @@ main() {
 // publishedRoutingLookups id-by-expr entry + moduleResolvedArtifacts index -
 // mirroring what real semantic publication does for genuine call sites and
 // the addBindingFact/addQueryFact-style companion-registration pattern
-// already used elsewhere in this suite. See docs/todo.md TODO-4950 for the
+// already used elsewhere in this suite. See docs/roadmap/todo.md TODO-4950 for the
 // full resolution trace (including why a bare fabricated id without the
 // companion registration still fails, and why interning "/Reader/read"
 // needs a direct callTargetStringTable append instead of

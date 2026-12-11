@@ -526,7 +526,7 @@ main() {
   CHECK(failure->failure.message == error);
   REQUIRE_FALSE(failure->failure.diagnosticInfo.records.empty());
   CHECK(failure->failure.diagnosticInfo.records.front().message == error);
-  // TODO-5229 (docs/todo.md): this source imports /std/gfx/experimental/*
+  // TODO-5229 (docs/roadmap/todo.md): this source imports /std/gfx/experimental/*
   // but never uses any symbol from it. Under default whole-file stdlib
   // splicing, the entire module gets included regardless of usage, so
   // semantic validation always succeeds first and the semantic product

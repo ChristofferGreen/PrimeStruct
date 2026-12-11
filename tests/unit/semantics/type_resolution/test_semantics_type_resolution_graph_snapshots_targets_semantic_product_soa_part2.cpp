@@ -207,7 +207,7 @@ main() {
   // TODO-5050 shape (c) (the "explicit rooted-path direct call to a
   // user-declared function breaks specifically on a borrowed
   // helper-return receiver" bug this test originally pinned) was root-
-  // caused and fixed by TODO-5285 (see docs/todo_finished.md): the
+  // caused and fixed by TODO-5285 (see docs/roadmap/todo_finished.md): the
   // explicit rooted-path direct call now resolves correctly on a
   // borrowed helper-return receiver, matching the bare unrooted direct-
   // call and method-call forms' already-working behavior on the same

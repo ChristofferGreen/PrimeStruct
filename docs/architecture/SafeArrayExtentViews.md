@@ -13,14 +13,14 @@ read-only forward cursor (`Cursor<T>`, matching the "Cursors And Pointer
 Arithmetic" section below) is now implemented for both `array<T>` and
 `vector<T>` as an ordinary generic stdlib type in
 `stdlib/std/cursor/cursor.prime` - see TODO-4610/TODO-5247 in
-`docs/todo_finished.md`. It ships without the `Capability` type parameter
+`docs/roadmap/todo_finished.md`. It ships without the `Capability` type parameter
 sketched below (deferred, matching how `values.slice(...)` also shipped without
 the full `Slice<T, Capability>` view model), and the owning collection is
 kept as an explicit parameter alongside the cursor
 (`readVector`/`readArray` take the collection plus the cursor) rather than
 stored inside it. Reverse traversal (`reverseStartVector`/`reverseStartArray`,
 `reverseLimitVector`/`reverseLimitArray`, `retreat`) is also implemented -
-see TODO-4611 in `docs/todo_finished.md`. `docs/guides/CodeExamples.md`'s "Safe
+see TODO-4611 in `docs/roadmap/todo_finished.md`. `docs/guides/CodeExamples.md`'s "Safe
 Extents And Cursor Examples" section has runnable examples for the
 implemented surfaces plus explicitly-marked proposed syntax for the
 capability-parameterized view and optional-pointer sketches below that are
@@ -33,7 +33,7 @@ https://www.animats.com/papers/languages/safearraysforc43.pdf
 
 The note is intentionally non-normative. It does not update the implemented
 language contract and does not add a TODO entry by itself. If this direction is
-prioritized, split it into explicit `docs/todo.md` leaves before implementation.
+prioritized, split it into explicit `docs/roadmap/todo.md` leaves before implementation.
 
 ## Core Takeaway
 

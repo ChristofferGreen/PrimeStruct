@@ -20,7 +20,7 @@ LEGACY = """# PrimeStruct Finished TODOs
 Legend:
   ✓ Finished
 
-Finished items are periodically archived here from `docs/todo.md`; section headers record the archive date.
+Finished items are periodically archived here from `docs/roadmap/todo.md`; section headers record the archive date.
 
 **Todo Completion (August 17, 2026)**
 - [x] TODO-0001: First block
@@ -70,13 +70,13 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        (root / "docs").mkdir()
-        finished = root / "docs" / "todo_finished.md"
+        (root / "docs" / "roadmap").mkdir(parents=True)
+        finished = root / "docs" / "roadmap" / "todo_finished.md"
         finished.write_text(LEGACY, encoding="utf-8")
 
         expect(run(root, "--check").returncode != 0, "legacy file with unarchived blocks fails --check")
         expect(run(root).returncode == 0, "legacy split succeeds")
-        archive = root / "docs" / "todo_archive"
+        archive = root / "docs" / "roadmap" / "todo_archive"
         aug = (archive / "2026-08.md").read_text(encoding="utf-8")
         jul = (archive / "2026-07.md").read_text(encoding="utf-8")
         expect("TODO-0001" in aug and "TODO-0002" in aug and "TODO-0003" not in aug, "August section archived by header date")

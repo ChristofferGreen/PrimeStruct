@@ -98,7 +98,7 @@ inline bool hasWrappedKeyValueKinds(const LocalInfo &info, LocalInfo::Kind kind)
 // distinguishing signal (empty vs. populated `structTypeName`) so call sites
 // that need to single out the bare `args<map<K,V>>` case don't have to
 // re-derive it ad hoc. See docs/ReceiverTargetResolutionConsolidation.md and
-// docs/todo_finished.md (TODO-4760(a)) for how this was discovered.
+// docs/roadmap/todo_finished.md (TODO-4760(a)) for how this was discovered.
 inline bool isMapArgsPackElement(const LocalInfo &info) {
   return hasKeyValueKinds(info) && info.structTypeName.empty();
 }

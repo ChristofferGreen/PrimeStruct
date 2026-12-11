@@ -292,7 +292,7 @@ Pass catalogue:
 
 ## 5. Phases
 
-Each numbered item becomes one `TODO-XXXX` leaf in `docs/todo.md` with its
+Each numbered item becomes one `TODO-XXXX` leaf in `docs/roadmap/todo.md` with its
 own scope, acceptance and stop rule. Order within a phase is a dependency
 order unless stated. Leaves filed so far (2026-10-03) cover Phase 0, the
 analysis prerequisites, and the `optexe` slice; the optimizer passes of

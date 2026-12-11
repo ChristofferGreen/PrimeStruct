@@ -1,7 +1,7 @@
 # Build System: Plan
 
 Classification: **design direction**. Nothing here is implemented. The leaves are the Build system lane of
-`docs/todo.md` (TODO-5905 to TODO-5920; static libraries are TODO-5922 to TODO-5933). It is a companion to `docs/architecture/AiWorkflowPlan.md` (the project box view reads the
+`docs/roadmap/todo.md` (TODO-5905 to TODO-5920; static libraries are TODO-5922 to TODO-5933). It is a companion to `docs/architecture/AiWorkflowPlan.md` (the project box view reads the
 same project folder) and to `docs/architecture/MultithreadingPrototype.md`, VM Threads (steps that are PrimeStruct functions run on
 VM threads).
 

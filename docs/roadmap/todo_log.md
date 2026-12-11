@@ -1,11 +1,11 @@
 # PrimeStruct TODO Investigation Log
 
-Dated investigation/progress notes for currently-open `docs/todo.md`
+Dated investigation/progress notes for currently-open `docs/roadmap/todo.md`
 task blocks. Each section's heading matches a `TODO-XXXX` in that
 file. When a task closes, fold whatever's still relevant into its
-resolution note in `docs/todo_finished.md` and delete its section
+resolution note in `docs/roadmap/todo_finished.md` and delete its section
 here - this file only ever tracks OPEN tasks' history, same
-open-work-only scope rule as `docs/todo.md` itself.
+open-work-only scope rule as `docs/roadmap/todo.md` itself.
 
 ## TODO-5977
 

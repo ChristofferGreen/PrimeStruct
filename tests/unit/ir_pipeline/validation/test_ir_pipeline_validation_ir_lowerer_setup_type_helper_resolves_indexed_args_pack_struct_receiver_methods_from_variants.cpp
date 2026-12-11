@@ -772,7 +772,7 @@ TEST_CASE("ir lowerer setup type helper prefers canonical map method return stru
   // this legacy no-semantic-product resolution path, so it now falls
   // through to the generic "unknown method target" rejection instead of
   // resolving "tag" against whichever return-type struct "at" prefers.
-  // See docs/todo.md TODO-4900 for the verified-current-behavior analysis.
+  // See docs/roadmap/todo.md TODO-4900 for the verified-current-behavior analysis.
   CHECK(resolved == nullptr);
   CHECK(error == "unknown method target for tag");
 }

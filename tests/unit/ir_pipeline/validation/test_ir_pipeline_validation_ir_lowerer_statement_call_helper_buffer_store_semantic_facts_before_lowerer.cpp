@@ -754,7 +754,7 @@ TEST_CASE("ir lowerer map insert rewrite uses semantic receiver facts before sta
   // emitInlineDefinitionCall - it does not itself consult semantic facts to
   // synthesize template arguments for a receiver's inferred map<K, V> (that
   // used to happen via the now-retired insert_builtin rewrite indirection;
-  // see docs/todo.md TODO-4950). Verified via doctest run: templateArgs is
+  // see docs/roadmap/todo.md TODO-4950). Verified via doctest run: templateArgs is
   // empty here in all four scenarios below, matching the notAMap case that
   // was already asserting this correctly.
   std::vector<std::string> templateArgs;
@@ -1417,6 +1417,6 @@ TEST_CASE("ir lowerer SoA helper dispatch uses semantic receiver facts before st
 //    only way to reach the "_builtin" path is a callExpr literally spelled
 //    "_builtin", which none of the real scenarios are).
 // All 88 sites re-pinned to match; ~46 already had correct pins from prior
-// sessions (untouched). See docs/todo.md TODO-4950 for the fix summary.
+// sessions (untouched). See docs/roadmap/todo.md TODO-4950 for the fix summary.
 
 TEST_SUITE_END();

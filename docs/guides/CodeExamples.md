@@ -1589,7 +1589,7 @@ Why this is good:
 - The operations are the same on every view and on every element type, including `u8`: `count`, `at`,
   `first`, `last`, `slice`, `find`, `contains`, `equals`, `compare`, `splitPart` and the rest.
 - The vector must not change while a view of it is in use (a push may move its storage); the loan rules
-  that reject this are a separate step in docs/todo.md.
+  that reject this are a separate step in docs/roadmap/todo.md.
 
 
 ## Intentional Diagnostic Examples

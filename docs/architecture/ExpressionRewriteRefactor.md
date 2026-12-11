@@ -235,7 +235,7 @@ Step 3 — explicit pipeline:
       structure guards
 - [ ] Milestone gate: full corpora name-identical
 - [ ] Update this document's status header and note completion in
-      `docs/todo.md` conventions if applicable
+      `docs/roadmap/todo.md` conventions if applicable
 
 Definition of done: `rewriteExpr` is a short driver over named phases;
 no test-visible behavior change across both corpora; the phase table in

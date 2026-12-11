@@ -130,7 +130,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     if (!localInfo.isArgsPack) {
       return false;
     }
-    // TODO-5287 (see docs/todo_finished.md): isDirectKeyValue is true for both
+    // TODO-5287 (see docs/roadmap/todo_finished.md): isDirectKeyValue is true for both
     // a genuine `args<map<K,V>>` pack element and the stdlib map
     // constructor's own internal `args<Entry<K,V>>` pack element - this does
     // not consult localInfo.structTypeName the way
@@ -505,7 +505,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
           dereferenced && localInfo.argsPackElementKind == LocalInfo::Kind::Vector;
       return true;
     }
-    // TODO-5287 (see docs/todo_finished.md): this branch fires identically
+    // TODO-5287 (see docs/roadmap/todo_finished.md): this branch fires identically
     // for a genuine `args<map<K,V>>` pack element and the stdlib map
     // constructor's own internal `args<Entry<K,V>>` pack element - like
     // resolveCollectionPairTypeInfo's populateFromArgsPackElement above (same

@@ -6,7 +6,7 @@ Re-invokes each matching ctest test's underlying doctest binary with
 which includes process startup/teardown and doesn't break down by case),
 parses doctest's `<seconds> s: <case name>` lines, and persists a JSON
 report suitable for driving duration-aware resharding (see TODO-4738 in
-docs/todo.md) or just spotting newly-slow cases in CI.
+docs/roadmap/todo.md) or just spotting newly-slow cases in CI.
 
 Usage:
   scripts/collect_test_durations.py --build-dir build-debug \

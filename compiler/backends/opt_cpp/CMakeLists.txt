@@ -24,7 +24,7 @@ if(NOT PRIMESTRUCT_EMBED_ONLY)
 # the clang++ invocation that compiles each generated program skip
 # re-parsing/re-instantiating the same handful of standard-library headers
 # every time (measured ~3.5x wall-clock reduction on the clang step for a
-# trivial generated program; see TODO-4736 in docs/todo.md).
+# trivial generated program; see TODO-4736 in docs/roadmap/todo.md).
 find_program(PRIMESTRUCT_CLANGXX_FOR_PCH clang++)
 if(PRIMESTRUCT_CLANGXX_FOR_PCH)
   set(PRIMESTRUCT_GENERATED_CPP_PCH "${CMAKE_BINARY_DIR}/generated_cpp_runtime_preamble.h.pch")

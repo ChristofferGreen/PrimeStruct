@@ -310,11 +310,11 @@ matching log entry for the full before/after numbers and reasoning.
 **Full suite**: `./scripts/compile.sh --release`, single invocation per
 this repo's convention: **1881/1881 tests passing, 0 regressions**
 (one transient failure during an interim run,
-`native_window_launcher_and_preflight_56_56`, a `docs/todo.md`
+`native_window_launcher_and_preflight_56_56`, a `docs/roadmap/todo.md`
 content-lock test whose expected snapshot goes stale whenever
 `### Ready Now` changes - same pre-existing pattern TODO-5232's resolution
 note already documented, not a code regression; resolved by this leaf's own
-`docs/todo.md` update below).
+`docs/roadmap/todo.md` update below).
 
 ## Safety argument, restated
 
@@ -627,7 +627,7 @@ keep managing it.
 
 ### 2026-08-22/2026-08-22b: doctest.h itself patched, sharded audit reaches full coverage
 
-Two further rounds (tracked only in `docs/todo.md`'s TODO-5235 task block
+Two further rounds (tracked only in `docs/roadmap/todo.md`'s TODO-5235 task block
 until now - this doc had not been updated for them) did the "fix (5) first"
 step the 2026-08-21 follow-up above named as the next move.
 
@@ -742,7 +742,7 @@ independent sweep to rule out ordering-dependent luck, and
 `PrimeStruct_semantics_tests` was not re-audited this round at all), this
 does not clear the threshold for flipping `PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE`
 on by default. `tests/unit/test_main.cpp` is unchanged; TODO-5235's
-checkbox in `docs/todo.md` stays `[ ]`. Full verification:
+checkbox in `docs/roadmap/todo.md` stays `[ ]`. Full verification:
 `./scripts/compile.sh --release` - 1899/1899 (1898 prior baseline + the
 new `PrimeStruct_testing_mirror_structs` case), 1 failure
 (`spinning_cube_argument_validation_51_55`, Timeout) confirmed a
@@ -816,7 +816,7 @@ doing what it is supposed to (each `TEST_CASE`'s arena memory is reclaimed
 and reused rather than accumulating across the whole process lifetime).
 
 All four of TODO-5235's acceptance criteria are now met and the task is
-closed (`[x]` in `docs/todo_finished.md`): a documented, general fix
+closed (`[x]` in `docs/roadmap/todo_finished.md`): a documented, general fix
 mechanism with an argued-exhaustive history across every round in this
 section; both named CTest suites passing clean with the reset design
 actually enabled (not just no-longer-crashing); the full release gate

@@ -2,7 +2,7 @@
 // compiled and its three views are compared - the ast-semantic dump spelling,
 // the call targets the semantic product publishes, and what lowering/the VM do
 // with the call. The published targets are pinned in a generated header and
-// rendered into docs/CollectionHelperTargets.md.
+// rendered into docs/roadmap/CollectionHelperTargets.md.
 //
 // Regenerate both after an intentional change:
 //   PRIMESTRUCT_COLLECTION_PARITY_REGEN=<repo root>
@@ -279,7 +279,7 @@ TEST_CASE("collection parity regenerates pins and doc when asked") {
     }
     doc << " |\n";
   }
-  std::ofstream(std::string(root) + "/docs/CollectionHelperTargets.md") << doc.str();
+  std::ofstream(std::string(root) + "/docs/roadmap/CollectionHelperTargets.md") << doc.str();
 }
 
 // `part`/`parts` split a family's rows (every parts-th row) so the big families
@@ -353,9 +353,10 @@ TEST_CASE("every helper family and call form is represented in the matrix") {
 }
 
 #ifdef PRIMESTRUCT_SOURCE_DIR
-TEST_CASE("docs/CollectionHelperTargets.md is up to date with the matrix") {
-  CHECK_MESSAGE(readTextFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/docs/CollectionHelperTargets.md") == renderDoc(),
-                "regenerate docs/CollectionHelperTargets.md (see the file header)");
+TEST_CASE("docs/roadmap/CollectionHelperTargets.md is up to date with the matrix") {
+  CHECK_MESSAGE(readTextFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
+                             "/docs/roadmap/CollectionHelperTargets.md") == renderDoc(),
+                "regenerate docs/roadmap/CollectionHelperTargets.md (see the file header)");
 }
 #endif
 

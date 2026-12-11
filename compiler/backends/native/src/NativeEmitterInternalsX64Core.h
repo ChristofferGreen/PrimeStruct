@@ -6,7 +6,7 @@
 // rax=0 rcx=1 rdx=2 rbx=3 rsp=4 rbp=5 rsi=6 rdi=7 r8=8 ... r15=15.
 //
 // Register roles (see NativeEmitterInternalsX64.h's class comment and
-// docs/todo.md's TODO-4747 x86_64 entry for the full rationale):
+// docs/roadmap/todo.md's TODO-4747 x86_64 entry for the full rationale):
 //   rbp  - frame base, standard push-rbp/mov-rbp,rsp/sub-rsp prologue,
 //          paired with call/ret (no manual link-register save/restore -
 //          x86_64's call/ret already handle the return address on the

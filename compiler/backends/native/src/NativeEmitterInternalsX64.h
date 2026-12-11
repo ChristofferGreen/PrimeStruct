@@ -52,7 +52,7 @@ struct X64InstrumentationCounters {
 // x86_64/Linux counterpart to Arm64Emitter (NativeEmitterInternals.h).
 // Exposes the same public method names/signatures so
 // NativeEmitterFunctionEmit.cpp's IR-dispatch loop can be templated over
-// either emitter type - see docs/todo.md's TODO-4747 x86_64 backend entry
+// either emitter type - see docs/roadmap/todo.md's TODO-4747 x86_64 backend entry
 // for the full register-role mapping this mirrors (rsp/rbp=frame,
 // r15=value-stack pointer, r14=value-stack cache register,
 // r12/r13=argc/argv).

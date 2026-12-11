@@ -32,7 +32,7 @@ namespace {
 // real, non-inlined IrFunction (TODO-4747 Phase 1) can populate more
 // entries here, reusing the same already-built emitStatement/emitExpr
 // closures (they capture their target state by reference, see the driver
-// refactor's Step 4a inventory in docs/todo.md) instead of restructuring
+// refactor's Step 4a inventory in docs/roadmap/todo.md) instead of restructuring
 // this loop. Phase 1 will still need to solve two things this refactor
 // deliberately leaves open: giving each additional body its own IrFunction
 // target (currently only the entry has one, allocated further down this

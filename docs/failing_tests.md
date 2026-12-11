@@ -1,7 +1,7 @@
 # Failing Tests
 
 Live registry of test cases that fail on the most recent gate. Historical
-triage notes live in `docs/todo_archive/failing_tests_history.md`.
+triage notes live in `docs/roadmap/todo_archive/failing_tests_history.md`.
 
 ## Workflow
 

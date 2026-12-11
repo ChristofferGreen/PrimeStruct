@@ -1,6 +1,6 @@
 # Web Apps: Plan
 
-Classification: **design direction**. The open work is in `docs/todo.md` (Web apps and Native UI handlers lanes).
+Classification: **design direction**. The open work is in `docs/roadmap/todo.md` (Web apps and Native UI handlers lanes).
 
 ## Where this starts
 
@@ -174,7 +174,7 @@ certificate when there is no server yet, by the manager on a socket it is given.
 server, renews and swaps the certificate in with `tlsReplaceCertificate`; a failed renewal keeps the old certificate, logs
 and retries after one minute, doubling to one hour. Staging is the default directory. Tested against Pebble on the VM and as
 an optexe program (obtain, restart and reuse, renew and hot swap, failed renewal); skipped with a message where Pebble is
-missing. Not yet checked against Let's Encrypt staging on a public machine (docs/todo_log.md). Minimal example:
+missing. Not yet checked against Let's Encrypt staging on a public machine (docs/roadmap/todo_log.md). Minimal example:
 
 ```
 [AcmeConfig mut] acme{acme_config("example.org", "admin@example.org", "/var/lib/myapp/acme")}

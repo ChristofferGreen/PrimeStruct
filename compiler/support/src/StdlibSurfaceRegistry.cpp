@@ -776,7 +776,7 @@ detectStdlibCollectionStructAnnotationsAcrossDiscoveredFiles() {
 // the detected type name with no suffix stripping (Vector -> "vector",
 // SoaVector -> "soaVector"); an explicit memberPrefixOverride always wins
 // (MapValue -> "map" via override, since the bare convention would derive
-// "mapValue"). See the scope-vs-acceptance discrepancy note in docs/todo.md
+// "mapValue"). See the scope-vs-acceptance discrepancy note in docs/roadmap/todo.md
 // TODO-4687 for why suffix-stripping is deliberately not implemented here.
 std::string deriveStdlibCollectionMemberPrefix(const StdlibCollectionStructAnnotation &annotation) {
   if (annotation.memberPrefixOverride.has_value()) {

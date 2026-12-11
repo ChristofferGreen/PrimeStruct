@@ -4,7 +4,7 @@
 // SemanticsValidator::explicitRemovedCollectionMethodPathForCallNamespace
 // (promoted in TODO-5277 from the local lambda
 // explicitRemovedCollectionMethodPathLocal, itself the site of TODO-4724
-// seam (4d)'s only real regression this session - see docs/todo_finished.md).
+// seam (4d)'s only real regression this session - see docs/roadmap/todo_finished.md).
 // This function decides whether an explicitly-spelled removed
 // compatibility-helper path (bare /vector/*, /array/*, or /map/* spellings
 // of the old count/push/pop/etc. family) is rejected outright, across all

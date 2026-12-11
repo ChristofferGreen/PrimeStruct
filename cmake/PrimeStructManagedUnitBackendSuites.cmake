@@ -74,7 +74,7 @@ addPrimeStructManagedDoctestSuite("primestruct.ir.pipeline.conversions"
 # TODO-5303: this file's 10 cases were never matched by any SOURCE_FILE
 # group in this suite (a coverage gap letting a real lowering bug -
 # "ir lowerer supports map method calls" - go unexercised by CTest
-# indefinitely; see docs/todo_finished.md). core.h's TOTAL_CASES above was
+# indefinitely; see docs/roadmap/todo_finished.md). core.h's TOTAL_CASES above was
 # also silently stale (21 vs. the file's real 23 cases) until this same
 # audit found it.
 addPrimeStructManagedDoctestSuite("primestruct.ir.pipeline.conversions"

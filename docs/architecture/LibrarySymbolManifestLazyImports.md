@@ -2,7 +2,7 @@
 
 Status: plan, not started. This is the architecture-level fix for the
 per-import validation cost documented in `docs/architecture/TestRuntimeOptimization.md`
-and TODO-4743 (`docs/todo.md`) - both landed real, bounded wins against the
+and TODO-4743 (`docs/roadmap/todo.md`) - both landed real, bounded wins against the
 *symptom* (diffuse per-call resolution cost) but concluded the remaining
 cost is proportional to how many definitions get parsed and validated per
 import, not a fixable per-call inefficiency. This doc addresses the actual
@@ -26,7 +26,7 @@ cause.
   far from proportional to what the program actually does - which is
   nothing).
 - This is not a fresh discovery. TODO-4735 (closed,
-  `docs/todo_finished.md`) already investigated caching/pruning options
+  `docs/roadmap/todo_finished.md`) already investigated caching/pruning options
   for exactly this cost and concluded: "there is no AST-level module
   boundary anywhere in the pipeline - 'the stdlib portion of the AST' is
   not a thing that exists independently of a specific test's expanded
@@ -35,7 +35,7 @@ cause.
   module root (e.g. `/std/image`) to **one whole source file** - it has
   no concept of the symbols inside that file, so it cannot support
   partial inclusion.
-- TODO-4743 (`docs/todo.md`, still open) profiled the same symptom's
+- TODO-4743 (`docs/roadmap/todo.md`, still open) profiled the same symptom's
   per-call cost with real `callgrind` instrumentation on 2026-08-10 and
   found it diffuse across ~40 small functions in the compat-path/soa-path
   string-building and lookup machinery, landed a real fix (a

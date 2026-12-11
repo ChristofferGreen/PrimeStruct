@@ -3,7 +3,7 @@
 #include "tests/support/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 
-// TODO-5291 (see docs/todo_finished.md): these two test cases are this
+// TODO-5291 (see docs/roadmap/todo_finished.md): these two test cases are this
 // codebase's direct, millisecond-fast unit-level regression net for the
 // exact seam TODO-4760(a) broke and fixed (commit 181c22a) - the
 // map-vs-Entry args-pack-element receiver discriminator and the

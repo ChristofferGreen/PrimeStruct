@@ -42,13 +42,13 @@ def load_dashboard_module(repo_root: Path):
 
 
 def write_minimal_repo(repo_root: Path, *, with_budget_artifacts: bool) -> None:
-  (repo_root / "docs").mkdir(parents=True)
+  (repo_root / "docs" / "roadmap").mkdir(parents=True)
   (repo_root / "scripts").mkdir()
   (repo_root / "compiler" / "syntax" / "src" / "frontend").mkdir(parents=True)
   (repo_root / "runtime").mkdir()
   (repo_root / "tests").mkdir()
 
-  (repo_root / "docs" / "source_lock_inventory.md").write_text(
+  (repo_root / "docs" / "roadmap" / "source_lock_inventory.md").write_text(
       "# Source-Lock Inventory\n"
       "\n"
       "| Source-lock surface | Classification | Current purpose | Replacement surface |\n"

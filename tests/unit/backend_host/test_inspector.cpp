@@ -1,6 +1,6 @@
 // /std/inspector (docs/architecture/VmInspectorPlan.md, docs/spec/stdlib-reference.md): the debug-session client and the description of a
 // stopped program. The frames the client reads are real answers of `primevm --debug-dap` on a small program
-// (tests/fixtures/inspector/seg_*.frames, one JSON message per line, made by the capture script described in docs/todo_log.md), the states
+// (tests/fixtures/inspector/seg_*.frames, one JSON message per line, made by the capture script described in docs/roadmap/todo_log.md), the states
 // are the goldens of tests/fixtures/vm_snapshot/. One small program runs on `primevm` per scenario and prints what the
 // cases check; run with PRIMESTRUCT_UPDATE_INSPECTOR_GOLDENS set to rewrite the descriptions under
 // tests/fixtures/inspector/ and read the diff. No window is opened: a description is text.

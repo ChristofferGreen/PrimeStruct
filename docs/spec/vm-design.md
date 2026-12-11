@@ -307,7 +307,7 @@
   `CallIndirect p` stores its address and parameters to locals and compares the address with the address of each
   function whose address the module takes and that has `p` parameters, calling the match with a direct `Call`; an
   address that matches none ends the program with exit code 3. The expansion goes when the last back end runs the
-  opcodes itself (docs/todo.md: TODO-6318, x86_64 native and the JIT; GLSL refuses the opcodes, TODO-6315).
+  opcodes itself (docs/roadmap/todo.md: TODO-6318, x86_64 native and the JIT; GLSL refuses the opcodes, TODO-6315).
 - **Function address markers:** two compiler-internal definition markers give the opcodes a place in the source
   (`primec/semantics/FunctionAddressDefinitions.h`). Both have an empty body and an explicit return type.
   `[function_address("/path") return<u64>] address_of_def() {}` takes no parameters; a call of it is the address of the

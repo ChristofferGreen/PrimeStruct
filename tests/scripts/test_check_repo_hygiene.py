@@ -25,7 +25,7 @@ def main() -> int:
         if not condition:
             failures.append(message)
 
-    expect(module.find_violations(["src/main.cpp", "docs/todo.md"]) == [], "ordinary files pass")
+    expect(module.find_violations(["src/main.cpp", "docs/roadmap/todo.md"]) == [], "ordinary files pass")
     expect(module.find_violations(["primec_tests/out.cpp"]) != [], "a file under primec_tests/ is reported")
     expect(module.find_violations(["a/primec_tests/out.glsl"]) != [], "a nested primec_tests/ dir is reported")
     expect(module.find_violations([".claude-run/log.txt"]) != [], "a file under .claude-run/ is reported")
@@ -34,7 +34,7 @@ def main() -> int:
     expect(module.find_violations(["docs/.DS_Store"]) != [], "a .DS_Store file is reported")
     expect(module.find_violations(["tests/primec_tests.cpp"]) == [], "a file merely named like a scratch dir passes")
     expect(module.find_violations(["psir_notes.md"]) == [], "a non-.psir name containing psir passes")
-    expect(module.find_violations(["docs/todo_archive/2026-12.md-e"]) != [], "a sed -i -e backup is reported")
+    expect(module.find_violations(["docs/roadmap/todo_archive/2026-12.md-e"]) != [], "a sed -i -e backup is reported")
     expect(module.find_violations(["src/x.cpp-e"]) != [], "a sed backup outside docs is reported")
     expect(module.find_violations(["tools/make-e"]) == [], "a name ending in -e without an extension passes")
     expect(module.conflict_marker_lines("a\n<<<<<<< HEAD\nb\n=======\nc\n>>>>>>> topic\n") == [2, 6],

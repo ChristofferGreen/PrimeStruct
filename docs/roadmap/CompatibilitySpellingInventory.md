@@ -3,7 +3,7 @@
 Inventory of the `Legacy` / `Compatibility` / `Removed` / `Retired` identifiers in `src/` and `include/`
 (1,795 occurrences on 2026-10-03; the counts in the issue that opened this were for a looser pattern).
 It records, per family, what spelling the helpers deal with and what the compiler does with that spelling
-today, using `docs/CollectionHelperTargets.md` (the parity matrix) and direct `primec` probes. No code
+today, using `docs/roadmap/CollectionHelperTargets.md` (the parity matrix) and direct `primec` probes. No code
 changes came with it.
 
 How to recount: `grep -rhoE '\b[A-Za-z_]*(Legacy|Compatibility|Removed|Retired)[A-Za-z_0-9]*\b' src include | sort | uniq -c | sort -rn`.

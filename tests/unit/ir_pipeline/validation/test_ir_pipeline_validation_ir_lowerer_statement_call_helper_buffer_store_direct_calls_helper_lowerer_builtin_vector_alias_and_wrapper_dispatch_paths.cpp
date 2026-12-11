@@ -291,7 +291,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
   // 88 insert_builtin call sites above (all of which are now fixed and
   // green) - it does not reference insert_builtin at all, was never part of
   // TODO-4950's scope/triage, and needs its own dedicated session. See
-  // docs/todo.md TODO-5000 for the resolution-call-count contract mismatch
+  // docs/roadmap/todo.md TODO-5000 for the resolution-call-count contract mismatch
   // already root-caused here (resolveDirectStatementDefinition's
   // resolveDefinitionCall fallback-probe chain, IrLowererStatementCallEmission.cpp).
   primec::Expr soaFieldStmt;

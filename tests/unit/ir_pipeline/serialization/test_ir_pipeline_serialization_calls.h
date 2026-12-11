@@ -452,7 +452,7 @@ TEST_CASE("native backend emits one real call for a non-recursive definition cal
   // recursive definitions - a definition called from 2+ distinct sites now
   // also gets one shared IrFunction instead of an inlined copy at each call
   // site (the actual code-bloat problem this epic set out to fix - see
-  // docs/todo.md's TODO-4747 entry). A single-call-site definition is left
+  // docs/roadmap/todo.md's TODO-4747 entry). A single-call-site definition is left
   // inlined exactly as before (see "ir lowers definition call by inlining"
   // above, which still checks for an inlined AddI32 in main's own body).
   const std::string source = R"(

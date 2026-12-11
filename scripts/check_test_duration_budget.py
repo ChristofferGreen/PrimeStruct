@@ -3,7 +3,7 @@
 
 Reads a duration report produced by collect_test_durations.py and reports
 any shard whose measured wall time exceeds a fraction of its ctest TIMEOUT
-(default 50%, matching TODO-4738's acceptance bar in docs/todo.md). For a
+(default 50%, matching TODO-4738's acceptance bar in docs/roadmap/todo.md). For a
 flagged shard, also proposes a duration-balanced resharding of its cases
 (bin-packing by measured per-case duration rather than raw case count) so
 a human can decide how to rewrite the CASES_PER_SHARD (or add a RANGE_FIRST/RANGE_LAST tuning split) of the call in

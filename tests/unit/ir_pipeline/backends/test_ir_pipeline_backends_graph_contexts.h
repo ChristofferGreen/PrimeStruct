@@ -129,7 +129,7 @@ TEST_CASE("semantic-product consumer coverage matrix stays source locked") {
 
   const std::string semanticProductSource =
       readRepoFile("compiler/syntax/src/frontend/SemanticProduct.cpp");
-  const std::string matrix = readRepoFile("docs/SemanticProductConsumerMatrix.md");
+  const std::string matrix = readRepoFile("docs/roadmap/SemanticProductConsumerMatrix.md");
   const std::string registryTests =
       readRepoFile("tests/unit/ir_pipeline/backends/test_ir_pipeline_backends_registry_native_semantic_product_result.cpp") +
       readRepoFile("tests/unit/ir_pipeline/backends/test_ir_pipeline_backends_registry_semantic_lowerer_product_rejects.cpp") +

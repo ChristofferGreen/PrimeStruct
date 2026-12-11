@@ -26,7 +26,7 @@ struct LegacyCollectionBranchCounters {
   uint64_t collectionVectorMetadataMethodPathHits = 0;
   uint64_t collectionVectorOwnerPathHits = 0;
 
-  // TODO-4701 (docs/todo.md): finer-grained split of
+  // TODO-4701 (docs/roadmap/todo.md): finer-grained split of
   // collectionVectorOwnerPathHits by which of the two isCollectionVectorOwnerPath
   // call sites fired, and, for the targetPath call site, whether the
   // tryResolvedPath(targetPath) fallback ahead of that branch's

@@ -60,12 +60,12 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        (root / "docs").mkdir()
-        (root / "docs" / "todo.md").write_text(TODO, encoding="utf-8")
-        (root / "docs" / "todo_finished.md").write_text("# Finished\n", encoding="utf-8")
+        (root / "docs" / "roadmap").mkdir(parents=True)
+        (root / "docs" / "roadmap" / "todo.md").write_text(TODO, encoding="utf-8")
+        (root / "docs" / "roadmap" / "todo_finished.md").write_text("# Finished\n", encoding="utf-8")
         module.finish(root, "TODO-1", "done it", "2026-10-03", run_archive=False)
-        todo = (root / "docs" / "todo.md").read_text(encoding="utf-8")
-        finished = (root / "docs" / "todo_finished.md").read_text(encoding="utf-8")
+        todo = (root / "docs" / "roadmap" / "todo.md").read_text(encoding="utf-8")
+        finished = (root / "docs" / "roadmap" / "todo_finished.md").read_text(encoding="utf-8")
         expect("- [ ] TODO-1:" not in todo, "the block leaves todo.md")
         expect("| TODO-1 |" not in todo, "the summary row is removed")
         expect("- TODO-1 (track" not in todo, "the Ready Now line is removed")

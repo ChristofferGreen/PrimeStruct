@@ -1,6 +1,6 @@
 # Collection routing exceptions (lowerer)
 
-`docs/CollectionHelperTargets.md` is generated and records the collection
+`docs/roadmap/CollectionHelperTargets.md` is generated and records the collection
 call targets the compiler publishes. Three predicates in
 `compiler/ir/lowerer/inference/IrLowererSetupTypeMethodCallResolution.cpp` decide how the
 lowerer treats a semantic-product method-call target. They were considered

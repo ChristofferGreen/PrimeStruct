@@ -47,7 +47,7 @@ SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 # Raised 126 -> 134 on 2026-09-19: TODO-5293 ("merge the semantics-stage
 # and ir_lowerer-stage getBuiltinArrayAccessName implementations behind a
 # shared classifier") and TODO-5294 ("receiver-target resolution
-# consolidation"), both closed (see docs/todo_finished.md), split several
+# consolidation"), both closed (see docs/roadmap/todo_finished.md), split several
 # already-exempt files (e.g. the old resolveMethodTarget seams) into new,
 # more focused files -- each new file inherited the same pre-existing
 # exempt status from the code it was extracted from rather than adding new

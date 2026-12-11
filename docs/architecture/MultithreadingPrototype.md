@@ -9,7 +9,7 @@ every other backend, run inline, one after another), and `Atomic<i32>`,
 `Atomic<i64>`, `Mutex<T>` and `Channel<T>` of `/std/sync` on the VM and
 `optexe`. Approved but not implemented: the rest of
 [Threads For Real](#threads-for-real) (tasks and atomics on arm64 native, a
-multi-core web server); its work is the Multithreading lane of `docs/todo.md`.
+multi-core web server); its work is the Multithreading lane of `docs/roadmap/todo.md`.
 
 This document captures the language-level multithreading model.
 When the design is stable enough, fold the accepted parts into
@@ -526,7 +526,7 @@ VM lowering of `[spawn]` to them for scalar callees, `Task<void>` included
 results (TODO-5845), the per-thread heap arenas of `optexe` (TODO-5794), and `optexe`
 running those tasks on one OS thread each (TODO-5795, docs/spec/vm-design.md,
 Tasks on threads), and `Atomic<i32>` and `Atomic<i64>` on the VM and `optexe`
-([Atomic](#atomic); docs/spec/vm-design.md, Atomics). Tasks, atomics, mutexes and channels run on pthreads on arm64 native, with per-thread heaps (TODO-5942, TODO-5950, TODO-5951, TODO-5800). The leaves are the Multithreading lane of `docs/todo.md`, which
+([Atomic](#atomic); docs/spec/vm-design.md, Atomics). Tasks, atomics, mutexes and channels run on pthreads on arm64 native, with per-thread heaps (TODO-5942, TODO-5950, TODO-5951, TODO-5800). The leaves are the Multithreading lane of `docs/roadmap/todo.md`, which
 comes after the PrimeScroll startup lane and the first two native optimization
 leaves (TODO-5770, TODO-5772).
 
@@ -590,7 +590,7 @@ The VM runs tasks on its one OS thread, so conformance tests stay reproducible (
 Classification: **design direction**, decided 2026-11-11. `--vm-threads` with tasks, heap arenas and the one host lock
 is implemented (TODO-5896; docs/spec/vm-design.md, Tasks on threads), with the per-function reentrant and
 main-thread-only registrations of host functions (TODO-5898); the rest is the VM threads lane of
-`docs/todo.md` (TODO-5901 to TODO-5903; TODO-5897, atomics, mutexes, channels and the deadlock fault, TODO-5899, the embed API's `RunOptions::threads`, and TODO-5900, the concurrent corpus, landed). The VM scheduler above describes what the VM does and stays true of the default: the default is the deterministic
+`docs/roadmap/todo.md` (TODO-5901 to TODO-5903; TODO-5897, atomics, mutexes, channels and the deadlock fault, TODO-5899, the embed API's `RunOptions::threads`, and TODO-5900, the concurrent corpus, landed). The VM scheduler above describes what the VM does and stays true of the default: the default is the deterministic
 scheduler and threads are opt-in with `--vm-threads` (decided 2026-11-18; the VM does not run tasks on threads by
 default).
 
@@ -1177,7 +1177,7 @@ Remaining implementation work:
 
 - parallel tasks, thread-safe heaps, `Mutex`, `Atomic`,
   `Channel` and the multi-core server: [Threads For Real](#threads-for-real),
-  lane Multithreading in `docs/todo.md`
+  lane Multithreading in `docs/roadmap/todo.md`
 - task groups, detached tasks and scheduler controls: not designed yet
 
 This document is a prototype note. The `[spawn] f(...)`, `wait(task)`, and

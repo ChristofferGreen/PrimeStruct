@@ -337,7 +337,7 @@ TEST_CASE("ir lowerer setup type helper resolves method definitions from receive
   // path lookup, so a rooted /soa/<method> alias present in defMap wins
   // over the canonical /std/collections/soa/<method> definition. The
   // canonical-path spelling ("std/collections/soa" as typeName) is
-  // unaffected and still resolves correctly. See docs/todo.md TODO-4900.
+  // unaffected and still resolves correctly. See docs/roadmap/todo.md TODO-4900.
   CHECK(primec::ir_lowerer::resolveMethodDefinitionFromReceiverTarget(
             "get", "soa", "", defMap, error) == &soaGetDef);
   CHECK(error.empty());
@@ -872,7 +872,7 @@ TEST_CASE("ir lowerer setup type helper gates bare map receiver probes with sema
 
   // TODO-4900: verified current behavior - the map-target probe below now
   // reports typeName "map" instead of "" when raced against stale scalar
-  // locals; see docs/todo.md TODO-4900.
+  // locals; see docs/roadmap/todo.md TODO-4900.
   expectReceiverType(makeReceiverProbe(scalarTarget, "at"), staleMapLocals, "string");
   expectReceiverType(makeReceiverProbe(mapTarget, "at"), staleScalarLocals, "map");
   expectReceiverType(makeReceiverProbe(scalarTarget, "tryAt"), staleMapLocals, "string");

@@ -411,5 +411,5 @@ conformance tests.
 Any change to this contract requires:
 1. Update this document (including locked IDs or rationale).
 2. Update doc-linked conformance tests for every affected locked constraint.
-3. Update `docs/todo.md` with explicit follow-up work if implementation is
+3. Update `docs/roadmap/todo.md` with explicit follow-up work if implementation is
 split across multiple PRs.

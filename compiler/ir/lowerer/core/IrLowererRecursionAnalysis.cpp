@@ -188,7 +188,7 @@ std::unordered_map<std::string, size_t> countCallSitesByDefinitionPath(const Pro
 // plus a Call instruction, so there is no reason to take on the (small but
 // nonzero) risk of changing its lowering path. Two or more call sites is
 // where inlining starts duplicating the body, which is the actual
-// motivating problem (see docs/todo.md's TODO-4747 entry).
+// motivating problem (see docs/roadmap/todo.md's TODO-4747 entry).
 constexpr size_t kMinCallSitesForRealCall = 2;
 
 bool hasOnlyScalarParameters(const Definition &def) {

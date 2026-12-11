@@ -658,7 +658,7 @@ Total: 12566 test cases across 735 files.
 - collection parity soa rows part 1 of 2
 - collection parity soa rows part 2 of 2
 - every helper family and call form is represented in the matrix
-- docs/CollectionHelperTargets.md is up to date with the matrix
+- docs/roadmap/CollectionHelperTargets.md is up to date with the matrix
 
 ## compile_run/bindings (11 tests, 1 files)
 

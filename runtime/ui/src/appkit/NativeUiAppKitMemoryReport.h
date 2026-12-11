@@ -1,6 +1,6 @@
 #pragma once
 
-// The memory report of a snapshot run (PRIMESTRUCT_UI_MEMORY_REPORT=<path>, docs/todo_log.md, the editor-memory
+// The memory report of a snapshot run (PRIMESTRUCT_UI_MEMORY_REPORT=<path>, docs/roadmap/todo_log.md, the editor-memory
 // notes): the app's own physical footprint, the footprint of the web content process behind each markdown preview,
 // the footprint each launch phase added, and the memory regions the app holds by tag. Nothing here runs outside a
 // snapshot run that asked for it: `memoryReportBegin` is the only entry that switches it on, every other call checks

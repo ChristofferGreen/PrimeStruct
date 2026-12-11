@@ -15,7 +15,7 @@ recorded here manually before starting new implementation work.
    runs.
 3. Fix the smallest reproducible failure first.
 4. Rerun the smallest relevant release-mode test binary or doctest case.
-5. Keep `docs/todo.md` pointed at test-fix work before new feature work.
+5. Keep `docs/roadmap/todo.md` pointed at test-fix work before new feature work.
 
 ## Current Failures
 
@@ -31,7 +31,7 @@ previously-flaky load-dependent cases
 `PrimeStruct_semantic_memory_definition_worker_parity`) also passed in
 this run. This closes the TODO-4683 -> TODO-5300 -> TODO-5301 ->
 TODO-5302 hidden-test-failure remediation chain; TODO-5302 has been
-moved to `docs/todo_finished.md`.
+moved to `docs/roadmap/todo_finished.md`.
 
 ### TODO-5302 round 10 (2026-09-21): all 7 remaining shards closed - test suite fully green
 
@@ -202,7 +202,7 @@ disagreement bug (even a sub-case where the semantic fact and the
 structural local fully agree is still supposed to return `Unknown`, because
 the test stubs the hook to always fail and the dispatch is expected to
 respect that). Did not attempt a fix this round - see the matching
-`docs/todo.md` TODO-5302 round 7 note for the full detail and the
+`docs/roadmap/todo.md` TODO-5302 round 7 note for the full detail and the
 recommended next step (likely deferring this inline block entirely to the
 real `inferCallExprCountAccessGpuFallbackKind` implementation rather than
 partially duplicating it, pending a dedicated instrumented pass to confirm
@@ -296,7 +296,7 @@ Did not touch Group A (`81-90`/`91-100`/`101-110`) or Group C
 (`721-730`/`731-740`/`741-750`) further this round beyond re-confirming
 they are unchanged from round 5's characterization (still blocked on the
 same confirmed-unsafe/irreconcilable findings documented there and in
-`docs/todo.md`'s TODO-5302 entry).
+`docs/roadmap/todo.md`'s TODO-5302 entry).
 
 Net result: 0 shards closed, 0 shards regressed, one incorrect fix
 attempt caught and reverted before landing (never committed). 11 shards
@@ -309,7 +309,7 @@ Picked up round 4's list of 15 open shards. This round closed 4 more:
 2 confirmed stale test expectations (`..._331_340`, `..._251_260`), and
 2 real, narrowly-scoped source fixes (`..._691_700`, `..._241_250`).
 Full detail (including the exact traced root cause and unit-test-vs-
-production-behavior evidence for each) is in `docs/todo.md`'s TODO-5302
+production-behavior evidence for each) is in `docs/roadmap/todo.md`'s TODO-5302
 task block, round 5 section - summarized here:
 
 - `..._691_700` (`resolveArrayKeyValueAccessElementKind`): real fix.
@@ -597,7 +597,7 @@ fix also re-verified individually via `ctest --test-dir build-release
 + `ir_pipeline_conversions_variadic_pointer_vectors`, plus the
 separately-tracked `spinning_cube_argument_validation_51_55` load-flake,
 TODO-4711, not a real failure): filed as TODO-5302** (see
-`docs/todo.md`) with per-shard investigation notes - several appear to
+`docs/roadmap/todo.md`) with per-shard investigation notes - several appear to
 share the same "at/at_unsafe access call wrongly allowed through a
 fallback/positional-reorder path meant for count/capacity" theme (e.g.
 `..._791_800`'s "defers reordered positional bare access calls" needs a
@@ -687,7 +687,7 @@ see TODO-5301 below).
   TODO-5285's own regression test) was never updated to match. Updated
   it to assert `CHECK(valid)` instead of the stale rejection. Verified:
   `primestruct.semantics.type_resolution_graph` 167/167 shard-suite
-  cases pass. See `docs/todo_finished.md`'s TODO-5285 closing entry for
+  cases pass. See `docs/roadmap/todo_finished.md`'s TODO-5285 closing entry for
   the full root-cause trail.
 - `PrimeStruct_primestruct_compile_run_vm_collections_stdlib_collection_shims_199_208`
   ("runs vm bare vector capacity after pop through imported stdlib
@@ -707,7 +707,7 @@ see TODO-5301 below).
   below, untouched by this fix). Commit `930b625`.
 
 **Still open (3 shards, one interlocking cluster - filed as TODO-5301,
-see `docs/todo.md`; not force-fixed per the bug-fix workflow's "do not
+see `docs/roadmap/todo.md`; not force-fixed per the bug-fix workflow's "do not
 guess" rule):**
 - `PrimeStruct_primestruct_compile_run_vm_collections_alias_and_basics_21_30`
   ("runs vm canonical map reference string access with imported
@@ -750,7 +750,7 @@ bug-fix-workflow rule.
 ### TODO-4683 post-merge full-gate triage (2026-09-18) - CLOSED 2026-09-19
 
 **This section's tracked TODO-5300 has fully resolved as of round 6
-(2026-09-19)** - see `docs/todo_finished.md` for its closing entry. Of
+(2026-09-19)** - see `docs/roadmap/todo_finished.md` for its closing entry. Of
 the original 7 CTest shards + 1 timeout, 4 were genuine TODO-4683
 regressions and are now fixed (repro A: fixed round 5; repro B: fixed
 round 6), and the other 4 were individually confirmed pre-existing
@@ -850,11 +850,11 @@ TemplateMonomorph's specialized definitions that
 the same category of cross-pass plumbing problem that took TODO-4683
 itself 7 rounds to land. Per the bug-fix workflow, this was not forced
 through with a guessed fix in this session; it needs its own dedicated
-TODO. Left unresolved and out of `docs/todo.md` scope for this pass;
+TODO. Left unresolved and out of `docs/roadmap/todo.md` scope for this pass;
 flag for a follow-up TODO before the next map-surface change.
 
 **Round 2 (2026-09-18): root-caused further, still not clearable in one
-session; tracked as TODO-5300 in `docs/todo.md`.**
+session; tracked as TODO-5300 in `docs/roadmap/todo.md`.**
 
 Reproduced the crash narrowly and fast (`ulimit -v 2000000`, no full
 suites needed) with two distinct minimal repros pulled directly from
@@ -1031,7 +1031,7 @@ ever had temporary `fprintf` instrumentation, no logic change), rebuilt
 `primec`, and confirmed the tree is byte-identical to committed HEAD
 (`75a5954`) again; the 7 shards + 1 timeout remain exactly as this
 section already described before this round. Tracked as **TODO-5300**
-in `docs/todo.md` with the concrete next steps below as its scope.
+in `docs/roadmap/todo.md` with the concrete next steps below as its scope.
 
 **Round 3 (2026-09-18): fixed the receiver-recognition family for real,
 advanced repro A further, found a third independently-duplicated layer in
@@ -1165,13 +1165,13 @@ landing. Reverted all of this round's source changes (`git stash` then
 `git stash drop`), rebuilt, and confirmed the tree is byte-identical to
 `daf8b3b` again (`git status --short` clean, `git log -1` shows `daf8b3b`).
 Nothing beyond this documentation note and the matching round-3 note in
-`docs/todo.md`'s TODO-5300 entry landed. The 7 shards + 1 timeout remain
+`docs/roadmap/todo.md`'s TODO-5300 entry landed. The 7 shards + 1 timeout remain
 exactly as before this round.
 
 **Round 4 (2026-09-18): landed one small, verified, regression-free piece
 of repro A's fix; repro A still fails one layer deeper in `ir_lowerer`
 (root cause now pinpointed); repro B untouched. See the matching "round_4_note"
-under TODO-5300 in `docs/todo.md` for the full trail; summary here.**
+under TODO-5300 in `docs/roadmap/todo.md` for the full trail; summary here.**
 
 Per round 3's own recommendation, did not widen `isRootKeyValueAliasPath`
 (`SemanticsValidatorExprCollectionAccessValidation.cpp`) or
@@ -1272,7 +1272,7 @@ repro-B-family shapes). Both repro A CTest shards now pass
 (`compile_run_imports_operations_and_collections_1_2`,
 `compile_run_examples_spinning_cube_argument_validation_51_55`). Full
 gate: 39/1897 failed (down from 40), zero new regressions - see
-`docs/todo.md`'s `round_5_note` under TODO-5300 for the full trail.
+`docs/roadmap/todo.md`'s `round_5_note` under TODO-5300 for the full trail.
 Remaining failures: the confirmed-pre-existing baseline below, plus
 repro B's own two shards, plus (at the time) 3 more shards whose
 pre-existing-vs-regression status still needed individual triage - see
@@ -1309,11 +1309,11 @@ and moved out of TODO-5300's target scope** (added to the list below).
 TODO-5300's only remaining live targets are repro B's own two shards
 (`ir_pipeline_conversions_core_11_20`,
 `vm_collections_collections_newly_exposed_2026_07_16_383_392`) - see
-`docs/todo.md`'s `round_6_note` under TODO-5300 for Thread 2's crash
+`docs/roadmap/todo.md`'s `round_6_note` under TODO-5300 for Thread 2's crash
 investigation.
 
 **Round 6 Thread 2 (2026-09-19): repro B's `std::bad_alloc` crash fixed.**
-Root cause (full trail in `docs/todo.md`'s `round_6_note` under
+Root cause (full trail in `docs/roadmap/todo.md`'s `round_6_note` under
 TODO-5300): `IrLowererInlineParamHelpers.cpp`'s `isStructArgsPackAccess`
 branch (used when a struct args-pack element, e.g. `args<Entry<K,V>>`, is
 passed directly as a struct-typed call argument - exactly
@@ -1538,7 +1538,7 @@ Full raw log preserved for this run at
 ### Progress update (2026-07-16)
 
 TODO-4721 fixed the same-path shadow precedence bug for stdlib
-count/capacity builtin fallback (see `docs/todo_finished.md`): 4 of the
+count/capacity builtin fallback (see `docs/roadmap/todo_finished.md`): 4 of the
 92 originally-failing `calls_flow.collections` cases now pass -
 "stdlib namespaced vector capacity alias method-call inference keeps
 return mismatch diagnostics", "stdlib namespaced vector capacity alias
@@ -1555,7 +1555,7 @@ remain failing suite-wide as of this update (92 minus these 4; the
 `type_resolution_graph`/`imports`/`effects`/`maybe` counts above are
 unaffected by this fix).
 
-TODO-4722 (see `docs/todo_finished.md`) fixed 4 more of those 19: the
+TODO-4722 (see `docs/roadmap/todo_finished.md`) fixed 4 more of those 19: the
 "access alias"/"access unsafe alias" same-path-override cases for
 `at`/`at_unsafe` ("stdlib namespaced vector access alias uses same-path
 helper auto inference" and its 3 siblings). Verified via a full
@@ -1568,7 +1568,7 @@ failing suite-wide as of this update (88 minus these 4). The remaining
 and a 12-case "rejects ... without helper"/rooted-helper-fallback
 group), tracked as TODO-4723.
 
-TODO-4723's investigation (in progress, see `docs/todo.md`) fixed 4 more
+TODO-4723's investigation (in progress, see `docs/roadmap/todo.md`) fixed 4 more
 of the "rejects ... without helper" group: "stdlib namespaced vector
 capacity method rejects array/map/string/wrapper map receiver without
 helper" - localized inside `resolveMethodTarget`
@@ -1576,7 +1576,7 @@ helper" - localized inside `resolveMethodTarget`
 function now also tracked for decomposition as TODO-4724. A first,
 broader fix attempt regressed 5 other previously-passing tests (caught
 by the full-regression-before-commit discipline) and was narrowed before
-landing; see TODO-4723 in `docs/todo.md` for the full writeup. 78 cases
+landing; see TODO-4723 in `docs/roadmap/todo.md` for the full writeup. 78 cases
 remain failing suite-wide as of this update (80 minus 2 more). TODO-4723
 also fixed 2 "count" equivalents in the same group ("stdlib namespaced
 vector count method rejects wrapper map receiver without helper" and
@@ -1747,7 +1747,7 @@ cross-test-case pollution at all.
 
 **Superseded 2026-08-21 (TODO-4707):** the ~114-case whole-process artifact
 no longer reproduces. See TODO-4707's `progress_2026-08-21` entry in
-`docs/todo.md` for the full writeup - a fresh `./scripts/compile.sh
+`docs/roadmap/todo.md` for the full writeup - a fresh `./scripts/compile.sh
 --release` build plus direct unsharded
 `--test-suite=primestruct.semantics.calls_flow.collections` runs
 (sequential and `--order-by=rand`) all pass 1305/1305, matching the
@@ -1822,7 +1822,7 @@ repro first.
   each in isolation (no parallel contention) and they pass cleanly every
   time. No code change made; consider serializing fixture-cache writes if
   this becomes a recurring CI nuisance.
-- **Superseded 2026-07-15 (see TODO-4717 in `docs/todo_finished.md`):** the
+- **Superseded 2026-07-15 (see TODO-4717 in `docs/roadmap/todo_finished.md`):** the
   note below claimed `import resolves std collections experimental map
   wildcard surface` "passes in isolation and under every CTest shard" —
   that was true only because the stale `TOTAL_CASES` config (see the
@@ -1849,7 +1849,7 @@ repro first.
   since it never surfaces in the real `ctest` gate; noted here in case
   someone widens sharding later.
   **Superseded 2026-08-21 (TODO-4707):** no longer reproduces. See
-  TODO-4707's `progress_2026-08-21` entry in `docs/todo.md` for the full
+  TODO-4707's `progress_2026-08-21` entry in `docs/roadmap/todo.md` for the full
   writeup - a fresh `./scripts/compile.sh --release` build plus direct
   unsharded `--test-suite=primestruct.semantics.imports` runs (sequential
   and `--order-by=rand` with two seeds) all pass 87/87 with this exact
@@ -1930,7 +1930,7 @@ repro first.
   Updated the expected literal strings in each test to match current,
   intentional stdlib content (e.g. `/std/collections/vector/at(...)` →
   `at(...)`, `/ImageError/why` wrapper param resolution, `mapCount<K, V>`
-  qualified → bare internal calls, `docs/todo.md` "Ready Now" block content).
+  qualified → bare internal calls, `docs/roadmap/todo.md` "Ready Now" block content).
   No product-code behavior changed for these; only test expectations.
 - **`ir_lowerer` struct-parameter matching (`compile.run.smoke` cases 619,
   625: "canonical gfx end-to-end conformance runs across backends",

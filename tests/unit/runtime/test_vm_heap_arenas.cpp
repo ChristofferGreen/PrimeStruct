@@ -10,7 +10,7 @@
 
 // The per-thread heap arenas of generated programs (docs/architecture/MultithreadingPrototype.md, Heaps). The threads
 // here meet only at joins, so every outcome is the same on every run; the unit also ran once under ThreadSanitizer
-// (recorded with the finished task in docs/todo_archive/).
+// (recorded with the finished task in docs/roadmap/todo_archive/).
 
 using primec::callTextHostFunction;
 using primec::drainRemoteFrees;

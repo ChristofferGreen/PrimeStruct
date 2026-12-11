@@ -97,7 +97,7 @@ main() {
   // image.prime's header imports /std/math/*, /std/file/*, and
   // /std/collections/vector - those aren't manifested, so once any
   // image.prime symbol is actually used, the fix for TODO-5229's
-  // transitive-import correctness gap (see docs/todo.md) pulls all three
+  // transitive-import correctness gap (see docs/roadmap/todo.md) pulls all three
   // of those sibling modules in via the normal, non-lazy path (~1700
   // lines combined). That's still a real, substantial reduction (~8.4x)
   // versus whole-file splice, just less dramatic than lazy expansion's

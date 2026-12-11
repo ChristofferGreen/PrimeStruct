@@ -1,5 +1,5 @@
 // Minimal fixed-capacity ring buffer, added purely in stdlib to prove the
-// generic collection registry (see docs/todo.md TODO-4686 through TODO-4698)
+// generic collection registry (see docs/roadmap/todo.md TODO-4686 through TODO-4698)
 // lets a brand-new collection type be added with zero compiler (src/,
 // include/) changes. Deliberately kept to the minimal proof surface:
 // construct, push, count, at. Unlike Vector, capacity is fixed at

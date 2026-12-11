@@ -69,8 +69,9 @@ TEST_CASE("vector dynamic-storage docs lock completed first slice") {
   std::filesystem::path primeStructPath = std::filesystem::path("..") / "docs" / "PrimeStruct.md";
   std::filesystem::path syntaxSpecPath =
       std::filesystem::path("..") / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
-  std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "todo.md";
-  std::filesystem::path todoFinishedPath = std::filesystem::path("..") / "docs" / "todo_finished.md";
+  std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "roadmap" / "todo.md";
+  std::filesystem::path todoFinishedPath =
+      std::filesystem::path("..") / "docs" / "roadmap" / "todo_finished.md";
   std::filesystem::path vmVectorLimitsPath =
       std::filesystem::path("..") / "tests" / "unit" / "compile_run" / "vm" / "test_compile_run_vm_collections_vector_limits_pop_shadow.cpp";
   std::filesystem::path nativeVectorLimitsPath =
@@ -83,10 +84,10 @@ TEST_CASE("vector dynamic-storage docs lock completed first slice") {
         std::filesystem::current_path() / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
   }
   if (!std::filesystem::exists(todoPath)) {
-    todoPath = std::filesystem::current_path() / "docs" / "todo.md";
+    todoPath = std::filesystem::current_path() / "docs" / "roadmap" / "todo.md";
   }
   if (!std::filesystem::exists(todoFinishedPath)) {
-    todoFinishedPath = std::filesystem::current_path() / "docs" / "todo_finished.md";
+    todoFinishedPath = std::filesystem::current_path() / "docs" / "roadmap" / "todo_finished.md";
   }
   if (!std::filesystem::exists(vmVectorLimitsPath)) {
     vmVectorLimitsPath = std::filesystem::current_path() / "tests" / "unit" / "compile_run" / "vm" / "test_compile_run_vm_collections_vector_limits_pop_shadow.cpp";
@@ -205,8 +206,9 @@ TEST_CASE("soa public collection docs stay source locked") {
   std::filesystem::path primeStructPath = std::filesystem::path("..") / "docs" / "PrimeStruct.md";
   std::filesystem::path syntaxSpecPath =
       std::filesystem::path("..") / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
-  std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "todo.md";
-  std::filesystem::path todoFinishedPath = std::filesystem::path("..") / "docs" / "todo_finished.md";
+  std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "roadmap" / "todo.md";
+  std::filesystem::path todoFinishedPath =
+      std::filesystem::path("..") / "docs" / "roadmap" / "todo_finished.md";
   std::filesystem::path experimentalSoaVectorPath =
       std::filesystem::path("..") / "stdlib" / "std" / "collections" / "experimental_soa.prime";
   std::filesystem::path soaPath =
@@ -228,10 +230,10 @@ TEST_CASE("soa public collection docs stay source locked") {
         std::filesystem::current_path() / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
   }
   if (!std::filesystem::exists(todoPath)) {
-    todoPath = std::filesystem::current_path() / "docs" / "todo.md";
+    todoPath = std::filesystem::current_path() / "docs" / "roadmap" / "todo.md";
   }
   if (!std::filesystem::exists(todoFinishedPath)) {
-    todoFinishedPath = std::filesystem::current_path() / "docs" / "todo_finished.md";
+    todoFinishedPath = std::filesystem::current_path() / "docs" / "roadmap" / "todo_finished.md";
   }
   if (!std::filesystem::exists(experimentalSoaVectorPath)) {
     experimentalSoaVectorPath =
@@ -456,9 +458,9 @@ TEST_CASE("generic soa substrate boundary stays source locked") {
   const std::filesystem::path syntaxSpecPath =
       resolveRepoPath(std::filesystem::path("docs") / "guides" / "PrimeStruct_SyntaxSpec.md");
   const std::filesystem::path todoPath =
-      resolveRepoPath(std::filesystem::path("docs") / "todo.md");
+      resolveRepoPath(std::filesystem::path("docs") / "roadmap" / "todo.md");
   const std::filesystem::path todoFinishedPath =
-      resolveRepoPath(std::filesystem::path("docs") / "todo_finished.md");
+      resolveRepoPath(std::filesystem::path("docs") / "roadmap" / "todo_finished.md");
   // internal_soa_storage.prime renamed to soa_storage.prime (TODO-4633)
   const std::filesystem::path internalStoragePath =
       resolveRepoPath(std::filesystem::path("stdlib") / "std" / "collections" /

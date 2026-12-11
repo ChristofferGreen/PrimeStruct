@@ -5,7 +5,7 @@ Created: 2026-11-12
 
 This plan records an audit of duplicated code in `src/` (and, briefly,
 `stdlib/`), the reasons the duplication exists, and the work that removes it.
-The work items are TODO-5959 through TODO-5977 in `docs/todo.md`. Each task
+The work items are TODO-5959 through TODO-5977 in `docs/roadmap/todo.md`. Each task
 block names the section of this plan it comes from. The findings below were
 measured on master at `bff054ac0` (2026-11-12); re-check line numbers before
 editing, since other work lands on master every day.
@@ -64,7 +64,7 @@ in `CMakeLists.txt`, about lines 607-664) but no production path reaches them.
   `IrToOptCppEmitter`, `IrToGlslEmitter`, `WasmEmitter` and `NativeEmitter`.
 - Nothing outside `src/emitter` and `src/glsl_emitter` includes their headers
   (`compiler/backends/registry/include/primec/backend/Emitter.h`, `compiler/backends/registry/include/primec/backend/GlslEmitter.h`).
-- The September archive (`docs/todo_archive/2026-09.md`, around line 14209)
+- The September archive (`docs/roadmap/todo_archive/2026-09.md`, around line 14209)
   already says the emitter helper "is not in the shipped compiler" and that its
   pinned tests go "if the legacy `src/emitter` AST emitter is ever deleted as a
   compatibility subsystem".
@@ -82,7 +82,7 @@ Test dependents:
   files test single emitter Step functions.
 - `tests/unit/ir_pipeline/backends/test_ir_pipeline_backends_architecture.h`
   asserts library structure and will need updating.
-- `docs/source_lock_inventory.md` has an entry for
+- `docs/roadmap/source_lock_inventory.md` has an entry for
   `test_ir_pipeline_validation_emitter_expr_source_delegation_stays_stable.cpp`.
 
 Duplication carried by the dead code: each of the two emitters has its own
@@ -519,7 +519,7 @@ The TODOs are meant to be worked two at a time by agents in their own git
 worktrees while another worker uses the same queue. These rules keep them out
 of each other's way.
 
-Claiming (also Operating Rule 18 in `docs/todo.md`):
+Claiming (also Operating Rule 18 in `docs/roadmap/todo.md`):
 
 1. Before starting, fetch origin/master. Pick a `ready` leaf whose block has no
    `claimed_by` line.
@@ -530,7 +530,7 @@ Claiming (also Operating Rule 18 in `docs/todo.md`):
 3. If the push is rejected, fetch and rebase. If the leaf now shows another
    worker's claim, drop yours and pick a different leaf.
 4. When abandoning a leaf, remove the `claimed_by` line, set `- [ ]` again and
-   push. When finishing, the block moves to `docs/todo_finished.md` as usual.
+   push. When finishing, the block moves to `docs/roadmap/todo_finished.md` as usual.
 
 Concurrency:
 

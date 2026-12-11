@@ -201,7 +201,7 @@ Measure first with the benchmarks of the manifest plan and do it only if it show
 
 Measured 2026-11-20 (TODO-5931): no gain. A linked library costs about 1.2G instructions per compile, more than compiling the
 same stdlib file from source (color: 1226M against 425M; vector: 1247M against 759M), and most stdlib modules do not build
-with `--emit=lib` yet. Not built; see `docs/todo_finished.md`.
+with `--emit=lib` yet. Not built; see `docs/roadmap/todo_finished.md`.
 
 Measured again 2026-11-20 after the build id was hashed with SHA-2 instructions on arm64 (TODO-6092): a linked library now
 costs 120M to 140M instructions over an empty `main` (61.5M), so a one-module library is 2 to 3.3 times cheaper than its
@@ -210,7 +210,7 @@ source (color 182M against 380M, vector 200M against 657M). A program that impor
 20.1 percent of it, one (path) 9 percent. The real stdlib is also not consumable as a library: every stdlib library owns
 the root `/std` (two of them are refused) and an `import` of a module a library owns still splices the stdlib source
 (duplicate definition). Still archived; the numbers, the list of modules that build and the open design points (the root of
-a stdlib library, `String`) are in `docs/todo_log.md` under TODO-6093.
+a stdlib library, `String`) are in `docs/roadmap/todo_log.md` under TODO-6093.
 
 Decided 2026-11-20: roots below `/std`, so several stdlib libraries link, and the stdlib pass skips every module a linked
 library owns (TODO-6097); the compiler build id becomes the linker's UUID with the full hash as the fallback (TODO-6093).
@@ -223,7 +223,7 @@ only when a root of one lies in a root of the other. A library built from a stdl
 stdlib imports it holds (`stdlib` and `stdimport` lines of the manifest), and the stdlib pass skips a recorded file without
 reading it and splices the recorded imports and the library interface (once) in its place. `import</std/math>` splices every library whose root lies in or
 below the path. `sharedRoots` stays for the stdlib routines a library's code reached, minus the rule that a library which
-owned `/std` was exempt. Measured in docs/todo_log.md under TODO-6097: color and vector together make a program that imports
+owned `/std` was exempt. Measured in docs/roadmap/todo_log.md under TODO-6097: color and vector together make a program that imports
 `/std/math/*` 27 percent cheaper, color, vector and path together make one that also imports the text modules 17.8 percent
 cheaper, which is under the 20 percent bar, so the stdlib libraries are consumable but nothing is added to the default build.
 
@@ -256,7 +256,7 @@ version.
 
 ## 16. Slices
 
-These are the leaves TODO-5922 to TODO-5933 of `docs/todo.md`, in this order: slice 1 is TODO-5922, slice 2 is
+These are the leaves TODO-5922 to TODO-5933 of `docs/roadmap/todo.md`, in this order: slice 1 is TODO-5922, slice 2 is
 TODO-5923, slice 3 is TODO-5924, slice 4 is TODO-5925, slice 5 is TODO-5926, slice 6 is TODO-5927, slice 7 is
 TODO-5928 and TODO-5929, slice 8 is TODO-5930 and the deferred slice 10 is TODO-5931 to TODO-5933. The differential
 harness of slice 9 is part of the acceptance of TODO-5925 and TODO-5926, not a leaf of its own.

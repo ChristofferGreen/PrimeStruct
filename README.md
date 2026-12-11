@@ -351,7 +351,7 @@ first time, collected from real first attempts:
   `for([int mut] i{0}; i < items.count(); ++i) { ... }`. A range form
   `for([T] item : items)` is planned (TODO-6430).
 - Check the spec and `docs/guides/CodeExamples.md` before deciding a feature is
-  missing; if it really is, file it in `docs/todo.md`.
+  missing; if it really is, file it in `docs/roadmap/todo.md`.
 
 For a larger program, `examples/apps/` has web apps built on `/std/web`
 (`todo_web`, `hello_button`) and `examples/apps/hsk1_tutor`, a full

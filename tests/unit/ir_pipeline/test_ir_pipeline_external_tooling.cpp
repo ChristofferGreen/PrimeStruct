@@ -94,7 +94,7 @@ TEST_CASE("external tooling uses injected runner for cpp compile command") {
   // PRIMEC_GENERATED_CPP_PCH_PATH is defined at compile time (clang++ was
   // found when configuring the build) AND the precompiled header actually
   // exists on disk at test-run time (see ExternalTooling.cpp and
-  // docs/todo.md TODO-4736) - this is documented, intended behavior, not a
+  // docs/roadmap/todo.md TODO-4736) - this is documented, intended behavior, not a
   // bug. The PCH's absolute path is build-directory-specific (it's not
   // visible to this test target's own compile definitions), so assert on
   // the command's *shape* rather than hardcoding a path: the fixed

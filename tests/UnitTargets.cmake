@@ -179,7 +179,7 @@ foreach(parityShard "vector;1 of 2" "vector;2 of 2" "array;" "string;" "map;1 of
 endforeach()
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_collection_parity_tests>
           "--test-suite=primestruct.collection_parity"
-          "--test-case=every helper family*,docs/CollectionHelperTargets.md*")
+          "--test-case=every helper family*,docs/roadmap/CollectionHelperTargets.md*")
 add_test(
   NAME PrimeStruct_collection_parity_matrix
   COMMAND ${testCommand})

@@ -13,10 +13,10 @@ intact).
 ## Current state (verified 2026-07-06)
 
 A fresh, source-verified audit (grep + direct reading, not trusting this
-doc's or `docs/todo.md`'s claims) found:
+doc's or `docs/roadmap/todo.md`'s claims) found:
 
 - **A brand-new collection type already works with zero C++ involvement
-  today.** Spiked (TODO-4684, evidence in `docs/todo_finished.md`): a
+  today.** Spiked (TODO-4684, evidence in `docs/roadmap/todo_finished.md`): a
   throwaway `[public struct collection_type] Bag<T>` in a new file under
   `stdlib/std/collections/`, registered nowhere in
   `StdlibSurfaceRegistry.cpp`. Construction, method-call sugar (mutating and
@@ -38,7 +38,7 @@ doc's or `docs/todo.md`'s claims) found:
   one each for vector/map/soa — each hardcoding the filename to scan, the
   type-name prefix, canonical paths, and bridge keys), not about unblocking
   new types generally (already unblocked).
-- `docs/todo.md`'s old summary line claiming "Phase 1 (TODO-4656 through
+- `docs/roadmap/todo.md`'s old summary line claiming "Phase 1 (TODO-4656 through
   TODO-4661) complete" was wrong **as of 2026-07-06**: at that time only
   TODO-4656 and TODO-4658 were confirmed done. TODO-4657 (borrowed-variant
   manifest metadata) was claimed done but appeared to be dead code — the
@@ -47,7 +47,7 @@ doc's or `docs/todo.md`'s claims) found:
   `count`→`count_ref`-style mapping in the codebase was still hand-written.
   TODO-4672 and TODO-4675 (marked open, no evidence note) were actually
   done. **Update (2026-08-21, TODO-4705):** re-verified against
-  `docs/todo_finished.md`'s evidence entries (each with a commit hash) —
+  `docs/roadmap/todo_finished.md`'s evidence entries (each with a commit hash) —
   all ten of TODO-4656 through TODO-4661 and TODO-4672 through TODO-4675
   are genuinely done, including TODO-4657; whatever gap this section
   originally observed in `findBorrowedVariant()`'s call sites has since
@@ -117,16 +117,16 @@ doc's or `docs/todo.md`'s claims) found:
   `PrimeStruct_collection_audit_exemption_count_ratchet`, baseline 126
   exempt files as of 2026-08-21) so the audit-exemption surface cannot
   silently grow going forward. Both conditions are met as of 2026-08-21 —
-  see TODO-4703 and TODO-4704's `[x]` entries in `docs/todo.md` for the
+  see TODO-4703 and TODO-4704's `[x]` entries in `docs/roadmap/todo.md` for the
   full verification evidence.
 - **Phase 6 (done)** — documentation hygiene: correct this doc's and
-  `docs/todo.md`'s stale claims, fold in the duplicate-definition note
+  `docs/roadmap/todo.md`'s stale claims, fold in the duplicate-definition note
   for the old TODO-4670, record the Phase 5 scripts as the effort's
   top-level definition of done. TODO-4705 (this pass, 2026-08-21).
 
-Full TODO items with owner/scope/acceptance/stop_rule are in `docs/todo.md`
+Full TODO items with owner/scope/acceptance/stop_rule are in `docs/roadmap/todo.md`
 (TODO-4684 through TODO-4705; TODO-4684 already moved to
-`docs/todo_finished.md` as done).
+`docs/roadmap/todo_finished.md` as done).
 
 ## Problem
 
@@ -307,9 +307,9 @@ branching on known type names.
     - Each missing name categorized as: member, alias, or
       lowering_spelling
   - stop_rule: gap list complete
-  - evidence: confirmed done via `docs/todo_finished.md`'s TODO-4656 `[x]`
+  - evidence: confirmed done via `docs/roadmap/todo_finished.md`'s TODO-4656 `[x]`
     entry (finished_at 2026-06-13) - gap list produced at
-    `docs/TODO-4656-manifest-gap-list.md`, re-verified 2026-08-21 (TODO-4705).
+    `docs/roadmap/TODO-4656-manifest-gap-list.md`, re-verified 2026-08-21 (TODO-4705).
 
 - [x] TODO-4657: Add borrowed receiver variant metadata to manifest
   - owner: ai
@@ -330,7 +330,7 @@ branching on known type names.
     - At least one hardcoded `count_ref` / `to_aos_ref` routing
       replaced with manifest lookup
   - stop_rule: manifest extended and one call site migrated
-  - evidence: confirmed done via `docs/todo_finished.md`'s TODO-4657 `[x]`
+  - evidence: confirmed done via `docs/roadmap/todo_finished.md`'s TODO-4657 `[x]`
     entry (finished_at 2026-06-13) - added `borrowedVariants` field to
     `StdlibSurfaceMetadata`, `borrowed_variant` manifest parsing, and
     `count`->`count_ref`/`get`->`get_ref`/`ref`->`ref_ref`/
@@ -380,7 +380,7 @@ branching on known type names.
     - `isNamespacedStdlibBuiltinAlias()` uses registry lookup
     - IR pipeline tests pass
   - stop_rule: alias set removed and tests pass
-  - evidence: confirmed done via `docs/todo_finished.md`'s TODO-4659 `[x]`
+  - evidence: confirmed done via `docs/roadmap/todo_finished.md`'s TODO-4659 `[x]`
     entry (finished_at 2026-06-13, commit 63c2c4e0c) - added a manifest
     lookup loop over all collection surfaces before falling through to
     hardcoded language/math builtins, re-verified 2026-08-21 (TODO-4705).
@@ -398,7 +398,7 @@ branching on known type names.
     - Emitter uses registry for call path resolution
     - Compile-run tests pass
   - stop_rule: alias set removed and tests pass
-  - evidence: confirmed done via `docs/todo_finished.md`'s TODO-4660 `[x]`
+  - evidence: confirmed done via `docs/roadmap/todo_finished.md`'s TODO-4660 `[x]`
     entry (finished_at 2026-06-13, commit 6da05aec1) - same manifest-loop
     pattern as TODO-4659, re-verified 2026-08-21 (TODO-4705).
 
@@ -421,7 +421,7 @@ branching on known type names.
     - SOA tests pass
   - stop_rule: compatibility spellings in manifest and one
     migration complete
-  - evidence: confirmed done via `docs/todo_finished.md`'s TODO-4661 `[x]`
+  - evidence: confirmed done via `docs/roadmap/todo_finished.md`'s TODO-4661 `[x]`
     entry (finished_at 2026-06-13, commit c23525d71) - added 12
     `compatibility_spelling` entries to `CollectionsColumnarHelpers` in
     `surfaces.psmeta` for legacy `soa_vector` paths, plus
@@ -632,18 +632,18 @@ branching on known type names.
     - No remaining references for slot layout
     - All tests pass
   - stop_rule: functions deleted and tests pass
-  - evidence: confirmed done via `docs/todo.md`'s TODO-4670 `[x]` entry
+  - evidence: confirmed done via `docs/roadmap/todo.md`'s TODO-4670 `[x]` entry
     (progress_2026-08-19) - deleted the two hardcoded 3-slot early-exit
     branches (`isBuiltinVectorTypeName`/`isBuiltinSoaVectorTypeName`
     checks) at the top of `resolveStructSlotLayoutFromDefinitionFields`
     in `IrLowererStructSlotLayoutHelpers.cpp`, falling through to the
     generic definition-field-driven layout path. Re-verified 2026-08-21
-    (TODO-4705): the same `docs/todo.md` entry now also carries a note
+    (TODO-4705): the same `docs/roadmap/todo.md` entry now also carries a note
     that TODO-4700 superseded/extended this leaf's scope by additionally
     deleting an independent duplicate `isBuiltinVectorTypeName` definition
     in `IrLowererUninitializedStructInference.cpp` that this leaf's
     original scope text never mentioned - see TODO-4700's entry in
-    `docs/todo.md` for the full evidence-based deletion.
+    `docs/roadmap/todo.md` for the full evidence-based deletion.
 
 ### Cleanup
 
@@ -664,7 +664,7 @@ branching on known type names.
     - No unused collection helper functions remain
     - Full test suite passes
   - stop_rule: dead code removed and tests pass
-  - evidence: confirmed done via `docs/todo.md`'s TODO-4671 `[x]` entry -
+  - evidence: confirmed done via `docs/roadmap/todo.md`'s TODO-4671 `[x]` entry -
     audited callers and found `isVectorTypeName`/`isMapTypeName` and the
     other named helpers still have live callers elsewhere (not dead code
     at the time this leaf ran), so nothing was deleted; the audit itself
@@ -706,7 +706,7 @@ branching on known type names.
     - Method dispatch uses registry lookup
     - Semantics tests pass
   - stop_rule: chains removed and tests pass
-  - evidence: confirmed done via `docs/todo_finished.md`'s TODO-4673 `[x]`
+  - evidence: confirmed done via `docs/roadmap/todo_finished.md`'s TODO-4673 `[x]`
     entry (finished_at 2026-06-13, commit 9891c1c2d) - replaced the
     11-string map helper set and 10-string vector method check with
     `isStdlibSurfaceMemberName` registry lookups, re-verified 2026-08-21
@@ -731,7 +731,7 @@ branching on known type names.
       `SemanticsValidate.cpp` lines 3835-3895 replaced
     - SOA tests pass
   - stop_rule: two files migrated and tests pass
-  - evidence: confirmed done via `docs/todo_finished.md`'s TODO-4674 `[x]`
+  - evidence: confirmed done via `docs/roadmap/todo_finished.md`'s TODO-4674 `[x]`
     entry (finished_at 2026-06-13, commits 7ae81eb75/a59c940f4) - replaced
     the push/reserve checks in `isExperimentalSoaGrowthHelperPath` and the
     8-string SOA method name check in `SemanticsValidate.cpp` with
@@ -760,4 +760,4 @@ branching on known type names.
     `findStdlibSurfaceMetadata(StdlibSurfaceId::CollectionsContainerErrorHelpers)`
     instead of literal path lookups. Minor residue not part of the original
     acceptance criteria: 2 bare `"ContainerError"` string comparisons remain
-    (tracked as TODO-4693 in `docs/todo.md`).
+    (tracked as TODO-4693 in `docs/roadmap/todo.md`).

@@ -1542,7 +1542,7 @@ main() {
   that keeps the old certificate. The CTest entries `PrimeStruct_acme_pebble_vm` and `PrimeStruct_acme_pebble_optexe` run
   through `scripts/run_with_pebble.sh`, which looks for Pebble in `PEBBLE_BIN`, on `PATH` and in `~/go/bin` and ends the
   entry as skipped, with the reason, when it is not installed (`go install github.com/letsencrypt/pebble/v2/cmd/pebble@latest`).
-  Nothing here has been run against Let's Encrypt itself: see docs/todo_log.md for the pending staging check.
+  Nothing here has been run against Let's Encrypt itself: see docs/roadmap/todo_log.md for the pending staging check.
 
 ### Static files (`/std/http/files`)
 
@@ -2467,7 +2467,7 @@ A request while a run is in flight is answered when it ends, so a new current ou
 the base again only for a commit it has not seen. `ready()` says there is a base (`text`); otherwise `problem` says why:
 `not a git repository` (neither a `.git` folder nor a `.git` file in the project folder), `the repository has no commit`,
 `the last commit has no .prime file at the top`, or `a step of reading the last commit failed`. `version` goes up whenever
-`text` or `problem` changes. The base is the last commit only; a base per AI turn is not built (docs/todo.md, TODO-7128).
+`text` or `problem` changes. The base is the last commit only; a base per AI turn is not built (docs/roadmap/todo.md, TODO-7128).
 
 ### Project metadata (`/std/outline_metadata`)
 

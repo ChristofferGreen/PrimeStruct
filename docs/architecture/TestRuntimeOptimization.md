@@ -112,14 +112,14 @@ below ~123s). Reconstructing "real time" as `cost * count` doesn't
 recover a sane number either once `count` grows past the first few runs.
 **Do not use this file to size timeouts or judge suite speed here** -
 instead parse the real `Passed`/`Failed ... X sec` lines directly out of
-a `ctest --output-on-failure` log (see TODO-4711's note in `docs/todo.md`
+a `ctest --output-on-failure` log (see TODO-4711's note in `docs/roadmap/todo.md`
 for the exact approach), which matches this repo's actual `--parallel 8`
 invocation and needs no reconstruction.
 
 ## Tracked work
 
 All actionable next steps here are now tracked as leaf TODOs in
-`docs/todo.md` (phase "Test runtime optimization") so they get picked up
+`docs/roadmap/todo.md` (phase "Test runtime optimization") so they get picked up
 by the normal queue rather than living only as prose in this doc:
 
 - **TODO-4706** — root-cause the `calls_flow_collections_181_190` shard
@@ -172,7 +172,7 @@ by the normal queue rather than living only as prose in this doc:
   redundant early receiver rewrite behind a name-based check instead: does
   the outer call's own path leaf match a known collection-helper name, or
   does a plain (non-rewriting) scan of the receiver's subtree find such a
-  call anywhere in it. See `docs/todo.md`'s TODO-5220 resolution_summary
+  call anywhere in it. See `docs/roadmap/todo.md`'s TODO-5220 resolution_summary
   for the full attempt history. Confirmed via direct timing (n=16-term
   repro: 8.19s → ~0.13s; scales linearly through n=48) and a full `ctest
   --parallel 8` run with zero new failures.
@@ -195,7 +195,7 @@ by the normal queue rather than living only as prose in this doc:
   still-open TODO rather than folded in here. See the 2026-08-09 log
   entry for the full measurement.
 
-This doc stays the narrative/findings log; `docs/todo.md` is the
+This doc stays the narrative/findings log; `docs/roadmap/todo.md` is the
 execution queue — keep them in sync when a TODO's scope or status changes.
 
 ## Log
@@ -277,7 +277,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   verification via real `ctest -R
   "calls_flow_collections_(181_190|191_200|201_210)"`: all 3 pass —
   `181_190` in 227s, `191_200` in 279s, `201_210` in 1709s. **TODO-4706
-  closed** (moved to `docs/todo_finished.md`). The blanket 2400s override
+  closed** (moved to `docs/roadmap/todo_finished.md`). The blanket 2400s override
   now applies to all ~78 shards of this suite even though only a handful
   are actually slow — TODO-4712 (shrink shard count once TODO-4707's
   pollution fix lands) is the better long-term answer to that, and
@@ -330,7 +330,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
     **TODO-4901** (exponential O(2^depth) blowup in
     `TemplateMonomorphExpressionRewrite.h`'s `rewriteExpr`, root-caused
     but not yet fixed earlier this session — see that TODO's entry in
-    `docs/todo.md` for the full investigation). That single source is
+    `docs/roadmap/todo.md` for the full investigation). That single source is
     referenced from 3 separate test files
     (`test_compile_run_emitters_matrix_quaternion_support.cpp`,
     `test_compile_run_smoke_core_wasm_core.cpp`,
@@ -342,7 +342,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
     site the same way its 3 correctly-gated siblings already are, rather
     than removing it outright, which was tried earlier this session and
     reverted for breaking ~25-30 collection tests).
-  - **Action plan / new TODO chain** (see `docs/todo.md`): **TODO-5220**
+  - **Action plan / new TODO chain** (see `docs/roadmap/todo.md`): **TODO-5220**
     (fix TODO-4901 narrowly — top priority) → **TODO-5221** (`depends_on:
     TODO-5220`; re-measure the full cost distribution post-fix and triage
     any newly-surfaced slow outliers for the same
@@ -351,7 +351,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
     cost for `compile_run`'s `--emit=cpp`/`exe`/`native` cases —
     optimization level, faster linker, completing TODO-4709's existing
     audit of pass/fail-only cases as downgrade candidates).
-- 2026-08-09: **TODO-5220 landed** (see `docs/todo.md` for the fix and its
+- 2026-08-09: **TODO-5220 landed** (see `docs/roadmap/todo.md` for the fix and its
   attempt history) and **TODO-5221's re-measurement** immediately
   followed. Fresh `CTestCostData.txt` from a `ctest --parallel 8` run:
   1953 tests, 8903.78s total serial-equivalent time (1430 tests ≤1s, sum
@@ -565,7 +565,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
     module being processed regardless.
   - **This is not a new bug - it's a confirmed instance of TODO-4743's
     already-exhausted investigation.** TODO-4743 (still open, see
-    `docs/todo.md`) already profiled the structurally identical
+    `docs/roadmap/todo.md`) already profiled the structurally identical
     `/std/image/*` case across 4 rounds (gdb statistical sampling twice,
     then real `callgrind` instrumentation), implemented every fix its
     own investigation surfaced (duplicate O(N)-scan reuse, stdlib-
@@ -868,9 +868,9 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   A mid-session run surfaced one transient failure
   (`...native_window_launcher_and_preflight_56_56`, a docs-content-lock
   test) caused by TODO-5231/5232 themselves being listed in `### Ready
-  Now` in `docs/todo.md` before this entry moved them to
-  `docs/todo_finished.md` - not a code regression; it passed again once
-  `docs/todo.md` was updated to its final state below, and the clean
+  Now` in `docs/roadmap/todo.md` before this entry moved them to
+  `docs/roadmap/todo_finished.md` - not a code regression; it passed again once
+  `docs/roadmap/todo.md` was updated to its final state below, and the clean
   1881/1881 run above was taken after that update.
 - 2026-08-13 (TODO-5233/5234, compiler arena allocator): Followed up on the
   above entry's observation that libc malloc/free-family functions were
@@ -996,9 +996,9 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   short-lived churn rather than a large working set. Verified via
   `./scripts/compile.sh --release` (single invocation, this repo's
   convention): **1881/1881 tests passing, 0 regressions** (the same
-  pre-existing `docs/todo.md` content-lock staleness pattern TODO-5232/
+  pre-existing `docs/roadmap/todo.md` content-lock staleness pattern TODO-5232/
   5234's own resolution notes already documented showed up during an
-  interim run, resolved by this leaf's own `docs/todo.md` update).
+  interim run, resolved by this leaf's own `docs/roadmap/todo.md` update).
 - 2026-08-13 (TODO-5237, mimalloc evaluation): Followed up on TODO-5234's
   own open question - was the ~26-33% malloc/free instruction share
   TODO-5233 found "glibc ptmalloc is slow for this workload" or
@@ -1055,15 +1055,15 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   repo's convention): **1881/1881 tests passing, 0 regressions**. Two
   interim runs surfaced `native_window_launcher_and_preflight_56_56`
   (`test_compile_run_examples_docs_locks.cpp`'s todo-queue lock case)
-  failing - not the usual transient `docs/todo.md`-staleness pattern
+  failing - not the usual transient `docs/roadmap/todo.md`-staleness pattern
   TODO-5232/5234/5236 describe, but a pre-existing bug already present in
   this leaf's starting state: the lock test hard-codes the `### Ready
   Now` bullet list, and the commit that added TODO-5237/5238 to that list
   (before this leaf started) never updated the lock to match. Fixed the
   lock test's hard-coded bullet list and split its single literal `CHECK`
   so it no longer also pins the free-text `Note (...)` paragraph
-  `docs/todo.md` keeps between the bullets and the next heading (full
-  reasoning in `docs/todo_finished.md`'s TODO-5237 entry). A third clean
+  `docs/roadmap/todo.md` keeps between the bullets and the next heading (full
+  reasoning in `docs/roadmap/todo_finished.md`'s TODO-5237 entry). A third clean
   run confirmed `100% tests passed, 0 tests failed out of 1881`.
 - 2026-08-14 (TODO-5238, continued allocation-redundancy mining): Re-profiled
   `mini_vec.prime` with `valgrind --tool=dhat` on a build with TODO-5236's fix

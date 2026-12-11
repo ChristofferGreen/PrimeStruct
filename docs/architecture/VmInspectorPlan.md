@@ -1,6 +1,6 @@
 # VM Inspector: Plan
 
-Classification: **design direction**. Nothing here is implemented and no `docs/todo.md` entries are filed yet; the
+Classification: **design direction**. Nothing here is implemented and no `docs/roadmap/todo.md` entries are filed yet; the
 slices in section 12 become entries as the open decisions in section 13 are made. It is a companion to
 `docs/architecture/AiWorkflowPlan.md`: that plan lets a person read a project's code quickly, this one lets them see what the
 code does when it runs.

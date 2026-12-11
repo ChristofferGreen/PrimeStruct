@@ -45,7 +45,7 @@ static inline std::string readRepoShardsConcat(const std::filesystem::path &dire
   return combined;
 }
 
-// docs/todo_finished.md is an index; finished blocks live in docs/todo_archive/*.md.
+// docs/roadmap/todo_finished.md is an index; finished blocks live in docs/roadmap/todo_archive/*.md.
 static inline std::string readTodoFinishedWithArchive(const std::string &todoFinishedPath) {
   std::string combined = readFile(todoFinishedPath);
   const std::filesystem::path archiveDir =
@@ -148,7 +148,7 @@ static inline bool isExplicitSoaRejectionFixtureName(const std::string &testName
 }
 
 // Shared fixture for the todo-queue/skip-debt source-lock checks: reads
-// docs/todo.md, docs/todo_finished.md, and the VM math/maps/examples-docs
+// docs/roadmap/todo.md, docs/roadmap/todo_finished.md, and the VM math/maps/examples-docs
 // test sources once so each split TEST_CASE can assert against the same
 // snapshot without duplicating the file-resolution/REQUIRE boilerplate.
 struct DocsLocksTodoQueueFixture {
@@ -160,8 +160,9 @@ struct DocsLocksTodoQueueFixture {
 };
 
 static inline DocsLocksTodoQueueFixture loadDocsLocksTodoQueueFixture() {
-  std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "todo.md";
-  std::filesystem::path todoFinishedPath = std::filesystem::path("..") / "docs" / "todo_finished.md";
+  std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "roadmap" / "todo.md";
+  std::filesystem::path todoFinishedPath =
+      std::filesystem::path("..") / "docs" / "roadmap" / "todo_finished.md";
   std::filesystem::path vmMathPath =
       std::filesystem::path("..") / "tests" / "unit" / "compile_run" / "vm" / "test_compile_run_vm_math.cpp";
   std::filesystem::path vmMapsPath =
@@ -169,10 +170,10 @@ static inline DocsLocksTodoQueueFixture loadDocsLocksTodoQueueFixture() {
   std::filesystem::path examplesDocsPath =
       std::filesystem::path("..") / "tests" / "unit" / "compile_run" / "examples" / "test_compile_run_examples_docs.cpp";
   if (!std::filesystem::exists(todoPath)) {
-    todoPath = std::filesystem::current_path() / "docs" / "todo.md";
+    todoPath = std::filesystem::current_path() / "docs" / "roadmap" / "todo.md";
   }
   if (!std::filesystem::exists(todoFinishedPath)) {
-    todoFinishedPath = std::filesystem::current_path() / "docs" / "todo_finished.md";
+    todoFinishedPath = std::filesystem::current_path() / "docs" / "roadmap" / "todo_finished.md";
   }
   if (!std::filesystem::exists(vmMathPath)) {
     vmMathPath =

@@ -62,7 +62,7 @@ Ownership split by responsibility:
   - semantic node ids used to join lowering facts back to syntax provenance
   - deterministic per-definition metadata exported to IR preparation and later backends
 - Consumer coverage for published fact families is tracked in
-  `docs/SemanticProductConsumerMatrix.md`. Each row names the known production
+  `docs/roadmap/SemanticProductConsumerMatrix.md`. Each row names the known production
   consumers or states that no production consumer exists, and representative
   rows link positive plus stale/missing-fact coverage until a richer manifest
   replaces the checked document.

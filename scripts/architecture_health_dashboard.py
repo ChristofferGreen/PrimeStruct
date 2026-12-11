@@ -68,7 +68,7 @@ def parse_markdown_table_rows(text: str, required_header: str) -> list[list[str]
 
 
 def collect_source_lock_inventory(repo_root: Path) -> dict[str, Any]:
-  path = repo_root / "docs" / "source_lock_inventory.md"
+  path = repo_root / "docs" / "roadmap" / "source_lock_inventory.md"
   text = path.read_text(encoding="utf-8")
   rows = parse_markdown_table_rows(text, "Source-lock surface")
   return {

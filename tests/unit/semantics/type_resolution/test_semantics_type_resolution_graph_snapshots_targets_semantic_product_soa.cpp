@@ -383,7 +383,7 @@ main() {
 
   // TODO-4052/4053/4054 folded /std/collections/experimental_vector/* into
   // the canonical /std/collections/vector/* namespace (see
-  // docs/todo_finished.md); the canonical helper is now self-contained and
+  // docs/roadmap/todo_finished.md); the canonical helper is now self-contained and
   // no longer bridges to a separate experimental_vector spelling.
   const auto *directEntry = findSemanticEntry(
       primec::semanticProgramDirectCallTargetView(semanticProgram),
