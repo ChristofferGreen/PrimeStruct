@@ -256,6 +256,18 @@ TEST_CASE("headless windows hold a text view and track title and edited state") 
   CHECK_FALSE(state.closed);
 }
 
+TEST_CASE("headless windowHandles lists every window of the run, closed ones included") {
+  startApp();
+  CHECK(headless::windowHandles().empty());
+  const uint64_t first = ps_ui_window_create("One", 320, 200);
+  const uint64_t second = ps_ui_window_create("Two", 320, 200);
+  REQUIRE(first != 0);
+  REQUIRE(second != 0);
+  CHECK(headless::windowHandles() == std::vector<uint64_t>{first, second});
+  CHECK(ps_ui_window_close(first));
+  CHECK(headless::windowHandles() == std::vector<uint64_t>{first, second});
+}
+
 TEST_CASE("headless windows reject bad sizes handles and shared content") {
   startApp();
   CHECK(ps_ui_window_create("Flat", 0, 100) == 0);

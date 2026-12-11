@@ -177,7 +177,7 @@ TEST_CASE("Toggle Breakpoint sends the caret line, the stop shows its reason and
 
 // The window and the text view of the tab of `title`, found in a window of the last run (0 when there is none).
 std::pair<uint64_t, uint64_t> tabOf(const std::string &title) {
-  for (uint64_t handle = 1; handle < 80; ++handle) {
+  for (const uint64_t handle : headless::windowHandles()) {
     const auto state = headless::windowState(handle);
     if (state.exists && state.title == title) {
       return {handle, state.content};

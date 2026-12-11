@@ -206,7 +206,7 @@ int windowsInspecting(const std::string &root, int tabsBefore, int tabsAfter) {
   headless::pushProcessAnswer(session(0));
   runEditor();
   int shown = 0;
-  for (uint64_t window = 1; window < 400; ++window) {
+  for (const uint64_t window : headless::windowHandles()) {
     const uint64_t display = headless::windowDisplay(window);
     if (display != 0 && lineWith(headless::displayNodes(display), "id=dbg-continue") > 0) {
       ++shown;

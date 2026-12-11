@@ -725,7 +725,7 @@ TEST_CASE("a tab opened in development mode draws the view too") {
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   int drawn = 0;
-  for (uint64_t window = 1; window < 80; ++window) {
+  for (const uint64_t window : headless::windowHandles()) {
     const uint64_t display = headless::windowDisplay(window);
     if (display != 0 && lineWith(headless::displayNodes(display), "function id=/app/serve") > 0) {
       ++drawn;
@@ -744,7 +744,7 @@ TEST_CASE("two windows share one description of the outline") {
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   int drawn = 0;
-  for (uint64_t window = 1; window < 80; ++window) {
+  for (const uint64_t window : headless::windowHandles()) {
     const uint64_t display = headless::windowDisplay(window);
     if (display != 0 && lineWith(headless::displayNodes(display), "function id=/app/serve") > 0) {
       ++drawn;
@@ -781,7 +781,7 @@ TEST_CASE("a window opened after the outline arrived draws it from the descripti
   CHECK(described < secondWindow);
   CHECK(countCalls("ps_ui_note_step(\"describe box view\")") == 1);
   int drawn = 0;
-  for (uint64_t window = 1; window < 80; ++window) {
+  for (const uint64_t window : headless::windowHandles()) {
     const uint64_t display = headless::windowDisplay(window);
     if (display != 0 && lineWith(headless::displayNodes(display), "function id=/app/serve") > 0) {
       ++drawn;

@@ -182,6 +182,8 @@ struct WindowState {
   uint64_t sheetParent = 0; // the parent window this window is presented as a sheet on (0 for none)
 };
 WindowState windowState(uint64_t window);
+// Every window the last run created, closed ones included (their last picture stays readable), by ascending handle.
+std::vector<uint64_t> windowHandles();
 // The page the window's preview shows (primec::ui::markdownPreviewPage of the text view's text when it
 // was last rendered); "" when the window has no preview.
 std::string previewPage(uint64_t window);

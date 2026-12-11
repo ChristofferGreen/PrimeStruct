@@ -170,6 +170,14 @@ WindowState windowState(uint64_t window) {
   return it == state().windows.end() ? WindowState{} : it->second.state;
 }
 
+std::vector<uint64_t> windowHandles() {
+  std::vector<uint64_t> handles;
+  for (const auto &entry : state().windows) {
+    handles.push_back(entry.first);
+  }
+  return handles;
+}
+
 std::string previewPage(uint64_t window) {
   auto it = state().windows.find(window);
   return it == state().windows.end() ? std::string() : it->second.previewPage;
