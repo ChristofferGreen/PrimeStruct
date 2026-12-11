@@ -844,3 +844,9 @@ lowerer part waits for the header move in `src/ir_lowerer`.
   (38,897 to 0); `classifySemanticKeyValueAccessTypeText` takes the fact's `TypeId` and splits through `splitSemanticTypeRef`
   (34,220 to 0); `extractExpectedArrayExtent` does the same for the binding fact (18,317 to 0). Total 81,004; outputs of the six
   apps byte-identical.
+- 2026-12-11 (lang-b): the inline target classifier (`isInlineVectorTypeText`, `isInlineCollectionAccessTypeText`) and the native tail
+  array/vector resolver take the fact's `TypeId` (9,315 + 1,861 + 14,170 calls to 0). `resolveStructTypePathFromScope` splits an
+  argument list only when the text before the first `<` is a struct (13,891 to 0). `extractTopLevelUninitializedTypeText` and
+  `resolveSumDefinitionForTypeText` read a text once and need no memo: they use the new `scanTemplateTypeName` (views, no
+  copies, no memo; `splitTemplateTypeName` itself now calls it on a miss) (11,699 + 5,608 to 0). Total 26,684 (from 291,180);
+  outputs of the six apps byte-identical.

@@ -18,6 +18,11 @@ std::string trimTemplateTypeText(const std::string &text);
 // is empty, so a caller that ignores the result reads the plain name. Results are memoized in the compile context.
 bool splitTemplateTypeName(const std::string &text, std::string &base, std::string &arg);
 
+// `splitTemplateTypeName` without the memo and without copies: scans `text` and returns views of the `Base` and of the
+// argument text inside it (both views of `text`). Returns false, with both views empty, for what that function rejects.
+// For a caller that needs only a base, or one text once.
+bool scanTemplateTypeName(std::string_view text, std::string_view &base, std::string_view &arg);
+
 // Splits template argument text at the commas outside nested brackets and trims each argument. Returns false (with
 // `out` as far as it was filled) for empty text and for an empty argument (`A,,B`, `A,`). Memoized like
 // splitTemplateTypeName.

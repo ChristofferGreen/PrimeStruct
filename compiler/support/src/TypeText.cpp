@@ -16,35 +16,16 @@ CompileContext::TypeNameCaches &typeNameCaches() {
 }
 
 bool splitTemplateTypeNameUncached(const std::string &text, std::string &base, std::string &arg) {
-  base = text;
-  arg.clear();
-  const size_t open = text.find('<');
-  if (open == std::string::npos || open == 0 || text.back() != '>') {
+  std::string_view baseView;
+  std::string_view argView;
+  if (!scanTemplateTypeName(text, baseView, argView)) {
+    base = text;
+    arg.clear();
     return false;
   }
-  int depth = 0;
-  const size_t start = open + 1;
-  for (size_t i = start; i < text.size(); ++i) {
-    const char c = text[i];
-    if (c == '<') {
-      ++depth;
-      continue;
-    }
-    if (c != '>') {
-      continue;
-    }
-    if (depth > 0) {
-      --depth;
-      continue;
-    }
-    if (i + 1 != text.size()) {
-      return false;
-    }
-    base = text.substr(0, open);
-    arg = text.substr(start, i - start);
-    return true;
-  }
-  return false;
+  base.assign(baseView);
+  arg.assign(argView);
+  return true;
 }
 
 bool splitTopLevelTemplateArgsUncached(std::string_view text, std::vector<std::string> &out) {
@@ -89,6 +70,38 @@ bool splitTopLevelTemplateArgsUncached(std::string_view text, std::vector<std::s
 }
 
 } // namespace
+
+bool scanTemplateTypeName(std::string_view text, std::string_view &base, std::string_view &arg) {
+  base = {};
+  arg = {};
+  const size_t open = text.find('<');
+  if (open == std::string_view::npos || open == 0 || text.back() != '>') {
+    return false;
+  }
+  int depth = 0;
+  const size_t start = open + 1;
+  for (size_t i = start; i < text.size(); ++i) {
+    const char c = text[i];
+    if (c == '<') {
+      ++depth;
+      continue;
+    }
+    if (c != '>') {
+      continue;
+    }
+    if (depth > 0) {
+      --depth;
+      continue;
+    }
+    if (i + 1 != text.size()) {
+      return false;
+    }
+    base = text.substr(0, open);
+    arg = text.substr(start, i - start);
+    return true;
+  }
+  return false;
+}
 
 std::string trimTemplateTypeText(const std::string &text) {
   size_t start = 0;

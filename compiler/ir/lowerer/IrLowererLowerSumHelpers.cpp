@@ -397,10 +397,10 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
 
     const Definition * SumHelpersContext::resolveSumDefinitionForTypeText(const std::string &typeText, const std::string &namespacePrefix) {
       std::string normalized = trimTemplateTypeText(typeText);
-      std::string base;
-      std::string argList;
-      if (splitTemplateTypeName(normalized, base, argList)) {
-        normalized = trimTemplateTypeText(base);
+      std::string_view base;
+      std::string_view argList;
+      if (scanTemplateTypeName(normalized, base, argList)) {
+        normalized = trimTemplateTypeText(std::string(base));
       }
       if (normalized.empty()) {
         return nullptr;

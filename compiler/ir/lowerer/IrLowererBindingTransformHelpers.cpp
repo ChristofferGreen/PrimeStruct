@@ -89,15 +89,15 @@ bool extractTopLevelUninitializedTypeText(const std::string &typeText, std::stri
   if (trimmedType.rfind("uninitialized<", 0) != 0) {
     return false;
   }
-  std::string base;
-  std::string argText;
-  if (!splitTemplateTypeName(trimmedType, base, argText)) {
+  std::string_view base;
+  std::string_view argText;
+  if (!scanTemplateTypeName(trimmedType, base, argText)) {
     return false;
   }
-  if (normalizeCollectionBindingTypeName(base) != "uninitialized") {
+  if (normalizeCollectionBindingTypeName(std::string(base)) != "uninitialized") {
     return false;
   }
-  typeTextOut = trimTemplateTypeText(argText);
+  typeTextOut = trimTemplateTypeText(std::string(argText));
   return !typeTextOut.empty();
 }
 

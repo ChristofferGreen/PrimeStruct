@@ -402,20 +402,25 @@ bool resolveStructTypePathFromScope(
   if (typeName.empty()) {
     return false;
   }
-  std::string templateBase;
-  std::string templateArgText;
-  if (splitTemplateTypeName(typeName, templateBase, templateArgText)) {
+  // A template text specializes a struct only when its base (the text before the first `<`) is a struct, so the
+  // argument list is split only for such a base.
+  const size_t templateOpen = typeName.find('<');
+  if (templateOpen != std::string::npos && templateOpen != 0 && typeName.back() == '>') {
     std::string resolvedBase;
-    if (resolveStructTypePathFromScope(templateBase,
+    if (resolveStructTypePathFromScope(typeName.substr(0, templateOpen),
                                        namespacePrefix,
                                        structNames,
                                        importAliases,
                                        resolvedBase)) {
-      const std::string specialized =
-          resolvedBase + templateSpecializationSuffixForStructType(templateArgText);
-      if (structNames.count(specialized) > 0) {
-        resolvedOut = specialized;
-        return true;
+      std::string templateBase;
+      std::string templateArgText;
+      if (splitTemplateTypeName(typeName, templateBase, templateArgText)) {
+        const std::string specialized =
+            resolvedBase + templateSpecializationSuffixForStructType(templateArgText);
+        if (structNames.count(specialized) > 0) {
+          resolvedOut = specialized;
+          return true;
+        }
       }
     }
   }
