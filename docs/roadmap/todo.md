@@ -156,8 +156,8 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
+| TODO-7340 | Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`) | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
 
 ### Ready Now
 
@@ -188,7 +188,7 @@ of sync with them.
 - Multithreading (docs/architecture/MultithreadingPrototype.md, Threads For Real; docs/architecture/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); TODO-6400 (a cap on the store) is done
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
-- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872` landed; `TODO-6873` ready outside Ready Now; `TODO-7334` moves `failing_tests.md`, deferred), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` made every target match its component through its children `TODO-7314`..`TODO-7319`, landed), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` landed).
+- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872` landed; `TODO-6873` landed; `TODO-7334` moves `failing_tests.md`, deferred), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` made every target match its component through its children `TODO-7314`..`TODO-7319`, landed), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` landed).
 - IDE slices 5 to 12 of docs/architecture/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
@@ -782,40 +782,16 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
-- [~] TODO-6873: Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints
+- [ ] TODO-7340: Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`)
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a3f57eb965c81d7fb), 2026-12-11
-  - created_at: 2026-12-06
-  - phase: Repo architecture moonshot — Phase 1 (scripts organization)
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot - Phase 1 (scripts organization)
   - parallel_track: repo-architecture
-  - scope: `scripts/` currently has 94 flat files mixing human dev entrypoints, 30+ CI architecture checks, app bundlers, demo runners, and code generators. Group scripts into `scripts/dev/` (`benchmark.sh`, `code_coverage.sh`, `lines_of_code.sh`, `test_count.sh`, etc.), `scripts/checks/` (all `check_*.py` and their allowlists/waivers), `scripts/packaging/` (`bundle_macos_app.sh`, `build_ios_embed.sh`, `make_app_icon.py`, etc.), `scripts/demos/` (`run_*_spinning_cube*.sh`, `run_canonical_*.sh`), and `scripts/codegen/` (`generate_*.py`). Keep `./scripts/compile.sh` at its existing path and contract per `AGENTS.md`, and update all CMake, CTest, `tests/scripts/`, CI, and doc references. Coordinates with `TODO-6868` and `TODO-6869`.
-  - mapping (file -> directory, decided 2026-12-11; `compile.sh` and `refactor/` stay):
-    - `dev/` (25 files; human and agent helpers (benchmarks, coverage, test wrappers, TODO tools)):
-      `archive_todo_finished.py`, `benchmark.sh`, `benchmark_backends.py`, `benchmark_strings.py`, `code_coverage.sh`,
-      `collect_backtrace.sh`, `collect_test_durations.py`, `finish_todo.py`, `http_load.py`, `lines_of_code.sh`,
-      `measure_startup.sh`, `migrate_compile_run_cases.py`, `openssl3_flags.sh`, `rerun_backend_shard.sh`,
-      `run_semantics_tsan_smoke.sh`, `run_wasm_runtime_checks.sh`, `run_with_pebble.sh`,
-      `semantic_memory_benchmark.py`, `semantic_memory_benchmark.sh`, `semantic_memory_ci_artifacts.py`,
-      `start_orphaned_snapshot_run.py`, `test_count.sh`, `test_watchdog.py`, `top_lines_of_code.sh`,
-      `tsan_vm_check.sh`
-    - `checks/` (48 files; all `check_*` plus the libraries and data files the checks read) non-check_* files:
-      `architecture_health_dashboard.py`, `architecture_includes.py`, `architecture_layers.py`,
-      `architecture_sources.py`, `ctest_scratch.py`, `differential_opt_check.py`, `include_layer_allowlist.txt`,
-      `source_file_size_allowlist.txt`, `surface_audit_exemptions.py`, `surface_audit_exemptions.txt`,
-      `test_duration_waivers.json`, `test_shard_manifest.py`
-    - `packaging/` (6 files; app bundling): `build_ios_embed.sh`, `build_native_app.sh`, `bundle_macos_app.sh`,
-      `document_types_plist.py`, `make_app_icon.py`, `warm_macos_app.sh`
-    - `demos/` (8 files; spinning-cube demos and their preflight): `preflight_native_spinning_cube_window.sh`,
-      `run_browser_spinning_cube.sh`, `run_canonical_browser_sample.sh`, `run_canonical_gfx_native_window.sh`,
-      `run_canonical_metal_host.sh`, `run_metal_spinning_cube.sh`, `run_native_spinning_cube_window.sh`,
-      `run_spinning_cube_demo.sh`
-    - `codegen/` (5 files; generators): `generate_slice_stdlib.py`, `generate_test_inventory.py`,
-      `generate_test_shard_counts.py`, `generate_unicode_case.py`, `generate_unicode_text.py`
-    - root compatibility entrypoints (thin wrappers that run the moved script; for commands that `AGENTS.md`, the docs and workers type): `archive_todo_finished.py`, `benchmark.sh`, `check_format.py`, `check_spec_docs.py`, `check_todo_references.py`, `check_failing_tests_doc.py`, `code_coverage.sh`, `collect_backtrace.sh`, `finish_todo.py`, `generate_test_inventory.py`, `generate_test_shard_counts.py`, `lines_of_code.sh`, `rerun_backend_shard.sh`, `run_wasm_runtime_checks.sh`, `test_count.sh`, `top_lines_of_code.sh`.
+  - scope: found while moving `scripts/` (TODO-6873): `docs/architecture/NativeUiPlan.md`, `docs/roadmap/todo.md` and `docs/architecture/CompilerArenaAllocator.md` name `scripts/measure_app_startup.sh` and `scripts/run_arena_poison_audit.sh`, and neither file is tracked. `scripts/dev/measure_startup.sh` is the startup measurer; the arena poison audit has no script. Point each citation at the script that exists, or say the audit is a manual recipe, and add a check that every `scripts/...` path a live doc cites exists.
+  - repro: `rg -n "measure_app_startup.sh|run_arena_poison_audit.sh" docs` prints citations, `ls scripts/measure_app_startup.sh scripts/run_arena_poison_audit.sh` finds no file.
   - acceptance:
-    - `scripts/` is organized into `dev/`, `checks/`, `packaging/`, `demos/`, `codegen/`, and `refactor/` with `./scripts/compile.sh` preserved unchanged in contract
-    - all script self-tests under `tests/scripts/` and all CTest script checks pass
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
+    - no live doc cites a `scripts/` path that does not exist
+    - a check (ctest entry) fails when a doc cites a missing `scripts/` path, with a self-test under `tests/scripts/`
+  - stop_rule: doc citations and the one existence check only.
 
