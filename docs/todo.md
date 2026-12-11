@@ -279,8 +279,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [ ] TODO-7290: Each document window describes the VM inspector for itself
+- [~] TODO-7290: Each document window describes the VM inspector for itself
   - owner: ai
+  - claimed_by: lang-a (worktree-agent-a4dc81ea712176646), 2026-12-10
   - status: ready
   - created_at: 2026-12-11
   - phase: Development mode (docs/VmInspectorPlan.md)
