@@ -853,3 +853,16 @@ lowerer part waits for the header move in `src/ir_lowerer`.
 - 2026-12-11 (lang-b): finished. Lowering time, user CPU of `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` on a loaded machine,
   three interleaved runs, before against after: 40.33/39.77/42.10 s against 40.72/40.05/34.54 s (not up). Full release gate green
   (3,617 of 3,617).
+
+## TODO-7362
+
+- 2026-12-12 (lang-b): probe, temporary and not committed: `probeFallback(stage, expr, astKind)` called at each `return` of the call case of
+  `inferExprKind` (IrLowererLowerInferenceDispatchSetup.cpp), logging the stage, whether `expr.semanticNodeId` is set, whether
+  `currentHirIndex()->findExpr` finds it, the HIR type text and the AST kind (env `PS_PROBE_FILE`). `primec --emit=ir` over every
+  `examples/**/*.prime` including `hsk1_tutor`: 10,099 probes, every one with an id and an `HirExpr`. By stage and HIR type base:
+  `directReturn` Pointer 4,698 (ast Int64), String 451, Reference 345, structs a few hundred (Int64); `baseKind` Pointer 2,280 (Int64),
+  `vector<...>` 363 and structs (Unknown); `pointer` Pointer<uninitialized<T>> 593 (Unknown), 93 UInt8, 48 Int64; `operatorFallback1/2`
+  i32 (Int32); `unresolved` 323 (Unknown). `countAccessGpu` never fired. So the AST kind is a stage policy, not
+  `valueKindFromTypeName(typeText)`, and a HIR read must reproduce it (including the deliberate Unknown answers) to leave the IR unchanged.
+- 2026-12-12 (lang-b): TODO-7351 landed (the module and `HirIndex` reach the lowerer, byte-identical outputs of the six apps). The
+  AST rewrites in `compiler/ir/lowerer` that clear `semanticNodeId` (31 sites in 18 files) did not reach a fallback stage in the corpus above.

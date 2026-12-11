@@ -150,6 +150,7 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
+| TODO-7362 | State the lowerer's value-kind policy as a function of the HIR type and prove it equals the AST inference | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
@@ -167,11 +168,13 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
+- TODO-7362 (gemini-audit): State the lowerer's value-kind policy as a function of the HIR type and prove it equals the AST inference
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
+3. TODO-7362
 
 ### Priority Lanes
 
@@ -687,12 +690,26 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - duplicated inference/resolution `.cpp` files in `compiler/ir/lowerer/` are deleted
     - full release gate green
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
-  - children: TODO-7351 (the module and its index reach `IrLowerer`), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
+  - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
+
+- [ ] TODO-7362: State the lowerer's value-kind policy as a function of the HIR type and prove it equals the AST inference
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: Found while starting the families of TODO-6859 (docs/roadmap/todo_log.md under TODO-7362). Every call expression that reaches the fallback stages of `inferExprKind` (`compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp`) has an `HirExpr` through `currentHirIndex()` (10,099 of 10,099 probes over `examples/`), so the HIR can answer. But `LocalInfo::ValueKind` is not `valueKindFromTypeName(typeText)`: `Pointer<u8>`, `Reference<i32>`, a struct and `String` answer Int64 at the `directReturn` stage, a `Pointer<uninitialized<T>>` or a struct name answers Unknown at the `pointer` and `baseKind` stages, a `vector<...>` is Unknown. Write the policy as one function over `HirIndex` (`ir_lowerer::valueKindOfHirExpr`, in `compiler/ir/lowerer/inference/`), with the stage rules named, and check it with a dual-computation counter (temporary, not committed) against the AST answer over the whole release suite. Every disagreement is either a rule of the function or a bug filed as its own leaf; the function is the input of TODO-7352..TODO-7356.
+  - acceptance:
+    - `valueKindOfHirExpr` exists with a unit test per rule, and the counter reads zero disagreements with the AST inference over the whole release suite
+    - nothing in the lowering calls it yet (no output change); `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` of the six `examples/apps` stay byte-identical
+  - stop_rule: the function and its proof only; no caller moves to it here.
+  - repro: build `primec` with a `probeFallback` that logs, at each `return` of the call case of `inferExprKind`, the stage, `hirExpr->typeId` text and the AST kind; `primec --emit=ir` on `examples/**/*.prime`: `directReturn` with text `Pointer<u8>` logs ast=2 (4,698 times), `pointer` with `Pointer<uninitialized<i32>>` ast=0.
 
 - [ ] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7351
+  - blocked_on: TODO-7362
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
@@ -708,7 +725,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [ ] TODO-7353: Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7351
+  - blocked_on: TODO-7362
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
@@ -724,7 +741,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [ ] TODO-7354: Read binding types from HIR and delete `IrLowererBindingTypeHelpers*`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7351
+  - blocked_on: TODO-7362
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
@@ -740,7 +757,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [ ] TODO-7355: Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7351
+  - blocked_on: TODO-7362
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
@@ -756,7 +773,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [ ] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7351
+  - blocked_on: TODO-7362
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
