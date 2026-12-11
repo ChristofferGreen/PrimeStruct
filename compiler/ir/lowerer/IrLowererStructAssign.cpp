@@ -7,7 +7,7 @@
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererOperatorConversionsAndCallsHelpers.h"
+#include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererOwnedArrayLocal.h"
 #include "IrLowererReturnedArray.h"

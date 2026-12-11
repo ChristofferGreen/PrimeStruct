@@ -11,10 +11,10 @@
 #include <vector>
 
 #include "core/IrLowererErrorLocator.h"
-#include "IrLowererInlineExpansionCounter.h"
+#include "inline/IrLowererInlineExpansionCounter.h"
 #include "pipeline/IrLowererLowerImportsStructsSetup.h"
 #include "IrLowererStructTypeHelpers.h"
-#include "IrLowererLowerInferenceSetup.h"
+#include "inference/IrLowererLowerInferenceSetup.h"
 #include "pipeline/IrLowererLowerStatementsSourceMapStep.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererSetupLocalsHelpers.h"

@@ -9,7 +9,7 @@
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "core/IrLowererSemanticTypeText.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {

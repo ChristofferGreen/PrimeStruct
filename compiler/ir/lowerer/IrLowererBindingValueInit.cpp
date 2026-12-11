@@ -3,9 +3,9 @@
 #include <optional>
 
 #include "flow/IrLowererFlowHelpers.h"
-#include "IrLowererInlineParamHelpers.h"
+#include "inline/IrLowererInlineParamHelpers.h"
 #include "IrLowererOwnedArrayLocal.h"
-#include "IrLowererReferenceCallAddress.h"
+#include "calls/IrLowererReferenceCallAddress.h"
 
 namespace primec::ir_lowerer {
 

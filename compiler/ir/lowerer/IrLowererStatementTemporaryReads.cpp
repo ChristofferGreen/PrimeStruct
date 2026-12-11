@@ -8,7 +8,7 @@
 #include "core/IrLowererHelpers.h"
 #include "IrLowererReturnShapes.h"
 #include "IrLowererReturnedArray.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {

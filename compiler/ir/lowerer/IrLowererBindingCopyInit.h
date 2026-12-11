@@ -4,7 +4,7 @@
 #include <string>
 
 #include "IrLowererBindingInit.h"
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "results/IrLowererResultHelpers.h"
 
 namespace primec::ir_lowerer {

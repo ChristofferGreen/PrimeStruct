@@ -112,7 +112,7 @@ Copies of the parsers:
 | `splitTopLevelTemplateArgs` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:587`, `compiler/sema/src/product/SemanticPublicationBuildersSupport.cpp:249`, `src/emitter/EmitterHelpersTypes.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:51` | semantics 220, emitter 20, IR printer 4 |
 | `trimTemplateTypeText` | `compiler/ir/lowerer/core/IrLowererTemplateTypeParseHelpers.cpp:13` | about 600 in the lowerer |
 | `returnKindForTypeName` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:673`, `src/emitter/EmitterHelpersTypes.cpp:603`, `compiler/ir/src/IrPrinterHelpers.cpp:413` | |
-| `valueKindFromTypeName` | `compiler/ir/lowerer/IrLowererSetupTypeHelpers.cpp:28` (returns `LocalInfo::ValueKind`; the lowerer's fourth variant of the above) | about 288 |
+| `valueKindFromTypeName` | `compiler/ir/lowerer/inference/IrLowererSetupTypeHelpers.cpp:28` (returns `LocalInfo::ValueKind`; the lowerer's fourth variant of the above) | about 288 |
 | `normalizeBindingTypeName` | semantics, plus an emitter copy | semantics 1104, emitter 87 |
 
 Divergence (verified):
@@ -132,7 +132,7 @@ the inference files (`IrLowererLowerInference*`, about 5,400 lines) and the
 type setup files (`IrLowererSetupType*`, about 5,700 lines) re-split type text
 163 times. `docs/spec/semantics-lowering-boundary.md` says production lowering
 should consume the product without AST re-derivation; the remaining fallbacks
-are marked at `compiler/ir/lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp:446`
+are marked at `compiler/ir/lowerer/inference/IrLowererLowerInferenceBaseKindHelpers.cpp:446`
 ("structural-only fallbacks") and
 `compiler/ir/lowerer/pipeline/IrLowererLowerStatementsCallsStage.cpp:314` ("re-derive it
 here"). Lowerer-specific data such as `LocalInfo` (slot and kind) is
@@ -145,7 +145,7 @@ control-flow calls:
 
 | Function | Definitions |
 | --- | --- |
-| `parseMathName` | `compiler/sema/src/helpers/SemanticsBuiltinPathHelpersShared.h:44`, `compiler/ir/lowerer/core/IrLowererBuiltinNameHelpers.cpp:206`, `compiler/ir/lowerer/IrLowererSetupMathHelpers.cpp:16` (different signature, a `hasMathImport` flag), `src/emitter/EmitterBuiltinCallPathHelpers.cpp:822` |
+| `parseMathName` | `compiler/sema/src/helpers/SemanticsBuiltinPathHelpersShared.h:44`, `compiler/ir/lowerer/core/IrLowererBuiltinNameHelpers.cpp:206`, `compiler/ir/lowerer/operators/IrLowererSetupMathHelpers.cpp:16` (different signature, a `hasMathImport` flag), `src/emitter/EmitterBuiltinCallPathHelpers.cpp:822` |
 | `getBuiltinMinMaxName` | `compiler/sema/src/helpers/SemanticsBuiltinPathHelpers.cpp:336`, `compiler/ir/lowerer/core/IrLowererBuiltinNameHelpers.cpp:266`, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:860`, `compiler/ir/src/IrPrinterHelpers.cpp:238` |
 | `getBuiltinAbsSignName` | semantics :343, lowerer :318, emitter :867, IR printer :256 |
 | `getBuiltinSaturateName` | semantics :350, lowerer :322, emitter :874, IR printer :274 |
@@ -154,7 +154,7 @@ control-flow calls:
 | `isSimpleCallName` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:123`, `compiler/sema/src/SemanticsValidatorStatementBindingsPhasesBReferencePhasesA.cpp:459`, `compiler/ir/lowerer/core/IrLowererHelpers.cpp:296` and :589, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:639`, `compiler/ir/src/IrPrinterHelpers.cpp:165`, `src/glsl_emitter/GlslEmitterHelpers.cpp:81` |
 | `isReturnCall` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:160`, `compiler/ir/lowerer/core/IrLowererHelpers.cpp:413`, `src/emitter/EmitterHelpersBuiltins.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:151`, `compiler/syntax/src/ast/AstPrinter.cpp:17` |
 | `isIfCall`, `isLoopCall`, `isWhileCall`, `isForCall`, `isRepeatCall` | 3 copies each: `SemanticsCallPathHelpers.cpp`, `IrLowererHelpers.cpp`, and the IR printer or the emitter |
-| `trimLeadingSlash` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:15`, three more in `compiler/sema/src/inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `compiler/ir/lowerer/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
+| `trimLeadingSlash` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:15`, three more in `compiler/sema/src/inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `compiler/ir/lowerer/calls/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
 
 `compiler/syntax/include/primec/ast/AstCallPathHelpers.h` (`normalizedCallName`) exists as a
 shared header but is rarely used.
@@ -195,14 +195,14 @@ holds the authoritative removed-name sets (for example
 
 Even adopters keep wrappers: `compiler/sema/src/helpers/SemanticsBuiltinPathHelpersShared.h:27`
 re-wraps the classifier, and the lowerer wrapper at
-`compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:393` adds its own
+`compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.cpp:393` adds its own
 suffix stripping.
 
 Divergence (verified): the list `count`, `capacity`, `at`, `at_unsafe`,
 `push`, `pop`, `reserve`, `clear`, `remove_at`, `remove_swap` exists three
 times: in the classifier, hard-coded in the lowerer's
 `allowsArrayVectorCompatibilitySuffix`
-(`compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:220`), and
+(`compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.cpp:220`), and
 registry-driven in the emitter
 (`src/emitter/EmitterBuiltinCallPathHelpers.cpp:206`), which returns `true`
 when registry metadata is missing.
@@ -216,7 +216,7 @@ Copies by name (from the duplicate-definition scan):
   (5, including `TemplateMonomorphCollectionCompatibilityPaths.cpp`),
   `experimentalCollectionTypePath`, `collectionHelperPathCandidates`.
 - `stripGeneratedHelperSuffix` (6): `compiler/ir/lowerer/IrLowererCountAccessInternal.h:132`,
-  `compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:18`,
+  `compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.cpp:18`,
   `compiler/sema/src/expr/collections/SemanticsValidatorExprArgumentValidationCollections.cpp:15`,
   `compiler/sema/src/definitions/SemanticsValidatorBuildTransforms.cpp:32`, and two in the emitter.
 - Semantics: `isSpecializedExperimentalKeyValueBackingPath` is defined in 8

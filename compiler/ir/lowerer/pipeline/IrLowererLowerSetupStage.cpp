@@ -7,12 +7,12 @@
 #include "pipeline/IrLowererLowerImportsStructsSetup.h"
 #include "pipeline/IrLowererLowerLocalsSetup.h"
 #include "core/IrLowererRecursionAnalysis.h"
-#include "IrLowererSetupMathHelpers.h"
+#include "operators/IrLowererSetupMathHelpers.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/semantics/ImportedDefinitions.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/TypeText.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/SourceLocationMapper.h"
 
 #include <algorithm>

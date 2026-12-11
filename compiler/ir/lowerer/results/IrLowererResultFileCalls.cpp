@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "IrLowererCallHelpers.h"
-#include "IrLowererFileWriteHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
+#include "calls/IrLowererFileWriteHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"

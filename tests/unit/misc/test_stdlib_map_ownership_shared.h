@@ -60,14 +60,14 @@ inline std::vector<std::filesystem::path> productionMapTraceFiles() {
 inline bool isAllowedMapBackingFile(const std::string &relativePath) {
   static const std::vector<std::string> files = {
       "compiler/ir/lowerer/IrLowererAccessTargetResolution.cpp",
-      "compiler/ir/lowerer/IrLowererInlinePackedArgs.cpp",
-      "compiler/ir/lowerer/IrLowererInlineParamHelpers.cpp",
+      "compiler/ir/lowerer/inline/IrLowererInlinePackedArgs.cpp",
+      "compiler/ir/lowerer/inline/IrLowererInlineParamHelpers.cpp",
       "compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.cpp",
       "compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h",
-      "compiler/ir/lowerer/IrLowererLowerInferenceDispatchSetup.cpp",
-      "compiler/ir/lowerer/IrLowererSetupTypeDeclaredCollectionInference.cpp",
-      "compiler/ir/lowerer/IrLowererSetupTypeMethodTargetHelpers.cpp",
-      "compiler/ir/lowerer/IrLowererUninitializedStructInference.cpp",
+      "compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp",
+      "compiler/ir/lowerer/inference/IrLowererSetupTypeDeclaredCollectionInference.cpp",
+      "compiler/ir/lowerer/inference/IrLowererSetupTypeMethodTargetHelpers.cpp",
+      "compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp",
   };
   return std::find(files.begin(), files.end(), relativePath) != files.end();
 }

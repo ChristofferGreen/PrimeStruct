@@ -17,4 +17,4 @@
 // surface narrower than the full IrLowererHelpers umbrella.
 #include "compiler/ir/lowerer/core/IrLowererSharedTypes.h"
 #include "compiler/ir/lowerer/IrLowererCountAccessHelpers.h"
-#include "compiler/ir/lowerer/IrLowererCallHelpers.h"
+#include "compiler/ir/lowerer/calls/IrLowererCallHelpers.h"

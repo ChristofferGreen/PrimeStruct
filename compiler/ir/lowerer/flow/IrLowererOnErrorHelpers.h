@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "IrLowererCountAccessHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

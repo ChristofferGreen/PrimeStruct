@@ -9,10 +9,10 @@
 
 #include "core/IrLowererSharedTypes.h"
 #include "flow/IrLowererOnErrorHelpers.h"
-#include "IrLowererReturnInferenceHelpers.h"
+#include "inference/IrLowererReturnInferenceHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererSetupMathHelpers.h"
+#include "operators/IrLowererSetupMathHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 

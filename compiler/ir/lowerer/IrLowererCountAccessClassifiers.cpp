@@ -3,7 +3,7 @@
 #include <string_view>
 
 #include "core/IrLowererHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"

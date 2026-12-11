@@ -1,7 +1,7 @@
 #include "IrLowererBindingInit.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 

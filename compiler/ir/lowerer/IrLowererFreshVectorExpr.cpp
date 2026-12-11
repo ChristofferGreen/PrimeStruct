@@ -3,7 +3,7 @@
 #include "IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <algorithm>

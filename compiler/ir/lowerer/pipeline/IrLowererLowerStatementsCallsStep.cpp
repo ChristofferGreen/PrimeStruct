@@ -5,10 +5,10 @@
 #include <limits>
 #include <string_view>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {

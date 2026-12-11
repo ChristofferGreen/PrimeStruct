@@ -4,7 +4,7 @@
 #include <optional>
 
 #include "IrLowererReturnedArray.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {

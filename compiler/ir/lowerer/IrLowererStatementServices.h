@@ -13,7 +13,7 @@
 #include "IrLowererCountAccessHelpers.h"
 #include "IrLowererExprStatements.h"
 #include "IrLowererLoopStatements.h"
-#include "IrLowererLowerInferenceSetup.h"
+#include "inference/IrLowererLowerInferenceSetup.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "IrLowererLowerSumHelpers.h"
@@ -22,7 +22,7 @@
 #include "flow/IrLowererScopeCleanup.h"
 #include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
-#include "IrLowererTaskSpawnBinding.h"
+#include "calls/IrLowererTaskSpawnBinding.h"
 #include "IrLowererUninitializedTypeHelpers.h"
 #include "primec/ast/Ast.h"
 

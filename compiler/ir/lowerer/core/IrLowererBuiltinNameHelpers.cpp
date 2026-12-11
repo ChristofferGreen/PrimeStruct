@@ -9,7 +9,7 @@
 #include <iostream>
 #include <string_view>
 
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/StdlibCollectionPaths.h"

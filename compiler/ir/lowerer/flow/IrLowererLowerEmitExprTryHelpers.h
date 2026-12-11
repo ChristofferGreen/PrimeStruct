@@ -3,7 +3,7 @@
 #include <optional>
 #include <string>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "IrLowererLowerSumHelpers.h"
 #include "primec/ast/Ast.h"

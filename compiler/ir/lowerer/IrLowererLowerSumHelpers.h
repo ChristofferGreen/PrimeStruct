@@ -8,7 +8,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"

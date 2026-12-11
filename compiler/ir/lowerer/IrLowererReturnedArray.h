@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
-#include "IrLowererInlineStructArgHelpers.h"
+#include "inline/IrLowererInlineStructArgHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "IrLowererOwnedArrayField.h"
 #include "core/IrLowererSharedTypes.h"

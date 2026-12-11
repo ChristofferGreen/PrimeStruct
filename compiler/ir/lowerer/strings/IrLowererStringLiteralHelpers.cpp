@@ -3,7 +3,7 @@
 #include <memory>
 #include <utility>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "primec/frontend/StringLiteral.h"
 

@@ -1,6 +1,6 @@
 #include "effects/IrLowererLowerEffects.h"
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "primec/ir/Ir.h"

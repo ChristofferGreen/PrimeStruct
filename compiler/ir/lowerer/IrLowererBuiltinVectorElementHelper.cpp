@@ -1,7 +1,7 @@
 #include "IrLowererBuiltinVectorElementHelper.h"
 
 #include "core/IrLowererHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStatementCallHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 

@@ -3,7 +3,7 @@
 #include "primec/ir/IrOperandTable.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererLocalDebugNames.h"
@@ -16,7 +16,7 @@
 #include "core/IrLowererRecursionAnalysis.h"
 #include "core/IrLowererRequirementContractHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 
 #include <algorithm>
 

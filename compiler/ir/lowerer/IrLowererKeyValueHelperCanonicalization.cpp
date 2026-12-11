@@ -2,7 +2,7 @@
 
 #include "IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 

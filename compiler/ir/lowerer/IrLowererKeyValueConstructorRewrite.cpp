@@ -1,8 +1,8 @@
 #include "IrLowererKeyValueConstructorRewrite.h"
 
 #include "core/IrLowererHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {

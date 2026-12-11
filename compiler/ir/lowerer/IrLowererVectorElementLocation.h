@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IrLowererOperatorConversionsAndCallsInternal.h"
+#include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 
 namespace primec::ir_lowerer {
 

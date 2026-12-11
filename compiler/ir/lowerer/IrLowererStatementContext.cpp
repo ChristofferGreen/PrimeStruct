@@ -10,7 +10,7 @@
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeText.h"
 #include "IrLowererStructReturnPathHelpers.h"
-#include "IrLowererTaskSpawn.h"
+#include "calls/IrLowererTaskSpawn.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {

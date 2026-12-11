@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"

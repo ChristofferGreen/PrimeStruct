@@ -1,7 +1,7 @@
 #include "core/IrLowererLocalDebugNames.h"
 
 #include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 
 #include <algorithm>
 #include <string>

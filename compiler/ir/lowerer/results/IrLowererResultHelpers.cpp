@@ -1,10 +1,10 @@
 #include "results/IrLowererResultInternal.h"
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererLowerInferenceBaseKindHelpers.h"
+#include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 

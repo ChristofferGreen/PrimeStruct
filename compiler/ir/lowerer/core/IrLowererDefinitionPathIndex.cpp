@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string_view>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 
 namespace primec::ir_lowerer {

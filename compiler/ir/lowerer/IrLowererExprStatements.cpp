@@ -6,7 +6,7 @@
 #include "flow/IrLowererOnErrorHelpers.h"
 #include "IrLowererReturnedArray.h"
 #include "flow/IrLowererScopeCleanup.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
 #include "IrLowererStatementCallHelpers.h"
 #include "IrLowererStructLayoutHelpers.h"

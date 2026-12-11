@@ -10,4 +10,4 @@
 // Focused collection-surface lowerer contracts for validation tests. Keep this
 // surface narrower than the full IrLowererHelpers umbrella.
 #include "primec/support/CallbackTypes.h"
-#include "compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.h"
+#include "compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.h"

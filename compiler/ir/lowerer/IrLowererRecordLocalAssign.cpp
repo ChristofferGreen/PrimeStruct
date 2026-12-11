@@ -1,6 +1,6 @@
 #include "IrLowererRecordLocalAssign.h"
 
-#include "IrLowererOperatorCollectionMutationHelpersFileLocal.h"
+#include "operators/IrLowererOperatorCollectionMutationHelpersFileLocal.h"
 
 namespace primec::ir_lowerer {
 

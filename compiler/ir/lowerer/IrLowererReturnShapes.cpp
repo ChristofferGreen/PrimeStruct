@@ -1,11 +1,11 @@
 #include "IrLowererReturnShapes.h"
 
 #include "IrLowererCollectionRecordShapes.h"
-#include "IrLowererLowerInferenceSharedHelpers.h"
+#include "inference/IrLowererLowerInferenceSharedHelpers.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "results/IrLowererResultHelpers.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/BuiltinGenericTypes.h"

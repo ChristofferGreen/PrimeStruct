@@ -243,11 +243,11 @@
       calls are either implemented as ordinary `/std/result/*` helpers or intentionally rejected with deterministic
       migration diagnostics.
     - **IR metadata and helper-call inference:** `compiler/ir/lowerer/results/IrLowererResultHelpers.cpp`,
-      `compiler/ir/lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp`,
-      `compiler/ir/lowerer/IrLowererLowerInferenceDispatchSetup.cpp`,
+      `compiler/ir/lowerer/inference/IrLowererLowerInferenceBaseKindHelpers.cpp`,
+      `compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp`,
       `compiler/ir/lowerer/flow/IrLowererLowerEmitExprTryHelpers.cpp`,
       `compiler/ir/lowerer/IrLowererStatementBindingTypeMetadata.cpp`, and
-      `compiler/ir/lowerer/IrLowererUninitializedStructInference.cpp` own helper-result metadata, base-kind inference,
+      `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp` own helper-result metadata, base-kind inference,
       direct-call `try(...)` operand inference, binding metadata, and direct `Result.ok(...)` payload-struct inference.
       Retirement decision: delete the syntax-fallback pieces after semantic-product facts fully describe helper-call
       results and stdlib sum construction covers the payload cases directly.

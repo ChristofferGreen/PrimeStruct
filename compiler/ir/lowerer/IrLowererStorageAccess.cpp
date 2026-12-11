@@ -1,7 +1,7 @@
 #include "IrLowererStorageAccess.h"
 
 #include "core/IrLowererHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {

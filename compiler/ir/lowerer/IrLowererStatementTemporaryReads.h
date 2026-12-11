@@ -3,11 +3,11 @@
 #include <optional>
 #include <string>
 
-#include "IrLowererCallHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "IrLowererReturnedArrayHoist.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererSharedTypes.h"
 #include "primec/ast/Ast.h"
 

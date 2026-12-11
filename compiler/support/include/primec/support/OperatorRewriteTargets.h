@@ -7,7 +7,7 @@
 namespace primec {
 
 // The lowerer rewrites an operator on a vector, a matrix or a quaternion (`plus(v, v)`, `multiply(m, m)`) into a call of a helper
-// of `/std/math` (compiler/ir/lowerer/IrLowererOperatorArithmeticHelpers.cpp). The helpers are `[private]`: a program cannot
+// of `/std/math` (compiler/ir/lowerer/operators/IrLowererOperatorArithmeticHelpers.cpp). The helpers are `[private]`: a program cannot
 // call them, but a library that defines them must hand them to a program that links it, so its interface carries them
 // as private entries. This is the one place that says which definitions those are.
 inline bool isOperatorRewriteTargetPath(std::string_view path) {

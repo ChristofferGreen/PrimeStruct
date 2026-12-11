@@ -1,7 +1,7 @@
 #include "IrLowererStatementCalls.h"
 
 #include "pipeline/IrLowererLowerStatementsCallsStep.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"
 #include "primec/ir/Ir.h"

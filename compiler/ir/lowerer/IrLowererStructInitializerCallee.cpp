@@ -6,7 +6,7 @@
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "IrLowererStructReturnPathHelpers.h"
-#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/TypeText.h"
 
 namespace primec::ir_lowerer {

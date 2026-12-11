@@ -5,7 +5,7 @@
 #include "flow/IrLowererTryResultInfo.h"
 #include "core/IrLowererHelpers.h"
 #include "IrLowererReturnShapes.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "primec/support/Diagnostics.h"
 
 namespace primec::ir_lowerer {

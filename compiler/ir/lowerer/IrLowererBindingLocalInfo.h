@@ -4,8 +4,8 @@
 #include <string>
 #include <unordered_map>
 
-#include "IrLowererCallHelpers.h"
-#include "IrLowererSetupTypeHelpers.h"
+#include "calls/IrLowererCallHelpers.h"
+#include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererSharedTypes.h"
 #include "IrLowererStatementBindingHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
