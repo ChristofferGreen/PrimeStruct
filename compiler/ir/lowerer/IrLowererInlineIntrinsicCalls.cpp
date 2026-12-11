@@ -24,7 +24,7 @@
 #include "IrLowererStructLayoutHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/semantics/HostDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"
 #include "IrLowererLocalDebugNames.h"

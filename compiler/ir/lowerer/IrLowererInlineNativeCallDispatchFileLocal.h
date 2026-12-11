@@ -18,7 +18,7 @@
 #include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/ast/AstCallPathHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {

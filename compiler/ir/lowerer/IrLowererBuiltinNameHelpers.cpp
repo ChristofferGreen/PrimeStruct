@@ -12,7 +12,7 @@
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::ir_lowerer {

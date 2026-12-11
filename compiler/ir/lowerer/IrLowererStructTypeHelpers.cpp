@@ -12,7 +12,7 @@
 #include "primec/frontend/FrontendSyntax.h"
 
 #include <sstream>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {

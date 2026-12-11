@@ -6,7 +6,7 @@
 #include <utility>
 
 #include "IrLowererSetupTypeMethodCallResolutionFileLocal.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererCallHelpers.h"

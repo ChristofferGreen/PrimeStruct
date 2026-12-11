@@ -7,7 +7,7 @@
 #include "IrLowererTemplateTypeParseHelpers.h"
 
 #include <string_view>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 // Which expressions a struct copy reads from a temporary, and how a copied temporary is disarmed so its scope does

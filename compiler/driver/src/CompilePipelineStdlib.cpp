@@ -11,7 +11,7 @@
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/Parser.h"
 #include "primec/semantics/Semantics.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/support/SourceLocationMapper.h"
 #include "primec/support/StdlibSurfaceRegistry.h"

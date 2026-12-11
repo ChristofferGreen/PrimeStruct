@@ -6,7 +6,7 @@
 #include "IrLowererStringPushMarks.h"
 #include "IrLowererIndexKindHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {
 

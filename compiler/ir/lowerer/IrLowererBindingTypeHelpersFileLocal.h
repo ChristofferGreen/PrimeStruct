@@ -10,14 +10,14 @@
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ir/SoaPathHelpers.h"
+#include "primec/support/SoaPathHelpers.h"
 #include <cctype>
 #include <memory>
 #include <optional>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {

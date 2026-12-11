@@ -6,7 +6,7 @@
 #include "product/RequirementPredicateFacts.h"
 #include "primec/semantics/SemanticsSummaryTransform.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"
 

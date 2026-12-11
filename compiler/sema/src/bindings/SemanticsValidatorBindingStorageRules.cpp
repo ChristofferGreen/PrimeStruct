@@ -7,7 +7,7 @@
 #include <functional>
 #include <optional>
 #include <unordered_set>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "statements/SemanticsValidatorStatementBindingsHelpers.h"
 #include "bindings/SemanticsValidatorBindingContext.h"

@@ -335,7 +335,7 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
   std::filesystem::path irLowererStageContractsApiPath =
       cwd / "tests" / "support" / "IrLowererStageContracts.h";
   std::filesystem::path soaPathHelpersApiPath =
-      cwd / "compiler" / "ir" / "include" / "primec" / "ir" / "SoaPathHelpers.h";
+      cwd / "compiler" / "support" / "include" / "primec" / "support" / "SoaPathHelpers.h";
   std::filesystem::path parserTestApiPath =
       cwd / "compiler" / "syntax" / "src" / "parser" / "ParserTestHooks.h";
   std::filesystem::path semanticsControlFlowApiPath =
@@ -363,8 +363,8 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
         cwd.parent_path() / "tests" / "support" / "IrLowererCountAccessContracts.h";
     irLowererStageContractsApiPath =
         cwd.parent_path() / "tests" / "support" / "IrLowererStageContracts.h";
-    soaPathHelpersApiPath =
-        cwd.parent_path() / "compiler" / "ir" / "include" / "primec" / "ir" / "SoaPathHelpers.h";
+    soaPathHelpersApiPath = cwd.parent_path() / "compiler" / "support" / "include" / "primec" /
+                            "support" / "SoaPathHelpers.h";
     parserTestApiPath =
         cwd.parent_path() / "compiler" / "syntax" / "src" / "parser" / "ParserTestHooks.h";
     semanticsControlFlowApiPath = cwd.parent_path() / "compiler" / "sema" / "src" / "validator" /

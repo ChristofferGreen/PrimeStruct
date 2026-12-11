@@ -3,7 +3,7 @@
 #include "primec/semantics/CondensationDag.h"
 #include "helpers/SemanticsHelpers.h"
 #include "graph/TypeResolutionGraphPreparation.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "graph/SemanticsGraphHelpers.h"
 
 #include <algorithm>

@@ -21,9 +21,9 @@
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/frontend/SemanticProduct.h"
-#include "primec/ir/SoaPathHelpers.h"
+#include "primec/support/SoaPathHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 

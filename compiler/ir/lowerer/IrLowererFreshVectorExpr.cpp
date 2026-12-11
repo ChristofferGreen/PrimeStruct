@@ -8,7 +8,7 @@
 
 #include <algorithm>
 #include <string>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 // Which expressions make a fresh builtin vector nobody else owns, as opposed to reading an element or a

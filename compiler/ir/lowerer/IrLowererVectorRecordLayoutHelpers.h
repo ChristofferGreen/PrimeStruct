@@ -9,7 +9,7 @@
 
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ir/Ir.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {
 

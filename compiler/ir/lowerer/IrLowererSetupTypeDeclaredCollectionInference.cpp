@@ -6,7 +6,7 @@
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {
 

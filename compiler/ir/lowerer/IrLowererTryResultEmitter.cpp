@@ -17,7 +17,7 @@
 #include "IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"
 #include "IrLowererStructInitializerCallee.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/Diagnostics.h"
 #include "primec/support/SourceLocationMapper.h"
 #include "primec/support/CollectionHelperNames.h"

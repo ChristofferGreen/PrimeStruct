@@ -3,7 +3,7 @@
 #include "IrLowererPackedErrorTypes.h"
 #include "IrLowererRecursionAnalysis.h"
 
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"

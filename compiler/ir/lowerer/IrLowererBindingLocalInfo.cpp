@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererOwnedArrayField.h"

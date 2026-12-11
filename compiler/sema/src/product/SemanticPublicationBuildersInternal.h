@@ -7,7 +7,7 @@
 #include "product/SemanticPublicationBuilders.h"
 #include "product/RequirementPredicateFacts.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"
 #include <algorithm>

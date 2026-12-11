@@ -11,7 +11,7 @@
 #include "IrLowererSemanticTypeText.h"
 #include "IrLowererStatementTemporaryReads.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {
 

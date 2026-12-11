@@ -13,14 +13,14 @@
 #include "IrLowererStructFieldBindingHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"
-#include "primec/ir/SoaPathHelpers.h"
+#include "primec/support/SoaPathHelpers.h"
 #include <algorithm>
 #include <cstring>
 #include <limits>
 #include <string_view>
 #include <utility>
 #include <vector>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {

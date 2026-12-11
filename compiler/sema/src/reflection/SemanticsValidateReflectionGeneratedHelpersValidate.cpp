@@ -2,7 +2,7 @@
 
 #include "helpers/SemanticsAstBuilders.h"
 #include "helpers/SemanticsHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 
 #include <optional>
 #include <string>

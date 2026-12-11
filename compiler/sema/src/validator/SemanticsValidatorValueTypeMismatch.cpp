@@ -4,7 +4,7 @@
 
 #include "typecheck/AssignScalarTypeCheck.h"
 #include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
-#include "primec/ir/SoaPathHelpers.h"
+#include "primec/support/SoaPathHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <algorithm>

@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 inline std::string stripCollectionConstructorSuffixes(std::string resolvedPath) {

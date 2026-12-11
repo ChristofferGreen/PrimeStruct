@@ -5,7 +5,7 @@
 #include <cctype>
 #include <sstream>
 #include <string_view>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/BitwiseOperatorNames.h"
 
 namespace primec::ir_printer {

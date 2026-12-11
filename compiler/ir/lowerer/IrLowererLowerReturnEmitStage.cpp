@@ -6,7 +6,7 @@
 #include "IrLowererStringPushMarks.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 
-#include "primec/ir/SoaPathHelpers.h"
+#include "primec/support/SoaPathHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/SourceLocationMapper.h"
 

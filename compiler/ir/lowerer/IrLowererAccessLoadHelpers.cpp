@@ -3,7 +3,7 @@
 
 #include "IrLowererIndexKindHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "IrLowererAccessLoadHelpersFileLocal.h"
 
 namespace primec::ir_lowerer {

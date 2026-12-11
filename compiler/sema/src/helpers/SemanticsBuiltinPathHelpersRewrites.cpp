@@ -4,8 +4,8 @@
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/CollectionSpellingClassifier.h"
-#include "primec/ir/SoaPathHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/SoaPathHelpers.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"
 

@@ -6,7 +6,7 @@
 // PCH rebuild.
 #include "helpers/SemanticsHelpers.h"
 #include "primec/ast/Ast.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/semantics/Semantics.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/StdlibSurfaceRegistry.h"

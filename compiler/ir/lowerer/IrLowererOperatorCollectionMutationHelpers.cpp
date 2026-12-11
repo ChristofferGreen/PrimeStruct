@@ -13,7 +13,7 @@
 #include "IrLowererStructFieldBindingHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"
-#include "primec/ir/SoaPathHelpers.h"
+#include "primec/support/SoaPathHelpers.h"
 
 #include <algorithm>
 #include <cstring>
@@ -21,7 +21,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "IrLowererFlowHelpers.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererOwnedArrayLocal.h"

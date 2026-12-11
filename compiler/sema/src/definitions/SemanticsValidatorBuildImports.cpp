@@ -8,7 +8,7 @@
 #include <cctype>
 #include <functional>
 #include <unordered_set>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::semantics {

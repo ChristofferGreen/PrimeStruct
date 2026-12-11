@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/ast/Ast.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 

@@ -1,7 +1,7 @@
 #include "IrLowererSetupTypeHelpers.h"
 
 #include "IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 

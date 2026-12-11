@@ -50,7 +50,7 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec {

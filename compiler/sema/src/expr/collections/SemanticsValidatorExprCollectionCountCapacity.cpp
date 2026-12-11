@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::semantics {

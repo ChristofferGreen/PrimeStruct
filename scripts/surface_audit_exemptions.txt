@@ -2,8 +2,8 @@
 #   <path> <marker>[,<marker>...]   markers: vector, soa, map, collection, map-vector-compiler-knowledge
 # `collection` exempts the file from every audit. Splitting an exempt file adds a row, not a comment.
 
-compiler/ir/include/primec/ir/SoaPathHelpers.h soa
-compiler/ir/include/primec/ir/StdlibCollectionPaths.h collection,soa
+compiler/support/include/primec/support/SoaPathHelpers.h soa
+compiler/support/include/primec/support/StdlibCollectionPaths.h collection,soa
 compiler/support/include/primec/support/CollectionHelperNames.h collection,map,soa,vector
 compiler/ir/lowerer/IrLowererAccessLoadHelpers.cpp collection
 compiler/ir/lowerer/IrLowererBindingTypeHelpers.cpp soa

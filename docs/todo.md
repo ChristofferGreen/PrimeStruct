@@ -160,7 +160,6 @@ of sync with them.
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
-| TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive | ready | repo-architecture |
 
 ### Ready Now
@@ -825,19 +824,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving headers or inverting one dependency only; no semantic change.
-
-- [~] TODO-7303: `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a2765c1cab81afb5d), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: About fifty `compiler/sema/src` files include `primec/ir/StdlibCollectionPaths.h` and `primec/ir/SoaPathHelpers.h`, which live in `compiler/ir/include/primec/ir/` although they are name tables the semantics layer uses first. Move the two headers (and their `.cpp` if any) to `compiler/sema` or `compiler/support` and update the includes of `ir`, `driver` and the tests; then delete `sema-includes-ir-stdlib-paths` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has no `sema-includes-ir-stdlib-paths` exception and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: moving the two headers and updating include lines only.
 
 - [~] TODO-7324: `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive
   - owner: ai

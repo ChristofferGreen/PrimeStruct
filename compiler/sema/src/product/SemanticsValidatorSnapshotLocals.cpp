@@ -1,4 +1,4 @@
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "typecheck/TypeChecker.h"
 #include "typecheck/NameResolver.h"
 #include "product/SemanticsValidatorPublicationFactTraits.h"

@@ -5,8 +5,8 @@
 #include "IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ast/AstCallPathHelpers.h"
-#include "primec/ir/SoaPathHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/SoaPathHelpers.h"
+#include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer::count_access_detail {
 

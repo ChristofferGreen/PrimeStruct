@@ -3,7 +3,7 @@
 #include "typecheck/TypeCheckerInference.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/frontend/StringLiteral.h"
 #include "primec/support/CollectionHelperNames.h"
 #include <algorithm>

@@ -6,8 +6,8 @@
 
 #include "IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
-#include "primec/ir/SoaPathHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/SoaPathHelpers.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/BuiltinGenericTypes.h"
 
 namespace primec::ir_lowerer {

@@ -11,7 +11,7 @@
 #include "IrLowererSetupTypeReceiverTargetHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "IrLowererMethodFamilyResolution.h"

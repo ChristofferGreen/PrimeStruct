@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererCallHelpers.h"
 #include "IrLowererFlowHelpers.h"

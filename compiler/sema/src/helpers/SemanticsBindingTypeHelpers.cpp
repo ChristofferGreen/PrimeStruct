@@ -3,7 +3,7 @@
 
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CompileContext.h"
-#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <array>
