@@ -142,7 +142,7 @@ of sync with them.
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
-| TODO-6085 | The semantics validator uses the shared demangle helper | blocked | diagnostics-demangle-semantics |
+| TODO-6085 | The semantics validator uses the shared demangle helper | deferred | diagnostics-demangle-semantics |
 | TODO-6067 | x86_64 native emits FMA3 `vfmadd231sd` and `vfmadd231ss` | deferred | stdlib-math-fma |
 | TODO-5545 | Record the macOS AppKit manual smoke checklist | deferred | native-ui-macos-manual |
 | TODO-6019 | PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person | ready | build-dogfood |
@@ -548,10 +548,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a diagnostics test where the root and the sink differ names each correctly
   - stop_rule: message of that diagnostic only.
 
-- [~] TODO-6085: The semantics validator uses the shared demangle helper
+- [ ] TODO-6085: The semantics validator uses the shared demangle helper
   - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a788a302f1abe2cce), 2026-12-10
+  - status: deferred
   - created_at: 2026-11-19
   - phase: Correctness audit 2026-10 (split from TODO-5520)
   - parallel_track: diagnostics-demangle-semantics
@@ -560,6 +559,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - both members delegate to `primec/support/DiagnosticNames.h`; semantics diagnostics tests unchanged
     - full release gate green
   - stop_rule: semantics diagnostics builder only.
+  - notes: tried 2026-12-10 and reverted: the members live on `BorrowChecker` (compiler/sema/src/BorrowCheckerTaskHandles.cpp), not on the validator, and `templateInstanceDisplayName` does not give their text. Four tests of tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_sendable.cpp fail: the definition text keeps the template namespace (`/run<closure>`, `/consume<ReadSlice<i32>>`; the helper drops it: `run<...>`), a closure argument reads `closure` (the helper prints `main__lambda0<i32>`), and a type argument that is not an instance reads `Pointer<Function<...>>` through `userFacingLoweredTypeLeaf` (the helper leaves `__Function1`). Delegating needs the helper to take those three spellings as options, or the owner to accept the helper's spelling and change the four expected texts. Decision needed before it is worked.
 
 - [ ] TODO-6067: x86_64 native emits FMA3 `vfmadd231sd` and `vfmadd231ss`
   - owner: ai
