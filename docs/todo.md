@@ -895,9 +895,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: inverting two dependencies of one function; no change of what preparation produces.
 
-- [ ] TODO-7305: `primevm_main.cpp` lives in `compiler/bin`, not in the VM component
+- [~] TODO-7305: `primevm_main.cpp` lives in `compiler/bin`, not in the VM component
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a5763cc61d1aa90b8), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
