@@ -59,6 +59,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/CompilePipelineStages.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/StdlibBareTypeNames.cpp
   ${CMAKE_SOURCE_DIR}/compiler/backends/registry/src/IrBackendProfiles.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/IrBackendCapabilities.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrInliner.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrFmaExpansion.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrIndirectCallExpansion.cpp

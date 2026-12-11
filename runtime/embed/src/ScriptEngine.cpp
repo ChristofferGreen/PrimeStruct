@@ -202,7 +202,9 @@ bool ScriptEngine::compileEntry(const std::string &path,
                        IrValidationTarget::Vm,
                        module->ir,
                        irFailure,
-                       &output.expandedSource)) {
+                       &output.expandedSource,
+                       nullptr,
+                       &linkProgramLibraries)) {
     diagnostics = renderFailure(
         options, describeIrPreparationFailure(irFailure, vmIrBackendDiagnostics(), &normalizeVmLoweringError));
     module.reset();

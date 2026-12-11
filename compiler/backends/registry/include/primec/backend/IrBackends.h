@@ -2,6 +2,7 @@
 
 #include "primec/support/Diagnostics.h"
 #include "primec/ir/Ir.h"
+#include "primec/ir/IrBackendCapabilities.h"
 #include "primec/ir/IrValidation.h"
 #include "primec/support/Options.h"
 
@@ -56,23 +57,6 @@ struct IrBackendEmitOptions {
 struct IrBackendEmitResult {
   int exitCode = 0;
   std::string report;
-};
-
-enum class IrBackendCapability : uint32_t {
-  GraphicsRuntimeSubstrate = 1u << 0,
-  RuntimeReflection = 1u << 1,
-};
-
-struct IrBackendCapabilityProfile {
-  const char *emitKind = "";
-  const char *wasmProfile = "";
-  const char *targetName = "";
-  uint32_t capabilities = 0;
-};
-
-struct IrBackendCapabilitySupport {
-  bool supported = true;
-  std::string_view targetName;
 };
 
 class IrBackend {

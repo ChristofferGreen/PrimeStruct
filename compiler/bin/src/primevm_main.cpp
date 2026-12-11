@@ -6,6 +6,7 @@
 #include "primec/backend/NativeJit.h"
 #include "primec/ir/IrLinkFiles.h"
 #include "primec/ir/IrPreparation.h"
+#include "primec/pipeline/LibraryLink.h"
 #include "primec/pipeline/CliUsage.h"
 #include "primec/support/Options.h"
 #include "primec/support/OptionsParser.h"
@@ -657,7 +658,8 @@ static std::optional<int> compileToVmIr(const primec::Options &options,
                                                   ir,
                                                   irFailure,
                                                   &pipelineOutput.expandedSource,
-                                                  &optimizationReport);
+                                                  &optimizationReport,
+                                                  &primec::linkProgramLibraries);
   if (options.optimization.report) {
     std::cerr << optimizationReport.format(true);
   }

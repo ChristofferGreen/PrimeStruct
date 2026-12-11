@@ -3,6 +3,7 @@
 #include "primec/ir/IrModulePrinter.h"
 #include "primec/pipeline/DefinitionDump.h"
 #include "primec/pipeline/DiagnosticSnippets.h"
+#include "primec/pipeline/LibraryLink.h"
 #include "primec/support/Diagnostics.h"
 
 #include <algorithm>
@@ -342,8 +343,15 @@ int runIrModuleDump(std::ostream &out,
   }
   IrModule ir;
   IrPreparationFailure failure;
-  if (!prepareIrModule(
-          program, semanticProgram, prepareOptions, target, ir, failure, expandedSource)) {
+  if (!prepareIrModule(program,
+                       semanticProgram,
+                       prepareOptions,
+                       target,
+                       ir,
+                       failure,
+                       expandedSource,
+                       nullptr,
+                       &linkProgramLibraries)) {
     // The listing is backend-neutral, so describe failures with generic IR
     // prefixes rather than a backend's own.
     IrBackendDiagnostics diagnostics;

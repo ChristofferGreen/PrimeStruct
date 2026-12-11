@@ -98,24 +98,6 @@ includes = ["primec/ir/StdlibCollectionPaths.h", "primec/ir/SoaPathHelpers.h"]
 reason = "About fifty semantics sources include two path-helper headers that live in the IR component; they are name tables, not IR."
 todo = "TODO-7303"
 
-[[exceptions]]
-name = "ir-includes-backend-profiles"
-from = "compiler/ir"
-to = "compiler/backends/registry"
-includes = ["primec/backend/IrBackendProfiles.h"]
-files = ["compiler/ir/src/IrPreparation.cpp"]
-reason = "IR preparation asks the backend registry for a profile."
-todo = "TODO-7304"
-
-[[exceptions]]
-name = "ir-includes-driver-library-link"
-from = "compiler/ir"
-to = "compiler/driver"
-includes = ["primec/pipeline/LibraryLink.h"]
-files = ["compiler/ir/src/IrPreparation.cpp"]
-reason = "IR preparation includes the driver's library linker."
-todo = "TODO-7304"
-
 # ---------------------------------------------------------------------------------------------------------------
 # Link exceptions: target_link_libraries edges against the layering. None today; the form is
 #   [[link_exceptions]]

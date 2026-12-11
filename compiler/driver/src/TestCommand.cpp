@@ -5,6 +5,7 @@
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrPreparation.h"
+#include "primec/pipeline/LibraryLink.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/support/SourceLocationMapper.h"
@@ -168,7 +169,9 @@ TestOutcome runOneTest(const Options &options,
                        vmBackend.validationTarget(testOptions),
                        ir,
                        preparationFailure,
-                       &output.expandedSource)) {
+                       &output.expandedSource,
+                       nullptr,
+                       &linkProgramLibraries)) {
     outcome.reason = describeIrPreparationFailure(preparationFailure, vmBackend).message;
     return outcome;
   }

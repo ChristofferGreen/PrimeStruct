@@ -163,7 +163,6 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
-| TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | ready | repo-architecture |
 
 ### Ready Now
@@ -865,19 +864,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `architecture.toml` has no `sema-includes-ir-stdlib-paths` exception and `python3 scripts/check_include_layers.py` passes
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving the two headers and updating include lines only.
-
-- [~] TODO-7304: `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a5f911ec4138b182b), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: `compiler/ir/src/IrPreparation.cpp` includes `primec/backend/IrBackendProfiles.h` (`compiler/backends/registry`) and `primec/pipeline/LibraryLink.h` (`compiler/driver`). Pass the backend profile and the link step in as arguments (or move the part of preparation that needs them up to the driver), then delete `ir-includes-backend-profiles` and `ir-includes-driver-library-link` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: inverting two dependencies of one function; no change of what preparation produces.
 
 - [ ] TODO-7309: CMake targets match the components, and each target links and sees only what its component may use
   - owner: ai

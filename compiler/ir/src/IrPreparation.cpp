@@ -2,12 +2,11 @@
 
 #include "primec/ast/AstMemory.h"
 #include "primec/support/InternalError.h"
-#include "primec/backend/IrBackendProfiles.h"
+#include "primec/ir/IrBackendCapabilities.h"
 #include "primec/ir/IrIndirectCallExpansion.h"
 #include "primec/ir/IrInliner.h"
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrValidation.h"
-#include "primec/pipeline/LibraryLink.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -148,7 +147,8 @@ bool prepareIrModule(Program &program,
                      IrModule &ir,
                      IrPreparationFailure &failure,
                      const ExpandedSource *expandedSource,
-                     IrOptimizationReport *optimizationReport) {
+                     IrOptimizationReport *optimizationReport,
+                     IrLibraryLinkFn linkLibraries) {
   failure = {};
   std::string error;
   DiagnosticSink diagnosticSink(&failure.diagnosticInfo);
@@ -187,7 +187,11 @@ bool prepareIrModule(Program &program,
   }
 
   // `--library`: the program and the code of its libraries become one module before anything validates or optimizes it.
-  if (!options.libraryPaths.empty() && !linkProgramLibraries(ir, options, expandedSource, error)) {
+  if (!options.libraryPaths.empty() &&
+      (linkLibraries == nullptr || !linkLibraries(ir, options, expandedSource, error))) {
+    if (linkLibraries == nullptr) {
+      error = "no library link step was supplied for --library";
+    }
     failure.stage = IrPreparationFailureStage::Lowering;
     failure.message = std::move(error);
     diagnosticSink.setSummary(failure.message);

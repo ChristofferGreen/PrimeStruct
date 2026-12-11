@@ -61,6 +61,14 @@ struct IrPreparationFailure {
 
 const std::vector<IrPreparationPhaseManifestEntry> &irPreparationPhaseManifest();
 
+// The `--library` link step (the driver's linkProgramLibraries): merges the code of the libraries of
+// `options.libraryPaths` into the lowered module. A caller that can be given libraries passes it; preparation
+// fails when `options.libraryPaths` is not empty and none was supplied.
+using IrLibraryLinkFn = bool (*)(IrModule &module,
+                                 const Options &options,
+                                 const ExpandedSource *source,
+                                 std::string &error);
+
 bool prepareIrModule(Program &program,
                      const SemanticProgram *semanticProgram,
                      const Options &options,
@@ -68,6 +76,7 @@ bool prepareIrModule(Program &program,
                      IrModule &ir,
                      IrPreparationFailure &failure,
                      const ExpandedSource *expandedSource = nullptr,
-                     IrOptimizationReport *optimizationReport = nullptr);
+                     IrOptimizationReport *optimizationReport = nullptr,
+                     IrLibraryLinkFn linkLibraries = nullptr);
 
 } // namespace primec

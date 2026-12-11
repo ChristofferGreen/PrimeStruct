@@ -17,6 +17,7 @@
 #include "primec/support/EmitKind.h"
 #include "primec/backend/IrBackends.h"
 #include "primec/ir/IrPreparation.h"
+#include "primec/pipeline/LibraryLink.h"
 #include "primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h"
 #include "primec/pipeline/CliUsage.h"
 #include "primec/support/Options.h"
@@ -227,7 +228,8 @@ bool runIrBackend(const primec::IrBackend &backend,
                                                 ir,
                                                 prepFailure,
                                                 expandedSource,
-                                                &optimizationReport);
+                                                &optimizationReport,
+                                                &primec::linkProgramLibraries);
   if (options.optimization.report) {
     std::cerr << optimizationReport.format(true);
   }
