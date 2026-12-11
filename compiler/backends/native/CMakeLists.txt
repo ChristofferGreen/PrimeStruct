@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_NATIVE_SOURCES
   src/NativeEmitterHelpers.cpp
   src/NativeEmitterMachO.cpp

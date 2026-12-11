@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_WASM_SOURCES
   src/WasmEmitter.cpp
   src/WasmEmitterControlFlow.cpp

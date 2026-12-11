@@ -161,6 +161,43 @@ def main() -> int:
         write(root / "compiler/low/CMakeLists.txt", "add_library(low_lib src/low.cpp)\n")
         (root / "compiler/mid/src/helper.cpp").unlink()
 
+        # A target sees the include directories of its own component and its depends only.
+        low_cmake = "add_library(low_lib src/low.cpp)\n"
+        mid_cmake = "add_library(mid_lib src/mid.cpp)\ntarget_link_libraries(mid_lib PUBLIC low_lib)\n"
+        write(root / "cmake/PrimeStructComponents.cmake", "macro(primestructUseComponentIncludeDirs)\nendmacro()\n")
+        result = check()
+        checks.expect(fails(result, "compiler/low must call primestructUseComponentIncludeDirs() before"),
+                      "a component CMakeLists.txt that does not call the include helper fails")
+        write(root / "compiler/low/CMakeLists.txt", "primestructUseComponentIncludeDirs()\n" + low_cmake)
+        write(root / "compiler/mid/CMakeLists.txt", "primestructUseComponentIncludeDirs()\n" + mid_cmake)
+        write(root / "runtime/top/CMakeLists.txt",
+              "primestructUseComponentIncludeDirs()\nadd_executable(top src/top.cpp)\n"
+              "target_link_libraries(top PRIVATE\n  mid_lib low_lib  # comment\n)\n")
+        result = check()
+        checks.expect(result.returncode == 0, f"components that call the include helper first pass: {result.stderr}")
+        write(root / "compiler/low/CMakeLists.txt", low_cmake + "primestructUseComponentIncludeDirs()\n")
+        checks.expect(fails(check(), "compiler/low must call primestructUseComponentIncludeDirs() before"),
+                      "the include helper must come before the first target")
+        write(root / "compiler/low/CMakeLists.txt", "primestructUseComponentIncludeDirs()\n" + low_cmake)
+        mid_include = "target_include_directories(low_lib PUBLIC ${CMAKE_SOURCE_DIR}/compiler/mid/include)\n"
+        write(root / "compiler/low/CMakeLists.txt", "primestructUseComponentIncludeDirs()\n" + low_cmake + mid_include)
+        checks.expect(fails(check(), "target low_lib (compiler/low) adds the include directory of compiler/mid"),
+                      "a target naming the include directory of a component it does not depend on fails")
+        write(manifest, COMPONENTS + REVERSE_INCLUDE_EXCEPTION)
+        checks.expect("adds the include directory" not in check().stderr,
+                      "an include exception makes the target's component visible")
+        write(manifest, COMPONENTS)
+        write(root / "compiler/low/CMakeLists.txt",
+              "primestructUseComponentIncludeDirs()\n" + low_cmake
+              + "target_include_directories(low_lib PUBLIC ${PRIMESTRUCT_ALL_INCLUDE_DIRS})\n")
+        checks.expect(fails(check(), "target low_lib uses PRIMESTRUCT_ALL_INCLUDE_DIRS"),
+                      "a component target using the list of every component fails")
+        write(root / "compiler/low/CMakeLists.txt", low_cmake)
+        write(root / "compiler/mid/CMakeLists.txt", mid_cmake)
+        write(root / "runtime/top/CMakeLists.txt",
+              "add_executable(top src/top.cpp)\ntarget_link_libraries(top PRIVATE\n  mid_lib low_lib  # comment\n)\n")
+        (root / "cmake/PrimeStructComponents.cmake").unlink()
+
         # Manifest errors.
         write(manifest, COMPONENTS.replace('depends = ["compiler/low"]', 'depends = ["compiler/low", "runtime/top"]'))
         checks.expect(fails(check(), "the declared dependencies form a cycle"), "a cyclic manifest fails")

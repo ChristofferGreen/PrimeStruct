@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_SYNTAX_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/syntax/src/ast/AstMemory.cpp
   ${CMAKE_SOURCE_DIR}/compiler/syntax/src/ast/AstPrinter.cpp

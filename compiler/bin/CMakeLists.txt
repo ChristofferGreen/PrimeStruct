@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 # The function steps of `primec build` (compiler/bin/src/BuildFunctionStepEmbed.cpp) compile and run a PrimeStruct
 # file in the process with the embedding library, which sits above the IR library that holds the build runner.
 add_library(primec_build_function_steps_lib src/BuildFunctionStepEmbed.cpp)

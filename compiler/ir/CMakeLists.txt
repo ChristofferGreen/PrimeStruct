@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 # hir/ and lowerer/ are part of this component; the lowerer hands its source list up to this scope.
 add_subdirectory(hir)
 add_subdirectory(lowerer)

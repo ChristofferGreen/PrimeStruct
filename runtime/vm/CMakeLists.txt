@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_RUNTIME_SOURCES
   src/Vm.cpp
   src/VmNativeJitHost.cpp

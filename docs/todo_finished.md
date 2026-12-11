@@ -3281,11 +3281,13 @@ are left unarchived.
 | TODO-7306 | `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` beco... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7307 | `native` and the VM share the JIT host header through a public header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7314 | Every CMake target compiles only the sources of its own component, and `check_include_layers.py` checks it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7315 | `primec_support_lib` compiles only `compiler/support` sources | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7316 | `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7317 | One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7319 | Each target sees only the include directories of its component and its `depends` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

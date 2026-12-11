@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_BACKEND_REGISTRY_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/backends/registry/src/IrBackendProfiles.cpp
   ${CMAKE_SOURCE_DIR}/compiler/backends/registry/src/IrBackends.cpp

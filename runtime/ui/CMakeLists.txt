@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 # Native UI (TODO-5528, docs/NativeUiPlan.md): the C ABI header lives in
 # runtime/ui/include/primec/ui; this library holds the headless backend that implements
 # it in memory and the bindings that expose every ABI function to a

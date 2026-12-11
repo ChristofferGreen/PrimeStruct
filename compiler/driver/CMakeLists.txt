@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_DRIVER_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildCache.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildCopyStep.cpp

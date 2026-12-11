@@ -161,8 +161,6 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
-| TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | blocked | repo-architecture |
-| TODO-7319 | Each target sees only the include directories of its component and its `depends` | ready | repo-architecture |
 | TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive | ready | repo-architecture |
 
 ### Ready Now
@@ -194,7 +192,7 @@ of sync with them.
 - Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); TODO-6400 (a cap on the store) is done
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
-- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` makes targets match components through its children `TODO-7314`..`TODO-7319`, all outside Ready Now), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` ready outside Ready Now).
+- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` made every target match its component through its children `TODO-7314`..`TODO-7319`, landed), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` ready outside Ready Now).
 - IDE slices 5 to 12 of docs/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
@@ -839,35 +837,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `architecture.toml` has no `sema-includes-ir-stdlib-paths` exception and `python3 scripts/check_include_layers.py` passes
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving the two headers and updating include lines only.
-
-- [ ] TODO-7309: CMake targets match the components, and each target links and sees only what its component may use
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7319
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: Targets cut across components: `primec_ir_lib` compiles the `compiler/driver/src/*` pipeline sources and `compiler/backends/registry/src/IrBackendProfiles.cpp`, `primec_frontend_lib` compiles the `compiler/sema/src` sources, and `primec_backend_emitters_lib` compiles the four backends plus two `compiler/support/src` files, so the link check of `architecture.toml` (a target belongs to the component of its CMakeLists.txt) cannot see those edges. `PRIMESTRUCT_PUBLIC_INCLUDE_DIRS` in `cmake/PrimeStructComponents.cmake` also hands every library every component's include directory. Give each component its own library (`primec_sema_lib`, `primec_driver_lib`, one per backend), keep the old names as umbrellas, narrow the include directories of each target to its component's `depends`, and extend `check_include_layers.py` to fail when a target compiles a source outside its component. Umbrella: it closes when its children TODO-7314..TODO-7319 are finished.
-  - acceptance:
-    - every target compiles only sources of its own component and `check_include_layers.py` checks that
-    - a target's public include directories are those of its component and its `depends`
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: closes when TODO-7314..TODO-7319 are finished; no work of its own.
-
-- [~] TODO-7319: Each target sees only the include directories of its component and its `depends`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a85ee1021967eda23), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - depends_on: TODO-7318
-  - scope: Every library gets `PRIMESTRUCT_PUBLIC_INCLUDE_DIRS`, the include directories of all thirteen components. Replace it with a function in `cmake/PrimeStructComponents.cmake` that gives a target the include directories of its own component and of the components in its `depends` from `architecture.toml`, and use it in every component CMakeLists.txt. Extend `check_include_layers.py` to check that a target's `target_include_directories` match the component and its `depends`.
-  - acceptance:
-    - a target's public include directories are those of its component and its `depends`; a header of a component that is not a dependency no longer resolves from it
-    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` are byte-identical to master's
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: include-directory restructuring and its checker rule; no source changes beyond include lines.
 
 - [ ] TODO-7324: `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive
   - owner: ai

@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(_primestruct_semantics_sources
   src/helpers/SemanticsBindingTypeHelpers.cpp
   src/helpers/SemanticsBuiltinPathHelpers.cpp

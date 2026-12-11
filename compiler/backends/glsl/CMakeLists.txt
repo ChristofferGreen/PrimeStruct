@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_GLSL_SOURCES
   src/IrToGlslEmitter.cpp
   src/IrToGlslEmitterFunctionEmitter.cpp

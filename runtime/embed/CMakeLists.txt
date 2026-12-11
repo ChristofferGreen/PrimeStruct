@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 # Embedding (TODO-5337/5342). The runtime-only library runs precompiled
 # bytecode and links only the VM plus IR (de)serialization/validation - no
 # parser, semantics, or lowerer - which is the iOS-friendly path.

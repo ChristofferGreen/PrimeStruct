@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_SUPPORT_SOURCES
   src/BuiltinArrayAccessNameClassifier.cpp
   src/CallNames.cpp

@@ -1,3 +1,5 @@
+primestructUseComponentIncludeDirs()
+
 set(PRIMESTRUCT_OPT_CPP_SOURCES
   src/ExternalTooling.cpp
   src/CppPrecompiledHeader.cpp

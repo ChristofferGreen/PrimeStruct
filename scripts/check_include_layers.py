@@ -8,6 +8,7 @@ import re
 import sys
 from pathlib import Path
 
+import architecture_includes
 import architecture_layers
 import architecture_sources
 
@@ -172,6 +173,7 @@ def check_architecture(root: Path, manifest_path: Path, includes: list[tuple[str
     violations.extend(include_violations)
     violations.extend(link_violations)
     violations.extend(source_violations)
+    violations.extend(architecture_includes.check_component_include_dirs(manifest, root, components))
     violations.extend(architecture_layers.stale_exceptions(manifest))
     return (f"{len(components)} components, {len(edges)} link edges checked; {excepted_includes} include and "
             f"{excepted_links} link edges and {excepted_sources} sources allowed by manifest exceptions.")

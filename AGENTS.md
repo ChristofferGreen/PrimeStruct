@@ -308,10 +308,11 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   `compiler/ir` (`src`, `hir/`, `lowerer/`), `compiler/driver` (the pipeline and CLI commands),
   `compiler/backends/{registry,opt_cpp,glsl,native,wasm}`, `compiler/bin` (`primec`) and `runtime/{vm,embed,ui}`
   (`runtime/vm` also holds `primevm`). There is no top-level `src/` or `include/`. Sources still include public headers as
-  `"primec/<area>/Header.h"`: every library exposes the same list of component include directories
-  (`PRIMESTRUCT_PUBLIC_INCLUDE_DIRS`), so a header's spelling does not name its component. The CMake targets are
-  unchanged and cut across directories (the frontend library holds the parser and the semantics sources; the IR library
-  holds the pipeline sources); the next step is `TODO-6877` (a manifest-driven dependency graph).
+  `"primec/<area>/Header.h"`, so a header's spelling does not name its component. Each component's
+  `CMakeLists.txt` starts with `primestructUseComponentIncludeDirs()`, which makes its targets see the include directories
+  of that component and of its `depends` in `architecture.toml` (plus the targets of an `[[exceptions]]` entry that starts
+  there); `scripts/check_include_layers.py` checks that call, that a target compiles only its own component's sources and
+  that no target names another component's include directory.
 - **CMake subsystem layout:** place new build sources in the narrowest library that fits:
   `primec_support_lib` (shared utilities), `primec_syntax_lib` (import/lexer/parser/text
   filtering), `primec_sema_lib` (semantics), `primec_frontend_lib` (umbrella over both),
