@@ -10,6 +10,7 @@
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
@@ -742,6 +743,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
 
   if (infoOut.isArgsPack) {
     std::string elementTypeText;
+    TypeId elementTypeId = InvalidTypeId;
     bool hasElementTypeText = extractArgsPackElementTypeText(param, elementTypeText);
     if (!hasElementTypeText && semanticProgram != nullptr && semanticIndex != nullptr &&
         param.semanticNodeId != 0) {
@@ -756,7 +758,11 @@ bool inferCallParameterLocalInfo(const Expr &param,
         return false;
       }
       hasElementTypeText = extractArgsPackElementTypeTextFromTypeText(
-          bindingTypeText, elementTypeText);
+          bindingTypeText, elementTypeText, semanticProgram, bindingFact->bindingTypeId);
+      if (hasElementTypeText) {
+        elementTypeId = semanticTypeRefArgId(
+            semanticProgram, bindingFact->bindingTypeId, trimTemplateTypeText(bindingTypeText), 0);
+      }
       if (!hasElementTypeText) {
         error = "incomplete semantic-product args-pack binding type: " +
                 (param.name().empty() ? std::string("<unnamed>") : param.name());
@@ -764,9 +770,14 @@ bool inferCallParameterLocalInfo(const Expr &param,
       }
     }
     if (hasElementTypeText) {
-      applyArgsPackElementMetadata(elementTypeText, infoOut);
-      applyArgsPackElementStructMetadata(
-          param, elementTypeText, applyStructArrayInfoFn, applyStructValueInfoFn, infoOut);
+      applyArgsPackElementMetadata(elementTypeText, infoOut, semanticProgram, elementTypeId);
+      applyArgsPackElementStructMetadata(param,
+                                         elementTypeText,
+                                         applyStructArrayInfoFn,
+                                         applyStructValueInfoFn,
+                                         infoOut,
+                                         semanticProgram,
+                                         elementTypeId);
     }
   }
 

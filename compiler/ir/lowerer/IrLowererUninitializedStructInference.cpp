@@ -8,6 +8,7 @@
 #include "IrLowererHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStructFieldBindingHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
@@ -50,13 +51,16 @@ std::string forwardedEmptyKeyValueConstructorMemberName() {
   return std::string("map") + std::string("New");
 }
 
-std::string resolveSpecializedExperimentalVectorStructPath(
-    std::string typeText) {
+// `semanticProgram` and `typeId` name the published type of `typeText` when the text comes from a semantic-product fact.
+std::string
+resolveSpecializedExperimentalVectorStructPath(std::string typeText,
+                                               const SemanticProgram *semanticProgram = nullptr,
+                                               TypeId typeId = InvalidTypeId) {
   typeText = trimTemplateTypeText(typeText);
   while (!typeText.empty()) {
     std::string base;
     std::string argText;
-    if (!splitTemplateTypeName(typeText, base, argText)) {
+    if (!splitSemanticTypeRef(semanticProgram, typeId, typeText, base, argText)) {
       break;
     }
     base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
@@ -65,12 +69,13 @@ std::string resolveSpecializedExperimentalVectorStructPath(
         !splitTemplateArgs(argText, args) || args.size() != 1) {
       break;
     }
+    typeId = semanticTypeRefArgId(semanticProgram, typeId, typeText, 0);
     typeText = trimTemplateTypeText(args.front());
   }
 
   std::string base;
   std::string argText;
-  if (!splitTemplateTypeName(typeText, base, argText)) {
+  if (!splitSemanticTypeRef(semanticProgram, typeId, typeText, base, argText)) {
     return "";
   }
   base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
@@ -169,11 +174,17 @@ std::string normalizeUninitializedVectorStructPath(const std::string &typeName) 
   return typeName;
 }
 
-std::string resolveSpecializedExperimentalSoaVectorStructPath(
-    const std::string &typeText) {
+// `semanticProgram` and `typeId` name the published type of `typeText` when the text comes from a semantic-product fact.
+std::string
+resolveSpecializedExperimentalSoaVectorStructPath(const std::string &typeText,
+                                                  const SemanticProgram *semanticProgram = nullptr,
+                                                  TypeId typeId = InvalidTypeId) {
   std::string normalized = trimTemplateTypeText(typeText);
   while (true) {
-    if (!normalized.empty() && normalized.front() != '/') {
+    // The text is read with a leading slash below; the published type is spelled without it.
+    const std::string published = normalized;
+    const bool addedSlash = !normalized.empty() && normalized.front() != '/';
+    if (addedSlash) {
       normalized.insert(normalized.begin(), '/');
     }
     if (soa_paths::isExperimentalColumnarVectorSpecializedTypePath(normalized)) {
@@ -182,7 +193,15 @@ std::string resolveSpecializedExperimentalSoaVectorStructPath(
 
     std::string base;
     std::string argList;
-    if (!splitTemplateTypeName(normalized, base, argList)) {
+    const bool splitFromReference = !addedSlash || published.front() != '<';
+    if (splitFromReference) {
+      if (!splitSemanticTypeRef(semanticProgram, typeId, published, base, argList)) {
+        return "";
+      }
+      if (addedSlash) {
+        base.insert(base.begin(), '/');
+      }
+    } else if (!splitTemplateTypeName(normalized, base, argList)) {
       return "";
     }
 
@@ -192,7 +211,9 @@ std::string resolveSpecializedExperimentalSoaVectorStructPath(
         !argList.empty()) {
       std::string unwrappedType;
       std::vector<std::string> wrappedArgs;
+      TypeId wrappedTypeId = InvalidTypeId;
       if (splitTemplateArgs(argList, wrappedArgs) && wrappedArgs.size() == 1) {
+        wrappedTypeId = semanticTypeRefArgId(semanticProgram, typeId, published, 0);
         normalized = trimTemplateTypeText(wrappedArgs.front());
       } else {
         normalized = trimTemplateTypeText(argList);
@@ -200,6 +221,7 @@ std::string resolveSpecializedExperimentalSoaVectorStructPath(
       if (extractTopLevelUninitializedTypeText(normalized, unwrappedType)) {
         normalized = std::move(unwrappedType);
       }
+      typeId = wrappedTypeId;
       continue;
     }
 
@@ -300,22 +322,25 @@ std::string inferExperimentalSoaElementStructPathFromReceiverStruct(
   return "";
 }
 
+// `semanticProgram` and `typeId` name the published type of `typeText` when the text comes from a semantic-product fact.
 std::string inferUninitializedTargetStructPath(const std::string &typeText,
                                                const std::string &namespacePrefix,
-                                               const ResolveStructTypeNameFn &resolveStructTypeName) {
+                                               const ResolveStructTypeNameFn &resolveStructTypeName,
+                                               const SemanticProgram *semanticProgram = nullptr,
+                                               TypeId typeId = InvalidTypeId) {
   std::string normalized = trimTemplateTypeText(typeText);
   if (normalized.empty()) {
     return "";
   }
 
   const std::string specializedSoaStruct =
-      resolveSpecializedExperimentalSoaVectorStructPath(normalized);
+      resolveSpecializedExperimentalSoaVectorStructPath(normalized, semanticProgram, typeId);
   if (!specializedSoaStruct.empty()) {
     return specializedSoaStruct;
   }
 
   const std::string specializedVectorStruct =
-      resolveSpecializedExperimentalVectorStructPath(normalized);
+      resolveSpecializedExperimentalVectorStructPath(normalized, semanticProgram, typeId);
   if (!specializedVectorStruct.empty()) {
     return specializedVectorStruct;
   }
@@ -334,7 +359,7 @@ std::string inferUninitializedTargetStructPath(const std::string &typeText,
 
   std::string base;
   std::string argList;
-  if (!splitTemplateTypeName(normalized, base, argList)) {
+  if (!splitSemanticTypeRef(semanticProgram, typeId, normalized, base, argList)) {
     return "";
   }
 
@@ -352,7 +377,9 @@ std::string inferUninitializedTargetStructPath(const std::string &typeText,
     return inferUninitializedTargetStructPath(
         unwrapTopLevelUninitializedTypeText(trimTemplateTypeText(wrappedArgs.front())),
         namespacePrefix,
-        resolveStructTypeName);
+        resolveStructTypeName,
+        semanticProgram,
+        semanticTypeRefArgId(semanticProgram, typeId, normalized, 0));
   }
   if (normalizedBase == "vector") {
     return normalizeUninitializedVectorStructPath(base);
@@ -393,8 +420,11 @@ std::string resolveSemanticTryValueStructPath(const Expr &expr,
   if (valueTypeText.empty()) {
     return "";
   }
-  return inferUninitializedTargetStructPath(
-      valueTypeText, expr.namespacePrefix(), resolveStructTypeName);
+  return inferUninitializedTargetStructPath(valueTypeText,
+                                            expr.namespacePrefix(),
+                                            resolveStructTypeName,
+                                            semanticProgram,
+                                            tryFact->valueTypeIdTyped);
 }
 
 std::string resolveSemanticExprStructPath(const Expr &expr,
@@ -423,23 +453,28 @@ std::string resolveSemanticExprStructPath(const Expr &expr,
   }
 
   std::string typeText;
+  TypeId typeId = InvalidTypeId;
   if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, expr)) {
     hasSemanticTypeFactOut = true;
     typeText = resolveSemanticUninitializedFactText(
         *semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
+    typeId = bindingFact->bindingTypeId;
   } else if (const auto *localAutoFact = findSemanticProductLocalAutoFactBySemanticId(
                  *semanticIndex, expr)) {
     hasSemanticTypeFactOut = true;
     typeText = resolveSemanticUninitializedFactText(
         *semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId);
+    typeId = localAutoFact->bindingTypeId;
   } else if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(
                  *semanticIndex, expr)) {
     hasSemanticTypeFactOut = true;
     typeText = resolveSemanticUninitializedFactText(
         *semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+    typeId = queryFact->bindingTypeId;
     if (typeText.empty()) {
       typeText = resolveSemanticUninitializedFactText(
           *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+      typeId = queryFact->queryTypeId;
     }
   }
   if (!hasSemanticTypeFactOut || typeText.empty()) {
@@ -450,9 +485,10 @@ std::string resolveSemanticExprStructPath(const Expr &expr,
   if (expr.kind() == Expr::Kind::Name && typeText.size() > TaskPrefix.size() &&
       typeText.compare(0, TaskPrefix.size(), TaskPrefix) == 0 && typeText.back() == '>') {
     typeText = typeText.substr(TaskPrefix.size(), typeText.size() - TaskPrefix.size() - 1);
+    typeId = InvalidTypeId;
   }
   return inferUninitializedTargetStructPath(
-      typeText, expr.namespacePrefix(), resolveStructTypeName);
+      typeText, expr.namespacePrefix(), resolveStructTypeName, semanticProgram, typeId);
 }
 
 } // namespace

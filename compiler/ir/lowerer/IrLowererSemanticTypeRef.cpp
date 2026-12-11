@@ -16,14 +16,36 @@ bool splitSemanticTypeRef(const SemanticProgram *semanticProgram,
     const CanonicalType *type = semanticProgramResolveType(*semanticProgram, typeId);
     std::string_view baseView;
     std::string_view argsView;
-    if (type != nullptr && type->canonicalText == trimmedText &&
-        splitCanonicalType(*type, baseView, argsView)) {
-      base.assign(baseView);
-      args.assign(argsView);
-      return true;
+    if (type != nullptr && type->canonicalText == trimmedText) {
+      if (splitCanonicalType(*type, baseView, argsView)) {
+        base.assign(baseView);
+        args.assign(argsView);
+        return true;
+      }
+      if (type->typeArgs.empty() && type->valueArgs.empty() &&
+          trimmedText.find('<') == std::string::npos) {
+        // A type without arguments: `splitTemplateTypeName` fails and leaves the whole text as the base.
+        base = trimmedText;
+        args.clear();
+        return false;
+      }
     }
   }
   return splitTemplateTypeName(trimmedText, base, args);
+}
+
+TypeId semanticTypeRefArgId(const SemanticProgram *semanticProgram,
+                            TypeId typeId,
+                            const std::string &trimmedText,
+                            std::size_t index) {
+  if (semanticProgram == nullptr || typeId == InvalidTypeId) {
+    return InvalidTypeId;
+  }
+  const CanonicalType *type = semanticProgramResolveType(*semanticProgram, typeId);
+  if (type == nullptr || type->canonicalText != trimmedText || index >= type->typeArgs.size()) {
+    return InvalidTypeId;
+  }
+  return type->typeArgs[index];
 }
 
 Transform makeSemanticTypeTransform(const SemanticProgram *semanticProgram,

@@ -8,6 +8,7 @@
 #include "IrLowererHelpers.h"
 #include "IrLowererResultHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
@@ -224,11 +225,13 @@ bool extractArgsPackElementTypeText(const Expr &expr, std::string &typeTextOut) 
 }
 
 bool extractArgsPackElementTypeTextFromTypeText(const std::string &typeText,
-                                                std::string &typeTextOut) {
+                                                std::string &typeTextOut,
+                                                const SemanticProgram *semanticProgram,
+                                                TypeId typeId) {
   typeTextOut.clear();
   std::string base;
   std::string arg;
-  if (!splitTemplateTypeName(trimTemplateTypeText(typeText), base, arg)) {
+  if (!splitSemanticTypeRef(semanticProgram, typeId, trimTemplateTypeText(typeText), base, arg)) {
     return false;
   }
   if (normalizeCollectionBindingTypeName(trimTemplateTypeText(base)) != "array") {
@@ -276,7 +279,10 @@ bool inferCallParameterDefaultResultInfo(
       semanticIndex);
 }
 
-void applyArgsPackElementMetadata(const std::string &typeText, LocalInfo &infoOut) {
+void applyArgsPackElementMetadata(const std::string &typeText,
+                                  LocalInfo &infoOut,
+                                  const SemanticProgram *semanticProgram,
+                                  TypeId typeId) {
   if (applyErrorTypeMetadata(typeText, infoOut)) {
     return;
   }
@@ -323,7 +329,7 @@ void applyArgsPackElementMetadata(const std::string &typeText, LocalInfo &infoOu
 
   std::string base;
   std::string arg;
-  if (!splitTemplateTypeName(typeText, base, arg)) {
+  if (!splitSemanticTypeRef(semanticProgram, typeId, typeText, base, arg)) {
     return;
   }
   base = normalizeCollectionBindingTypeName(base);
@@ -361,26 +367,24 @@ void applyArgsPackElementMetadata(const std::string &typeText, LocalInfo &infoOu
     }
     std::string pointerBase;
     std::string pointerArg;
-    if (splitTemplateTypeName(pointerTargetType, pointerBase, pointerArg) &&
-        normalizeCollectionBindingTypeName(pointerBase) == "File") {
+    const bool pointerTargetIsTemplate =
+        splitTemplateTypeName(pointerTargetType, pointerBase, pointerArg);
+    if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "File") {
       infoOut.isFileHandle = true;
       infoOut.valueKind = LocalInfo::ValueKind::Int64;
       return;
     }
-    if (splitTemplateTypeName(pointerTargetType, pointerBase, pointerArg) &&
-        normalizeCollectionBindingTypeName(pointerBase) == "array") {
+    if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "array") {
       infoOut.pointerToArray = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(pointerArg));
       return;
     }
-    if (splitTemplateTypeName(pointerTargetType, pointerBase, pointerArg) &&
-        normalizeCollectionBindingTypeName(pointerBase) == "vector") {
+    if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "vector") {
       infoOut.pointerToVector = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(pointerArg));
       return;
     }
-    if (splitTemplateTypeName(pointerTargetType, pointerBase, pointerArg) &&
-        normalizeCollectionBindingTypeName(pointerBase) == "soa") {
+    if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "soa") {
       infoOut.pointerToVector = true;
       infoOut.isSoaVector = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(pointerArg));
@@ -388,8 +392,7 @@ void applyArgsPackElementMetadata(const std::string &typeText, LocalInfo &infoOu
                                                        infoOut.structTypeName);
       return;
     }
-    if (splitTemplateTypeName(pointerTargetType, pointerBase, pointerArg) &&
-        normalizeCollectionBindingTypeName(pointerBase) == "map") {
+    if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "map") {
       std::vector<std::string> args;
       if (!splitTemplateArgs(pointerArg, args) || args.size() != 2) {
         return;
@@ -400,8 +403,7 @@ void applyArgsPackElementMetadata(const std::string &typeText, LocalInfo &infoOu
       resolveSpecializedKeyValueStorageStructPath(pointerTargetType, infoOut.structTypeName);
       return;
     }
-    if (splitTemplateTypeName(pointerTargetType, pointerBase, pointerArg) &&
-        normalizeCollectionBindingTypeName(pointerBase) == "Buffer") {
+    if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "Buffer") {
       infoOut.pointerToBuffer = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(pointerArg));
       return;
@@ -604,7 +606,9 @@ void applyArgsPackElementStructMetadata(const Expr &param,
                                         const std::string &elementTypeText,
                                         const ExprLocalInfoVisitorFn &applyStructArrayInfo,
                                         const ExprLocalInfoVisitorFn &applyStructValueInfo,
-                                        LocalInfo &infoOut) {
+                                        LocalInfo &infoOut,
+                                        const SemanticProgram *semanticProgram,
+                                        TypeId elementTypeId) {
   if (elementTypeText.empty() || !infoOut.structTypeName.empty()) {
     return;
   }
@@ -618,7 +622,8 @@ void applyArgsPackElementStructMetadata(const Expr &param,
   const std::string structElementTypeText = [&]() {
     std::string wrappedBase;
     std::string wrappedArg;
-    if (!splitTemplateTypeName(elementTypeText, wrappedBase, wrappedArg)) {
+    if (!splitSemanticTypeRef(
+            semanticProgram, elementTypeId, elementTypeText, wrappedBase, wrappedArg)) {
       return trimTemplateTypeText(elementTypeText);
     }
     wrappedBase = trimTemplateTypeText(wrappedBase);
@@ -628,7 +633,11 @@ void applyArgsPackElementStructMetadata(const Expr &param,
     unwrappedPointerLikeElementType = true;
     return unwrapTopLevelUninitializedTypeText(trimTemplateTypeText(wrappedArg));
   }();
-  if (splitTemplateTypeName(structElementTypeText, base, arg)) {
+  if (splitSemanticTypeRef(semanticProgram,
+                           unwrappedPointerLikeElementType ? InvalidTypeId : elementTypeId,
+                           structElementTypeText,
+                           base,
+                           arg)) {
     syntheticTransform.name = trimTemplateTypeText(base);
     if (!arg.empty()) {
       std::vector<std::string> templateArgs;

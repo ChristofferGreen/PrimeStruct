@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 
 #include "primec/ast/Ast.h"
@@ -16,6 +17,13 @@ bool splitSemanticTypeRef(const SemanticProgram *semanticProgram,
                           const std::string &trimmedText,
                           std::string &base,
                           std::string &args);
+
+// The reference of argument `index` of the published type, when `typeId` is present and spells exactly `trimmedText`;
+// otherwise `InvalidTypeId`. Callers pass it with the text of that argument, which `splitSemanticTypeRef` checks again.
+TypeId semanticTypeRefArgId(const SemanticProgram *semanticProgram,
+                            TypeId typeId,
+                            const std::string &trimmedText,
+                            std::size_t index);
 
 // The type transform (`Base` with its template arguments) a binding declared with the published type would carry.
 Transform makeSemanticTypeTransform(const SemanticProgram *semanticProgram,

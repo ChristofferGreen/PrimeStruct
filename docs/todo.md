@@ -152,7 +152,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | ready | reuse-type-model |
-| TODO-7285 | The remaining type-text classifiers take the type reference | ready | reuse-type-model |
 | TODO-7284 | The text fallbacks the product no longer needs are deleted | ready | reuse-type-model |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | ready | gemini-audit |
@@ -708,19 +707,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - no bounded handle loop remains in tests/unit/ui; the UI test shards pass headless; full release gate green
   - stop_rule: the headless seam and the scans in tests/unit/ui.
 
-- [~] TODO-7285: The remaining type-text classifiers take the type reference
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-aedf7da9912ce6e3d), 2026-12-10
-  - created_at: 2026-12-10
-  - phase: Code reuse (TODO-5976, leaf 4b)
-  - parallel_track: reuse-type-model
-  - depends_on: TODO-7283
-  - scope: the other classifiers that take `typeText` and split it: IrLowererStatementBindingTypeMetadata.cpp (15 split calls), IrLowererReturnInferenceHelpers.cpp (10), IrLowererStructSlotLayoutHelpers.cpp (8), IrLowererStatementBindingHelpers.cpp (8), IrLowererUninitializedStructInference.cpp (6), IrLowererStructReturnPathHelpers.cpp (6). Same pattern as TODO-7283 (a defaulted `(semanticProgram, typeId)` pair or a `FromParts` function shared by the text and reference forms); where the caller holds the fact (or a `SemanticTypeCandidate`) pass its id. Callers whose text comes from the AST keep the text form.
-  - acceptance:
-    - the six files call `splitTemplateTypeName` only for AST text; byte-identical outputs; full release gate green
-  - stop_rule: the six files.
-
 - [~] TODO-7284: The text fallbacks the product no longer needs are deleted
   - owner: ai
   - status: ready
@@ -733,7 +719,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - acceptance:
     - the call count fell by at least 90 % against the 3.76 million after semantics measured in the log; lowering time did not rise; full release gate green
   - stop_rule: the fallbacks and the missing ids; the text fields stay in the product (dumps print them).
-
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai

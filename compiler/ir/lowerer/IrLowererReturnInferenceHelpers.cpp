@@ -5,6 +5,7 @@
 #include "IrLowererHelpers.h"
 #include "IrLowererResultHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
 
@@ -91,7 +92,9 @@ bool analyzeEntryReturnTransforms(const Definition &entryDef,
     std::string arg;
     const std::string bindingTypeText = resolveSemanticProductReturnText(
         *semanticProgram, returnFact->bindingTypeText, returnFact->bindingTypeTextId);
-    if (splitTemplateTypeName(bindingTypeText, base, arg) && base == "array" &&
+    if (splitSemanticTypeRef(
+            semanticProgram, returnFact->bindingTypeId, bindingTypeText, base, arg) &&
+        base == "array" &&
         valueKindFromTypeName(trimTemplateTypeText(arg)) == LocalInfo::ValueKind::String) {
       error = "native backend does not support string array return types on " + entryPath;
       return false;
