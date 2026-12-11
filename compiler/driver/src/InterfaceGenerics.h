@@ -1,6 +1,6 @@
 #pragma once
 
-// The generic definitions of a module interface (docs/ModulesAndLibrariesPlan.md, section 10). A generic is not lowered
+// The generic definitions of a module interface (docs/architecture/ModulesAndLibrariesPlan.md, section 10). A generic is not lowered
 // to code: the consumer instantiates it, so the interface holds it in full, body included, as it was parsed (semantic
 // validation replaces a generic by its instances). Every function is a pure function of its inputs.
 

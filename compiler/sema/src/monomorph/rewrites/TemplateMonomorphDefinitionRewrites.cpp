@@ -440,7 +440,7 @@ bool tryExpandTupleDestructuringStatement(const Expr &stmt,
 
 // `[leftResult rightResult] wait(left, right)` binds the results of several tasks: it splits into a hidden binding of
 // the result tuple, `__wait_resultsN{wait(left, right)}`, and the destructuring `[leftResult rightResult]
-// __wait_resultsN`, which then expand as any tuple destructuring does (docs/MultithreadingPrototype.md, Multi-Wait).
+// __wait_resultsN`, which then expand as any tuple destructuring does (docs/architecture/MultithreadingPrototype.md, Multi-Wait).
 bool trySplitWaitDestructuringStatement(const Expr &stmt,
                                         const std::string &namespacePrefix,
                                         const Context &ctx,

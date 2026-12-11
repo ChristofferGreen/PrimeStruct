@@ -1,7 +1,7 @@
 #pragma once
 
 // Per-module stdlib symbol manifest plumbing (TODO-5227,
-// docs/LibrarySymbolManifestLazyImports.md Phase 2a). Loads the `[symbol]`
+// docs/architecture/LibrarySymbolManifestLazyImports.md Phase 2a). Loads the `[symbol]`
 // manifest files tools/generate_stdlib_manifest.cpp writes and re-derives a
 // manifested symbol's exact source slice from its module's current source,
 // re-verifying the recorded content hash before ever handing the slice back

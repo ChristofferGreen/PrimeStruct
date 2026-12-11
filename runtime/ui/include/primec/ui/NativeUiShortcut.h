@@ -3,7 +3,7 @@
 // Shortcut text of the native UI ABI (`ps_ui_menu_add_item`), parsed once for every backend. A shortcut is
 // modifiers and a key joined by `+`, such as "cmd+s" or "cmd+shift+s"; "" is no shortcut. The backends map the parsed
 // value to what their platform has (AppKit: NSEventModifierFlags and a key equivalent); the headless backend only
-// checks it. docs/NativeUiPlan.md section 4 is the rule.
+// checks it. docs/architecture/NativeUiPlan.md section 4 is the rule.
 
 #include <cctype>
 #include <cstddef>

@@ -1,6 +1,6 @@
 #pragma once
 
-// Tasks on pthreads (TaskSpawn, TaskWait; docs/spec/vm-design.md, Tasks on threads, docs/MultithreadingPrototype.md,
+// Tasks on pthreads (TaskSpawn, TaskWait; docs/spec/vm-design.md, Tasks on threads, docs/architecture/MultithreadingPrototype.md,
 // Threads For Real). A module with TaskSpawn is `threaded`: its heap routines allocate from a per-thread state
 // (NativeEmitterInternalsArm64ThreadHeap.h), and the routines below are emitted once after the functions. A module without TaskSpawn emits none of this, byte for byte as before.
 //

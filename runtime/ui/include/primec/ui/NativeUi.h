@@ -1,6 +1,6 @@
 #pragma once
 
-/* PrimeStruct native UI C ABI, version 0 (docs/NativeUiPlan.md section 4).
+/* PrimeStruct native UI C ABI, version 0 (docs/architecture/NativeUiPlan.md section 4).
  *
  * Plain C types only. Handles are opaque non-zero uint64_t values; 0 means
  * "none" or failure. Text in and out is UTF-8. Every function must be called on

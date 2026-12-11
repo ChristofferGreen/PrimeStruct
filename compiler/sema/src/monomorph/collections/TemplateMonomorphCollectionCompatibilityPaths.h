@@ -12,7 +12,7 @@ struct Context;
 
 // Removed/retired name membership delegates to the single authoritative
 // sets in primec/support/CollectionSpellingClassifier.h (decision D2 in
-// docs/CompatPathResolutionConsolidation.md).
+// docs/architecture/CompatPathResolutionConsolidation.md).
 
 bool isRemovedBorrowedSoaCompatibilityHelper(std::string_view helperName);
 

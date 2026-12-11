@@ -450,7 +450,7 @@ branching on known type names.
       call sites described
   - stop_rule: spec complete
   - evidence: Spec written and merged into Phase 2 section of
-    `docs/CollectionDecoupling.md`: `collection_type` and
+    `docs/architecture/CollectionDecoupling.md`: `collection_type` and
     `key_value_type` definition-level marker transforms; integration
     via `has_trait<T>(Collection)` / `has_trait<T>(KeyValue)` predicates;
     migration path via `typeHasCollectionCategoryTrait()` helper.

@@ -2,7 +2,7 @@
 
 // The outline of a validated program (`primec --emit=outline`, docs/spec/integration-and-tooling.md, Program Outline):
 // one JSON document that gives the shape of a program (definitions, signatures, summaries, effects and the call graph)
-// without any body. The development-mode view reads it and never parses source (docs/AiWorkflowPlan.md, section 3).
+// without any body. The development-mode view reads it and never parses source (docs/architecture/AiWorkflowPlan.md, section 3).
 
 #include "primec/ast/Ast.h"
 #include "primec/frontend/ExpandedSource.h"

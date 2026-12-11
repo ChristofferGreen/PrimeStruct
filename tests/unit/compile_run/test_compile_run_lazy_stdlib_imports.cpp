@@ -2,7 +2,7 @@
 
 #include "primec/pipeline/CompilePipeline.h"
 
-// TODO-5228 (docs/LibrarySymbolManifestLazyImports.md): opt-in iterative
+// TODO-5228 (docs/architecture/LibrarySymbolManifestLazyImports.md): opt-in iterative
 // lazy stdlib import expansion. --experimental-lazy-stdlib-imports defaults
 // off, so every other compile_run test is unaffected; these tests exercise
 // the flag directly against the two manifested modules

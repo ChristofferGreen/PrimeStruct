@@ -1,10 +1,10 @@
 # Modules and Static Libraries: Plan
 
 Classification: **design direction**. Nothing here is implemented. It replaces the one-paragraph library note in
-`docs/BuildSystemPlan.md` section 7 and is the design behind TODO-5922 to TODO-5933 (static libraries; the split is
-section 16). It builds on `docs/LibrarySymbolManifestLazyImports.md`, whose deferred Phase 5 is the same
+`docs/architecture/BuildSystemPlan.md` section 7 and is the design behind TODO-5922 to TODO-5933 (static libraries; the split is
+section 16). It builds on `docs/architecture/LibrarySymbolManifestLazyImports.md`, whose deferred Phase 5 is the same
 idea (a precompiled module interface, as in C++20 modules, Go export data and Rust metadata), and on `[namespace]` as a
-definition (TODO-5841, `docs/AiWorkflowPlan.md` section 6.5).
+definition (TODO-5841, `docs/architecture/AiWorkflowPlan.md` section 6.5).
 
 ## 1. Goal and terms
 
@@ -25,17 +25,17 @@ Checked in the sources on 2026-11-11.
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Compilation unit | `docs/PrimeStruct_SyntaxSpec.md` (the expanded source has no module boundaries), `docs/spec/source-pipeline.md` | Whole program: imports splice into one stream that is parsed, validated and lowered as a whole |
+| Compilation unit | `docs/guides/PrimeStruct_SyntaxSpec.md` (the expanded source has no module boundaries), `docs/spec/source-pipeline.md` | Whole program: imports splice into one stream that is parsed, validated and lowered as a whole |
 | Stdlib module roots | `stdlib/std/modules.psmeta`, `docs/spec/type-system.md` (Stdlib Module Inclusion Manifest) | Maps a root such as `/std/gfx` to one source file |
 | Per-symbol manifest | `compiler/syntax/include/primec/frontend/StdlibSymbolManifest.h`, `tools/generate_stdlib_manifest.cpp` | Each stdlib symbol has a path, a line range and a content hash (FNV-1a 64-bit, "not cryptographic"); the source slice is re-derived and re-verified against the hash |
-| Lazy import expansion | `docs/LibrarySymbolManifestLazyImports.md`, Phase 3 | Landed and the default: an import pulls in only the symbols a program reaches, to a fixed point |
+| Lazy import expansion | `docs/architecture/LibrarySymbolManifestLazyImports.md`, Phase 3 | Landed and the default: an import pulls in only the symbols a program reaches, to a fixed point |
 | Cross-process caching of validated symbols | the same document, Phase 5 | Deferred indefinitely: a stale hidden cache would be worse than a slow compile |
 | Visibility | `docs/spec/transforms.md` | `public` and `private` on definitions control what an import can see; the default for a definition is private |
 | IR module | `compiler/ir/include/primec/ir/Ir.h`, `compiler/ir/include/primec/ir/IrSerializer.h` | Functions, an entry index, a string table, struct layouts, an instruction source map, host imports; serialized with a schema version |
 | Opcode operands | `compiler/ir/include/primec/ir/IrOpcodeTable.h` | The table records which targets accept an opcode; **no table says which operands are function, string or host-import indices** (`Call`, `CallVoid`, `TaskSpawn`, `CallHost`, the string-printing and string-byte opcodes) |
 | Lowering | `compiler/ir/lowerer/pipeline/IrLowererLower.cpp` | Driven by one `entryPath`; whether it lowers only what the entry reaches was not checked |
 | Canonical dump | `primec --dump-stage ast` | Looks like a debug rendering, not source that parses back (it prints `return plus(p.x, p.y)` and `Point(block() {  })`); not fed back to the parser, so a library interface needs its own printer or must reuse source slices |
-| Build graph | `docs/BuildSystemPlan.md` | Reserves library and link node kinds |
+| Build graph | `docs/architecture/BuildSystemPlan.md` | Reserves library and link node kinds |
 
 ## 3. The idea in short
 
@@ -77,7 +77,7 @@ What it contains, in canonical PrimeStruct syntax:
 Two forms come from two stages: non-generic declarations need types the compiler has resolved (inferred return types
 are rewritten by the `single_type_to_return` transform), while generic definitions are taken before semantic
 validation, as written after text transforms. A **declaration printer** produces both; it is also what the formatter
-of `docs/AiWorkflowPlan.md` section 8 needs.
+of `docs/architecture/AiWorkflowPlan.md` section 8 needs.
 
 Alongside the text there is a **symbol table**, one entry per symbol: path, kind, a hash of its signature, a hash of
 its content (its own text, or for a generic its body), and a hash of the closure of symbols it references. The

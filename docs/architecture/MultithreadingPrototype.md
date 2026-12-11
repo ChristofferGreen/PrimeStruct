@@ -451,7 +451,7 @@ The semantic product should eventually publish enough task facts for lowering:
 ## Multi-Wait
 
 Multi-wait returns ordinary stdlib `tuple` values. The tuple storage and helper
-surface are tracked separately in `docs/TuplePrototype.md`.
+surface are tracked separately in `docs/architecture/TuplePrototype.md`.
 
 Implemented shape:
 
@@ -518,7 +518,7 @@ through `get<I>`, bracket indexing, or tuple destructuring.
 ## Threads For Real
 
 Classification: **design direction**, approved 2026-11-09 for a web server that
-uses several cores (`docs/WebAppsPlan.md`, Concurrency). Implemented so far: the
+uses several cores (`docs/architecture/WebAppsPlan.md`, Concurrency). Implemented so far: the
 sendable check of spawn arguments (TODO-5790) and the `TaskSpawn`/`TaskWait` IR
 with the VM scheduler below (TODO-5792, docs/spec/vm-design.md, Tasks), and the
 VM lowering of `[spawn]` to them for scalar callees, `Task<void>` included
@@ -645,7 +645,7 @@ has. The deterministic scheduler stays; it is not replaced.
   of synchronization events is enough to reproduce a threaded run, apart from host input and output. A threads run
   records that order (`--vm-record-sync`) and the deterministic scheduler replays it (`--vm-replay-sync`; TODO-5901,
   landed; format and ordering point in docs/spec/vm-design.md). This is also what lets the inspector
-  (`docs/VmInspectorPlan.md`) show a threaded run.
+  (`docs/architecture/VmInspectorPlan.md`) show a threaded run.
 - **Debug sessions** run programs with tasks on the deterministic scheduler, one DAP thread per task, so stopping every
   thread is trivial (TODO-5903, landed; docs/spec/vm-design.md, Tasks in a debug session).
 
@@ -733,7 +733,7 @@ user never writes it on a type. Decided 2026-11-09 after a review of what Rust's
   cross threads has not come up, and the native UI handles, the one candidate, are checked at run time instead.
 - **UI handles are not marked.** AppKit objects belong to the main thread, but a `Window` is a `u64` handle and so
   sendable. Instead of a type marker, every `ps_ui_*` entry point faults when called off the thread that called
-  `ps_ui_init` (`docs/NativeUiPlan.md` already states the rule): `ui call off the main thread: ps_ui_window_add_tab`.
+  `ps_ui_init` (`docs/architecture/NativeUiPlan.md` already states the rule): `ui call off the main thread: ps_ui_window_add_tab`.
   The check is in both backends and the VM marks the functions main-thread-only; the headless backend tests it.
 - A `String` made while a `StringArena` is open cannot be a spawn argument or be sent: `string escapes its arena
   via spawn` (or `via channel`), next to the existing return, outer-binding and container cases.
@@ -1104,7 +1104,7 @@ main() {
   the sendable `LiteralText`, so the app is sendable when its `State` is. An app that is not sendable is rejected
   where the server hands the `RwLock` to a worker (``spawn argument `app` of ... is not sendable: field `value` of RwLock<WebApp<Borrowed>>, field `state` of ...``). A handler that captures a `Pointer` is already rejected where it is written, under `serve` too.
 - **What runs in parallel:** receiving, parsing, serializing the response and sending, and the views. What does not:
-  the `get`, `post` and other handlers, including writing their page's HTML. Measured in docs/WebAppsPlan.md,
+  the `get`, `post` and other handlers, including writing their page's HTML. Measured in docs/architecture/WebAppsPlan.md,
   Concurrency. A view that writes the state is a compile error: its `[State]` parameter is a read-only borrow
   (docs/spec/value-lifecycle.md, Read-only roots).
 - The poller watches `/std/os` `stopSignalFd()`, a pipe the signal handler writes to, so `SIGINT` or `SIGTERM` ends
@@ -1123,7 +1123,7 @@ main() {
   real sockets on the VM are not built.
 - **Rejected: several processes on one port** (`SO_REUSEPORT`, N copies of the binary). Each process would have its
   own state: a POST would change one copy of the todo list and the next GET could read another. It only fits
-  stateless apps, and the stdlib's app model keeps state in the process (`docs/WebAppsPlan.md`, principle 2).
+  stateless apps, and the stdlib's app model keeps state in the process (`docs/architecture/WebAppsPlan.md`, principle 2).
 - **Later, filed but deferred:** sessions (TODO-5806). Keep-alive (TODO-5805) is done: a worker that answers a request with `keep-alive` hands the slot back
   to the poller, which watches it until `keepAliveTimeoutMs` passes.
 

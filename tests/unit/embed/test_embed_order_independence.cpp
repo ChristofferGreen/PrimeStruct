@@ -20,7 +20,7 @@ TEST_SUITE_BEGIN("primestruct.embed.order_independence");
 // TODO-5358: process-global and thread-local compiler state (source-location
 // cache, binding-type caches, stdlib surface registry, arena reset callbacks)
 // must never make the IR bytes of a program depend on what was compiled before
-// it or on which thread compiled it. See docs/CompilerArenaAllocator.md
+// it or on which thread compiled it. See docs/architecture/CompilerArenaAllocator.md
 // ("TODO-5358: compiler global state inventory").
 
 namespace {

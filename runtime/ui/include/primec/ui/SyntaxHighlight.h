@@ -1,6 +1,6 @@
 #pragma once
 
-// Syntax highlighting for the native UI text views (docs/NativeUiPlan.md). The lexers are small, line-tolerant scanners (no parsing, no
+// Syntax highlighting for the native UI text views (docs/architecture/NativeUiPlan.md). The lexers are small, line-tolerant scanners (no parsing, no
 // state across edits): they turn UTF-8 text into style runs over byte ranges,
 // which ps_ui_text_view_highlight applies through ps_ui_text_view_add_style.
 // Runs never overlap, start and end on code point boundaries, and are ordered.

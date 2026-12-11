@@ -8,7 +8,7 @@
 
 namespace primec {
 
-// The compiled form of a project's make.prime (docs/BuildSystemPlan.md section 8). `primec build` compiles the script
+// The compiled form of a project's make.prime (docs/architecture/BuildSystemPlan.md section 8). `primec build` compiles the script
 // with the build stdlib before it runs anything, which costs seconds; the script is stored as serialized VM IR in
 // `ProjectRoot/.ps/cache/` and the next run loads it instead of compiling. The compile is a pure function of the
 // script text, the compiler arguments, the compiler executable and the files the compile read, so the entry is

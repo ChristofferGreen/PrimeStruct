@@ -1,4 +1,4 @@
-// `b.option` of /std/build and `primec build --option` / `--list-options` (docs/BuildSystemPlan.md section 5). A `primec
+// `b.option` of /std/build and `primec build --option` / `--list-options` (docs/architecture/BuildSystemPlan.md section 5). A `primec
 // build` compiles each script with the build stdlib, about 1.2 s cold, and keeps the compiled script in the project, so
 // each case that runs scripts has one project with as few scripts as it can, and each case is a CTest entry of its own
 // (CMakeLists.txt). The options reach the script as program arguments, so they are not part of the script cache key.

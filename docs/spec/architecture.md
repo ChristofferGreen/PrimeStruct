@@ -22,7 +22,7 @@
 - **Intermediate representation:** envelope-tagged SSA-style IR shared by every backend (C++, GLSL, VM). Normalisation
   happens once; backends never see syntactic sugar.
 - **Graphics contract:** the windowed graphics language surface and locked spinning-cube v1 mini-spec are defined in
-  `docs/Graphics_API_Design.md` (`/std/gfx/*`, profile deduction, `VertexColored` wire layout, deterministic `GfxError`
+  `docs/architecture/Graphics_API_Design.md` (`/std/gfx/*`, profile deduction, `VertexColored` wire layout, deterministic `GfxError`
   codes). Current implementation status: the contract and host/sample coverage exist, canonical `/std/gfx/*` is now the
   authoritative public gfx surface, and `/std/gfx/experimental/*` remains only as a legacy compatibility shim over
   that canonical helper layer rather than as part of the public gfx contract. The experimental path still keeps an explicit `.prime` `GraphicsSubstrate` token/config
@@ -68,7 +68,7 @@
   therefore still mixes shared `.prime` simulation with browser/native/Metal host glue outside the fully canonical
   package path.
 - **Layered UI/rendering roadmap:** native windows use platform widgets through `/std/ui/native` and its handlers, with
-  the event values of `/std/ui/events` (docs/NativeUiPlan.md), and web pages use `/std/web` (docs/WebAppsPlan.md). The
+  the event values of `/std/ui/events` (docs/architecture/NativeUiPlan.md), and web pages use `/std/web` (docs/architecture/WebAppsPlan.md). The
   first `/std/ui` prototype (command lists, a layout tree, widgets, HTML adapter records, an input event stream and a
   login form) had no user and was retired in TODO-5711. The host bridge can blit a deterministic BGRA8 software surface
   through the native window presenter and macOS Metal host paths; its `--software-surface-ui-demo` mode renders a fixed
@@ -117,7 +117,7 @@
     (`imm` = index into `host_imports`) pops the declared parameters, calls the host function an embedder bound to that
     name, and pushes the result unless it returns void. Only the VM target accepts `CallHost`; validation rejects it for
     native, wasm, GLSL, and C++ targets, and VM debug sessions fault with a diagnostic. An embedder must bind every
-    import with a matching signature or execution fails before the first instruction (see `docs/Embedding.md`).
+    import with a matching signature or execution fails before the first instruction (see `docs/guides/Embedding.md`).
   - **Locals:** addressed by index; `LoadLocal`, `StoreLocal`, `AddressOfLocal` operate on the index encoded in `imm`.
   - **Strings:** string literals are interned in `string_table` and referenced by index in print ops (see PSIR
     versioning).

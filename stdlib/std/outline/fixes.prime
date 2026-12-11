@@ -1,4 +1,4 @@
-// /std/outline fixes (docs/spec/stdlib-reference.md, Outline fixes; docs/AiWorkflowPlan.md section 8): the raise lint's findings
+// /std/outline fixes (docs/spec/stdlib-reference.md, Outline fixes; docs/architecture/AiWorkflowPlan.md section 8): the raise lint's findings
 // that an outline made with `primec --emit=outline --lint=raise` lists, turned into the edit that applies them to a file.
 // `fix_files` names the files that have findings inside a box, and `fix_edit` makes, from the text a tab holds, the one
 // range replacement (`TextView.replaceRange`) that applies every finding of that file inside the box, so the editor makes

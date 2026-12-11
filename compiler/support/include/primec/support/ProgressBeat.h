@@ -1,6 +1,6 @@
 #pragma once
 
-// Progress beats for the test watchdog (docs/TestWatchdog.md).
+// Progress beats for the test watchdog (docs/guides/TestWatchdog.md).
 //
 // scripts/test_watchdog.py starts a test command with a pipe whose write end is
 // inherited as the descriptor named by PRIMESTRUCT_BEAT_FD. A beat is one line

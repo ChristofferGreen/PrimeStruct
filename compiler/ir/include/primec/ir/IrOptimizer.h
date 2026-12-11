@@ -11,7 +11,7 @@
 
 namespace primec {
 
-// Target-independent IR optimizer (docs/OptimizingBackendsPlan.md). Passes
+// Target-independent IR optimizer (docs/architecture/OptimizingBackendsPlan.md). Passes
 // rewrite an IrModule in place; every pass must leave a module that validates
 // for the same target and behaves identically: same output, exit code and
 // faults. The pipeline runs the selected passes in manifest order and repeats

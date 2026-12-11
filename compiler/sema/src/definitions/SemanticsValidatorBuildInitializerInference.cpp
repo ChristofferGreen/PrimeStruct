@@ -12,7 +12,7 @@ namespace primec::semantics {
 using namespace buildInitializerHelpers;
 
 std::string NameResolver::preferredCollectionHelperResolvedPath(const Expr &initializerCall) const {
-  // Steps 2b/2c (docs/CompatPathResolutionConsolidation.md): the shared
+  // Steps 2b/2c (docs/architecture/CompatPathResolutionConsolidation.md): the shared
   // spelling classifier is the single answer; the legacy composed
   // resolver is retired. The one intended behavior change from the
   // legacy era is decision D5: explicit /std/collections/soa_vector/*

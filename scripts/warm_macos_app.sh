@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launches a PrimeStruct app bundle once, invisibly, so its first real launch does not wait for Gatekeeper
-# (TODO-5755, docs/NativeUiPlan.md section 1).
+# (TODO-5755, docs/architecture/NativeUiPlan.md section 1).
 #
 # The first exec of code macOS has not seen is held until syspolicyd has assessed it (a notarization-ticket lookup over
 # the network, then an XProtect scan): 0.2 to 0.5 s for each new executable and dylib, seconds on a slow network. The

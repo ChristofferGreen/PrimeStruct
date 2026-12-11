@@ -9,7 +9,7 @@
 
 namespace primec::native_emitter {
 
-// Register allocation for the native emitters (docs/OptimizingBackendsPlan.md, Phase 3 and
+// Register allocation for the native emitters (docs/architecture/OptimizingBackendsPlan.md, Phase 3 and
 // section 12): x86_64 (NativeEmitterInternalsX64RegAlloc.h) and arm64
 // (NativeEmitterInternalsArm64RegAlloc.h). The plan is target-independent; the pool names the
 // target's registers.

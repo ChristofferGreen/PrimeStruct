@@ -18,7 +18,7 @@ namespace headless = primec::ui::headless;
 using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
-// The VM inspector of the editor's development mode (examples/apps/text_editor/main.prime, docs/VmInspectorPlan.md): Run >
+// The VM inspector of the editor's development mode (examples/apps/text_editor/main.prime, docs/architecture/VmInspectorPlan.md): Run >
 // Inspect Program starts `primevm --debug-dap` on the project's entry in a process, the client of /std/inspector speaks the
 // protocol, and the development area shows the stopped program's state. The headless backend starts no process: the
 // scripted answer of the process is a real transcript of `primevm --debug-dap` (tests/fixtures/inspector/seg_*.frames),

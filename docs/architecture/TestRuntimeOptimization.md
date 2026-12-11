@@ -262,7 +262,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   == 531`, `ctx.templateDefs.size() == 432` at one sample point. No single
   dominant hot function isolated — cost looks compounded across several
   sources, and the diffuse compat-helper fan-out matches the exact
-  fragmented architecture `docs/CompatPathResolutionConsolidation.md`
+  fragmented architecture `docs/architecture/CompatPathResolutionConsolidation.md`
   already documents as a maintainability problem, suggesting that
   consolidation would plausibly help here too as a side effect. Given this
   session already produced one real regression in this same subsystem
@@ -575,7 +575,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
     invoked its own stop_rule**: the remaining cost is diffuse across
     dozens of small string/allocation/lookup operations integral to the
     compat-path-resolution architecture
-    (`docs/CompatPathResolutionConsolidation.md`), not fixable at the
+    (`docs/architecture/CompatPathResolutionConsolidation.md`), not fixable at the
     leaf level without a larger, separately-scoped consolidation
     rewrite. Confirmed today's `smoke_core_paths`/`vm.core` measurements
     (14.7-15s per `ImageError` case, ~95s for a shard chaining 8 gfx
@@ -594,7 +594,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
     as a real cost for several subsequent runs.
 - 2026-08-10: User asked to fix TODO-4743 directly and explicitly
   authorized the large compat-path-resolution consolidation rewrite if
-  it was needed. Checking `docs/CompatPathResolutionConsolidation.md`
+  it was needed. Checking `docs/architecture/CompatPathResolutionConsolidation.md`
   first found **that rewrite had already landed** (all steps through 2c
   marked Complete, real commits) in a separate work stream after
   TODO-4743's own 2026-08-05 stop_rule invocation - but it targeted
@@ -646,11 +646,11 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   point) instead of today's whole-file text-splicing. Full plan,
   design rationale, risks, and a 4-phase TODO chain
   (TODO-5223 through TODO-5226) are in the new
-  `docs/LibrarySymbolManifestLazyImports.md` - this is a genuinely large
+  `docs/architecture/LibrarySymbolManifestLazyImports.md` - this is a genuinely large
   compiler feature (new manifest format + generator + restructuring the
   import-resolution loop from one-shot to iterative), not a leaf-sized
   fix, and follows the same characterize-first discipline that made
-  `docs/CompatPathResolutionConsolidation.md` succeed.
+  `docs/architecture/CompatPathResolutionConsolidation.md` succeed.
 - 2026-08-13: Re-examined TODO-4710's premise (cache stdlib `.prime`
   parse results across compile-pipeline test runs) and confirmed it's
   moot: every `compile_run` test spawns a fresh `./primec` subprocess
@@ -851,7 +851,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   before a single parse+validate pass, so the whole stdlib gets
   parsed/scanned regardless of how much of it is actually used) that the
   2026-08-10 log entry above already scoped as a separate, larger
-  architectural fix (`docs/LibrarySymbolManifestLazyImports.md`,
+  architectural fix (`docs/architecture/LibrarySymbolManifestLazyImports.md`,
   TODO-5223 through TODO-5226 - lazy, iterative import expansion). That
   work is out of scope for TODO-5232, which targeted specifically the
   `parseBindingInfo`/requirement-predicate-context redundancy TODO-5230
@@ -901,7 +901,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   process, and the doctest test binaries never construct it at all (stay
   entirely on the system allocator, unaffected by this work). Full
   mechanism, safety argument, and this pivot's rationale are in the new
-  `docs/CompilerArenaAllocator.md`.
+  `docs/architecture/CompilerArenaAllocator.md`.
   **Measured result** (release build, same machine before/after via `git
   stash`): `mini_vec.prime` repro wall-clock ~0.90-0.92s -> ~0.66s
   (**~27% faster**), peak RSS (`getrusage` `ru_maxrss`) ~36MB -> ~28.5MB
@@ -910,7 +910,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   sub-100ms directional target - consistent with the 2026-08-13
   TODO-5232 entry's own finding that the remaining floor is the
   whole-file text-splicing import architecture
-  (`docs/LibrarySymbolManifestLazyImports.md`), not allocator overhead.
+  (`docs/architecture/LibrarySymbolManifestLazyImports.md`), not allocator overhead.
   **Long-lived-process memory-growth check** (the most important
   verification per TODO-5234's stop_rule): sampled `/proc/<pid>/status`
   `VmRSS`/`VmHWM` every 15s across a full `PrimeStruct_semantics_tests`
@@ -951,7 +951,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   and thread_local cache found by it, and re-attempted TODO-5234's
   reset-per-`TEST_CASE` design under it. Three consecutive
   fix-rebuild-rerun-the-full-suite rounds each found a *different* class
-  or location of the same hazard (see `docs/CompilerArenaAllocator.md`'s
+  or location of the same hazard (see `docs/architecture/CompilerArenaAllocator.md`'s
   new "TODO-5235" section for the full account), the last of which
   surfaced more unverified candidates than it resolved - the opposite of
   convergence. Per this leaf's own stop_rule, reverted the reset wiring
@@ -1042,12 +1042,12 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   mimalloc-backed automatically (no `CompileArena.cpp` source changes
   needed) - the two mechanisms don't compete for the same allocations, so
   they add rather than trade off. **Recommendation** (full reasoning and
-  numbers in `docs/CompilerArenaAllocator.md`'s new "TODO-5237" section):
+  numbers in `docs/architecture/CompilerArenaAllocator.md`'s new "TODO-5237" section):
   keep the TODO-5234 arena and *add* mimalloc alongside it - this is what
   shipped. As with TODO-5232/5233/5234 before it, this still falls well
   short of the sub-100ms directional target - the remaining floor is
   still the whole-file text-splicing import architecture
-  (`docs/LibrarySymbolManifestLazyImports.md`), unchanged by any allocator
+  (`docs/architecture/LibrarySymbolManifestLazyImports.md`), unchanged by any allocator
   work. Verified Debug and RelWithDebInfo presets both configure cleanly
   and resolve the same `find_package` path (link-only change, no source
   `#include` of any mimalloc header, so no compile-flag-specific risk).
@@ -1299,7 +1299,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   directional target this chain has carried since TODO-5232 - stated
   honestly per this chain's own precedent, not glossed over. The remaining
   floor is most plausibly the whole-file text-splicing import architecture
-  itself (`docs/LibrarySymbolManifestLazyImports.md`, unchanged by any leaf
+  itself (`docs/architecture/LibrarySymbolManifestLazyImports.md`, unchanged by any leaf
   in this chain so far), plus whatever costs the post-fix profile's new,
   more-diffuse top contributors represent - a natural target for a further
   round of profiling in a future session, per this chain's own repeated
@@ -1347,7 +1347,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   fan-out, which was pulling in far more than the reachable-file boundary
   a *file-scoped* (non-wildcard-directory) submodule import should have.
   Confirmed this is not new territory by reading
-  `docs/LibrarySymbolManifestLazyImports.md`'s Non-Goals section first: it
+  `docs/architecture/LibrarySymbolManifestLazyImports.md`'s Non-Goals section first: it
   already flags that "imports that already name one specific file... are
   not the primary target - they already reasonably scope to one file's
   worth of text" - `/std/collections/vector/*` is exactly that
@@ -1456,7 +1456,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   possible - some call sites, e.g. `TemplateMonomorphExpressionRewrite.h`'s
   same-path helper resolution, use the SoA-pattern match itself to decide
   what to look up next, so there is no cheaper prior gate to reorder in
-  front of). Reading `docs/CollectionDecoupling.md`'s TODO-4656 track
+  front of). Reading `docs/architecture/CollectionDecoupling.md`'s TODO-4656 track
   confirms this diffusion is a known, intentionally-deferred piece of that
   broader architecture, not something this leaf should take on.
   **What the profile actually showed being expensive, though, was not the

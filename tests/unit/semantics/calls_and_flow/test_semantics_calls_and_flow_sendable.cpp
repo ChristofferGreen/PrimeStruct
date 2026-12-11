@@ -2,7 +2,7 @@
 
 #include "../test_semantics_helpers.h"
 
-// Spawn arguments cross to a task only when their type is sendable (docs/MultithreadingPrototype.md, Sendable
+// Spawn arguments cross to a task only when their type is sendable (docs/architecture/MultithreadingPrototype.md, Sendable
 // Values): the check runs on the concrete parameter types of the spawned callee, and a diagnostic names the path
 // from the argument to the value that is not sendable.
 

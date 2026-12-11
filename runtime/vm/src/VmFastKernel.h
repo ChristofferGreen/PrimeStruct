@@ -9,7 +9,7 @@
 
 namespace primec::vm_detail {
 
-// Flat execution loop for plain runs (docs/OptimizingBackendsPlan.md, Phase 4).
+// Flat execution loop for plain runs (docs/architecture/OptimizingBackendsPlan.md, Phase 4).
 // It never replaces the step kernel that debug sessions share: it only runs a
 // module whose every function passes the shared CFG analysis (consistent stack
 // depths, valid jump targets, returns that leave the caller's stack balanced,

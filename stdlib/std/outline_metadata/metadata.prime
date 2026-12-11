@@ -1,4 +1,4 @@
-// /std/outline_metadata (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 4.3): the facts about a project
+// /std/outline_metadata (docs/spec/stdlib-reference.md, docs/architecture/AiWorkflowPlan.md section 4.3): the facts about a project
 // that are not in its source, kept in `ProjectRoot/.ps/metadata.json`: which definitions a person marked Reviewed (the
 // canonical-form hash, the hash scheme and the date) and the text of each summary with the hash the definition had when
 // that text last changed. The file is JSON with a `formatVersion`, sorted keys and one definition per line, so two

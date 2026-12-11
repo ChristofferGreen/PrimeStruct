@@ -19,7 +19,7 @@ using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
 // The editor rebuilds the outline of an opened project in a background process (examples/apps/text_editor/main.prime,
-// docs/AiWorkflowPlan.md section 4.1): the compiler starts when a project opens, when a source file in it is saved and when
+// docs/architecture/AiWorkflowPlan.md section 4.1): the compiler starts when a project opens, when a source file in it is saved and when
 // one changes on disk; a newer run replaces an older one; a folder that is no project starts nothing. The headless backend
 // starts no process: it answers each start with a scripted answer, and the log shows the calls. Every case runs the editor on
 // the VM and again as the compiled programs (the mirror).

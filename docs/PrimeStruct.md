@@ -12,9 +12,9 @@ At a glance:
 - Backends target the shared canonical representation rather than reinterpreting surface syntax.
 
 Related design notes:
-- `docs/MemoryCapabilities.md` sketches a capability-checked memory-safety direction where ownership, references,
+- `docs/architecture/MemoryCapabilities.md` sketches a capability-checked memory-safety direction where ownership, references,
   effects, escape control, and unsafe raw-address authority share one inherited-authority model.
-- `docs/SafeArrayExtentViews.md` records a non-normative design direction for known array extents, runtime
+- `docs/architecture/SafeArrayExtentViews.md` records a non-normative design direction for known array extents, runtime
   preconditions, slices, and borrowed views inspired by Nagle's safe-array proposal for C. Its
   `require<...>` / `require(...)` phase split is now the language direction recorded below; the
   remaining extent and view surfaces are still design notes until their TODO leaves land.

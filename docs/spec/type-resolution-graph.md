@@ -100,7 +100,7 @@ Graph invalidation contract:
   invalidation boundaries affect correctness.
 
 Planned optional parallel-solve contract:
-- Baseline implementation design note: `docs/Semantics_Multithread_Design.md`.
+- Baseline implementation design note: `docs/architecture/Semantics_Multithread_Design.md`.
 - Parallel solve is an optimization of the established single-threaded graph resolver, not a second semantic model.
 - The single-threaded path remains the source of truth for:
   - node creation order
@@ -1013,7 +1013,7 @@ Procedural compile-time genericity contract:
   the program entry definition, in `restrict<...>` position, and in `ct_if`
   conditions, and non-checkable operands such as float parameters remain
   compile-time diagnostics.
-- `ensure(...)` is the postcondition form next to `require(...)` (docs/AiWorkflowPlan.md, section 5.3). It is a
+- `ensure(...)` is the postcondition form next to `require(...)` (docs/architecture/AiWorkflowPlan.md, section 5.3). It is a
   definition transform with a comma-separated predicate list, at most one per definition, on a function that returns
   a value. A predicate is a comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`) whose operands are integer literals,
   integer or `bool` parameters, `count(parameter)` and `result`, the name of the returned value; a function with a
@@ -1216,7 +1216,7 @@ Procedural compile-time genericity contract:
 - Generic public examples should use consistent parameter names such as `T`,
   `ElemT`, `LeftT`, `RightT`, and value-level names such as `N`.
 - High-level generic examples should follow the style section in
-  `docs/CodeExamples.md`: use plain inference for pass-through helpers,
+  `docs/guides/CodeExamples.md`: use plain inference for pass-through helpers,
   `require<...>` for forced compile-time obligations, `require(...)` for pure
   runtime-capable contracts that may be proven or checked, compile-time value
   facts for values such as lengths, `ct_if(...)` only when a branch must be

@@ -739,7 +739,7 @@ PhaseStatus rewriteLiteralAndTaskCalls(ExprRewriteContext &rc) {
     }
     if (voidTaskCount == expr.args().size()) {
       // Tasks without results: the wait stays a call that waits each handle in order and has no value
-      // (docs/MultithreadingPrototype.md, Multi-Wait).
+      // (docs/architecture/MultithreadingPrototype.md, Multi-Wait).
       return rc.done(true);
     }
     if (voidTaskCount > 0) {

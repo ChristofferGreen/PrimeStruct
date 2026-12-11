@@ -1,6 +1,6 @@
 #pragma once
 
-// One program, many execution forms (docs/OptimizingBackendsPlan.md, section 8).
+// One program, many execution forms (docs/architecture/OptimizingBackendsPlan.md, section 8).
 //
 // A ProgramCase is PrimeStruct source plus what it must do: an exit code and
 // optionally stdout and stderr. runProgramMatrix runs it through every

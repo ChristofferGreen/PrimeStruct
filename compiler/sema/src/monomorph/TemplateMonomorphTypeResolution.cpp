@@ -989,7 +989,7 @@ std::string resolveCalleePath(const Expr &expr,
                keyValueCompatibilityHelperBase(helperName));
   };
   // Shared collection-spelling classifier consultation
-  // (docs/CompatPathResolutionConsolidation.md Step 2a). Direct-call
+  // (docs/architecture/CompatPathResolutionConsolidation.md Step 2a). Direct-call
   // shapes only: method-call retirement/rejection (Mechanism B) is
   // validator-owned, and the classifier deliberately never canonicalizes
   // method shapes. Bare /soa/* spellings are deliberately NOT consulted

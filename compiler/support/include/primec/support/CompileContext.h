@@ -29,7 +29,7 @@ using SimpleCallResolutionMemo =
     std::unordered_map<std::string, SimpleCallResolution, TransparentStringHash, std::equal_to<>>;
 
 // State owned by one compilation (TODO-5359; design in
-// docs/CompilerArenaAllocator.md, "TODO-5358: compiler global state inventory
+// docs/architecture/CompilerArenaAllocator.md, "TODO-5358: compiler global state inventory
 // and CompileContext design"). Compilation entry points install a context with
 // CompileContext::Scope; helpers that cannot take a context parameter reach it
 // through CompileContext::current().

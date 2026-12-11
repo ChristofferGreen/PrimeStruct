@@ -12,7 +12,7 @@
 
 TEST_SUITE_BEGIN("primestruct.ir.format_cli");
 
-// `primec --format` (docs/CodeExamples.md, Formatter): the canonical layout of a source file, checked against the
+// `primec --format` (docs/guides/CodeExamples.md, Formatter): the canonical layout of a source file, checked against the
 // canonical form of the program before anything is printed or written. The tests run the primec binary from the build
 // directory.
 
@@ -137,7 +137,8 @@ TEST_CASE("the formatter names a comment or an unlexable file") {
   CHECK_FALSE(invalid.error.empty());
 }
 
-TEST_CASE("the formatter is idempotent over the example files that docs/CodeExamples.md names") {
+TEST_CASE(
+    "the formatter is idempotent over the example files that docs/guides/CodeExamples.md names") {
   std::vector<std::filesystem::path> files;
   for (const std::filesystem::path &directory : {repoRoot() / "examples" / "2.Inference",
                                                  repoRoot() / "examples" / "4.Transforms",

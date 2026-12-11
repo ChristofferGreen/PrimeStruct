@@ -1,4 +1,4 @@
-// Shared state for tasks (docs/MultithreadingPrototype.md, Threads For Real): `import /std/sync/*`.
+// Shared state for tasks (docs/architecture/MultithreadingPrototype.md, Threads For Real): `import /std/sync/*`.
 //
 // `Atomic<i32>` and `Atomic<i64>` are shared integer cells. An Atomic is a handle: copying one shares the cell, so a
 // task that gets a copy works on the same integer as its spawner, and the cell is freed when the last handle is

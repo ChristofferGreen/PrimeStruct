@@ -1,6 +1,6 @@
 #pragma once
 
-// `primec --emit=lib`: the content of a library archive from a validated module (docs/ModulesAndLibrariesPlan.md
+// `primec --emit=lib`: the content of a library archive from a validated module (docs/architecture/ModulesAndLibrariesPlan.md
 // section 7, docs/spec/integration-and-tooling.md, Library Archive).
 
 #include "primec/pipeline/CompilePipeline.h"

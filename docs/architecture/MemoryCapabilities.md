@@ -15,7 +15,7 @@ public API, allocator boundary, unsafe interop boundary, concurrency boundary,
 or nontrivial lifetime relationship needs to state its authority precisely.
 
 All PrimeStruct-shaped source examples in this note use the readable surface
-style from `docs/CodeExamples.md`: return/effect metadata in `[...]`, brace
+style from `docs/guides/CodeExamples.md`: return/effect metadata in `[...]`, brace
 local bindings, `return(...)`, method-style calls, `Reference<T>`, and
 `location(value)`. Capability requirements are shown as proposed metadata
 transforms such as `needs<read(value)>` or `needs<write(this)>`. Those

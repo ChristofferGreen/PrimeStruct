@@ -1,4 +1,4 @@
-// The build graph (docs/BuildSystemPlan.md, docs/spec/stdlib-reference.md, /std/build). A build script calls a `Build`
+// The build graph (docs/architecture/BuildSystemPlan.md, docs/spec/stdlib-reference.md, /std/build). A build script calls a `Build`
 // to add nodes to a `Graph`: compile steps, executables, static libraries and link edges. Nothing runs while the graph
 // is built, and nothing here touches the file system or starts a process; `graph.export()` turns the graph into
 // deterministic JSON. Node ids are derived from target names ("exe:app", "lib:core", "link:app>core") and the export
@@ -658,7 +658,7 @@ namespace build {
       return(this.exportStage(false))
     }
 
-    // Runs this graph now (docs/BuildSystemPlan.md section 3): the build stage that the script has reached. The runner
+    // Runs this graph now (docs/architecture/BuildSystemPlan.md section 3): the build stage that the script has reached. The runner
     // starts the script once per stage, giving the number of the stage it wants. A `run` before that stage returns at
     // once, because the runner built it already; the call of the wanted stage writes the export of this graph with
     // `"incomplete":true` and ends the script, so nothing after it runs (a `--dry-run` shows exactly that). Without a
@@ -780,7 +780,7 @@ namespace build {
       this.addTarget("exe:", "executable", name, cc, source)
     }
 
-    // A copy step (id "copy:<name>", docs/BuildSystemPlan.md section 3): the runner copies the file `from` (relative to the
+    // A copy step (id "copy:<name>", docs/architecture/BuildSystemPlan.md section 3): the runner copies the file `from` (relative to the
     // project) to `to` inside the output directory, removing the target first so the copy is a new file (the kernel keeps
     // the signature of the pages of an old one). It runs in the runner, not in the compiler; it is cached by the content
     // hash of the source and of the copy, so an unchanged source is not copied again. The destination must stay inside the
@@ -796,7 +796,7 @@ namespace build {
       this.collected.add(node)
     }
 
-    // A function step (id "step:<name>", docs/BuildSystemPlan.md section 4): the runner compiles the file `source` (relative
+    // A function step (id "step:<name>", docs/architecture/BuildSystemPlan.md section 4): the runner compiles the file `source` (relative
     // to the project) and runs the definition `function` (a path such as "/generate", taking no arguments and returning
     // i32; 0 is success) in its own process on a VM thread, next to the other steps. `inputs` are the files of the project it
     // reads and `outputs` the files it writes, relative to the output directory; the step writes them with
@@ -868,7 +868,7 @@ namespace build {
     }
 
     // Makes the step `targetId` ("compile:generated") start only when the step `dependencyId` ("step:gen") has finished
-    // successfully (docs/BuildSystemPlan.md section 4); two steps of one stage otherwise run in parallel. Call it after the
+    // successfully (docs/architecture/BuildSystemPlan.md section 4); two steps of one stage otherwise run in parallel. Call it after the
     // target is added; a target that does not exist is a problem of the export, and so are a dependency that does not
     // exist and a cycle. The edges are kept sorted and without duplicates.
     [mut effects(heap_alloc)]
@@ -909,7 +909,7 @@ namespace build {
       }
     }
 
-    // Includes the graph of `<dir>/make.prime` (docs/BuildSystemPlan.md section 7). Nothing runs here: the export lists
+    // Includes the graph of `<dir>/make.prime` (docs/architecture/BuildSystemPlan.md section 7). Nothing runs here: the export lists
     // the folder under `"subprojects"` and `primec build` runs that script (without the `build_run` effect, so it cannot
     // run steps), then merges its nodes with ids prefixed by `<dir>/` and every path of the nodes relative to the project.
     // A folder named twice is one inclusion.

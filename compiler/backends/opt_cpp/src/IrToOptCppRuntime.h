@@ -598,7 +598,7 @@ inline void ps_wait_signal(PsWaits &waits) {
 
 )CPP";
 
-// Tasks on threads (docs/MultithreadingPrototype.md, Runtime Model), written inside the program's unnamed
+// Tasks on threads (docs/architecture/MultithreadingPrototype.md, Runtime Model), written inside the program's unnamed
 // namespace when the module has task opcodes. A spawned task is one OS thread with an `Rt` of its own: call depth
 // and local numbering start at 0, as on the VM (a local address means nothing on another stack), and its heap is an
 // arena the spawner acquired for it. The handle has the VM's encoding (a tag in bits 48-62, the slot's generation in

@@ -82,7 +82,7 @@ or a semicolon if you intended to index.
   }` is shorthand for prepending `/foo` to enclosed names, and namespaces may be reopened freely.
 - **`namespace` transform:** `[namespace] foo { ... }` is a definition that holds only definitions, so its transform
   list can carry other transforms. It takes no parameters, template list or `return`, is not callable and not a type,
-  lowers to nothing, and blocks at one path fold into one namespace. See `docs/PrimeStruct_SyntaxSpec.md` section 3.3.
+  lowers to nothing, and blocks at one path fold into one namespace. See `docs/guides/PrimeStruct_SyntaxSpec.md` section 3.3.
 - **`pure` transform:** `[pure]` asserts that a function or method has the purity level `pure` (docs/spec/integration-and-tooling.md,
   Program Outline, Purity): it demands no effect, allocates nothing, writes nothing global and writes through none of its
   parameters, and everything it calls has the same level. It takes no arguments, appears once, and is an error on a

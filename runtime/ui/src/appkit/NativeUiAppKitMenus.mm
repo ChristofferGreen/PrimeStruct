@@ -484,7 +484,7 @@ bool ps_ui_menu_bar_add(uint64_t menuHandle) {
   return true;
 }
 
-// ---- toolbar (docs/NativeUiPlan.md section 17) ------------------------------------------------------------
+// ---- toolbar (docs/architecture/NativeUiPlan.md section 17) ------------------------------------------------------------
 
 uint64_t ps_ui_toolbar_create(void) {
   requireOwnerThread("ps_ui_toolbar_create");

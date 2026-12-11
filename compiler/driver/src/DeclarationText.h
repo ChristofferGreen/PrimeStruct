@@ -1,6 +1,6 @@
 #pragma once
 
-// Canonical PrimeStruct text of the pieces of a definition (docs/ModulesAndLibrariesPlan.md, section 5). This is the
+// Canonical PrimeStruct text of the pieces of a definition (docs/architecture/ModulesAndLibrariesPlan.md, section 5). This is the
 // declaration printer of `--emit=interface`; it is not `--dump-stage ast`, which is a debug rendering. Every function is
 // a pure function of its inputs and prints one line (no newline) unless it says otherwise.
 

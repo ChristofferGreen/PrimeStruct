@@ -11,7 +11,7 @@
 
 namespace primec {
 
-// The heaps of a program whose tasks run on threads (docs/MultithreadingPrototype.md, Heaps): one arena per
+// The heaps of a program whose tasks run on threads (docs/architecture/MultithreadingPrototype.md, Heaps): one arena per
 // thread, each a VmHeapCore and a VmTextHeap, found by the arena number in address bits 41 to 46. The VM does not
 // use it (one arena, no locks); the optimized C++ backend pastes it into generated programs after VmTextHeapSource.
 // The body lives in VmHeapArenasBody.inc and is expanded twice, like VmHeapCore: here as code (for the unit tests)

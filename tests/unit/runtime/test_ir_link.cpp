@@ -15,7 +15,7 @@
 using namespace primec;
 using namespace ir_link_test;
 
-// The IR link (TODO-5922, docs/ModulesAndLibrariesPlan.md section 9) with hand-built serialized modules.
+// The IR link (TODO-5922, docs/architecture/ModulesAndLibrariesPlan.md section 9) with hand-built serialized modules.
 TEST_SUITE_BEGIN("primestruct.runtime.ir_link");
 
 namespace {

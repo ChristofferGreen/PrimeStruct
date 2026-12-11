@@ -65,7 +65,7 @@ that takes `[string]` parameters, returns literals or prints literals keeps its 
 
 ### Borrowing
 
-A slice is a loan on its owner's root binding, under the rules of `docs/SafeArrayExtentViews.md` (Borrow Checking For
+A slice is a loan on its owner's root binding, under the rules of `docs/architecture/SafeArrayExtentViews.md` (Borrow Checking For
 Views), checked lexically until the slice's last use:
 
 - Read slices may overlap each other. A `Write` slice conflicts with any other live slice or reference into the same

@@ -5,7 +5,7 @@
 #include <string>
 #include <utility>
 
-// The toolbar, the preview modes and the markdown edits of the headless backend (docs/NativeUiPlan.md section 17):
+// The toolbar, the preview modes and the markdown edits of the headless backend (docs/architecture/NativeUiPlan.md section 17):
 // the part of the C ABI in primec/ui/NativeUi.h that a markdown window's toolbar needs. The widget tree, the call log
 // and the helpers are NativeUiHeadlessState.h.
 

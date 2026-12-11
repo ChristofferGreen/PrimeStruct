@@ -1721,4 +1721,4 @@ Draft constraints:
 - GPU ID helpers are scalar (`i32`) per axis.
 - Storage buffers use `Buffer<T>` plus `/std/gpu/buffer_load` / `/std/gpu/buffer_store` helpers.
 - Windowed graphics API shape (`/std/gfx/*`, frame/present flow, vertex wire contracts) is specified in
-  `docs/Graphics_API_Design.md` and is separate from this compute-focused section.
+  `docs/architecture/Graphics_API_Design.md` and is separate from this compute-focused section.

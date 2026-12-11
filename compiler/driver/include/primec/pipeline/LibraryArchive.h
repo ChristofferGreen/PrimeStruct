@@ -1,6 +1,6 @@
 #pragma once
 
-// The library archive (`.psa`) of `primec --emit=lib` (docs/ModulesAndLibrariesPlan.md sections 6 and 7,
+// The library archive (`.psa`) of `primec --emit=lib` (docs/architecture/ModulesAndLibrariesPlan.md sections 6 and 7,
 // docs/spec/integration-and-tooling.md, Library Archive): one deterministic file of named sections. This unit writes
 // and reads the container; compiler/driver/src/LibraryBuild.cpp makes its content from a validated module.
 

@@ -1,7 +1,7 @@
 #pragma once
 
 // Per-thread allocator states of a threaded module (a module with TaskSpawn): each thread allocates from a state of
-// its own, so the heap routines take no lock (docs/MultithreadingPrototype.md, Heaps).
+// its own, so the heap routines take no lock (docs/architecture/MultithreadingPrototype.md, Heaps).
 //
 // A state is the allocator state the heap always had (chunk cursor and end, one free-list head per size class) plus
 // a remote-free head and a pool link. The main thread keeps the data segment's state; a spawned thread takes one

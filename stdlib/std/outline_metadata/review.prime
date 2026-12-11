@@ -1,4 +1,4 @@
-// /std/outline_metadata review facts (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md sections 4.3 and 6.2): the
+// /std/outline_metadata review facts (docs/spec/stdlib-reference.md, docs/architecture/AiWorkflowPlan.md sections 4.3 and 6.2): the
 // metadata of a project read against an outline. `stamp_summaries` records the stamp of every summary whose text
 // changed, `mark_definition_reviewed` stores a Reviewed mark at the hash the outline gives, and `review_notes` writes the
 // notes `/std/outline` `describe` draws: the review state and the summary state (fresh, stale or missing) of every

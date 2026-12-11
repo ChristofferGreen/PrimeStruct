@@ -1,4 +1,4 @@
-// /std/outline changes (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 5.5): two outlines compared into
+// /std/outline changes (docs/spec/stdlib-reference.md, docs/architecture/AiWorkflowPlan.md section 5.5): two outlines compared into
 // one change class per definition. The real pair is the outline of tests/fixtures/outline/changes/base.prime and
 // current.prime made by `primec --emit=outline`; the other pairs are small outlines written here. The comparison runs on
 // the VM; nothing opens a window and no git is run.

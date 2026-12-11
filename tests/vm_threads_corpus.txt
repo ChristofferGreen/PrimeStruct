@@ -1,4 +1,4 @@
-# The concurrent corpus (TODO-5900; docs/MultithreadingPrototype.md, VM Threads).
+# The concurrent corpus (TODO-5900; docs/architecture/MultithreadingPrototype.md, VM Threads).
 #
 # Every test source that runs a program on a task schedule is listed here. A program in the corpus runs on the eager
 # schedule once and under `primevm --vm-threads` repeatedly (PRIMESTRUCT_VM_THREADS_CORPUS=<n>), and each threads run

@@ -104,7 +104,7 @@ CompatSpellingDecision classifyCollectionHelperSpelling(
                            ? std::string(path)
                            : "/" + std::string(path);
 
-  // Rule order (docs/CompatPathResolutionConsolidation.md, Goal):
+  // Rule order (docs/architecture/CompatPathResolutionConsolidation.md, Goal):
   // shadow precedence first, rejection second, canonicalization last -
   // with one pinned exception below.
 

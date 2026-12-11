@@ -1,6 +1,6 @@
 #pragma once
 
-// Markdown to HTML for the native UI's preview pane (docs/NativeUiPlan.md). A CommonMark and
+// Markdown to HTML for the native UI's preview pane (docs/architecture/NativeUiPlan.md). A CommonMark and
 // GitHub-flavoured subset, written for previewing notes and READMEs; it is plain text in and text out, so
 // every backend and every compile mode shares it.
 //

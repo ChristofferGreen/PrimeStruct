@@ -10,7 +10,7 @@
 namespace primec::native_emitter {
 
 // A local kept in a machine register for the whole function instead of its
-// frame slot (docs/OptimizingBackendsPlan.md, Phase 3).
+// frame slot (docs/architecture/OptimizingBackendsPlan.md, Phase 3).
 struct PromotedLocal {
   uint32_t index = 0;
   uint8_t reg = 0;

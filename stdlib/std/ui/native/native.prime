@@ -1,5 +1,5 @@
 // Native UI surface over the version-0 C ABI (runtime/ui/include/primec/ui/NativeUi.h,
-// docs/NativeUiPlan.md). The runner binds the ps_ui_* host functions; programs
+// docs/architecture/NativeUiPlan.md). The runner binds the ps_ui_* host functions; programs
 // use App, Window, TextView and Menu and loop on App.waitEvent().
 // Text that comes back from the platform, and text the program builds, is the owned
 // `String` (import /std/text/*); fixed labels (titles, shortcuts) stay `string` literals.

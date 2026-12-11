@@ -1,7 +1,7 @@
 # PrimeStruct Space Prototype
 
 Status: early prototype design note, not yet part of the canonical language
-spec. Depends on substrate tracked in `docs/OverloadResolutionPrototype.md`
+spec. Depends on substrate tracked in `docs/architecture/OverloadResolutionPrototype.md`
 and, for its full blocking semantics, on the scheduler work `docs/
 MultithreadingPrototype.md` already lists as remaining implementation work.
 When the design here is stable enough, fold the accepted parts into
@@ -60,7 +60,7 @@ Mount Points").
   language does not have yet, and is explicitly deferred)
 - real concurrent blocking `take`/`read` in the first runtime slice. The
   current VM/native runtime "deliberately does not... schedule multiple
-  tasks concurrently" (`docs/MultithreadingPrototype.md`); true blocking
+  tasks concurrently" (`docs/architecture/MultithreadingPrototype.md`); true blocking
   wake-on-insert needs that scheduler work to exist first. See "Concurrency
   Model."
 - distributed or cross-process spaces
@@ -73,7 +73,7 @@ Mount Points").
 convention. Reasoning: `tuple`/`vector`/`map`/`array` are plain value
 containers; `Space` is a coordination/resource primitive with effects and
 blocking behavior, the same category as `Task<T>`, `Atomic<T>`, and
-`Mutex<T>` in `docs/MultithreadingPrototype.md`'s "High-Level And
+`Mutex<T>` in `docs/architecture/MultithreadingPrototype.md`'s "High-Level And
 Low-Level Layers" — those are all `PascalCase`. `Space` follows that
 family.
 
@@ -135,7 +135,7 @@ read([string] path) { ... }   // blocks until a value is present, does not remov
 
 A path is an ordinary runtime `string` split on `/`. There is no new
 language-level path type — this is deliberate, mirroring
-`docs/TuplePrototype.md`'s bias toward not inventing compiler-native
+`docs/architecture/TuplePrototype.md`'s bias toward not inventing compiler-native
 machinery where ordinary stdlib types suffice.
 
 Internally, `Space` needs a hashable, cheaply comparable key per path
@@ -190,7 +190,7 @@ e.g. inside a hot loop):
 ```
 
 These are now a true overload set: type-based same-arity overload
-resolution (Phase 1 of `docs/OverloadResolutionPrototype.md`) is
+resolution (Phase 1 of `docs/architecture/OverloadResolutionPrototype.md`) is
 implemented, so `insert([string] ...)` and `insert([PathKey] ...)` coexist
 at one path and call sites select by argument type — the exact
 string-vs-`PathKey` pattern is pinned by the "same-arity helper overloads
@@ -276,7 +276,7 @@ Two separate questions, decided differently:
 
 **Calls into a mounted handler are serialized by the runtime, not the
 handler.** One in-flight call per mount point at a time. This matches
-`docs/MultithreadingPrototype.md`'s existing stance ("shared mutable state
+`docs/architecture/MultithreadingPrototype.md`'s existing stance ("shared mutable state
 is rejected by default unless wrapped in safe primitives") — a
 `SpaceHandler` implementation stays ordinary sequential code: no locks,
 no atomics, no `unsafe`. If a specific mount point becomes a contention
@@ -286,7 +286,7 @@ not to push concurrent-reentrancy reasoning onto every handler author by
 default.
 
 **Blocking `take`/`read` needs the scheduler work that does not exist
-yet.** `docs/MultithreadingPrototype.md` is explicit that the current
+yet.** `docs/architecture/MultithreadingPrototype.md` is explicit that the current
 runtime slice "deliberately does not... schedule multiple tasks
 concurrently," and lists "true parallel scheduling, task groups, detached
 tasks, channels, and scheduler controls" as remaining work. A real
@@ -305,7 +305,7 @@ the same visible-effects rule `effects(task)` already establishes for
 `[spawn]`/`wait`. Once blocking `take`/`read` exist, they additionally
 require `effects(task)` (parking is a scheduler operation, same as
 `wait`), matching this expected diagnostic shape from
-`docs/MultithreadingPrototype.md`:
+`docs/architecture/MultithreadingPrototype.md`:
 
 ```text
 space operation requires space effect
@@ -322,14 +322,14 @@ no viable overload for `insert`: no candidate accepts (bool, i32)
 ```
 
 The last one only applies once `Space` adopts a true `insert` overload set
-per `docs/OverloadResolutionPrototype.md`; until then, `insert` and
+per `docs/architecture/OverloadResolutionPrototype.md`; until then, `insert` and
 `insert_by_key` are distinct names and ordinary "no matching definition"
 diagnostics apply.
 
 ## Relationship To Multithreading Prototype
 
 `Space` is a safe shared-state primitive in the same category
-`docs/MultithreadingPrototype.md` already reserves space for under
+`docs/architecture/MultithreadingPrototype.md` already reserves space for under
 "Future safe shared-state primitives," alongside `Atomic<T>` and
 `Mutex<T>`/`RwLock<T>`. Its blocking operations are gated on that
 document's "remaining implementation work" (true parallel scheduling), not
@@ -339,7 +339,7 @@ on anything specific to `Space` itself.
 
 `Space.insert`/`try_take`/`try_read` presenting one name each for both
 `string` and `PathKey` argument forms is the concrete motivating case for
-`docs/OverloadResolutionPrototype.md`. That document's Phase 0
+`docs/architecture/OverloadResolutionPrototype.md`. That document's Phase 0
 (consolidate the arity-only resolution that is currently re-derived by
 string convention in ~28 files) and Phase 1 (type-based matching, with the
 C++-style specificity rule for the generic-vs-concrete case) are both
@@ -364,11 +364,11 @@ Buildable against today's compiler and runtime (no new substrate):
 
 Blocked on other prototype substrate:
 
-- [ ] blocking `take`/`read` — needs `docs/MultithreadingPrototype.md`'s
+- [ ] blocking `take`/`read` — needs `docs/architecture/MultithreadingPrototype.md`'s
   true parallel scheduling work
 - [ ] per-path wait queues for blocking operations — same dependency
 - [ ] true `insert`/`take`/`read` overload sets (`string` vs `PathKey`
-  under one name) — needs `docs/OverloadResolutionPrototype.md` Phase 0
+  under one name) — needs `docs/architecture/OverloadResolutionPrototype.md` Phase 0
   and Phase 1
 - [ ] heterogeneous mount-point handler types in one `Space` instance
   (option 2 in "Routing And Mount Points") — needs new trait-object /

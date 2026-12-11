@@ -14,7 +14,7 @@
 #include <thread>
 
 // The contract of the native UI C ABI (runtime/ui/include/primec/ui/NativeUi.h) for every backend, written against the C calls
-// only (docs/NativeUiPlan.md section 9, Backend contract). The scenarios need no event loop and open no visible
+// only (docs/architecture/NativeUiPlan.md section 9, Backend contract). The scenarios need no event loop and open no visible
 // window. The only backend-specific code of this file is `ContractBackend`; a backend gets the same suite by giving
 // that class its own setUp, tearDown and callFromSecondThread.
 TEST_SUITE_BEGIN("primestruct.ui.contract");
@@ -116,7 +116,7 @@ TEST_CASE(
   CHECK_FALSE(ps_ui_supports(8));
   CHECK_FALSE(ps_ui_supports(-1));
   CHECK_FALSE(ps_ui_supports(1000));
-  // A backend without a feature fails the calls of that feature (docs/NativeUiPlan.md section 4).
+  // A backend without a feature fails the calls of that feature (docs/architecture/NativeUiPlan.md section 4).
   const uint64_t button = ps_ui_button_create("Go");
   REQUIRE(button != 0);
   CHECK(ps_ui_widget_watch(button, PS_UI_WATCH_HOVER) == inputEvents);

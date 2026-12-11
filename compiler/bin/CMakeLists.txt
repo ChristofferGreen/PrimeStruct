@@ -20,7 +20,7 @@ if(NOT APPLE AND NOT WIN32)
 endif()
 
 # Standalone generator for TODO-5224's per-module stdlib symbol manifests -
-# see docs/LibrarySymbolManifestLazyImports.md. Only needs the frontend
+# see docs/architecture/LibrarySymbolManifestLazyImports.md. Only needs the frontend
 # (Lexer/Parser/Ast/AstPrinter), not the full compile pipeline.
 add_executable(generate_stdlib_manifest ${CMAKE_SOURCE_DIR}/tools/generate_stdlib_manifest.cpp)
 target_link_libraries(generate_stdlib_manifest PRIVATE primec_syntax_lib)

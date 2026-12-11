@@ -9,12 +9,12 @@ import /std/ui/events/*
 import /std/ui/native/*
 
 // PrimeScroll: a plain-text editor with one native tab per document
-// (docs/NativeUiPlan.md section 6). Editing, selection, clipboard and undo come
+// (docs/architecture/NativeUiPlan.md section 6). Editing, selection, clipboard and undo come
 // from the platform's own text view. This program owns the documents' life
 // cycle: Open/Save/Save As, and asking before unsaved text is discarded. Each
 // tab is a window whose document path the backend stores, so the program keeps
 // no per-document variables and works on the active tab. Every menu item, toolbar
-// button and control has its own handler (`AppHandlers<Editor>`, docs/NativeUiPlan.md
+// button and control has its own handler (`AppHandlers<Editor>`, docs/architecture/NativeUiPlan.md
 // section 5); `app.run(handlers)` dispatches the events.
 //
 //   primestruct_app examples/apps/text_editor/main.prime
@@ -26,7 +26,7 @@ import /std/ui/native/*
 // offset of the chosen one:
 // - `scroll`: View > Scroll Preview, the scroll modes (independently, linearly, by block, with the cursor); the chosen
 //   one carries a check mark and is the `scrollMode` preference.
-// - `mode`: View > Editor, Split View and Preview, and the markdown toolbar's segments (docs/NativeUiPlan.md
+// - `mode`: View > Editor, Split View and Preview, and the markdown toolbar's segments (docs/architecture/NativeUiPlan.md
 //   section 17).
 // - `format`: the operation of ps_ui_text_view_markdown_edit (bold 0, italic 1, ... table format 14); `heading`: the
 //   level, 0 for a paragraph; `table`: Insert Table 2 by 2, 3 by 3, 4 by 3, 5 by 4; `align`: left, center, right.
@@ -44,12 +44,12 @@ import /std/ui/native/*
 // Opening a file a tab already holds (Finder, File > Open, Open Recent, the folder tree) selects that tab and checks the
 // file against the disk: unchanged does nothing, changed reloads a clean tab, and a tab with unsaved edits asks Save,
 // Reload or Cancel (Cancel keeps the tab marked as changed on disk).
-// Open Folder (docs/NativeUiPlan.md section 19): File > Open Folder... shows a folder as a tree of files and folders in a
+// Open Folder (docs/architecture/NativeUiPlan.md section 19): File > Open Folder... shows a folder as a tree of files and folders in a
 // sidebar at the left of every tab, with the system's own icons, listed as the user opens folders. Choosing a file opens
 // it as a tab. The folder is watched: the tree follows what changes on disk, a tab with no unsaved edits shows the new
 // text of its file, and a tab with unsaved edits is marked as changed on disk (its text is never overwritten). The folder
 // joins File > Open Recent and comes back with the last session. Nothing of it exists until a folder is opened.
-// Running a script (docs/NativeUiPlan.md section 18): `run` executes the tab's text on the embedded interpreter and
+// Running a script (docs/architecture/NativeUiPlan.md section 18): `run` executes the tab's text on the embedded interpreter and
 // shows its output in the pane under the editor, `stop` ends a run that does not end, `output` toggles the pane, and
 // the end of a run arrives as `scriptDone` (the pane already shows how it ended).
 [struct]
@@ -1168,7 +1168,7 @@ Editor() {
   // for a folder that is no project or when no folder is open.
   [public String mut] projectFolder{String{}}
   [public BackgroundRun mut] outline{BackgroundRun{}}
-  // The box view (docs/AiWorkflowPlan.md section 4): the box it has entered ("" for the whole program), and what it
+  // The box view (docs/architecture/AiWorkflowPlan.md section 4): the box it has entered ("" for the whole program), and what it
   // shows. `boxVersion` goes up whenever the picture should change (a new outline, another box entered, a project
   // opened); `boxWindows[i]` drew version `boxVersions[i]`, so a window that opens later draws too, and `boxSeenKey`
   // is the state of the outline run the view last saw. All of it stays idle outside development mode.
@@ -1176,24 +1176,24 @@ Editor() {
   // The lens the boxes are colored by (`effects`, the default while this is empty, `structure`, `purity` or `change`); a
   // click on its choice at the top of the view sets it, and a new outline keeps it.
   [public String mut] boxLens{String{}}
-  // The level lens (docs/AiWorkflowPlan.md section 5.4): `primec --emit=outline --lint=raise` in a background process that
+  // The level lens (docs/architecture/AiWorkflowPlan.md section 5.4): `primec --emit=outline --lint=raise` in a background process that
   // starts only once the lens is chosen (and again with every new outline while it is), whose outline carries the raisable
   // and low-level counts and the lint's findings that `Fix all` applies. `levelNote` says why the last `Fix all` did nothing.
   [public BackgroundRun mut] levelOutline{BackgroundRun{}}
   [public String mut] levelNote{String{}}
-  // The coverage lens (docs/AiWorkflowPlan.md section 5.3): Run > Run Tests runs `primec --test --emit-coverage` on the project's
+  // The coverage lens (docs/architecture/AiWorkflowPlan.md section 5.3): Run > Run Tests runs `primec --test --emit-coverage` on the project's
   // entry in a background process, on that action only; the document of the last run that passed is kept (`testRun.latest()`),
   // written to `.ps/coverage.json`, and `primec --emit=outline --coverage` in `coverageOutline` merges it into the outline.
   [public BackgroundRun mut] testRun{BackgroundRun{}}
   [public BackgroundRun mut] coverageOutline{BackgroundRun{}}
   // The run of `testRun` whose document was last written (`testRun.runs`).
   [public i32 mut] coverageWrittenRuns{0}
-  // The change lens (docs/AiWorkflowPlan.md section 5.5): the outline of the last commit (`BaseOutline`, background
+  // The change lens (docs/architecture/AiWorkflowPlan.md section 5.5): the outline of the last commit (`BaseOutline`, background
   // processes that start only once the lens is chosen) and the comparison of the current outline with it, made again when
   // either changes (`changesKey` is the outline run and base version it was made for).
   [public BaseOutline mut] baseOutline{BaseOutline{}}
   [public String mut] changesText{String{}}
-  // The lowered pane (docs/AiWorkflowPlan.md section 5.6): the lowered form of the definition last chosen in the box view,
+  // The lowered pane (docs/architecture/AiWorkflowPlan.md section 5.6): the lowered form of the definition last chosen in the box view,
   // in place of the boxes while it is on; `loweredSeen` is the version of it the windows last drew.
   [public LoweredPane mut] lowered{LoweredPane{}}
   [public i32 mut] loweredSeen{0}
@@ -1201,7 +1201,7 @@ Editor() {
   [public String mut] cursorSeenFile{String{}}
   [public i32 mut] cursorSeenLine{0}
   [public i32 mut] changesKey{-1}
-  // The project metadata (`.ps/metadata.json`, docs/AiWorkflowPlan.md section 4.3): read when the first outline of a project
+  // The project metadata (`.ps/metadata.json`, docs/architecture/AiWorkflowPlan.md section 4.3): read when the first outline of a project
   // arrives, written only when a person marks a definition reviewed or a summary stamp changes. `reviewNotes` is what
   // the box view draws of it for the last outline (`review_notes`), `reviewSeenRuns` the outline run it was made for.
   [public Metadata mut] projectMetadata{Metadata{}}
@@ -1221,7 +1221,7 @@ Editor() {
   [public BoxPicture mut] boxPicture{BoxPicture{}}
   // The same for the VM inspector: its description for one version, area width and selected item (kept in `lens`).
   [public BoxPicture mut] inspectorPicture{BoxPicture{}}
-  // The VM inspector (docs/VmInspectorPlan.md), part of development mode: Run > Inspect Program runs the project's entry under
+  // The VM inspector (docs/architecture/VmInspectorPlan.md), part of development mode: Run > Inspect Program runs the project's entry under
   // `primevm --debug-dap` in a process of its own (`debugProcess`), `debug` is the client that speaks the protocol, and
   // while `inspecting` the development area shows the stopped program's state in place of the box view. A crash of the
   // program ends only the session. `inspectorSelected` is the key of the item chosen in the tree.

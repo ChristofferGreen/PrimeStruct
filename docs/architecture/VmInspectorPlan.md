@@ -2,7 +2,7 @@
 
 Classification: **design direction**. Nothing here is implemented and no `docs/todo.md` entries are filed yet; the
 slices in section 12 become entries as the open decisions in section 13 are made. It is a companion to
-`docs/AiWorkflowPlan.md`: that plan lets a person read a project's code quickly, this one lets them see what the
+`docs/architecture/AiWorkflowPlan.md`: that plan lets a person read a project's code quickly, this one lets them see what the
 code does when it runs.
 
 ## 1. Goal
@@ -90,7 +90,7 @@ struct or in a vector's storage, or in a stack frame.
 - **Problems come to the user.** A leak is a badge in the toolbar, a row in the tree and a mark on the timeline; the
   user does not have to look for it.
 
-The window is drawn with the display language of `docs/AiWorkflowPlan.md` section 4.2, and its tree is the same
+The window is drawn with the display language of `docs/architecture/AiWorkflowPlan.md` section 4.2, and its tree is the same
 hierarchy as the box view (namespace, struct, definition), so a function or struct selected here can be opened
 there and the other way round. The run-time lens of that plan (section 5.8) reads the same data.
 
@@ -213,7 +213,7 @@ Details:
 - The address check must cost nothing in a run without watches.
 
 Breakpoints and watches are per user. They are stored in `ProjectRoot/.ps/local.json`, which is not committed
-(`metadata.json` of `docs/AiWorkflowPlan.md` section 4.3 is). A watch on one object cannot outlive the run; the
+(`metadata.json` of `docs/architecture/AiWorkflowPlan.md` section 4.3 is). A watch on one object cannot outlive the run; the
 other kinds are named by path and can.
 
 ## 9. Memory: stack and heap
@@ -234,7 +234,7 @@ block and draws a line to it; a note says what the block is, how far into it the
 allocated it. Selecting a block shows who points to it.
 
 On the VM all tasks share one heap; a block can be colored by the task that allocated it. On `optexe` each task has
-an arena (`docs/MultithreadingPrototype.md`), and the heap view then has one map per arena. The first version
+an arena (`docs/architecture/MultithreadingPrototype.md`), and the heap view then has one map per arena. The first version
 covers the VM only.
 
 A heap of hundreds of megabytes needs zoom: at the far level blocks merge into colored density.
@@ -302,5 +302,5 @@ Slices 1 to 3 are useful on their own and do not depend on the write log.
 - **Whether the snapshot extends DAP** (custom requests) or is a protocol of its own beside it.
 - **The cost limit of the write log** in trace size and run time, and whether it is on by default in a debug run.
 - **Where the inspector lives in PrimeScroll:** decided 2026-12-01: it is part of the development mode of the text
-  editor (`docs/AiWorkflowPlan.md` section 4), which turns on only for an opened PrimeStruct project. Its views use
+  editor (`docs/architecture/AiWorkflowPlan.md` section 4), which turns on only for an opened PrimeStruct project. Its views use
   native UI components; Metal only for a part with complicated graphics (such as a large heap map).

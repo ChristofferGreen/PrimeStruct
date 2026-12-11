@@ -79,7 +79,7 @@ main() {
 
   Expected IR: `host_imports[0] = host_fill(bytes, u64) -> void`.
 - The embedder binds every declared function, by name, with a matching signature
-  (`Script::bind` in `docs/Embedding.md`). A mismatched binding fails before any
+  (`Script::bind` in `docs/guides/Embedding.md`). A mismatched binding fails before any
   instruction runs. A missing binding fails when the function is called, with
   `unbound host function: <name> <signature>`, so a host function the run never
   reaches (the `tls_*` functions of a server that serves plain HTTP) needs no
@@ -249,7 +249,7 @@ main() {
   a variable ends the program with `loop count must be non-negative` and exit code 3 on every backend.
 - **`repeat(count) { ... }`:** statement-only counted loop. `count` is an integer or `bool`; unlike `loop`, a
   non-positive count (zero, or a negative `i32` or `i64` in a literal or a variable) is not an error: the body runs
-  zero times, on every backend (docs/PrimeStruct_SyntaxSpec.md).
+  zero times, on every backend (docs/guides/PrimeStruct_SyntaxSpec.md).
 - **`while(condition) { ... }`:** statement-only loop helper. `condition` must evaluate to `bool` (or a function
   returning `bool`).
 - **`for(init cond step) { ... }`:** statement-only loop helper. `init`, `cond`, and `step` are evaluated in order;

@@ -1,4 +1,4 @@
-// The entry of `primec build` (docs/BuildSystemPlan.md section 6). `primec build` appends `import /std/build_runner/*`
+// The entry of `primec build` (docs/architecture/BuildSystemPlan.md section 6). `primec build` appends `import /std/build_runner/*`
 // to the text of `make.prime` and runs `/std/build_runner/run` on the VM under `--profile build`: it constructs a
 // `Build`, calls the script's `build` and writes the export of the returned graph to standard output. Only `primec
 // build` uses this module; it calls `/build`, which a plain program does not define. The runner is stdlib code, so the

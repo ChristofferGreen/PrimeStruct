@@ -1,4 +1,4 @@
-// Builds PrimeScroll the way scripts/build_native_app.sh does (docs/BuildSystemPlan.md section 10, TODO-5920): the
+// Builds PrimeScroll the way scripts/build_native_app.sh does (docs/architecture/BuildSystemPlan.md section 10, TODO-5920): the
 // program compiled to C++ by the optimized emitter (`--emit=optexe`) and linked with a UI backend, so the result needs
 // no VM and no compiler at run time.
 //

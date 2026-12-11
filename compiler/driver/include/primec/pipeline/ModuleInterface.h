@@ -1,7 +1,7 @@
 #pragma once
 
 // The interface of a module and its symbol table (`primec --emit=interface` and `--emit=symbols`,
-// docs/ModulesAndLibrariesPlan.md section 5, docs/spec/integration-and-tooling.md).
+// docs/architecture/ModulesAndLibrariesPlan.md section 5, docs/spec/integration-and-tooling.md).
 
 #include "primec/ast/Ast.h"
 #include "primec/frontend/ExpandedSource.h"

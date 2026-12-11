@@ -1,4 +1,4 @@
-/* Launch-time probe for PrimeStruct native UI programs on macOS (TODO-5603, docs/NativeUiPlan.md section 1).
+/* Launch-time probe for PrimeStruct native UI programs on macOS (TODO-5603, docs/architecture/NativeUiPlan.md section 1).
  *
  * Built by scripts/measure_startup.sh and loaded with DYLD_INSERT_LIBRARIES into a program that uses
  * libps_ui_appkit.dylib. It interposes the ps_ui calls that make up a launch and records, relative to the

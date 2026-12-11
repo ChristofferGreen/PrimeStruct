@@ -1,4 +1,4 @@
-// Stdlib modules as libraries (docs/ModulesAndLibrariesPlan.md, sections 4 and 12): a library built from a
+// Stdlib modules as libraries (docs/architecture/ModulesAndLibrariesPlan.md, sections 4 and 12): a library built from a
 // stdlib file owns roots below `/std`, so several of them link, and a program that links one does not read the stdlib
 // source of the module it stands for.
 #include "test_compile_run_text_filters_helpers.h"

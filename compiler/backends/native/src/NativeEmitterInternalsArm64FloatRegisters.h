@@ -1,7 +1,7 @@
 #pragma once
 
 // The float registers of the arm64 register allocator (NativeEmitterInternalsArm64RegAlloc.h,
-// docs/OptimizingBackendsPlan.md 12.14): its pool, how the save slots number them, and the
+// docs/architecture/OptimizingBackendsPlan.md 12.14): its pool, how the save slots number them, and the
 // `fmov` immediate encoder.
 // Included inside namespace primec::native_emitter by NativeEmitterInternals.h.
 

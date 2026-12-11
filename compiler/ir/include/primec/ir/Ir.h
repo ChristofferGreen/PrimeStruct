@@ -293,7 +293,7 @@ constexpr uint64_t EffectNetIo = 1ull << 12;
 constexpr uint64_t EffectAtomic = 1ull << 13;
 constexpr uint64_t EffectLock = 1ull << 14;
 constexpr uint64_t EffectChannel = 1ull << 15;
-// A build script runs its graph in stages (`Graph.run` of /std/build, docs/BuildSystemPlan.md section 3).
+// A build script runs its graph in stages (`Graph.run` of /std/build, docs/architecture/BuildSystemPlan.md section 3).
 constexpr uint64_t EffectBuildRun = 1ull << 16;
 constexpr uint32_t FileReadEofCode = 65536u;
 
@@ -394,7 +394,7 @@ struct IrFunction {
   uint32_t parameterCount = 0;
   std::vector<IrLocalDebugSlot> localDebugSlots;
   std::vector<IrInstruction> instructions;
-  // An import is a declaration of a function that a library defines (docs/ModulesAndLibrariesPlan.md, section 9): it
+  // An import is a declaration of a function that a library defines (docs/architecture/ModulesAndLibrariesPlan.md, section 9): it
   // has a name and a parameter count, no instructions, and `importLibrary` names the library. Linking
   // (primec/ir/IrLinker.h) replaces it with the definition; a module that still has one is not runnable.
   bool isImport = false;

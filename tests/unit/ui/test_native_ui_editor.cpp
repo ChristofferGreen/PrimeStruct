@@ -1319,7 +1319,7 @@ TEST_CASE("a file the system asks to open goes to a document while the settings 
   CHECK(headless::windowPath(SettingsWindow).empty());
 }
 
-// The markdown toolbar (docs/NativeUiPlan.md section 17): shown for markdown windows only, with the view modes and
+// The markdown toolbar (docs/architecture/NativeUiPlan.md section 17): shown for markdown windows only, with the view modes and
 // the format commands; the Format menu offers the same commands.
 namespace {
 // Command ids of the markdown toolbar.
@@ -1531,7 +1531,7 @@ TEST_CASE("editor remembers the preview mode of every tab") {
   CHECK(headless::toolbarOutline(SecondWindow).front() == "segments Editor|Split|Preview #1000013 [selected 1]");
 }
 
-// Running scripts (docs/NativeUiPlan.md section 18): a PrimeStruct file gets a toolbar with Run and Stop, and Run shows
+// Running scripts (docs/architecture/NativeUiPlan.md section 18): a PrimeStruct file gets a toolbar with Run and Stop, and Run shows
 // the output under the editor.
 namespace {
 constexpr int32_t CommandRun = 1000058;

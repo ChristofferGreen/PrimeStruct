@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-// The per-thread heap arenas of generated programs (docs/MultithreadingPrototype.md, Heaps). The threads
+// The per-thread heap arenas of generated programs (docs/architecture/MultithreadingPrototype.md, Heaps). The threads
 // here meet only at joins, so every outcome is the same on every run; the unit also ran once under ThreadSanitizer
 // (recorded with the finished task in docs/todo_archive/).
 

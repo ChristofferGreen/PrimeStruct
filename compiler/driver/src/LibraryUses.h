@@ -1,6 +1,6 @@
 #pragma once
 
-// The library symbols a compile resolved (`--emit-uses`, docs/ModulesAndLibrariesPlan.md, sections 8 and 11): the
+// The library symbols a compile resolved (`--emit-uses`, docs/architecture/ModulesAndLibrariesPlan.md, sections 8 and 11): the
 // symbols of the loaded libraries that the program refers to, directly or through a generic it instantiated or a
 // private definition that one reaches, each with the hashes the library's symbol table records for it.
 

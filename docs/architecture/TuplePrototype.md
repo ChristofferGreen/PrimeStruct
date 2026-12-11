@@ -9,7 +9,7 @@ tuple values.
 This document captures the proposed `tuple` design needed by future
 multi-value APIs such as multithreaded `wait(left, right)`. When the design is
 stable enough, fold accepted parts into `docs/PrimeStruct.md`,
-`docs/CodeExamples.md`, and the stdlib docs alongside implementation TODOs.
+`docs/guides/CodeExamples.md`, and the stdlib docs alongside implementation TODOs.
 
 ## Design Goals
 
@@ -169,7 +169,7 @@ bracket-list name binding rule in `docs/PrimeStruct.md`: known bracket entries
 keep their existing meaning, while fresh identifiers introduce names because
 the grammar expects a binding pattern. The current implementation keeps the
 scope narrow: the operand must be an existing named tuple value or a multi-task
-`wait(left, right, ...)` (`docs/MultithreadingPrototype.md`, Multi-Wait), and
+`wait(left, right, ...)` (`docs/architecture/MultithreadingPrototype.md`, Multi-Wait), and
 borrowed tuple destructuring remains a follow-up.
 
 ## Construction
@@ -424,5 +424,5 @@ When this prototype graduates into active implementation work:
   behavior is settled
 - add tuple destructuring and multi-wait integration only as later follow-ups,
   tracked by TODO-4277 (done) and TODO-4278 (done)
-- update `docs/PrimeStruct.md` and `docs/CodeExamples.md` only after the
+- update `docs/PrimeStruct.md` and `docs/guides/CodeExamples.md` only after the
   supported surface is implemented (done for the initial surface)

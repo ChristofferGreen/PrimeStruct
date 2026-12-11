@@ -1,4 +1,4 @@
-// /std/inspector, the client of a debug session (docs/VmInspectorPlan.md section 4; the Debug Adapter Protocol that
+// /std/inspector, the client of a debug session (docs/architecture/VmInspectorPlan.md section 4; the Debug Adapter Protocol that
 // `primevm --debug-dap` speaks on stdio, docs/spec/integration-and-tooling.md). `DebugClient` is a state machine that
 // does no I/O: the editor starts the program with `App.startProcess`, writes `takeOutput()` to the process, and gives
 // every piece of its standard output to `feed`. The client asks for the typed state (`primestruct/snapshot`) at each

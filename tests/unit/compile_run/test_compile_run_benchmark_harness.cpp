@@ -397,7 +397,8 @@ TEST_CASE("semantic memory ctest targets keep dependency ordering and serializat
 TEST_CASE("semantic memory budget policy artifacts are checked in") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
   const std::filesystem::path policyPath = repoRoot / "benchmarks" / "semantic_memory_budget_policy.json";
-  const std::filesystem::path notePath = repoRoot / "docs" / "semantic_memory_benchmark_policy.md";
+  const std::filesystem::path notePath =
+      repoRoot / "docs" / "architecture" / "semantic_memory_benchmark_policy.md";
   const std::string policy = readFile(policyPath.string());
   const std::string note = readFile(notePath.string());
 
@@ -572,7 +573,7 @@ TEST_CASE("semantic memory phase-one success criteria artifacts are checked in")
   const std::filesystem::path criteriaPath =
       repoRoot / "benchmarks" / "semantic_memory_phase_one_success_criteria.json";
   const std::filesystem::path notePath =
-      repoRoot / "docs" / "semantic_memory_phase_one_success_criteria.md";
+      repoRoot / "docs" / "architecture" / "semantic_memory_phase_one_success_criteria.md";
   const std::string criteria = readFile(criteriaPath.string());
   const std::string note = readFile(notePath.string());
 

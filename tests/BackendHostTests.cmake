@@ -1,5 +1,5 @@
 # Host calls through the C++ emitters (exe/optexe/cpp/optcpp): compiled programs call
-# `extern "C"` host functions and match the VM (docs/NativeUiPlan.md goal).
+# `extern "C"` host functions and match the VM (docs/architecture/NativeUiPlan.md goal).
 add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_cpp_host_calls.cpp

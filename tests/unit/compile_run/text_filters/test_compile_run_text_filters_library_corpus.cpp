@@ -1,4 +1,4 @@
-// The differential standard for `primec --library` (docs/LibrarySymbolManifestLazyImports.md, docs/spec/integration-and-
+// The differential standard for `primec --library` (docs/architecture/LibrarySymbolManifestLazyImports.md, docs/spec/integration-and-
 // tooling.md, Compiling against a library): every program of the corpus is built as one whole program and as a library
 // plus a consumer, and the two must give the same output and the same exit code, on the VM and on optexe.
 #include "test_compile_run_text_filters_helpers.h"

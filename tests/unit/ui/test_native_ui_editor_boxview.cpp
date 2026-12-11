@@ -18,7 +18,7 @@ namespace headless = primec::ui::headless;
 using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
-// The box view of the editor's development mode (examples/apps/text_editor/main.prime, docs/AiWorkflowPlan.md section 4): the
+// The box view of the editor's development mode (examples/apps/text_editor/main.prime, docs/architecture/AiWorkflowPlan.md section 4): the
 // outline of an opened project, described by /std/outline, drawn with native display components in the development area,
 // entered by a click on a box, a leaf opening its source at its line, and redrawn when a new outline arrives. The headless
 // backend starts no process: each start gets a scripted answer, here an outline. Every case runs the editor on the VM and

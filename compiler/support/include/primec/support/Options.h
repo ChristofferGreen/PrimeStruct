@@ -10,7 +10,7 @@
 namespace primec {
 enum class DebugJsonSnapshotMode { None, Stop, All };
 
-// IR optimization controls (docs/OptimizingBackendsPlan.md). Parsed from
+// IR optimization controls (docs/architecture/OptimizingBackendsPlan.md). Parsed from
 // -O0..-O3 and --opt-* flags; optimizeIrModule (primec/ir/IrOptimizer.h) reads
 // them. With no -O flag, parseOptions picks -O2 for primevm and for the VM,
 // native and optexe/optcpp outputs, and -O0 for everything else (dumps, debug
@@ -45,7 +45,7 @@ struct Options {
   // `--lint=format`: report each file whose text differs from its canonical layout as one warning that carries the
   // formatted text as its fix (docs/spec/integration-and-tooling.md, Formatter).
   bool lintFormat = false;
-  // `--format` prints the file in its canonical layout, `--format --write` rewrites it (docs/CodeExamples.md, Formatter).
+  // `--format` prints the file in its canonical layout, `--format --write` rewrites it (docs/guides/CodeExamples.md, Formatter).
   bool formatSource = false;
   bool formatWrite = false;
   // Sets the flag that `arg` names among `--test`, `--emit-coverage`, `--format` and `--write`; false for any other.
@@ -163,7 +163,7 @@ struct Options {
   // collection-vector method-call-resolution branches TODO-4700/TODO-4701
   // are evaluating for deletion.
   bool benchmarkIrLowererLegacyCollectionBranchCounters = false;
-  // TODO-5226/TODO-5228 (docs/LibrarySymbolManifestLazyImports.md):
+  // TODO-5226/TODO-5228 (docs/architecture/LibrarySymbolManifestLazyImports.md):
   // iterative lazy stdlib import expansion. When set, a wildcard/module-root
   // import of a module with a sibling `.psmeta` symbol manifest is spliced
   // in symbol-by-symbol on demand instead of as a whole file. Default-on as

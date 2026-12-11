@@ -6,7 +6,7 @@
 
 namespace primec {
 
-// One step of an exported build graph (docs/BuildSystemPlan.md section 4): the fields of a `compile`, `executable`,
+// One step of an exported build graph (docs/architecture/BuildSystemPlan.md section 4): the fields of a `compile`, `executable`,
 // `library`, `copy` or `function` node of the JSON that `graph.export()` writes. A `copy` step has a `source` and an `output` and
 // no compiler settings. A `function` step has the file `source`, the definition `function` in it, the files `inputs`
 // it reads (relative to the project) and the files `outputs` it writes (relative to the output directory).
@@ -84,7 +84,7 @@ struct BuildSubgraph {
 // Parses the JSON text of a graph export. Returns false and sets `error` when the text is not a graph export.
 bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::string &error);
 
-// Merges the exports of subprojects into the export of the project (docs/BuildSystemPlan.md section 7). Each node of a
+// Merges the exports of subprojects into the export of the project (docs/architecture/BuildSystemPlan.md section 7). Each node of a
 // subgraph is added with its id (and link ends) prefixed `<directory>/`, its source, output, import paths, watched
 // directories and the link arguments that name a file of the subproject made relative to the project root, and its
 // problems prefixed `<directory>: `. The result lists the nodes sorted as a single export does, merges the `"options"` (one entry per name, sorted by name; a name declared with another type or default is a

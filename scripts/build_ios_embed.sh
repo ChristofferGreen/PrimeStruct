@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the PrimeStruct embedding libraries for iOS and packages XCFrameworks.
-# macOS with Xcode only; NOT verified in the Linux CI (see docs/Embedding.md,
+# macOS with Xcode only; NOT verified in the Linux CI (see docs/guides/Embedding.md,
 # "iOS"). Produces, under build-ios/:
 #   PrimeStructEmbedRuntime.xcframework  - VM + bytecode loader only (recommended)
 #   PrimeStructEmbed.xcframework         - also compiles scripts on device

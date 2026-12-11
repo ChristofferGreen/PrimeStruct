@@ -1,4 +1,4 @@
-// The outline of a project as its last commit has it (docs/AiWorkflowPlan.md section 5.5): the base the change lens compares
+// The outline of a project as its last commit has it (docs/architecture/AiWorkflowPlan.md section 5.5): the base the change lens compares
 // the current outline with. `BaseOutline` gets it with background processes, one after the other, and keeps it by commit:
 // `git rev-parse HEAD` names the commit; when `<project>/.ps/base/<commit>.outline.json` exists that is the answer; otherwise
 // `git archive` writes the committed tree into `<project>/.ps/base/<commit>/` (through a tar file that `tar` unpacks and `rm`

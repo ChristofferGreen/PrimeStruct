@@ -8,7 +8,7 @@
 namespace primec {
 
 // Emits structured C++ for an IR module, used by the `cpp`, `exe`, `optcpp`, and
-// `optexe` emit kinds (and their `-ir` aliases; docs/OptimizingBackendsPlan.md,
+// `optexe` emit kinds (and their `-ir` aliases; docs/architecture/OptimizingBackendsPlan.md,
 // section 9). Every function becomes ordinary C++:
 //   * each operand-stack depth is a plain variable (s0, s1, ...), so a stack
 //     operation is an assignment between variables;

@@ -4,7 +4,7 @@
 // count is the 8 bytes before the text. Every byte region of the heap starts at a multiple of 8 and so does every text
 // block, which makes the count an aligned cell for the atomic operations of `/std/sync`. A SharedString is sendable:
 // its owners may live on different threads, and the last one frees the block on whichever thread it is
-// (docs/MultithreadingPrototype.md, Heaps).
+// (docs/architecture/MultithreadingPrototype.md, Heaps).
 // A module of its own: `import /std/text/shared/*`.
 
 import /std/text/*

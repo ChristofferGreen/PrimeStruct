@@ -17,7 +17,7 @@ namespace headless = primec::ui::headless;
 using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
-// Run > Toggle Breakpoint of the editor's development mode (examples/apps/text_editor/main.prime, docs/VmInspectorPlan.md
+// Run > Toggle Breakpoint of the editor's development mode (examples/apps/text_editor/main.prime, docs/architecture/VmInspectorPlan.md
 // section 12): the caret line of the current tab is set as a line breakpoint of the inspected program, and removed by a
 // second toggle or a click on its row. The scripted process answers are transcripts of `primevm --debug-dap`
 // (tests/fixtures/inspector); no window is opened.

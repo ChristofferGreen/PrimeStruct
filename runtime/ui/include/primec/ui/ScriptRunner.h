@@ -1,6 +1,6 @@
 #pragma once
 
-// Runs a PrimeScript for a UI backend's "Run" (docs/NativeUiPlan.md section 18). The script runs in its own process:
+// Runs a PrimeScript for a UI backend's "Run" (docs/architecture/NativeUiPlan.md section 18). The script runs in its own process:
 // the PrimeScriptRunner executable (the development runner `primestruct_app` with its `--script-host` mode: the
 // compiler, the interpreter and the native UI bindings) reads the text from its standard input and runs it, so a
 // script that opens windows is an app of its own, a script that does not end is stopped by ending its process, and a

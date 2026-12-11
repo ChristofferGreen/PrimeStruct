@@ -1312,7 +1312,7 @@ Why this is good:
 ## Safe Extents And Cursor Examples
 
 These examples cover the safe-array-extent and cursor surfaces from
-`docs/SafeArrayExtentViews.md`. Some of that design note's syntax is not
+`docs/architecture/SafeArrayExtentViews.md`. Some of that design note's syntax is not
 implemented yet; each example below says explicitly whether it is verified
 against the current release toolchain or is proposed syntax that does not
 compile today.
@@ -1464,7 +1464,7 @@ Why this is good:
 
 ### Optional Pointer
 
-`docs/SafeArrayExtentViews.md` specifies `Maybe<Pointer<T>>` as the safe
+`docs/architecture/SafeArrayExtentViews.md` specifies `Maybe<Pointer<T>>` as the safe
 result type for allocation that can fail, instead of treating a null pointer
 as an ordinary `Pointer<T>` value. `some<Pointer<T>>(...)` wraps an
 already-allocated pointer; the built-in heap intrinsics themselves still
@@ -1512,7 +1512,7 @@ Why this is good:
 
 ### Capability-Parameterized Reference Parameter
 
-`docs/SafeArrayExtentViews.md` specifies `Reference<T, Capability>` and
+`docs/architecture/SafeArrayExtentViews.md` specifies `Reference<T, Capability>` and
 `Slice<T, Capability>` sharing one underlying view model, with the
 capability parameter carrying read/write/escape authority. `Reference<T,
 Capability>` as a function parameter type is verified against the current

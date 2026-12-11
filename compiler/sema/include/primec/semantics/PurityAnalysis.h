@@ -1,6 +1,6 @@
 #pragma once
 
-// The purity level of each definition (docs/AiWorkflowPlan.md section 5.1, docs/spec/integration-and-tooling.md, Program
+// The purity level of each definition (docs/architecture/AiWorkflowPlan.md section 5.1, docs/spec/integration-and-tooling.md, Program
 // Outline). The level comes from what a body uses, closed over the call graph, not from what it declares. The program
 // outline, the purity lens and the `[pure]` check all read this one computation, so they cannot disagree.
 

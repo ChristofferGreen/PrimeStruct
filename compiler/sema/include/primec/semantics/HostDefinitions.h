@@ -11,7 +11,7 @@ namespace primec {
 // A host definition declares a function the embedding application provides:
 //   [host return<int>] host_add([i32] a, [i32] b) {}
 // It has an empty body and primitive signature, and lowers to IrOpcode::CallHost
-// (VM target only). See docs/PrimeStruct.md and docs/Embedding.md.
+// (VM target only). See docs/PrimeStruct.md and docs/guides/Embedding.md.
 inline bool isHostDefinition(const Definition &def) {
   for (const auto &transform : def.transforms) {
     if (transform.name == "host") {
@@ -22,7 +22,7 @@ inline bool isHostDefinition(const Definition &def) {
 }
 
 // Reserved names of the host functions the embedding engine generates for
-// exported-function wrappers (see docs/Embedding.md). `__psarg_*` functions fetch
+// exported-function wrappers (see docs/guides/Embedding.md). `__psarg_*` functions fetch
 // call arguments and are the only host functions allowed to return `string`: the
 // result is the index of a string the engine appended to the module's string
 // table for that call.

@@ -1,4 +1,4 @@
-# CTest driver of the launch-time harness's reference editor (docs/NativeUiPlan.md section 1): builds
+# CTest driver of the launch-time harness's reference editor (docs/architecture/NativeUiPlan.md section 1): builds
 # tools/launch_bench/reference_editor.mm with clang++ through scripts/measure_startup.sh and launches it twice in
 # snapshot mode (a transparent window parked off screen, no focus), then checks that the harness got its phase marks
 # (a `text` row with a number) and that the editor exited cleanly. Times are printed, never checked.

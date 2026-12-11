@@ -220,7 +220,7 @@ add_test(
 set_tests_properties(PrimeStruct_compile_time_value
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
 
-# The progress beat writer the test watchdog reads (docs/TestWatchdog.md).
+# The progress beat writer the test watchdog reads (docs/guides/TestWatchdog.md).
 add_executable(PrimeStruct_progress_beat_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/support/test_progress_beat.cpp

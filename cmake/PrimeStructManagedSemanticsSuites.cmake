@@ -141,7 +141,7 @@ addPrimeStructManagedDoctestSuite("primestruct.semantics.effects"
   # SoaSchema generation for a wide struct and measured ~579s standalone -
   # the same non-linear reflected/template-generation cost pattern already
   # documented for SoaColumnsN in TODO-4706/TODO-4713
-  # (docs/TestRuntimeOptimization.md), not a hang or test bug.
+  # (docs/architecture/TestRuntimeOptimization.md), not a hang or test bug.
   TIMEOUT 300
   SHARD_PREFIX "effects"
 )
@@ -209,7 +209,7 @@ addPrimeStructManagedDoctestSuite("primestruct.semantics.calls_flow.collections"
   # no parallel contention). The worst shard (calls_flow_collections_201_210,
   # which stacks the 13-16 column cases together) measured 1762s total.
   # This is genuine template-monomorphization cost on real production
-  # stdlib code, not a hang or test bug - see docs/TestRuntimeOptimization.md
+  # stdlib code, not a hang or test bug - see docs/architecture/TestRuntimeOptimization.md
   # (TODO-4706, TODO-4713) for the investigation and the follow-up TODO on
   # the underlying scaling itself. TODO-4712 (grow shard size once
   # cross-test-case pollution is fixed) is the better long-term fix for

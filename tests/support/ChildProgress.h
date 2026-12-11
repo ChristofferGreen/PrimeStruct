@@ -1,7 +1,7 @@
 #pragma once
 
 // Runs a child program that prints nothing until it ends and reports its progress to the test watchdog
-// (docs/TestWatchdog.md). The wait loop beats each time the child's CPU time has advanced since the last beat: a run
+// (docs/guides/TestWatchdog.md). The wait loop beats each time the child's CPU time has advanced since the last beat: a run
 // that is only slow in a loaded gate keeps advancing, a child that hangs or blocks stops advancing and is killed by the
 // silence limit. A child that spins forever does advance; the CTest hard cap stays the guard for that.
 

@@ -10,7 +10,7 @@
 namespace primec {
 
 // What the immediate operand (`IrInstruction::imm`) of an opcode names, which decides how the opcode is rewritten when
-// modules are linked (primec/ir/IrLinker.h, docs/ModulesAndLibrariesPlan.md section 9). The classes come from the
+// modules are linked (primec/ir/IrLinker.h, docs/architecture/ModulesAndLibrariesPlan.md section 9). The classes come from the
 // validator (compiler/ir/src/IrValidation.cpp) and the VM kernels (runtime/vm/src), which are the ground truth for which opcode
 // reads its immediate as what.
 enum class IrOperandClass : uint8_t {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch time of a PrimeStruct native UI app on macOS (TODO-5603, docs/NativeUiPlan.md section 1).
+# Launch time of a PrimeStruct native UI app on macOS (TODO-5603, docs/architecture/NativeUiPlan.md section 1).
 #
 # Builds tools/startup_probe/startup_probe.c (clang only, a few hundred milliseconds), loads it into the app with
 # DYLD_INSERT_LIBRARIES and launches the app N times in the AppKit backend's snapshot mode: no Dock icon, no focus,

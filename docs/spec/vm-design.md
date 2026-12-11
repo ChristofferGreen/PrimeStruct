@@ -437,7 +437,7 @@
   replaying such a trace (`--debug-replay`) is not covered.
 - **State snapshot (`primestruct/snapshot`, `--debug-json-state`; `runtime/vm/include/primec/runtime/VmStateSnapshot.h`):** at
   a stop of a debug session the VM answers the typed state of the program, for tools that draw it (the VM inspector of
-  `docs/VmInspectorPlan.md`). The DAP request `primestruct/snapshot` takes no arguments and answers, in the `body` of
+  `docs/architecture/VmInspectorPlan.md`). The DAP request `primestruct/snapshot` takes no arguments and answers, in the `body` of
   its response, one JSON object; `primevm --debug-json --debug-json-state` adds the same object as the `state` member
   of every `stop` event. A request before `launch` fails like any other. The order is fixed (tasks by id, frames
   innermost call first, locals by slot, heap by address), so two runs of a program to the same stop print the same
@@ -468,7 +468,7 @@
     size_bytes, generation, created_by, owner}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size`
     counts 16-byte slots) or `bytes` (a byte region), `address` is a hex string, and a free run's address has no
     generation. Slot entries come first, then byte entries, each in address order.
-  - **Owner and type of a block** (`runtime/vm/include/primec/runtime/VmHeapOwners.h`, `docs/VmInspectorPlan.md` section 3): a
+  - **Owner and type of a block** (`runtime/vm/include/primec/runtime/VmHeapOwners.h`, `docs/architecture/VmInspectorPlan.md` section 3): a
     typed walk gives each live block `owner: {task, function, path}` plus `type`, `elements` and `retained_bytes`;
     `owner` is `null` (and the block has no `type`) when no walk reaches it. The roots are the locals of every frame:
     a struct local is read through the field types of its `IrStructLayout` (the declared type; the frame slot of a
@@ -583,7 +583,7 @@
   delta debug id, line, column, provenance and a unit index as LEB128 numbers), so a large program's map no longer
   repeats a file path per entry; v33 to v40 files still load and are rewritten as v41 (notes next to `IrSchemaVersion`
   in `compiler/ir/include/primec/ir/Ir.h`, golden `tests/fixtures/ir/schema40_two_units.bytecode`).
-- **IR link (`primevm --link`; TODO-5922; docs/ModulesAndLibrariesPlan.md, section 9):** `primevm <program> --link
+- **IR link (`primevm --link`; TODO-5922; docs/architecture/ModulesAndLibrariesPlan.md, section 9):** `primevm <program> --link
   <module.psir>` (repeatable; `--link=<path>` too) runs a program merged with serialized IR modules. The program is a
   source file or a `.psir` file; a `.psir` input is loaded and run without compiling. `linkIrModule`
   (`primec/ir/IrLinker.h`) merges each module into the one before it and keeps the program's entry. Functions merge by
@@ -800,7 +800,7 @@
   loop in a program without tasks (the compile step is about 2.0e9 of each). Debug sessions and any module the analysis
   rejects use
   the checked step kernel; a `Trap` ends the flat loop with its code as it ends the step kernel. Both produce the same results, output and fault messages; `PRIMEVM_KERNEL=step` forces the step
-  kernel for comparison (see `docs/OptimizingBackendsPlan.md`, Phase 4).
+  kernel for comparison (see `docs/architecture/OptimizingBackendsPlan.md`, Phase 4).
 - **Module layout:** `IrModule` bundles functions, string table, and struct layouts; lowering emits entry instructions
   plus reachable non-entry callable function bodies so function names/metadata and executable IR survive serialization.
   VM/native execution starts from `entryIndex`; recursive source functions lower to callable IR and run on every
@@ -954,7 +954,7 @@
   every struct, `mut` and collection parameter keeps a definition inline. The text of each code is
   `realCallBlocker` (`compiler/ir/lowerer/core/IrLowererRecursionAnalysis.cpp`); the counts come from the lowerer's call sites
   (`InlineExpansionCounter`). The report changes no decision.
-  Measured for the web examples under `--emit=optcpp` in docs/OptimizingBackendsPlan.md (section 9, Real calls for web
+  Measured for the web examples under `--emit=optcpp` in docs/architecture/OptimizingBackendsPlan.md (section 9, Real calls for web
   apps): `examples/apps/todo_web` went from 12.7 MB of C++ to under 1.4 MB.
 - Shared exit paths: a body (the entry or a real call's function) that holds two or more `return` statements (counted
   syntactically, nested blocks included) shares the destruction of its owning locals between them. A `return` whose

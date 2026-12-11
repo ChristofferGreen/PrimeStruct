@@ -209,13 +209,13 @@ Replicating it correctly in monomorphization needs the same rule set
 mapped out deliberately (what counts as removed, in which call shapes,
 interacting with which other checks) before another attempt, not another
 incremental patch. That mapping-and-consolidation work is now planned
-separately in `docs/CompatPathResolutionConsolidation.md`; the remainder
+separately in `docs/architecture/CompatPathResolutionConsolidation.md`; the remainder
 of Phase 0 resumes once it lands.
 
 ### Phase 0 Final Verdict (post-consolidation)
 
 The consolidation plan landed in full (see
-`docs/CompatPathResolutionConsolidation.md`, Steps 0-2c complete). With
+`docs/architecture/CompatPathResolutionConsolidation.md`, Steps 0-2c complete). With
 it in place, the remaining Phase 0 substitution — replace the validator's
 `resolveCalleePath` re-derivations and the 10 `ir_lowerer` `__ov`-scan
 fallbacks with reads of the monomorphization-captured

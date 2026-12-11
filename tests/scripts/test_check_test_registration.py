@@ -74,7 +74,7 @@ def main() -> int:
         expect(not mf.write_manifest(path, {"a|y": 1, "b|x": 2}), "rewriting identical counts changes nothing")
         expect(list(mf.read_manifest(path)) == ["a|y", "b|x"] and mf.read_manifest(path)["b|x"] == 2, "keys are written sorted and read back")
 
-    # --- the test watchdog wrapper prefix (docs/TestWatchdog.md) ---------
+    # --- the test watchdog wrapper prefix (docs/guides/TestWatchdog.md) ---------
     wrapped = {"command": ["/usr/bin/python3", "/repo/scripts/test_watchdog.py", "--silence", "60", "--hard-cap", "290", "--",
                            "/bin/bin_a", "--test-suite=s", "--order-by=file", "--first=1", "--last=5"]}
     expect(reg.unwrap_watchdog(wrapped)["command"][0] == "/bin/bin_a", "the wrapper prefix is stripped")

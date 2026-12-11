@@ -1,6 +1,6 @@
 #pragma once
 
-// The machine trust of an outline entry (docs/AiWorkflowPlan.md section 5.3, docs/spec/integration-and-tooling.md, Program
+// The machine trust of an outline entry (docs/architecture/AiWorkflowPlan.md section 5.3, docs/spec/integration-and-tooling.md, Program
 // Outline, Trust): the evidence the compiler and the tests give for a definition, as a ladder. Reviewed is a person's mark and
 // lives next to it, not on it.
 

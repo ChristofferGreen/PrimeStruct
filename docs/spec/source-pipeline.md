@@ -108,7 +108,7 @@ Pipeline operating rules:
     pass that changed it. Optimization never changes observable behavior; `scripts/differential_opt_check.py`
     compares `-O0` against optimized runs over the VM test corpus.
   - Debug sessions and traces should use `-O0`: removed instructions change instruction pointers and local contents.
-  The plan, pass catalogue and roadmap are in `docs/OptimizingBackendsPlan.md`.
+  The plan, pass catalogue and roadmap are in `docs/architecture/OptimizingBackendsPlan.md`.
 - `--dump-stage=ir-lowered` and `--dump-stage=ir-optimized` print the lowered IR module as text (`ir_module_v1`: string
   table, host imports, struct layouts, and one numbered instruction per line). `ir-lowered` is the module as lowering
   produced it; `ir-optimized` applies the selected `-O` level and passes first. Both work with `primec` and `primevm`.

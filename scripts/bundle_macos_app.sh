@@ -82,7 +82,7 @@ else
   cp "$BUILD_DIR/primestruct_app_runtime" "$APP/Contents/MacOS/$NAME"
 fi
 
-# The script runner (docs/NativeUiPlan.md section 18): Run starts PrimeScriptRunner (the development runner, whose
+# The script runner (docs/architecture/NativeUiPlan.md section 18): Run starts PrimeScriptRunner (the development runner, whose
 # `--script-host` mode runs the editor's text) from beside the program, and the stdlib the scripts import from.
 if [[ $NATIVE -eq 1 && -x "$BUILD_DIR/primestruct_app" ]]; then
   cp "$BUILD_DIR/primestruct_app" "$APP/Contents/MacOS/PrimeScriptRunner"

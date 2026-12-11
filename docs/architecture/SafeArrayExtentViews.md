@@ -20,7 +20,7 @@ kept as an explicit parameter alongside the cursor
 (`readVector`/`readArray` take the collection plus the cursor) rather than
 stored inside it. Reverse traversal (`reverseStartVector`/`reverseStartArray`,
 `reverseLimitVector`/`reverseLimitArray`, `retreat`) is also implemented -
-see TODO-4611 in `docs/todo_finished.md`. `docs/CodeExamples.md`'s "Safe
+see TODO-4611 in `docs/todo_finished.md`. `docs/guides/CodeExamples.md`'s "Safe
 Extents And Cursor Examples" section has runnable examples for the
 implemented surfaces plus explicitly-marked proposed syntax for the
 capability-parameterized view and optional-pointer sketches below that are

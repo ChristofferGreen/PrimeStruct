@@ -5,7 +5,7 @@ Status: in progress (2026-10-08). The C ABI header, the headless backend and the
 
 PrimeStruct programs get desktop GUIs built from **platform-native widgets**: an `NSTextView` on macOS, an `EDIT`
 control or RichEdit on Windows, a `GtkTextView` on Linux. The first target is macOS and the first example is a plain
-text editor. This plan is separate from `docs/Graphics_API_Design.md`, whose `/std/scene` graph stays the path for
+text editor. This plan is separate from `docs/architecture/Graphics_API_Design.md`, whose `/std/scene` graph stays the path for
 custom-drawn UI (games, canvases, the web host); native widgets never go through the scene
 renderer.
 
@@ -272,7 +272,7 @@ installed `~/Applications/PrimeScroll.app` was not touched):
   through `[host]` functions; the runner binds them. The same program runs against the macOS backend, a headless test
   backend, and later Windows and Linux backends.
 - **VM first.** Host calls run only on the VM today (`docs/spec/host-and-core-library.md`), so the first runner embeds
-  the VM (`docs/Embedding.md`). Compiled backends calling the ABI directly come later (section 10).
+  the VM (`docs/guides/Embedding.md`). Compiled backends calling the ABI directly come later (section 10).
 - **Testable without a screen.** A headless backend implements the whole ABI in memory: it replays a scripted list of
   user actions and records every widget call, so the editor's behavior is golden-tested on Linux CI. Only the thin
   platform backends need manual checks on their OS.
@@ -303,7 +303,7 @@ installed `~/Applications/PrimeScroll.app` was not touched):
 ## 4. The C ABI (version 0)
 
 Handles are opaque non-zero `uint64_t`; `0` means none or failure. Text in and out is UTF-8; programs pass `string`
-or `String` and receive `String` ([Strings, Text and Slices](spec/strings-and-views.md)). Every function
+or `String` and receive `String` ([Strings, Text and Slices](../spec/strings-and-views.md)). Every function
 is callable only on the thread that called `ps_ui_init`, the main thread on macOS. Once the app runs, a call from another
 thread (or `ps_ui_init` again from one) faults with `ui call off the main thread: <function>` and exit code 3, in the
 AppKit and the headless backend (the headless one reports to a hook a test installs with `headless::setFaultHook`
@@ -395,12 +395,12 @@ main() {
 }
 ```
 
-The names follow `docs/CodeExamples.md`. The surface as built (TODO-5529) is in `docs/spec/stdlib-reference.md`
+The names follow `docs/guides/CodeExamples.md`. The surface as built (TODO-5529) is in `docs/spec/stdlib-reference.md`
 ("Native UI"): `start_app(name)` replaced `App.start(name)` (a type-qualified static call did not resolve through
 an import then; it does now), and `AppEvent` lists `quitRequested` first because a default sum value needs a unit first variant.
 
 **Handlers (TODO-5709).** Controls also take handler closures, so a program need not write the loop above
-(docs/WebAppsPlan.md, principle 7). An `AppHandlers<State>` (stdlib/std/ui/native/handlers.prime) holds the app's
+(docs/architecture/WebAppsPlan.md, principle 7). An `AppHandlers<State>` (stdlib/std/ui/native/handlers.prime) holds the app's
 state and a table of handlers registered once, at setup; `app.run(handlers)` loops on `ps_ui_wait_event` and calls
 the handler of each event until the app quits. Each handler is a `Function<void, Reference<State>, Event>`: its own
 `mut` captures keep what only it needs, the shared state comes in as the parameter, and the event is a
@@ -518,7 +518,7 @@ the same call logs.
 
 | Gap | Resolution |
 | --- | --- |
-| Programs cannot build, slice or own text; run-time strings are never freed during a run | Owned `String`, the `string` text view and slices ([Strings, Text and Slices](spec/strings-and-views.md), TODO-5537 to TODO-5542); whole-file text read and write as `String` (TODO-5530). Text from `getText()` is then a `String` freed when dropped, so a long editing session does not grow memory. |
+| Programs cannot build, slice or own text; run-time strings are never freed during a run | Owned `String`, the `string` text view and slices ([Strings, Text and Slices](../spec/strings-and-views.md), TODO-5537 to TODO-5542); whole-file text read and write as `String` (TODO-5530). Text from `getText()` is then a `String` freed when dropped, so a long editing session does not grow memory. |
 | Host calls are VM-only | The runner embeds the VM; compiled backends follow in TODO-5534. |
 | Each `Script::call` is a fresh run | The program owns the loop inside one long `main` run, so its state persists. |
 | No callbacks | Events are values (`AppEvent` sum) returned by `waitEvent()`. |
@@ -778,7 +778,7 @@ page follows the text as it is edited. It is done when the installed native Prim
   cursor at the start. The top line of the text view is read from its TextKit 2 layout fragments, not from a character
   index (after an edit that returned the end of the text). `PrimeStruct_native_ui_appkit_scroll_*` asserts the modes
   with the snapshot harness (`PRIMESTRUCT_UI_CARET`, `PRIMESTRUCT_UI_TYPE_AFTER_SCROLL`, `PRIMESTRUCT_UI_REPORT`);
-  `docs/PreviewScrollTests.md` lists the scenarios and the by-hand checks. The session remembers which tabs had their
+  `docs/guides/PreviewScrollTests.md` lists the scenarios and the by-hand checks. The session remembers which tabs had their
   preview on (`session.previews`, "1" or "0" per tab with a file, in the order of `session.files`) and the next launch
   switches those previews on again; restoring a session also selects the tab that was active, the first one included. The text view is observed directly (the bounds
   notification of its clip view) and moves the page with a script; the page has no scroll notification, so a local event
@@ -928,7 +928,7 @@ markdown constructs; tables get the most help.
 **Goal (2026-10-27): editing a `.prime` file offers a Run button; the editor runs the script on the PrimeScript interpreter
 and shows its text output in a pane at the bottom of the window, like the markdown preview but simpler.**
 
-How it is read: the editor's text is compiled and run by the interpreter (`primec::embed::ScriptEngine`, docs/Embedding.md)
+How it is read: the editor's text is compiled and run by the interpreter (`primec::embed::ScriptEngine`, docs/guides/Embedding.md)
 **in a process of its own**. A run takes no arguments and shows what the script prints (stdout and stderr, in program
 order) plus the compile or runtime diagnostic or the exit code. A script that does not end can be stopped, and a script
 that opens windows is an app of its own.
@@ -973,7 +973,7 @@ that opens windows is an app of its own.
 ## 19. Open Folder
 
 **Goal (2026-12-01, TODO-6341, done 2026-12-02): File > Open Folder... shows a folder as a file tree beside the tabs.**
-The first step of the development mode of the editor (docs/AiWorkflowPlan.md section 4.1); the mode itself is TODO-6335.
+The first step of the development mode of the editor (docs/architecture/AiWorkflowPlan.md section 4.1); the mode itself is TODO-6335.
 
 How it is read: the editor (`examples/apps/text_editor`) asks for a folder (`App.chooseFolder`, the panel of
 `ps_ui_open_folder_panel`), shows it as a tree in a sidebar at the left of every tab, with the operating system's own
@@ -1028,7 +1028,7 @@ file icons, and watches it (`App.watchFolder`).
   line saying so) and a window that opens later draws too. Nothing of it exists before a project opens: the launch
   makes no display call, and `afterEvent` only tests `developmentMode`. The development area is 480 points wide at
   first and scrolls in both directions. Callers and callees are the link rows of the entered box's report; no edges
-  are drawn. The review of a definition (docs/AiWorkflowPlan.md section 4.3): when an outline arrives the editor reads
+  are drawn. The review of a definition (docs/architecture/AiWorkflowPlan.md section 4.3): when an outline arrives the editor reads
   `ProjectRoot/.ps/metadata.json` (once per project), records the stamp of each summary whose text changed (the file is
   written only then) and draws the boxes with the review notes of `/std/outline_metadata`; a click on a `mark-reviewed<path>`
   box stores the Reviewed mark with `App.today()` (`ps_ui_today`, `YYYY-MM-DD`; the headless backend answers `2000-01-01`),

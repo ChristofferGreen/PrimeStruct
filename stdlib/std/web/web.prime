@@ -1,4 +1,4 @@
-// Web pages whose controls take handler closures (docs/spec/stdlib-reference.md, /std/web; docs/WebAppsPlan.md,
+// Web pages whose controls take handler closures (docs/spec/stdlib-reference.md, /std/web; docs/architecture/WebAppsPlan.md,
 // principle 7). A `WebApp<State>` routes like an `AppRouter<State>` and also keeps the app's controls: each is
 // registered once, at setup, with its handler, under a generated route that calls the handler. A page writes a
 // control with /std/html as a form that posts to that route, so a click works without JavaScript

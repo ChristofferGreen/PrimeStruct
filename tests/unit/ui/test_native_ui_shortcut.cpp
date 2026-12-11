@@ -9,7 +9,7 @@
 #include <vector>
 
 // The one shortcut parser (runtime/ui/include/primec/ui/NativeUiShortcut.h) that every backend maps from, and the headless
-// backend's use of it (docs/NativeUiPlan.md section 4).
+// backend's use of it (docs/architecture/NativeUiPlan.md section 4).
 TEST_SUITE_BEGIN("primestruct.ui.shortcut");
 
 namespace {

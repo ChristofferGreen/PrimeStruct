@@ -2,7 +2,7 @@
 
 Status: refactor plan, not yet started. This is the prerequisite discovered
 by (and blocking the remainder of) Phase 0 in
-`docs/OverloadResolutionPrototype.md`. When the consolidation lands, Phase 0
+`docs/architecture/OverloadResolutionPrototype.md`. When the consolidation lands, Phase 0
 resumes on top of it; when Phase 0 lands, the type-based overload work in
 that document resumes on top of Phase 0.
 
@@ -53,7 +53,7 @@ metadata) are shared; the *composed decisions* built from them are not.
 
 ## Evidence This Is Load-Bearing, Not Theoretical
 
-The Phase 0 work in `docs/OverloadResolutionPrototype.md` hit this
+The Phase 0 work in `docs/architecture/OverloadResolutionPrototype.md` hit this
 directly. A differential audit (instrumenting
 `preferredCollectionHelperResolvedPath` to compare its answer against
 monomorphization's captured `Expr::resolvedCallPath`, then running the
@@ -174,7 +174,7 @@ they assert the *shape* of exactly the code this step replaces.
 ### Step 3 — Resume Phase 0 on top
 
 With one classifier feeding `resolvedCallPath`, the blocked remainder of
-`docs/OverloadResolutionPrototype.md` Phase 0 (remaining validator sites,
+`docs/architecture/OverloadResolutionPrototype.md` Phase 0 (remaining validator sites,
 the publication step, the 10 `ir_lowerer` files' `__ov` scans) becomes the
 read-instead-of-rederive substitution it was originally scoped as.
 

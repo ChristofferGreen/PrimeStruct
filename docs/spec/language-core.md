@@ -463,7 +463,7 @@ module {
   lowering `wait(handle)` to return that stored result, and lowering multi-wait to ordinary stdlib tuple construction.
   Detached tasks, task groups and scheduler controls remain future work; tasks hand values to each other through a `Channel` of `/std/sync` (docs/spec/stdlib-reference.md, Shared state).
 - **Sendable spawn arguments:** a value crosses to a task only when its type is sendable
-  (`docs/MultithreadingPrototype.md`, Sendable Values): scalars, `string`, enums, `Function` (a closure converts to
+  (`docs/architecture/MultithreadingPrototype.md`, Sendable Values): scalars, `string`, enums, `Function` (a closure converts to
   one only when its captures are sendable, `value-lifecycle.md`, Function values), `String`, `vector`,
   `map`, `SharedString` (its owner count is atomic), tuples, sums and structs of sendable types are; `Reference`,
   `Pointer`, `StringView`, slices, `Task` and a closure with a `[ref]` capture are not. The check runs on the concrete parameter types of the

@@ -1,4 +1,4 @@
-// Copy steps and the generated C++ of executable steps (TODO-6017, TODO-6018; docs/BuildSystemPlan.md section 3).
+// Copy steps and the generated C++ of executable steps (TODO-6017, TODO-6018; docs/architecture/BuildSystemPlan.md section 3).
 // A project in a scratch directory has one IR compile step and `b.copy` steps; a run prints `built <id>` or
 // `up to date <id>` per step. The cases compare those lines and the files in the output directory. No case depends on
 // timestamps or sleeps: the cache compares content hashes only.

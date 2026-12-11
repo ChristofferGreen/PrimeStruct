@@ -10,7 +10,7 @@ namespace primec {
 
 struct BuildRunSettings;
 
-// What `primec build` needs to run a function step (docs/BuildSystemPlan.md section 4, `Build.step` of /std/build): the
+// What `primec build` needs to run a function step (docs/architecture/BuildSystemPlan.md section 4, `Build.step` of /std/build): the
 // compile of the step's file and the run of its definition on a VM thread. The runner of `runBuildGraph` lives in the
 // IR library and the compile in the embedding library above it, so `primec` hands an implementation to the runner
 // (`BuildRunSettings::functionSteps`); a build without one reports that function steps are not supported.

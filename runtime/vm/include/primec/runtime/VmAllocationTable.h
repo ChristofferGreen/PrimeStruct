@@ -6,7 +6,7 @@
 
 namespace primec {
 
-// Where a live heap block was allocated (docs/VmInspectorPlan.md section 3, the allocation table). `sequence` counts
+// Where a live heap block was allocated (docs/architecture/VmInspectorPlan.md section 3, the allocation table). `sequence` counts
 // the blocks the session has allocated, from 1; a block moved by `HeapRealloc` keeps its site and its sequence.
 struct VmAllocationSite {
   size_t functionIndex = 0;

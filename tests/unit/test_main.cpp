@@ -8,7 +8,7 @@
 
 namespace {
 
-// Reports progress to the test watchdog (docs/TestWatchdog.md): one beat when a
+// Reports progress to the test watchdog (docs/guides/TestWatchdog.md): one beat when a
 // test case starts and one when a subcase starts, so a case that stops
 // advancing is the last beat the watchdog names. The work loop beats, never a
 // timer thread. Without PRIMESTRUCT_BEAT_FD this does nothing.

@@ -3,7 +3,7 @@
 // window is made (the sidebar is a view of it) and never ordered front. The probe reads the rows of the real
 // NSOutlineView (with the icon each row's cell shows), opens folders and chooses files through the code a click runs,
 // and waits for the events that follow, so nothing waits for a time: a probe that stops getting events is ended by
-// the test watchdog (docs/TestWatchdog.md; every wait beats first).
+// the test watchdog (docs/guides/TestWatchdog.md; every wait beats first).
 //
 //   PRIMESTRUCT_TREE_PROBE_DIR=<scratch folder> native_ui_tree_probe
 //

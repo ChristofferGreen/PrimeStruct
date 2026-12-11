@@ -983,7 +983,7 @@ inline bool callTextHostFunction(VmTextHeap &heap,
     result = listing.size();
     return true;
   }
-  // The two calls behind `Graph.run` of /std/build (docs/BuildSystemPlan.md section 3). `__pstext_stage_gate(target)`
+  // The two calls behind `Graph.run` of /std/build (docs/architecture/BuildSystemPlan.md section 3). `__pstext_stage_gate(target)`
   // counts the calls of the process and returns 1 for the call whose zero-based index is `target` (the stage the runner
   // asked for), 0 for an earlier one (that stage already ran) and 2 when `target` is negative (no stage was asked for).
   // `__pstext_stage_stop(address, count)` writes the bytes and a line feed to standard output and ends the process with

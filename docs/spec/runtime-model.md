@@ -40,7 +40,7 @@
 ### Native Allocator & Scheduler (IR Optimization Path)
 > **Status:** the block virtual-register pipeline below (`IrVirtualRegister*`) is implemented and tested but is **not**
 > wired into any backend; the native emitter does not use it. What `--emit=native` does at `-O1` and above on x86_64 is
-> described in `docs/OptimizingBackendsPlan.md` (Phase 3): the most-used unaddressed locals live in registers, and the
+> described in `docs/architecture/OptimizingBackendsPlan.md` (Phase 3): the most-used unaddressed locals live in registers, and the
 > top of the operand stack is tracked at compile time so arithmetic and compare-and-branch run on registers and
 > immediates. The arm64 emitter is still pure template expansion.
 

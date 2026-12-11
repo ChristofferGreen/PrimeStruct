@@ -37,7 +37,7 @@ libraryInterfaceUnits(const std::vector<LoadedLibrary> &libraries);
 // {name, interface hash}, sorted by name. A library records them as the libraries it was compiled against.
 std::vector<LibraryManifestDependency> importedLibraries(const ExpandedSource &source);
 
-// The link of docs/ModulesAndLibrariesPlan.md, section 9, for `--library`: merges the code of every library of
+// The link of docs/architecture/ModulesAndLibrariesPlan.md, section 9, for `--library`: merges the code of every library of
 // `options.libraryPaths` into the lowered `module` (the program's entry stays), before validation and optimization. It
 // loads the archives again and checks, first, that each is the one the program was compiled against (the interface
 // hash of its SourceUnitKind::Library unit in `source`; otherwise `library ui changed since this program was compiled;

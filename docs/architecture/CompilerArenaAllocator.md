@@ -5,7 +5,7 @@ Status: historical design note — global `operator new`/`delete` override and `
 ## Background
 
 TODO-5230/5231/5232's post-fix profile of the `mini_vec.prime` repro (see
-`docs/TestRuntimeOptimization.md`'s 2026-08-13 log entries) showed
+`docs/architecture/TestRuntimeOptimization.md`'s 2026-08-13 log entries) showed
 `malloc`/`free`-family libc functions collectively consuming roughly a
 quarter to a third of retired instructions, spread across parsing,
 semantics, and IR lowering rather than concentrated in one function - a
@@ -257,7 +257,7 @@ machine both before/after (rebuilt `primec` from a `git stash` of this
 work's changes for the "before" numbers, restored after).
 
 **`mini_vec.prime` repro** (`import /std/collections/vector/*` +
-`vectorCount<i32>(v)`, reconstructed per `docs/TestRuntimeOptimization.md`'s
+`vectorCount<i32>(v)`, reconstructed per `docs/architecture/TestRuntimeOptimization.md`'s
 existing note that the original repro file was never checked in):
 - Before: ~0.90-0.92s wall-clock, peak RSS ~36MB (`getrusage` `ru_maxrss`).
 - After: ~0.66s wall-clock (**~27% faster**), peak RSS ~28.5MB (no memory
@@ -274,7 +274,7 @@ methodology):
 Falls short of the sub-100ms directional target from TODO-5232's
 discussion, consistent with that leaf's own finding that the remaining
 cost floor is dominated by the whole-file text-splicing import
-architecture (`docs/LibrarySymbolManifestLazyImports.md`, TODO-5223 through
+architecture (`docs/architecture/LibrarySymbolManifestLazyImports.md`, TODO-5223 through
 TODO-5226 - a separately-tracked, much larger architectural fix), not
 allocator overhead. The ~27-28% win here is the allocator-attributable
 share.
@@ -304,7 +304,7 @@ flat). The policy's own headroom for these three entries was already
 nearly exhausted by earlier same-day work before this arena landed, so a
 modest, understood addition on top was enough to trip the sustained-window
 check. Updated the three affected policy entries to the new measured
-baseline with a fresh margin - see `docs/TestRuntimeOptimization.md`'s
+baseline with a fresh margin - see `docs/architecture/TestRuntimeOptimization.md`'s
 matching log entry for the full before/after numbers and reasoning.
 
 **Full suite**: `./scripts/compile.sh --release`, single invocation per
@@ -1009,7 +1009,7 @@ the TODO-5234 arena) - this is what's shipped. Reasoning:
   investigation chain's own findings (TODO-5232, TODO-5233/5234), still
   falls well short of the sub-100ms directional target - the remaining
   floor continues to be the whole-file text-splicing import architecture
-  (`docs/LibrarySymbolManifestLazyImports.md`), not allocator overhead.
+  (`docs/architecture/LibrarySymbolManifestLazyImports.md`), not allocator overhead.
   Documenting this honestly rather than overselling a leaf-sized
   allocator swap as closing that larger gap.
 - Kept as an auto-detected, gracefully-degrading CMake option

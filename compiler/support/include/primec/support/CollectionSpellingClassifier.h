@@ -7,7 +7,7 @@
 namespace primec {
 
 // Single authoritative decision for compat/legacy collection-helper
-// spellings, per docs/CompatPathResolutionConsolidation.md. Every compiler
+// spellings, per docs/architecture/CompatPathResolutionConsolidation.md. Every compiler
 // stage should consult this instead of composing the spelling primitives
 // itself. Dispositions:
 // - PassThrough: not a spelling this rule owns, or intentionally left

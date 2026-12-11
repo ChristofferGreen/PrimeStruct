@@ -1,4 +1,4 @@
-// Native controls that take handler closures (docs/spec/stdlib-reference.md, Native UI; docs/WebAppsPlan.md,
+// Native controls that take handler closures (docs/spec/stdlib-reference.md, Native UI; docs/architecture/WebAppsPlan.md,
 // principle 7). An `AppHandlers<State>` holds the app's state and a table of handlers, each registered once, at setup:
 // a click handler for a button, a change handler for a check box, pop-up or list, the commands of menu items and
 // toolbar buttons, a range of commands for items that come in a row (toolbar segments, recent files), the pointer

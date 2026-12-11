@@ -7,7 +7,7 @@
 
 namespace primec {
 
-// Build options (docs/BuildSystemPlan.md section 5): `primec build --option name=value` and the options a script
+// Build options (docs/architecture/BuildSystemPlan.md section 5): `primec build --option name=value` and the options a script
 // declares with `Build.option` (/std/build).
 
 // One `--option name=value` of the command line.

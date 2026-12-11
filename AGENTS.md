@@ -30,14 +30,14 @@ build and layout solidify.
   classified normative / design direction / implementation note / roadmap, and `scripts/check_spec_docs.py` keeps the
   index and links consistent).
 - PrimeStruct code-quality and example-style authority:
-  `docs/CodeExamples.md`. If this AGENTS summary and that guide disagree
+  `docs/guides/CodeExamples.md`. If this AGENTS summary and that guide disagree
   about well-written user-facing PrimeStruct code, follow
-  `docs/CodeExamples.md` and update AGENTS in the same change.
+  `docs/guides/CodeExamples.md` and update AGENTS in the same change.
 - When semantics change, update docs first (or alongside code) and keep examples aligned.
 - When changing user-facing PrimeStruct examples or style guidance, keep
-  `docs/CodeExamples.md` aligned with the supported surface syntax.
+  `docs/guides/CodeExamples.md` aligned with the supported surface syntax.
 - For user-facing examples, prefer the readable surface form documented in
-  `docs/CodeExamples.md`: operator syntax, method-style calls, concise
+  `docs/guides/CodeExamples.md`: operator syntax, method-style calls, concise
   inferred locals, and user-facing names whenever the current language surface
   supports them. Use bottom-level canonical spelling for dumps, debugging,
   spec work, or bridge/substrate code where the canonical form is the point.
@@ -45,7 +45,7 @@ build and layout solidify.
   user-defined functions, lowerCamelCase for struct member functions, PascalCase
   for struct/enum/type names, and descriptive behavior-oriented names.
 - For stdlib style work, follow the exact file-level boundary in
-  `docs/CodeExamples.md`. In summary, treat `stdlib/std/math/*`,
+  `docs/guides/CodeExamples.md`. In summary, treat `stdlib/std/math/*`,
   `stdlib/std/maybe/*`, `stdlib/std/file/*`, `stdlib/std/image/*`,
   `stdlib/std/ui/native/*`, `stdlib/std/ui/events/*`,
   `stdlib/std/scene/*`, `stdlib/std/os/*`,
@@ -80,7 +80,7 @@ build and layout solidify.
 ## Writing PrimeStruct programs (read before writing any `.prime` file)
 Coding agents have repeatedly misread the language by copying the canonical spelling from older code. Before writing
 or judging PrimeStruct code, read the README sections "Reading The Surface" and "Easy To Get Wrong" and
-`docs/CodeExamples.md`. In short:
+`docs/guides/CodeExamples.md`. In short:
 - Plain literals (`0`, `-1`, `"text"`), never `0i32`-style suffixes, and `[T]` instead of `[return<T>]`; the compiler
   adds both. Many existing files (older `examples/apps`, the stdlib) still use the canonical spelling: do not copy it.
 - Return types may be omitted when the body shows them.
@@ -89,7 +89,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   widening the defaults or inferring effects.
 - Use labeled arguments or labeled construction for calls with several same-typed parameters, and `[enum]` for
   categories instead of strings.
-- Check the spec, `docs/CodeExamples.md` and the stdlib before calling a feature missing. When one really is missing
+- Check the spec, `docs/guides/CodeExamples.md` and the stdlib before calling a feature missing. When one really is missing
   or broken, file a `TODO-XXXX` leaf with a repro (see "Bug-fix workflow"), and list it in the report.
 
 ## Struct helper notes
@@ -248,7 +248,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - **Liveness, not wall-clock:** a long-running test reports progress (a beat
   from its work loop, never from a timer thread) and `scripts/test_watchdog.py`
   kills it only when nothing arrived for the silence limit; the CTest `TIMEOUT`
-  stays as the hard cap. See `docs/TestWatchdog.md`.
+  stays as the hard cap. See `docs/guides/TestWatchdog.md`.
 - **Doctest runtime guardrail:** if a doctest case with multiple subcases takes more than 5 seconds in routine release validation, split it into smaller focused cases; if a single-focus doctest still takes more than 5 seconds, optimize it or add a brief justification in the test source or nearby registration.
 
 ## TODO slicing workflow

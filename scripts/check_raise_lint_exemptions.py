@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The raise lint skips the files docs/CodeExamples.md classes as bridge or substrate code.
+"""The raise lint skips the files docs/guides/CodeExamples.md classes as bridge or substrate code.
 
 The list is kept in compiler/driver/src/RaiseLintExemptions.cpp (`ExemptPatterns`). This check fails when it differs from the
 document's "Internal implementation, bridge, or substrate-oriented code:" list, so the documented boundary and the lint
@@ -19,7 +19,7 @@ def documented_patterns(text: str) -> list[str]:
     try:
         start = lines.index(DOC_HEADING)
     except ValueError:
-        raise SystemExit(f"docs/CodeExamples.md: heading not found: {DOC_HEADING}")
+        raise SystemExit(f"docs/guides/CodeExamples.md: heading not found: {DOC_HEADING}")
     patterns = []
     for line in lines[start + 1 :]:
         match = re.fullmatch(r"- `([^`]+)`", line)
@@ -48,13 +48,13 @@ def main() -> int:
     parser.add_argument("--root", default=".")
     args = parser.parse_args()
     root = Path(args.root)
-    documented = documented_patterns((root / "docs/CodeExamples.md").read_text())
+    documented = documented_patterns((root / "docs/guides/CodeExamples.md").read_text())
     coded = coded_patterns((root / "compiler/driver/src/RaiseLintExemptions.cpp").read_text())
     if not documented:
-        print("docs/CodeExamples.md: the bridge/substrate list is empty", file=sys.stderr)
+        print("docs/guides/CodeExamples.md: the bridge/substrate list is empty", file=sys.stderr)
         return 1
     if sorted(documented) != sorted(coded):
-        print("the raise lint exemptions differ from docs/CodeExamples.md", file=sys.stderr)
+        print("the raise lint exemptions differ from docs/guides/CodeExamples.md", file=sys.stderr)
         for pattern in sorted(set(documented) - set(coded)):
             print(f"  documented, not in the lint: {pattern}", file=sys.stderr)
         for pattern in sorted(set(coded) - set(documented)):

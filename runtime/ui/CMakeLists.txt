@@ -1,6 +1,6 @@
 primestructUseComponentIncludeDirs()
 
-# Native UI (TODO-5528, docs/NativeUiPlan.md): the C ABI header lives in
+# Native UI (TODO-5528, docs/architecture/NativeUiPlan.md): the C ABI header lives in
 # runtime/ui/include/primec/ui; this library holds the headless backend that implements
 # it in memory and the bindings that expose every ABI function to a
 # ScriptEngine under its [host] name. Platform backends come later.
@@ -44,7 +44,7 @@ target_link_libraries(primec_ui_lib INTERFACE primec_ui_bindings_lib primec_ui_h
 # macOS AppKit backend and the `primestruct_app` runners (TODO-5531). Off by
 # default elsewhere, so non-Apple hosts never see Objective-C++.
 if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
-  # Run (docs/NativeUiPlan.md section 18) starts PrimeScriptRunner (the `primestruct_app` development runner in its
+  # Run (docs/architecture/NativeUiPlan.md section 18) starts PrimeScriptRunner (the `primestruct_app` development runner in its
   # `--script-host` mode) as a child process; the loader falls back to the build tree's copy, so tests find it without a
   # bundle.
   target_compile_definitions(primec_ui_highlight_lib PRIVATE

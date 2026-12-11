@@ -3,7 +3,7 @@
 Status: planned, not started. Queued behind the current all-tests-green
 verification campaign on the overload/classifier branch. Executes with
 the same per-slice gating discipline proven by
-`docs/CompatPathResolutionConsolidation.md` (clean-tree builds, suite
+`docs/architecture/CompatPathResolutionConsolidation.md` (clean-tree builds, suite
 gates per commit, corpus name-level diffs, golden pins updated in
 lockstep).
 

@@ -201,7 +201,7 @@ flight.
   remain mixed on purpose, so contributors should follow the file-level mapping
   above rather than assuming the whole directory has one style target.
 
-Style-aligned modules should follow `docs/CodeExamples.md`. The internal implementation or
+Style-aligned modules should follow `docs/guides/CodeExamples.md`. The internal implementation or
 bridge-oriented files may stay helper-heavy until the relevant migration or
 cleanup TODO explicitly retargets them.
 
@@ -775,7 +775,7 @@ still accepted and merges with the default, and an `Equal` or `NotEqual` the enu
     read by a later field default`). A field without a default is required (`Mutex<T>{}` is `argument count mismatch`).
     `ctor_only` on a local, a parameter, a field of a struct without `[struct]`, or together with `static` is the
     diagnostic `ctor_only is only valid on struct fields` (or `cannot be combined with static`). The stdlib uses it for
-    `Mutex<T>`, `RwLock<T>` and `Atomic<T>` (docs/MultithreadingPrototype.md, Mutex).
+    `Mutex<T>`, `RwLock<T>` and `Atomic<T>` (docs/architecture/MultithreadingPrototype.md, Mutex).
   - Borrowed bindings cannot be reassigned or moved until all borrows end.
   - `return<Reference<T>>` accepts either a direct `Reference<T>` parameter (`return(paramRef)`) or a direct
     parameter-rooted borrowed carrier such as `return(borrow(dereference(slot)))` when the borrowed storage is

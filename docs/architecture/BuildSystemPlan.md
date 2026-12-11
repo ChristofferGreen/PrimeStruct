@@ -1,8 +1,8 @@
 # Build System: Plan
 
 Classification: **design direction**. Nothing here is implemented. The leaves are the Build system lane of
-`docs/todo.md` (TODO-5905 to TODO-5920; static libraries are TODO-5922 to TODO-5933). It is a companion to `docs/AiWorkflowPlan.md` (the project box view reads the
-same project folder) and to `docs/MultithreadingPrototype.md`, VM Threads (steps that are PrimeStruct functions run on
+`docs/todo.md` (TODO-5905 to TODO-5920; static libraries are TODO-5922 to TODO-5933). It is a companion to `docs/architecture/AiWorkflowPlan.md` (the project box view reads the
+same project folder) and to `docs/architecture/MultithreadingPrototype.md`, VM Threads (steps that are PrimeStruct functions run on
 VM threads).
 
 ## 1. Goal
@@ -175,7 +175,7 @@ are what bounds it, as with the embed API.
   merge rules).
 - **Libraries.** Static libraries link into an executable, and `primec build` builds and links them (TODO-5930; the graph
   nodes are in section 2). The design is
-  `docs/ModulesAndLibrariesPlan.md`: a library is the interface of a module as PrimeStruct text plus its unoptimized
+  `docs/architecture/ModulesAndLibrariesPlan.md`: a library is the interface of a module as PrimeStruct text plus its unoptimized
   IR in one archive, linked at the IR level, with symbol-level hashes giving early cutoff. its leaves are TODO-5922 to
   TODO-5933.
 
@@ -202,12 +202,12 @@ are what bounds it, as with the embed API.
   its imports, the stdlib), of every declared input and of all outputs. A step that is up to date is not compiled. A file
   the definition reads and the script did not declare as an input is not tracked: declare the inputs.
 - The cache lives in `ProjectRoot/.ps/cache/` and is not committed; `.ps/metadata.json` of the AI workflow plan is.
-- This is one mechanism with the cross-invocation symbol cache of `docs/LibrarySymbolManifestLazyImports.md` (its
+- This is one mechanism with the cross-invocation symbol cache of `docs/architecture/LibrarySymbolManifestLazyImports.md` (its
   Phase 5), at a different granularity; it should not become a second cache.
 
 ## 9. VM threads
 
-The runner executes independent steps in parallel itself, in C++. VM threads (`docs/MultithreadingPrototype.md`)
+The runner executes independent steps in parallel itself, in C++. VM threads (`docs/architecture/MultithreadingPrototype.md`)
 matter in two places: a step that is a PrimeStruct function runs on its own thread next to the others, and the
 script's own tasks work as in any program. The runner stays in C++ because it has to exist before the compiler can
 build anything; rewriting it in PrimeStruct is possible later.
@@ -234,7 +234,7 @@ Leaves in the Build system lane; the VM threads lane has its own list.
 | TODO-5918 | staged builds with `run` |
 | TODO-5919 | PrimeStruct-function steps (landed) |
 | TODO-5920 | PrimeScroll builds with `make.prime` (replaces `scripts/build_native_app.sh` only after parity) |
-| TODO-5922 to TODO-5933 | static libraries, split in `docs/ModulesAndLibrariesPlan.md` section 16 |
+| TODO-5922 to TODO-5933 | static libraries, split in `docs/architecture/ModulesAndLibrariesPlan.md` section 16 |
 
 ## 11. Open decisions
 

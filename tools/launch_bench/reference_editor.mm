@@ -1,4 +1,4 @@
-/* The reference editor of the launch-time harness (docs/NativeUiPlan.md section 1, scripts/measure_startup.sh).
+/* The reference editor of the launch-time harness (docs/architecture/NativeUiPlan.md section 1, scripts/measure_startup.sh).
  *
  * A text editor written directly in Objective-C++ with the window, tab, menu, toolbar and text view setup of the
  * PrimeStruct editor (runtime/ui/src/appkit/NativeUiAppKit.mm, examples/apps/text_editor/main.prime) and the startup rules of

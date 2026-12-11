@@ -870,7 +870,7 @@ bool TypeChecker::validateDefinitionBuildTransforms(
     }
     return true;
   }
-  // `[sendable]` is an unchecked promise that a struct's pointers are owned (docs/MultithreadingPrototype.md, Sendable
+  // `[sendable]` is an unchecked promise that a struct's pointers are owned (docs/architecture/MultithreadingPrototype.md, Sendable
   // Values): outside the stdlib it needs `unsafe` on the same definition.
   if (sawSendable && !isStruct && !isFieldOnlyStruct) {
     if (addTransformDiagnostic("sendable transform is only valid on struct definitions: " + def.fullPath)) {

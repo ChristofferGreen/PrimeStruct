@@ -1,4 +1,4 @@
-// Running scripts on the headless backend (ps_ui_script_*, docs/NativeUiPlan.md section 18). The script runs on a
+// Running scripts on the headless backend (ps_ui_script_*, docs/architecture/NativeUiPlan.md section 18). The script runs on a
 // worker thread of the runner library; its output is collected and handed over only when no user action is left, so a
 // scenario is deterministic: the queued actions (a Stop, say) all happen before the script's output and end arrive.
 

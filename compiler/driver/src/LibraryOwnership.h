@@ -1,6 +1,6 @@
 #pragma once
 
-// Namespace ownership of libraries (docs/ModulesAndLibrariesPlan.md, section 6; `--library`): a library owns the
+// Namespace ownership of libraries (docs/architecture/ModulesAndLibrariesPlan.md, section 6; `--library`): a library owns the
 // namespace roots its manifest lists, and nothing else may define a path below one.
 
 #include "primec/ast/Ast.h"

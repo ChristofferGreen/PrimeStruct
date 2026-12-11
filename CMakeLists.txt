@@ -26,8 +26,8 @@ option(PRIMESTRUCT_SEMANTICS_PCH
        "Precompile SemanticsValidator.h for the semantics translation units that include it (faster rebuilds)"
        ON)
 # TODO-5237: fast general-purpose allocator for the primec/primevm CLI
-# binaries only (see docs/TestRuntimeOptimization.md's TODO-5237 entry and
-# docs/CompilerArenaAllocator.md's "TODO-5237" section for the full
+# binaries only (see docs/architecture/TestRuntimeOptimization.md's TODO-5237 entry and
+# docs/architecture/CompilerArenaAllocator.md's "TODO-5237" section for the full
 # evaluation/measurement writeup). Defaults ON but is auto-detected, not
 # required: find_package(mimalloc CONFIG QUIET) below degrades to a no-op
 # (system allocator, unchanged behavior) with only a STATUS message on an
@@ -76,7 +76,7 @@ endif()
 # TODO-5237: resolve mimalloc once, up front, so both primec's and
 # primevm's add_executable blocks below can conditionally link it. Uses
 # mimalloc's own upstream CMake config package (find_package CONFIG, not
-# FetchContent/vendoring) - see docs/CompilerArenaAllocator.md's TODO-5237
+# FetchContent/vendoring) - see docs/architecture/CompilerArenaAllocator.md's TODO-5237
 # section for why: this environment has no general internet access for
 # FetchContent, but ships (or can apt-install) libmimalloc-dev, which
 # provides a proper CMake config package exporting an imported `mimalloc`

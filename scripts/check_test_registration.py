@@ -55,7 +55,7 @@ COUNT_RE = re.compile(r"unskipped test cases passing the current filters:\s*(\d+
 
 
 def unwrap_watchdog(test: dict) -> dict:
-    """The entry as the command it runs: strips the test watchdog wrapper prefix (docs/TestWatchdog.md).
+    """The entry as the command it runs: strips the test watchdog wrapper prefix (docs/guides/TestWatchdog.md).
 
     A wrapped command is `python test_watchdog.py --silence N --hard-cap M -- <command>`.
     """

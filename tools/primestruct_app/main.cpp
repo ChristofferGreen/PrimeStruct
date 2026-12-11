@@ -76,7 +76,7 @@ std::string bundledProgramPath() {
 }
 
 #ifndef PRIMESTRUCT_APP_RUNTIME_ONLY
-// The script host (docs/NativeUiPlan.md section 18): the editor's Run starts this process with the script's text on stdin.
+// The script host (docs/architecture/NativeUiPlan.md section 18): the editor's Run starts this process with the script's text on stdin.
 // The script runs with the native UI bound, so one that opens windows is an app of its own. Output is unbuffered and
 // stdout and stderr share a pipe, so the editor shows it in program order; the last line says how the run ended (the
 // process itself exits 0 once it got that far).

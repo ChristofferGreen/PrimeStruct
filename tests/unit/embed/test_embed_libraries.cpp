@@ -16,7 +16,7 @@ using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
 // `ScriptEngine::addLibrary`: a script of the embed API links a precompiled library in this process
-// (docs/ModulesAndLibrariesPlan.md, section 14). Libraries come from `primec --emit=lib` and from the host's own
+// (docs/architecture/ModulesAndLibrariesPlan.md, section 14). Libraries come from `primec --emit=lib` and from the host's own
 // compiler; the compiler build id is the id of the sources, which a host and `primec` of one tree share.
 TEST_SUITE_BEGIN("primestruct.embed.libraries");
 

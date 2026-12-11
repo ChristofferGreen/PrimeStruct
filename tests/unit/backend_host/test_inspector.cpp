@@ -1,4 +1,4 @@
-// /std/inspector (docs/VmInspectorPlan.md, docs/spec/stdlib-reference.md): the debug-session client and the description of a
+// /std/inspector (docs/architecture/VmInspectorPlan.md, docs/spec/stdlib-reference.md): the debug-session client and the description of a
 // stopped program. The frames the client reads are real answers of `primevm --debug-dap` on a small program
 // (tests/fixtures/inspector/seg_*.frames, one JSON message per line, made by the capture script described in docs/todo_log.md), the states
 // are the goldens of tests/fixtures/vm_snapshot/. One small program runs on `primevm` per scenario and prints what the

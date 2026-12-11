@@ -1,4 +1,4 @@
-/* Times the first on-screen window of an application that has no probe (docs/NativeUiPlan.md section 1,
+/* Times the first on-screen window of an application that has no probe (docs/architecture/NativeUiPlan.md section 1,
  * scripts/measure_startup.sh --poll). Polls the window list every millisecond for a window of a layer-0, on-screen
  * window owned by a process of the given name, and prints one report line:
  *

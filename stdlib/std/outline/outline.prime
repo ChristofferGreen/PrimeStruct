@@ -1,4 +1,4 @@
-// /std/outline (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 4.2): turns a program outline (`primec
+// /std/outline (docs/spec/stdlib-reference.md, docs/architecture/AiWorkflowPlan.md section 4.2): turns a program outline (`primec
 // --emit=outline`, outline version 1) into a display description, a tree of laid-out boxes, texts and badges as
 // deterministic JSON. All layout is decided here, so a renderer only draws rectangles and text and reports a click
 // by the id of the box it hit. Nothing here draws; the module is loaded only by code that asks for a description.
@@ -1459,7 +1459,7 @@ namespace outline {
     }
 
     // ---- the structure lens ----
-    // Dead code, duplicates and size, from the outline alone (docs/AiWorkflowPlan.md section 5.7).
+    // Dead code, duplicates and size, from the outline alone (docs/architecture/AiWorkflowPlan.md section 5.7).
 
     // A text of the `hash` object of definition `i` (`body`, `signature`); empty when the outline has no hashes.
     [StringView effects(none)]

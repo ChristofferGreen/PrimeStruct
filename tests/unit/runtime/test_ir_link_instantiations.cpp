@@ -11,7 +11,7 @@
 using namespace primec;
 using namespace ir_link_test;
 
-// Generic instantiations that the program and a library both produce (docs/ModulesAndLibrariesPlan.md, section 9, step
+// Generic instantiations that the program and a library both produce (docs/architecture/ModulesAndLibrariesPlan.md, section 9, step
 // 2): the compiler names an instantiation from its template arguments, so one name is one body, and the link keeps one
 // copy of identical bodies and refuses different ones.
 TEST_SUITE_BEGIN("primestruct.runtime.ir_link");

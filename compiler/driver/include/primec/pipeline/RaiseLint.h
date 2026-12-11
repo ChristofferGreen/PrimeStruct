@@ -1,6 +1,6 @@
 #pragma once
 
-// The raise lint (`primec --lint=raise`, docs/spec/integration-and-tooling.md, Raise lint; docs/AiWorkflowPlan.md,
+// The raise lint (`primec --lint=raise`, docs/spec/integration-and-tooling.md, Raise lint; docs/architecture/AiWorkflowPlan.md,
 // section 8): a construct is unnecessarily low-level when a plainer spelling of it lowers to the identical canonical
 // form. A rule proposes a rewrite of the source text; the lint compiles the program with the rewrite applied and keeps
 // the finding only when the canonical form of the whole program (the validated AST and the generic definitions as
@@ -64,7 +64,7 @@ struct RaiseLintResult {
 RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
                              const RaiseCanonicalizer &canonicalize);
 
-// Files classed as bridge or substrate code in docs/CodeExamples.md (Stdlib Style Boundary) keep their explicit
+// Files classed as bridge or substrate code in docs/guides/CodeExamples.md (Stdlib Style Boundary) keep their explicit
 // spelling. The list is in `compiler/driver/src/RaiseLintExemptions.cpp`, and `scripts/check_raise_lint_exemptions.py` keeps it
 // equal to the documented one.
 bool isRaiseLintExempt(const std::string &path);

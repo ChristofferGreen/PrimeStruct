@@ -1,6 +1,6 @@
 #pragma once
 
-// The level of a program's source (docs/AiWorkflowPlan.md, section 5.4; docs/spec/integration-and-tooling.md, Program
+// The level of a program's source (docs/architecture/AiWorkflowPlan.md, section 5.4; docs/spec/integration-and-tooling.md, Program
 // Outline): for each definition, how many of the raise lint's findings (RaiseLint.h) lie in its own text, and how many
 // constructs that are deliberately low-level (`Pointer`, `unsafe`, an explicit absolute-path call, template arguments
 // written on a call) it holds that the lint does not call raisable. Both are read from the source text of the user's

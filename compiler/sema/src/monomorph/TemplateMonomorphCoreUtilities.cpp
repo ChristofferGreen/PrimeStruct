@@ -768,7 +768,7 @@ std::string selectRequirementAwareHelperOverloadPath(
       break;
     }
   }
-  // Phase 1 (docs/OverloadResolutionPrototype.md): a same-arity group
+  // Phase 1 (docs/architecture/OverloadResolutionPrototype.md): a same-arity group
   // with no require-guarded member is type-differentiated (the grouping
   // gate enforces pairwise-distinct parameter-type signatures), so it is
   // selected by exact argument-type viability plus the specificity

@@ -381,7 +381,7 @@ sum_two_files([string] a, [string] b) {
 
 ### UI events (`/std/ui/events`)
 
-`import /std/ui/events/*` gives the values a control's handler receives (docs/WebAppsPlan.md, principle 7). Web pages
+`import /std/ui/events/*` gives the values a control's handler receives (docs/architecture/WebAppsPlan.md, principle 7). Web pages
 (`/std/web`) and native windows pass the same structs, so a handler written as a
 `Function<void, Reference<State>, PointerEvent>` can be attached to either. The module is pure data with small helpers
 and no host calls, so it runs on the VM, the native backend and optexe.
@@ -428,7 +428,7 @@ on_click([Reference<Editor>] editor, [PointerEvent] event) {
 ### Native UI (`/std/ui/native`)
 
 `import /std/ui/native/*` brings in the native-widget surface of the version-0 C ABI
-([Native UI plan](../NativeUiPlan.md)). It runs on the VM only: the embedding runner binds the `ps_ui_*` host
+([Native UI plan](../architecture/NativeUiPlan.md)). It runs on the VM only: the embedding runner binds the `ps_ui_*` host
 functions (`primec/ui/NativeUiBindings.h`) to a backend (headless in tests, AppKit on macOS).
 
 - `start_app(name) -> App`: starts the app on the calling thread; `app.started` is false when it cannot start.
@@ -490,8 +490,8 @@ main() {
 
 #### Handlers (`AppHandlers<State>`)
 
-Controls take handler closures instead of a loop over `waitEvent` (docs/WebAppsPlan.md, principle 7; the table of
-events is in [Native UI plan](../NativeUiPlan.md) section 5). `AppHandlers<State>{[state] value}` holds the app's
+Controls take handler closures instead of a loop over `waitEvent` (docs/architecture/WebAppsPlan.md, principle 7; the table of
+events is in [Native UI plan](../architecture/NativeUiPlan.md) section 5). `AppHandlers<State>{[state] value}` holds the app's
 state and the handlers, each registered once at setup, and `app.run(handlers)` waits on the events and calls their
 handlers until the app quits. A handler is a `Function<void, Reference<State>, Event>`, with `Event` a
 `/std/ui/events` struct (`import /std/ui/events/*`), the type a `/std/web` control takes too:
@@ -1023,7 +1023,7 @@ no chunked encoding and no TLS; `Connection: keep-alive` and `close` are honored
 ### Web controls (`/std/web`)
 
 `import /std/web/*` is the page layer over `/std/http` and `/std/html`: controls that take their handler closures
-directly (docs/WebAppsPlan.md, principle 7). Code that uses it also imports `/std/html`, `/std/http` and
+directly (docs/architecture/WebAppsPlan.md, principle 7). Code that uses it also imports `/std/html`, `/std/http` and
 `/std/ui/events` for the types it names.
 
 - `WebApp<State>` routes exactly as `AppRouter<State>` does: a `state` field set at construction
@@ -1077,7 +1077,7 @@ place to grow (fragments and hover and key handlers, below). `examples/apps/hell
 whole app on it.
 
 **Fragments.** A click can replace part of a page instead of loading the page again, with no JavaScript written by
-the app (docs/WebAppsPlan.md, principle 4):
+the app (docs/architecture/WebAppsPlan.md, principle 4):
 
 - `app.region(id, render)` registers a region. `id` is the id of the element that holds it, and `render` is a
   `Function<void, Reference<Writer>, Reference<State>>` that writes the element's contents from the state. The page
@@ -1743,7 +1743,7 @@ writes from two tasks under an `RwLock` write). Queueing needs the `lock` and `c
 
 `import /std/sync/*` provides `Atomic<i32>` and `Atomic<i64>`, `Mutex<T>`, `RwLock<T>` and `Channel<T>` (below); `/std/http/server`
 `serveWorkers` is built from all three. The atomics
-are integer cells that several tasks read and change without losing an update (docs/MultithreadingPrototype.md, Atomic). An `Atomic` is a handle: a copy shares the cell,
+are integer cells that several tasks read and change without losing an update (docs/architecture/MultithreadingPrototype.md, Atomic). An `Atomic` is a handle: a copy shares the cell,
 so a task that is given one works on the same integer as its spawner, and the cell is freed when its last handle is
 destroyed. The type is `[sendable]`.
 
@@ -1787,7 +1787,7 @@ the program with `atomic operations are not supported by the <backend> backend`;
 memory operations (one thread).
 
 `Mutex<T>` owns a value of a sendable type `T` in a heap cell and lets one task at a time reach it
-(docs/MultithreadingPrototype.md, Mutex). `Mutex<Tally>{Tally{}}` makes one holding that value (a temporary moves in, a place is copied once). It is a
+(docs/architecture/MultithreadingPrototype.md, Mutex). `Mutex<Tally>{Tally{}}` makes one holding that value (a temporary moves in, a place is copied once). It is a
 handle like `Atomic`, two pointers and a flag whatever `T` is (the value is a `ctor_only` field, which the struct does not store): a copy shares the value, so a spawned call that takes one works on the same value as its
 spawner, and the last handle destroyed destroys the value. The type is `[sendable]`.
 
@@ -1845,7 +1845,7 @@ This prints `7` on the VM, under every schedule seed, and on `optexe`.
   the program with `mutex operations are not supported by the <backend> backend`; the WASI profile of Wasm runs them on one
   thread (a lock another task holds is a blocking site that ends the program with exit code 3).
 
-`RwLock<T>` is a `Mutex<T>` that lets tasks read together (docs/MultithreadingPrototype.md, RwLock).
+`RwLock<T>` is a `Mutex<T>` that lets tasks read together (docs/architecture/MultithreadingPrototype.md, RwLock).
 `RwLock<Tally>{Tally{}}` makes one holding a copy of the value; it is a sendable handle like `Mutex`. `read(body)`
 calls `body` with the value as a read-only `T` (`[Tally] state`) while other tasks may be inside `read` too;
 `write(body)` calls it with a `Reference<T>` and the task is alone inside. Both unlock on every way out of `body`,
@@ -1870,7 +1870,7 @@ total([RwLock<Tally>] tally) {
   wherever `Mutex` and `Channel` do (the VM, `optexe`, arm64 native).
 
 `Channel<T>` is a bounded queue of a sendable type `T` that tasks use to hand values to each other
-(docs/MultithreadingPrototype.md, Channel). `Channel<i64>{[capacity] 4i32}` makes one that holds up to four items
+(docs/architecture/MultithreadingPrototype.md, Channel). `Channel<i64>{[capacity] 4i32}` makes one that holds up to four items
 (a capacity below 1 is 1). It is a handle like `Mutex`: a copy shares the queue, so a spawned call that takes one
 sends to and receives from the same queue as its spawner, and the last handle destroyed destroys the items still
 queued. The type is `[sendable]`.
@@ -2129,7 +2129,7 @@ main() {
 
 `/std/html` and `/std/json` both name their writer `Writer`. One file may import both and name each by its full path;
 an unqualified `Writer` is an `import creates name conflict: Writer is exported by /std/html/Writer and
-/std/json/Writer` error (docs/PrimeStruct_SyntaxSpec.md, Imports):
+/std/json/Writer` error (docs/guides/PrimeStruct_SyntaxSpec.md, Imports):
 
 ```
 import /std/html/*
@@ -2255,7 +2255,7 @@ main() {
 
 `import /std/outline/*` provides `describe(outlineText, entered, width)`, which turns the outline of a program
 (`primec --emit=outline`, outline version 1, docs/spec/integration-and-tooling.md "Program Outline") into a display
-description: a tree of laid-out boxes, texts and badges as deterministic JSON text (docs/AiWorkflowPlan.md section 4.2).
+description: a tree of laid-out boxes, texts and badges as deterministic JSON text (docs/architecture/AiWorkflowPlan.md section 4.2).
 All layout is decided here, once, so a renderer only draws rectangles and text and reports a click by the `id` of the
 box it hit. `outlineText` and `entered` are `StringView`s and `width` is the width of the view in layout units; the
 result is a `String`. `entered` is the path of the box to enter (its report on top, its definitions below) or `""` for
@@ -2308,7 +2308,7 @@ the tokens `raisable`, `low_level` and `plain`, and the coverage lens the tokens
 `unknown`, and the trust lens the tokens `none`, `tested` and `contracted` (`unknown` for a box with no function beneath it). The review notes (below) add `reviewed` and `changed` (badges), `stale` and
 `missing` (summary texts).
 
-Lenses (docs/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
+Lenses (docs/architecture/AiWorkflowPlan.md section 5): one lens is active at a time, and it decides what colors the boxes of the
 definitions. `effects` (the default) colors a box by its kind, as above, and a description made with it has no `tooltip`
 key (the snapshots under `tests/fixtures/display/` are of it). `structure` is computed from the outline alone
 (section 5.7) and gives each definition one state, the worst that applies: `dead` (not reached from the entry point or from
@@ -2351,7 +2351,7 @@ reaches it` for none; `<path>: no coverage` for `unknown`). The report of an ent
 under `reached by` and the functions no test reaches under `not reached in`, each a link row. A lens name that is not
 `effects`, `structure`, `purity`, `change`, `level`, `coverage` or `trust` gives a description with one `error` text (`no such lens`). `trust` needs the same outline as `coverage` (`no coverage` otherwise) and colors each box by its `trust` member: `contracted`, `tested` or `none`, `unknown` when it is `null`. The tooltip is `<path>: <level>`, with `, lowered by <function>` for a namespace or type whose level is below `contracted`, and `, reviewed` when the review notes mark it, so Reviewed shows next to the machine level (the badge and the `mark-reviewed` action come from the notes as in every lens). The report has a `trust <level>` row (`trust` for the program), a row counting the functions inside by level, and a link to the function that lowers an entered namespace.
 
-Review queue (docs/AiWorkflowPlan.md section 5.6): a combined filter, not a color. A function is queued when it is not `pure` (its `purity` is another level), is not reviewed (the notes do not say `reviewed`: unreviewed, `changed` since the review, or another scheme; without notes nothing is reviewed), has machine trust `none` or `tested`, and is not a stdlib definition; a test, a namespace and a type are never queued. `reviewQueue(outline, notes)` returns it as JSON text `{"queueVersion": 1, "entries": [{"path": ..., "reasons": ["impure: <level>", "trust <level>", "<unreviewed | changed since review | review scheme changed>"]}]}` sorted by path (a text that is not an outline, or one made without `--coverage`, gives `{"queueVersion": 1, "problem": ...}`). The lens `queue` is the trust lens with the queue in the report (of the entered box, or of the program): a `review queue <n>` row, then per entry a link row that enters the box, a muted row with the reasons and, when the notes allow it, the `mark-reviewed<path>` row; after Mark reviewed the entry is gone on the next description. The editor chooses the lens in the
+Review queue (docs/architecture/AiWorkflowPlan.md section 5.6): a combined filter, not a color. A function is queued when it is not `pure` (its `purity` is another level), is not reviewed (the notes do not say `reviewed`: unreviewed, `changed` since the review, or another scheme; without notes nothing is reviewed), has machine trust `none` or `tested`, and is not a stdlib definition; a test, a namespace and a type are never queued. `reviewQueue(outline, notes)` returns it as JSON text `{"queueVersion": 1, "entries": [{"path": ..., "reasons": ["impure: <level>", "trust <level>", "<unreviewed | changed since review | review scheme changed>"]}]}` sorted by path (a text that is not an outline, or one made without `--coverage`, gives `{"queueVersion": 1, "problem": ...}`). The lens `queue` is the trust lens with the queue in the report (of the entered box, or of the program): a `review queue <n>` row, then per entry a link row that enters the box, a muted row with the reasons and, when the notes allow it, the `mark-reviewed<path>` row; after Mark reviewed the entry is gone on the next description. The editor chooses the lens in the
 development area (below).
 
 Review notes: `describe(outline, entered, width, lens, notes)` takes the text `review_notes` of `/std/outline_metadata` makes
@@ -2387,7 +2387,7 @@ box with the path as `id` that holds one `link` text. Effects are listed in byte
 `locate(outlineText, path)` gives a `Location` for the definition at `path`: `found`, `leaf` (it holds no definitions: a
 click on it opens its source, a click on another box enters it), `file` and `line` of its source span as the outline spells
 them (a file relative to the folder the compiler ran in). `found` is false for a text that is not an outline of version 1
-and for a path with no definition. The editor's box view uses it (docs/NativeUiPlan.md section 19).
+and for a path with no definition. The editor's box view uses it (docs/architecture/NativeUiPlan.md section 19).
 
 A text that is not an outline of version 1 (its parse error is the text) or an `entered` path with no definition gives a
 description with the view box and one `error` text, so a renderer has one thing to draw. A cycle in `children` is cut at
@@ -2424,7 +2424,7 @@ saves it and builds the outline again.
 
 `changes(baseText, currentText) -> String` (`import /std/outline/*`, stdlib/std/outline/changes.prime) compares two program
 outlines (outline version 1, the base and the current one) and gives one change class per definition as JSON
-(docs/AiWorkflowPlan.md section 5.5). It runs no git and draws nothing; the lens that colors the classes reads its result.
+(docs/architecture/AiWorkflowPlan.md section 5.5). It runs no git and draws nothing; the lens that colors the classes reads its result.
 
 Classes, quietest first (the rank a namespace takes the highest of):
 
@@ -2472,7 +2472,7 @@ the base again only for a commit it has not seen. `ready()` says there is a base
 ### Project metadata (`/std/outline_metadata`)
 
 `import /std/outline_metadata/*` reads and writes `ProjectRoot/.ps/metadata.json`: the facts about a project that are not
-in its source (docs/AiWorkflowPlan.md section 4.3). It is a module of its own, so a program that does not review
+in its source (docs/architecture/AiWorkflowPlan.md section 4.3). It is a module of its own, so a program that does not review
 definitions never loads it. It uses `/std/os` (`makeDirectories`) and `/std/text/view` (`readTextInto`, `writeText`), so
 it runs on the VM (`primevm`, `primec --emit=vm`) and the optimized C++ backends.
 
@@ -2496,7 +2496,7 @@ the bytes. Methods of `Metadata`:
   `summaryStamp(path)` reads the stamp.
 
 Review facts against an outline (`import /std/outline_metadata/*` too, stdlib/std/outline_metadata/review.prime). The
-editor, not the compiler, compares the stamps with the hashes of the outline (docs/AiWorkflowPlan.md section 4.3): the
+editor, not the compiler, compares the stamps with the hashes of the outline (docs/architecture/AiWorkflowPlan.md section 4.3): the
 compiler never reads the metadata file.
 
 - `stamp_summaries(metadata, outlineText) -> bool` records `stampSummary` for every definition of the project (a source unit
@@ -2530,7 +2530,7 @@ committed with the project; `.ps/cache` is not.
 
 ### VM inspector (`/std/inspector`)
 
-`import /std/inspector/*` is the part of the VM inspector (docs/VmInspectorPlan.md) that does not draw: a client of the
+`import /std/inspector/*` is the part of the VM inspector (docs/architecture/VmInspectorPlan.md) that does not draw: a client of the
 debug session of `primevm --debug-dap` and the description of a stopped program's state. It needs `heap_alloc`, starts no
 process and draws nothing; the editor's development mode (`examples/apps/text_editor/main.prime`) starts the process with
 `App.startProcess`, gives the module what the process writes and draws the description with the box view's painter.
@@ -2649,7 +2649,7 @@ main() {
 
 ### Build graph (`/std/build`)
 
-`import /std/build/*` provides the values a build script works with (docs/BuildSystemPlan.md, sections 3 to 5): a
+`import /std/build/*` provides the values a build script works with (docs/architecture/BuildSystemPlan.md, sections 3 to 5): a
 `Build` adds nodes to a `Graph` and `graph.export()` returns the graph as JSON. Nothing here runs anything, lists a
 directory or starts a process; the module needs only the `heap_alloc` effect (its strings and vectors), which the
 `build` run profile allows. Running the graph, the loader for `make.prime` and glob are later slices.

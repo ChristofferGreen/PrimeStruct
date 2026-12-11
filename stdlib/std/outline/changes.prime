@@ -1,4 +1,4 @@
-// /std/outline changes (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 5.5): two program outlines (`primec
+// /std/outline changes (docs/spec/stdlib-reference.md, docs/architecture/AiWorkflowPlan.md section 5.5): two program outlines (`primec
 // --emit=outline`, outline version 1), a base and the current one, compared into one change class per definition. The
 // classes lean on the canonical hashes of the outline, so a respelling is `unchanged` and an edit that flips an inferred
 // type is not. Nothing here runs git or draws; the lens that colors the classes reads the result.

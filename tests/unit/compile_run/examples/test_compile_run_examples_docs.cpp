@@ -82,9 +82,8 @@ TEST_CASE("procedural generic docs example runs in VM and native") {
   const std::filesystem::path examplePath =
       resolveRepoPath("examples/2.Inference/procedural_generic_box.prime");
   const std::filesystem::path syntaxSpecPath =
-      resolveRepoPath("docs/PrimeStruct_SyntaxSpec.md");
-  const std::filesystem::path codeExamplesPath =
-      resolveRepoPath("docs/CodeExamples.md");
+      resolveRepoPath("docs/guides/PrimeStruct_SyntaxSpec.md");
+  const std::filesystem::path codeExamplesPath = resolveRepoPath("docs/guides/CodeExamples.md");
   REQUIRE(std::filesystem::exists(examplePath));
   REQUIRE(std::filesystem::exists(syntaxSpecPath));
   REQUIRE(std::filesystem::exists(codeExamplesPath));
@@ -130,8 +129,7 @@ TEST_CASE("generic design examples stay documented and executable") {
     return path;
   };
 
-  const std::filesystem::path codeExamplesPath =
-      resolveRepoPath("docs/CodeExamples.md");
+  const std::filesystem::path codeExamplesPath = resolveRepoPath("docs/guides/CodeExamples.md");
   const std::filesystem::path primeStructPath =
       resolveRepoPath("docs/PrimeStruct.md");
   REQUIRE(std::filesystem::exists(codeExamplesPath));
@@ -193,8 +191,8 @@ TEST_CASE("collection docs snippets stay code-examples style and executable") {
   };
 
   const std::filesystem::path primeStructPath = resolveDocPath("PrimeStruct.md");
-  const std::filesystem::path syntaxSpecPath = resolveDocPath("PrimeStruct_SyntaxSpec.md");
-  const std::filesystem::path codeExamplesPath = resolveDocPath("CodeExamples.md");
+  const std::filesystem::path syntaxSpecPath = resolveDocPath("guides/PrimeStruct_SyntaxSpec.md");
+  const std::filesystem::path codeExamplesPath = resolveDocPath("guides/CodeExamples.md");
   REQUIRE(std::filesystem::exists(primeStructPath));
   REQUIRE(std::filesystem::exists(syntaxSpecPath));
   REQUIRE(std::filesystem::exists(codeExamplesPath));
@@ -313,7 +311,7 @@ TEST_CASE("sum docs snippets stay public style and executable") {
   };
 
   const std::filesystem::path readmePath = resolveRepoPath("README.md");
-  const std::filesystem::path codeExamplesPath = resolveRepoPath("docs/CodeExamples.md");
+  const std::filesystem::path codeExamplesPath = resolveRepoPath("docs/guides/CodeExamples.md");
   REQUIRE(std::filesystem::exists(readmePath));
   REQUIRE(std::filesystem::exists(codeExamplesPath));
 
@@ -501,7 +499,7 @@ TEST_CASE("safe extent and cursor docs examples stay documented and executable")
   // still-out-of-scope contexts), and TODO-5250 added a seventh
   // ("Capability-Parameterized Slice Parameter", also function-parameter
   // only). All seven must stay byte-identical (modulo surrounding markdown
-  // fences) with docs/CodeExamples.md's "Safe Extents And Cursor Examples"
+  // fences) with docs/guides/CodeExamples.md's "Safe Extents And Cursor Examples"
   // section, and must keep compiling and returning the documented result on
   // both backends.
   auto resolveDocPath = [](const std::string &name) -> std::filesystem::path {
@@ -512,8 +510,9 @@ TEST_CASE("safe extent and cursor docs examples stay documented and executable")
     return path;
   };
 
-  const std::filesystem::path codeExamplesPath = resolveDocPath("CodeExamples.md");
-  const std::filesystem::path safeExtentsPath = resolveDocPath("SafeArrayExtentViews.md");
+  const std::filesystem::path codeExamplesPath = resolveDocPath("guides/CodeExamples.md");
+  const std::filesystem::path safeExtentsPath =
+      resolveDocPath("architecture/SafeArrayExtentViews.md");
   REQUIRE(std::filesystem::exists(codeExamplesPath));
   REQUIRE(std::filesystem::exists(safeExtentsPath));
 

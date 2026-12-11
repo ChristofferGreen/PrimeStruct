@@ -596,7 +596,7 @@ uint64_t ps_ui_display_add_badge(uint64_t display,
       display, parent, primec::ui::appkit::DisplayNodeKind::Badge, x, y, width, height, color, text);
 }
 
-// ---- running scripts (docs/NativeUiPlan.md section 18) ----------------------------------------------------------
+// ---- running scripts (docs/architecture/NativeUiPlan.md section 18) ----------------------------------------------------------
 
 bool ps_ui_script_run(uint64_t window, const char *name, const char *text, int32_t endCommand) {
   requireOwnerThread("ps_ui_script_run");

@@ -1,4 +1,4 @@
-// The lowered form of a definition in the development area (docs/AiWorkflowPlan.md section 5.6): `primec --dump-stage
+// The lowered form of a definition in the development area (docs/architecture/AiWorkflowPlan.md section 5.6): `primec --dump-stage
 // ir-lowered --dump-definition <path>` run in a background process for the definition the person chose, shown as text lines
 // in place of the box view while the pane is on. A run that fails (the definition is not reached from the entry point, or
 // is inlined at every call) leaves the last text in place; nothing runs while the pane is off.

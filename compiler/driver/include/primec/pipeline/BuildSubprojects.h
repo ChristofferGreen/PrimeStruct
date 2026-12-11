@@ -7,7 +7,7 @@
 
 namespace primec {
 
-// The graph of a project with its subprojects (docs/BuildSystemPlan.md section 7). Starts one `primec build
+// The graph of a project with its subprojects (docs/architecture/BuildSystemPlan.md section 7). Starts one `primec build
 // --dry-run --raw` per script (a separate VM run: the project's own, then the `make.prime` of every folder some script
 // named with `b.subproject`, each once, in a deterministic order) and merges the exports with `mergeBuildGraphJson`.
 // A subproject runs under the effect ceiling of the project without `build_run`, so `Graph.run` there is a diagnostic.

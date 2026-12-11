@@ -1,5 +1,5 @@
 // A program that runs again and again in the background, such as the compiler rebuilding an outline whenever a file
-// changes (docs/AiWorkflowPlan.md section 4.1). `BackgroundRun` starts it with `App.startProcess`, collects what it
+// changes (docs/architecture/AiWorkflowPlan.md section 4.1). `BackgroundRun` starts it with `App.startProcess`, collects what it
 // writes, replaces a run that a newer one overtakes, and keeps the output of the last run that succeeded, so a failing
 // run leaves the old result in place. The app reads `latest()` and compares `generation()` with the one it last drew.
 import /std/text/*

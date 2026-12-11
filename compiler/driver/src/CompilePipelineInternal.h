@@ -199,13 +199,13 @@ bool appendStdlibModuleSources(
 // in-process helpers like validateProgramThroughCompilePipeline that build
 // Options directly) doubles as a differential corpus on demand - the same
 // "existing corpus as differential corpus" methodology
-// docs/CompatPathResolutionConsolidation.md's Step 1 used for its own
+// docs/architecture/CompatPathResolutionConsolidation.md's Step 1 used for its own
 // permanent differential harness, adapted here since lazy import expansion
 // is an alternate compile-pipeline path rather than a single classifier
 // function with one legacy-vs-new answer to compare per call.
 bool lazyStdlibImportsEnabled(const Options &options);
 
-// (docs/LibrarySymbolManifestLazyImports.md): lazy stdlib import
+// (docs/architecture/LibrarySymbolManifestLazyImports.md): lazy stdlib import
 // expansion. Resolves a stdlib module root key to its physical .prime
 // source file using the same std/modules.psmeta override and
 // directory-scan-default conventions appendStdlibModuleSources uses above,

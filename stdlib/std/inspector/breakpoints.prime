@@ -1,4 +1,4 @@
-// /std/inspector, the line breakpoints a person has set (docs/VmInspectorPlan.md section 12). `BreakpointSet` keeps them
+// /std/inspector, the line breakpoints a person has set (docs/architecture/VmInspectorPlan.md section 12). `BreakpointSet` keeps them
 // as pairs of an absolute file path and a line from 1, in the order they were set, apart from any session: a session
 // starts with all of them (one request per file) and a toggle while it goes is sent as the lines of one file
 // (`DebugClient.setBreakpoints`).

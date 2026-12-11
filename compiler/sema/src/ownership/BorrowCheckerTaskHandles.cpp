@@ -303,7 +303,7 @@ bool BorrowChecker::inferTaskWaitBinding(const Expr &expr,
       std::all_of(resultTypes.begin(), resultTypes.end(), [](const std::string &resultType) {
         return normalizeBindingTypeName(resultType) == "void";
       })) {
-    // A multi-wait of tasks without results has no value (docs/MultithreadingPrototype.md, Multi-Wait).
+    // A multi-wait of tasks without results has no value (docs/architecture/MultithreadingPrototype.md, Multi-Wait).
     bindingOut.typeName = "void";
     bindingOut.typeTemplateArg.clear();
     return true;

@@ -53,7 +53,7 @@ inline std::string quoteShellArg(const std::string &value) {
 }
 
 inline int runCommand(const std::string &command) {
-  // One beat per command: a case that runs many commands keeps reporting progress (docs/TestWatchdog.md).
+  // One beat per command: a case that runs many commands keeps reporting progress (docs/guides/TestWatchdog.md).
   primec::emitProgressBeat("command: " + command);
   int code = -1;
   constexpr int MaxAttempts = 3;

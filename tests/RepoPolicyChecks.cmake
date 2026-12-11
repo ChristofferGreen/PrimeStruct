@@ -597,7 +597,7 @@ add_test(
 )
 set_tests_properties(PrimeStruct_collection_family_compares_self_test PROPERTIES TIMEOUT 60)
 
-# The raise lint skips the files docs/CodeExamples.md classes as bridge or substrate code: the list in the lint equals the document's.
+# The raise lint skips the files docs/guides/CodeExamples.md classes as bridge or substrate code: the list in the lint equals the document's.
 add_test(
   NAME PrimeStruct_raise_lint_exemptions
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_raise_lint_exemptions.py
@@ -619,7 +619,7 @@ add_test(
 )
 set_tests_properties(PrimeStruct_todo_references_self_test PROPERTIES TIMEOUT 60)
 
-# The test watchdog wrapper (docs/TestWatchdog.md) has fixture tests that drive fake children with an injected clock.
+# The test watchdog wrapper (docs/guides/TestWatchdog.md) has fixture tests that drive fake children with an injected clock.
 add_test(
   NAME PrimeStruct_test_watchdog_self_test
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_test_watchdog.py

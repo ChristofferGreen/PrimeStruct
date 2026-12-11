@@ -1,7 +1,7 @@
 #pragma once
 
 // CPU time a child process has used, for code that decides whether a child is still making progress
-// (docs/TestWatchdog.md: a slow child keeps advancing, a hung one stops).
+// (docs/guides/TestWatchdog.md: a slow child keeps advancing, a hung one stops).
 
 #include <cstdint>
 #include <cstdlib>

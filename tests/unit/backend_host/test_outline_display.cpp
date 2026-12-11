@@ -1,4 +1,4 @@
-// /std/outline (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 4.2): the display description of an
+// /std/outline (docs/spec/stdlib-reference.md, docs/architecture/AiWorkflowPlan.md section 4.2): the display description of an
 // outline, as deterministic JSON. The outlines are the goldens of `primec --emit=outline` in tests/fixtures/outline/;
 // the descriptions are tests/fixtures/display/*.display.json. Run with PRIMESTRUCT_UPDATE_DISPLAY_GOLDENS set to
 // rewrite them and read the diff. No window is opened: a description is text.

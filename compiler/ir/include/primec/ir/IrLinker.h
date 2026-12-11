@@ -12,7 +12,7 @@ struct IrLinkOptions {
   // Namespace roots whose functions are shared between the modules (`/std`): a function of the library under one of
   // them that `module` also defines is dropped, and the library's callers use the definition of `module`. This is for
   // the stdlib routines a library's code reached as real calls, which the program lowers under the same names
-  // (docs/ModulesAndLibrariesPlan.md, section 9; docs/spec/integration-and-tooling.md, Compiling against a library).
+  // (docs/architecture/ModulesAndLibrariesPlan.md, section 9; docs/spec/integration-and-tooling.md, Compiling against a library).
   // The two definitions are the same source, so they are not compared. Every other name defined twice is an error.
   std::vector<std::string> sharedRoots;
   // When set, only the functions of the library whose names are in the set are merged, with the host imports, strings
@@ -21,7 +21,7 @@ struct IrLinkOptions {
   const std::unordered_set<std::string> *onlyFunctions = nullptr;
 };
 
-// The IR link of docs/ModulesAndLibrariesPlan.md, section 9: merges `library` into `module`, which keeps
+// The IR link of docs/architecture/ModulesAndLibrariesPlan.md, section 9: merges `library` into `module`, which keeps
 // its entry point. What it does, in order:
 //   - functions merge by name. An import (IrFunction::isImport) resolves to the definition in the other module, and
 //     two definitions of one name are an error (`duplicate definition of <name>`), as are two declarations of one

@@ -10,7 +10,7 @@
 ### Run Profiles
 `primec` and `primevm` take `--profile <program|build>`: a named set of defaults, so a runner does not pass a pile of
 flags. `program` is today's behavior and the default; without the flag nothing changes. `build` is the sandbox of a
-build script (docs/BuildSystemPlan.md, section 6):
+build script (docs/architecture/BuildSystemPlan.md, section 6):
 
 | Setting | `program` | `build` |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ main() {
 }
 ```
 `primevm main.prime --emit-deps main.deps` exits 4 and `main.deps` holds the absolute path of `main.prime` and
-nothing else. The cache of `primec build` (docs/BuildSystemPlan.md) hashes these files.
+nothing else. The cache of `primec build` (docs/architecture/BuildSystemPlan.md) hashes these files.
 
 ### IR Link
 `primevm <program> --link <module.psir>` (repeatable) merges serialized IR modules into the program before it runs, and a
@@ -142,7 +142,7 @@ nothing else. The cache of `primec build` (docs/BuildSystemPlan.md) hashes these
 or a string is rewritten. Errors: `duplicate definition of <name>`, `struct layout of <name> differs between the
 modules`, `host import <name> has two signatures`, `undefined symbol <name> (library <lib>)`; each is a VM error with
 exit code 3. The rules and the limit on strings are in docs/spec/vm-design.md (IR link). There is no archive and no
-compiler front end for libraries yet (docs/ModulesAndLibrariesPlan.md).
+compiler front end for libraries yet (docs/architecture/ModulesAndLibrariesPlan.md).
 
 ### Module Interface
 `primec --emit=interface <module.prime>` prints the interface of a module in canonical PrimeStruct syntax to standard
@@ -151,7 +151,7 @@ it imports) whose public definitions are the library; it needs no entry point. T
 validation, with a stub `return<int> /main() { return(0i32) }` standing in for a missing entry (the stub, and the
 entry path whatever it is, never appears in the output), so a module that does not validate is a diagnostic and exit
 code 2. Both kinds print only what the module's own sources define: stdlib definitions that an import pulled in are not
-part of it. Both are the first step of the library plan (docs/ModulesAndLibrariesPlan.md, section 5); they write no
+part of it. Both are the first step of the library plan (docs/architecture/ModulesAndLibrariesPlan.md, section 5); they write no
 archive (`--emit=lib`, below, writes one) and read a library only when `--library` names it.
 
 The interface holds the public (`public`, and not `private`) definitions, sorted by path inside nested
@@ -243,7 +243,7 @@ moves it. Output is byte-identical for equal input.
 
 ### Program Outline
 `primec --emit=outline <program.prime>` prints the outline of a program as one JSON document to standard output
-(docs/AiWorkflowPlan.md, section 3): the shape of the program without any body, for the development-mode box view and
+(docs/architecture/AiWorkflowPlan.md, section 3): the shape of the program without any body, for the development-mode box view and
 for an AI that reads signatures instead of source. The compile runs through semantic validation, so a program that does
 not validate is a diagnostic, exit code 2 and no output. A file without an entry point is read as for
 `--emit=interface` (a stub stands in for the entry, and the entry is left out of the outline).
@@ -311,7 +311,7 @@ the statements. The canonical text does not depend on how the source was written
 `plus(a, b)` give one hash, while a changed statement, effect or inferred type gives another. A hash covers the definition's own text only, not its callees, callers
 or template instances; a template, and every instance reported under it, has the hashes of the template as written. The
 `scheme` string (`canonical-ast-1`) names the canonical text and the way it is hashed: a change to either gets a new
-scheme, so a stored hash of an older scheme is recognized as such (docs/AiWorkflowPlan.md, section 4.3).
+scheme, so a stored hash of an older scheme is recognized as such (docs/architecture/AiWorkflowPlan.md, section 4.3).
 
 **Purity.** The level is computed from what the bodies do, not from what they declare, by one analysis
 (`compiler/sema/src/PurityAnalysis.h`, `Program::purity`) that the purity lens and the `[pure]` check read as well. Each
@@ -347,7 +347,7 @@ is an error and no outline is written. A plain `--emit=outline` writes no `cover
 development area colors by it (docs/spec/stdlib-reference.md, Outline display description); the editor makes the document
 on a `Run tests` action only, never at launch or when a project is opened.
 
-**Trust.** An outline made with `--coverage` also gives every definition `trust` and `trustCause` (docs/AiWorkflowPlan.md
+**Trust.** An outline made with `--coverage` also gives every definition `trust` and `trustCause` (docs/architecture/AiWorkflowPlan.md
 section 5.3), the machine level of the ladder: a function or method (not a `[test]`) is `contracted` when it has a `require`
 or an `ensure`, else `tested` when its `coverage` lists a test, else `none` (it compiles); `trustCause` is `null` for it. A
 namespace, struct or sum takes the lowest level of the functions beneath it (ties: the path that sorts first) and names that
@@ -378,7 +378,7 @@ each summary text. It is sorted JSON with one definition per line (so it merges 
 outline key carries it.
 
 ### Library Archive
-`primec --emit=lib <root.prime> -o <name>.psa` writes the library archive of a module (docs/ModulesAndLibrariesPlan.md,
+`primec --emit=lib <root.prime> -o <name>.psa` writes the library archive of a module (docs/architecture/ModulesAndLibrariesPlan.md,
 sections 6 and 7): its interface, its symbol table and the unoptimized IR of its public functions, in one file. The
 module is read as for `--emit=interface`: a file with the files it imports, no entry point needed (a stub stands in for
 a missing entry, and an entry the module defines is lowered as that stub and dropped). `--with-sources` adds the
@@ -451,7 +451,7 @@ compiler build, the schema version, the interface hash, the code.
 
 ### Compiling Against a Library
 `primec [--emit=...] --library <name>.psa [--library ...] <program.prime>` compiles a program against library archives
-(docs/ModulesAndLibrariesPlan.md, sections 8 and 9) and links it with their code. Each archive is loaded and verified
+(docs/architecture/ModulesAndLibrariesPlan.md, sections 8 and 9) and links it with their code. Each archive is loaded and verified
 as in Library Archive, Reading, with the message prefixed `cannot use library <path>:`.
 
 **Import.** `import</ui>` (a logical import path that lies in a namespace root the library owns, `/ui/button` is in the
@@ -547,7 +547,7 @@ generic's path together with the private functions and types its body reaches (a
 listed, what its body calls is not: that code is in the archive). An overload is listed with its siblings. A program
 that imports a library and refers to none of its symbols writes an empty file, and so does a compile with no
 `--library`. The flag changes no other output; a file that cannot be written is a diagnostic and exit code 2, and a
-failed compile writes no list. The build graph keys a step on this list (docs/ModulesAndLibrariesPlan.md, section 11).
+failed compile writes no list. The build graph keys a step on this list (docs/architecture/ModulesAndLibrariesPlan.md, section 11).
 ```
 import</ui>
 import /ui/*
@@ -562,7 +562,7 @@ main.prime -o main.cpp` leaves `main.uses` holding two lines, `/ui/add ui ...` a
 
 ### Build Command
 `primec build [--dry-run] [dir] [options]` finds `make.prime` in `dir` (default: the working directory) and runs it as a
-build script (docs/BuildSystemPlan.md). It is the ordinary compile of that file with `--profile build --emit=vm`, so
+build script (docs/architecture/BuildSystemPlan.md). It is the ordinary compile of that file with `--profile build --emit=vm`, so
 the sandbox of the profile applies and a flag after `dir` such as `-I <dir>` or `--allow-effects` is passed on. The
 entry is the stdlib function `/std/build_runner/run` (`stdlib/std/build_runner/build_runner.prime`): it constructs a `Build`, calls
 the script's `build`, and writes the export of the returned graph to standard output. `primec` makes it reachable by
@@ -760,7 +760,7 @@ primec --emit=vm --dump-stage ir-lowered --dump-definition /shop/double_it app.p
 ### Raise lint
 
 `primec --lint=raise <file>` reports the constructs of the program's own source files that are lower-level than they
-need to be: a plainer spelling of the same construct compiles to the identical program (docs/AiWorkflowPlan.md,
+need to be: a plainer spelling of the same construct compiles to the identical program (docs/architecture/AiWorkflowPlan.md,
 section 8). It is never on by default and writes nothing; the exit status is 0 whenever the program compiles. A program
 that does not compile reports its error as any compile does.
 
@@ -798,7 +798,7 @@ calls. `count(v)` and `v.count()` give one text when both reach `/std/collection
 the method form finds another function.
 
 The files linted are the primary file and the user files it imports (the standard library is not). Files that
-docs/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list
+docs/guides/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list
 is `ExemptPatterns` in `compiler/driver/src/RaiseLintExemptions.cpp` and `scripts/check_raise_lint_exemptions.py` keeps it equal
 to the document. Findings are sorted by file, line, column and code, so the output is a function of the files.
 
@@ -820,7 +820,7 @@ primec --lint=raise --emit-diagnostics app.prime
 
 ### Formatter
 
-`primec --format <file>` writes the file in the canonical layout of docs/CodeExamples.md (Formatter) to standard output;
+`primec --format <file>` writes the file in the canonical layout of docs/guides/CodeExamples.md (Formatter) to standard output;
 `primec --format --write <file>` rewrites the file in place when its text changes and prints nothing. The layout is
 `formatSourceText` in `compiler/driver/src/SourceFormatter.cpp`: it reads the file as tokens (`Lexer`) and writes only the
 whitespace between them, so it is idempotent and keeps every token. `compiler/driver/src/FormatCommand.cpp` compiles the program
@@ -830,7 +830,7 @@ outline hashes come from) with the first compile's; a different form is an error
 every output of the formatter keeps `hash.whole`, `hash.signature` and `hash.body` of every definition. A program that
 does not compile and a file that does not lex are diagnostics with exit status 2, as is a file with a comment: the lexer
 keeps comments out of the token stream and the language documents with `summary(...)`
-(docs/AiWorkflowPlan.md, section 6.2), so the first version names the comment (`file:line:column`) instead of dropping
+(docs/architecture/AiWorkflowPlan.md, section 6.2), so the first version names the comment (`file:line:column`) instead of dropping
 it. Only the named file is formatted. The raise lint's fixes (`--lint=raise`) are separate: the formatter never rewrites a
 spelling.
 
@@ -1005,7 +1005,7 @@ preparation (`IrPreparation.cpp`) mark theirs where they build it.
 ### Semantics Parallelism (Investigation)
 We plan to parallelize semantic validation across root functions using a
 deterministic diagnostics pipeline. See
-`docs/Semantics_Multithread_Design.md` for the canonical phase boundaries,
+`docs/architecture/Semantics_Multithread_Design.md` for the canonical phase boundaries,
 ownership model, and rollout plan.
 
 ### IDE/LSP Integration Plan

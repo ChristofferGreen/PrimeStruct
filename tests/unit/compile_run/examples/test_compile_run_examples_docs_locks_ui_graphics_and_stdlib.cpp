@@ -396,7 +396,8 @@ TEST_CASE("maybe stdlib control flow stays source locked to surface if syntax") 
 }
 
 TEST_CASE("small stdlib wrappers stay source locked to inferred locals") {
-  std::filesystem::path codeExamplesPath = std::filesystem::path("..") / "docs" / "CodeExamples.md";
+  std::filesystem::path codeExamplesPath =
+      std::filesystem::path("..") / "docs" / "guides" / "CodeExamples.md";
   std::filesystem::path maybeStdlibPath = std::filesystem::path("..") / "stdlib" / "std" / "maybe" / "maybe.prime";
   std::filesystem::path vectorStdlibPath =
       std::filesystem::path("..") / "stdlib" / "std" / "collections" / "vector.prime";
@@ -427,7 +428,7 @@ TEST_CASE("small stdlib wrappers stay source locked to inferred locals") {
   std::filesystem::path experimentalSoaConversionsPath =
       std::filesystem::path("..") / "stdlib" / "std" / "collections" / "experimental_soa_conversions.prime";
   if (!std::filesystem::exists(codeExamplesPath)) {
-    codeExamplesPath = std::filesystem::current_path() / "docs" / "CodeExamples.md";
+    codeExamplesPath = std::filesystem::current_path() / "docs" / "guides" / "CodeExamples.md";
   }
   if (!std::filesystem::exists(maybeStdlibPath)) {
     maybeStdlibPath = std::filesystem::current_path() / "stdlib" / "std" / "maybe" / "maybe.prime";

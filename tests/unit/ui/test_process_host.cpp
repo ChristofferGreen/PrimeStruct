@@ -19,7 +19,7 @@
 
 // The child processes of the UI backends (ps_ui_process_start), run for real against /bin/sh and a few tools every
 // POSIX system has. No test waits for a time: each wait ends when the events it needs have arrived (it beats first, so
-// the watchdog ends a test that stops getting events, docs/TestWatchdog.md).
+// the watchdog ends a test that stops getting events, docs/guides/TestWatchdog.md).
 TEST_SUITE_BEGIN("primestruct.ui.process_host");
 
 namespace {

@@ -1,4 +1,4 @@
-// Function steps (TODO-5919; docs/BuildSystemPlan.md section 4): `b.step(name, inputs, outputs, source, function)` adds a
+// Function steps (TODO-5919; docs/architecture/BuildSystemPlan.md section 4): `b.step(name, inputs, outputs, source, function)` adds a
 // step that `primec build` runs in-process on a VM thread. A project in a scratch directory has a `tools/*.prime` file
 // with the definition and a make.prime that adds the step; a run prints `built <id>` or `up to date <id>` per step. No
 // case depends on timestamps, sleeps or the order in which two steps finish: the cache compares content hashes only and

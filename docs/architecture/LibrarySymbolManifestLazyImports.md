@@ -1,7 +1,7 @@
 # Library Symbol Manifests and Lazy Import Expansion
 
 Status: plan, not started. This is the architecture-level fix for the
-per-import validation cost documented in `docs/TestRuntimeOptimization.md`
+per-import validation cost documented in `docs/architecture/TestRuntimeOptimization.md`
 and TODO-4743 (`docs/todo.md`) - both landed real, bounded wins against the
 *symptom* (diffuse per-call resolution cost) but concluded the remaining
 cost is proportional to how many definitions get parsed and validated per
@@ -328,7 +328,7 @@ lazy expansion first, caching after) is load-bearing, not incidental.
   (e.g. a test checking that two unrelated stdlib definitions don't
   collide). The differential-testing discipline that made the
   compat-path-resolution consolidation succeed
-  (`docs/CompatPathResolutionConsolidation.md`) - an opt-in env-gated
+  (`docs/architecture/CompatPathResolutionConsolidation.md`) - an opt-in env-gated
   comparison between old (whole-file) and new (lazy) resolved output
   across the full corpus, with every observed divergence individually
   triaged - is the required verification method here too, not a
@@ -393,7 +393,7 @@ lazy expansion first, caching after) is load-bearing, not incidental.
 - Build the permanent differential harness: compare old (whole-file) vs.
   new (lazy) resolved call paths and validation outcomes across the full
   semantics/ir_pipeline/compile_run corpora, following the exact pattern
-  `docs/CompatPathResolutionConsolidation.md`'s Step 1 already proved out
+  `docs/architecture/CompatPathResolutionConsolidation.md`'s Step 1 already proved out
   for a structurally similar problem.
 - Triage every divergence the harness reports individually - each is
   either a genuine bug this plan should fix, or an intentional behavior

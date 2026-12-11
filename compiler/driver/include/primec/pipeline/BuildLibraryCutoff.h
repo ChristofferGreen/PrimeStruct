@@ -1,6 +1,6 @@
 #pragma once
 
-// The symbol-level rebuild decision of a compile step that links libraries (docs/ModulesAndLibrariesPlan.md, section
+// The symbol-level rebuild decision of a compile step that links libraries (docs/architecture/ModulesAndLibrariesPlan.md, section
 // 11). The step's cache entry records the library symbols its last compile used (`--emit-uses`) with their hashes in
 // the library's symbol table. The archives themselves are not dependencies of the step: it is up to date when every
 // symbol it used still has the hashes it had, whatever else a library changed.

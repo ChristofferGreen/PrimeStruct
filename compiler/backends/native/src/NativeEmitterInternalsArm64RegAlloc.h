@@ -1,7 +1,7 @@
 #pragma once
 
 // Register-allocated function bodies for the arm64 emitter (NativeEmitterRegAlloc.h has the plan;
-// docs/OptimizingBackendsPlan.md section 12). Integer and float arithmetic, comparisons (fused into
+// docs/architecture/OptimizingBackendsPlan.md section 12). Integer and float arithmetic, comparisons (fused into
 // the branch or as `cset`), conversions, branches, constants as immediates, frame locals, byte and
 // word memory accesses and string bytes are emitted on the planned registers; every other opcode runs
 // its ordinary template on the memory value stack (x28): its operands are pushed there first and its

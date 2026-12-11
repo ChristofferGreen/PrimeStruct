@@ -360,8 +360,8 @@ overlay emission must all preserve this total order.
 ### UI Producers
 The first `/std/ui` prototype (`stdlib/std/ui/ui.prime`: a command list, a two-pass layout tree, basic widgets, an HTML
 adapter, an input event stream and a login form) had no user and was retired in TODO-5711. Native windows use
-platform widgets through `/std/ui/native` and its handlers (docs/NativeUiPlan.md), and web pages use `/std/web`
-(docs/WebAppsPlan.md); neither goes through the scene renderer. A custom-drawn UI producer for this contract has yet to
+platform widgets through `/std/ui/native` and its handlers (docs/architecture/NativeUiPlan.md), and web pages use `/std/web`
+(docs/architecture/WebAppsPlan.md); neither goes through the scene renderer. A custom-drawn UI producer for this contract has yet to
 be written. The `--software-surface-ui-demo` mode of the native window host and the macOS Metal host still renders a
 fixed scene-record fixture through `examples/shared/ui_scene_surface_bridge.h` into the same BGRA8 upload and
 presenter path as `--software-surface-demo`.

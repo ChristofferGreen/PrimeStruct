@@ -67,7 +67,8 @@ TEST_CASE("skipped doctest debt stays absent from unit shards") {
 
 TEST_CASE("vector dynamic-storage docs lock completed first slice") {
   std::filesystem::path primeStructPath = std::filesystem::path("..") / "docs" / "PrimeStruct.md";
-  std::filesystem::path syntaxSpecPath = std::filesystem::path("..") / "docs" / "PrimeStruct_SyntaxSpec.md";
+  std::filesystem::path syntaxSpecPath =
+      std::filesystem::path("..") / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
   std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "todo.md";
   std::filesystem::path todoFinishedPath = std::filesystem::path("..") / "docs" / "todo_finished.md";
   std::filesystem::path vmVectorLimitsPath =
@@ -78,7 +79,8 @@ TEST_CASE("vector dynamic-storage docs lock completed first slice") {
     primeStructPath = std::filesystem::current_path() / "docs" / "PrimeStruct.md";
   }
   if (!std::filesystem::exists(syntaxSpecPath)) {
-    syntaxSpecPath = std::filesystem::current_path() / "docs" / "PrimeStruct_SyntaxSpec.md";
+    syntaxSpecPath =
+        std::filesystem::current_path() / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
   }
   if (!std::filesystem::exists(todoPath)) {
     todoPath = std::filesystem::current_path() / "docs" / "todo.md";
@@ -198,9 +200,11 @@ TEST_CASE("generic contiguous buffer substrate docs and coverage stay source loc
 }
 
 TEST_CASE("soa public collection docs stay source locked") {
-  std::filesystem::path codeExamplesPath = std::filesystem::path("..") / "docs" / "CodeExamples.md";
+  std::filesystem::path codeExamplesPath =
+      std::filesystem::path("..") / "docs" / "guides" / "CodeExamples.md";
   std::filesystem::path primeStructPath = std::filesystem::path("..") / "docs" / "PrimeStruct.md";
-  std::filesystem::path syntaxSpecPath = std::filesystem::path("..") / "docs" / "PrimeStruct_SyntaxSpec.md";
+  std::filesystem::path syntaxSpecPath =
+      std::filesystem::path("..") / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
   std::filesystem::path todoPath = std::filesystem::path("..") / "docs" / "todo.md";
   std::filesystem::path todoFinishedPath = std::filesystem::path("..") / "docs" / "todo_finished.md";
   std::filesystem::path experimentalSoaVectorPath =
@@ -214,13 +218,14 @@ TEST_CASE("soa public collection docs stay source locked") {
   std::filesystem::path nativeCompatTestPath =
       std::filesystem::path("..") / "tests" / "unit" / "compile_run" / "native_backend" / "test_compile_run_native_backend_collections_experimental_maps_and_helpers.cpp";
   if (!std::filesystem::exists(codeExamplesPath)) {
-    codeExamplesPath = std::filesystem::current_path() / "docs" / "CodeExamples.md";
+    codeExamplesPath = std::filesystem::current_path() / "docs" / "guides" / "CodeExamples.md";
   }
   if (!std::filesystem::exists(primeStructPath)) {
     primeStructPath = std::filesystem::current_path() / "docs" / "PrimeStruct.md";
   }
   if (!std::filesystem::exists(syntaxSpecPath)) {
-    syntaxSpecPath = std::filesystem::current_path() / "docs" / "PrimeStruct_SyntaxSpec.md";
+    syntaxSpecPath =
+        std::filesystem::current_path() / "docs" / "guides" / "PrimeStruct_SyntaxSpec.md";
   }
   if (!std::filesystem::exists(todoPath)) {
     todoPath = std::filesystem::current_path() / "docs" / "todo.md";
@@ -449,7 +454,7 @@ TEST_CASE("generic soa substrate boundary stays source locked") {
   const std::filesystem::path primeStructPath =
       resolveRepoPath(std::filesystem::path("docs") / "PrimeStruct.md");
   const std::filesystem::path syntaxSpecPath =
-      resolveRepoPath(std::filesystem::path("docs") / "PrimeStruct_SyntaxSpec.md");
+      resolveRepoPath(std::filesystem::path("docs") / "guides" / "PrimeStruct_SyntaxSpec.md");
   const std::filesystem::path todoPath =
       resolveRepoPath(std::filesystem::path("docs") / "todo.md");
   const std::filesystem::path todoFinishedPath =

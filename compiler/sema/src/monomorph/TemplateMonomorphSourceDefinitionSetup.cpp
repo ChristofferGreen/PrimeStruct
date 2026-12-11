@@ -223,7 +223,7 @@ bool initializeTemplateMonomorphSourceDefinitions(Context &ctx,
       if (hasRequirementConstrainedCandidate) {
         continue;
       }
-      // Phase 1 (docs/OverloadResolutionPrototype.md): same-arity
+      // Phase 1 (docs/architecture/OverloadResolutionPrototype.md): same-arity
       // definitions may also coexist when their parameter-type signatures
       // are pairwise distinct; call sites then select by argument type.
       // Same-signature same-arity remains a duplicate definition.

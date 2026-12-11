@@ -2,7 +2,7 @@
 
 How many requests per second the web servers of `/std/http/server` answer under load, `serve` (one thread)
 against `serveWorkers` (one polling thread and worker threads; docs/spec/stdlib-reference.md, Workers). The
-recorded numbers and what they mean are in docs/WebAppsPlan.md, Concurrency.
+recorded numbers and what they mean are in docs/architecture/WebAppsPlan.md, Concurrency.
 
 These are measurements made by hand. Nothing in the test gate measures time or throughput; the gate only checks
 that both load generators report failures (`tests/scripts/test_http_load.py`) and that the example apps work.

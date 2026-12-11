@@ -676,7 +676,7 @@ are left unarchived.
 | TODO-1065 | Delete remaining lowering-side AST semantic fallbacks for migrated families. Completed: lowering now treats... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-1066 | Pilot worker-local validation context for one deterministic slice. Completed: `SemanticsValidator` definiti... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-1067 | Replace refactor-blocking source locks with contract coverage. Completed: the pilot semantics/lowering sour... | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-1070 | Restore frontend/docs compile-run parity for current examples. Completed: `docs/CodeExamples.md` now matche... | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-1070 | Restore frontend/docs compile-run parity for current examples. Completed: `docs/guides/CodeExamples.md` now matche... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-1071 | Restore omitted parameter-type helper compile-run parity. Completed: parser definition-signature classifica... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-1072 | Restore labeled struct-literal local binding compile-run parity. Completed: parser binding initializers now... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-1073 | Audit VM canonical map helper skip debt. Completed: the skipped VM canonical-map helper cases in `test_comp... | [2026-04.md](todo_archive/2026-04.md) | - |

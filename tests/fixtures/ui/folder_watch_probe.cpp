@@ -2,7 +2,7 @@
 // starts the app (the driver sets PRIMESTRUCT_UI_SNAPSHOT, so the app is never active and shows nothing), watches a
 // scratch folder, changes files in it and waits for the events with ps_ui_wait_event. Nothing waits for a time: each
 // step ends when its events have arrived, and a probe that stops getting events is ended by the test watchdog
-// (docs/TestWatchdog.md; every wait beats first).
+// (docs/guides/TestWatchdog.md; every wait beats first).
 //
 //   PRIMESTRUCT_FOLDER_WATCH_PROBE_DIR=<scratch folder> native_ui_folder_watch_probe
 //

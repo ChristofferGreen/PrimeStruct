@@ -1,4 +1,4 @@
-// /std/outline_metadata (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 4.3): `.ps/metadata.json` read and
+// /std/outline_metadata (docs/spec/stdlib-reference.md, docs/architecture/AiWorkflowPlan.md section 4.3): `.ps/metadata.json` read and
 // written as sorted JSON. One small program runs on `primevm` against a scratch project folder, a scenario per case
 // (chosen by PS_META_SCENARIO), and the cases check what it prints and the bytes it leaves in the folder.
 #include "tests/support/TestScratch.h"

@@ -1,4 +1,4 @@
-// The library and link nodes of a build graph run (docs/ModulesAndLibrariesPlan.md section 11, docs/BuildSystemPlan.md
+// The library and link nodes of a build graph run (docs/architecture/ModulesAndLibrariesPlan.md section 11, docs/architecture/BuildSystemPlan.md
 // section 4): `b.library` builds a `.psa` with `--emit=lib`, `b.link` and `b.linkLibrary` make the step that links a
 // library wait for it and compile against the whole closure. The end-to-end cases run `primec build` on the projects
 // tests/fixtures/build/project_libraries, project_library_diamond and project_library_fail; the unit cases run

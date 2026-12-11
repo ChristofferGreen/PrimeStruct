@@ -1,7 +1,7 @@
 // The AppKit child processes (ps_ui_process_start, TODO-6382), run against the real backend with no window: the program
 // starts the app (the driver sets PRIMESTRUCT_UI_SNAPSHOT, so the app is never active and shows nothing), starts /bin/sh,
 // /bin/cat and /bin/sleep, and reads their events with ps_ui_wait_event. Nothing waits for a time: each step ends when its
-// events have arrived, and a probe that stops getting events is ended by the test watchdog (docs/TestWatchdog.md; every
+// events have arrived, and a probe that stops getting events is ended by the test watchdog (docs/guides/TestWatchdog.md; every
 // wait beats first).
 //
 //   native_ui_process_probe

@@ -1,5 +1,5 @@
 // A compile step that links libraries is rebuilt when a library symbol it used changed, not when a library did
-// (docs/ModulesAndLibrariesPlan.md section 11, compiler/driver/src/BuildLibraryCutoff.h). The cases build a small library with
+// (docs/architecture/ModulesAndLibrariesPlan.md section 11, compiler/driver/src/BuildLibraryCutoff.h). The cases build a small library with
 // `primec --emit=lib`, run a one-step graph through `runBuildGraph` and read the `built app` / `up to date app` line.
 // No case depends on timestamps or sleeps: the cache compares content hashes.
 #include "primec/pipeline/BuildCache.h"

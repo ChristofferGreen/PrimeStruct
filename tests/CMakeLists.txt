@@ -1,5 +1,5 @@
 # primestructWatchedCommand(<out var> <timeout> <command...>) sets <out var> to the command behind the test watchdog
-# (docs/TestWatchdog.md, scripts/test_watchdog.py): the entry is killed, with the last beat in the message, when it
+# (docs/guides/TestWatchdog.md, scripts/test_watchdog.py): the entry is killed, with the last beat in the message, when it
 # makes no progress for PRIMESTRUCT_TEST_SILENCE_SECONDS, and at a hard cap a few seconds under the entry's CTest
 # TIMEOUT, which stays as it was. PRIMESTRUCT_TEST_WATCHDOG=OFF registers the plain command (for a debugger).
 option(PRIMESTRUCT_TEST_WATCHDOG "Run wrapped CTest entries behind scripts/test_watchdog.py" ON)
@@ -79,7 +79,7 @@ function(addPrimeStructDoctestSuite suite)
   endif()
   if (NOT PrimeStructSuite_TIMEOUT)
     # TODO-4711: 600s was an untuned, arbitrary default. Real per-suite
-    # measurements (docs/TestRuntimeOptimization.md) show every suite
+    # measurements (docs/architecture/TestRuntimeOptimization.md) show every suite
     # currently relying on this fallback measures well under 8s worst
     # case, so 30s (the repo's stated hard ceiling) gives ample margin.
     # Suites that genuinely need more pass an explicit TIMEOUT.

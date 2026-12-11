@@ -1,7 +1,7 @@
 # CTest driver for the preview scroll modes on the AppKit backend: runs the editor in snapshot mode on a markdown
 # note with its preview on, scrolls a view or moves the cursor or types, and asserts where both views ended up from
 # the report the harness writes (PRIMESTRUCT_UI_REPORT: text_line, text_fraction, caret_line, text_lines, web_line,
-# web_y, web_max). docs/PreviewScrollTests.md lists the scenarios and what stays a by-hand test.
+# web_y, web_max). docs/guides/PreviewScrollTests.md lists the scenarios and what stays a by-hand test.
 #
 #   cmake -DSOURCE_DIR=<repo> -DBUILD_DIR=<build> -DWORK_DIR=<scratch> [-DEDITOR_DIR=<dir>] [-DPART=<mode>]
 #         -P NativeUiAppKitScrollTest.cmake

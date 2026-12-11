@@ -10,7 +10,7 @@ descriptor by the test's work loop. Progress is a beat or any output on the
 command's stdout or stderr. The whole process group is killed when no progress
 arrived for --silence seconds, or when the command has run for --hard-cap
 seconds whatever it reports. The message names the last beat. See
-docs/TestWatchdog.md.
+docs/guides/TestWatchdog.md.
 """
 
 import argparse

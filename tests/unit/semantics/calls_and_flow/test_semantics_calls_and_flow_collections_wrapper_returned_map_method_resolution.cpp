@@ -604,7 +604,7 @@ main() {
 }
 
 TEST_CASE("stdlib namespaced vector count method local same-path overload set rejects duplicate definitions") {
-  // Re-scoped for type-based overloading (docs/OverloadResolutionPrototype.md
+  // Re-scoped for type-based overloading (docs/architecture/OverloadResolutionPrototype.md
   // Phase 1): same-arity definitions with DIFFERING parameter types now
   // coexist as an overload set, so this duplicate-rejection test pins the
   // still-rejected case - same path, same arity, SAME parameter type.
@@ -1028,7 +1028,7 @@ main() {
 }
 
 TEST_CASE("stdlib namespaced vector capacity method local same-path overload set rejects duplicate definitions") {
-  // Re-scoped for type-based overloading (docs/OverloadResolutionPrototype.md
+  // Re-scoped for type-based overloading (docs/architecture/OverloadResolutionPrototype.md
   // Phase 1): same-arity definitions with DIFFERING parameter types now
   // coexist as an overload set, so this duplicate-rejection test pins the
   // still-rejected case - same path, same arity, SAME parameter type.

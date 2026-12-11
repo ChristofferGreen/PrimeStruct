@@ -1259,7 +1259,7 @@ main() {
 }
 
 TEST_CASE("repeat with a non-positive count in a variable runs the body zero times") {
-  // docs/PrimeStruct_SyntaxSpec.md: non-positive `repeat` counts skip the body, unlike `loop(count)`, which ends the
+  // docs/guides/PrimeStruct_SyntaxSpec.md: non-positive `repeat` counts skip the body, unlike `loop(count)`, which ends the
   // program on a negative count. A negative i32 or i64 held in a local behaves like the literal zero.
   program_matrix::ProgramCase program;
   program.name = "control_repeat_non_positive";

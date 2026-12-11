@@ -8,7 +8,7 @@
 
 namespace primec {
 
-// The declarations and the cache of function steps (docs/BuildSystemPlan.md section 4 and 8); the compile and the run
+// The declarations and the cache of function steps (docs/architecture/BuildSystemPlan.md section 4 and 8); the compile and the run
 // of the definition are `BuildFunctionStepRunner` (BuildFunctionStep.h).
 
 enum class FunctionStepCheck { Failed, UpToDate, NeedsRun };

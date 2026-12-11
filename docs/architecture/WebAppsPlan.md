@@ -32,7 +32,7 @@ Native controls take the same closures (TODO-5709): an `AppHandlers<State>` (`/s
 handlers, `handlers.onClick(button, handler)`, `onCheckBoxChange`, `onPopupChange`, `onListChange`, `command(handler)`
 for menu items and toolbar buttons, `onWindowClose`, `onTextChange`, `onOpenFile` and `onQuit` register them at setup,
 and `app.run(handlers)` dispatches the events to them until the app quits;
-`examples/native_ui/hello_button.prime` uses it (docs/NativeUiPlan.md section 5). `onMouseOver`, `onMouseDown`,
+`examples/native_ui/hello_button.prime` uses it (docs/architecture/NativeUiPlan.md section 5). `onMouseOver`, `onMouseDown`,
 `onMouseUp`, `onKeyDown` and `onKeyUp` take any control or text view (TODO-5725): the C ABI reports them for the
 widgets the program watches (`ps_ui_widget_watch`, feature `PS_UI_FEATURE_INPUT_EVENTS`), and a text view's key
 handlers see only the keys it does not keep.
@@ -122,7 +122,7 @@ handler that brings the menus, toolbars and session up to date after each event.
 5. Fragments: TODO-5706 (done), then TODO-5724 (web hover and key handlers; done).
 6. Native UI: TODO-5709 (controls take closures, `app.run(handlers)`; done), TODO-5725 (pointer and key events in the C ABI; done),
    TODO-5710 (PrimeScroll on handlers; done), TODO-5711 (retire the `/std/ui` prototype; done).
-7. Concurrency (docs/MultithreadingPrototype.md, Threads For Real; after the PrimeScroll startup lane and TODO-5770,
+7. Concurrency (docs/architecture/MultithreadingPrototype.md, Threads For Real; after the PrimeScroll startup lane and TODO-5770,
    TODO-5772): sendable values TODO-5790 and `Function` sendable by construction TODO-5791; VM tasks TODO-5792; `optexe` heaps and threads TODO-5793,
    TODO-5794, TODO-5795; `Atomic`, `Mutex`, `Channel` TODO-5796, TODO-5797, TODO-5798; then `serveWorkers`
    TODO-5802 (done) and the apps on it, measured (done; the numbers are under Concurrency), then read-only handlers under `RwLock` (`app.view`;
@@ -270,7 +270,7 @@ WantedBy=multi-user.target
 ## Concurrency
 
 `serve` uses one core. `serveWorkers(handler, config)` (docs/spec/stdlib-reference.md, Workers;
-docs/MultithreadingPrototype.md, The Server) keeps
+docs/architecture/MultithreadingPrototype.md, The Server) keeps
 one thread polling and accepting and hands each readable connection to `config.workers` worker threads over a
 `Channel`; workers receive, parse, serialize and send in parallel, and call the handler inside an `RwLock` that holds
 the whole app, so `WebApp<State>` and `AppRouter<State>` apps keep plain struct state with no locking of their own

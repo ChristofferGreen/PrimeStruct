@@ -1,4 +1,4 @@
-# CTest driver of the launch guard (TODO-5603, docs/NativeUiPlan.md section 1): builds hello_window and PrimeScroll
+# CTest driver of the launch guard (TODO-5603, docs/architecture/NativeUiPlan.md section 1): builds hello_window and PrimeScroll
 # natively (the direct native build that bundles ship) and a plain AppKit reference program
 # (tools/startup_probe/reference_app.m), then launches each app with scripts/measure_startup.sh in snapshot mode (no
 # window on screen, no focus) and fails when it loads more images than the reference beyond a small allowance. A new

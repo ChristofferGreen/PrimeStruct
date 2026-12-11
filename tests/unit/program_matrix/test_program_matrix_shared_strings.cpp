@@ -170,7 +170,7 @@ TEST_CASE("the last owner of a SharedString frees it on another task") {
   program_matrix::ProgramCase program;
   program.name = "shared_string_freed_elsewhere";
   // On optexe a block freed by another thread waits on its owner's remote-free list until the owner next
-  // allocates (docs/MultithreadingPrototype.md, Heaps), so main allocates once more (`drain`) after the consumer
+  // allocates (docs/architecture/MultithreadingPrototype.md, Heaps), so main allocates once more (`drain`) after the consumer
   // has finished and before it reads the heap counts.
   program.source = R"(
 import /std/sync/*

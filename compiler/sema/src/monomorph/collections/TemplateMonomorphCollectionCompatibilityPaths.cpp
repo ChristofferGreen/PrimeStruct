@@ -110,7 +110,7 @@ std::string preferVectorStdlibHelperPath(const std::string &path,
   // The soa_vector aliasing branches that used to live here were dead
   // code: the /std/collections/soa_vector family has no definitions, so
   // neither direction of the rewrite could ever fire (see
-  // docs/CompatPathResolutionConsolidation.md, Step 0 findings).
+  // docs/architecture/CompatPathResolutionConsolidation.md, Step 0 findings).
   std::string preferred = path;
   if (collection_helpers::isRootedArrayPath(preferred) && defs.count(preferred) == 0) {
     const std::string suffix = preferred.substr(std::string(collection_helpers::kRootedArrayPrefix).size());

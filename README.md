@@ -335,7 +335,7 @@ Notes for people (and coding agents) reading or writing PrimeStruct for the
 first time, collected from real first attempts:
 - Do not copy the canonical spelling. Older examples and dumps show `0i32`,
   `[return<int>]` and `effects(...)` on every line; programs use the surface
-  form above. [`docs/CodeExamples.md`](docs/CodeExamples.md) is the style
+  form above. [`docs/guides/CodeExamples.md`](docs/guides/CodeExamples.md) is the style
   authority.
 - `effects(heap_alloc)` is not boilerplate to remove. It is the point: the
   signature says the function allocates. Leave out `[effects]` only where the
@@ -350,7 +350,7 @@ first time, collected from real first attempts:
 - Collection walks are index loops today:
   `for([int mut] i{0}; i < items.count(); ++i) { ... }`. A range form
   `for([T] item : items)` is planned (TODO-6430).
-- Check the spec and `docs/CodeExamples.md` before deciding a feature is
+- Check the spec and `docs/guides/CodeExamples.md` before deciding a feature is
   missing; if it really is, file it in `docs/todo.md`.
 
 For a larger program, `examples/apps/` has web apps built on `/std/web`
@@ -459,11 +459,11 @@ python3 scripts/architecture_health_dashboard.py --root .
 
 - [`docs/PrimeStruct.md`](docs/PrimeStruct.md) for the main language and
   compiler design document
-- [`docs/PrimeStruct_SyntaxSpec.md`](docs/PrimeStruct_SyntaxSpec.md) for syntax
+- [`docs/guides/PrimeStruct_SyntaxSpec.md`](docs/guides/PrimeStruct_SyntaxSpec.md) for syntax
   and entry-point rules
-- [`docs/CodeExamples.md`](docs/CodeExamples.md) for readable PrimeStruct
+- [`docs/guides/CodeExamples.md`](docs/guides/CodeExamples.md) for readable PrimeStruct
   example style
-- [`docs/Coding_Guidelines.md`](docs/Coding_Guidelines.md) for broader code and
+- [`docs/guides/Coding_Guidelines.md`](docs/guides/Coding_Guidelines.md) for broader code and
   API guidance
 - [`examples/`](examples/) for runnable samples by language level
 - [`AGENTS.md`](AGENTS.md) for contributor workflow and repo rules

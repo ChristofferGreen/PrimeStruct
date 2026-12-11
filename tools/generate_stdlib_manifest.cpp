@@ -1,5 +1,5 @@
 // Generates a per-module symbol manifest for a stdlib module, per TODO-5224
-// (docs/LibrarySymbolManifestLazyImports.md, Phase 1). Reads a single stdlib
+// (docs/architecture/LibrarySymbolManifestLazyImports.md, Phase 1). Reads a single stdlib
 // .prime file directly (bypassing ImportResolver, so no other modules get
 // spliced in), locates each top-level definition's exact source span via the
 // real Lexer/Parser token stream, differentially re-parses each slice to
@@ -286,7 +286,7 @@ int main(int argc, char **argv) {
     // Content hash: hash the isolated definition's own canonical AST
     // printout, so whitespace/comment differences in the source don't
     // change the hash, per the content-addressed design in
-    // docs/LibrarySymbolManifestLazyImports.md. Matches
+    // docs/architecture/LibrarySymbolManifestLazyImports.md. Matches
     // extractAndVerifyManifestedSymbolSource's hashing exactly.
     SymbolEntry entry;
     entry.path = def->fullPath;

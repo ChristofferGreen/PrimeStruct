@@ -10,7 +10,7 @@
 
 namespace primec {
 
-// The order in which `primec build` starts the steps of one graph (docs/BuildSystemPlan.md section 4): a step starts
+// The order in which `primec build` starts the steps of one graph (docs/architecture/BuildSystemPlan.md section 4): a step starts
 // only when every step it names in `after` has finished successfully. Steps without `after` edges start in the order
 // of the graph, as before.
 

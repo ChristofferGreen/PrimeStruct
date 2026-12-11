@@ -121,7 +121,7 @@ This benchmark fills a `vector<i64>` with 1,000 values and sums it by index
 (`total = total + values[index]`) 20,000 times. Every read of the vector's
 count and storage goes through the vector record's address, so it measures
 how well the backends handle local addresses (`local-sroa`,
-docs/OptimizingBackendsPlan.md section 12). It is run by
+docs/architecture/OptimizingBackendsPlan.md section 12). It is run by
 `scripts/benchmark_backends.py`; `scripts/benchmark.sh` does not include it.
 
 Files:
@@ -235,7 +235,7 @@ Initial checked-in baseline report:
 - `benchmarks/semantic_memory_budget_policy.json` defines per-fixture per-phase
   soft/hard RSS budgets plus the sustained-window rule (`2` regressions in
   a `3`-report window).
-- `docs/semantic_memory_benchmark_policy.md` documents how to update those
+- `docs/architecture/semantic_memory_benchmark_policy.md` documents how to update those
   budgets safely and records the current benchmark-runner budget headroom
   notes.
 - `benchmarks/semantic_memory/semantic_product_index_parity_evidence.json`
@@ -251,7 +251,7 @@ Initial checked-in baseline report:
 - `benchmarks/semantic_memory_phase_one_success_criteria.json` defines the
   phase-one success target tied to the primary `/std/math/*` fixture
   (`math_star_repro`, `semantic-product`) using a reduction-vs-cap rule.
-- `docs/semantic_memory_phase_one_success_criteria.md` explains that phase-one
+- `docs/architecture/semantic_memory_phase_one_success_criteria.md` explains that phase-one
   target and its sustained-window pass condition.
 - `benchmarks/semantic_memory/method_target_memoization_delta.md` records the
   `P2-10` method-target memoization RSS/time delta on `math_star_repro`

@@ -1,8 +1,8 @@
 // macOS (AppKit) backend of the native UI C ABI (runtime/ui/include/primec/ui/NativeUi.h,
-// docs/NativeUiPlan.md). The program owns the loop: ps_ui_wait_event pumps the
+// docs/architecture/NativeUiPlan.md). The program owns the loop: ps_ui_wait_event pumps the
 // AppKit event queue until something the program should handle happens.
 //
-// Startup rules (docs/NativeUiPlan.md section 1): a plain NSWindow (no
+// Startup rules (docs/architecture/NativeUiPlan.md section 1): a plain NSWindow (no
 // NSDocument, no state restoration), TextKit 2 through NSTextView's default
 // stack, only AppKit and Foundation (the folder watch uses FSEvents from CoreServices,
 // which AppKit has loaded already, and only after ps_ui_folder_watch).

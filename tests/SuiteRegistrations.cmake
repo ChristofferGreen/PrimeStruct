@@ -186,7 +186,7 @@ foreach(suite IN LISTS PrimeStructSemanticsTestSuites)
   string(REPLACE "." "_" suiteId "${suite}")
   set(testName "PrimeStruct_${suiteId}")
   # TODO-4711: 600s/900s were untuned defaults. Real measurements
-  # (docs/TestRuntimeOptimization.md) show every suite that actually
+  # (docs/architecture/TestRuntimeOptimization.md) show every suite that actually
   # reaches this branch (math_imports/imports/operators are already
   # routed through PrimeStructManagedSemanticsSuites.cmake and never
   # reach here) measures well under 6s worst case, so 30s gives ample
@@ -265,7 +265,7 @@ foreach(suite IN LISTS PrimeStructParserTestSuites)
   set(testName "PrimeStruct_${suiteId}")
   add_test(NAME "${testName}" COMMAND $<TARGET_FILE:PrimeStruct_parser_tests> "--test-suite=${suite}")
   # TODO-4711: real measurements show suites reaching this branch run
-  # well under 6s worst case (docs/TestRuntimeOptimization.md).
+  # well under 6s worst case (docs/architecture/TestRuntimeOptimization.md).
   set_tests_properties("${testName}" PROPERTIES TIMEOUT 30 LABELS "parallel-safe")
 endforeach()
 

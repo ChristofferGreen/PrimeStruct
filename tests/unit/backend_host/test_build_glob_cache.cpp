@@ -1,4 +1,4 @@
-// A step whose glob listing changes runs again (docs/BuildSystemPlan.md section 8). make.prime globs
+// A step whose glob listing changes runs again (docs/architecture/BuildSystemPlan.md section 8). make.prime globs
 // `src/*.prime` with /std/glob and hands the directories it listed to `b.watch`; the step compiles `main.prime`, which
 // imports none of the matches, so only the watched listing can make it stale. A run prints `built <id>` or
 // `up to date <id>`. No case depends on timestamps or sleeps: the cache compares content and listing hashes.

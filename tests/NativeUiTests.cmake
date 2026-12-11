@@ -137,7 +137,7 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_shortcut
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
-# The backend contract of the native UI ABI, written against the C calls only (docs/NativeUiPlan.md section 9).
+# The backend contract of the native UI ABI, written against the C calls only (docs/architecture/NativeUiPlan.md section 9).
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
           "--test-suite=primestruct.ui.contract"
           "--order-by=file")
@@ -258,7 +258,7 @@ add_test(
   COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_native_ui_os_files
                      PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
-# Run > Toggle Breakpoint: the caret line becomes a line breakpoint of the inspected program (docs/VmInspectorPlan.md
+# Run > Toggle Breakpoint: the caret line becomes a line breakpoint of the inspected program (docs/architecture/VmInspectorPlan.md
 # section 12); scripted transcripts of the adapter, the compiled editors run each case too.
 primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
           "--test-suite=primestruct.ui.editor_breakpoints"
@@ -392,7 +392,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   endforeach()
   # The folder watch on the real FSEvents, with no window: the probe starts the app in snapshot mode (never active,
   # nothing on screen), watches a scratch folder inside the build directory and waits for each event it causes. A
-  # probe that stops getting events is ended by the watchdog's silence limit (docs/TestWatchdog.md).
+  # probe that stops getting events is ended by the watchdog's silence limit (docs/guides/TestWatchdog.md).
   primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_folder_watch_probe>)
   add_test(NAME PrimeStruct_native_ui_appkit_folder_watch COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_native_ui_appkit_folder_watch
@@ -420,7 +420,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
                        PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
                        ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_text_scroll/unused.png;PRIMESTRUCT_TEXT_SCROLL_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_text_scroll/scratch")
   # The preview's scroll modes (independent, linear, by block, with the cursor): scroll a view, move the
-  # cursor, type, and assert where both views end up (docs/PreviewScrollTests.md). One entry per mode.
+  # cursor, type, and assert where both views end up (docs/guides/PreviewScrollTests.md). One entry per mode.
   foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits memory)
     add_test(
       NAME PrimeStruct_native_ui_appkit_scroll_${scrollMode}

@@ -1,6 +1,6 @@
 #pragma once
 
-// Markdown editing operations for the native UI's markdown toolbar (docs/NativeUiPlan.md section 17): the
+// Markdown editing operations for the native UI's markdown toolbar (docs/architecture/NativeUiPlan.md section 17): the
 // transformations a markdown editor offers as buttons and shortcuts (bold, a list, a table row, ...), written once as
 // plain text in, plain text out, so every backend behaves the same and the behaviour is tested as strings. A backend
 // asks for an operation on the text and the selection and applies the answer as one edit.

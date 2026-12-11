@@ -243,7 +243,7 @@ bool TypeCheckerInference::inferCallSnapshotDataUncached(
         canonicalResolvedPath.find('/', suffix) == std::string::npos) {
       canonicalResolvedPath.erase(suffix);
     }
-    // Shadow precedence (docs/CompatPathResolutionConsolidation.md, D5): a
+    // Shadow precedence (docs/architecture/CompatPathResolutionConsolidation.md, D5): a
     // same-path helper that already resolved to a real definition must not
     // be redirected onto the retired columnar compatibility
     // family by the legacy SOA canonicalizers below. Only apply those

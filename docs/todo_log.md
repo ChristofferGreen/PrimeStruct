@@ -182,7 +182,7 @@ open-work-only scope rule as `docs/todo.md` itself.
   text 242 ms; `ps_ui_init` 101 ms (sampled: `-[NSApplication init]` 44 to 49 percent, the menu-bar presentation
   instances 21 to 37 percent), `window_create` 17, `window_show` 9, `text_view_create` 3.5; no verdict, since the
   condition is a load under 4. `log show --last 20m --predicate 'process == "PrimeScroll" OR process ==
-  "SafariPlatformSupport.Helper"'` printed no entries. TextEdit and the reference editor figures are in docs/NativeUiPlan.md
+  "SafariPlatformSupport.Helper"'` printed no entries. TextEdit and the reference editor figures are in docs/architecture/NativeUiPlan.md
   section 1.
 
 - 2026-11-09: launch audit (M3 Pro, 11 cores, 18 GB, macOS 27.0.1

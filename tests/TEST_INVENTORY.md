@@ -5868,7 +5868,7 @@ Total: 12566 test cases across 735 files.
 - the formatter spaces binary operators, keeps unary ones and breaks no string
 - the formatter keeps one blank line between definitions and never more than one anywhere
 - the formatter names a comment or an unlexable file
-- the formatter is idempotent over the example files that docs/CodeExamples.md names
+- the formatter is idempotent over the example files that docs/guides/CodeExamples.md names
 - --format of a documented example keeps its canonical form
 - --lint=format reports an untidy file once, with the formatted text as the fix
 - --lint=format reports nothing for a formatted file, a file with a comment or without 

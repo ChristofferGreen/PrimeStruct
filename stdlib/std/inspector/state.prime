@@ -1,4 +1,4 @@
-// /std/inspector, the state of a stopped program (docs/VmInspectorPlan.md sections 4 to 6, docs/spec/vm-design.md "State
+// /std/inspector, the state of a stopped program (docs/architecture/VmInspectorPlan.md sections 4 to 6, docs/spec/vm-design.md "State
 // snapshot"): `StateReader` reads the JSON of a `primestruct/snapshot` answer, and `describe_inspector` writes the
 // inspector window as a display description of the same vocabulary as `/std/outline` `describe` (boxes, texts and
 // badges in layout units, a clickable box has an id), so the editor draws it with the box view's painter. The tree on

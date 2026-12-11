@@ -1,6 +1,6 @@
 #pragma once
 
-// The layout of `primec --format` (docs/CodeExamples.md, Formatter): the text of one source file written with one
+// The layout of `primec --format` (docs/guides/CodeExamples.md, Formatter): the text of one source file written with one
 // canonical layout. The formatter reads the file as tokens and rewrites only the whitespace between them, so it keeps
 // every token, the order of every transform and every spelling the raise lint reports (`primec --lint=raise` is the
 // tool for those), and it cannot change what the program means; the command still compiles the result and compares
@@ -14,7 +14,7 @@ struct SourceFormatResult {
   // The formatted text; empty when `error` is set.
   std::string text;
   // Set when the file cannot be formatted: it does not lex, or it has comments (the lexer drops them and the language
-  // documents with `summary(...)`, docs/AiWorkflowPlan.md section 6.2, so a formatter that dropped them would lose
+  // documents with `summary(...)`, docs/architecture/AiWorkflowPlan.md section 6.2, so a formatter that dropped them would lose
   // text; a file with comments is refused until the owner decides how they are kept).
   std::string error;
   // 1-based position of what `error` names (0 when it names no position).
