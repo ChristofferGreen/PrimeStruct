@@ -679,9 +679,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the six SoA rewrite files and their shared unit only.
   - notes: Safe alongside the lowerer and backend leaves.
 
-- [ ] TODO-7296: The remaining lowerer and HIR type-text splits read the product
+- [~] TODO-7296: The remaining lowerer and HIR type-text splits read the product
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-afb6f9ed250055e0c), 2026-12-10
   - created_at: 2026-12-11
   - phase: Code reuse (TODO-5976 follow-up)
   - parallel_track: reuse-type-model
