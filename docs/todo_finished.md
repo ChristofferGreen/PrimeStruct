@@ -2420,6 +2420,7 @@ are left unarchived.
 | TODO-5984 | The http web apps lower in seconds, not minutes | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-5985 | `rewriteExprReference` is ordered rules, not eight phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5986 | `rewriteExpr` is ordered rules over a context, not eight phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5987 | The lowerer's include-only fragments become components | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-5988 | Builtin math names are classified by one rule in support | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5989 | Control-flow call names, simple-call-name tests and return kinds are classified once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5990 | `isSimpleCallName` and the control-flow call predicates have one rule with explicit layer policies | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |

@@ -248,9 +248,8 @@ InlineExpansion::registerArrayParameter(const Expr &param, const Expr *argExpr, 
   return ParameterOwnership::Pass;
 }
 
-InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParameter(const Expr &param,
-                                                                   const Expr *argExpr,
-                                                                   bool /*temporaryArg*/) {
+InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParameter(
+    const Expr &param, const Expr *argExpr, bool /*temporaryArg*/) {
   // A builtin `vector<T>` `copy` parameter gets a buffer of its own, except from a fresh vector
   // (a constructor or a call returning one) or `move(x)`, which the callee takes over; a fresh vector passed
   // to a read-only parameter belongs to the callee too. The callee's scope frees it
@@ -384,9 +383,8 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
   return ParameterOwnership::Pass;
 }
 
-InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(const Expr &param,
-                                                              const Expr * /*argExpr*/,
-                                                              bool /*temporaryArg*/) {
+InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(
+    const Expr &param, const Expr * /*argExpr*/, bool /*temporaryArg*/) {
   // An `args<T>` pack of a struct with a `Destroy` helper owns its elements (the call site copied places into
   // it and took temporaries over): the callee's body destroys them, first element first, when it ends.
   if (const auto packIt = calleeLocals.find(param.name());
@@ -423,9 +421,8 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(c
   return ParameterOwnership::Pass;
 }
 
-InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter(const Expr &param,
-                                                                const Expr * /*argExpr*/,
-                                                                bool temporaryArg) {
+InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter(
+    const Expr &param, const Expr * /*argExpr*/, bool temporaryArg) {
   const bool ownedParam = ir_lowerer::parameterHasTransform(param, "copy") ||
                           ir_lowerer::parameterHasTransform(param, "move");
   if (fileScopeStack.empty() || (!ownedParam && !temporaryArg)) {

@@ -48,8 +48,7 @@ ResolvedInlineCallResult emitResolvedInlineDefinitionCall(
   if (!callee) {
     return ResolvedInlineCallResult::NoCallee;
   }
-  if (isStructDefinition(*callee) &&
-      !isStructConstructorCallShape(callExpr)) {
+  if (isStructDefinition(*callee) && !isStructConstructorCallShape(callExpr)) {
     return ResolvedInlineCallResult::NoCallee;
   }
   if (callExpr.hasBodyArguments || !callExpr.bodyArguments().empty()) {
@@ -58,8 +57,7 @@ ResolvedInlineCallResult emitResolvedInlineDefinitionCall(
   }
   if (!emitInlineDefinitionCall(callExpr, *callee)) {
     if (error.empty()) {
-      error = "inline definition call failed without diagnostic: " +
-              callee->fullPath;
+      error = "inline definition call failed without diagnostic: " + callee->fullPath;
     }
     return ResolvedInlineCallResult::Error;
   }
@@ -98,17 +96,16 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error) {
-  return tryEmitInlineCallWithCountFallbacksImpl(
-      expr,
-      isArrayCountCall,
-      isStringCountCall,
-      isVectorCapacityCall,
-      {},
-      isCollectionAccessReceiverExpr,
-      resolveMethodCallDefinition,
-      resolveDefinitionCall,
-      emitInlineDefinitionCall,
-      error);
+  return tryEmitInlineCallWithCountFallbacksImpl(expr,
+                                                 isArrayCountCall,
+                                                 isStringCountCall,
+                                                 isVectorCapacityCall,
+                                                 {},
+                                                 isCollectionAccessReceiverExpr,
+                                                 resolveMethodCallDefinition,
+                                                 resolveDefinitionCall,
+                                                 emitInlineDefinitionCall,
+                                                 error);
 }
 
 // TODO-5304: test-only (see the comment on this overload's declaration in
@@ -125,17 +122,16 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error) {
-  return tryEmitInlineCallWithCountFallbacksImpl(
-      expr,
-      isArrayCountCall,
-      isStringCountCall,
-      isVectorCapacityCall,
-      {},
-      {},
-      resolveMethodCallDefinition,
-      resolveDefinitionCall,
-      emitInlineDefinitionCall,
-      error);
+  return tryEmitInlineCallWithCountFallbacksImpl(expr,
+                                                 isArrayCountCall,
+                                                 isStringCountCall,
+                                                 isVectorCapacityCall,
+                                                 {},
+                                                 {},
+                                                 resolveMethodCallDefinition,
+                                                 resolveDefinitionCall,
+                                                 emitInlineDefinitionCall,
+                                                 error);
 }
 
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
@@ -152,13 +148,10 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
   const Definition *directCallee = nullptr;
   if (!expr.isMethodCall) {
     directCallee = resolveDefinitionCall(expr);
-    const std::string directCallPath =
-        resolveInlineCallPathWithoutFallbackProbes(expr);
-    const std::string normalizedDirectCallPath =
-        stripGeneratedInlineHelperSuffix(directCallPath);
+    const std::string directCallPath = resolveInlineCallPathWithoutFallbackProbes(expr);
+    const std::string normalizedDirectCallPath = stripGeneratedInlineHelperSuffix(directCallPath);
     std::string directCallLeaf = normalizedDirectCallPath;
-    if (const size_t slash = directCallLeaf.find_last_of('/');
-        slash != std::string::npos) {
+    if (const size_t slash = directCallLeaf.find_last_of('/'); slash != std::string::npos) {
       directCallLeaf = directCallLeaf.substr(slash + 1);
     }
     if (directCallee != nullptr && expr.args().size() == 2 &&
@@ -188,8 +181,7 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
         methodExpr.semanticNodeId = 0;
         methodExpr.mutableNamespacePrefix().clear();
         methodExpr.setName(directVectorHelperName);
-        if (const Definition *methodCallee =
-                resolveMethodCallDefinition(methodExpr)) {
+        if (const Definition *methodCallee = resolveMethodCallDefinition(methodExpr)) {
           const auto emitResult = emitResolvedInlineDefinitionCall(
               methodExpr, methodCallee, emitInlineDefinitionCall, error);
           if (emitResult == ResolvedInlineCallResult::Emitted) {
@@ -207,16 +199,14 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
          isExplicitRemovedKeyValueAccessHelperCall(expr))) {
       return InlineCallDispatchResult::NotHandled;
     }
-    if (directCallee != nullptr &&
-        prefersBuiltinCountFallbackOverRemovedShadow(
-            expr, *directCallee, isArrayCountCall, isStringCountCall)) {
+    if (directCallee != nullptr && prefersBuiltinCountFallbackOverRemovedShadow(
+                                       expr, *directCallee, isArrayCountCall, isStringCountCall)) {
       return InlineCallDispatchResult::NotHandled;
     }
     std::string samePathKeyValueHelperName;
     const bool isSamePathKeyValueCountLikeCall =
-        directCallee != nullptr &&
-        resolveExplicitSamePathKeyValueCountLikeDefinitionCall(
-            expr, *directCallee, samePathKeyValueHelperName);
+        directCallee != nullptr && resolveExplicitSamePathKeyValueCountLikeDefinitionCall(
+                                       expr, *directCallee, samePathKeyValueHelperName);
     // Only bare `count` defers to the builtin/statement-expression count
     // emitters. `count_ref` must not: neither the builtin count emitter
     // (IrLowererCountAccessHelpers.cpp) nor the statement-expression
@@ -224,16 +214,15 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
     // `/std/collections/map/count_ref<K, V>(location(values))` call with no
     // emitter at all. It inline-emits its stdlib definition
     // below, like its `contains_ref`/`tryAt_ref` siblings.
-    if (isSamePathKeyValueCountLikeCall &&
-        samePathKeyValueHelperName == "count") {
+    if (isSamePathKeyValueCountLikeCall && samePathKeyValueHelperName == "count") {
       return InlineCallDispatchResult::NotHandled;
     }
     if (directCallee != nullptr &&
         (isSemanticBarePreferredKeyValueHelperDefinitionCall(expr, *directCallee) ||
          isBareDirectWrapperKeyValueAccessDefinitionCall(expr) ||
          isSamePathKeyValueCountLikeCall)) {
-      const auto emitResult = emitResolvedInlineDefinitionCall(
-          expr, directCallee, emitInlineDefinitionCall, error);
+      const auto emitResult =
+          emitResolvedInlineDefinitionCall(expr, directCallee, emitInlineDefinitionCall, error);
       if (emitResult == ResolvedInlineCallResult::Emitted) {
         return InlineCallDispatchResult::Emitted;
       }
@@ -244,14 +233,14 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
     }
   }
 
-  const auto firstCountFallbackResult = tryEmitNonMethodCountFallback(
-      expr,
-      isArrayCountCall,
-      isStringCountCall,
-      resolveMethodCallDefinition,
-      emitInlineDefinitionCall,
-      error,
-      isCollectionAccessReceiverExpr);
+  const auto firstCountFallbackResult =
+      tryEmitNonMethodCountFallback(expr,
+                                    isArrayCountCall,
+                                    isStringCountCall,
+                                    resolveMethodCallDefinition,
+                                    emitInlineDefinitionCall,
+                                    error,
+                                    isCollectionAccessReceiverExpr);
   if (firstCountFallbackResult == CountMethodFallbackResult::Emitted) {
     return InlineCallDispatchResult::Emitted;
   }
@@ -276,9 +265,9 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
     const bool isBuiltinKeyValueInsertName =
         isSimpleCallName(expr, "insert") && expr.args().size() == 3;
     const bool isBuiltinCountLikeMethod =
-        isBuiltinCountName || isBuiltinCapacityName || isArrayCountCall(expr) || isStringCountCall(expr) ||
-        isVectorCapacityCall(expr) || isBuiltinAccessMethod || isBuiltinKeyValueContainsName ||
-        isBuiltinKeyValueTryAtName || isBuiltinKeyValueInsertName;
+        isBuiltinCountName || isBuiltinCapacityName || isArrayCountCall(expr) ||
+        isStringCountCall(expr) || isVectorCapacityCall(expr) || isBuiltinAccessMethod ||
+        isBuiltinKeyValueContainsName || isBuiltinKeyValueTryAtName || isBuiltinKeyValueInsertName;
     const Definition *callee = resolveMethodCallDefinition(expr);
     if (callee != nullptr) {
       if (expr.args().size() == 2 &&
@@ -298,8 +287,8 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
       if (expr.args().size() == 1 && isInternalSoaMetadataHelperPath(callee->fullPath)) {
         return InlineCallDispatchResult::NotHandled;
       }
-      const auto emitResult = emitResolvedInlineDefinitionCall(
-          expr, callee, emitInlineDefinitionCall, error);
+      const auto emitResult =
+          emitResolvedInlineDefinitionCall(expr, callee, emitInlineDefinitionCall, error);
       if (emitResult == ResolvedInlineCallResult::Emitted) {
         return InlineCallDispatchResult::Emitted;
       }
@@ -349,8 +338,8 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
     if (expr.args().size() == 1 && isInternalSoaMetadataHelperPath(callee->fullPath)) {
       return InlineCallDispatchResult::NotHandled;
     }
-    const auto emitResult = emitResolvedInlineDefinitionCall(
-        expr, callee, emitInlineDefinitionCall, error);
+    const auto emitResult =
+        emitResolvedInlineDefinitionCall(expr, callee, emitInlineDefinitionCall, error);
     if (emitResult == ResolvedInlineCallResult::Emitted) {
       return InlineCallDispatchResult::Emitted;
     }
@@ -360,14 +349,14 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
     return InlineCallDispatchResult::Error;
   }
 
-  const auto secondCountFallbackResult = tryEmitNonMethodCountFallback(
-      expr,
-      isArrayCountCall,
-      isStringCountCall,
-      resolveMethodCallDefinition,
-      emitInlineDefinitionCall,
-      error,
-      isCollectionAccessReceiverExpr);
+  const auto secondCountFallbackResult =
+      tryEmitNonMethodCountFallback(expr,
+                                    isArrayCountCall,
+                                    isStringCountCall,
+                                    resolveMethodCallDefinition,
+                                    emitInlineDefinitionCall,
+                                    error,
+                                    isCollectionAccessReceiverExpr);
   if (secondCountFallbackResult == CountMethodFallbackResult::Emitted) {
     return InlineCallDispatchResult::Emitted;
   }
@@ -394,9 +383,11 @@ InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
     const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCallFn,
     const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn,
     const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCallFn,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinitionFn,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinitionFn,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCallFnIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCallFn,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &)>
+        &emitInlineDefinitionCallFn,
     std::string &error,
     const SemanticProgram *semanticProgram,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
@@ -415,7 +406,8 @@ InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
                                         resolveDefinitionCallFnIn,
                                         emitInlineDefinitionCallFn,
                                         inferExprKind};
-  InlineCallDispatcher dispatcher(expr, localsIn, services, error, semanticProgram, semanticIndexPtr);
+  InlineCallDispatcher dispatcher(
+      expr, localsIn, services, error, semanticProgram, semanticIndexPtr);
   return dispatcher.dispatch();
 }
 
