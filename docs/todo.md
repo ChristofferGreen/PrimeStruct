@@ -838,9 +838,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving the two headers and updating include lines only.
 
-- [ ] TODO-7324: `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive
+- [~] TODO-7324: `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a84d6e025be6cd6d4), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
