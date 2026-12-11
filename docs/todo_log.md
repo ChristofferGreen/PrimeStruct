@@ -832,3 +832,11 @@ lowerer part waits for the header move in `src/ir_lowerer`.
   What is left (291 k): HIR `resolveCanonicalTypeText` 118 k, `valueKindFromTypeName` 39 k, `classifySemanticKeyValueAccessTypeText` 34 k and
   six smaller sites; they are TODO-7296. StructSlotLayoutHelpers and StructReturnPathHelpers split only AST text (struct fields,
   `return<T>` transforms) and keep the text form.
+
+## TODO-7296
+
+- 2026-12-11 (lang-b): counter as for TODO-5976 (temporary, not committed), `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime`,
+  calls to `splitTemplateTypeName` after `Semantics::validate`. Start: 291,180. HIR `resolveCanonicalTypeText` now splits through
+  the semantic product's `TypeTable` (`splitCanonicalType`) and answers texts that cannot split without a lookup: 118,749 to 0,
+  total 172,431. The six apps' `--emit=optcpp`, `--emit=ir` and `--dump-stage ir_lowered` outputs are byte-identical to a primec
+  built from master before the change.
