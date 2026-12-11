@@ -813,7 +813,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
 
-- [ ] TODO-6877: Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`)
+- [~] TODO-6877: Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`)
+  - claimed_by: lang-a (worktree-agent-a6e0549e47098580f), 2026-12-11
   - owner: ai
   - status: ready
   - created_at: 2026-12-06
