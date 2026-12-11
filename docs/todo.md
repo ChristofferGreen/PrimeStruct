@@ -814,9 +814,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [ ] TODO-7302: `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend
+- [~] TODO-7302: `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a2765c1cab81afb5d), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
