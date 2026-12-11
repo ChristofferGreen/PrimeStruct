@@ -28,10 +28,13 @@ TEST_CASE("spinning cube docs command snippets stay executable") {
       "./scripts/demos/run_browser_spinning_cube.sh --primec ./build-debug/primec --headless-smoke",
       "`scripts/demos/run_canonical_browser_sample.sh`",
       "`examples/web/shared/browser_runtime_shared.js`",
-      "./primec --emit=native examples/web/spinning_cube/cube.prime -o /tmp/cube_native --entry /mainNative",
+      "./primec --emit=native examples/web/spinning_cube/cube.prime -o /tmp/cube_native --entry "
+      "/mainNative",
       "c++ -std=c++17 examples/native/spinning_cube/main.cpp -o /tmp/spinning_cube_host",
-      "./primec --emit=native examples/web/spinning_cube/cube.prime -o /tmp/cube_stdlib_gfx_stream --entry /cubeStdGfxEmitFrameStream",
-      "xcrun clang++ -std=c++17 -fobjc-arc examples/native/spinning_cube/window_host.mm -framework Foundation -framework "
+      "./primec --emit=native examples/web/spinning_cube/cube.prime -o /tmp/cube_stdlib_gfx_stream "
+      "--entry /cubeStdGfxEmitFrameStream",
+      "xcrun clang++ -std=c++17 -fobjc-arc examples/native/spinning_cube/window_host.mm -framework "
+      "Foundation -framework "
       "AppKit -framework QuartzCore -framework Metal -o /tmp/spinning_cube_window_host",
       "/tmp/spinning_cube_window_host --gfx /tmp/cube_stdlib_gfx_stream --max-frames 120",
       "/tmp/spinning_cube_window_host --software-surface-demo --max-frames 1",
@@ -39,7 +42,8 @@ TEST_CASE("spinning cube docs command snippets stay executable") {
       "shared Metal texture and blits it into the window drawable.",
       "### Native Window Launcher (macOS)",
       "./scripts/demos/run_native_spinning_cube_window.sh --primec ./build-debug/primec",
-      "./scripts/demos/run_native_spinning_cube_window.sh --primec ./build-debug/primec --visual-smoke",
+      "./scripts/demos/run_native_spinning_cube_window.sh --primec ./build-debug/primec "
+      "--visual-smoke",
       "`scripts/demos/run_canonical_gfx_native_window.sh`",
       "Defaults to `--max-frames 600` for normal windowed runs (about 10 seconds at",
       "60 fps), satisfying the native done-condition smoke target.",
@@ -50,7 +54,8 @@ TEST_CASE("spinning cube docs command snippets stay executable") {
       "marker on non-macOS runners or when `launchctl print gui/<uid>` fails.",
       "xcrun metal -std=metal3.0 -c examples/metal/spinning_cube/cube.metal -o /tmp/cube.air",
       "xcrun metallib /tmp/cube.air -o /tmp/cube.metallib",
-      "xcrun clang++ -std=c++17 -fobjc-arc examples/metal/spinning_cube/metal_host.mm -framework Foundation -framework "
+      "xcrun clang++ -std=c++17 -fobjc-arc examples/metal/spinning_cube/metal_host.mm -framework "
+      "Foundation -framework "
       "Metal -o /tmp/metal_host",
       "/tmp/metal_host /tmp/cube.metallib",
       "/tmp/metal_host --software-surface-demo",
@@ -70,7 +75,8 @@ TEST_CASE("spinning cube docs command snippets stay executable") {
       "Required frameworks: `Foundation`, `Metal`, `AppKit`, and `QuartzCore`.",
       "Minimum OS: macOS 14.0 (Sonoma).",
       "No Linux/Windows native window host support.",
-      "Native emit `/main` is currently unsupported (`native backend does not support return type on /cubeInit`).",
+      "Native emit `/main` is currently unsupported (`native backend does not support return type "
+      "on /cubeInit`).",
       "Native smoke runs through `/mainNative` and `examples/native/spinning_cube/main.cpp`.",
       "macOS now has a real native window host sample at",
       "`examples/native/spinning_cube/window_host.mm` (window/layer/render-loop bring-up).",

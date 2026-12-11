@@ -38,7 +38,8 @@ TEST_CASE("benchmark baseline artifact includes native allocator coverage") {
 TEST_CASE("benchmark gate fails a slow vm row and passes a fast one") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
   const std::string baselinePath = (repoRoot / "benchmarks" / "benchmark_baseline.json").string();
-  const std::string checker = (repoRoot / "scripts" / "checks" / "check_benchmark_report.py").string();
+  const std::string checker =
+      (repoRoot / "scripts" / "checks" / "check_benchmark_report.py").string();
   // Only the primestruct_vm rows exist in the synthetic report; every other
   // baseline entry is optional or reported missing, so compare exit codes of a
   // fast and a slow run against each other.
@@ -81,7 +82,8 @@ TEST_CASE("benchmark gate fails a slow vm row and passes a fast one") {
 
 TEST_CASE("semantic memory benchmark helper keeps primary fixture first") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string script = readFile(scriptPath.string());
   REQUIRE_FALSE(script.empty());
 
@@ -452,8 +454,10 @@ TEST_CASE("semantic memory semantic-product index parity evidence artifact is ch
           "rows = artifact.get('rows', [])\n"
           "deltas = artifact.get('definition_validation_worker_mode_deltas', [])\n"
           "ok = artifact.get('schema') == 'primestruct_semantic_product_index_parity_evidence_v1'\n"
-          "ok = ok and artifact.get('baseline_report') == 'benchmarks/semantic_memory_baseline_report.json'\n"
-          "ok = ok and artifact.get('report_script') == 'scripts/dev/semantic_memory_benchmark.py'\n"
+          "ok = ok and artifact.get('baseline_report') == "
+          "'benchmarks/semantic_memory_baseline_report.json'\n"
+          "ok = ok and artifact.get('report_script') == "
+          "'scripts/dev/semantic_memory_benchmark.py'\n"
           "ok = ok and artifact.get('source_contracts') == [\n"
           "  'collect_semantic_product_index_family_counts',\n"
           "  'compute_definition_validation_worker_mode_deltas'\n"
@@ -474,7 +478,8 @@ TEST_CASE("semantic memory semantic-product index parity evidence artifact is ch
           "    if isinstance(counts, dict):\n"
           "      ok = ok and set(counts.keys()) == required\n"
           "      ok = ok and counts.get('direct_call_targets') == 2\n"
-          "      ok = ok and all(isinstance(counts[name], int) and counts[name] >= 1 for name in required)\n"
+          "      ok = ok and all(isinstance(counts[name], int) and counts[name] >= 1 for name in "
+          "required)\n"
           "      row_counts.append(counts)\n"
           "  delta = deltas[0]\n"
           "  single = delta.get('semantic_product_index_family_counts_single_worker')\n"
@@ -488,12 +493,13 @@ TEST_CASE("semantic memory semantic-product index parity evidence artifact is ch
           "  ok = ok and isinstance(single, dict) and isinstance(dual, dict)\n"
           "  if isinstance(single, dict) and isinstance(dual, dict):\n"
           "    ok = ok and set(single.keys()) == required and set(dual.keys()) == required\n"
-          "    ok = ok and len(row_counts) == 2 and row_counts[0] == row_counts[1] == single == dual\n"
+          "    ok = ok and len(row_counts) == 2 and row_counts[0] == row_counts[1] == single == "
+          "dual\n"
           "if not ok:\n"
           "  print(json.dumps(artifact, indent=2, sort_keys=True))\n"
           "sys.exit(0 if ok else 1)\n") +
-      " " + quoteShellArg(evidencePath.string()) +
-      " > " + quoteShellArg(validateOutPath) + " 2> " + quoteShellArg(validateErrPath);
+      " " + quoteShellArg(evidencePath.string()) + " > " + quoteShellArg(validateOutPath) + " 2> " +
+      quoteShellArg(validateErrPath);
   CHECK(runCommand(validateCmd) == 0);
   CHECK(readFile(validateErrPath).empty());
 }
@@ -599,7 +605,8 @@ TEST_CASE("semantic memory benchmark helper accepts benchmark-only collector con
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -649,7 +656,8 @@ TEST_CASE("semantic memory benchmark helper supports validator-vs-fact A/B mode"
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -714,7 +722,8 @@ TEST_CASE("semantic memory benchmark helper supports semantic-product-force A/B 
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -777,7 +786,8 @@ TEST_CASE("semantic memory benchmark helper keeps memoization deltas mode-scoped
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -853,7 +863,8 @@ TEST_CASE("semantic memory benchmark helper keeps key-mode deltas force-scoped")
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -923,7 +934,8 @@ TEST_CASE("semantic memory benchmark helper keeps side-channel deltas force-scop
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -993,7 +1005,8 @@ TEST_CASE("semantic memory benchmark helper keeps dependency deltas force-scoped
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -1063,7 +1076,8 @@ TEST_CASE("semantic memory benchmark helper toggles fact families independently"
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -1145,7 +1159,8 @@ TEST_CASE("semantic memory benchmark helper reports deterministic worker-mode pa
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -1202,7 +1217,8 @@ TEST_CASE("semantic memory benchmark helper fails worker parity on fact-family d
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_worker_parity_failures.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_worker_parity_failures.err", "");
   const std::string validateCmd =
@@ -1264,7 +1280,8 @@ TEST_CASE("semantic memory benchmark helper canonicalizes legacy all fact-family
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_legacy_fact_family_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_legacy_fact_family_validate.err", "");
   const std::string validateCmd =
@@ -1331,7 +1348,8 @@ TEST_CASE("semantic memory benchmark helper canonicalizes blank force mode rows"
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_blank_force_mode_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_blank_force_mode_validate.err", "");
   const std::string validateCmd =

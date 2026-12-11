@@ -26,7 +26,8 @@ TEST_CASE("semantic memory benchmark helper canonicalizes legacy no-fact rows") 
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_legacy_no_fact_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_legacy_no_fact_validate.err", "");
   const std::string validateCmd =
@@ -93,7 +94,8 @@ TEST_CASE("semantic memory benchmark helper canonicalizes mixed-case legacy mode
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_mixed_case_mode_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_mixed_case_mode_validate.err", "");
   const std::string validateCmd =
@@ -164,7 +166,8 @@ TEST_CASE("semantic memory benchmark helper canonicalizes null no-fact rows") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_null_no_fact_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_null_no_fact_validate.err", "");
   const std::string validateCmd =
@@ -231,7 +234,8 @@ TEST_CASE("semantic memory benchmark helper canonicalizes null legacy mode rows"
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_null_mode_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_null_mode_validate.err", "");
   const std::string validateCmd =
@@ -302,7 +306,8 @@ TEST_CASE("semantic memory benchmark helper canonicalizes boolean-like mode rows
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_bool_mode_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_bool_mode_validate.err", "");
   const std::string validateCmd =
@@ -407,7 +412,8 @@ TEST_CASE("semantic memory benchmark helper emits wall-rss machine report rows")
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -467,7 +473,8 @@ TEST_CASE("semantic memory benchmark helper emits key-cardinality report fields"
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -534,7 +541,8 @@ TEST_CASE("semantic memory benchmark helper counts semantic-product index famili
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string validateOutPath = writeTemp("semantic_memory_index_family_counts_validate.out", "");
   const std::string validateErrPath = writeTemp("semantic_memory_index_family_counts_validate.err", "");
   const std::string validateCmd =
@@ -585,7 +593,8 @@ TEST_CASE("semantic memory benchmark helper reports semantic-product index famil
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -656,7 +665,8 @@ TEST_CASE("semantic memory benchmark helper defaults to three runs with median-w
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -724,7 +734,8 @@ TEST_CASE("semantic memory benchmark helper covers no-import and math-vector pha
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -777,7 +788,8 @@ TEST_CASE("semantic memory benchmark helper covers math-vector-matrix and math-s
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -842,7 +854,8 @@ TEST_CASE("semantic memory benchmark helper covers inline-vs-import math fixture
   CHECK(inlineFixture.find("import /std/math/Vec2") == std::string::npos);
   CHECK(importedFixture.find("import /std/math/Vec2") != std::string::npos);
 
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -946,7 +959,8 @@ TEST_CASE("semantic memory benchmark helper reports 1x-2x-4x scale slopes") {
   CHECK(scale2.find("return(f3(0i32))") != std::string::npos);
   CHECK(scale4.find("return(f7(0i32))") != std::string::npos);
 
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -1021,7 +1035,8 @@ TEST_CASE("semantic memory benchmark required fixture-phase matrix fails when tu
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::filesystem::path primecPath = repoRoot / "build-release" / "primec";
   if (!std::filesystem::exists(primecPath)) {
     INFO("primec not available in build-release");
@@ -1078,7 +1093,8 @@ TEST_CASE("semantic memory benchmark required fixture-phase matrix fails when tu
 
 TEST_CASE("semantic memory benchmark helper defines method-target memoization delta report fields") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
+  const std::filesystem::path scriptPath =
+      repoRoot / "scripts" / "dev" / "semantic_memory_benchmark.py";
   const std::string script = readFile(scriptPath.string());
   REQUIRE_FALSE(script.empty());
   CHECK(script.find("def benchmark_row_semantic_product_force_mode(row: dict) -> str:") != std::string::npos);
@@ -1169,7 +1185,8 @@ TEST_CASE("benchmark regression checker passes for in-threshold report") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_benchmark_report.py";
+  const std::filesystem::path checkerPath =
+      repoRoot / "scripts" / "checks" / "check_benchmark_report.py";
 
   const std::string baselinePath = writeTemp(
       "benchmark_checker_pass_baseline.json",
@@ -1218,7 +1235,8 @@ TEST_CASE("benchmark regression checker fails for threshold regression") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_benchmark_report.py";
+  const std::filesystem::path checkerPath =
+      repoRoot / "scripts" / "checks" / "check_benchmark_report.py";
 
   const std::string baselinePath = writeTemp(
       "benchmark_checker_fail_baseline.json",
@@ -1266,7 +1284,8 @@ TEST_CASE("semantic memory budget checker passes for in-budget report") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_budget.py";
+  const std::filesystem::path checkerPath =
+      repoRoot / "scripts" / "checks" / "check_semantic_memory_budget.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_budget_policy_pass.json",
