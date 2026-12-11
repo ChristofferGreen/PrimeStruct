@@ -1,6 +1,6 @@
 // Definition publication facts, worker-fact rebinding and pilot routing collection.
-#include "TypeChecker.h"
-#include "NameResolver.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
 #include "SemanticsValidatorSnapshotHelpers.h"
 #include "SemanticsValidatorPublicationFactTraits.h"
 

@@ -10,11 +10,11 @@
 
 #include "TemplateMonomorphContext.h"
 #include "primec/ast/Ast.h"
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "TemplateMonomorphExperimentalCollectionReturnSetup.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 
 namespace primec {
 

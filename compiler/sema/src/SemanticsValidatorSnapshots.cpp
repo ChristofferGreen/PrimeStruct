@@ -1,5 +1,5 @@
 // Snapshots for tests, callable summaries / on-error collection and the semantic-product publication surface.
-#include "TypeChecker.h"
+#include "typecheck/TypeChecker.h"
 #include "SemanticsValidatorSnapshotHelpers.h"
 #include "primec/support/Hash.h"
 

@@ -1,5 +1,5 @@
-#include "NameResolver.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "typecheck/NameResolver.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
 #include "primec/support/CollectionSpellingClassifier.h"

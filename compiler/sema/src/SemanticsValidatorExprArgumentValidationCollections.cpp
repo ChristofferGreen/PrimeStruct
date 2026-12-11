@@ -1,4 +1,4 @@
-#include "NameResolver.h"
+#include "typecheck/NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <optional>

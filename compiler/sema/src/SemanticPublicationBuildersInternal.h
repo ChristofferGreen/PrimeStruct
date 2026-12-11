@@ -6,7 +6,7 @@
 // definitions live in the SemanticPublicationBuilders*.cpp units.
 #include "SemanticPublicationBuilders.h"
 #include "RequirementPredicateFacts.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"

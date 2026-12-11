@@ -1,6 +1,6 @@
 #include "SemanticsVectorElementPlaces.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <string_view>

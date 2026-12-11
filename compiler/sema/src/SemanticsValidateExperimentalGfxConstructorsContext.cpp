@@ -1,7 +1,7 @@
 #include "SemanticsValidateExperimentalGfxConstructorsInternal.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 namespace primec::semantics {
 

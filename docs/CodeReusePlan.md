@@ -108,10 +108,10 @@ Copies of the parsers:
 
 | Function | Definitions | Call sites |
 | --- | --- | --- |
-| `splitTemplateTypeName` | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp:605` (wrapper over `splitTemplateTypeNameUncached` at :567, with a cache in `typeNameCaches()`), `compiler/ir/lowerer/IrLowererHelpers.cpp:550`, `src/emitter/EmitterHelpersTypes.cpp:219`, `compiler/ir/src/IrPrinterHelpers.cpp:21` | semantics 341, lowerer 163, emitter 28, IR printer 4 |
-| `splitTopLevelTemplateArgs` | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp:587`, `compiler/sema/src/SemanticPublicationBuildersSupport.cpp:249`, `src/emitter/EmitterHelpersTypes.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:51` | semantics 220, emitter 20, IR printer 4 |
+| `splitTemplateTypeName` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:605` (wrapper over `splitTemplateTypeNameUncached` at :567, with a cache in `typeNameCaches()`), `compiler/ir/lowerer/IrLowererHelpers.cpp:550`, `src/emitter/EmitterHelpersTypes.cpp:219`, `compiler/ir/src/IrPrinterHelpers.cpp:21` | semantics 341, lowerer 163, emitter 28, IR printer 4 |
+| `splitTopLevelTemplateArgs` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:587`, `compiler/sema/src/SemanticPublicationBuildersSupport.cpp:249`, `src/emitter/EmitterHelpersTypes.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:51` | semantics 220, emitter 20, IR printer 4 |
 | `trimTemplateTypeText` | `compiler/ir/lowerer/IrLowererTemplateTypeParseHelpers.cpp:13` | about 600 in the lowerer |
-| `returnKindForTypeName` | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp:673`, `src/emitter/EmitterHelpersTypes.cpp:603`, `compiler/ir/src/IrPrinterHelpers.cpp:413` | |
+| `returnKindForTypeName` | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp:673`, `src/emitter/EmitterHelpersTypes.cpp:603`, `compiler/ir/src/IrPrinterHelpers.cpp:413` | |
 | `valueKindFromTypeName` | `compiler/ir/lowerer/IrLowererSetupTypeHelpers.cpp:28` (returns `LocalInfo::ValueKind`; the lowerer's fourth variant of the above) | about 288 |
 | `normalizeBindingTypeName` | semantics, plus an emitter copy | semantics 1104, emitter 87 |
 
@@ -145,16 +145,16 @@ control-flow calls:
 
 | Function | Definitions |
 | --- | --- |
-| `parseMathName` | `compiler/sema/src/SemanticsBuiltinPathHelpersShared.h:44`, `compiler/ir/lowerer/IrLowererBuiltinNameHelpers.cpp:206`, `compiler/ir/lowerer/IrLowererSetupMathHelpers.cpp:16` (different signature, a `hasMathImport` flag), `src/emitter/EmitterBuiltinCallPathHelpers.cpp:822` |
-| `getBuiltinMinMaxName` | `compiler/sema/src/SemanticsBuiltinPathHelpers.cpp:336`, `compiler/ir/lowerer/IrLowererBuiltinNameHelpers.cpp:266`, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:860`, `compiler/ir/src/IrPrinterHelpers.cpp:238` |
+| `parseMathName` | `compiler/sema/src/helpers/SemanticsBuiltinPathHelpersShared.h:44`, `compiler/ir/lowerer/IrLowererBuiltinNameHelpers.cpp:206`, `compiler/ir/lowerer/IrLowererSetupMathHelpers.cpp:16` (different signature, a `hasMathImport` flag), `src/emitter/EmitterBuiltinCallPathHelpers.cpp:822` |
+| `getBuiltinMinMaxName` | `compiler/sema/src/helpers/SemanticsBuiltinPathHelpers.cpp:336`, `compiler/ir/lowerer/IrLowererBuiltinNameHelpers.cpp:266`, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:860`, `compiler/ir/src/IrPrinterHelpers.cpp:238` |
 | `getBuiltinAbsSignName` | semantics :343, lowerer :318, emitter :867, IR printer :256 |
 | `getBuiltinSaturateName` | semantics :350, lowerer :322, emitter :874, IR printer :274 |
-| `getBuiltinConvertName` | `compiler/sema/src/SemanticsBuiltinPathHelpersRewrites.cpp:176`, lowerer :342, emitter :946, IR printer :292 |
+| `getBuiltinConvertName` | `compiler/sema/src/helpers/SemanticsBuiltinPathHelpersRewrites.cpp:176`, lowerer :342, emitter :946, IR printer :292 |
 | `getBuiltinClampName` | semantics :329, lowerer :261, IR printer :220 |
-| `isSimpleCallName` | `compiler/sema/src/SemanticsCallPathHelpers.cpp:123`, `compiler/sema/src/SemanticsValidatorStatementBindingsPhasesBReferencePhasesA.cpp:459`, `compiler/ir/lowerer/IrLowererHelpers.cpp:296` and :589, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:639`, `compiler/ir/src/IrPrinterHelpers.cpp:165`, `src/glsl_emitter/GlslEmitterHelpers.cpp:81` |
-| `isReturnCall` | `compiler/sema/src/SemanticsCallPathHelpers.cpp:160`, `compiler/ir/lowerer/IrLowererHelpers.cpp:413`, `src/emitter/EmitterHelpersBuiltins.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:151`, `compiler/syntax/src/ast/AstPrinter.cpp:17` |
+| `isSimpleCallName` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:123`, `compiler/sema/src/SemanticsValidatorStatementBindingsPhasesBReferencePhasesA.cpp:459`, `compiler/ir/lowerer/IrLowererHelpers.cpp:296` and :589, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:639`, `compiler/ir/src/IrPrinterHelpers.cpp:165`, `src/glsl_emitter/GlslEmitterHelpers.cpp:81` |
+| `isReturnCall` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:160`, `compiler/ir/lowerer/IrLowererHelpers.cpp:413`, `src/emitter/EmitterHelpersBuiltins.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:151`, `compiler/syntax/src/ast/AstPrinter.cpp:17` |
 | `isIfCall`, `isLoopCall`, `isWhileCall`, `isForCall`, `isRepeatCall` | 3 copies each: `SemanticsCallPathHelpers.cpp`, `IrLowererHelpers.cpp`, and the IR printer or the emitter |
-| `trimLeadingSlash` | `compiler/sema/src/SemanticsCallPathHelpers.cpp:15`, three more in `compiler/sema/src/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `compiler/ir/lowerer/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
+| `trimLeadingSlash` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:15`, three more in `compiler/sema/src/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `compiler/ir/lowerer/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
 
 `compiler/syntax/include/primec/ast/AstCallPathHelpers.h` (`normalizedCallName`) exists as a
 shared header but is rarely used.
@@ -193,7 +193,7 @@ holds the authoritative removed-name sets (for example
 | `ReceiverElementFamilyClassifier` | 6 files | via `CanonicalReceiverType` | 0 |
 | `StdlibSurfaceRegistry` | 92 files | 19 files | 4 files |
 
-Even adopters keep wrappers: `compiler/sema/src/SemanticsBuiltinPathHelpersShared.h:27`
+Even adopters keep wrappers: `compiler/sema/src/helpers/SemanticsBuiltinPathHelpersShared.h:27`
 re-wraps the classifier, and the lowerer wrapper at
 `compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:393` adds its own
 suffix stripping.
@@ -233,7 +233,7 @@ Copies by name (from the duplicate-definition scan):
   `keyValueConstructorSurfaceMetadataLocal` and
   `keyValueHelperSurfaceMetadataLocal` (4 layers each).
 - The helper-path matching code (canonical root, then the helper token after
-  it) is copied between `compiler/sema/src/SemanticsCallPathHelpers.cpp:38` and
+  it) is copied between `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:38` and
   `src/emitter/EmitterHelpersBuiltins.cpp:33`; only the handling of a trailing
   member path containing `/` differs.
 
@@ -442,13 +442,13 @@ Verified unless noted.
     `\\` and (reported) writes `\xNN` for other bytes.
   Not tested whether the `cpp-ir` variant produces wrong C++ for any string.
 - `fnv1a64` (4, reported): `compiler/syntax/src/frontend/StdlibSymbolManifest.cpp:42`,
-  `compiler/sema/src/SemanticsValidatorResultHelpers.cpp:43`,
+  `compiler/sema/src/validator/SemanticsValidatorResultHelpers.cpp:43`,
   `compiler/sema/src/TemplateMonomorphSetupUtilities.cpp:13`,
   `compiler/support/src/TempPaths.cpp:32`. Same algorithm; `std::string` vs
   `std::string_view` signatures.
 - `isAsciiDigit` and `isAsciiAlpha` (4 each): `compiler/syntax/src/frontend/Lexer.cpp:46-50`,
   `compiler/syntax/src/frontend/ImportResolverHelpers.cpp:30-34`, `compiler/syntax/src/parser/ParserHelpers.cpp:17-21`,
-  `compiler/sema/src/SemanticsHelpersValidation.cpp:10-14`.
+  `compiler/sema/src/helpers/SemanticsHelpersValidation.cpp:10-14`.
 - `isHexDigitChar` (3): `compiler/syntax/src/frontend/Lexer.cpp:42`, `compiler/syntax/src/parser/ParserHelpers.cpp:191`,
   `compiler/syntax/src/text_filter/TextFilterHelpers.cpp:38`.
 - `trim` / `trimAscii` / `trimWhitespace` (3 each, including

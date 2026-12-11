@@ -1,6 +1,6 @@
-#include "TypeChecker.h"
-#include "NameResolver.h"
-#include "SemanticsArrayCopyEffect.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
+#include "effects/SemanticsArrayCopyEffect.h"
 
 #include "SemanticsWorkerSymbolMerge.h"
 #include "SemanticsFunctionAddressDeclarations.h"

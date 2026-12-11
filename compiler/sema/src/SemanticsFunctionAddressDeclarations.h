@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "primec/ast/Ast.h"
 
 namespace primec::semantics {

@@ -422,7 +422,7 @@ t = open(decl_path).read()
 fwd = f'  struct {cfg["state_name"]};\n'
 block = f'\n  // Phase functions of {func_name} (TODO-5385).\n' + f'  friend struct {cfg["state_name"]};\n' + '\n'.join(phase_decls) + '\n'
 open(decl_path, 'a').write(block)
-hp = 'compiler/sema/src/SemanticsValidator.h'
+hp = 'compiler/sema/src/validator/SemanticsValidator.h'
 ht = open(hp).read()
 fw = f'struct {cfg["state_name"]};\n'
 if fw not in ht:

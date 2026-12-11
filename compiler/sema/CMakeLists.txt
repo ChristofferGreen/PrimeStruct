@@ -1,18 +1,18 @@
 set(_primestruct_semantics_sources
-  src/SemanticsBindingTypeHelpers.cpp
-  src/SemanticsBuiltinPathHelpers.cpp
-  src/SemanticsBuiltinPathHelpersRewrites.cpp
-  src/SemanticsBuiltinPathHelpersSoa.cpp
-  src/SemanticsCallPathHelpers.cpp
+  src/helpers/SemanticsBindingTypeHelpers.cpp
+  src/helpers/SemanticsBuiltinPathHelpers.cpp
+  src/helpers/SemanticsBuiltinPathHelpersRewrites.cpp
+  src/helpers/SemanticsBuiltinPathHelpersSoa.cpp
+  src/helpers/SemanticsCallPathHelpers.cpp
   src/SemanticsDefinitionPrepass.cpp
   src/SemanticsDefinitionPartitioner.cpp
   src/SemanticValidationResult.cpp
   src/SemanticValidationPlan.cpp
-  src/SemanticsReturnKindHelpers.cpp
-  src/SemanticReturnDependencyOrder.cpp
-  src/SemanticsHelpersCore.cpp
-  src/SemanticsHelpersValidation.cpp
-  src/SemanticsArgumentOrdering.cpp
+  src/helpers/SemanticsReturnKindHelpers.cpp
+  src/graph/SemanticReturnDependencyOrder.cpp
+  src/helpers/SemanticsHelpersCore.cpp
+  src/helpers/SemanticsHelpersValidation.cpp
+  src/helpers/SemanticsArgumentOrdering.cpp
   src/TemplateMonomorph.cpp
   src/TemplateMonomorphContext.cpp
   src/TemplateMonomorphExperimentalCollectionConstructorPaths.cpp
@@ -60,10 +60,10 @@ set(_primestruct_semantics_sources
   src/TemplateMonomorphReferenceConstructorRules.cpp
   src/TemplateMonomorphReferenceHelperRules.cpp
   src/TemplateMonomorphFinalOrchestration.cpp
-  src/CondensationDag.cpp
-  src/StronglyConnectedComponents.cpp
-  src/TypeResolutionGraph.cpp
-  src/TypeResolutionGraphPreparation.cpp
+  src/graph/CondensationDag.cpp
+  src/graph/StronglyConnectedComponents.cpp
+  src/graph/TypeResolutionGraph.cpp
+  src/graph/TypeResolutionGraphPreparation.cpp
   src/SemanticPublicationBuilders.cpp
   src/SemanticPublicationBuildersSupport.cpp
   src/SemanticPublicationBuildersRouting.cpp
@@ -71,11 +71,11 @@ set(_primestruct_semantics_sources
   src/SemanticPublicationBuildersFacts.cpp
   src/SemanticsValidationBenchmarkOrchestration.cpp
   src/SemanticsValidationPublicationOrchestration.cpp
-  src/EffectCeiling.cpp
-  src/EffectChecker.cpp
-  src/EffectInference.cpp
-  src/PurityAnalysis.cpp
-  src/PurityAssertions.cpp
+  src/effects/EffectCeiling.cpp
+  src/effects/EffectChecker.cpp
+  src/effects/EffectInference.cpp
+  src/effects/PurityAnalysis.cpp
+  src/effects/PurityAssertions.cpp
   src/TestTransform.cpp
   src/SemanticsValidate.cpp
   src/SemanticsValidateKeyValueRewrites.cpp
@@ -111,7 +111,7 @@ set(_primestruct_semantics_sources
   src/SemanticsRangeForLoops.cpp
   src/SemanticsValidateExperimentalGfxConstructorsContext.cpp
   src/SemanticsValidateOmittedStructInitializers.cpp
-  src/SemanticsAstBuilders.cpp
+  src/helpers/SemanticsAstBuilders.cpp
   src/SemanticsValidateReflectionGeneratedHelpersCloneDebug.cpp
   src/SemanticsValidateReflectionGeneratedHelpersCompare.cpp
   src/SemanticsValidateReflectionGeneratedHelpers.cpp
@@ -125,20 +125,20 @@ set(_primestruct_semantics_sources
   src/SemanticsValidateTransforms.cpp
   src/SemanticsValidatorGraphLocalAuto.cpp
   src/SemanticsWorkerSymbolMerge.cpp
-  src/NameResolver.cpp
-  src/TypeCheckerInference.cpp
-  src/TypeChecker.cpp
-  src/SemanticsValidator.cpp
+  src/typecheck/NameResolver.cpp
+  src/typecheck/TypeCheckerInference.cpp
+  src/typecheck/TypeChecker.cpp
+  src/validator/SemanticsValidator.cpp
   src/SemanticsValidatorSnapshots.cpp
   src/SemanticsValidatorSnapshotsFacts.cpp
   src/SemanticsValidatorSnapshotsPublicationFacts.cpp
   src/SemanticsValidatorSnapshotLocals.cpp
-  src/SemanticsValidatorValidationContext.cpp
-  src/SemanticsValidatorDiagnostics.cpp
+  src/validator/SemanticsValidatorValidationContext.cpp
+  src/validator/SemanticsValidatorDiagnostics.cpp
   src/BorrowChecker.cpp
   src/BorrowCheckerEscapes.cpp
   src/BorrowCheckerTaskHandles.cpp
-  src/SemanticsValidatorResultHelpers.cpp
+  src/validator/SemanticsValidatorResultHelpers.cpp
   src/SemanticsValidatorBuild.cpp
   src/SemanticsValidatorBuildTransforms.cpp
   src/SemanticsValidatorBuildRequirements.cpp
@@ -156,7 +156,7 @@ set(_primestruct_semantics_sources
   src/SemanticsValidatorBuildInitializerInferenceSoaHelpers.cpp
   src/SemanticsValidatorBuildInitializerInferenceBindings.cpp
   src/SemanticsValidatorBuildInitializerInferenceCalls.cpp
-  src/SemanticsValidatorEffectFreeCollections.cpp
+  src/effects/SemanticsValidatorEffectFreeCollections.cpp
   src/SemanticsValidatorExprBlock.cpp
   src/SemanticsValidatorExprCaptureSplitStep.cpp
   src/SemanticsValidatorExprBodyArguments.cpp
@@ -200,13 +200,13 @@ set(_primestruct_semantics_sources
   src/SemanticsValidatorExprLateMapSoaBuiltins.cpp
   src/SemanticsValidatorExprLateUnknownTargetFallbacks.cpp
   src/SemanticsValidatorExprNamedArgumentBuiltins.cpp
-  src/AssignScalarTypeCheck.cpp
+  src/typecheck/AssignScalarTypeCheck.cpp
   src/SemanticsValidatorExprMutationBorrows.cpp
   src/SemanticsValidatorExprPointerLike.cpp
-  src/ReferenceParameterEffects.cpp
-  src/SemanticsValidatorValueTypeMismatch.cpp
+  src/effects/ReferenceParameterEffects.cpp
+  src/validator/SemanticsValidatorValueTypeMismatch.cpp
   src/SemanticsValidatorExprReceiverPaths.cpp
-  src/SemanticsValidatorCollectionHelperRewrites.cpp
+  src/validator/SemanticsValidatorCollectionHelperRewrites.cpp
   src/SemanticsValidatorExprResultFile.cpp
   src/SemanticsValidatorExprScalarPointerMemory.cpp
   src/SemanticsValidatorExprResolvedCallSetup.cpp
@@ -264,8 +264,8 @@ set(_primestruct_semantics_sources
   src/SemanticsValidatorBindingFormRules.cpp
   src/SemanticsValidatorBindingInitializerRules.cpp
   src/SemanticsValidatorBindingStorageRules.cpp
-  src/SemanticsArrayCopyEffect.cpp
-  src/SemanticsInferredCollectionReturn.cpp
+  src/effects/SemanticsArrayCopyEffect.cpp
+  src/typecheck/SemanticsInferredCollectionReturn.cpp
   src/SemanticsValidatorBindingReferenceResolver.cpp
   src/SemanticsValidatorBindingReferenceRules.cpp
   src/SemanticsValidatorBindingRecordRules.cpp
@@ -279,7 +279,7 @@ set(_primestruct_semantics_sources
   src/SemanticsValidatorStatementReturns.cpp
   src/SemanticsValidatorStatementReturnsAlways.cpp
   src/SemanticsValidatorStatement.cpp
-  src/SemanticsValidatorTraits.cpp
+  src/validator/SemanticsValidatorTraits.cpp
   src/RequirementPredicateFacts.cpp
   src/RequirementPredicateFactsCore.cpp
   src/RequirementPredicateFactsOperands.cpp
@@ -309,7 +309,7 @@ if(PRIMESTRUCT_SEMANTICS_PCH)
     target_compile_options(primec_sema_lib PRIVATE -Wno-array-bounds -Wno-stringop-overflow)
   endif()
   target_precompile_headers(primec_sema_lib PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/SemanticsPch.h")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/validator/SemanticsPch.h")
   foreach(_primestruct_semantics_source IN LISTS _primestruct_semantics_sources)
     file(STRINGS "${_primestruct_semantics_source}"
          _primestruct_includes_validator

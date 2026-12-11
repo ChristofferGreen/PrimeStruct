@@ -1,6 +1,6 @@
 #include "TemplateMonomorphExperimentalCollectionConstructorPaths.h"
 
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 
 namespace primec {
 

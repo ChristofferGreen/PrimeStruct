@@ -1,5 +1,5 @@
-#include "TypeCheckerInference.h"
-#include "NameResolver.h"
+#include "typecheck/TypeCheckerInference.h"
+#include "typecheck/NameResolver.h"
 #include "BorrowChecker.h"
 #include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/Hash.h"

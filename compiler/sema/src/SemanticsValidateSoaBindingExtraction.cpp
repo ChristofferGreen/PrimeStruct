@@ -1,7 +1,7 @@
 #include "SemanticsValidateSoaBindingExtraction.h"
 
-#include "SemanticsHelpers.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/SemanticsHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 
 #include <algorithm>
 #include <cstdint>

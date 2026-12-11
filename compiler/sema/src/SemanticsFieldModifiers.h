@@ -3,7 +3,7 @@
 #include <optional>
 #include <string>
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 namespace primec::semantics {
 

@@ -1,6 +1,6 @@
 #include "BorrowChecker.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateLambdaClosures.h"
 #include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/DiagnosticNames.h"

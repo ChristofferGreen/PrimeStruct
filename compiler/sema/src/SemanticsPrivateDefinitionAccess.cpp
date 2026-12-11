@@ -1,6 +1,6 @@
 #include "SemanticsPrivateDefinitionAccess.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsPrivateFieldAccess.h"
 
 namespace primec::semantics {

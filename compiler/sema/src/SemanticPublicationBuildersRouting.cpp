@@ -5,7 +5,7 @@
 #include "primec/semantics/TestTransform.h"
 #include "RequirementPredicateFacts.h"
 #include "primec/semantics/SemanticsSummaryTransform.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"

@@ -3,7 +3,7 @@
 // What the rules and helpers that validate a `Reference<T>` binding read: the statement and its scope,
 // the outer binding state, and the two things the rules find as they go. Data only; the helpers are members of
 // TypeCheckerStatements (SemanticsValidatorBindingReferenceResolver.cpp).
-#include "SemanticsValidationTypes.h"
+#include "validator/SemanticsValidationTypes.h"
 #include "SemanticsValidatorBindingContext.h"
 
 #include <string>

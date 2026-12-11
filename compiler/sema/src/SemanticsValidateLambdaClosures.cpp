@@ -4,7 +4,7 @@
 #include "SemanticsValidateFunctionForwarders.h"
 #include "SemanticsValidateFunctionTypeRewrite.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 #include <algorithm>
 #include <cctype>

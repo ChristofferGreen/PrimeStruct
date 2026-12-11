@@ -1,6 +1,6 @@
 #include "SemanticsValidateSoaRewriteSupport.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec {

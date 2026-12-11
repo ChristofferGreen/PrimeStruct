@@ -2,8 +2,8 @@
 
 // Internal helpers shared by the SemanticsValidatorSnapshots*.cpp units (split
 // out of SemanticsValidatorSnapshots.cpp without changes, TODO-5384).
-#include "SemanticsHelpers.h"
-#include "SemanticsValidationTypes.h"
+#include "helpers/SemanticsHelpers.h"
+#include "validator/SemanticsValidationTypes.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsWorkerSymbolMerge.h"

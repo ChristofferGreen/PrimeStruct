@@ -8,9 +8,9 @@
 #include <unordered_set>
 #include <vector>
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "primec/ast/Ast.h"
-#include "SemanticsGraphHelpers.h"
+#include "graph/SemanticsGraphHelpers.h"
 
 namespace primec {
 

@@ -1,4 +1,4 @@
-#include "TypeCheckerInference.h"
+#include "typecheck/TypeCheckerInference.h"
 
 #include "BorrowChecker.h"
 

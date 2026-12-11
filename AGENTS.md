@@ -346,7 +346,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - **Testing helper APIs:** `tests/support/` is the one test seam. Pure test helpers (`TestScratch.h`,
   `DumpNormalization.h`, `IrLowerer*Contracts.h`, ...) live there and tests include them as
   `tests/support/<Name>.h`. A test hook that production code implements (declared in a header such as
-  `compiler/sema/src/SemanticsGraphHelpers.h`) is declared beside its implementation, and `tests/support/<Name>.h`
+  `compiler/sema/src/graph/SemanticsGraphHelpers.h`) is declared beside its implementation, and `tests/support/<Name>.h`
   forwards to it (`tests/support/semantics/`, `tests/support/ir_lowerer/` forward the private headers tests use
   directly); production code may not include `tests/support/`. When a test needs stable access to parser/text-filter helper
   logic, add a declaration beside the implementation plus a forwarding header there instead of allowlisting a

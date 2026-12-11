@@ -1,6 +1,6 @@
 #include "SemanticsValidatorExprCaptureSplitStep.h"
 
-#include "SemanticsControlFlowProbes.h"
+#include "validator/SemanticsControlFlowProbes.h"
 
 #include <cctype>
 

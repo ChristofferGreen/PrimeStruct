@@ -9,7 +9,7 @@
 
 #include "primec/semantics/Semantics.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 namespace primec {
 

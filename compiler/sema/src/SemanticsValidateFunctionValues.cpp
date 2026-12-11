@@ -1,7 +1,7 @@
 #include "SemanticsValidateFunctionValues.h"
 
 #include "SemanticsFunctionRoutines.h"
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateFunctionTypeRewrite.h"
 #include "SemanticsValidateLambdaClosures.h"
 #include "primec/frontend/Lexer.h"

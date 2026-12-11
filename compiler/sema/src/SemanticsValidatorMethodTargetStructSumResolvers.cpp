@@ -1,6 +1,6 @@
-#include "NameResolver.h"
+#include "typecheck/NameResolver.h"
 #include "primec/support/Hash.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
 #include "primec/support/CollectionSpellingClassifier.h"

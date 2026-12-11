@@ -1,6 +1,6 @@
 #include "SemanticsValidatorStatementLoopCountStep.h"
 
-#include "SemanticsControlFlowProbes.h"
+#include "validator/SemanticsControlFlowProbes.h"
 
 namespace primec::semantics {
 

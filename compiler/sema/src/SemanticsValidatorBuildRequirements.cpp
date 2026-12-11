@@ -1,6 +1,6 @@
 #include "RequirementPredicateFacts.h"
-#include "TypeChecker.h"
-#include "NameResolver.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
 
 #include <algorithm>
 #include <sstream>

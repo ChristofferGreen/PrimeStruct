@@ -1,6 +1,6 @@
 #include "SemanticsValidateExperimentalSoaMethodRewrites.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 #include "SemanticsValidateSoaBindingExtraction.h"
 

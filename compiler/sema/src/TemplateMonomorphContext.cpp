@@ -1,6 +1,6 @@
 #include "TemplateMonomorphContext.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "TemplateMonomorphExecutionRewrites.h"
 #include "TemplateMonomorphCoreUtilities.h"
 #include "TemplateMonomorphSetupUtilities.h"

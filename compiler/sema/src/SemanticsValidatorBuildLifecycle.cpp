@@ -1,4 +1,4 @@
-#include "TypeChecker.h"
+#include "typecheck/TypeChecker.h"
 
 #include <array>
 #include <string_view>

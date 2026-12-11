@@ -1,5 +1,5 @@
 #include <cstdio>
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "TemplateMonomorphContext.h"
 #include "TemplateMonomorphExperimentalCollectionConstructorPaths.h"
 #include "TemplateMonomorphCoreUtilities.h"
@@ -31,12 +31,12 @@
 #include "TemplateMonomorphFinalOrchestration.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "RequirementPredicateFacts.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ast/Ast.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "SemanticsGraphHelpers.h"
-#include "SemanticsValidationHelpers.h"
+#include "graph/SemanticsGraphHelpers.h"
+#include "helpers/SemanticsValidationHelpers.h"
 
 #include <algorithm>
 #include <cctype>

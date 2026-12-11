@@ -1,6 +1,6 @@
-#include "TypeCheckerStatements.h"
-#include "TypeCheckerInference.h"
-#include "TypeCheckerExprs.h"
+#include "typecheck/TypeCheckerStatements.h"
+#include "typecheck/TypeCheckerInference.h"
+#include "typecheck/TypeCheckerExprs.h"
 #include "SemanticsValidatorStatementLoopCountStep.h"
 
 #include <algorithm>

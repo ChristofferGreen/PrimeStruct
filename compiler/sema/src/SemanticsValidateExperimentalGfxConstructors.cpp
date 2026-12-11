@@ -1,6 +1,6 @@
 #include "SemanticsValidateExperimentalGfxConstructors.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateExperimentalGfxConstructorsInternal.h"
 #include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/StdlibSurfaceRegistry.h"

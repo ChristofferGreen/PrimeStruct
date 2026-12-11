@@ -1,5 +1,5 @@
-#include "TypeCheckerInference.h"
-#include "NameResolver.h"
+#include "typecheck/TypeCheckerInference.h"
+#include "typecheck/NameResolver.h"
 
 #include <functional>
 #include <unordered_set>

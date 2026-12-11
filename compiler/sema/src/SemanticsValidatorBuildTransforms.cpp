@@ -1,9 +1,9 @@
 #include "primec/semantics/PurityAssertions.h"
 #include "primec/semantics/TestTransform.h"
 #include "primec/semantics/SemanticsSummaryTransform.h"
-#include "TypeChecker.h"
-#include "NameResolver.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 
 namespace primec::semantics {
 namespace {

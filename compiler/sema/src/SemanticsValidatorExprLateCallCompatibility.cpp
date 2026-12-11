@@ -1,5 +1,5 @@
-#include "TypeCheckerExprs.h"
-#include "NameResolver.h"
+#include "typecheck/TypeCheckerExprs.h"
+#include "typecheck/NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <string>

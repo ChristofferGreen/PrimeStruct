@@ -900,7 +900,7 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
   };
 
   const std::filesystem::path repoRoot =
-      std::filesystem::exists(std::filesystem::path("compiler/sema/src/SemanticsValidator.cpp"))
+      std::filesystem::exists(std::filesystem::path("compiler/sema/src/validator/SemanticsValidator.cpp"))
           ? std::filesystem::path(".")
           : std::filesystem::path("..");
   const std::string collectionMutation = readText(repoRoot / "compiler" / "ir" / "lowerer" /

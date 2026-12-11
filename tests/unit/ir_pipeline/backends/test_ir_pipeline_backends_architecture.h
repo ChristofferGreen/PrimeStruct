@@ -423,7 +423,7 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
   CHECK(allowlist.find("# No current lowerer -> private semantics helper dependencies.") !=
         std::string::npos);
   CHECK(allowlist.find("compiler/ir/lowerer/IrLowererBindingTypeHelpers.cpp -> "
-                       "compiler/sema/src/SemanticsHelpers.h") == std::string::npos);
+                       "compiler/sema/src/helpers/SemanticsHelpers.h") == std::string::npos);
   CHECK(allowlist.find("compiler/ir/lowerer/ -> compiler/sema/src/") == std::string::npos);
   CHECK(allowlist.find("tests/unit/test_ir_pipeline.cpp -> compiler/ir/lowerer/") ==
         std::string::npos);

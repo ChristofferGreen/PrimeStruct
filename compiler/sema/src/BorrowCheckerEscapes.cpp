@@ -1,7 +1,7 @@
 #include "BorrowChecker.h"
 
 #include "SemanticsBorrowedParameterMessages.h"
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 namespace primec::semantics {
 

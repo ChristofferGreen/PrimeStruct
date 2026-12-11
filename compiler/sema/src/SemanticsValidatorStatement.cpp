@@ -1,8 +1,8 @@
-#include "TypeCheckerStatements.h"
-#include "NameResolver.h"
-#include "TypeCheckerInference.h"
-#include "TypeCheckerExprs.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "typecheck/TypeCheckerStatements.h"
+#include "typecheck/NameResolver.h"
+#include "typecheck/TypeCheckerInference.h"
+#include "typecheck/TypeCheckerExprs.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorStatementLoopCountStep.h"
 #include "primec/support/CollectionHelperNames.h"
 

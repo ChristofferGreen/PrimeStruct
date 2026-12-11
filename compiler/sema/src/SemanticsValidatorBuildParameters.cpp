@@ -1,12 +1,12 @@
-#include "TypeChecker.h"
-#include "NameResolver.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
 
 #include <algorithm>
 #include <array>
 #include <functional>
 #include <string_view>
 
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 
 namespace primec::semantics {
 

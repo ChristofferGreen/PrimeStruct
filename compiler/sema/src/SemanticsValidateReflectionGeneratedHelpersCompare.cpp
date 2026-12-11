@@ -1,7 +1,7 @@
 #include "SemanticsValidateReflectionGeneratedHelpersCompare.h"
 
-#include "SemanticsAstBuilders.h"
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsAstBuilders.h"
+#include "helpers/SemanticsHelpers.h"
 
 #include <cstdint>
 #include <optional>

@@ -1,5 +1,5 @@
-#include "TypeChecker.h"
-#include "NameResolver.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
 
 #include <utility>
 #include <vector>

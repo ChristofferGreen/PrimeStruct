@@ -1,6 +1,6 @@
-#include "NameResolver.h"
+#include "typecheck/NameResolver.h"
 
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"
 

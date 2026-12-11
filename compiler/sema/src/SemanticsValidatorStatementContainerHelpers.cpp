@@ -1,6 +1,6 @@
-#include "TypeCheckerStatements.h"
-#include "NameResolver.h"
-#include "TypeCheckerInference.h"
+#include "typecheck/TypeCheckerStatements.h"
+#include "typecheck/NameResolver.h"
+#include "typecheck/TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 

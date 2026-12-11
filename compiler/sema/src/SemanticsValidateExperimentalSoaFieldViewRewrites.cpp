@@ -1,6 +1,6 @@
 #include "SemanticsValidateExperimentalSoaFieldViewRewrites.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 #include "SemanticsValidateSoaFieldViewReceiver.h"
 #include "SemanticsValidateSoaRewriteSupport.h"

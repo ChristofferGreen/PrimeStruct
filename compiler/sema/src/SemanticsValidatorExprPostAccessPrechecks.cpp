@@ -1,5 +1,5 @@
-#include "TypeCheckerExprs.h"
-#include "NameResolver.h"
+#include "typecheck/TypeCheckerExprs.h"
+#include "typecheck/NameResolver.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 namespace primec::semantics {

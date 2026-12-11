@@ -1,5 +1,5 @@
-#include "TypeCheckerStatements.h"
-#include "TypeCheckerInference.h"
+#include "typecheck/TypeCheckerStatements.h"
+#include "typecheck/TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -11,7 +11,7 @@
 #include "primec/support/CollectionHelperNames.h"
 #include "SemanticsValidatorStatementBindingsHelpers.h"
 #include "SemanticsValidatorBindingContext.h"
-#include "SemanticsArrayCopyEffect.h"
+#include "effects/SemanticsArrayCopyEffect.h"
 
 namespace primec::semantics {
 using namespace statementBindingsHelpers;

@@ -5,7 +5,7 @@
 
 #include "TemplateMonomorphContext.h"
 #include "primec/ast/Ast.h"
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 namespace primec {
 

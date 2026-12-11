@@ -1,4 +1,4 @@
-#include "NameResolver.h"
+#include "typecheck/NameResolver.h"
 
 #include <algorithm>
 #include <memory>

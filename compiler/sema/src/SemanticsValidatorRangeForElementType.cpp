@@ -1,5 +1,5 @@
-#include "TypeCheckerStatements.h"
-#include "TypeCheckerInference.h"
+#include "typecheck/TypeCheckerStatements.h"
+#include "typecheck/TypeCheckerInference.h"
 
 #include "SemanticsRangeForLoops.h"
 

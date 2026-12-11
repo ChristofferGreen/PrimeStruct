@@ -204,7 +204,7 @@ one long-lived process" is precisely the shape that makes "never reset" and
 "reset per compile" both wrong for a different reason each ("never reset"
 grows unboundedly; "reset per compile" corrupts magic statics) - so rather
 than solve a harder version of the same problem, the test binaries simply
-don't participate. `compiler/sema/src/SemanticsBindingTypeHelpers.cpp`,
+don't participate. `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp`,
 `src/StdlibSurfaceRegistry.cpp`, and `src/SourceLocationMapper.cpp` were
 reverted to their pre-arena state (their `thread_local` caches persist
 across compiles exactly as they always have, under the system allocator,
@@ -542,7 +542,7 @@ this order:
    built *on top of* them (`legacyPrefix`, `canonicalPrefix`,
    `specializedPrefix`, `typePrefix` and eight siblings) was not -
    wrapping the base case is not enough when derived magic statics exist.
-3. `compiler/sema/src/SemanticsBuiltinPathHelpers.cpp`'s
+3. `compiler/sema/src/helpers/SemanticsBuiltinPathHelpers.cpp`'s
    `compatibilityPrefix`/`publicPrefix` in
    `isCanonicalStdlibSoaHelperPath()` - same "derived-from-a-wrapped-base
    but itself unwrapped" pattern as (2).
@@ -1047,7 +1047,7 @@ static under `src/` (2026-10-02). Verdicts:
 | `tls_arena`, `tls_scopeDepth`, `tls_forceSystemHeap` | `compiler/support/src/CompileArena.cpp:240-247` | `CompileArenaScope`, `SystemHeapScope` | stateful (per-thread, scoped) | The arena itself is the existing per-compilation lifetime; it is bound to the thread, not to an object. First candidate to hang off `CompileContext`. |
 | `g_arenaResetCallbacks[32]`, `g_arenaResetCallbackCount` | `CompileArena.cpp:258-438` | static-init registration of thread_local cache clearers | stateful (process-global registry) | Fixed capacity 32 and registration order = static-init order. Disappears once caches are owned by the context. |
 | ~~`g_cachedSource/Generation/UnitCount/SegmentCount/Mapper`~~ (migrated, TODO-5359) | `compiler/syntax/src/support/SourceLocationMapper.cpp` | `SourceLocationMapper` lookup | stateful | Keyed by the address of the `ExpandedSource`; address reuse caused the stale-mapping bug (TODO-5340). Generation counter is the band-aid. Output-affecting. |
-| ~~`g_normalizeBindingTypeNameCache`, `g_splitTemplateTypeNameCache`, `g_splitTopLevelTemplateArgsCache`~~ (migrated, TODO-5359) | `compiler/sema/src/SemanticsBindingTypeHelpers.cpp` | binding type helpers (pure string functions) | pure cache | Cleared by an arena reset callback only to avoid dangling arena memory, not for correctness. |
+| ~~`g_normalizeBindingTypeNameCache`, `g_splitTemplateTypeNameCache`, `g_splitTopLevelTemplateArgsCache`~~ (migrated, TODO-5359) | `compiler/sema/src/helpers/SemanticsBindingTypeHelpers.cpp` | binding type helpers (pure string functions) | pure cache | Cleared by an arena reset callback only to avoid dangling arena memory, not for correctness. |
 | `g_resolvedPathCache` | `compiler/support/src/StdlibSurfaceRegistry.cpp:1599` | `findStdlibSurfaceMetadataByResolvedPath` | pure cache | Key is a resolved path, value points into the immutable registry. |
 | `rewriteRecursionDepth` | `SemanticsValidatorExprLateUnknownTargetFallbacks.cpp:86` | recursion guard, RAII-like inc/dec | stateful (scoped counter) | Must return to 0 on every exit path; an exception/early return leak would change later compiles on that thread. Move into validator state. |
 | `gDisableSemanticAllocatorReliefForBenchmark` | `SemanticsValidationBenchmarkOrchestration.cpp:19` | benchmark scope guard | stateful (test/benchmark knob) | Does not affect output; becomes a `CompileContext` option. |

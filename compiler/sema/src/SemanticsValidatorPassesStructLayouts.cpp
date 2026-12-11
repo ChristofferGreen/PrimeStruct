@@ -1,8 +1,8 @@
-#include "TypeChecker.h"
-#include "NameResolver.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
 #include "primec/support/Hash.h"
 
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <algorithm>

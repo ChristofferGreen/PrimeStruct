@@ -1,6 +1,6 @@
-#include "TypeCheckerExprs.h"
-#include "NameResolver.h"
-#include "TypeCheckerInference.h"
+#include "typecheck/TypeCheckerExprs.h"
+#include "typecheck/NameResolver.h"
+#include "typecheck/TypeCheckerInference.h"
 #include "SemanticsValidatorExprNumericInternal.h"
 
 #include "primec/support/OperatorRewriteTargets.h"

@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "BorrowCheckerState.h"
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsSendable.h"
 #include "primec/ast/Ast.h"
 #include "primec/semantics/Semantics.h"

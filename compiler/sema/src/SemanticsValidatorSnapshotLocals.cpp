@@ -1,6 +1,6 @@
 #include "primec/ir/StdlibCollectionPaths.h"
-#include "TypeChecker.h"
-#include "NameResolver.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
 #include "SemanticsValidatorPublicationFactTraits.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/BuiltinGenericTypes.h"

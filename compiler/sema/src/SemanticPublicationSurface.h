@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "primec/semantics/Semantics.h"
 
 #include <cstdint>

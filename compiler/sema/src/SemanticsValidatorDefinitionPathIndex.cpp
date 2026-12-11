@@ -1,5 +1,5 @@
-#include "NameResolver.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "typecheck/NameResolver.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <algorithm>

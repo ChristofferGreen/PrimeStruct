@@ -1,6 +1,6 @@
 #include "primec/semantics/TestTransform.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 #include <algorithm>
 

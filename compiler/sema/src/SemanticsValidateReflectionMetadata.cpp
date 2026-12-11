@@ -1,6 +1,6 @@
 #include "SemanticsValidateReflectionMetadata.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateReflectionMetadataInternal.h"
 #include "primec/frontend/StringLiteral.h"
 

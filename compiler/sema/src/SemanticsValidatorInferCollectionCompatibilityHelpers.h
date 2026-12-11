@@ -2,7 +2,7 @@
 
 // Helpers shared by the SemanticsValidatorInferCollectionCompatibility*.cpp units (split out of
 // SemanticsValidatorInferCollectionCompatibility.cpp without changes, TODO-5384).
-#include "NameResolver.h"
+#include "typecheck/NameResolver.h"
 #include <array>
 #include <cctype>
 #include <functional>

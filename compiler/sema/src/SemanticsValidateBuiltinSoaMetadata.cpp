@@ -1,8 +1,8 @@
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidateSoaBindingExtraction.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 
 #include <algorithm>
 #include <optional>

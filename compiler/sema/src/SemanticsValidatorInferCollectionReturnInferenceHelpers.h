@@ -2,7 +2,7 @@
 
 // Helpers shared by the SemanticsValidatorInferCollectionReturnInference*.cpp units (split out of
 // SemanticsValidatorInferCollectionReturnInference.cpp without changes, TODO-5384).
-#include "TypeCheckerInference.h"
+#include "typecheck/TypeCheckerInference.h"
 #include <algorithm>
 #include <array>
 #include <cctype>

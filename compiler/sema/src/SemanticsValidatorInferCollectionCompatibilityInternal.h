@@ -1,6 +1,6 @@
 #pragma once
 
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CallNames.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 

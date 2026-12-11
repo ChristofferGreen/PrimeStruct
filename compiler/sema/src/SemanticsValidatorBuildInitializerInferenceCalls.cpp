@@ -1,7 +1,7 @@
-#include "TypeCheckerInference.h"
-#include "NameResolver.h"
+#include "typecheck/TypeCheckerInference.h"
+#include "typecheck/NameResolver.h"
 #include "BorrowChecker.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 

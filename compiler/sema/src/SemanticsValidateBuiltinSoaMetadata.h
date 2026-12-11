@@ -7,7 +7,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "primec/semantics/Semantics.h"
 
 namespace primec {

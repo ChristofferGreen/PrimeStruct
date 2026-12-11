@@ -1,4 +1,4 @@
-#include "NameResolver.h"
+#include "typecheck/NameResolver.h"
 
 #include <array>
 #include <cctype>
@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <utility>
 
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include <algorithm>
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"

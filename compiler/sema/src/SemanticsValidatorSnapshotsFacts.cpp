@@ -1,6 +1,6 @@
 // Per-family semantic-product fact snapshots (types, bindings, array extents, returns, queries).
-#include "TypeChecker.h"
-#include "NameResolver.h"
+#include "typecheck/TypeChecker.h"
+#include "typecheck/NameResolver.h"
 #include "SemanticsValidatorSnapshotHelpers.h"
 #include "SemanticsValidatorPublicationFactTraits.h"
 

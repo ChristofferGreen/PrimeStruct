@@ -2,9 +2,9 @@
 
 // What the rules that validate a call expression read and fill in: the expression and its scope, and the facts the
 // rules settle in order. Data only; the lookups the rules share are members of TypeCheckerExprs / NameResolver.
-#include "EffectChecker.h"
-#include "SemanticsValidationTypes.h"
-#include "TypeCheckerExprContexts.h"
+#include "effects/EffectChecker.h"
+#include "validator/SemanticsValidationTypes.h"
+#include "typecheck/TypeCheckerExprContexts.h"
 
 #include <optional>
 #include <string>

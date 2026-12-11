@@ -1,5 +1,5 @@
-#include "TypeCheckerExprs.h"
-#include "TypeCheckerInference.h"
+#include "typecheck/TypeCheckerExprs.h"
+#include "typecheck/TypeCheckerInference.h"
 #include "SemanticsValidatorExprNumericInternal.h"
 
 namespace primec::semantics {

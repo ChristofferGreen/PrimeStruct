@@ -2,7 +2,7 @@
 
 // Pure helpers of NameResolver::resolveInferMethodCallPath (split out of
 // SemanticsValidatorInferMethodResolution.cpp without changes, TODO-5385).
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 
 #include <algorithm>
 #include <string>

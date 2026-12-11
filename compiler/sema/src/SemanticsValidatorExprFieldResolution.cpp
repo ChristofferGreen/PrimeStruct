@@ -1,4 +1,4 @@
-#include "NameResolver.h"
+#include "typecheck/NameResolver.h"
 #include "SemanticsPrivateFieldAccess.h"
 #include "primec/support/Hash.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"

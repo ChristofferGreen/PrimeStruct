@@ -2,10 +2,10 @@
 
 // Helpers shared by the SemanticsValidatorStatementReturns*.cpp units (split out of
 // SemanticsValidatorStatementReturns.cpp without changes, TODO-5384).
-#include "SemanticsHelpers.h"
-#include "SemanticsInferredCollectionReturn.h"
-#include "SemanticsValidationTypes.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/SemanticsHelpers.h"
+#include "typecheck/SemanticsInferredCollectionReturn.h"
+#include "validator/SemanticsValidationTypes.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 #include <array>

@@ -8,9 +8,9 @@
 #include <cctype>
 #include <sstream>
 
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec {

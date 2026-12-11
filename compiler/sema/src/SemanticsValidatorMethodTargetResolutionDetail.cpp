@@ -1,7 +1,7 @@
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
 
-#include "SemanticsHelpers.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/SemanticsHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"

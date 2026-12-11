@@ -1,11 +1,11 @@
-#include "TypeCheckerExprs.h"
-#include "NameResolver.h"
-#include "TypeCheckerInference.h"
-#include "SemanticsArrayCopyEffect.h"
+#include "typecheck/TypeCheckerExprs.h"
+#include "typecheck/NameResolver.h"
+#include "typecheck/TypeCheckerInference.h"
+#include "effects/SemanticsArrayCopyEffect.h"
 #include "SemanticsFieldModifiers.h"
 #include "SemanticsReadOnlyRoots.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <functional>

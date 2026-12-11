@@ -4,8 +4,8 @@
 #include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/semantics/SemanticValidationPlan.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "SemanticsGraphHelpers.h"
-#include "SemanticsValidationHelpers.h"
+#include "graph/SemanticsGraphHelpers.h"
+#include "helpers/SemanticsValidationHelpers.h"
 
 #include "SemanticsValidateBuiltinSoaMetadata.h"
 #include "SemanticsValidateBuiltinSoaRewrites.h"
@@ -19,12 +19,12 @@
 #include "SemanticsValidateReflectionMetadata.h"
 #include "SemanticsValidateSoaBindingExtraction.h"
 #include "primec/semantics/SemanticsValidateTransforms.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "RequirementPredicateFacts.h"
-#include "SemanticsHelpers.h"
+#include "helpers/SemanticsHelpers.h"
 #include "SemanticsValidationBenchmarkOrchestration.h"
 #include "SemanticsValidationPublicationOrchestration.h"
-#include "TypeResolutionGraphPreparation.h"
+#include "graph/TypeResolutionGraphPreparation.h"
 
 #include <algorithm>
 #include <cstdint>

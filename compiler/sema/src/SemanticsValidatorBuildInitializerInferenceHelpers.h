@@ -2,9 +2,9 @@
 
 // Helpers shared by the SemanticsValidatorBuildInitializerInference*.cpp units (split out of
 // SemanticsValidatorBuildInitializerInference.cpp without changes, TODO-5384).
-#include "SemanticsHelpers.h"
-#include "SemanticsValidationTypes.h"
-#include "StdlibCollectionSurfaceHelpers.h"
+#include "helpers/SemanticsHelpers.h"
+#include "validator/SemanticsValidationTypes.h"
+#include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "primec/support/CollectionHelperNames.h"

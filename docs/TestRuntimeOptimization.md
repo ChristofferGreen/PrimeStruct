@@ -718,7 +718,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   remaining cost is the sheer CALL VOLUME itself (2.5+ million calls to
   derive facts about a 361-line stdlib file plus a 5-line user program),
   not per-call string-parsing cost. That volume traces to
-  `parseBindingInfo` (`compiler/sema/src/SemanticsHelpersCore.cpp`) being
+  `parseBindingInfo` (`compiler/sema/src/helpers/SemanticsHelpersCore.cpp`) being
   called from ~50 distinct validator-pass call sites across
   `compiler/sema/src/` (confirmed via `grep -rn "parseBindingInfo("`), each
   re-deriving `BindingInfo` for the same AST node from scratch across
@@ -744,7 +744,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   ~1165-1340s baseline range given this session's heavier machine
   load/oversubscription contention on a 4-core sandbox).
 - 2026-08-13 (TODO-5231, characterization): Instrumented `parseBindingInfo`
-  (`compiler/sema/src/SemanticsHelpersCore.cpp`) with a temporary
+  (`compiler/sema/src/helpers/SemanticsHelpersCore.cpp`) with a temporary
   `thread_local`-free debug counter (mutex-protected, since large
   definition sets validate via concurrent `std::async` workers) recording
   total call count, unique `Expr*` pointers touched, unique
@@ -1474,7 +1474,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   targets in `isLegacyOrCanonicalSoaHelperPath()`,
   `canonicalizeLegacySoaRefHelperPath()`, `canonicalizeLegacySoaGetHelperPath()`,
   `isCanonicalSoaRefLikeHelperPath()` (`include/primec/SoaPathHelpers.h`),
-  and `isCanonicalStdlibSoaHelperPath()` (`compiler/sema/src/SemanticsBuiltinPathHelpers.cpp`)
+  and `isCanonicalStdlibSoaHelperPath()` (`compiler/sema/src/helpers/SemanticsBuiltinPathHelpers.cpp`)
   as function-local `static const` values (the same thread-safe
   magic-static pattern already used by `legacySoaFolder()`/`publicSoaFolder()`
   above them, TODO-5235) instead of rebuilding them per call; rewrote
@@ -2000,7 +2000,7 @@ Remaining top costs in that profile: monomorphization `rewriteExpr` (13%), text 
 
 ## TODO-5352: SemanticsValidator.h fan-out (2026-10-02)
 
-Measure: `touch compiler/sema/src/SemanticsValidator.h` + `cmake --build build-release --target primec -j4`
+Measure: `touch compiler/sema/src/validator/SemanticsValidator.h` + `cmake --build build-release --target primec -j4`
 (4 cores, release): **125 translation units, 102 s**. A TU that only includes the header costs
 ~1.4 s to parse of a typical ~4.4 s unit (about a third of all rebuild CPU). Because every one of
 those units implements a member of the single `SemanticsValidator` class, splitting the class would
@@ -2015,7 +2015,7 @@ precompiled (the same code is clean without the PCH), so those two warnings are 
 
 Attempt 2: also precompile the most common secondary headers (`CollectionHelperNames.h`,
 `StdlibSurfaceRegistry.h`, `StdlibCollectionPaths.h`, `<algorithm>`, `<sstream>`, `<cctype>`) via
-`compiler/sema/src/SemanticsPch.h`: no further gain (69 s), kept for tidiness.
+`compiler/sema/src/validator/SemanticsPch.h`: no further gain (69 s), kept for tidiness.
 
 The 40% target was not reached; the recorded stop_rule threshold (under 20% after two attempts) was
 not hit either. The remaining time is the per-unit body compile at -O3 (~2.2 s x 125), which only
