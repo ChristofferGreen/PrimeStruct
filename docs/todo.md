@@ -782,9 +782,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: documentation reorganization and link/tooling path updates only; no semantic spec edits.
 
-- [ ] TODO-6873: Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints
+- [~] TODO-6873: Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a3f57eb965c81d7fb), 2026-12-11
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 1 (scripts organization)
   - parallel_track: repo-architecture
