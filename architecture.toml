@@ -9,6 +9,9 @@
 #   support -> syntax -> sema -> ir -> runtime/vm -> backends/{opt_cpp,glsl,native,wasm} -> backends/registry
 #   -> driver -> runtime/embed -> runtime/ui and compiler/bin
 #
+# A CMake target compiles only the sources of the component that defines it (its CMakeLists.txt); [[source_exceptions]]
+# record the targets that still compile another component's sources, see the end of this file.
+#
 # [[exceptions]] record edges the tree really has against that layering. They are not permissions to add more: each
 # names the headers (and optionally the files) it covers, says why, and points at the TODO that removes it. An
 # exception no edge uses any more is stale and fails the check, so deleting the last use means deleting the entry.
@@ -106,3 +109,49 @@ todo = "TODO-7303"
 #   to_target = "primec_y_lib"
 #   reason = "..."
 #   todo = "TODO-NNNN"
+
+# ---------------------------------------------------------------------------------------------------------------
+# Source exceptions: a target that compiles sources of another component. `files` names single sources, `components`
+# allows every source of a component. Each is removed by the child leaf of TODO-7309 it names; an exception no source
+# uses any more is stale and fails the check.
+
+[[source_exceptions]]
+name = "support-lib-compiles-syntax-and-vm-sources"
+target = "primec_support_lib"
+files = [
+  "compiler/syntax/src/frontend/SymbolInterner.cpp",
+  "compiler/syntax/src/frontend/TypeTable.cpp",
+  "runtime/vm/src/VmKernelBoundary.cpp",
+]
+reason = "The support library carries the symbol interner, the type table and the VM kernel boundary description, which belong to syntax and the VM."
+todo = "TODO-7315"
+
+[[source_exceptions]]
+name = "frontend-lib-compiles-sema-sources"
+target = "primec_frontend_lib"
+components = ["compiler/sema"]
+reason = "The frontend library defined by syntax also compiles every semantics source."
+todo = "TODO-7316"
+
+[[source_exceptions]]
+name = "emitters-lib-compiles-every-backend"
+target = "primec_backend_emitters_lib"
+components = ["compiler/backends/opt_cpp", "compiler/backends/glsl", "compiler/backends/native", "compiler/backends/wasm"]
+files = ["compiler/support/src/CppPrecompiledHeader.cpp"]
+reason = "One library defined by the registry compiles the four emitters and the precompiled header helper of the optimized C++ backend."
+todo = "TODO-7317"
+
+[[source_exceptions]]
+name = "native-jit-lib-compiles-native-source"
+target = "primec_native_jit_lib"
+components = ["compiler/backends/native"]
+reason = "The VM's native tier library is defined by the registry but compiles the native emitter's in-process image source."
+todo = "TODO-7317"
+
+[[source_exceptions]]
+name = "ir-lib-compiles-driver-and-registry-sources"
+target = "primec_ir_lib"
+components = ["compiler/driver"]
+files = ["compiler/backends/registry/src/IrBackendProfiles.cpp", "compiler/syntax/src/ast/AstMemory.cpp"]
+reason = "The IR library compiles the driver pipeline, the backend profiles of the registry and an AST source of syntax."
+todo = "TODO-7318"

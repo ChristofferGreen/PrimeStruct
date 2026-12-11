@@ -330,6 +330,8 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   `compiler/backends/*` and `runtime/*` component and the components it may depend on; the script checks every cross-component `#include` (public headers only) and every CMake
   `target_link_libraries` edge against it. An edge the tree has against the layering is a named `[[exceptions]]` entry
   (with a reason and the TODO that removes it), never a new permission; an unused exception fails as stale.
+  A CMake target compiles only the sources of the component whose CMakeLists.txt defines it (`scripts/architecture_sources.py`); a
+  target that still compiles another component's sources is a named `[[source_exceptions]]` entry with the TODO that removes it.
   Each component's `include/` holds only public headers: private lowerer headers live beside their `.cpp` files in `compiler/ir/lowerer/` (the one public entry point
   there is `compiler/ir/include/primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h`; `IrLowerer.h` is
   `compiler/ir/include/primec/ir/IrLowerer.h`), and `include/primec/testing/` no longer exists. Public headers must not include

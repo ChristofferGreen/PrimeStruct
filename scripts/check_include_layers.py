@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import architecture_layers
+import architecture_sources
 
 
 # The lowerer entry point other components may include; every other lowerer header is private to compiler/ir/lowerer/
@@ -167,11 +168,13 @@ def check_architecture(root: Path, manifest_path: Path, includes: list[tuple[str
         manifest, components, index, includes, resolve_repo_include_path, covered_by_lowerer_rule)
     targets, edges = architecture_layers.link_edges(root, components)
     link_violations, excepted_links = architecture_layers.check_link_edges(manifest, targets, edges)
+    source_violations, excepted_sources = architecture_sources.check_target_sources(manifest, root, components, targets)
     violations.extend(include_violations)
     violations.extend(link_violations)
+    violations.extend(source_violations)
     violations.extend(architecture_layers.stale_exceptions(manifest))
     return (f"{len(components)} components, {len(edges)} link edges checked; {excepted_includes} include and "
-            f"{excepted_links} link edges allowed by manifest exceptions.")
+            f"{excepted_links} link edges and {excepted_sources} sources allowed by manifest exceptions.")
 
 
 def main() -> int:

@@ -60,6 +60,7 @@ class Manifest:
     depends: dict[str, list[str]]
     exceptions: list[IncludeException]
     link_exceptions: list[LinkException]
+    source_exceptions: list = field(default_factory=list)
 
 
 def discover_components(root: Path) -> list[str]:
@@ -207,7 +208,10 @@ def load_manifest(path: Path, root: Path, components_on_disk: list[str]) -> tupl
         link_exceptions.append(LinkException(name, _text(table, "from_target", where, errors),
                                              _text(table, "to_target", where, errors),
                                              _text(table, "reason", where, errors), todo))
-    return Manifest(display, depends, exceptions, link_exceptions), errors
+    import architecture_sources
+
+    source_exceptions = architecture_sources.load_source_exceptions(data, display, depends, seen_names, errors)
+    return Manifest(display, depends, exceptions, link_exceptions, source_exceptions), errors
 
 
 def public_header_index(root: Path, components: list[str]) -> tuple[dict[str, str], list[str]]:
@@ -309,7 +313,9 @@ def stale_exceptions(manifest: Manifest) -> list[str]:
         if not link_exception.used:
             stale.append(f"{manifest.path}: stale link exception '{link_exception.name}' "
                          f"({link_exception.source_target} -> {link_exception.link_target}); remove it")
-    return stale
+    import architecture_sources
+
+    return stale + architecture_sources.stale_source_exceptions(manifest)
 
 
 def cmake_files(root: Path) -> list[Path]:

@@ -127,6 +127,40 @@ def main() -> int:
                       "a link edge to the highest component fails")
         write(root / "compiler/low/CMakeLists.txt", "add_library(low_lib src/low.cpp)\n")
 
+        # A target compiles only the sources of its own component.
+        write(root / "compiler/mid/src/helper.cpp", "\n")
+        write(root / "compiler/low/CMakeLists.txt",
+              "set(LOW_SOURCES src/low.cpp ${CMAKE_SOURCE_DIR}/compiler/mid/src/helper.cpp)\n"
+              "add_library(low_lib ${LOW_SOURCES})\n")
+        result = check()
+        checks.expect(fails(result, "target low_lib (compiler/low) compiles compiler/mid/src/helper.cpp, which belongs to "
+                                    "compiler/mid"), "a target compiling another component's source fails")
+        source_exception = ('[[source_exceptions]]\nname = "low-compiles-helper"\ntarget = "low_lib"\n'
+                            'files = ["compiler/mid/src/helper.cpp"]\nreason = "a test"\ntodo = "TODO-9004"\n')
+        write(manifest, COMPONENTS + source_exception)
+        result = check()
+        checks.expect(result.returncode == 0 and "1 sources" in result.stdout,
+                      f"a source exception allows it: {result.stderr}")
+        write(manifest, COMPONENTS + source_exception.replace('files = ["compiler/mid/src/helper.cpp"]',
+                                                              'components = ["compiler/mid"]'))
+        checks.expect(check().returncode == 0, "a source exception may allow a whole component")
+        write(manifest, COMPONENTS + source_exception.replace('target = "low_lib"', 'target = "other_lib"'))
+        checks.expect(fails(check(), "target low_lib (compiler/low) compiles compiler/mid/src/helper.cpp"),
+                      "a source exception names its target")
+        write(root / "compiler/low/CMakeLists.txt",
+              'set(LOW_SOURCES src/low.cpp)\nlist(APPEND LOW_SOURCES "src/extra.cpp")\n'
+              "list(TRANSFORM LOW_SOURCES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)\nadd_library(low_lib ${LOW_SOURCES})\n")
+        write(manifest, COMPONENTS + source_exception)
+        checks.expect(fails(check(), "no longer needs file compiler/mid/src/helper.cpp"),
+                      "a source exception no source uses is stale")
+        write(manifest, COMPONENTS)
+        write(root / "compiler/low/CMakeLists.txt",
+              "add_library(low_lib ${MISSING_SOURCES})\n")
+        checks.expect(fails(check(), "target low_lib: cannot resolve source list ${MISSING_SOURCES}"),
+                      "a source list that cannot be resolved fails")
+        write(root / "compiler/low/CMakeLists.txt", "add_library(low_lib src/low.cpp)\n")
+        (root / "compiler/mid/src/helper.cpp").unlink()
+
         # Manifest errors.
         write(manifest, COMPONENTS.replace('depends = ["compiler/low"]', 'depends = ["compiler/low", "runtime/top"]'))
         checks.expect(fails(check(), "the declared dependencies form a cycle"), "a cyclic manifest fails")
