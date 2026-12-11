@@ -1121,11 +1121,8 @@ bool TypeCheckerInference::parseOnErrorTransform(const std::vector<Transform> &t
                                                  std::optional<OnErrorHandler> &out) {
   out.reset();
   auto failOnErrorTransformDiagnostic = [&](std::string message) -> bool {
-    if (diagnostics_.currentDefinition() != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
-                                                   std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failInContext(
+        nullptr, diagnostics_.currentDefinition(), std::move(message));
   };
   for (const auto &transform : transforms) {
     if (transform.name != "on_error") {

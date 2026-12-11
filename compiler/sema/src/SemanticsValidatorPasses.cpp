@@ -12,10 +12,7 @@ namespace primec::semantics {
 
 bool TypeChecker::validateEntry() {
   auto failEntryDiagnostic = [&](std::string message, const Definition *def = nullptr) -> bool {
-    if (def != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*def, std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failInContext(nullptr, def, std::move(message));
   };
   const auto &entryMetadata = state_.validationPlan->entry;
   auto entryIt =

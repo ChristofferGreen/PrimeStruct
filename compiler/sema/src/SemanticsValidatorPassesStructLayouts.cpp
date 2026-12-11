@@ -15,11 +15,8 @@ namespace primec::semantics {
 
 bool TypeChecker::validateStructLayouts() {
   auto failPassesStructLayoutsDiagnostic = [&](std::string message) -> bool {
-    if (diagnostics_.currentDefinition() != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
-                                                   std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failInContext(
+        nullptr, diagnostics_.currentDefinition(), std::move(message));
   };
   struct LayoutInfo {
     uint32_t sizeBytes = 0;

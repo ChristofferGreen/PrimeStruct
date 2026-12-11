@@ -2411,6 +2411,7 @@ are left unarchived.
 | TODO-5972 | Lowerer helpers copied per translation unit exist once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5974 | Shared string, hash, JSON and C-literal helpers replace their copies | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5975 | IR opcode categories come from the opcode table | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5977 | Semantics diagnostics go through one builder | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-5978 | An element of a `Vector<String>` is read by `at` and `[]` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5979 | `--collect-diagnostics` reports no false intra-body call diagnostics | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5980 | The component-split rule is written down for files over the size cap | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |

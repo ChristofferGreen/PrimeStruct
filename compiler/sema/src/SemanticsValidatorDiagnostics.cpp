@@ -332,6 +332,18 @@ bool SemanticDiagnostics::failUncontextualizedDiagnostic(std::string message) {
   return resultSink_.fail(std::move(message));
 }
 
+bool SemanticDiagnostics::failInContext(const Expr *expr,
+                                        const Definition *def,
+                                        std::string message) {
+  if (expr != nullptr) {
+    return failExprDiagnostic(*expr, std::move(message));
+  }
+  if (def != nullptr) {
+    return failDefinitionDiagnostic(*def, std::move(message));
+  }
+  return failUncontextualizedDiagnostic(std::move(message));
+}
+
 bool SemanticDiagnostics::publishCurrentStructuredDiagnosticNow() {
   return resultSink_.publishCurrentDiagnosticNow();
 }

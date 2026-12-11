@@ -11,16 +11,9 @@ namespace primec::semantics {
 bool TypeCheckerInference::validateOmittedBindingInitializer(const Expr &binding,
                                                              const BindingInfo &info,
                                                              const std::string &namespacePrefix) {
-  auto failPassesOmittedInitializersDiagnostic =
-      [&](const Expr *expr, std::string message) -> bool {
-    if (expr != nullptr) {
-      return diagnostics_.failExprDiagnostic(*expr, std::move(message));
-    }
-    if (diagnostics_.currentDefinition() != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
-                                                   std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+  auto failPassesOmittedInitializersDiagnostic = [&](const Expr *expr,
+                                                     std::string message) -> bool {
+    return diagnostics_.failInContext(expr, diagnostics_.currentDefinition(), std::move(message));
   };
   if (!hasExplicitBindingTypeTransform(binding)) {
     return failPassesOmittedInitializersDiagnostic(

@@ -236,11 +236,8 @@ bool TypeCheckerStatements::validateVectorIndexedRemovalHelperElementType(
     const std::string &namespacePrefix,
     const std::vector<std::string> *definitionTemplateArgs) {
   auto failContainerHelperDiagnostic = [&](std::string message) -> bool {
-    if (diagnostics_.currentDefinition() != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
-                                                   std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failInContext(
+        nullptr, diagnostics_.currentDefinition(), std::move(message));
   };
   std::string experimentalElemType;
   const bool requiresDropTrivial = helperName != "remove_swap" && helperName != "remove_at";
@@ -269,11 +266,8 @@ bool TypeCheckerStatements::validateVectorRelocationHelperElementType(
     const std::string &namespacePrefix,
     const std::vector<std::string> *definitionTemplateArgs) {
   auto failContainerHelperDiagnostic = [&](std::string message) -> bool {
-    if (diagnostics_.currentDefinition() != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
-                                                   std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failInContext(
+        nullptr, diagnostics_.currentDefinition(), std::move(message));
   };
   if (helperName == "remove_swap" || helperName == "remove_at") {
     return true;

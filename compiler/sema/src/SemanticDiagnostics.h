@@ -65,6 +65,9 @@ public:
   bool failDefinitionDiagnosticAt(const Definition &def, int line, int column, std::string message);
   bool failExecutionDiagnostic(const Execution &exec, std::string message);
   bool failUncontextualizedDiagnostic(std::string message);
+  // The shared fallback ladder of a diagnostic raised where the nearest context may be missing: the expression when
+  // given, else the definition when given, else a diagnostic with no source context.
+  bool failInContext(const Expr *expr, const Definition *def, std::string message);
 
   static bool definitionDiagnosticOrderLess(const Definition *left, const Definition *right);
   static void sortDefinitionsForDiagnosticOrder(std::vector<const Definition *> &definitions);

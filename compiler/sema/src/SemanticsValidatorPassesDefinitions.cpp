@@ -185,16 +185,8 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
     return true;
   };
   auto validateDefinition = [&](const Definition &def) -> bool {
-    auto failPassesDefinitionsDiagnostic =
-        [&](const Expr *expr, std::string message) -> bool {
-      if (expr != nullptr) {
-        return diagnostics_.failExprDiagnostic(*expr, std::move(message));
-      }
-      if (diagnostics_.currentDefinition() != nullptr) {
-        return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
-                                                     std::move(message));
-      }
-      return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+    auto failPassesDefinitionsDiagnostic = [&](const Expr *expr, std::string message) -> bool {
+      return diagnostics_.failInContext(expr, diagnostics_.currentDefinition(), std::move(message));
     };
     DefinitionValidationSliceContext definitionContext;
     if (!buildDefinitionValidationSliceContext(def, definitionContext)) {
@@ -252,19 +244,21 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
         }
       }
       switch (bytePointerReturn ? ReturnKind::UInt64 : definitionContext.returnKind) {
-        case ReturnKind::Int:
-        case ReturnKind::Int64:
-        case ReturnKind::UInt64:
-        case ReturnKind::UInt8:
-        case ReturnKind::Float32:
-        case ReturnKind::Float64:
-        case ReturnKind::Bool:
-        case ReturnKind::Void:
-          break;
-        case ReturnKind::String:
-          return failHost("run-time text requires String: a host function returns text as String, a string is static text");
-        default:
-          return failHost("host definition return type must be i32, i64, u64, u8, f32, f64, bool, String, or void");
+      case ReturnKind::Int:
+      case ReturnKind::Int64:
+      case ReturnKind::UInt64:
+      case ReturnKind::UInt8:
+      case ReturnKind::Float32:
+      case ReturnKind::Float64:
+      case ReturnKind::Bool:
+      case ReturnKind::Void:
+        break;
+      case ReturnKind::String:
+        return failHost("run-time text requires String: a host function returns text as String, a "
+                        "string is static text");
+      default:
+        return failHost("host definition return type must be i32, i64, u64, u8, f32, f64, bool, "
+                        "String, or void");
       }
       const bool channelIntrinsic = isChannelIntrinsicHostPath(def.fullPath);
       const bool atomicIntrinsic = isAtomicIntrinsicHostPath(def.fullPath) ||

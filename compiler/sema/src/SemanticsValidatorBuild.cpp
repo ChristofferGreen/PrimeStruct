@@ -11,10 +11,7 @@ namespace primec::semantics {
 bool TypeChecker::buildDefinitionMaps() {
   auto failBuildDefinitionMapDiagnostic = [&](std::string message,
                                               const Definition *def = nullptr) -> bool {
-    if (def != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*def, std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failInContext(nullptr, def, std::move(message));
   };
   state_.defMap.clear();
   state_.returnKinds.clear();

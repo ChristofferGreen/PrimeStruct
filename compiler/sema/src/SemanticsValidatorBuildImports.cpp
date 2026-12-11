@@ -243,11 +243,9 @@ bool NameResolver::buildImportAliases() {
   ambiguousImportAliases_.clear();
   std::vector<SemanticDiagnosticRecord> importDiagnosticRecords;
   const bool collectImportDiagnostics = diagnostics_.shouldCollectStructuredDiagnostics();
-  auto failImportDiagnostic = [&](std::string message, const Definition *relatedDef = nullptr) -> bool {
-    if (relatedDef != nullptr) {
-      return diagnostics_.failDefinitionDiagnostic(*relatedDef, std::move(message));
-    }
-    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
+  auto failImportDiagnostic = [&](std::string message,
+                                  const Definition *relatedDef = nullptr) -> bool {
+    return diagnostics_.failInContext(nullptr, relatedDef, std::move(message));
   };
 
   auto addImportDiagnostic = [&](const std::string &message, const Definition *relatedDef = nullptr) {
