@@ -815,3 +815,20 @@ lowerer part waits for the header move in `src/ir_lowerer`.
 - Design of the reference: the exact answer of `splitTemplateTypeName` must not change (emitted code is compared byte for
   byte), and a `CanonicalType` is a canonicalization (`, ` between arguments, `int` read as `i32`). A reference therefore
   answers the split only when its canonical text equals the fact's published text; otherwise the text is split as before.
+- 2026-12-11 (lang-b): TODO-7285 and TODO-7284 landed; measured with the same temporary counter (not committed), now also keyed by
+  caller (`__builtin_return_address`), `primec --emit=optcpp`, release build, calls after `Semantics::validate`:
+
+  | step | hsk1_tutor | web_app |
+  | --- | --- | --- |
+  | after TODO-7283 (start of this session) | 3,670,116 | 139,017 |
+  | after TODO-7285 (fact-fed classifiers read the reference) | 2,719,783 | 115,154 |
+  | after TODO-7284 (non-splittable texts answered before the memo) | 291,180 | 27,383 |
+
+  The top callers at the start were `extractTopLevelUninitializedTypeText` (498 k, a prefix test now), `valueKindFromTypeName` (318 k),
+  `resolveStructTypePathFromScope` (276 k), `typeTextUsesRawBuiltinSoaVectorLayout` (195 k), most of them on texts without
+  an argument list; the lowerer's `splitTemplateTypeName` (IrLowererHelpers.h) now answers those without the memo. 92 percent below the
+  original 3,758,623. Lowering time: user CPU of `primec --emit=optcpp`, three interleaved runs, baseline against new:
+  hsk1_tutor 23.57/23.88/23.60 s against 23.43/23.67/23.50 s, text_editor 5.89/6.09/5.87 s against 5.94/5.89/5.85 s (unchanged).
+  What is left (291 k): HIR `resolveCanonicalTypeText` 118 k, `valueKindFromTypeName` 39 k, `classifySemanticKeyValueAccessTypeText` 34 k and
+  six smaller sites; they are TODO-7296. StructSlotLayoutHelpers and StructReturnPathHelpers split only AST text (struct fields,
+  `return<T>` transforms) and keep the text form.

@@ -151,8 +151,7 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
-| TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | ready | reuse-type-model |
-| TODO-7284 | The text fallbacks the product no longer needs are deleted | ready | reuse-type-model |
+| TODO-7296 | The remaining lowerer and HIR type-text splits read the product | ready | reuse-type-model |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | blocked | gemini-audit |
@@ -193,7 +192,7 @@ of sync with them.
 - macOS support: TODO-5545 (needs macOS)
 - Optimizing backends (docs/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
 - Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); TODO-6400 (a cap on the store) is done
-- Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; TODO-5976 (leaves TODO-7280..7285)
+- Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; TODO-7296 (the type-text splits TODO-5976 left)
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall ready outside Ready Now), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both ready outside Ready Now).
@@ -210,7 +209,7 @@ VM threads (docs/MultithreadingPrototype.md, VM Threads), after the startup lane
 
 Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (directory listing and file metadata, `/std/dir`) and TODO-5915 (incremental builds) landed. TODO-5907 (glob, `/std/glob`) and TODO-6009 (a changed glob listing re-runs a step) and TODO-5918 (staged builds, `Graph.run` and the `build_run` effect) landed; TODO-5916 (subprojects, `b.subproject`) and TODO-5917 (options, `b.option`) landed; TODO-5920 (PrimeScroll builds with `make.prime`) landed; TODO-5919 (function steps, `b.step`) landed; ready: TODO-6019 (person measures startup); and the modules and libraries lane, which splits static libraries (docs/ModulesAndLibrariesPlan.md): TODO-5922 (`primevm --link` merges two IR modules) landed; TODO-6031 (lowering marks string literal pushes, so a library's strings always relocate) landed; TODO-5923 (`--emit=interface`) landed; TODO-5924 (`--emit=lib`) landed; TODO-5925 (`--library` and the link in the pipeline) landed; TODO-5926 (generics and lifecycle helpers cross the library boundary) landed; TODO-5927 (namespace ownership) landed; TODO-5928 (`--emit-uses`) landed; TODO-5929 (symbol-level rebuilds) landed; TODO-5930 (the graph builds libraries and links them) landed; archived as low-value TODO-5931 (the stdlib as a library: measured slower, see docs/todo_finished.md), TODO-6097 (roots below `/std`, so several stdlib libraries link and an owned module is not spliced from the stdlib source; measured 17.8 percent on three modules, numbers in docs/todo_log.md) landed, TODO-6093 (the compiler build id is the linker UUID, with the full hash as the fallback; 5M instructions of a linked library over an empty `main`, numbers in docs/todo_log.md) landed, TODO-6123 (the build command and the script cache key read the compiler build id instead of hashing `primec`: 145.5M to 60.7M instructions of an up-to-date `primec build`, numbers in docs/todo_log.md) landed (the stdlib as a library was measured again after TODO-6092 and stays archived); deferred TODO-5932 (libraries that carry back-end code), TODO-5933 (the embed API loads a library), TODO-6032 (public functions of any shape in a library).
 
-Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. TODO-5976 (parsed types in the semantic product) is split into TODO-7280..7285, run in that order.
+Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. TODO-5976 (parsed types in the semantic product) is finished; TODO-7296 holds the splits it left.
 
 ### Task Blocks
 
@@ -680,19 +679,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the six SoA rewrite files and their shared unit only.
   - notes: Safe alongside the lowerer and backend leaves.
 
-- [~] TODO-5976: The semantic product publishes parsed types, and the lowerer stops re-parsing type text
+- [ ] TODO-7296: The remaining lowerer and HIR type-text splits read the product
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-aedf7da9912ce6e3d), 2026-12-10
-  - created_at: 2026-11-12
-  - phase: Code reuse (docs/CodeReusePlan.md, section 3)
+  - created_at: 2026-12-11
+  - phase: Code reuse (TODO-5976 follow-up)
   - parallel_track: reuse-type-model
-  - depends_on: TODO-5961
-  - scope: Umbrella; the work is the leaves TODO-7280..TODO-7285 below (measurements and decisions: docs/todo_log.md, `## TODO-5976`). The semantic product already publishes a parsed, interned type reference next to the text: `TypeId` fields (`bindingTypeId`, `elementTypeId`, `keyTypeId`, `valueTypeId`, `returnTypeId`, the `...IdTyped` Result fields) into `SemanticProgram::typeTable` (compiler/syntax/include/primec/frontend/TypeTable.h; kind, base, argument `TypeId`s, canonical text; 876 types and 117 KB on hsk1_tutor). The lowerer reads none of them (`rg "TypeId" compiler/ir/lowerer` found nothing before TODO-7280); it still splits the text: about 170 `splitTemplateTypeName`/`splitTopLevelTemplateArgs` call sites in 55 files, and 3.76 million calls after semantics on hsk1_tutor (all but 0.1 % answered by the memo in compiler/support/src/TypeText.cpp, at a hash of the whole text and two string copies per call). Decision: no second interner; the lowerer reads the existing `TypeTable`.
+  - scope: after TODO-5976, `splitTemplateTypeName` is still called 291,180 times after semantics on hsk1_tutor (27,383 on web_app). By call site: HIR `resolveCanonicalTypeText` (compiler/ir/hir, 118,749), `valueKindFromTypeName` (38,897), `classifySemanticKeyValueAccessTypeText` (33,200 plus 1,020), `extractExpectedArrayExtent` (18,317), the native tail array-vector target resolver (14,170), `resolveStructTypePathFromScope` (13,891), `extractTopLevelUninitializedTypeText` (11,699), `InlineTargetClassifier::isInlineVectorTypeText` (9,315), `resolveSumDefinitionForTypeText` (5,608). Give each that holds a fact's text the fact's `TypeId` (same pattern as TODO-7283: a defaulted `(semanticProgram, typeId)` pair, `splitSemanticTypeRef`), and have the HIR resolver read the `TypeTable` it is handed instead of splitting. Repro: a temporary counter in `splitTemplateTypeName` with `__builtin_return_address` per call site, `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime`, counted after `Semantics::validate` returns.
   - acceptance:
-    - TODO-7280..TODO-7285 are finished; the lowerer's `splitTemplateTypeName` calls on hsk1_tutor fall by at least 90 % (measured as in the log) and lowering time on the benchmark suite does not rise
-  - stop_rule: this block closes when its leaves have; no code under this id.
-  - notes: leaves run one after the other (each touches lowerer files the next one reads). Do not start in compiler/sema/src diagnostics code (TODO-5977).
+    - the call count after semantics on hsk1_tutor falls below 50,000; byte-identical outputs; full release gate green
+  - stop_rule: the call sites above.
 
 - [~] TODO-7295: UI tests find headless windows by listing them, not by scanning guessed handle ranges
   - owner: ai
@@ -706,19 +702,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - repro before: raise the handle count (open one more view before the first window) and `drawn == 2` in the box view tests fails with 1; after: the tests count the live windows whatever their numbers
     - no bounded handle loop remains in tests/unit/ui; the UI test shards pass headless; full release gate green
   - stop_rule: the headless seam and the scans in tests/unit/ui.
-
-- [~] TODO-7284: The text fallbacks the product no longer needs are deleted
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-aedf7da9912ce6e3d), 2026-12-10
-  - created_at: 2026-12-10
-  - phase: Code reuse (TODO-5976, leaf 5)
-  - parallel_track: reuse-type-model
-  - depends_on: TODO-7285
-  - scope: the remaining fallbacks marked in compiler/ir/lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp (near line 446) and IrLowererLowerStatementsCallsStage.cpp (near line 314); publish the missing `TypeId`s (`initializer*` of the local-auto fact, the try-fact `SymbolId` types) and read them. Measure `splitTemplateTypeName` calls on hsk1_tutor and lowering time on the benchmark suite, and write both in docs/todo_log.md.
-  - acceptance:
-    - the call count fell by at least 90 % against the 3.76 million after semantics measured in the log; lowering time did not rise; full release gate green
-  - stop_rule: the fallbacks and the missing ids; the text fields stay in the product (dumps print them).
 
 - [ ] TODO-7211: The formatter keeps comments and offers the raise lint's fixes with the layout
   - owner: ai

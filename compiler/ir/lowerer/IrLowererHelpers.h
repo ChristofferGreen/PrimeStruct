@@ -2,6 +2,7 @@
 
 #include "primec/support/TypeText.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -112,6 +113,16 @@ bool getExperimentalVectorConstructorElementTypeAlias(const Expr &expr,
 bool getExperimentalVectorConstructorElementTypeAliasFromPath(
     std::string path,
     std::string &out);
-using primec::splitTemplateTypeName;
+// `primec::splitTemplateTypeName` with the cases that can never split answered without its memo lookup: no `<`, a
+// leading `<` or a text that does not end in `>` fail there too and leave the whole text as the base.
+inline bool splitTemplateTypeName(const std::string &text, std::string &base, std::string &arg) {
+  const std::size_t open = text.find('<');
+  if (open == std::string::npos || open == 0 || text.back() != '>') {
+    base = text;
+    arg.clear();
+    return false;
+  }
+  return primec::splitTemplateTypeName(text, base, arg);
+}
 
 } // namespace primec::ir_lowerer

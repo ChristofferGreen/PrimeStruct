@@ -674,6 +674,10 @@ std::string normalizeCollectionBindingTypeName(const std::string &name) {
 
 bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText) {
   const std::string normalized = trimTemplateTypeText(typeText);
+  // Every spelling that qualifies (the `soa` base and the collection roots) contains `soa`.
+  if (normalized.find("soa") == std::string::npos) {
+    return false;
+  }
   std::string base;
   std::string arg;
   if (splitTemplateTypeName(normalized, base, arg)) {

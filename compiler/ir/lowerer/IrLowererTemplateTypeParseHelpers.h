@@ -5,11 +5,11 @@
 #include <string>
 #include <vector>
 
+#include "IrLowererHelpers.h"
 #include "IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 
-using primec::splitTemplateTypeName;
 using primec::trimTemplateTypeText;
 // `typeName<typeTemplateArg>`, or just the trimmed `typeName` when there is no template argument.
 std::string buildTemplatedTypeName(const std::string &typeName, const std::string &typeTemplateArg);

@@ -85,6 +85,10 @@ bool extractUninitializedTemplateArg(const Expr &expr, std::string &typeTextOut)
 
 bool extractTopLevelUninitializedTypeText(const std::string &typeText, std::string &typeTextOut) {
   const std::string trimmedType = trimTemplateTypeText(typeText);
+  // Only the base `uninitialized` qualifies (the name is not normalized to it from another spelling).
+  if (trimmedType.rfind("uninitialized<", 0) != 0) {
+    return false;
+  }
   std::string base;
   std::string argText;
   if (!splitTemplateTypeName(trimmedType, base, argText)) {

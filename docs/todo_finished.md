@@ -2411,6 +2411,7 @@ are left unarchived.
 | TODO-5972 | Lowerer helpers copied per translation unit exist once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5974 | Shared string, hash, JSON and C-literal helpers replace their copies | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5975 | IR opcode categories come from the opcode table | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-5977 | Semantics diagnostics go through one builder | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-5978 | An element of a `Vector<String>` is read by `at` and `[]` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5979 | `--collect-diagnostics` reports no false intra-body call diagnostics | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
@@ -3267,7 +3268,7 @@ are left unarchived.
 | TODO-7282 | Result value and error types are read as parsed references | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7283 | Binding-fact type classifiers take the type reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7290 | Each document window describes the VM inspector for itself | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
-
+| TODO-7284 | The text fallbacks the product no longer needs are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7285 | The remaining type-text classifiers take the type reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
