@@ -900,10 +900,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: the checker rule, its manifest section and its test only; no CMake or source changes.
 
-- [ ] TODO-7315: `primec_support_lib` compiles only `compiler/support` sources
+- [~] TODO-7315: `primec_support_lib` compiles only `compiler/support` sources
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7314
+  - claimed_by: lang-a (worktree-agent-ab24ec2659f11f237), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
