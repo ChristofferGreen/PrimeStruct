@@ -152,7 +152,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | ready | reuse-type-model |
-| TODO-7280 | Binding-fact and local-auto type texts are read as parsed references | ready | reuse-type-model |
 | TODO-7281 | Query, collection and array-extent facts are read as parsed references | ready | reuse-type-model |
 | TODO-7282 | Result value and error types are read as parsed references | ready | reuse-type-model |
 | TODO-7283 | Type-text helpers take a type reference, not text | ready | reuse-type-model |
@@ -711,20 +710,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - TODO-7280..TODO-7284 are finished; the lowerer's `splitTemplateTypeName` calls on hsk1_tutor fall by at least 90 % (measured as in the log) and lowering time on the benchmark suite does not rise
   - stop_rule: this block closes when its leaves have; no code under this id.
   - notes: leaves run one after the other (each touches lowerer files the next one reads). Do not start in compiler/sema/src diagnostics code (TODO-5977).
-
-- [ ] TODO-7280: Binding-fact and local-auto type texts are read as parsed references
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Code reuse (TODO-5976, leaf 1)
-  - parallel_track: reuse-type-model
-  - depends_on: TODO-5961
-  - scope: `bindingTypeText` of the binding, local-auto, query, collection and array-extent facts is the field the lowerer reads most (about 235 references in 50 files, against 104 for `elementTypeText` and 66 for `resultErrorType`). Add `splitCanonicalType` (TypeTable) and `splitSemanticTypeRef`/`makeSemanticTypeTransform` (compiler/ir/lowerer/IrLowererSemanticTypeRef.{h,cpp}), which answer `splitTemplateTypeName` from the fact's `bindingTypeId` when it spells the fact's text, and use them where a binding fact's type text is split in the same function: IrLowererBindingStatement.cpp (local auto), IrLowererLoopStatements.cpp (for-condition binding) and IrLowererBindingLocalInfo.cpp (struct from the binding fact). The duplicated "text to type transform" lambda of the first two becomes one function.
-  - acceptance:
-    - the three call sites no longer call `splitTemplateTypeName` on fact text; `--emit=optcpp --dump-stage ir_lowered`, `--emit=optcpp` and `--emit=ir` of the six example apps are byte-identical to a build of the commit before
-    - a unit test shows `splitCanonicalType` equals `splitTemplateTypeName` on the canonical text
-    - full release gate green
-  - stop_rule: the three sites and the new unit; other readers of the field are TODO-7281 and TODO-7283.
 
 - [ ] TODO-7281: Query, collection and array-extent facts are read as parsed references
   - owner: ai

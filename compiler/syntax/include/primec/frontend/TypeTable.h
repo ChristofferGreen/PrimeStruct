@@ -52,6 +52,11 @@ struct CanonicalType {
   bool hasValue = false;
 };
 
+// The `Base` and the text between the outer angle brackets of a type with arguments, as views of its canonical text.
+// For that text this is what `splitTemplateTypeName` returns, without a lookup. Returns false for a type without
+// arguments (a plain name, a primitive, `fn(...)`); the caller then reads the whole text as the name.
+bool splitCanonicalType(const CanonicalType &type, std::string_view &base, std::string_view &args);
+
 class TypeTable {
 public:
   TypeTable() = default;

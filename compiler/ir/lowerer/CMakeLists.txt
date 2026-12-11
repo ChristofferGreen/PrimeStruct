@@ -60,6 +60,7 @@ set(_primestruct_ir_lowerer_sources
   IrLowererEmitTailCallDispatch.cpp
   IrLowererEmitTailRules.cpp
   IrLowererLoopStatements.cpp
+  IrLowererSemanticTypeRef.cpp
   IrLowererBindingLocalInfo.cpp
   IrLowererScopeCleanup.cpp
   IrLowererTaskSpawnBinding.cpp

@@ -8,6 +8,7 @@
 #include "IrLowererFlowHelpers.h"
 #include "IrLowererHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
@@ -55,22 +56,6 @@ bool declareForConditionBinding(const Expr &cond,
     }
     return trimTemplateTypeText(explicitTypeName) == "auto";
   };
-  auto makeSemanticBindingTypeTransform = [&](const std::string &bindingTypeText) {
-    Transform semanticTypeTransform;
-    std::string semanticTypeBase;
-    std::string semanticTypeArgList;
-    if (splitTemplateTypeName(bindingTypeText, semanticTypeBase, semanticTypeArgList)) {
-      semanticTypeTransform.name = trimTemplateTypeText(semanticTypeBase);
-      if (!semanticTypeArgList.empty()) {
-        if (!splitTemplateArgs(semanticTypeArgList, semanticTypeTransform.templateArgs)) {
-          semanticTypeTransform.templateArgs.push_back(trimTemplateTypeText(semanticTypeArgList));
-        }
-      }
-    } else {
-      semanticTypeTransform.name = trimTemplateTypeText(bindingTypeText);
-    }
-    return semanticTypeTransform;
-  };
   Expr semanticForConditionBindingExpr;
   const Expr *conditionBindingForDeclaration = &cond;
   if (callResolutionAdapters.semanticProgram != nullptr && cond.semanticNodeId != 0 &&
@@ -98,8 +83,9 @@ bool declareForConditionBinding(const Expr &cond,
     semanticForConditionBindingExpr = cond;
     semanticForConditionBindingExpr.semanticNodeId = 0;
     semanticForConditionBindingExpr.mutableTransforms().clear();
-    semanticForConditionBindingExpr.mutableTransforms().push_back(
-        makeSemanticBindingTypeTransform(bindingTypeText));
+    Transform bindingTypeTransform = makeSemanticTypeTransform(
+        callResolutionAdapters.semanticProgram, bindingFact->bindingTypeId, bindingTypeText);
+    semanticForConditionBindingExpr.mutableTransforms().push_back(std::move(bindingTypeTransform));
     conditionBindingForDeclaration = &semanticForConditionBindingExpr;
   }
   if (!ir_lowerer::declareForConditionBinding(

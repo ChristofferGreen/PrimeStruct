@@ -13,6 +13,7 @@
 #include "IrLowererBindingVectorTail.h"
 #include "IrLowererHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSemanticTypeText.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
@@ -77,19 +78,8 @@ bool resolveBindingTypeExpr(const StatementServices &s,
     semanticLocalAutoBindingExpr = stmt;
     semanticLocalAutoBindingExpr.semanticNodeId = 0;
     semanticLocalAutoBindingExpr.mutableTransforms().clear();
-    Transform semanticTypeTransform;
-    std::string semanticTypeBase;
-    std::string semanticTypeArgList;
-    if (splitTemplateTypeName(bindingTypeText, semanticTypeBase, semanticTypeArgList)) {
-      semanticTypeTransform.name = trimTemplateTypeText(semanticTypeBase);
-      if (!semanticTypeArgList.empty()) {
-        if (!splitTemplateArgs(semanticTypeArgList, semanticTypeTransform.templateArgs)) {
-          semanticTypeTransform.templateArgs.push_back(trimTemplateTypeText(semanticTypeArgList));
-        }
-      }
-    } else {
-      semanticTypeTransform.name = bindingTypeText;
-    }
+    Transform semanticTypeTransform = makeSemanticTypeTransform(
+        s.callResolutionAdapters.semanticProgram, localAutoFact->bindingTypeId, bindingTypeText);
     semanticLocalAutoBindingExpr.mutableTransforms().push_back(std::move(semanticTypeTransform));
     bindingTypeExpr = &semanticLocalAutoBindingExpr;
   }

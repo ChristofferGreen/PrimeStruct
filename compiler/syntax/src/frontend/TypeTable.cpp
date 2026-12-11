@@ -170,6 +170,20 @@ bool isNumericLiteralText(std::string_view text) {
 
 } // namespace
 
+bool splitCanonicalType(const CanonicalType &type, std::string_view &base, std::string_view &args) {
+  if (type.typeArgs.empty() && type.valueArgs.empty()) {
+    return false;
+  }
+  const std::string_view text = type.canonicalText;
+  const std::size_t open = text.find('<');
+  if (open == std::string_view::npos || open == 0 || text.back() != '>') {
+    return false;
+  }
+  base = text.substr(0, open);
+  args = text.substr(open + 1, text.size() - open - 2);
+  return true;
+}
+
 TypeTable::TypeTable(const TypeTable &other)
     : storage_(other.storage_), idsByKey_(other.idsByKey_) {
   rebuildTextIndex();

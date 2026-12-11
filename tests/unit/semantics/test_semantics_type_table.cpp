@@ -5,6 +5,7 @@
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/frontend/SymbolInterner.h"
 #include "primec/frontend/TypeTable.h"
+#include "primec/support/TypeText.h"
 #include "primec/pipeline/CompilePipeline.h"
 #include "test_semantics_helpers.h"
 
@@ -280,6 +281,39 @@ main() {
   CHECK(primec::semanticProgramResolveTypeText(
             output.semanticProgram, output.semanticProgram.localAutoFacts.front().bindingTypeId) ==
         "i32");
+}
+
+TEST_CASE("canonical type split matches splitTemplateTypeName on its text") {
+  primec::SymbolInterner symbols;
+  primec::TypeTable table;
+  const char *const spellings[] = {"array<i32>",
+                                   "map<string, vector<i32>>",
+                                   "Result<i32, /pkg/Error>",
+                                   "Pointer</Point, 2>",
+                                   "array<i32, 4>",
+                                   "/pkg/Box<array<u8>, Reference<i32>>",
+                                   "Foo<3, i32>"};
+  for (const char *spelling : spellings) {
+    const primec::TypeId id = table.internFromText(spelling, symbols);
+    REQUIRE(id != primec::InvalidTypeId);
+    const primec::CanonicalType *type = table.resolve(id);
+    REQUIRE(type != nullptr);
+    std::string_view base;
+    std::string_view args;
+    REQUIRE(primec::splitCanonicalType(*type, base, args));
+    std::string expectedBase;
+    std::string expectedArgs;
+    REQUIRE(primec::splitTemplateTypeName(type->canonicalText, expectedBase, expectedArgs));
+    CHECK(base == expectedBase);
+    CHECK(args == expectedArgs);
+  }
+  for (const char *plain : {"i32", "/Point", "fn(i32)"}) {
+    const primec::CanonicalType *type = table.resolve(table.internFromText(plain, symbols));
+    REQUIRE(type != nullptr);
+    std::string_view base;
+    std::string_view args;
+    CHECK_FALSE(primec::splitCanonicalType(*type, base, args));
+  }
 }
 
 TEST_SUITE_END();

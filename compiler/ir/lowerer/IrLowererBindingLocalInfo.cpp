@@ -12,6 +12,7 @@
 #include "IrLowererHelpers.h"
 #include "IrLowererResultHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
@@ -329,7 +330,11 @@ void assignStructFromSemanticBindingFact(const BindingLocalInfoInput &in,
           valueKindFromTypeName(semanticTypeText) == LocalInfo::ValueKind::Unknown) {
         std::string base;
         std::string argText;
-        if (splitTemplateTypeName(semanticTypeText, base, argText)) {
+        if (splitSemanticTypeRef(callResolutionAdapters.semanticProgram,
+                                 bindingFact->bindingTypeId,
+                                 semanticTypeText,
+                                 base,
+                                 argText)) {
           const std::string normalizedBase =
               normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
           if (normalizedBase == "Pointer" || normalizedBase == "Reference") {
