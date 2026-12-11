@@ -157,6 +157,7 @@ of sync with them.
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
+| TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
 
 ### Ready Now
@@ -777,11 +778,26 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - phase: Repo architecture moonshot — Phase 1 (docs organization)
   - parallel_track: repo-architecture
   - scope: `docs/` currently contains 61 flat markdown/TSV files mixing normative specs, contributor guides, design plans, historical inventories, and task tracking. Organize `docs/` into `docs/spec/` (existing normative spec), `docs/guides/` (`CodeExamples.md`, `Embedding.md`, `Coding_Guidelines.md`, `TestWatchdog.md`, etc.), `docs/architecture/` (ADRs and active design plans), and `docs/roadmap/` (`todo.md`, `todo_finished.md`, `todo_archive/`, `todo_log.md`, `failing_tests.md`, inventories/TSVs), keeping `docs/PrimeStruct.md` as the top-level doc index. Update `scripts/check_spec_docs.py`, `scripts/check_todo_references.py`, `scripts/archive_todo_finished.py`, `scripts/check_failing_tests_doc.py`, `AGENTS.md`, and cross-doc links. Coordinates with `TODO-6869` for `Hsk1*` docs.
+  - mapping (decided 2026-12-11): `docs/spec/` and `docs/PrimeStruct.md` stay. `docs/guides/` (7): `CodeExamples`, `Coding_Guidelines`, `Embedding`, `PrimeStruct_SyntaxSpec`, `TestWatchdog`, `Prompts`, `PreviewScrollTests`. `docs/architecture/` (26): the design plans, prototypes and design notes (`AiWorkflowPlan`, `BuildSystemPlan`, `CodeReusePlan`, `CollectionDecoupling`, `CollectionRoutingExceptions`, `CompatPathResolutionConsolidation`, `CompilerArenaAllocator`, `ExpressionRewriteRefactor`, `FileLayoutRestructuring`, `Graphics_API_Design`, `LibrarySymbolManifestLazyImports`, `MemoryCapabilities`, `ModulesAndLibrariesPlan`, `MultithreadingPrototype`, `NativeUiPlan`, `OptimizingBackendsPlan`, `OverloadResolutionPrototype`, `SafeArrayExtentViews`, `Semantics_Multithread_Design`, `SpacePrototype`, `TestRuntimeOptimization`, `TuplePrototype`, `VmInspectorPlan`, `WebAppsPlan`, `semantic_memory_benchmark_policy`, `semantic_memory_phase_one_success_criteria`). `docs/roadmap/` (15 files plus `todo_archive/`): `todo.md`, `todo_finished.md`, `todo_log.md`, `testcase_log.md`, `todo_archive/`, the two `test_prune_candidates_stage*.tsv`, and the inventories and generated tables (`BenchmarkRebaseline2026-10`, `CollectionHelperTargets`, `CompatibilitySpellingInventory`, `SemanticProductConsumerMatrix`, `semantic_product_backend_entrypoint_inventory`, `semantic_snapshot_traversal_inventory`, `semantic_symbol_id_migration_inventory`, `source_lock_inventory`, `TODO-4656-manifest-gap-list`).
+  - exception: `docs/failing_tests.md` stays at its path because `scripts/compile.sh` hardcodes it and the compile.sh contract is frozen (AGENTS.md "compile.sh stability rule"); moving it to `docs/roadmap/` is a one-constant change filed as a follow-up leaf that needs the user's consent for the compile.sh edit.
   - acceptance:
-    - top-level `docs/` contains only the index (`PrimeStruct.md`) and the four category directories (`spec/`, `guides/`, `architecture/`, `roadmap/`)
+    - top-level `docs/` contains only the index (`PrimeStruct.md`), `failing_tests.md` (see the exception above) and the four category directories (`spec/`, `guides/`, `architecture/`, `roadmap/`)
     - `scripts/check_spec_docs.py`, `scripts/check_todo_references.py`, `scripts/check_failing_tests_doc.py`, and `scripts/archive_todo_finished.py` pass with updated paths
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: documentation reorganization and link/tooling path updates only; no semantic spec edits.
+
+- [ ] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 1 (docs organization), follow-up of TODO-6872
+  - parallel_track: repo-architecture
+  - scope: `TODO-6872` moved every flat `docs/` file into `spec/`, `guides/`, `architecture/` or `roadmap/` except `docs/failing_tests.md`, because `scripts/compile.sh` (line 8, `FAILING_TESTS_DOC="$ROOT_DIR/docs/failing_tests.md"`, and the message at its end) writes that path and the compile.sh stability rule in `AGENTS.md` freezes the script. With the user's consent to touch compile.sh, change that one constant and message, `git mv docs/failing_tests.md docs/roadmap/failing_tests.md`, and update `scripts/check_failing_tests_doc.py`, `tests/scripts/test_check_failing_tests_doc.py`, `cmake/ResetCTestLogs.cmake`, `AGENTS.md` and every doc that names the path.
+  - acceptance:
+    - top-level `docs/` contains only `PrimeStruct.md` and the four category directories
+    - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes
+  - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
+  - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
 - [~] TODO-6873: Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints
   - owner: ai
