@@ -94,12 +94,12 @@ The causes of the slow launches, by what they cost when they happen:
    is new code: +320 to 500 ms for the executable and +170 to 250 ms more for a new `libps_ui_appkit.dylib`, the same
    for a 50 KB plain C program; the first launch of the master bundle above started `main` at 428 ms against 26 ms.
    With a slow or cold network each lookup can approach its 3 s timeout. TODO-5755.
-   Since TODO-5755 `scripts/bundle_macos_app.sh` ends with `scripts/warm_macos_app.sh`, which launches the bundle once
+   Since TODO-5755 `scripts/packaging/bundle_macos_app.sh` ends with `scripts/packaging/warm_macos_app.sh`, which launches the bundle once
    in snapshot mode (nothing on screen) and starts its script runner, so the assessment is paid at bundling: the next
    direct launch then starts `main` at 17 to 22 ms against 28 to 38 ms for the launches after it (a bundle that was
    not warmed: 383 ms). The verdict belongs to the file, not to the code hash alone: a moved bundle keeps it (20 ms),
    one re-signed in place almost does (45 ms), but a copy (`ditto`, as the install does) is assessed again (357 ms).
-   So an install that copies the bundle runs `scripts/warm_macos_app.sh` on the installed copy after its last
+   So an install that copies the bundle runs `scripts/packaging/warm_macos_app.sh` on the installed copy after its last
    `codesign` (a warmed installed copy started at 22 ms). Ad-hoc signing the same bytes gives the same code hash, so a
    dylib whose bytes did not change keeps its hash without a check in the script.
 2. **Load from build and test gates (machine, not PrimeScroll).** At load averages of 85 to 126 with 2.8 GB swapped,
@@ -239,7 +239,7 @@ What it shows:
   tuned for file launches, so this is not a budget input.
 - **A copy of a bundle that was never launched costs PrimeScroll 290 ms more at `main` and the reference 50 ms** (312
   against 24 to 26 ms in snapshot mode): the executable, the AppKit backend dylib and the script runner are new code
-  to Gatekeeper, the reference is one 50 KB file. This is cause 1 above (TODO-5755); `scripts/warm_macos_app.sh`
+  to Gatekeeper, the reference is one 50 KB file. This is cause 1 above (TODO-5755); `scripts/packaging/warm_macos_app.sh`
   pays it at install. The first launch of a freshly copied and warmed bundle is checked below.
 
 **The real-launch baseline of TODO-5603** (2026-11-19, a fresh `ditto` copy of the master bundle at a new path in the
@@ -527,7 +527,7 @@ the same call logs.
 ## 8. Packaging
 
 - CMake: `PRIMESTRUCT_BUILD_NATIVE_UI` (default ON on `APPLE`) builds the AppKit backend and `primestruct_app`.
-- `scripts/bundle_macos_app.sh <app.prime> <Name>` makes `Name.app`: the runner, compiled bytecode, the stdlib if
+- `scripts/packaging/bundle_macos_app.sh <app.prime> <Name>` makes `Name.app`: the runner, compiled bytecode, the stdlib if
   needed, an `Info.plist`, and an ad-hoc signature for local runs. Notarization is out of scope.
 
 ## 9. Platform coverage (contract)
@@ -605,7 +605,7 @@ cannot hold until the string work exists. So the order is: bytes (TODO-5537), re
 compiling and matching its VM scenarios (TODO-5560), and the native bundle and install (TODO-5561). No VM-only
 shortcut is taken for text on the way.
 
-Status: the build path exists. `scripts/build_native_app.sh app.prime out` compiles a program with
+Status: the build path exists. `scripts/packaging/build_native_app.sh app.prime out` compiles a program with
 `primec --emit=optexe` and links the AppKit backend (`--backend headless` links the scripted test backend), so the
 result is a native executable with no VM or compiler in it; `PrimeStruct_cpp_native_ui_*` replays hello_window and the
 editor's scenarios on the VM and as compiled programs with identical call logs, and
@@ -618,12 +618,12 @@ call log, exit code and files must equal the VM run's.
 path/libps_ui_appkit.dylib` writes the Mach-O itself, with no C++ compiler and no linker: the AppKit backend is built as
 `libps_ui_appkit.dylib` (target `primec_ui_appkit_dylib`), the image loads it (`LC_LOAD_DYLIB`), binds the program's
 `[host]` functions to it by flat lookup at launch, and declares the SDK it was built with (`LC_BUILD_VERSION`,
-`LC_UUID`) so AppKit draws the current look. `scripts/build_native_app.sh --direct` copies the dylib next to the output
+`LC_UUID`) so AppKit draws the current look. `scripts/packaging/build_native_app.sh --direct` copies the dylib next to the output
 and loads it through `@executable_path`; `PrimeStruct_native_ui_compiled_app_<part>` builds hello_window this way and checks
 that it draws a window of the same size as the C++ build. The editor compiles this way too and opens a highlighted
 Unicode file in snapshot mode. Every editor scenario (section 13) also runs on the editor built this way, linked with
 `libps_ui_headless.dylib` (the headless backend and the call-log fixture), and must leave the VM's call log, exit code
-and files. `scripts/bundle_macos_app.sh --native` builds PrimeScroll from it: `Contents/MacOS` holds the native
+and files. `scripts/packaging/bundle_macos_app.sh --native` builds PrimeScroll from it: `Contents/MacOS` holds the native
 executable (about 0.5 MB) and the AppKit dylib, both ad-hoc signed, and `codesign --verify --deep --strict` passes.
 
 ## 11. TODO slices
@@ -677,7 +677,7 @@ Hand checks on a Mac (typing, shortcuts, real panels, cursor stepping over graph
   and never terminates the process on its own.
 - `tools/primestruct_app` runs a program: `primestruct_app app.prime` compiles at launch (development),
   `primestruct_app app.psir` runs bytecode, and `primestruct_app_runtime` (no compiler linked, about 1 MB) is the
-  bundle runner. `scripts/bundle_macos_app.sh app.prime Name` makes `Name.app` with the runtime runner, the bytecode in
+  bundle runner. `scripts/packaging/bundle_macos_app.sh app.prime Name` makes `Name.app` with the runtime runner, the bytecode in
   `Contents/Resources/app.psir`, an `Info.plist` and an ad-hoc signature. `PRIMESTRUCT_BUILD_NATIVE_UI` (default ON
   on Apple, OFF elsewhere) controls the Objective-C++ targets.
 - **Snapshots without Screen Recording permission.** With `PRIMESTRUCT_UI_SNAPSHOT=/path/out.png`, the first shown
@@ -689,7 +689,7 @@ Hand checks on a Mac (typing, shortcuts, real panels, cursor stepping over graph
   the backing scale of the picture and mark the window occluded, which stops a web view from drawing). It still lays
   out and draws as for a user, so the pictures and the launch phases are unchanged (both checked pixel for pixel and
   by `scripts/dev/measure_startup.sh`). `PRIMESTRUCT_UI_SHOW_WINDOWS=1` shows the windows, for a person watching a run;
-  the bundles the UI drivers build are agent apps (`PS_UI_ELEMENT=1` makes `scripts/bundle_macos_app.sh` write
+  the bundles the UI drivers build are agent apps (`PS_UI_ELEMENT=1` makes `scripts/packaging/bundle_macos_app.sh` write
   `LSUIElement`), so their Launch Services launches show no Dock icon either. CTest
   `PrimeStruct_native_ui_appkit_smoke_*` bundles `examples/native_ui/hello_window.prime`, runs the bundle in snapshot
   mode and checks the PNG; it also bundles the editor and checks two pictures of it (below). A snapshot run never
@@ -829,7 +829,7 @@ support.**
 - **What the app declares.** `examples/apps/text_editor/file_types.txt` lists the file types as `name|extensions|optional
   type identifier`: Plain text, Markdown, PrimeStruct source (`.prime`, with the exported identifier
   `org.primestruct.prime-source`), JSON, YAML, Configuration, C and C++, Shell scripts, Python, Web scripts and styles,
-  and Logs. `scripts/bundle_macos_app.sh` turns the file next to a program into `CFBundleDocumentTypes` (ranked as an
+  and Logs. `scripts/packaging/bundle_macos_app.sh` turns the file next to a program into `CFBundleDocumentTypes` (ranked as an
   alternate handler, so installing the app changes nothing by itself) and, for entries with an identifier,
   `UTExportedTypeDeclarations` conforming to `public.source-code`. The program reads the list back with
   `ps_ui_document_type_count/name/extensions`, so the bundle is the one source; the headless backend has a fixed copy
@@ -957,7 +957,7 @@ that opens windows is an app of its own.
 - **AppKit (TODO-5615, done).** The output pane is a read-only monospaced NSTextView in an NSSplitView with a horizontal
   divider under the window's content (about a third of the height); a run clears and shows it, appends the output on the
   main thread (`dispatch_async` plus a wake-up event, since `ps_ui_wait_event` sleeps in `nextEvent`) and enqueues the end
-  command. Turning a preview on closes the pane first. `scripts/bundle_macos_app.sh` copies `primestruct_app` into
+  command. Turning a preview on closes the pane first. `scripts/packaging/bundle_macos_app.sh` copies `primestruct_app` into
   `Contents/MacOS/PrimeScriptRunner` and `stdlib/` into `Contents/Resources`. Nothing is started at launch. The harness
   delivers `PRIMESTRUCT_UI_COMMANDS=+1000058` (Run) after `PRIMESTRUCT_UI_OPEN` has loaded its file and a snapshot
   waits for a running script.

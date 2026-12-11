@@ -95,9 +95,9 @@ main() {
 }
 
 TEST_CASE("browser launcher skips smoke before wasm compile when python3 is unavailable") {
-  std::filesystem::path scriptPath = std::filesystem::path("..") / "scripts" / "run_browser_spinning_cube.sh";
+  std::filesystem::path scriptPath = std::filesystem::path("..") / "scripts" / "demos" / "run_browser_spinning_cube.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_browser_spinning_cube.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_browser_spinning_cube.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -152,9 +152,9 @@ TEST_CASE("browser launcher skips smoke before wasm compile when python3 is unav
 }
 
 TEST_CASE("browser launcher compile run coverage validates shared helper path") {
-  std::filesystem::path scriptPath = std::filesystem::path("..") / "scripts" / "run_browser_spinning_cube.sh";
+  std::filesystem::path scriptPath = std::filesystem::path("..") / "scripts" / "demos" / "run_browser_spinning_cube.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_browser_spinning_cube.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_browser_spinning_cube.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -211,9 +211,9 @@ TEST_CASE("browser launcher compile run coverage validates shared helper path") 
 }
 
 TEST_CASE("metal launcher compile run coverage validates shared helper path") {
-  std::filesystem::path scriptPath = std::filesystem::path("..") / "scripts" / "run_metal_spinning_cube.sh";
+  std::filesystem::path scriptPath = std::filesystem::path("..") / "scripts" / "demos" / "run_metal_spinning_cube.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_metal_spinning_cube.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_metal_spinning_cube.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 

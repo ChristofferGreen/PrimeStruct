@@ -39,7 +39,7 @@ else()
   # of the user's files in Launch Services.
   set(ENV{PS_NO_DOCUMENT_TYPES} "1")
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
             "${SOURCE_DIR}/examples/apps/text_editor/main.prime" ScrollSmoke "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)

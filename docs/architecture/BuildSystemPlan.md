@@ -29,7 +29,7 @@ Checked in the sources on 2026-11-11.
 | Compiler settings | `compiler/support/include/primec/support/Options.h`, `compiler/driver/src/CliUsage.cpp` | Everything a build needs is a flag already: `-o`, `--out-dir`, `--emit`, `--entry`, `-I`, `-O0` to `-O3`, `--opt-pass`, `--link-arg`, `--default-effects`, the transform lists, `--vm-schedule-seed` |
 | Compiling as a library | `compiler/driver/include/primec/pipeline/CompilePipeline.h`, `primec_embed` | The pipeline can run in-process; the embed API takes host functions bound by the embedder and a cancel flag (`runtime/embed/include/primec/embed/Script.h`) |
 | Compilation unit | `docs/spec/source-pipeline.md` | Whole program: imports flatten into one stream, so a build of `.prime` sources has an entry point and an import closure, not a list of files to compile one by one. The compiler records an expanded-source ledger of the files it read |
-| The current recipe | `scripts/build_native_app.sh` | Compiles a program with `--emit=optexe` and links a UI backend through `--link-arg` (or `--direct` with the native backend) |
+| The current recipe | `scripts/packaging/build_native_app.sh` | Compiles a program with `--emit=optexe` and links a UI backend through `--link-arg` (or `--direct` with the native backend) |
 | Stdlib for a build script | `stdlib/std/os/os.prime`, `stdlib/std/file/file.prime` | Environment variable, CPU count, file size, reading a file, opening files. Directory listing with kind, size and modification time is `/std/dir` (TODO-5906); glob is `/std/glob` (TODO-5907), which also returns the directories it listed so the cache can treat them as inputs (TODO-6009); path functions are `/std/path` |
 | Host functions | `[host]` definitions, for example `ps_os_*` in `stdlib/std/os/os.prime`, bound in the VM host table and in `*_posix.cpp` for `optexe` | The pattern for new host calls |
 | Effect checks | `docs/spec/language-core.md`, Effects | A definition without `[effects]` gets the default set (`io_out`); `--default-effects` changes it. There is no ceiling that caps what a definition may declare |
@@ -233,7 +233,7 @@ Leaves in the Build system lane; the VM threads lane has its own list.
 | TODO-5917 | options |
 | TODO-5918 | staged builds with `run` |
 | TODO-5919 | PrimeStruct-function steps (landed) |
-| TODO-5920 | PrimeScroll builds with `make.prime` (replaces `scripts/build_native_app.sh` only after parity) |
+| TODO-5920 | PrimeScroll builds with `make.prime` (replaces `scripts/packaging/build_native_app.sh` only after parity) |
 | TODO-5922 to TODO-5933 | static libraries, split in `docs/architecture/ModulesAndLibrariesPlan.md` section 16 |
 
 ## 11. Open decisions

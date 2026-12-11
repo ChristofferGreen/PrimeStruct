@@ -50,7 +50,7 @@ endif()
 
 function(guard_app program name)
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/build_native_app.sh" "${program}" "${WORK_DIR}/${name}/${name}"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/build_native_app.sh" "${program}" "${WORK_DIR}/${name}/${name}"
             --backend appkit --direct --build-dir "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)

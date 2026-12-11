@@ -3,7 +3,7 @@
 # the optimized emitter (primec --emit=optexe) and linked with a UI backend, so the result needs no
 # VM and no compiler at run time.
 #
-# Usage: scripts/build_native_app.sh <app.prime> <output> [--backend appkit|headless] [--build-dir DIR]
+# Usage: scripts/packaging/build_native_app.sh <app.prime> <output> [--backend appkit|headless] [--build-dir DIR]
 #                                    [--direct] [--link-arg ARG]...
 #
 # --direct (appkit only) skips the C++ compiler: primec's own native backend (primec --emit=native)
@@ -27,7 +27,7 @@ if [[ $# -lt 2 ]]; then
   usage
 fi
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROGRAM="$1"
 OUTPUT="$2"
 shift 2

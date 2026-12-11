@@ -5,10 +5,10 @@
 #   PrimeStructEmbedRuntime.xcframework  - VM + bytecode loader only (recommended)
 #   PrimeStructEmbed.xcframework         - also compiles scripts on device
 #
-#   scripts/build_ios_embed.sh [--deployment-target 15.0] [--no-simulator]
+#   scripts/packaging/build_ios_embed.sh [--deployment-target 15.0] [--no-simulator]
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT="$ROOT/build-ios"
 DEPLOYMENT_TARGET="15.0"
 SIMULATOR=1

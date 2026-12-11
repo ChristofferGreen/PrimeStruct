@@ -4,7 +4,7 @@
 //   primestruct_app program.psir  [args...]   run precompiled bytecode
 //
 // The runtime-only build (PRIMESTRUCT_APP_RUNTIME_ONLY) links no compiler and
-// accepts bytecode only; bundles use it (scripts/bundle_macos_app.sh). Started from a
+// accepts bytecode only; bundles use it (scripts/packaging/bundle_macos_app.sh). Started from a
 // bundle (Contents/Resources/app.psir next to it) it runs that bytecode and passes
 // every argument to the program.
 //

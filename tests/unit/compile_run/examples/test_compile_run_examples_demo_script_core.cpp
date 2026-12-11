@@ -11,9 +11,9 @@ TEST_CASE("spinning cube demo script emits deterministic summary") {
     return;
   }
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_spinning_cube_demo.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_spinning_cube_demo.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -55,9 +55,9 @@ TEST_CASE("spinning cube demo script skips known native backend limitation") {
     return;
   }
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_spinning_cube_demo.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_spinning_cube_demo.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -142,9 +142,9 @@ TEST_CASE("spinning cube demo script accepts primec path with spaces") {
     return;
   }
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_spinning_cube_demo.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_spinning_cube_demo.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -229,9 +229,9 @@ TEST_CASE("spinning cube demo script accepts work-dir path with spaces") {
     return;
   }
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_spinning_cube_demo.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_spinning_cube_demo.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -318,9 +318,9 @@ TEST_CASE("spinning cube demo script skips when browser command is unavailable")
     return;
   }
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_spinning_cube_demo.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_spinning_cube_demo.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -418,9 +418,9 @@ TEST_CASE("spinning cube demo script reports fail when native compile fails") {
     return;
   }
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_spinning_cube_demo.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_spinning_cube_demo.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 

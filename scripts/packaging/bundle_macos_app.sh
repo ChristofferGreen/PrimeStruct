@@ -2,14 +2,14 @@
 # Builds Name.app from a PrimeStruct native UI program. By default the bundle holds the
 # bytecode-only runner and the program compiled to bytecode (no compiler ships in the bundle);
 # with --native it holds the program compiled to a native executable by primec's own native
-# backend (scripts/build_native_app.sh --direct: no VM, no bytecode, no C++ compiler) and the AppKit
+# backend (scripts/packaging/build_native_app.sh --direct: no VM, no bytecode, no C++ compiler) and the AppKit
 # backend as a dylib next to it in Contents/MacOS; with --optexe it compiles via primec --emit=optexe
 # (linking libprimec_ui_appkit_lib.a, os_posix.cpp, os_macos.mm, AppKit, Foundation, plus any
 # forwarded --link-arg flags). Either way: an Info.plist and an ad-hoc signature for local runs.
 # Notarization is out of scope.
 #
-# Usage: scripts/bundle_macos_app.sh [--native|--optexe] [--link-arg ARG]... <app.prime> <Name> [output-dir] [build-dir] [icon.icns]
-# (scripts/make_app_icon.py draws the notepad's icon.)
+# Usage: scripts/packaging/bundle_macos_app.sh [--native|--optexe] [--link-arg ARG]... <app.prime> <Name> [output-dir] [build-dir] [icon.icns]
+# (scripts/packaging/make_app_icon.py draws the notepad's icon.)
 set -euo pipefail
 
 usage() {
@@ -44,7 +44,7 @@ if [[ ${#POSITIONAL[@]} -lt 2 ]]; then
   usage
 fi
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROGRAM="${POSITIONAL[0]}"
 NAME="${POSITIONAL[1]}"
 OUT_DIR="${POSITIONAL[2]:-$ROOT_DIR/build-release/apps}"
@@ -68,11 +68,11 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 if [[ $NATIVE -eq 1 ]]; then
-  bash "$ROOT_DIR/scripts/build_native_app.sh" "$PROGRAM" "$APP/Contents/MacOS/$NAME" \
+  bash "$ROOT_DIR/scripts/packaging/build_native_app.sh" "$PROGRAM" "$APP/Contents/MacOS/$NAME" \
     --backend appkit --direct --build-dir "$BUILD_DIR" \
     "${EXTRA_LINK_ARGS[@]+"${EXTRA_LINK_ARGS[@]}"}" >/dev/null
 elif [[ $OPTEXE -eq 1 ]]; then
-  bash "$ROOT_DIR/scripts/build_native_app.sh" "$PROGRAM" "$APP/Contents/MacOS/$NAME" \
+  bash "$ROOT_DIR/scripts/packaging/build_native_app.sh" "$PROGRAM" "$APP/Contents/MacOS/$NAME" \
     --backend appkit --build-dir "$BUILD_DIR" \
     --link-arg "$ROOT_DIR/stdlib/std/os/os_posix.cpp" \
     --link-arg "$ROOT_DIR/stdlib/std/os/os_macos.mm" \
@@ -101,13 +101,13 @@ if [[ -n "$ICON" ]]; then
 fi
 
 # The file types the program declares (file_types.txt next to it, or PS_DOCUMENT_TYPES) become the bundle's
-# document types and the types it exports (scripts/document_types_plist.py). PS_NO_DOCUMENT_TYPES=1 leaves them out:
+# document types and the types it exports (scripts/packaging/document_types_plist.py). PS_NO_DOCUMENT_TYPES=1 leaves them out:
 # a bundle that declares types can become the system's handler of the user's files, so tests that do not look at
 # the types do not declare them.
 DOCUMENT_KEYS=""
 TYPES_FILE="${PS_DOCUMENT_TYPES:-$(dirname "$PROGRAM")/file_types.txt}"
 if [[ -z "${PS_NO_DOCUMENT_TYPES:-}" && -f "$TYPES_FILE" ]]; then
-  DOCUMENT_KEYS="$(python3 "$ROOT_DIR/scripts/document_types_plist.py" "$TYPES_FILE")"
+  DOCUMENT_KEYS="$(python3 "$ROOT_DIR/scripts/packaging/document_types_plist.py" "$TYPES_FILE")"
 fi
 
 # PS_UI_ELEMENT=1 makes an agent app (LSUIElement): no Dock icon and no menu bar of its own when Launch Services starts
@@ -156,9 +156,9 @@ if [[ $NATIVE -eq 1 ]]; then
 fi
 codesign --force --sign - "$APP" >/dev/null 2>&1 || echo "warning: ad-hoc signing failed" >&2
 
-# The first launch of new code waits for Gatekeeper's assessment; the bundle pays it here (scripts/warm_macos_app.sh,
+# The first launch of new code waits for Gatekeeper's assessment; the bundle pays it here (scripts/packaging/warm_macos_app.sh,
 # TODO-5755). PS_NO_WARMUP=1 skips it.
 if [[ -z "${PS_NO_WARMUP:-}" ]]; then
-  bash "$ROOT_DIR/scripts/warm_macos_app.sh" "$APP"
+  bash "$ROOT_DIR/scripts/packaging/warm_macos_app.sh" "$APP"
 fi
 echo "$APP"

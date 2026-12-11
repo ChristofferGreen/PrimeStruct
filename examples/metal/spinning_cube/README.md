@@ -16,7 +16,7 @@ spinning-cube sample.
 - `../../shared/metal_offscreen_host.h`: shared offscreen Metal runtime helper
   that owns device/library/queue setup, shader-loading failures, command
   submission, and the software-surface demo path.
-- `../../../scripts/run_metal_spinning_cube.sh`: thin sample launcher over the
+- `../../../scripts/demos/run_metal_spinning_cube.sh`: thin sample launcher over the
   shared Metal build/run helper.
 
 ## Local Shader Build (macOS)
@@ -33,15 +33,15 @@ spinning-cube sample.
 
 ## Shared Launcher (macOS)
 ```bash
-./scripts/run_metal_spinning_cube.sh
-./scripts/run_metal_spinning_cube.sh --software-surface-demo
-./scripts/run_metal_spinning_cube.sh --snapshot-code 120
-./scripts/run_metal_spinning_cube.sh --parity-check 120
+./scripts/demos/run_metal_spinning_cube.sh
+./scripts/demos/run_metal_spinning_cube.sh --software-surface-demo
+./scripts/demos/run_metal_spinning_cube.sh --snapshot-code 120
+./scripts/demos/run_metal_spinning_cube.sh --parity-check 120
 ```
 - Builds into `build-debug/spinning-cube-metal` by default, unless `--out-dir`
   is provided.
 - Delegates the reusable shader/metallib/host compile flow to
-  `scripts/run_canonical_metal_host.sh`, leaving only sample path binding in
+  `scripts/demos/run_canonical_metal_host.sh`, leaving only sample path binding in
   `run_metal_spinning_cube.sh`.
 - Default mode compiles `cube.metal`, links `cube.metallib`, builds the host,
   runs one offscreen frame, and requires `frame_rendered=1`.
@@ -73,8 +73,8 @@ Failure diagnostics print deterministic:
   parity checks against chunked stepping (`parity_ok=1` means pass).
 - Those helper modes now call the shared spinning-cube simulation reference
   helper rather than keeping a second inline C++ copy inside `metal_host.mm`.
-- The launcher exposes the same modes: `./scripts/run_metal_spinning_cube.sh
-  --snapshot-code 120` and `./scripts/run_metal_spinning_cube.sh
+- The launcher exposes the same modes: `./scripts/demos/run_metal_spinning_cube.sh
+  --snapshot-code 120` and `./scripts/demos/run_metal_spinning_cube.sh
   --parity-check 120`.
 
 ## Profile Gating

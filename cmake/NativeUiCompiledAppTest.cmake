@@ -1,5 +1,5 @@
 # CTest driver for compiled native UI programs on the AppKit backend (TODO-5559): builds the
-# examples as native executables with scripts/build_native_app.sh (no VM, no bytecode) and runs
+# examples as native executables with scripts/packaging/build_native_app.sh (no VM, no bytecode) and runs
 # them in snapshot mode, checking that PNGs of the laid-out windows were written. The hello example
 # is also built with --direct, by primec's own native backend and the AppKit dylib, and must draw the
 # same picture.
@@ -42,7 +42,7 @@ file(MAKE_DIRECTORY "${WORK_DIR}")
 
 function(build_app program name)
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/build_native_app.sh" "${program}" "${WORK_DIR}/${name}"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/build_native_app.sh" "${program}" "${WORK_DIR}/${name}"
             --backend appkit --build-dir "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
@@ -73,7 +73,7 @@ check_png("${WORK_DIR}/hello.png" 2000)
 
 # Built by primec's native backend (no C++ compiler), loading the AppKit backend as a dylib.
 execute_process(
-  COMMAND bash "${SOURCE_DIR}/scripts/build_native_app.sh" "${SOURCE_DIR}/examples/native_ui/hello_window.prime"
+  COMMAND bash "${SOURCE_DIR}/scripts/packaging/build_native_app.sh" "${SOURCE_DIR}/examples/native_ui/hello_window.prime"
           "${WORK_DIR}/direct/HelloDirect" --backend appkit --direct --build-dir "${BUILD_DIR}"
   RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
 if(NOT rc EQUAL 0)
@@ -236,10 +236,10 @@ endif()
 
 if(PART MATCHES "^(all|bundle)$")
 # The native bundle: Name.app holds the compiled executable (no runtime, no bytecode) and launches. Bundling ends with
-# the Gatekeeper warm-up launch (scripts/warm_macos_app.sh), which the other drivers skip.
+# the Gatekeeper warm-up launch (scripts/packaging/warm_macos_app.sh), which the other drivers skip.
 unset(ENV{PS_NO_WARMUP})
 execute_process(
-  COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh" --native
+  COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh" --native
           "${SOURCE_DIR}/examples/apps/text_editor/main.prime" NativeBundle "${WORK_DIR}" "${BUILD_DIR}"
   RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
 if(NOT rc EQUAL 0)

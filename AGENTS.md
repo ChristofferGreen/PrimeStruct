@@ -145,6 +145,15 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   elevated privileges, rely on known command sessions, repo-local state, existing
   test scratch helpers, or ask the user to check externally instead of requesting
   escalation.
+- **Scripts layout:** `scripts/compile.sh` stays at the `scripts/` root. Other scripts live in `scripts/dev/` (benchmarks,
+  coverage, line counts, test wrappers, TODO tools), `scripts/checks/` (every `check_*` plus the libraries and data files the
+  checks read), `scripts/packaging/` (app bundling), `scripts/demos/` (spinning-cube demos) and `scripts/codegen/`
+  (generators); `scripts/refactor/` holds the split tools. Root entrypoints still run the commands people type
+  (`check_format.py`, `check_spec_docs.py`, `check_todo_references.py`, `check_failing_tests_doc.py`,
+  `archive_todo_finished.py`, `finish_todo.py`, `generate_test_inventory.py`, `generate_test_shard_counts.py`,
+  `benchmark.sh`, `code_coverage.sh`, `collect_backtrace.sh`, `lines_of_code.sh`, `rerun_backend_shard.sh`,
+  `run_wasm_runtime_checks.sh`, `test_count.sh`, `top_lines_of_code.sh`); they only forward to the moved script, so scripts,
+  CMake and tests name the category path.
 - **Format check:** `python3 scripts/checks/check_format.py` runs `clang-format` (config in `.clang-format`) on the lines changed since `origin/master` only; it never reports untouched code, so do not reformat whole files.
 - **Benchmark helper:** `./scripts/dev/benchmark.sh --build-dir build-release` runs the benchmark suite against an existing build. Add `--report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json` for regression checks.
 - **Optional Wasm runtime checks:** `./scripts/dev/run_wasm_runtime_checks.sh` executes Wasm outputs with `wasmtime` when available and emits an explicit skip message otherwise.

@@ -146,11 +146,11 @@ Expected runtime behavior:
 
 ### Browser Launcher
 ```bash
-./scripts/run_browser_spinning_cube.sh --primec ./build-debug/primec
-./scripts/run_browser_spinning_cube.sh --primec ./build-debug/primec --headless-smoke
+./scripts/demos/run_browser_spinning_cube.sh --primec ./build-debug/primec
+./scripts/demos/run_browser_spinning_cube.sh --primec ./build-debug/primec --headless-smoke
 ```
 - The sample wrapper now delegates its reusable compile/stage/serve/headless
-  smoke flow to `scripts/run_canonical_browser_sample.sh`.
+  smoke flow to `scripts/demos/run_canonical_browser_sample.sh`.
 - The launcher stages a root directory that contains both
   `spinning_cube/index.html` assets and the sibling shared helper
   `shared/browser_runtime_shared.js`, so the browser path no longer depends on
@@ -209,22 +209,22 @@ xcrun clang++ -std=c++17 -fobjc-arc examples/native/spinning_cube/window_host.mm
 
 ### Native Window Launcher (macOS)
 ```bash
-./scripts/run_native_spinning_cube_window.sh --primec ./build-debug/primec
-./scripts/run_native_spinning_cube_window.sh --primec ./build-debug/primec --visual-smoke
+./scripts/demos/run_native_spinning_cube_window.sh --primec ./build-debug/primec
+./scripts/demos/run_native_spinning_cube_window.sh --primec ./build-debug/primec --visual-smoke
 ```
 - Builds both the canonical stdlib gfx stream binary and the native window
   host into `build-debug/spinning-cube-native-window`, then launches the host.
 - The launcher compiles `cubeStdGfxEmitFrameStream` and runs the host through
   `--gfx`, so scripted smoke no longer depends on the old `--cube-sim` mode.
 - The sample wrapper now delegates the reusable build/launch/smoke flow to
-  `scripts/run_canonical_gfx_native_window.sh`, leaving only spinning-cube
+  `scripts/demos/run_canonical_gfx_native_window.sh`, leaving only spinning-cube
   path/entrypoint binding in `run_native_spinning_cube_window.sh`.
 - The native host itself now binds its cube/software-surface callbacks onto
   `examples/shared/native_metal_window_host.h`, so the sample file no longer
   owns the `NSWindow`/`CAMetalLayer` presenter shell directly.
 - Defaults to `--max-frames 600` for normal windowed runs (about 10 seconds at
   60 fps), satisfying the native done-condition smoke target.
-- Runs `scripts/preflight_native_spinning_cube_window.sh` first unless
+- Runs `scripts/demos/preflight_native_spinning_cube_window.sh` first unless
   `--skip-preflight` is provided.
 - Optional launcher flags: `--out-dir`, `--max-frames`,
   `--simulation-smoke`, and `--visual-smoke`.
@@ -242,14 +242,14 @@ xcrun metal -std=metal3.0 -c examples/metal/spinning_cube/cube.metal -o /tmp/cub
 xcrun metallib /tmp/cube.air -o /tmp/cube.metallib
 xcrun clang++ -std=c++17 -fobjc-arc examples/metal/spinning_cube/metal_host.mm -framework Foundation -framework Metal -o /tmp/metal_host
 /tmp/metal_host /tmp/cube.metallib
-./scripts/run_metal_spinning_cube.sh
-./scripts/run_metal_spinning_cube.sh --software-surface-demo
+./scripts/demos/run_metal_spinning_cube.sh
+./scripts/demos/run_metal_spinning_cube.sh --software-surface-demo
 ```
 Expected runtime behavior:
 - Startup: host process returns 0 after one frame submission.
 - Diagnostics: prints `frame_rendered=1`.
 - The sample wrapper now delegates the reusable shader/metallib/host build and
-  launch flow to `scripts/run_canonical_metal_host.sh`, leaving only
+  launch flow to `scripts/demos/run_canonical_metal_host.sh`, leaving only
   spinning-cube path binding in `run_metal_spinning_cube.sh`.
 - The Metal host itself now binds its triangle/resource callbacks onto
   `examples/shared/metal_offscreen_host.h`, so the sample file no longer owns
@@ -269,13 +269,13 @@ xcrun clang++ -std=c++17 -fobjc-arc examples/metal/spinning_cube/metal_host.mm -
 
 ### Native Windowed Execution Preflight (macOS)
 ```bash
-./scripts/preflight_native_spinning_cube_window.sh
+./scripts/demos/preflight_native_spinning_cube_window.sh
 xcrun metal -std=metal3.0 -c examples/metal/spinning_cube/cube.metal -o /tmp/cube.air
 xcrun metallib /tmp/cube.air -o /tmp/cube.metallib
 xcrun clang++ -std=c++17 -fobjc-arc examples/metal/spinning_cube/metal_host.mm -framework Foundation -framework Metal -o /tmp/metal_host
 /tmp/metal_host /tmp/cube.metallib
 ```
-- `scripts/preflight_native_spinning_cube_window.sh` validates
+- `scripts/demos/preflight_native_spinning_cube_window.sh` validates
   `xcrun --find metal`, `xcrun --find metallib`, and
   `launchctl print gui/<uid>` before host launch.
 - If preflight fails, treat Metal host execution as unsupported on the current
@@ -283,7 +283,7 @@ xcrun clang++ -std=c++17 -fobjc-arc examples/metal/spinning_cube/metal_host.mm -
 
 ### Combined Smoke Helper
 ```bash
-./scripts/run_spinning_cube_demo.sh --primec ./build-debug/primec
+./scripts/demos/run_spinning_cube_demo.sh --primec ./build-debug/primec
 ```
 Expected behavior:
 - Runs web, native, and metal checks in order.

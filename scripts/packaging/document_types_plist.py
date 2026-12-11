@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prints the Info.plist keys for the document types of an app (scripts/bundle_macos_app.sh puts them in the plist).
+"""Prints the Info.plist keys for the document types of an app (scripts/packaging/bundle_macos_app.sh puts them in the plist).
 
 The input is a file_types.txt: one `name|extensions|optional type identifier` per line, extensions separated by
 commas, `#` comment lines and blank lines skipped (see examples/apps/text_editor/file_types.txt). The output is the

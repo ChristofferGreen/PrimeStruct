@@ -564,7 +564,7 @@ int runBuildGraph(const BuildGraphData &given,
     }
     if (status == 0) {
       // `--emit=optexe` leaves the generated C++ next to the executable; the executable is the result, and the cache
-      // entry does not know the file (scripts/build_native_app.sh deletes it as well).
+      // entry does not know the file (scripts/packaging/build_native_app.sh deletes it as well).
       if (step.emitKind == "optexe") {
         std::error_code ec;
         std::filesystem::remove(outputPath + ".cpp", ec);

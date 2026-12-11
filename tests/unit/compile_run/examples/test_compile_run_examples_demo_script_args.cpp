@@ -27,10 +27,10 @@ struct ArgumentErrorScenario {
 
 std::filesystem::path resolveSpinningCubeDemoScriptPath() {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_spinning_cube_demo.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   if (!std::filesystem::exists(scriptPath)) {
     scriptPath =
-        std::filesystem::current_path() / "scripts" / "run_spinning_cube_demo.sh";
+        std::filesystem::current_path() / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
   return scriptPath;
@@ -100,7 +100,7 @@ IsolatedDemoScript createIsolatedDemoScript(std::string_view fixtureDirName) {
   REQUIRE(!ec);
 
   const std::filesystem::path isolatedScriptPath =
-      rootDir / "scripts" / "run_spinning_cube_demo.sh";
+      rootDir / "scripts" / "demos" / "run_spinning_cube_demo.sh";
   std::ofstream isolatedScript(isolatedScriptPath);
   REQUIRE(isolatedScript.good());
   isolatedScript << readFile(sourceScriptPath.string());

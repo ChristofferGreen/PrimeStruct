@@ -1,4 +1,4 @@
-// examples/apps/text_editor/make.prime (TODO-5920) builds PrimeScroll the way scripts/build_native_app.sh does. The
+// examples/apps/text_editor/make.prime (TODO-5920) builds PrimeScroll the way scripts/packaging/build_native_app.sh does. The
 // case runs `primec build --dry-run` on a copy of that folder and compares the graph with
 // tests/fixtures/build/primescroll_dry_run.golden.json, then checks the headless backend's link arguments. Nothing
 // is built: linking the editor needs the UI backend libraries.
@@ -63,7 +63,7 @@ TEST_CASE("the PrimeScroll make.prime prints the graph of the script's optexe bu
 
 TEST_CASE(
     "the PrimeScroll make.prime prints the graph of the direct form with a copy of the dylib") {
-  // `--option direct=true` is scripts/build_native_app.sh's `--direct`: primec's native back end, the link argument
+  // `--option direct=true` is scripts/packaging/build_native_app.sh's `--direct`: primec's native back end, the link argument
   // `@executable_path/libps_ui_appkit.dylib` and a copy step that puts the dylib next to the executable (TODO-6017).
   const std::filesystem::path dir = primec::testing::testScratchDir("build_primescroll_direct");
   std::filesystem::remove_all(dir);

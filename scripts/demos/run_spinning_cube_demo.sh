@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILD_DIR="$ROOT_DIR/build-debug"
 PRIMEC_BIN=""
 WORK_DIR=""
@@ -100,7 +100,7 @@ set_result() {
 
 run_web_check() {
   local web_dir="$WORK_DIR/web"
-  local launcher_script="$ROOT_DIR/scripts/run_browser_spinning_cube.sh"
+  local launcher_script="$ROOT_DIR/scripts/demos/run_browser_spinning_cube.sh"
   local launcher_out="$web_dir/browser_launcher.out.txt"
   local launcher_err="$web_dir/browser_launcher.err.txt"
   local port=$((PORT_BASE + 0))
@@ -203,7 +203,7 @@ run_metal_check() {
   local metal_dir="$WORK_DIR/metal"
   local host_out="$metal_dir/metal_host.out.txt"
   local host_err="$metal_dir/metal_host.err.txt"
-  local launcher_script="$ROOT_DIR/scripts/run_metal_spinning_cube.sh"
+  local launcher_script="$ROOT_DIR/scripts/demos/run_metal_spinning_cube.sh"
 
   if [[ ! -f "$launcher_script" ]]; then
     set_result metal FAIL "missing spinning cube metal launcher"

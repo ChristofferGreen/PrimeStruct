@@ -6,9 +6,9 @@ TEST_SUITE_BEGIN("primestruct.compile.run.examples");
 
 TEST_CASE("native window launcher script builds and launches with preflight") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -139,9 +139,9 @@ TEST_CASE("native window launcher script builds and launches with preflight") {
 
 TEST_CASE("native window launcher script rejects missing primec binary path") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -166,9 +166,9 @@ TEST_CASE("native window launcher script rejects missing primec binary path") {
 
 TEST_CASE("native window launcher script rejects unknown args") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -191,9 +191,9 @@ TEST_CASE("native window launcher script rejects unknown args") {
 
 TEST_CASE("native window launcher script rejects incompatible smoke flags") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -218,9 +218,9 @@ TEST_CASE("native window launcher script rejects incompatible smoke flags") {
 
 TEST_CASE("native window launcher defaults to ten-second bounded run") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 

@@ -1,4 +1,4 @@
-# The file types PrimeScroll declares in its Info.plist (scripts/bundle_macos_app.sh reads this file next to the
+# The file types PrimeScroll declares in its Info.plist (scripts/packaging/bundle_macos_app.sh reads this file next to the
 # program) and offers in Settings > Files as ones it can be the default application for.
 # One line per group: name|extensions separated by commas|optional uniform type identifier PrimeScroll exports for it.
 # tests/unit/ui/test_native_ui_headless.cpp keeps the headless backend's list equal to this file.

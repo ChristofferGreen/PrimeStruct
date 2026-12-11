@@ -37,12 +37,12 @@ file(GLOB_RECURSE PRIMESTRUCT_STDLIB_PRIME_FILES CONFIGURE_DEPENDS ${CMAKE_SOURC
 set(PRIMESTRUCT_COMPILED_EDITOR ${CMAKE_BINARY_DIR}/native_ui_compiled/editor_headless)
 add_custom_command(
   OUTPUT ${PRIMESTRUCT_COMPILED_EDITOR}
-  COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+  COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/packaging/build_native_app.sh
           ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime ${PRIMESTRUCT_COMPILED_EDITOR}
           --backend headless --build-dir ${CMAKE_BINARY_DIR}
           --link-arg ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp
   DEPENDS primec primec_ui_headless_lib primec_ui_highlight_lib
-          ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+          ${CMAKE_SOURCE_DIR}/scripts/packaging/build_native_app.sh
           ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime
           ${PRIMESTRUCT_STDLIB_PRIME_FILES}
           ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp
@@ -55,11 +55,11 @@ add_custom_target(native_ui_compiled_editor_headless DEPENDS ${PRIMESTRUCT_COMPI
 set(PRIMESTRUCT_OS_FILES_PROBE ${CMAKE_BINARY_DIR}/native_ui_compiled/os_files_headless)
 add_custom_command(
   OUTPUT ${PRIMESTRUCT_OS_FILES_PROBE}
-  COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+  COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/packaging/build_native_app.sh
           ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/os_files_probe.prime ${PRIMESTRUCT_OS_FILES_PROBE}
           --backend headless --build-dir ${CMAKE_BINARY_DIR}
   DEPENDS primec primec_ui_headless_lib primec_ui_highlight_lib
-          ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+          ${CMAKE_SOURCE_DIR}/scripts/packaging/build_native_app.sh
           ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/os_files_probe.prime
           ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
           ${PRIMESTRUCT_STDLIB_PRIME_FILES}

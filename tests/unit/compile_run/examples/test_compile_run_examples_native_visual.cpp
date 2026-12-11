@@ -6,9 +6,9 @@ TEST_SUITE_BEGIN("primestruct.compile.run.examples");
 
 TEST_CASE("native window launcher visual smoke skips on non-macOS runners") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -44,9 +44,9 @@ TEST_CASE("native window launcher visual smoke skips on non-macOS runners") {
 
 TEST_CASE("native window launcher visual smoke skips without GUI session") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -95,9 +95,9 @@ TEST_CASE("native window launcher visual smoke skips without GUI session") {
 
 TEST_CASE("native window launcher visual smoke validates criteria") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -220,9 +220,9 @@ TEST_CASE("native window launcher visual smoke validates criteria") {
 
 TEST_CASE("native window launcher visual smoke fails when rotation does not change") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -345,9 +345,9 @@ TEST_CASE("native window launcher compile run coverage validates host build and 
     return;
   }
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "run_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "run_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "run_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -412,9 +412,9 @@ TEST_CASE("native window launcher compile run coverage validates host build and 
 
 TEST_CASE("native window preflight script validates required tools and GUI session") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "preflight_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "preflight_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -478,9 +478,9 @@ TEST_CASE("native window preflight script validates required tools and GUI sessi
 
 TEST_CASE("native window preflight script fails when xcrun metal is unavailable") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "preflight_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "preflight_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -526,9 +526,9 @@ TEST_CASE("native window preflight script fails when xcrun metal is unavailable"
 
 TEST_CASE("native window preflight script fails when xcrun metallib is unavailable") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "preflight_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "preflight_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -574,9 +574,9 @@ TEST_CASE("native window preflight script fails when xcrun metallib is unavailab
 
 TEST_CASE("native window preflight script fails when GUI session is unavailable") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "preflight_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "preflight_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 
@@ -636,9 +636,9 @@ TEST_CASE("native window preflight script fails when GUI session is unavailable"
 
 TEST_CASE("native window preflight script rejects unknown args") {
   std::filesystem::path scriptPath =
-      std::filesystem::path("..") / "scripts" / "preflight_native_spinning_cube_window.sh";
+      std::filesystem::path("..") / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = std::filesystem::current_path() / "scripts" / "preflight_native_spinning_cube_window.sh";
+    scriptPath = std::filesystem::current_path() / "scripts" / "demos" / "preflight_native_spinning_cube_window.sh";
   }
   REQUIRE(std::filesystem::exists(scriptPath));
 

@@ -256,7 +256,7 @@ Compiling scripts on the device is possible with `PrimeStructEmbed.xcframework`,
 which adds the compiler; add the `stdlib` folder to the app bundle as a folder
 reference and call `ScriptEngine::setStdlibPath(<bundle path>/stdlib)`.
 
-Build: on macOS with Xcode 15+ run `scripts/build_ios_embed.sh` (deployment target
+Build: on macOS with Xcode 15+ run `scripts/packaging/build_ios_embed.sh` (deployment target
 15.0 by default; builds device and simulator slices, combines the static
 libraries with `libtool`, and creates both XCFrameworks under `build-ios/`).
 Equivalent manual configure for one slice:
@@ -277,7 +277,7 @@ What is verified where: the Linux build with `PRIMESTRUCT_EMBED_NO_PROCESS=ON` a
 runs the embed test suites, and scans the libraries for `posix_spawn`, `fork`,
 `exec*`, `system`, `popen`, `waitpid`, `mprotect`, `dlopen`). The iOS cross-compile
 and XCFramework packaging themselves have not been run in this repository's CI
-(it has no macOS runner): run `scripts/build_ios_embed.sh` on a Mac and report any
+(it has no macOS runner): run `scripts/packaging/build_ios_embed.sh` on a Mac and report any
 toolchain errors.
 
 ## Lifetime and threading

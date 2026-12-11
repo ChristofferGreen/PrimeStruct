@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the notepad app icon and writes it as an .icns (macOS only: uses sips and iconutil).
 
-Usage: scripts/make_app_icon.py <output.icns>
+Usage: scripts/packaging/make_app_icon.py <output.icns>
 
 The picture is a macOS-style rounded square holding a sheet of paper with a red
 header, binding rings and a few lines of colour-coded "code". Everything is

@@ -54,12 +54,12 @@ contract. Current repo status:
   `CAMetalLayer`, timer, and first-frame/exit shell directly. The browser and
   Metal sample path also route through shared helpers: the offscreen Metal
   runtime shell lives in `examples/shared/metal_offscreen_host.h`, the Metal
-  launcher delegates to `scripts/run_canonical_metal_host.sh` through
-  `scripts/run_metal_spinning_cube.sh`, the Metal snapshot/parity helpers bind
+  launcher delegates to `scripts/demos/run_canonical_metal_host.sh` through
+  `scripts/demos/run_metal_spinning_cube.sh`, the Metal snapshot/parity helpers bind
   to `examples/shared/spinning_cube_simulation_reference.h`, the browser
   runtime shell lives in `examples/web/shared/browser_runtime_shared.js`, and
-  the browser launcher delegates to `scripts/run_canonical_browser_sample.sh`
-  through `scripts/run_browser_spinning_cube.sh`.
+  the browser launcher delegates to `scripts/demos/run_canonical_browser_sample.sh`
+  through `scripts/demos/run_browser_spinning_cube.sh`.
 - **Compile-run conformance:** the repo now ships real compile-run conformance
   programs that import canonical `/std/gfx/*` and exercise `Window(...)`,
   `Device()`, `create_swapchain(...)`, `create_mesh(...)`,
@@ -95,7 +95,7 @@ Status snapshot phrases kept contiguous for doc-lock checks:
 - The Metal sample path now also routes through shared helpers, including a shared metal launch helper and a shared
   spinning-cube simulation reference helper.
 - The browser runtime shell now lives in `examples/web/shared/browser_runtime_shared.js`, and the browser sample
-  launcher now delegates to `scripts/run_canonical_browser_sample.sh` through `scripts/run_browser_spinning_cube.sh`.
+  launcher now delegates to `scripts/demos/run_canonical_browser_sample.sh` through `scripts/demos/run_browser_spinning_cube.sh`.
 
 ## Scope
 - Covers the PrimeStruct language-facing graphics contract only.

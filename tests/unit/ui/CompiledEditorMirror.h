@@ -1,7 +1,7 @@
 #pragma once
 
 // Runs an editor scenario again as the compiled programs (examples/apps/text_editor built with
-// scripts/build_native_app.sh --backend headless, and on macOS/arm64 also by primec's own native backend
+// scripts/packaging/build_native_app.sh --backend headless, and on macOS/arm64 also by primec's own native backend
 // against the headless dylib, see CMakeLists.txt) and checks each compiled editor leaves the same headless
 // call log, exit code and files as the VM run that just finished. The scenario is whatever the test pushed
 // to the headless backend, read back with `pushedScenario()`.

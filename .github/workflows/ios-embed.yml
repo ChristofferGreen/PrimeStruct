@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - "scripts/build_ios_embed.sh"
+      - "scripts/packaging/build_ios_embed.sh"
       - "examples/ios/**"
       - ".github/workflows/ios-embed.yml"
       - "runtime/embed/src/**"
@@ -30,7 +30,7 @@ jobs:
           cmake --version
 
       - name: Build iOS XCFrameworks
-        run: ./scripts/build_ios_embed.sh --deployment-target 15.0
+        run: ./scripts/packaging/build_ios_embed.sh --deployment-target 15.0
 
       - name: Library sizes
         run: du -sh build-ios/*.xcframework

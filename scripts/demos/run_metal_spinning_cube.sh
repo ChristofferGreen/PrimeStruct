@@ -2,8 +2,8 @@
 set -euo pipefail
 
 PREFIX="[metal-launcher]"
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-exec bash "$ROOT_DIR/scripts/run_canonical_metal_host.sh" \
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+exec bash "$ROOT_DIR/scripts/demos/run_canonical_metal_host.sh" \
   --launcher-prefix "$PREFIX" \
   --usage-name "run_metal_spinning_cube.sh" \
   --shader-source "$ROOT_DIR/examples/metal/spinning_cube/cube.metal" \

@@ -64,7 +64,7 @@ function(smoke_bundle_editor)
     return()
   endif()
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
             "${SOURCE_DIR}/examples/apps/text_editor/main.prime" EditorSmoke "${EDITOR_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
@@ -82,7 +82,7 @@ endif()
 # Part hello: The hello window example in a bundle draws its window.
 if(PART STREQUAL "all" OR PART STREQUAL "hello")
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
             "${SOURCE_DIR}/examples/native_ui/hello_window.prime" HelloSmoke "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
@@ -347,7 +347,7 @@ if(PART STREQUAL "all" OR PART STREQUAL "run")
     unset(ENV{PRIMESTRUCT_UI_${var}})
   endforeach()
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh" --native
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh" --native
             "${SOURCE_DIR}/examples/apps/text_editor/main.prime" EditorRun "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
@@ -582,7 +582,7 @@ if(PART STREQUAL "all" OR PART STREQUAL "settings")
   # A settings window built from the stdlib controls (tabs, a form, a heading, check boxes, a pop-up): its picture,
   # and two clicks (a check box and a pop-up item) that reach the program, which says so in the window's title.
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
             "${SOURCE_DIR}/tests/fixtures/ui/screenshot/settings_demo.prime" SettingsDemo "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
@@ -632,7 +632,7 @@ if(PART STREQUAL "all" OR PART STREQUAL "file_types")
   # a file, and the files the system asks it to open (the harness stands in for the Finder).
   set(ENV{PS_DOCUMENT_TYPES} "${SOURCE_DIR}/examples/apps/text_editor/file_types.txt")
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
             "${SOURCE_DIR}/tests/fixtures/ui/screenshot/file_types_demo.prime" FileTypesDemo "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   unset(ENV{PS_DOCUMENT_TYPES})
@@ -727,7 +727,7 @@ if(PART STREQUAL "all" OR PART STREQUAL "toolbar" OR PART STREQUAL "toolbar_tabl
   # A markdown window with a toolbar (segments, Bold, a Table menu): the pictures show the toolbar in every preview mode,
   # and the commands change the text through the selection as one undoable edit and switch the mode.
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/bundle_macos_app.sh"
+    COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
             "${SOURCE_DIR}/tests/fixtures/ui/screenshot/toolbar_demo.prime" ToolbarDemo "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)

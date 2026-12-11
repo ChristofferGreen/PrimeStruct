@@ -680,7 +680,7 @@ foreach(options_case
   set_tests_properties(PrimeStruct_build_options_${options_id}
                        PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 endforeach()
-# PrimeScroll's make.prime prints the graph of scripts/build_native_app.sh's optexe build (tests/unit/backend_host/test_build_primescroll.cpp).
+# PrimeScroll's make.prime prints the graph of scripts/packaging/build_native_app.sh's optexe build (tests/unit/backend_host/test_build_primescroll.cpp).
 primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
           "--test-suite=primestruct.backend.build_primescroll"
           "--test-case=*prints the graph of the script's optexe build*"
