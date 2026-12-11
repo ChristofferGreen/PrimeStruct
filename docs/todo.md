@@ -769,9 +769,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `scripts/check_spec_docs.py` and `./scripts/compile.sh --release` pass cleanly
   - stop_rule: directory relocation and path updates only; no app or compiler behavior changes.
 
-- [ ] TODO-6872: Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`)
+- [~] TODO-6872: Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`)
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a7b19b4f0f0293943), 2026-12-11
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 1 (docs organization)
   - parallel_track: repo-architecture
