@@ -3,6 +3,7 @@
 #include "SemanticsHelpers.h"
 #include "SemanticsValidateLambdaClosures.h"
 #include "primec/support/BuiltinGenericTypes.h"
+#include "primec/support/DiagnosticNames.h"
 
 #include <algorithm>
 
@@ -384,45 +385,39 @@ bool BorrowChecker::validateTaskSpawnCall(
   return true;
 }
 
-std::string BorrowChecker::diagnosticTypeText(const std::string &typeText) const {
-  const std::string normalized = normalizeBindingTypeName(typeText);
-  auto joinArgs = [&](const std::vector<std::string> &args) {
-    std::string text;
-    for (size_t i = 0; i < args.size(); ++i) {
-      text += (i == 0 ? "" : ", ") + diagnosticTypeText(args[i]);
+namespace {
+
+// The semantics spells a type in a diagnostic as the program wrote it: closures read `closure`, the box of a
+// `Function` value reads `Function`, and a template keeps its arity.
+TypeDisplayOptions diagnosticTypeOptions() {
+  TypeDisplayOptions options;
+  options.normalizeType = [](const std::string &text) { return normalizeBindingTypeName(text); };
+  options.closureMarker = LambdaClosureStructPrefix;
+  options.spellFunctionBoxes = true;
+  options.keepTemplateArity = true;
+  return options;
+}
+
+TemplateInstanceLookup diagnosticInstanceLookup(const BorrowCheckerHost &host) {
+  return [&host](const std::string &typeText) -> std::optional<TemplateInstanceName> {
+    std::string path = typeText;
+    if (host.defMap.count(path) == 0) {
+      path = resolveStructTypePath(typeText, "", host.structNames);
     }
-    return text;
+    const auto defIt = host.defMap.find(path);
+    if (defIt == host.defMap.end() || defIt->second == nullptr ||
+        defIt->second->instanceOfTemplate.empty()) {
+      return std::nullopt;
+    }
+    return TemplateInstanceName{defIt->second->instanceOfTemplate,
+                                defIt->second->instanceTemplateArgs};
   };
-  std::string base;
-  std::string argText;
-  if (splitTemplateTypeName(normalized, base, argText)) {
-    std::vector<std::string> args;
-    if (splitTopLevelTemplateArgs(argText, args)) {
-      return diagnosticTypeText(base) + "<" + joinArgs(args) + ">";
-    }
-    return normalized;
-  }
-  std::string path = normalized;
-  if (host_.defMap.count(path) == 0) {
-    path = resolveStructTypePath(normalized, "", host_.structNames);
-  }
-  if (path.find(LambdaClosureStructPrefix) != std::string::npos) {
-    return "closure";
-  }
-  // Generated types read as written: `/__Function1__t...` and `__Function1` are `Function`.
-  if (const auto defIt = host_.defMap.find(path); defIt != host_.defMap.end() &&
-                                                  defIt->second != nullptr &&
-                                                  !defIt->second->instanceOfTemplate.empty()) {
-    const Definition &def = *defIt->second;
-    const size_t slash = def.instanceOfTemplate.find_last_of('/');
-    return userFacingLoweredTypeLeaf(
-               def.instanceOfTemplate.substr(slash == std::string::npos ? 0 : slash + 1)) +
-           "<" + joinArgs(def.instanceTemplateArgs) + ">";
-  }
-  if (!normalized.empty() && normalized.front() == '/') {
-    return userFacingLoweredTypeLeaf(normalized.substr(normalized.find_last_of('/') + 1));
-  }
-  return userFacingLoweredTypeLeaf(normalized);
+}
+
+} // namespace
+
+std::string BorrowChecker::diagnosticTypeText(const std::string &typeText) const {
+  return typeDisplayText(typeText, diagnosticInstanceLookup(host_), diagnosticTypeOptions());
 }
 
 std::string BorrowChecker::diagnosticDefinitionText(const std::string &path) const {
@@ -431,12 +426,10 @@ std::string BorrowChecker::diagnosticDefinitionText(const std::string &path) con
       defIt->second->instanceOfTemplate.empty()) {
     return path;
   }
-  const Definition &def = *defIt->second;
-  std::string text = def.instanceOfTemplate + "<";
-  for (size_t i = 0; i < def.instanceTemplateArgs.size(); ++i) {
-    text += (i == 0 ? "" : ", ") + diagnosticTypeText(def.instanceTemplateArgs[i]);
-  }
-  return text + ">";
+  return definitionDisplayText(
+      TemplateInstanceName{defIt->second->instanceOfTemplate, defIt->second->instanceTemplateArgs},
+      diagnosticInstanceLookup(host_),
+      diagnosticTypeOptions());
 }
 
 std::string BorrowChecker::diagnosticInstantiationChain(const std::string &path) const {

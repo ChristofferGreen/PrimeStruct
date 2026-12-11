@@ -141,7 +141,6 @@ of sync with them.
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
-| TODO-6085 | The semantics validator uses the shared demangle helper | deferred | diagnostics-demangle-semantics |
 | TODO-6067 | x86_64 native emits FMA3 `vfmadd231sd` and `vfmadd231ss` | deferred | stdlib-math-fma |
 | TODO-5545 | Record the macOS AppKit manual smoke checklist | deferred | native-ui-macos-manual |
 | TODO-6019 | PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person | ready | build-dogfood |
@@ -188,7 +187,7 @@ of sync with them.
 - Build system (docs/BuildSystemPlan.md; after the startup lane): TODO-6019
 - Modules and libraries (docs/ModulesAndLibrariesPlan.md; after the startup lane): TODO-5933 (`ScriptEngine::addLibrary`) and TODO-6216 (the source-hash compiler build id) landed; TODO-6218 (a link merges only the functions the program reaches) landed; TODO-6217 (`Script::libraries()` and the records in the bytecode) landed; deferred TODO-6219 (the check of the records at load, the options wait for the owner); TODO-6032 (`string` and `Pointer<T>` results) landed; deferred TODO-5932 (back-end code in libraries:  measured the library part of `/std/http` at 0.55 to 0.6 s, under the owner's 1 s trigger, so B does not pay yet; TODO-6276 `optexe` unit and TODO-6277 native stay deferred), TODO-6173 (a borrowed sum parameter, refused as a library root with its rule named) landed, TODO-6213 (the named refusal of sum, `Result` and error struct results) landed, TODO-6222 (a public `[sum]` in the interface and a sum result, option A) landed, TODO-6214 (`vector<T>` results), TODO-6215 (collections-root rule for library roots) and TODO-6223 (packed `Result` and error struct results) landed
 - Backend parity:  (Wasm control-flow pattern of two file programs) (Wasm `PrintArgv` fault text); deferred TODO-6182 (Wasm file open errors) (Wasm string heap, byte operations, literals, arguments and `LoadStringLength` landed), TODO-6180 and TODO-6331 (Wasm formatting and parsing of floats) landed, TODO-6059, TODO-6051, TODO-6142 (Linux recursion depths) (Wasm concurrency)
-- Frontend and diagnostics (split from TODO-5520): deferred TODO-6085 (a different receiver text in worker query facts), TODO-6207 (the bare `push` on a stdlib `Vector` has no position)
+- Frontend and diagnostics (split from TODO-5520): deferred TODO-6207 (the bare `push` on a stdlib `Vector` has no position)
 - Fused `fma` (IR opcodes `FmaF32` and `FmaF64`, done on the VM, the C++ emitters, arm64 native and GLSL): deferred TODO-6067 (x86_64 native FMA3, needs an x86_64 machine) (Wasm exact emulation)
 - macOS support: TODO-5545 (needs macOS)
 - Optimizing backends (docs/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
@@ -533,20 +532,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
-
-- [~] TODO-6085: The semantics validator uses the shared demangle helper
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-adb8e4c91b4f4af72), 2026-12-10
-  - created_at: 2026-11-19
-  - phase: Correctness audit 2026-10 (split from TODO-5520)
-  - parallel_track: diagnostics-demangle-semantics
-  - scope: `SemanticsValidator::diagnosticTypeText` and `diagnosticDefinitionText` rebuild the template spelling on their own; make them call the helper of TODO-6079.
-  - acceptance:
-    - both members delegate to `primec/support/DiagnosticNames.h`; semantics diagnostics tests unchanged
-    - full release gate green
-  - stop_rule: semantics diagnostics builder only.
-  - notes: tried 2026-12-10 and reverted: the members live on `BorrowChecker` (compiler/sema/src/BorrowCheckerTaskHandles.cpp), not on the validator, and `templateInstanceDisplayName` does not give their text. Four tests of tests/unit/semantics/calls_and_flow/test_semantics_calls_and_flow_sendable.cpp fail: the definition text keeps the template namespace (`/run<closure>`, `/consume<ReadSlice<i32>>`; the helper drops it: `run<...>`), a closure argument reads `closure` (the helper prints `main__lambda0<i32>`), and a type argument that is not an instance reads `Pointer<Function<...>>` through `userFacingLoweredTypeLeaf` (the helper leaves `__Function1`). Delegating needs the helper to take those three spellings as options, or the owner to accept the helper's spelling and change the four expected texts. Decision needed before it is worked.
 
 - [ ] TODO-6067: x86_64 native emits FMA3 `vfmadd231sd` and `vfmadd231ss`
   - owner: ai

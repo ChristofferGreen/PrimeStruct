@@ -31,4 +31,31 @@ std::string templateInstanceDisplayName(const TemplateInstanceName &instance,
 // are.
 std::string userFacingDiagnosticText(const std::string &text, const TemplateInstanceLookup &lookup);
 
+// How a type or a definition reads in a diagnostic of the semantics, which spells a type as it is written in the
+// program rather than as its text. Every option is off by default.
+struct TypeDisplayOptions {
+  // Applied to each type text before it is read (`int` is `i32`); empty reads the text as it is.
+  std::function<std::string(const std::string &typeText)> normalizeType;
+  // A type whose text contains this reads `closure`, instance or not (`main__lambda0__t4f2` is `closure`, not
+  // `main__lambda0<i32>`); empty leaves lambda types as they are.
+  std::string closureMarker;
+  // The generated box of a `Function` value (`__Function1`, also as the template of an instance) reads `Function`.
+  bool spellFunctionBoxes = false;
+  // The template of an instance keeps its arity suffix (`Result__arity2<i32, Oops>`) instead of dropping it.
+  bool keepTemplateArity = false;
+};
+
+// `Pointer<Function<i32>>` for the text `Pointer</__Function1__t4f2>`: `typeText` read structurally. Template
+// arguments are joined with `, `; a generated instance (as `lookup` knows it) reads `Leaf<arguments>` with its
+// namespace dropped; a rooted type name reads as its leaf and any other name as it is.
+std::string typeDisplayText(const std::string &typeText,
+                            const TemplateInstanceLookup &lookup,
+                            const TypeDisplayOptions &options);
+
+// `/pkg/run<closure>` for an instance of the template `/pkg/run`: the template as the definition was written,
+// namespace and arity kept, with its arguments read by `typeDisplayText`.
+std::string definitionDisplayText(const TemplateInstanceName &instance,
+                                  const TemplateInstanceLookup &lookup,
+                                  const TypeDisplayOptions &options);
+
 } // namespace primec

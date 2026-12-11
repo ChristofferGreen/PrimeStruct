@@ -132,6 +132,90 @@ TEST_CASE("text without a known generated name is unchanged") {
   CHECK(primec::userFacingDiagnosticText("", lookup) == "");
 }
 
+namespace {
+
+primec::TemplateInstanceLookup typeDisplayLookup() {
+  return [](const std::string &path) -> std::optional<primec::TemplateInstanceName> {
+    if (path == "/main__lambda0__t41") {
+      return primec::TemplateInstanceName{"/main__lambda0", {"i32"}};
+    }
+    if (path == "/__Function1__t77") {
+      return primec::TemplateInstanceName{"/__Function1", {"i32", "/pkg/Oops"}};
+    }
+    if (path == "/std/result/Result__arity2__t5") {
+      return primec::TemplateInstanceName{"/std/result/Result__arity2", {"i32", "/pkg/Oops"}};
+    }
+    return std::nullopt;
+  };
+}
+
+} // namespace
+
+TEST_CASE("type display text with no options drops namespaces and the arity") {
+  const primec::TemplateInstanceLookup lookup = typeDisplayLookup();
+  const primec::TypeDisplayOptions options;
+  CHECK(primec::typeDisplayText("/std/result/Result__arity2__t5", lookup, options) ==
+        "Result<i32, Oops>");
+  CHECK(primec::typeDisplayText("Pointer</pkg/Oops,i32>", lookup, options) == "Pointer<Oops, i32>");
+  CHECK(primec::typeDisplayText("std/pkg/Oops", lookup, options) == "std/pkg/Oops");
+  CHECK(primec::typeDisplayText("Pointer<A,,B>", lookup, options) == "Pointer<A,,B>");
+  CHECK(primec::typeDisplayText("/main__lambda0__t41", lookup, options) == "main__lambda0<i32>");
+  CHECK(primec::typeDisplayText("/__Function1__t77", lookup, options) == "__Function1<i32, Oops>");
+}
+
+TEST_CASE("type display option closure marker reads a lambda type as closure") {
+  const primec::TemplateInstanceLookup lookup = typeDisplayLookup();
+  primec::TypeDisplayOptions options;
+  options.closureMarker = "__lambda";
+  CHECK(primec::typeDisplayText("/main__lambda0__t41", lookup, options) == "closure");
+  CHECK(primec::typeDisplayText("/main__lambda3", lookup, options) == "closure");
+  CHECK(primec::typeDisplayText("Pointer</main__lambda0__t41>", lookup, options) ==
+        "Pointer<closure>");
+  CHECK(primec::typeDisplayText("/pkg/Oops", lookup, options) == "Oops");
+}
+
+TEST_CASE("type display option function boxes reads the box of a function value as Function") {
+  const primec::TemplateInstanceLookup lookup = typeDisplayLookup();
+  primec::TypeDisplayOptions options;
+  options.spellFunctionBoxes = true;
+  CHECK(primec::typeDisplayText("/__Function1__t77", lookup, options) == "Function<i32, Oops>");
+  CHECK(primec::typeDisplayText("Pointer<__Function2>", lookup, options) == "Pointer<Function>");
+  CHECK(primec::typeDisplayText("__FunctionX", lookup, options) == "__FunctionX");
+  CHECK(primec::typeDisplayText("__Function", lookup, options) == "__Function");
+}
+
+TEST_CASE("type display option template arity keeps the arity suffix of a template") {
+  const primec::TemplateInstanceLookup lookup = typeDisplayLookup();
+  primec::TypeDisplayOptions options;
+  options.keepTemplateArity = true;
+  CHECK(primec::typeDisplayText("/std/result/Result__arity2__t5", lookup, options) ==
+        "Result__arity2<i32, Oops>");
+}
+
+TEST_CASE("type display option normalize type reads each type text through the hook") {
+  const primec::TemplateInstanceLookup lookup = typeDisplayLookup();
+  primec::TypeDisplayOptions options;
+  options.normalizeType = [](const std::string &text) {
+    return text == "int" ? std::string("i32") : text;
+  };
+  CHECK(primec::typeDisplayText("Pointer<int>", lookup, options) == "Pointer<i32>");
+}
+
+TEST_CASE("definition display text keeps the namespace of the template") {
+  const primec::TemplateInstanceLookup lookup = typeDisplayLookup();
+  primec::TypeDisplayOptions options;
+  options.closureMarker = "__lambda";
+  options.spellFunctionBoxes = true;
+  CHECK(primec::definitionDisplayText({"/run", {"/main__lambda0__t41", "/pkg/Oops"}},
+                                      lookup,
+                                      options) == "/run<closure, Oops>");
+  CHECK(primec::definitionDisplayText(
+            {"/std/result/Result__arity2", {"i32"}}, lookup, primec::TypeDisplayOptions{}) ==
+        "/std/result/Result__arity2<i32>");
+  CHECK(primec::definitionDisplayText({"/run", {"/__Function1__t77"}}, lookup, options) ==
+        "/run<Function<i32, Oops>>");
+}
+
 TEST_CASE("a lowering failure is located at the innermost expression that has a position") {
   primec::Expr call;
   call.sourceLine = 9;

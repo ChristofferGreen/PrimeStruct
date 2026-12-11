@@ -1,5 +1,7 @@
 #include "primec/support/DiagnosticNames.h"
 
+#include "primec/support/TypeText.h"
+
 #include <cctype>
 #include <string_view>
 
@@ -130,6 +132,79 @@ std::string userFacingDiagnosticText(const std::string &text,
     index = end;
   }
   return out;
+}
+
+namespace {
+
+bool isFunctionBoxLeaf(const std::string &leaf) {
+  constexpr std::string_view Prefix = "__Function";
+  return leaf.size() > Prefix.size() && leaf.compare(0, Prefix.size(), Prefix) == 0 &&
+         leaf.find_first_not_of("0123456789", Prefix.size()) == std::string::npos;
+}
+
+bool containsClosureMarker(const std::string &text, const TypeDisplayOptions &options) {
+  return !options.closureMarker.empty() && text.find(options.closureMarker) != std::string::npos;
+}
+
+std::string spellLeaf(const std::string &leaf, const TypeDisplayOptions &options) {
+  if (options.spellFunctionBoxes && isFunctionBoxLeaf(leaf)) {
+    return "Function";
+  }
+  return containsClosureMarker(leaf, options) ? std::string("closure") : leaf;
+}
+
+std::string joinTypeArguments(const std::vector<std::string> &arguments,
+                              const TemplateInstanceLookup &lookup,
+                              const TypeDisplayOptions &options) {
+  std::string text;
+  for (size_t i = 0; i < arguments.size(); ++i) {
+    text += (i == 0 ? "" : ", ") + typeDisplayText(arguments[i], lookup, options);
+  }
+  return text;
+}
+
+} // namespace
+
+std::string typeDisplayText(const std::string &typeText,
+                            const TemplateInstanceLookup &lookup,
+                            const TypeDisplayOptions &options) {
+  const std::string normalized = options.normalizeType ? options.normalizeType(typeText) : typeText;
+  std::string base;
+  std::string argumentText;
+  if (splitTemplateTypeName(normalized, base, argumentText)) {
+    std::vector<std::string> arguments;
+    if (splitTopLevelTemplateArgs(argumentText, arguments)) {
+      return typeDisplayText(base, lookup, options) + "<" +
+             joinTypeArguments(arguments, lookup, options) + ">";
+    }
+    return normalized;
+  }
+  if (containsClosureMarker(normalized, options)) {
+    return "closure";
+  }
+  if (lookup) {
+    if (const std::optional<TemplateInstanceName> instance = lookup(normalized);
+        instance.has_value()) {
+      const size_t slash = instance->templatePath.find_last_of('/');
+      std::string leaf = slash == std::string::npos ? instance->templatePath
+                                                    : instance->templatePath.substr(slash + 1);
+      if (!options.keepTemplateArity) {
+        leaf = templateLeafWithoutArity(leaf);
+      }
+      return spellLeaf(leaf, options) + "<" +
+             joinTypeArguments(instance->arguments, lookup, options) + ">";
+    }
+  }
+  if (!normalized.empty() && normalized.front() == '/') {
+    return spellLeaf(normalized.substr(normalized.find_last_of('/') + 1), options);
+  }
+  return spellLeaf(normalized, options);
+}
+
+std::string definitionDisplayText(const TemplateInstanceName &instance,
+                                  const TemplateInstanceLookup &lookup,
+                                  const TypeDisplayOptions &options) {
+  return instance.templatePath + "<" + joinTypeArguments(instance.arguments, lookup, options) + ">";
 }
 
 } // namespace primec

@@ -2514,6 +2514,7 @@ are left unarchived.
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-6083 | The arity and shape of an `on_error` handler are checked in semantics | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6084 | Internal lowering errors (`missing semantic-product ...`) say so | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6085 | The semantics validator uses the shared demangle helper | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-6086 | Native coverage kept after the Apple shard cleanup | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6087 | A block-form call of a user function does not break a later call of the same function | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6088 | A bare statement call of a user function named `vector` or `map` runs the user function | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
