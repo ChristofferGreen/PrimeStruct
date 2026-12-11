@@ -934,10 +934,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: target restructuring only; no source changes beyond include lines.
 
-- [ ] TODO-7317: One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella
+- [~] TODO-7317: One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7314
+  - claimed_by: lang-a (worktree-agent-ab24ec2659f11f237), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
