@@ -384,7 +384,7 @@ file. The largest:
 | File | Lines | Statements |
 |---|---|---|
 | `compiler/sema/src/monomorph/rewrites/TemplateMonomorphExpressionRewrite.h` | 3,226 | ~1,221 |
-| `compiler/ir/lowerer/IrLowererLowerSumHelpers.h` | 2,876 | ~1,193 |
+| `compiler/ir/lowerer/structs/IrLowererLowerSumHelpers.h` | 2,876 | ~1,193 |
 | `compiler/ir/lowerer/IrLowererLowerStatementsExpr.h` | 2,615 | ~1,010 |
 | `compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h` | 1,674 | ~642 |
 | `compiler/sema/src/monomorph/TemplateMonomorphImplicitTemplateInference.h` | 1,361 | — |
@@ -392,7 +392,7 @@ file. The largest:
 | `compiler/ir/lowerer/inline/IrLowererLowerInlineCalls.h` | 1,021 | — |
 | `compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionReceiverResolution.h` | 894 | — |
 | `compiler/sema/src/monomorph/TemplateMonomorphCoreUtilities.h` | 820 | — |
-| `compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.h` | 818 | — |
+| `compiler/ir/lowerer/collections/IrLowererLowerEmitExprCollectionHelpers.h` | 818 | — |
 
 These fragments defeat separate compilation, inflate the translation unit
 that includes them, and make it impossible to build or test the contained

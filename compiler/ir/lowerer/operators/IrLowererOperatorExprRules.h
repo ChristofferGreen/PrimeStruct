@@ -10,8 +10,8 @@
 #include "operators/IrLowererOperatorComparisonHelpers.h"
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
 #include "core/IrLowererSharedTypes.h"
-#include "IrLowererStructAssign.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructAssign.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

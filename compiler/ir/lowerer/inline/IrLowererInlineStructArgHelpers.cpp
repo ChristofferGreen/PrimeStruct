@@ -2,7 +2,7 @@
 
 #include "primec/ast/AstFieldModifiers.h"
 #include "flow/IrLowererFlowHelpers.h"
-#include "IrLowererOwnedArrayField.h"
+#include "collections/IrLowererOwnedArrayField.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 
 #include <limits>

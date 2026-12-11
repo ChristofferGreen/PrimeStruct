@@ -3,16 +3,16 @@
 #include <array>
 #include <string_view>
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererCountAccessHelpers.h"
+#include "access/IrLowererCountAccessHelpers.h"
 #include "effects/IrLowererGpuEffects.h"
 #include "effects/IrLowererLowerEffects.h"
 #include "effects/IrLowererNativeEffects.h"
 #include "core/IrLowererRequirementContractHelpers.h"
 #include "results/IrLowererResultHelpers.h"
-#include "IrLowererStructLayoutHelpers.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructLayoutHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "effects/IrLowererVmEffects.h"
 
 namespace primec::ir_lowerer {

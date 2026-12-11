@@ -3,7 +3,7 @@
 // Helpers shared by the IrLowererLowerInferenceDispatchSetup*.cpp units (split out of
 // IrLowererLowerInferenceDispatchSetup.cpp without changes).
 #include "inference/IrLowererLowerInferenceSetup.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "results/IrLowererResultHelpers.h"

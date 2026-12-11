@@ -1,10 +1,10 @@
 #include "flow/IrLowererFlowHelpers.h"
-#include "IrLowererOwnedArrayField.h"
+#include "collections/IrLowererOwnedArrayField.h"
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <string_view>

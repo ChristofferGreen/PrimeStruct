@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <sstream>
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 

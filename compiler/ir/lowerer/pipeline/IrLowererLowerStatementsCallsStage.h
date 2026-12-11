@@ -11,7 +11,7 @@
 #include "flow/IrLowererOnErrorHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "pipeline/IrLowererLowerStatementsSourceMapStep.h"
-#include "IrLowererStatementCallHelpers.h"
+#include "statements/IrLowererStatementCallHelpers.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

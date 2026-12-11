@@ -2,15 +2,15 @@
 
 #include <utility>
 
-#include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStatementBindingHelpers.h"
+#include "statements/IrLowererStatementBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "results/IrLowererResultMetadataHelpersFileLocal.h"

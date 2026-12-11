@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 
-#include "IrLowererStatementCallHelpers.h"
+#include "statements/IrLowererStatementCallHelpers.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

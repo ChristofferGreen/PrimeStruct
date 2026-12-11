@@ -4,14 +4,14 @@
 #include <vector>
 
 #include "primec/support/StdlibCollectionPaths.h"
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererCountAccessClassifiers.h"
+#include "access/IrLowererCountAccessClassifiers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 

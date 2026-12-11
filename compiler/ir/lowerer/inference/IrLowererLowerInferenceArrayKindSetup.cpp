@@ -1,6 +1,6 @@
 #include "inference/IrLowererLowerInferenceSetup.h"
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"

@@ -3,16 +3,16 @@
 // Helpers shared by the IrLowererOperatorCollectionMutationHelpers*.cpp units (split out of
 // IrLowererOperatorCollectionMutationHelpers.cpp without changes).
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererIndexKindHelpers.h"
+#include "access/IrLowererIndexKindHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererStructFieldBindingHelpers.h"
+#include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "IrLowererVectorRecordLayoutHelpers.h"
+#include "collections/IrLowererVectorRecordLayoutHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include <algorithm>
 #include <cstring>

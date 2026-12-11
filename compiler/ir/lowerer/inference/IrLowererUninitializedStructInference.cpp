@@ -1,4 +1,4 @@
-#include "IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererUninitializedTypeHelpers.h"
 
 #include <algorithm>
 #include <cctype>
@@ -6,11 +6,11 @@
 #include <unordered_set>
 
 #include "core/IrLowererHelpers.h"
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererStructFieldBindingHelpers.h"
+#include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"

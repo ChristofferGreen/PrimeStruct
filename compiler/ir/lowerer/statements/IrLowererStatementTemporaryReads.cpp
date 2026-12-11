@@ -1,0 +1,346 @@
+#include "statements/IrLowererStatementTemporaryReads.h"
+
+#include <string>
+#include <utility>
+
+#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "statements/IrLowererReturnShapes.h"
+#include "collections/IrLowererReturnedArray.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
+
+namespace primec::ir_lowerer {
+
+Expr makeTemporaryReceiverBinding(const Expr &receiver, int32_t tempLocal) {
+  Expr hiddenBinding;
+  hiddenBinding.setKind(Expr::Kind::Call);
+  hiddenBinding.isBinding = true;
+  hiddenBinding.setName("__temporary_receiver_" + std::to_string(tempLocal));
+  hiddenBinding.setNamespacePrefix(receiver.namespacePrefix());
+  hiddenBinding.sourceLine = receiver.sourceLine;
+  hiddenBinding.sourceColumn = receiver.sourceColumn;
+  hiddenBinding.mutableArgs().push_back(receiver);
+  return hiddenBinding;
+}
+
+void replaceWithHiddenLocalName(Expr &target,
+                                const std::string &name,
+                                const std::string &namespacePrefix) {
+  target = Expr{};
+  target.setKind(Expr::Kind::Name);
+  target.setName(name);
+  target.setNamespacePrefix(namespacePrefix);
+}
+
+bool emitStatementLifetimeBinding(LowerSetupStageState &setupStage,
+                                  const LowerReturnEmitStatementFn &emitStatement,
+                                  const Expr &hiddenBinding,
+                                  LocalMap &readLocals) {
+  const size_t scopeDepth = setupStage.fileScopeStack.size() - 1;
+  const size_t entriesBefore = setupStage.fileScopeStack[scopeDepth].size();
+  if (!emitStatement(hiddenBinding, readLocals)) {
+    return false;
+  }
+  const auto &scope = setupStage.fileScopeStack[scopeDepth];
+  for (size_t entry = entriesBefore; entry < scope.size(); ++entry) {
+    if (scope[entry] < 0) {
+      setupStage.statementTemporaryDrops.push_back(scope[entry]);
+    }
+  }
+  return true;
+}
+
+bool readsStatementVectorTemporary(const StatementTemporaryServices &s,
+                                   const Expr &candidate,
+                                   const LocalMap &localsIn) {
+  return candidate.kind() == Expr::Kind::Call && candidate.args().size() == 2 &&
+         !s.setupStage.fileScopeStack.empty() && s.setupStage.statementNesting > 0 &&
+         isFreshBuiltinVectorExpr(candidate.args().front(),
+                                  makeCallOrMethodResolver(s.resolveDefinitionCall,
+                                                           s.resolveMethodCallDefinition,
+                                                           localsIn),
+                                  &s.setupStage.inferredVectorResults);
+}
+
+bool isPlaceInStatementVectorTemporary(const StatementTemporaryServices &s,
+                                       const Expr &place,
+                                       const LocalMap &localsIn) {
+  const Expr *current = &place;
+  while (current->kind() == Expr::Kind::Call && !current->args().empty()) {
+    if (readsStatementVectorTemporary(s, *current, localsIn)) {
+      return true;
+    }
+    if (!(current->isFieldAccess && current->args().size() == 1) &&
+        !isElementAccessCopySourceExpr(*current)) {
+      return false;
+    }
+    current = &current->args().front();
+  }
+  return false;
+}
+
+namespace {
+
+using RuleResult = std::optional<bool>;
+
+// `at(items, i)` and `at_unsafe(items, i)` spelled as a call or a method.
+bool isSimpleElementReadName(const Expr &expr) {
+  return isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe");
+}
+
+// A returned array that is an argument of this call (IrLowererReturnedArrayHoist.h).
+RuleResult tryHoistReturnedArrayArguments(const StatementTemporaryServices &s,
+                                          const Expr &expr,
+                                          const LocalMap &localsIn) {
+  if (!mayHoistReturnedArrayArguments(s.setupStage, expr)) {
+    return std::nullopt;
+  }
+  ReturnedArrayHoistResult hoist;
+  if (!hoistReturnedArrayArguments(s.returnedArrayHoist, localsIn, expr, hoist)) {
+    return std::nullopt;
+  }
+  if (hoist.failed || !s.error.empty() || !s.emitExpr(hoist.rewritten, hoist.locals)) {
+    return false;
+  }
+  emitReturnedArrayAliasHandoff(
+      s.setupStage.function.instructions,
+      [&]() { return s.allocTempLocal(); },
+      hoist.hoisted,
+      hoist.arrayCallee != nullptr
+          ? returnedArrayOwnedFlag(s.setupStage.returnedArrayResult, hoist.arrayCallee)
+          : -1,
+      s.activeInlineContext != nullptr && hoist.arrayCallee != nullptr &&
+              s.activeInlineContext->forwardDefPath == hoist.arrayCallee->fullPath
+          ? s.activeInlineContext->ownedResultFlagLocal
+          : -1);
+  return true;
+}
+
+// The declared type of the hidden local that holds a fresh vector: the constructor's element, the element type of
+// the task handle a `wait` reads, or the callee's declared or inferred return type.
+void declareHiddenVectorType(const StatementTemporaryServices &s,
+                             Expr &hiddenBinding,
+                             const Expr &receiver,
+                             const LocalMap &localsIn) {
+  Transform vectorType;
+  vectorType.name = "vector";
+  std::string collectionName;
+  if (getBuiltinCollectionName(receiver, collectionName)) {
+    vectorType.templateArgs = receiver.templateArgs();
+  } else if (isSimpleCallName(receiver, "wait") && receiver.args().size() == 1 &&
+             receiver.args().front().kind() == Expr::Kind::Name) {
+    // The vector a task returned: its element type is on the handle.
+    const auto handleIt = localsIn.find(receiver.args().front().name());
+    if (handleIt != localsIn.end() && !handleIt->second.taskResultVectorElementText.empty()) {
+      vectorType.templateArgs.push_back(handleIt->second.taskResultVectorElementText);
+    }
+  } else if (const Definition *maker = makeCallOrMethodResolver(
+                 s.resolveDefinitionCall, s.resolveMethodCallDefinition, localsIn)(receiver);
+             maker != nullptr) {
+    hiddenBinding.setNamespacePrefix(maker->namespacePrefix);
+    for (const auto &transform : maker->transforms) {
+      std::string base;
+      std::string elementText;
+      if (transform.name == "return" && transform.templateArgs.size() == 1 &&
+          splitTemplateTypeName(
+              trimTemplateTypeText(transform.templateArgs.front()), base, elementText)) {
+        vectorType.templateArgs.push_back(trimTemplateTypeText(elementText));
+        break;
+      }
+    }
+    if (vectorType.templateArgs.empty()) {
+      if (std::string inferredElement =
+              builtinVectorResultElementText(*maker, &s.setupStage.inferredVectorResults);
+          !inferredElement.empty()) {
+        vectorType.templateArgs.push_back(std::move(inferredElement));
+      }
+    }
+  }
+  if (vectorType.templateArgs.size() == 1) {
+    hiddenBinding.mutableTransforms().push_back(std::move(vectorType));
+  }
+}
+
+// A fresh builtin vector that is only read (`make_values().count()`, `make_rows()[1i32].id`) is a hidden local of a
+// scope that spans the read: it is lowered like any named vector and destroyed once the scalar result is loaded
+// (docs/spec/value-lifecycle.md, Ownership).
+RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
+                                  const Expr &expr,
+                                  const LocalMap &localsIn) {
+  auto &function = s.setupStage.function;
+  if (expr.kind() != Expr::Kind::Call || expr.isBinding || s.setupStage.fileScopeStack.empty()) {
+    return std::nullopt;
+  }
+  size_t fieldDepth = 0;
+  const Expr *read = &expr;
+  while (read->isFieldAccess && read->args().size() == 1 &&
+         read->args().front().kind() == Expr::Kind::Call) {
+    read = &read->args().front();
+    ++fieldDepth;
+  }
+  const bool countRead = read->args().size() == 1 && fieldDepth == 0 &&
+                         (isSimpleCallName(*read, "count") || isSimpleCallName(*read, "capacity"));
+  const bool elementRead = read->args().size() == 2 && isSimpleElementReadName(*read);
+  if (!((countRead || elementRead) && !read->isFieldAccess && !read->isBinding &&
+        read->bodyArguments().empty() &&
+        (isTaskVectorWait(read->args().front(), localsIn) ||
+         isFreshBuiltinVectorExpr(read->args().front(),
+                                  makeCallOrMethodResolver(s.resolveDefinitionCall,
+                                                           s.resolveMethodCallDefinition,
+                                                           localsIn),
+                                  &s.setupStage.inferredVectorResults)))) {
+    return std::nullopt;
+  }
+  const Definition *reader = read->isMethodCall ? s.resolveMethodCallDefinition(*read, localsIn)
+                                                : s.resolveDefinitionCall(*read);
+  const auto resultKind = countRead ? LocalInfo::ValueKind::Int32 : s.inferExprKind(expr, localsIn);
+  const bool scalarResult = resultKind != LocalInfo::ValueKind::Unknown &&
+                            resultKind != LocalInfo::ValueKind::String &&
+                            (countRead || s.inferStructExprPath(expr, localsIn).empty());
+  // An element read as a struct, a `String` or a vector stays a place inside the hidden local, which
+  // then lives to the end of the statement: every consumer copies out of it like out of a named vector.
+  const bool statementLifetime =
+      !scalarResult && elementRead && fieldDepth == 0 && s.setupStage.statementNesting > 0;
+  if (!((reader == nullptr || reader->fullPath.rfind("/std/", 0) == 0) &&
+        (scalarResult || statementLifetime))) {
+    return std::nullopt;
+  }
+  const Expr &receiver = read->args().front();
+  Expr hiddenBinding;
+  hiddenBinding.setKind(Expr::Kind::Call);
+  hiddenBinding.isBinding = true;
+  hiddenBinding.setName("__vector_read_" + std::to_string(s.allocTempLocal()));
+  hiddenBinding.setNamespacePrefix(receiver.namespacePrefix());
+  hiddenBinding.sourceLine = receiver.sourceLine;
+  hiddenBinding.sourceColumn = receiver.sourceColumn;
+  hiddenBinding.mutableArgs().push_back(receiver);
+  declareHiddenVectorType(s, hiddenBinding, receiver, localsIn);
+  Expr readExpr = expr;
+  Expr *readCopy = &readExpr;
+  for (size_t depth = 0; depth < fieldDepth; ++depth) {
+    readCopy = &readCopy->mutableArgs().front();
+  }
+  replaceWithHiddenLocalName(
+      readCopy->mutableArgs().front(), hiddenBinding.name(), receiver.namespacePrefix());
+  if (statementLifetime) {
+    LocalMap readLocals = localsIn;
+    if (!emitStatementLifetimeBinding(s.setupStage, s.emitStatement, hiddenBinding, readLocals)) {
+      return false;
+    }
+    return s.emitExpr(readExpr, readLocals);
+  }
+  s.pushFileScope();
+  LocalMap readLocals = localsIn;
+  if (!s.emitStatement(hiddenBinding, readLocals) || !s.emitExpr(readExpr, readLocals)) {
+    return false;
+  }
+  const int32_t resultLocal = s.allocTempLocal();
+  function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(resultLocal)});
+  s.emitFileScopeCleanup(s.setupStage.fileScopeStack.back());
+  s.popFileScope();
+  function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(resultLocal)});
+  return true;
+}
+
+// A method call or element read on a call result that owns resources (`make_values().count()`) binds the receiver to
+// a hidden local that lives to the end of the statement and is destroyed there, so the receiver is evaluated once and
+// is still alive while the method reads it (docs/spec/value-lifecycle.md).
+RuleResult tryEmitReadOfCallResult(const StatementTemporaryServices &s,
+                                   const Expr &expr,
+                                   const LocalMap &localsIn) {
+  const bool receiverReadForm =
+      expr.isMethodCall ||
+      // A stdlib reader (`at`, `count`, `capacity`) of a stdlib vector record a call returns (the builtin vector
+      // keeps its own path). `count(make())` keeps its plain name until the call is emitted, so the name is
+      // matched as spelled as well as by the path of the resolved helper.
+      (expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.args().empty() &&
+       (isStdlibVectorValueReaderPath(expr.name(), expr.args().size()) ||
+        (expr.args().size() == 1 &&
+         (isSimpleCallName(expr, "count") || isSimpleCallName(expr, "capacity")))) &&
+       expr.args().front().kind() == Expr::Kind::Call &&
+       isCollectionVectorRecordPath(s.inferStructExprPath(expr.args().front(), localsIn))) ||
+      (expr.args().size() == 2 && isSimpleElementReadName(expr));
+  if (!(expr.kind() == Expr::Kind::Call && receiverReadForm && !expr.isBinding &&
+        !expr.isFieldAccess && !expr.args().empty() &&
+        expr.args().front().kind() == Expr::Kind::Call && !s.setupStage.fileScopeStack.empty() &&
+        s.setupStage.statementNesting > 0 &&
+        // A call shaped like an element access (`bag.at(i)`) is a temporary when it resolves to a user definition
+        // that returns the value; a builtin vector's element read is a place (`isTemporaryStructCopySource`).
+        ((!s.ownedTemporaryStructPath(expr.args().front(), localsIn).empty() &&
+          s.isTemporaryStructCopySource(expr.args().front(), localsIn)) ||
+         (isSimpleCallName(expr.args().front(), "wait") && expr.args().front().args().size() == 1 &&
+          expr.args().front().args().front().kind() == Expr::Kind::Name &&
+          !s.inferStructExprPath(expr.args().front(), localsIn).empty())))) {
+    return std::nullopt;
+  }
+  const Expr &receiver = expr.args().front();
+  Expr hiddenBinding = makeTemporaryReceiverBinding(receiver, s.allocTempLocal());
+  Expr methodExpr = expr;
+  replaceWithHiddenLocalName(
+      methodExpr.mutableArgs().front(), hiddenBinding.name(), receiver.namespacePrefix());
+  LocalMap readLocals = localsIn;
+  if (!emitStatementLifetimeBinding(s.setupStage, s.emitStatement, hiddenBinding, readLocals)) {
+    return false;
+  }
+  return s.emitExpr(methodExpr, readLocals);
+}
+
+// A method call on a field of a call result (`make().text.view()`): the view is a loan on the field, which is a
+// place inside the temporary, so the temporary becomes a hidden local that lives to the end of the statement and is
+// destroyed there, after the view was read (docs/spec/value-lifecycle.md, Ownership).
+RuleResult tryEmitMethodOnFieldOfCallResult(const StatementTemporaryServices &s,
+                                            const Expr &expr,
+                                            const LocalMap &localsIn) {
+  if (!(expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.isBinding &&
+        !expr.isFieldAccess && !expr.args().empty() && expr.args().front().isFieldAccess &&
+        !s.setupStage.fileScopeStack.empty() && s.setupStage.statementNesting > 0)) {
+    return std::nullopt;
+  }
+  const Expr *base = &expr.args().front();
+  while (base->isFieldAccess && base->args().size() == 1) {
+    base = &base->args().front();
+  }
+  if (!(base->kind() == Expr::Kind::Call && !base->isFieldAccess && !base->isBinding &&
+        !s.ownedTemporaryStructPath(*base, localsIn).empty() &&
+        s.isTemporaryStructCopySource(*base, localsIn))) {
+    return std::nullopt;
+  }
+  Expr hiddenBinding = makeTemporaryReceiverBinding(*base, s.allocTempLocal());
+  Expr methodExpr = expr;
+  Expr *rewrite = &methodExpr.mutableArgs().front();
+  while (rewrite->isFieldAccess && rewrite->args().size() == 1 &&
+         rewrite->args().front().isFieldAccess) {
+    rewrite = &rewrite->mutableArgs().front();
+  }
+  replaceWithHiddenLocalName(
+      rewrite->mutableArgs().front(), hiddenBinding.name(), base->namespacePrefix());
+  LocalMap readLocals = localsIn;
+  if (!emitStatementLifetimeBinding(s.setupStage, s.emitStatement, hiddenBinding, readLocals)) {
+    return false;
+  }
+  return s.emitExpr(methodExpr, readLocals);
+}
+
+} // namespace
+
+std::optional<bool> tryEmitStatementTemporaryRead(const StatementTemporaryServices &services,
+                                                  const Expr &expr,
+                                                  const LocalMap &localsIn) {
+  if (const RuleResult result = tryHoistReturnedArrayArguments(services, expr, localsIn);
+      result.has_value()) {
+    return result;
+  }
+  if (const RuleResult result = tryEmitFreshVectorRead(services, expr, localsIn);
+      result.has_value()) {
+    return result;
+  }
+  if (const RuleResult result = tryEmitReadOfCallResult(services, expr, localsIn);
+      result.has_value()) {
+    return result;
+  }
+  return tryEmitMethodOnFieldOfCallResult(services, expr, localsIn);
+}
+
+} // namespace primec::ir_lowerer

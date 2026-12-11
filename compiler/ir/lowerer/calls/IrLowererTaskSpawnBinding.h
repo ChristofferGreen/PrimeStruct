@@ -5,11 +5,11 @@
 
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
-#include "IrLowererLowerSumHelpers.h"
+#include "structs/IrLowererLowerSumHelpers.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererSharedTypes.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {

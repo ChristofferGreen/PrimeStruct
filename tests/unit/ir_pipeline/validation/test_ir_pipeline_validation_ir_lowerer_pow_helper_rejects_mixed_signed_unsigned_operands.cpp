@@ -903,13 +903,17 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
                                              "compiler/sema/src/validator/SemanticsValidator.cpp"))
                                              ? std::filesystem::path(".")
                                              : std::filesystem::path("..");
-  const std::string collectionMutation = readText(repoRoot / "compiler" / "ir" / "lowerer" /
-                                                  "IrLowererOperatorCollectionMutationHelpers.cpp");
-  const std::string inlineCalls =
-      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererLowerInlineCalls.cpp") +
-      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererInlineBuiltinHelperCalls.cpp") +
-      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererInlineExpansion.cpp") +
-      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererInlineParameterBinding.cpp");
+  const std::string collectionMutation =
+      readText(repoRoot / "compiler" / "ir" / "lowerer" / "operators" /
+               "IrLowererOperatorCollectionMutationHelpers.cpp");
+  const std::string inlineCalls = readText(repoRoot / "compiler" / "ir" / "lowerer" / "inline" /
+                                           "IrLowererLowerInlineCalls.cpp") +
+                                  readText(repoRoot / "compiler" / "ir" / "lowerer" / "inline" /
+                                           "IrLowererInlineBuiltinHelperCalls.cpp") +
+                                  readText(repoRoot / "compiler" / "ir" / "lowerer" / "inline" /
+                                           "IrLowererInlineExpansion.cpp") +
+                                  readText(repoRoot / "compiler" / "ir" / "lowerer" / "inline" /
+                                           "IrLowererInlineParameterBinding.cpp");
 
   CHECK(collectionMutation.find("nextLocal += 8") == std::string::npos);
   CHECK(inlineCalls.find("nextLocal += 4") == std::string::npos);

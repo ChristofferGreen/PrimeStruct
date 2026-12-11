@@ -1,16 +1,16 @@
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
-#include "IrLowererVectorElementLocation.h"
+#include "access/IrLowererVectorElementLocation.h"
 
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererIndexKindHelpers.h"
+#include "access/IrLowererIndexKindHelpers.h"
 #include "inline/IrLowererInlineParamHelpers.h"
-#include "IrLowererPointeeRecordPaths.h"
+#include "access/IrLowererPointeeRecordPaths.h"
 #include "calls/IrLowererReferenceCallAddress.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererStructFieldBindingHelpers.h"
+#include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <algorithm>

@@ -1,5 +1,5 @@
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
-#include "IrLowererStatementBindingHelpers.h"
+#include "statements/IrLowererStatementBindingHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 

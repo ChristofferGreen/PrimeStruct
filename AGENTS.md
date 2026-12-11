@@ -280,11 +280,16 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   desugaring, omitted struct initializers), so backend passes should assume canonicalized forms.
 - **Implementation layout:** semantics is ~200 `.cpp` translation units under `compiler/sema/src/`
   that implement one class, `SemanticsValidator` (declared in `validator/SemanticsValidator.h`);
-  the IR lowerer is likewise compileable units under `compiler/ir/lowerer/`
-  (for example `IrLowererLowerEffects.{h,cpp}`). Touching `SemanticsValidator.h` rebuilds
+  the IR lowerer is likewise compileable units under `compiler/ir/lowerer/<domain>/`
+  (for example `effects/IrLowererLowerEffects.{h,cpp}`). Touching `SemanticsValidator.h` rebuilds
   every unit that includes it (~125); `PRIMESTRUCT_SEMANTICS_PCH` (default ON) precompiles it
   for those units. Prefer adding new reusable logic as explicit `.h/.cpp` units with clear
   interfaces instead of adding new member-declaration or include-only fragments.
+  `compiler/ir/lowerer/` has no source files at its root either: each lives in the directory for what it does (`core/`,
+  `pipeline/`, `effects/`, `inference/`, `inline/`, `calls/`, `emit/`, `operators/`, `access/`, `collections/`,
+  `statements/`, `bindings/`, `flow/`, `results/`, `structs/`, `strings/`). `compiler/ir/lowerer` is a private include root of
+  `primec_ir_lib` (and of the test targets that reach lowerer headers through `tests/support/`), and every private include is
+  spelled `#include "<dir>/IrLowererX.h"`; a new file goes in the directory of its domain, never at the root.
   `compiler/sema/src/` has no files at its root: each file lives in the domain directory for what it does
   (`helpers/`, `validator/`, `pipeline/`, `definitions/`, `bindings/`, `statements/`, `expr/` (`calls/`,
   `collections/`), `inference/` (`collections/`, `method_targets/`), `typecheck/`, `graph/`, `monomorph/`

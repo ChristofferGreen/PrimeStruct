@@ -1,8 +1,8 @@
 #include "results/IrLowererResultInternal.h"
 #include "strings/IrLowererStringPushMarks.h"
 
-#include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

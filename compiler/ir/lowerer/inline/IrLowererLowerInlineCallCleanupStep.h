@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "IrLowererStatementCallHelpers.h"
+#include "statements/IrLowererStatementCallHelpers.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

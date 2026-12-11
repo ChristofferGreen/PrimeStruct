@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererUninitializedTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 

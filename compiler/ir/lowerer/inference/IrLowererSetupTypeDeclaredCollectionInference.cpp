@@ -3,7 +3,7 @@
 #include <functional>
 
 #include "core/IrLowererHelpers.h"
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"

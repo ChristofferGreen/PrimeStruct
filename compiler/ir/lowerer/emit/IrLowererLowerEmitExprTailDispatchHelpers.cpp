@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererDefinitionPathIndex.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

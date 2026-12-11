@@ -2,9 +2,9 @@ set(_primestruct_ir_lowerer_sources
   calls/IrLowererCallHelpers.cpp
   core/IrLowererLegacyCollectionBranchCounters.cpp
   core/IrLowererSemanticProductTargetAdapters.cpp
-  IrLowererAccessTargetResolution.cpp
-  IrLowererAccessLoadHelpers.cpp
-  IrLowererIndexedAccessEmit.cpp
+  access/IrLowererAccessTargetResolution.cpp
+  access/IrLowererAccessLoadHelpers.cpp
+  access/IrLowererIndexedAccessEmit.cpp
   calls/IrLowererCallResolution.cpp
   inline/IrLowererInlineNativeCallDispatch.cpp
   inline/IrLowererInlineCallContext.cpp
@@ -21,94 +21,94 @@ set(_primestruct_ir_lowerer_sources
   inline/IrLowererInlineDispatchVectorRules.cpp
   inline/IrLowererInlineTargetClassifier.cpp
   emit/IrLowererNativeTailDispatch.cpp
-  IrLowererBindingTransformHelpers.cpp
-  IrLowererBindingTypeHelpers.cpp
-  IrLowererCountAccessClassifiers.cpp
-  IrLowererCountAccessHelpers.cpp
-  IrLowererCountAccessHelpersClassify.cpp
-  IrLowererCountAccessHelpersEmit.cpp
+  bindings/IrLowererBindingTransformHelpers.cpp
+  bindings/IrLowererBindingTypeHelpers.cpp
+  access/IrLowererCountAccessClassifiers.cpp
+  access/IrLowererCountAccessHelpers.cpp
+  access/IrLowererCountAccessHelpersClassify.cpp
+  access/IrLowererCountAccessHelpersEmit.cpp
   calls/IrLowererFileWriteHelpers.cpp
   flow/IrLowererFlowBufferHelpers.cpp
   flow/IrLowererFlowControlHelpers.cpp
-  IrLowererStructCopySources.cpp
-  IrLowererOwnedArrayField.cpp
-  IrLowererOwnedArrayLocal.cpp
-  IrLowererRecordLocalAssign.cpp
-  IrLowererReturnedArray.cpp
-  IrLowererReturnedArrayHoist.cpp
-  IrLowererSumFieldLayout.cpp
-  IrLowererFreshVectorExpr.cpp
-  IrLowererStructCopyHelpers.cpp
+  structs/IrLowererStructCopySources.cpp
+  collections/IrLowererOwnedArrayField.cpp
+  collections/IrLowererOwnedArrayLocal.cpp
+  structs/IrLowererRecordLocalAssign.cpp
+  collections/IrLowererReturnedArray.cpp
+  collections/IrLowererReturnedArrayHoist.cpp
+  structs/IrLowererSumFieldLayout.cpp
+  collections/IrLowererFreshVectorExpr.cpp
+  structs/IrLowererStructCopyHelpers.cpp
   flow/IrLowererFlowLoopHelpers.cpp
   flow/IrLowererFlowVectorHelpers.cpp
   flow/IrLowererFlowHelpers.cpp
   flow/IrLowererSharedReturnExits.cpp
   core/IrLowererBuiltinNameHelpers.cpp
   core/IrLowererHelpers.cpp
-  IrLowererIndexKindHelpers.cpp
+  access/IrLowererIndexKindHelpers.cpp
   inline/IrLowererInlineCallContextHelpers.cpp
   inline/IrLowererInlinePackedArgs.cpp
   inline/IrLowererInlineParamArgumentInfo.cpp
   inline/IrLowererInlineParamHelpers.cpp
   inline/IrLowererInlineStructArgHelpers.cpp
-  IrLowererBindingInit.cpp
-  IrLowererBindingVectorTail.cpp
-  IrLowererBindingCopyInit.cpp
-  IrLowererBindingValueInit.cpp
-  IrLowererReturnStatementPrep.cpp
-  IrLowererKeyValueDirectHelper.cpp
+  bindings/IrLowererBindingInit.cpp
+  collections/IrLowererBindingVectorTail.cpp
+  bindings/IrLowererBindingCopyInit.cpp
+  bindings/IrLowererBindingValueInit.cpp
+  statements/IrLowererReturnStatementPrep.cpp
+  collections/IrLowererKeyValueDirectHelper.cpp
   emit/IrLowererEmitTailCallDispatch.cpp
   emit/IrLowererEmitTailRules.cpp
-  IrLowererLoopStatements.cpp
+  statements/IrLowererLoopStatements.cpp
   core/IrLowererSemanticTypeRef.cpp
-  IrLowererBindingLocalInfo.cpp
+  bindings/IrLowererBindingLocalInfo.cpp
   flow/IrLowererScopeCleanup.cpp
   calls/IrLowererTaskSpawnBinding.cpp
   emit/IrLowererNativeTailArrayVectorTarget.cpp
   operators/IrLowererOperatorExprRules.cpp
   calls/IrLowererDirectDefinitionCall.cpp
   calls/IrLowererMethodDefinitionCall.cpp
-  IrLowererFieldAccessEmit.cpp
+  access/IrLowererFieldAccessEmit.cpp
   results/IrLowererResultCombinators.cpp
   results/IrLowererResultFileCalls.cpp
   emit/IrLowererEmitExprDispatch.cpp
   emit/IrLowererEmitHelpers.cpp
-  IrLowererBuiltinVectorElementHelper.cpp
-  IrLowererExprStatements.cpp
-  IrLowererBindingStatement.cpp
-  IrLowererStatementContext.cpp
-  IrLowererStatementServices.cpp
-  IrLowererStatementDispatch.cpp
-  IrLowererStatementCalls.cpp
-  IrLowererKeyValueHelperCanonicalization.cpp
-  IrLowererReturnStatement.cpp
-  IrLowererBuiltinStatements.cpp
-  IrLowererStorageStatements.cpp
-  IrLowererStructBinding.cpp
-  IrLowererSumBinding.cpp
-  IrLowererUninitializedBinding.cpp
-  IrLowererStorageAccess.cpp
+  access/IrLowererBuiltinVectorElementHelper.cpp
+  statements/IrLowererExprStatements.cpp
+  bindings/IrLowererBindingStatement.cpp
+  statements/IrLowererStatementContext.cpp
+  statements/IrLowererStatementServices.cpp
+  statements/IrLowererStatementDispatch.cpp
+  statements/IrLowererStatementCalls.cpp
+  collections/IrLowererKeyValueHelperCanonicalization.cpp
+  statements/IrLowererReturnStatement.cpp
+  statements/IrLowererBuiltinStatements.cpp
+  statements/IrLowererStorageStatements.cpp
+  structs/IrLowererStructBinding.cpp
+  structs/IrLowererSumBinding.cpp
+  bindings/IrLowererUninitializedBinding.cpp
+  access/IrLowererStorageAccess.cpp
   results/IrLowererPackedResultPayload.cpp
   calls/IrLowererCallHeadRules.cpp
   emit/IrLowererNameLiteralEmit.cpp
-  IrLowererStatementTemporaryReads.cpp
+  statements/IrLowererStatementTemporaryReads.cpp
   core/IrLowererSemanticTypeText.cpp
-  IrLowererCollectionAccessCalls.cpp
-  IrLowererCountAccessCalls.cpp
-  IrLowererStructAssign.cpp
-  IrLowererStructInitializerCallee.cpp
+  access/IrLowererCollectionAccessCalls.cpp
+  access/IrLowererCountAccessCalls.cpp
+  structs/IrLowererStructAssign.cpp
+  structs/IrLowererStructInitializerCallee.cpp
   pipeline/IrLowererLower.cpp
   effects/IrLowererLowerEffects.cpp
-  IrLowererLowerEmitExprCollectionHelpers.cpp
+  collections/IrLowererLowerEmitExprCollectionHelpers.cpp
   inline/IrLowererLowerInlineCalls.cpp
   flow/IrLowererLowerEmitExprTryHelpers.cpp
   flow/IrLowererTryContext.cpp
   flow/IrLowererTryResultInfo.cpp
   flow/IrLowererTryResultEmitter.cpp
-  IrLowererLowerSumHelpers.cpp
-  IrLowererLowerSumHelpersConstructEmit.cpp
-  IrLowererLowerSumHelpersPickAndDiagnostics.cpp
-  IrLowererLowerSumHelpersPickStatement.cpp
+  structs/IrLowererLowerSumHelpers.cpp
+  structs/IrLowererLowerSumHelpersConstructEmit.cpp
+  structs/IrLowererLowerSumHelpersPickAndDiagnostics.cpp
+  structs/IrLowererLowerSumHelpersPickStatement.cpp
   pipeline/IrLowererLowerStatementsExprHelpers.cpp
   emit/IrLowererLowerEmitExprPrintArg.cpp
   emit/IrLowererLowerEmitExprTailDispatchHelpers.cpp
@@ -145,7 +145,7 @@ set(_primestruct_ir_lowerer_sources
   flow/IrLowererOnErrorHelpers.cpp
   operators/IrLowererOperatorArithmeticHelpers.cpp
   operators/IrLowererOperatorArcHyperbolicHelpers.cpp
-  IrLowererKeyValueConstructorRewrite.cpp
+  collections/IrLowererKeyValueConstructorRewrite.cpp
   operators/IrLowererMathEmitter.cpp
   operators/IrLowererPreciseMath.cpp
   operators/IrLowererMathAtan2.cpp
@@ -157,16 +157,16 @@ set(_primestruct_ir_lowerer_sources
   operators/IrLowererOperatorCollectionMutationHelpers.cpp
   operators/IrLowererOperatorConversionsAndCallsHelpers.cpp
   operators/IrLowererOperatorMemoryPointerHelpers.cpp
-  IrLowererVectorElementLocation.cpp
-  IrLowererPointeeRecordPaths.cpp
+  access/IrLowererVectorElementLocation.cpp
+  access/IrLowererPointeeRecordPaths.cpp
   operators/IrLowererOperatorPowAbsSignHelpers.cpp
   operators/IrLowererOperatorSaturateRoundingRootsHelpers.cpp
   flow/IrLowererEntryResultExit.cpp
   core/IrLowererLibraryRoots.cpp
   core/IrLowererRecursionAnalysis.cpp
   results/IrLowererPackedErrorTypes.cpp
-  IrLowererSlotResultShapes.cpp
-  IrLowererCollectionRecordShapes.cpp
+  collections/IrLowererSlotResultShapes.cpp
+  collections/IrLowererCollectionRecordShapes.cpp
   calls/IrLowererRealCallBlockerText.cpp
   calls/IrLowererRealCallParameterTypes.cpp
   inline/IrLowererInlineReport.cpp
@@ -177,7 +177,7 @@ set(_primestruct_ir_lowerer_sources
   core/IrLowererDefinitionPathIndex.cpp
   calls/IrLowererTaskSpawn.cpp
   calls/IrLowererFunctionAddress.cpp
-  IrLowererReturnShapes.cpp
+  statements/IrLowererReturnShapes.cpp
   core/IrLowererRequirementContractHelpers.cpp
   inference/IrLowererReturnInferenceHelpers.cpp
   results/IrLowererResultMetadataHelpers.cpp
@@ -187,7 +187,7 @@ set(_primestruct_ir_lowerer_sources
   core/IrLowererRuntimeErrorHelpers.cpp
   inference/IrLowererSetupInferenceHelpers.cpp
   inference/IrLowererSetupInferenceReturnKinds.cpp
-  IrLowererSetupLocalsHelpers.cpp
+  bindings/IrLowererSetupLocalsHelpers.cpp
   operators/IrLowererSetupMathHelpers.cpp
   inference/IrLowererSetupTypeDeclaredCollectionInference.cpp
   inference/IrLowererSetupTypeCollectionHelpers.cpp
@@ -198,24 +198,24 @@ set(_primestruct_ir_lowerer_sources
   inference/IrLowererSetupTypeHelpers.cpp
   inference/IrLowererSetupTypeReturnKindHelpers.cpp
   inference/IrLowererSetupTypeStructPathHelpers.cpp
-  IrLowererStatementBindingStatementEmit.cpp
-  IrLowererStatementBindingHelpers.cpp
-  IrLowererStatementBindingTypeMetadata.cpp
-  IrLowererStatementCallEmission.cpp
-  IrLowererStatementCallHelpers.cpp
+  statements/IrLowererStatementBindingStatementEmit.cpp
+  statements/IrLowererStatementBindingHelpers.cpp
+  statements/IrLowererStatementBindingTypeMetadata.cpp
+  statements/IrLowererStatementCallEmission.cpp
+  statements/IrLowererStatementCallHelpers.cpp
   core/IrLowererLocalDebugNames.cpp
   strings/IrLowererStringCallHelpers.cpp
   strings/IrLowererStringPushMarks.cpp
   strings/IrLowererStringLiteralHelpers.cpp
-  IrLowererStructFieldBindingHelpers.cpp
-  IrLowererStructLayoutHelpers.cpp
-  IrLowererStructSlotLayoutHelpers.cpp
-  IrLowererStructReturnPathHelpers.cpp
-  IrLowererStructTypeHelpers.cpp
+  structs/IrLowererStructFieldBindingHelpers.cpp
+  structs/IrLowererStructLayoutHelpers.cpp
+  structs/IrLowererStructSlotLayoutHelpers.cpp
+  structs/IrLowererStructReturnPathHelpers.cpp
+  structs/IrLowererStructTypeHelpers.cpp
   core/IrLowererTemplateTypeParseHelpers.cpp
-  IrLowererUninitializedSetupBuilders.cpp
+  bindings/IrLowererUninitializedSetupBuilders.cpp
   inference/IrLowererUninitializedStructInference.cpp
-  IrLowererUninitializedTypeHelpers.cpp
+  bindings/IrLowererUninitializedTypeHelpers.cpp
 )
 list(TRANSFORM _primestruct_ir_lowerer_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 set(PRIMESTRUCT_IR_LOWERER_SOURCES ${_primestruct_ir_lowerer_sources} PARENT_SCOPE)

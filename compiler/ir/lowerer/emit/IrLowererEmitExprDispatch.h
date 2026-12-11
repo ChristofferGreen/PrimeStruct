@@ -5,11 +5,11 @@
 #include <string>
 
 #include "calls/IrLowererCallHeadRules.h"
-#include "IrLowererCollectionAccessCalls.h"
-#include "IrLowererCountAccessCalls.h"
+#include "access/IrLowererCollectionAccessCalls.h"
+#include "access/IrLowererCountAccessCalls.h"
 #include "calls/IrLowererDirectDefinitionCall.h"
 #include "emit/IrLowererEmitTailCallDispatch.h"
-#include "IrLowererFieldAccessEmit.h"
+#include "access/IrLowererFieldAccessEmit.h"
 #include "pipeline/IrLowererLowerExprEmitSetup.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "calls/IrLowererMethodDefinitionCall.h"
@@ -18,8 +18,8 @@
 #include "results/IrLowererResultCombinators.h"
 #include "results/IrLowererResultFileCalls.h"
 #include "core/IrLowererSharedTypes.h"
-#include "IrLowererStatementTemporaryReads.h"
-#include "IrLowererStorageAccess.h"
+#include "statements/IrLowererStatementTemporaryReads.h"
+#include "access/IrLowererStorageAccess.h"
 #include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {

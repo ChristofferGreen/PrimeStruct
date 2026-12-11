@@ -3,17 +3,17 @@
 #include <functional>
 
 #include "primec/support/StdlibCollectionPaths.h"
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "calls/IrLowererCallHelperTypes.h"
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererOwnedArrayField.h"
+#include "collections/IrLowererOwnedArrayField.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStructInitializerCallee.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructInitializerCallee.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 

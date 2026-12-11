@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IrLowererReturnShapes.h"
+#include "statements/IrLowererReturnShapes.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "flow/IrLowererOnErrorHelpers.h"

@@ -2,8 +2,8 @@
 
 #include <functional>
 
-#include "IrLowererStructLayoutHelpers.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructLayoutHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/frontend/FrontendSyntax.h"
 
 namespace primec::ir_lowerer {

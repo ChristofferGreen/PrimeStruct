@@ -1,16 +1,16 @@
 #include "results/IrLowererResultInternal.h"
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStatementBindingHelpers.h"
+#include "statements/IrLowererStatementBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "IrLowererKeyValueConstructorRewrite.h"
+#include "collections/IrLowererKeyValueConstructorRewrite.h"
 
 namespace primec::ir_lowerer {
 

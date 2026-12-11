@@ -215,7 +215,7 @@ Copies by name (from the duplicate-definition scan):
   `allowsArrayVectorCompatibilitySuffix` (5), `isRemovedVectorCompatibilityHelper`
   (5, including `TemplateMonomorphCollectionCompatibilityPaths.cpp`),
   `experimentalCollectionTypePath`, `collectionHelperPathCandidates`.
-- `stripGeneratedHelperSuffix` (6): `compiler/ir/lowerer/IrLowererCountAccessInternal.h:132`,
+- `stripGeneratedHelperSuffix` (6): `compiler/ir/lowerer/access/IrLowererCountAccessInternal.h:132`,
   `compiler/ir/lowerer/inference/IrLowererSetupTypeCollectionHelpers.cpp:18`,
   `compiler/sema/src/expr/collections/SemanticsValidatorExprArgumentValidationCollections.cpp:15`,
   `compiler/sema/src/definitions/SemanticsValidatorBuildTransforms.cpp:32`, and two in the emitter.

@@ -4,16 +4,16 @@
 #include "inline/IrLowererInlineParamArgumentInfo.h"
 
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
-#include "IrLowererKeyValueConstructorRewrite.h"
+#include "collections/IrLowererKeyValueConstructorRewrite.h"
 
 #include <string_view>
 

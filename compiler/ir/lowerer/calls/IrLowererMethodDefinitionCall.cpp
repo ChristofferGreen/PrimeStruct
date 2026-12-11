@@ -2,8 +2,8 @@
 
 #include <string_view>
 
-#include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"

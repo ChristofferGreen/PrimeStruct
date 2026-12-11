@@ -2,7 +2,7 @@
 
 #include "core/IrLowererHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "pipeline/IrLowererLowerEntrySetup.h"
 #include "pipeline/IrLowererLowerImportsStructsSetup.h"
 #include "pipeline/IrLowererLowerLocalsSetup.h"

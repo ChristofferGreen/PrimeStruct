@@ -1,6 +1,5 @@
 #include "calls/IrLowererFunctionAddress.h"
 
-
 namespace primec::ir_lowerer {
 
 bool lowerFunctionAddressCall(const Definition &getter,

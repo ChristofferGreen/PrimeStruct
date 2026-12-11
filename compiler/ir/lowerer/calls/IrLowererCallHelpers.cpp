@@ -6,8 +6,8 @@
 #include <string_view>
 #include <utility>
 
-#include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererCountAccessHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
+#include "access/IrLowererCountAccessHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

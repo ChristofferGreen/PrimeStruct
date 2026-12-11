@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/SoaPathHelpers.h"

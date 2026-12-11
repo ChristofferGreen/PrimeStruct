@@ -3,16 +3,16 @@
 #include "inline/IrLowererInlineParamHelpers.h"
 #include "calls/IrLowererReferenceCallAddress.h"
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererIndexKindHelpers.h"
+#include "access/IrLowererIndexKindHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererStructFieldBindingHelpers.h"
+#include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "IrLowererVectorRecordLayoutHelpers.h"
+#include "collections/IrLowererVectorRecordLayoutHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 
 #include <algorithm>
@@ -23,11 +23,11 @@
 #include <vector>
 #include "primec/support/StdlibCollectionPaths.h"
 #include "flow/IrLowererFlowHelpers.h"
-#include "IrLowererOwnedArrayField.h"
-#include "IrLowererOwnedArrayLocal.h"
+#include "collections/IrLowererOwnedArrayField.h"
+#include "collections/IrLowererOwnedArrayLocal.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "operators/IrLowererOperatorCollectionMutationHelpersFileLocal.h"
-#include "IrLowererRecordLocalAssign.h"
+#include "structs/IrLowererRecordLocalAssign.h"
 
 namespace primec::ir_lowerer {
 using namespace ir_lowerer_operator_collection_mutation_helpers_file_local;

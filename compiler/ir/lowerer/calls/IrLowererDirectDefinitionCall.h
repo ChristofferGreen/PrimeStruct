@@ -6,9 +6,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "IrLowererKeyValueDirectHelper.h"
+#include "collections/IrLowererKeyValueDirectHelper.h"
 #include "core/IrLowererSharedTypes.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 

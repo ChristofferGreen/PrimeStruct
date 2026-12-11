@@ -4,7 +4,7 @@
 
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererIndexKindHelpers.h"
+#include "access/IrLowererIndexKindHelpers.h"
 
 #include <cstring>
 #include <utility>

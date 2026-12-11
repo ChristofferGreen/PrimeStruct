@@ -8,7 +8,7 @@
 #include "operators/IrLowererOperatorPowAbsSignHelpers.h"
 #include "operators/IrLowererOperatorSaturateRoundingRootsHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStructFieldBindingHelpers.h"
+#include "structs/IrLowererStructFieldBindingHelpers.h"
 
 namespace primec::ir_lowerer {
 

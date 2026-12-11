@@ -1,9 +1,9 @@
 #include "calls/IrLowererDirectDefinitionCall.h"
 
-#include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererCountAccessClassifiers.h"
+#include "access/IrLowererCountAccessClassifiers.h"
 #include "core/IrLowererHelpers.h"
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

@@ -4,7 +4,7 @@
 #include "flow/IrLowererTryResultEmitter.h"
 #include "flow/IrLowererTryResultInfo.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererReturnShapes.h"
+#include "statements/IrLowererReturnShapes.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "primec/support/Diagnostics.h"
 

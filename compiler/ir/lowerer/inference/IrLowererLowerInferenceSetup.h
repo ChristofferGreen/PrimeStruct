@@ -8,12 +8,12 @@
 #include "primec/ast/Ast.h"
 
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererCountAccessHelpers.h"
+#include "access/IrLowererCountAccessHelpers.h"
 #include "inference/IrLowererReturnInferenceHelpers.h"
 #include "operators/IrLowererSetupMathHelpers.h"
 #include "inference/IrLowererSetupInferenceHelpers.h"
 #include "core/IrLowererSharedTypes.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 
 namespace primec {
 struct SemanticProgram;

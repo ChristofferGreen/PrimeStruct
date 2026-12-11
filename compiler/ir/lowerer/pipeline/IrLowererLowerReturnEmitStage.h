@@ -9,13 +9,13 @@
 #include <vector>
 
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererCountAccessHelpers.h"
+#include "access/IrLowererCountAccessHelpers.h"
 #include "pipeline/IrLowererLowerExprEmitSetup.h"
 #include "pipeline/IrLowererLowerReturnCallsSetup.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "results/IrLowererResultHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStatementBindingHelpers.h"
+#include "statements/IrLowererStatementBindingHelpers.h"
 #include "strings/IrLowererStringCallHelpers.h"
 #include "primec/support/Diagnostics.h"
 #include "primec/support/CallbackTypes.h"

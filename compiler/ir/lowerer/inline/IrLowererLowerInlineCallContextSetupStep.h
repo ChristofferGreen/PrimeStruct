@@ -4,8 +4,8 @@
 #include <functional>
 #include <string>
 
-#include "IrLowererReturnedArray.h"
-#include "IrLowererStatementCallHelpers.h"
+#include "collections/IrLowererReturnedArray.h"
+#include "statements/IrLowererStatementCallHelpers.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

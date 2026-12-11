@@ -1,7 +1,7 @@
 #include "emit/IrLowererLowerEmitExprPrintArg.h"
 
-#include "IrLowererCountAccessHelpers.h"
-#include "IrLowererIndexKindHelpers.h"
+#include "access/IrLowererCountAccessHelpers.h"
+#include "access/IrLowererIndexKindHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "strings/IrLowererStringLiteralHelpers.h"
 #include "primec/ir/Ir.h"

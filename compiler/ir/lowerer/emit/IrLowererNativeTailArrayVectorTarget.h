@@ -5,7 +5,7 @@
 
 #include "emit/IrLowererLowerEmitExprTailDispatchHelpers.h"
 #include "core/IrLowererSharedTypes.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 

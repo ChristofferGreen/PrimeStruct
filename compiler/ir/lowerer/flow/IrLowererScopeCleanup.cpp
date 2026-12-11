@@ -5,8 +5,8 @@
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererOwnedArrayLocal.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "collections/IrLowererOwnedArrayLocal.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 

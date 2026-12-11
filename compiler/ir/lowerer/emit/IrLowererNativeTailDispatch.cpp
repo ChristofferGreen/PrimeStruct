@@ -1,8 +1,8 @@
 #include "calls/IrLowererCallHelpers.h"
 
-#include "IrLowererCountAccessClassifiers.h"
-#include "IrLowererCountAccessHelpers.h"
-#include "IrLowererBindingTypeHelpers.h"
+#include "access/IrLowererCountAccessClassifiers.h"
+#include "access/IrLowererCountAccessHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

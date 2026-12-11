@@ -8,7 +8,7 @@
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrLocalDebugSlots.h"
 #include "core/IrLowererSharedTypes.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 

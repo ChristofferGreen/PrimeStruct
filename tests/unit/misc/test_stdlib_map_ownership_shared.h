@@ -59,10 +59,10 @@ inline std::vector<std::filesystem::path> productionMapTraceFiles() {
 
 inline bool isAllowedMapBackingFile(const std::string &relativePath) {
   static const std::vector<std::string> files = {
-      "compiler/ir/lowerer/IrLowererAccessTargetResolution.cpp",
+      "compiler/ir/lowerer/access/IrLowererAccessTargetResolution.cpp",
       "compiler/ir/lowerer/inline/IrLowererInlinePackedArgs.cpp",
       "compiler/ir/lowerer/inline/IrLowererInlineParamHelpers.cpp",
-      "compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.cpp",
+      "compiler/ir/lowerer/collections/IrLowererLowerEmitExprCollectionHelpers.cpp",
       "compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h",
       "compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp",
       "compiler/ir/lowerer/inference/IrLowererSetupTypeDeclaredCollectionInference.cpp",
@@ -82,9 +82,11 @@ inline bool isAllowedExperimentalMapTrace(const std::string &relativePath,
     return isAllowedMapBackingFile(relativePath);
   }
   if (contains("std/collections/experimental_map/Entry")) {
-    return relativePath == "compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.cpp";
+    return relativePath ==
+           "compiler/ir/lowerer/collections/IrLowererLowerEmitExprCollectionHelpers.cpp";
   }
-  if (relativePath == "compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.cpp" &&
+  if (relativePath ==
+          "compiler/ir/lowerer/collections/IrLowererLowerEmitExprCollectionHelpers.cpp" &&
       contains("receiverDef->fullPath.rfind(\"/std/collections/experimental_map/\", 0) == 0")) {
     return true;
   }
@@ -550,79 +552,97 @@ inline MapOwnershipSources loadMapOwnershipSources() {
       readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprCountCapacityBuiltins.cpp");
   const std::string statementLowererSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererStatementCallEmission.cpp");
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "statements" /
+               "IrLowererStatementCallEmission.cpp");
   const std::string operatorCollectionMutationSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" /
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "operators" /
                "IrLowererOperatorCollectionMutationHelpers.cpp");
   const std::string lowererCallHelpersSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererCallHelpers.cpp");
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "calls" / "IrLowererCallHelpers.cpp");
   const std::string textFilterPipelinePassSource = readText(
       repoRoot() / "compiler" / "syntax" / "src" / "text_filter" / "TextFilterCollections.cpp");
-  const std::string lowerStatementsExprSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererLowerStatementsExprHelpers.cpp");
-  const std::string lowerStatementsBindingsSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererBindingStatement.cpp");
-  const std::string inlineNativeSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
-                                                  "IrLowererInlineNativeCallDispatch.cpp");
-  const std::string nativeTailSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererNativeTailDispatch.cpp");
-  const std::string tailDispatchSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
-                                                  "IrLowererLowerEmitExprTailDispatch.h") +
-                                         readText(repoRoot() / "compiler" / "ir" / "lowerer" /
-                                                  "IrLowererLowerEmitExprTailDispatchHelpers.cpp");
-  const std::string lowerEmitExprCollectionSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererLowerEmitExprCollectionHelpers.cpp");
-  const std::string builtinNameHelpersSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererBuiltinNameHelpers.cpp");
+  const std::string lowerStatementsExprSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "pipeline" /
+               "IrLowererLowerStatementsExprHelpers.cpp");
+  const std::string lowerStatementsBindingsSource = readText(
+      repoRoot() / "compiler" / "ir" / "lowerer" / "bindings" / "IrLowererBindingStatement.cpp");
+  const std::string inlineNativeSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inline" /
+               "IrLowererInlineNativeCallDispatch.cpp");
+  const std::string nativeTailSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
+                                                "emit" / "IrLowererNativeTailDispatch.cpp");
+  const std::string tailDispatchSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "emit" /
+               "IrLowererLowerEmitExprTailDispatch.h") +
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "emit" /
+               "IrLowererLowerEmitExprTailDispatchHelpers.cpp");
+  const std::string lowerEmitExprCollectionSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "collections" /
+               "IrLowererLowerEmitExprCollectionHelpers.cpp");
+  const std::string builtinNameHelpersSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
+                                                        "core" / "IrLowererBuiltinNameHelpers.cpp");
   const std::string lowererHelpersSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererHelpers.cpp");
-  const std::string inlinePackedArgsSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererInlinePackedArgs.cpp");
-  const std::string inlineParamHelpersSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererInlineParamHelpers.cpp");
-  const std::string packedResultSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererPackedResultHelpers.cpp");
-  const std::string uninitializedStructInferenceSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererUninitializedStructInference.cpp");
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "core" / "IrLowererHelpers.cpp");
+  const std::string inlinePackedArgsSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
+                                                      "inline" / "IrLowererInlinePackedArgs.cpp");
+  const std::string inlineParamHelpersSource = readText(
+      repoRoot() / "compiler" / "ir" / "lowerer" / "inline" / "IrLowererInlineParamHelpers.cpp");
+  const std::string packedResultSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
+                                                  "results" / "IrLowererPackedResultHelpers.cpp");
+  const std::string uninitializedStructInferenceSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererUninitializedStructInference.cpp");
   const std::string structSlotLayoutSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererStructSlotLayoutHelpers.cpp");
-  const std::string lowererStructTypeHelpersSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererStructTypeHelpers.cpp");
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "structs" /
+               "IrLowererStructSlotLayoutHelpers.cpp");
+  const std::string lowererStructTypeHelpersSource = readText(
+      repoRoot() / "compiler" / "ir" / "lowerer" / "structs" / "IrLowererStructTypeHelpers.cpp");
   const std::string declaredCollectionInferenceSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" /
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
                "IrLowererSetupTypeDeclaredCollectionInference.cpp");
-  const std::string bindingTypeHelpersSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererBindingTypeHelpers.cpp");
-  const std::string inferenceDispatchSetupSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererLowerInferenceDispatchSetup.cpp");
-  const std::string inferenceBaseKindSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererLowerInferenceBaseKindHelpers.cpp");
-  const std::string setupTypeMethodTargetSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererSetupTypeMethodTargetHelpers.cpp");
-  const std::string setupTypeMethodCallSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererSetupTypeMethodCallResolution.cpp");
-  const std::string setupTypeReceiverTargetSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererSetupTypeReceiverTargetHelpers.cpp");
-  const std::string setupTypeReturnKindSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererSetupTypeReturnKindHelpers.cpp");
+  const std::string bindingTypeHelpersSource = readText(
+      repoRoot() / "compiler" / "ir" / "lowerer" / "bindings" / "IrLowererBindingTypeHelpers.cpp");
+  const std::string inferenceDispatchSetupSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererLowerInferenceDispatchSetup.cpp");
+  const std::string inferenceBaseKindSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererLowerInferenceBaseKindHelpers.cpp");
+  const std::string setupTypeMethodTargetSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererSetupTypeMethodTargetHelpers.cpp");
+  const std::string setupTypeMethodCallSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererSetupTypeMethodCallResolution.cpp");
+  const std::string setupTypeReceiverTargetSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererSetupTypeReceiverTargetHelpers.cpp");
+  const std::string setupTypeReturnKindSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererSetupTypeReturnKindHelpers.cpp");
   const std::string lowererStructReturnPathSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererStructReturnPathHelpers.cpp");
-  const std::string setupTypeCollectionSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererSetupTypeCollectionHelpers.cpp");
-  const std::string countAccessSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererCountAccessHelpers.cpp");
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "structs" /
+               "IrLowererStructReturnPathHelpers.cpp");
+  const std::string setupTypeCollectionSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
+               "IrLowererSetupTypeCollectionHelpers.cpp");
+  const std::string countAccessSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
+                                                 "access" / "IrLowererCountAccessHelpers.cpp");
   const std::string resultMetadataSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererResultMetadataHelpers.cpp");
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "results" /
+               "IrLowererResultMetadataHelpers.cpp");
   const std::string semanticsResultHelpersSource =
       readText(repoRoot() / "compiler" / "sema" / "src" / "validator" /
                "SemanticsValidatorResultHelpers.cpp");
   const std::string statementReturnsSource =
       readText(repoRoot() / "compiler" / "sema" / "src" / "statements" /
                "SemanticsValidatorStatementReturns.cpp");
-  const std::string inlineCallContextSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
-                                                       "IrLowererInlineCallContextHelpers.cpp");
+  const std::string inlineCallContextSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inline" /
+               "IrLowererInlineCallContextHelpers.cpp");
   const std::string accessTargetResolutionSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererAccessTargetResolution.cpp");
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "access" /
+               "IrLowererAccessTargetResolution.cpp");
 
   REQUIRE(!mapSource.empty());
   CHECK_FALSE(std::filesystem::exists(collectionsFile("map2.prime")));

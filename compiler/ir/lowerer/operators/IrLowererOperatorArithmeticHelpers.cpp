@@ -1,6 +1,6 @@
 #include "operators/IrLowererOperatorArithmeticHelpers.h"
 
-#include "IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"

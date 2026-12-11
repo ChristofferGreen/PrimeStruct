@@ -6,8 +6,8 @@
 #include <string>
 #include <vector>
 
-#include "IrLowererStatementCallHelpers.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "statements/IrLowererStatementCallHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

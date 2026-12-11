@@ -2,8 +2,8 @@
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "IrLowererIndexKindHelpers.h"
-#include "IrLowererOwnedArrayLocal.h"
+#include "access/IrLowererIndexKindHelpers.h"
+#include "collections/IrLowererOwnedArrayLocal.h"
 #include "flow/IrLowererScopeCleanup.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "strings/IrLowererStringLiteralHelpers.h"

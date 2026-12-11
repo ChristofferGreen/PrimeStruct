@@ -9,7 +9,7 @@
 #include "primec/ir/Ir.h"
 #include "primec/frontend/SemanticProduct.h"
 
-#include "IrLowererStructFieldBindingHelpers.h"
+#include "structs/IrLowererStructFieldBindingHelpers.h"
 
 namespace primec::ir_lowerer {
 

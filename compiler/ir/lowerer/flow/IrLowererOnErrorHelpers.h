@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "calls/IrLowererCallHelpers.h"
-#include "IrLowererCountAccessHelpers.h"
+#include "access/IrLowererCountAccessHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "primec/ast/Ast.h"

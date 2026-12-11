@@ -5,7 +5,7 @@
 
 #include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
-#include "IrLowererLowerSumHelpers.h"
+#include "structs/IrLowererLowerSumHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererSharedTypes.h"
 #include "primec/ast/Ast.h"

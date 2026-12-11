@@ -4,13 +4,13 @@
 #include <string>
 #include <vector>
 
-#include "IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inline/IrLowererInlineParamHelpers.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "calls/IrLowererTaskSpawn.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStructTypeHelpers.h"
+#include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {

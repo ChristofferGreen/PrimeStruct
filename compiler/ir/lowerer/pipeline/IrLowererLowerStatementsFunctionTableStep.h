@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "IrLowererStatementCallHelpers.h"
+#include "statements/IrLowererStatementCallHelpers.h"
 
 namespace primec::ir_lowerer {
 

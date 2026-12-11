@@ -4,7 +4,7 @@
 
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "IrLowererStatementBindingHelpers.h"
+#include "statements/IrLowererStatementBindingHelpers.h"
 
 namespace primec::ir_lowerer {
 namespace {
