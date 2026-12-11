@@ -850,3 +850,6 @@ lowerer part waits for the header move in `src/ir_lowerer`.
   `resolveSumDefinitionForTypeText` read a text once and need no memo: they use the new `scanTemplateTypeName` (views, no
   copies, no memo; `splitTemplateTypeName` itself now calls it on a miss) (11,699 + 5,608 to 0). Total 26,684 (from 291,180);
   outputs of the six apps byte-identical.
+- 2026-12-11 (lang-b): finished. Lowering time, user CPU of `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` on a loaded machine,
+  three interleaved runs, before against after: 40.33/39.77/42.10 s against 40.72/40.05/34.54 s (not up). Full release gate green
+  (3,617 of 3,617).
