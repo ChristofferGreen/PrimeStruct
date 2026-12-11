@@ -418,7 +418,7 @@ foreach(backendTestTarget IN ITEMS
   target_include_directories(${backendTestTarget} PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/compiler/sema/src)
   target_compile_definitions(${backendTestTarget} PRIVATE PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-  target_link_libraries(${backendTestTarget} PRIVATE primec_backend_registry_lib primec_ir_lib)
+  target_link_libraries(${backendTestTarget} PRIVATE primec_backend_registry_lib primec_driver_lib primec_ir_lib)
   primestructEnableWarnings(${backendTestTarget})
 endforeach()
 

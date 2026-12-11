@@ -16,7 +16,7 @@ FORBIDDEN='posix_spawn|posix_spawnp|fork|vfork|execv|execvp|execve|system|popen|
 check_symbols() {
   local build="$1"
   local found=0
-  for lib in primec_support_lib primec_frontend_lib primec_ir_core_lib primec_ir_lib primec_runtime_lib \
+  for lib in primec_support_lib primec_frontend_lib primec_ir_core_lib primec_ir_lib primec_driver_lib primec_backend_registry_lib primec_runtime_lib \
              primec_embed_runtime_lib primec_embed_lib; do
     local archive="$build/lib${lib}.a"
     [[ -f "$archive" ]] || { echo "missing $archive" >&2; exit 1; }

@@ -3285,6 +3285,7 @@ are left unarchived.
 | TODO-7315 | `primec_support_lib` compiles only `compiler/support` sources | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7316 | `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7317 | One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

@@ -51,3 +51,7 @@ else()
   message(STATUS "clang++ not found - primec will compile generated C++ without a precompiled preamble header")
 endif()
 endif()
+
+install(TARGETS primec_opt_cpp_lib
+        EXPORT PrimeStructTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})

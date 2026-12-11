@@ -2,11 +2,11 @@
 # file in the process with the embedding library, which sits above the IR library that holds the build runner.
 add_library(primec_build_function_steps_lib src/BuildFunctionStepEmbed.cpp)
 target_include_directories(primec_build_function_steps_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
-target_link_libraries(primec_build_function_steps_lib PUBLIC primec_embed_lib primec_ir_lib)
+target_link_libraries(primec_build_function_steps_lib PUBLIC primec_embed_lib primec_driver_lib)
 primestructEnableWarnings(primec_build_function_steps_lib)
 
 add_executable(primec src/main.cpp)
-target_link_libraries(primec PRIVATE primec_backend_registry_lib primec_ir_lib primec_runtime_lib primec_build_function_steps_lib)
+target_link_libraries(primec PRIVATE primec_backend_registry_lib primec_driver_lib primec_ir_lib primec_runtime_lib primec_build_function_steps_lib)
 if(PRIMESTRUCT_MIMALLOC_LINKED)
   target_link_libraries(primec PRIVATE mimalloc)
 endif()
@@ -30,7 +30,7 @@ if(TARGET primec_generated_cpp_pch)
 endif()
 
 add_executable(primevm src/primevm_main.cpp)
-target_link_libraries(primevm PRIVATE primec_ir_lib primec_runtime_lib primec_native_jit_lib)
+target_link_libraries(primevm PRIVATE primec_driver_lib primec_ir_lib primec_runtime_lib primec_native_jit_lib)
 if(PRIMESTRUCT_MIMALLOC_LINKED)
   target_link_libraries(primevm PRIVATE mimalloc)
 endif()

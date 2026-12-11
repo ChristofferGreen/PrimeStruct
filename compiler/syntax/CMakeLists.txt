@@ -1,4 +1,5 @@
 set(PRIMESTRUCT_SYNTAX_SOURCES
+  ${CMAKE_SOURCE_DIR}/compiler/syntax/src/ast/AstMemory.cpp
   ${CMAKE_SOURCE_DIR}/compiler/syntax/src/ast/AstPrinter.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/CompileTimeCallable.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/CompileTimeEvaluation.cpp

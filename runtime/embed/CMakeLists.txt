@@ -11,7 +11,7 @@ primestructEnableWarnings(primec_embed_runtime_lib)
 add_library(primec_embed_lib src/ScriptEngine.cpp)
 target_include_directories(primec_embed_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
-target_link_libraries(primec_embed_lib PUBLIC primec_embed_runtime_lib primec_ir_lib)
+target_link_libraries(primec_embed_lib PUBLIC primec_embed_runtime_lib primec_driver_lib)
 # Where ScriptEngine looks for the stdlib when the caller does not say: the
 # installed copy first, then the source tree this library was built from.
 target_compile_definitions(primec_embed_lib PRIVATE

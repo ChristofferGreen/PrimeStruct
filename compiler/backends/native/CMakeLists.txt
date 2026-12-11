@@ -19,3 +19,7 @@ add_library(primec_native_jit_lib src/NativeJit.cpp)
 target_include_directories(primec_native_jit_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_native_jit_lib PUBLIC primec_native_lib primec_runtime_lib)
 primestructEnableWarnings(primec_native_jit_lib)
+
+install(TARGETS primec_native_lib primec_native_jit_lib
+        EXPORT PrimeStructTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})

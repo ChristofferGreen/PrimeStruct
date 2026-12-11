@@ -162,8 +162,8 @@ of sync with them.
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | blocked | repo-architecture |
-| TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | ready | repo-architecture |
-| TODO-7319 | Each target sees only the include directories of its component and its `depends` | blocked | repo-architecture |
+| TODO-7319 | Each target sees only the include directories of its component and its `depends` | ready | repo-architecture |
+| TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive | ready | repo-architecture |
 
 ### Ready Now
 
@@ -843,7 +843,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-7309: CMake targets match the components, and each target links and sees only what its component may use
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7318, TODO-7319
+  - blocked_on: TODO-7319
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
@@ -854,26 +854,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: closes when TODO-7314..TODO-7319 are finished; no work of its own.
 
-- [~] TODO-7318: `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib`
+- [~] TODO-7319: Each target sees only the include directories of its component and its `depends`
   - owner: ai
   - status: ready
   - claimed_by: lang-a (worktree-agent-a85ee1021967eda23), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - depends_on: TODO-7309 (parent)
-  - scope: `primec_ir_lib` (compiler/ir/CMakeLists.txt) compiles every `compiler/driver/src/*` pipeline source, `compiler/backends/registry/src/IrBackendProfiles.cpp` and `compiler/syntax/src/ast/AstMemory.cpp`. Give `compiler/driver` a CMakeLists.txt with `primec_driver_lib` holding those sources, put `IrBackendProfiles.cpp` into the registry library and `AstMemory.cpp` into the syntax library, and keep `primec_ir_lib` for the IR sources only; callers that link `primec_ir_lib` for the pipeline link the driver library or `primec_backend_lib`. This leaf edits `compiler/ir/CMakeLists.txt`, so it is worked when no one else changes compiler/ir.
-  - acceptance:
-    - `primec_ir_lib` compiles only `compiler/ir` sources and `primec_driver_lib` only `compiler/driver` sources; the matching source exceptions are deleted
-    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` and `primevm --help` are byte-identical to master's
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: target restructuring only; no source changes beyond include lines.
-
-- [~] TODO-7319: Each target sees only the include directories of its component and its `depends`
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-a85ee1021967eda23), 2026-12-11
-  - blocked_on: TODO-7318
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
@@ -884,3 +868,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` are byte-identical to master's
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: include-directory restructuring and its checker rule; no source changes beyond include lines.
+
+- [ ] TODO-7324: `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `scripts/build_ios_embed.sh` (`FULL_LIBS`) and `scripts/check_embed_no_process.sh` (`check_symbols`) name `primec_frontend_lib`, which is an INTERFACE library since the sema split, so `libprimec_frontend_lib.a` is never built; they also miss `primec_syntax_lib`, `primec_sema_lib` and `primec_hir_lib`, and, after TODO-7318, list the driver and registry archives without the emitter libraries they link. Derive the archive list from the targets the embed library links (or list the real archives) and run `check_embed_no_process.sh` once to see it pass.
+  - repro: `cmake -S . -B build-embed -DPRIMESTRUCT_EMBED_NO_PROCESS=ON && cmake --build build-embed --target primec_embed_lib && ls build-embed/libprimec_frontend_lib.a` fails: no such file.
+  - acceptance:
+    - both scripts name only archives the build produces and cover every archive the embed library links
+    - `scripts/check_embed_no_process.sh` passes
+  - stop_rule: script archive lists only.

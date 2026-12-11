@@ -36,3 +36,7 @@ add_library(primec_wasm_lib ${PRIMESTRUCT_WASM_SOURCES})
 target_include_directories(primec_wasm_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_wasm_lib PUBLIC primec_ir_core_lib primec_frontend_lib primec_support_lib)
 primestructEnableWarnings(primec_wasm_lib)
+
+install(TARGETS primec_wasm_lib
+        EXPORT PrimeStructTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})

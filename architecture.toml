@@ -121,11 +121,3 @@ todo = "TODO-7302"
 # Source exceptions: a target that compiles sources of another component. `files` names single sources, `components`
 # allows every source of a component. Each is removed by the child leaf of TODO-7309 it names; an exception no source
 # uses any more is stale and fails the check.
-
-[[source_exceptions]]
-name = "ir-lib-compiles-driver-and-registry-sources"
-target = "primec_ir_lib"
-components = ["compiler/driver"]
-files = ["compiler/backends/registry/src/IrBackendProfiles.cpp", "compiler/syntax/src/ast/AstMemory.cpp"]
-reason = "The IR library compiles the driver pipeline, the backend profiles of the registry and an AST source of syntax."
-todo = "TODO-7318"
