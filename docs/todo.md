@@ -734,9 +734,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: do not start before it is split into leaves.
   - notes: deferred: needs scoping.
 
-- [ ] TODO-5977: Semantics diagnostics go through one builder
+- [~] TODO-5977: Semantics diagnostics go through one builder
   - owner: ai
   - status: deferred
+  - claimed_by: lang-a (worktree-agent-a788a302f1abe2cce), 2026-12-10
   - created_at: 2026-11-12
   - phase: Code reuse (docs/CodeReusePlan.md, section 15)
   - parallel_track: reuse-diagnostic-builder
