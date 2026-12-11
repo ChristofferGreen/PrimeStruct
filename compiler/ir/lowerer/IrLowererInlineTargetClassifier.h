@@ -40,9 +40,10 @@ public:
 
   std::string resolveInlineSemanticTypeText(SymbolId typeTextId, const std::string &typeText);
   static bool isInlineExperimentalVectorTypeName(std::string typeName);
-  bool isInlineVectorTypeText(const std::string &typeText);
+  bool isInlineVectorTypeText(const std::string &typeText, TypeId typeId = InvalidTypeId);
   InlineVectorTargetFact classifyInlineVectorTypeText(SymbolId typeTextId,
-                                                      const std::string &typeText);
+                                                      const std::string &typeText,
+                                                      TypeId typeId = InvalidTypeId);
   static InlineVectorTargetFact combineInlineVectorTargetFacts(InlineVectorTargetFact lhs,
                                                                InlineVectorTargetFact rhs);
   InlineVectorTargetFact classifyInlineVectorTargetFromSemanticFacts(const Expr &targetExpr);
@@ -50,9 +51,9 @@ public:
   bool isSemanticOrLegacyExperimentalVectorTarget(const Expr &targetExpr);
   bool isInlineRawBuiltinSoaVectorTypeText(SymbolId typeTextId, const std::string &typeText);
   bool isRawBuiltinSoaVectorTarget(const Expr &targetExpr);
-  bool isInlineCollectionAccessTypeText(const std::string &typeText);
+  bool isInlineCollectionAccessTypeText(const std::string &typeText, TypeId typeId = InvalidTypeId);
   InlineCollectionAccessTargetFact
-  classifyInlineCollectionAccessTypeText(SymbolId typeTextId, const std::string &typeText);
+  classifyInlineCollectionAccessTypeText(SymbolId typeTextId, const std::string &typeText, TypeId typeId = InvalidTypeId);
   static InlineCollectionAccessTargetFact
   combineInlineCollectionAccessTargetFacts(InlineCollectionAccessTargetFact lhs,
                                            InlineCollectionAccessTargetFact rhs);

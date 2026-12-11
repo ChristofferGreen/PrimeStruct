@@ -9,6 +9,7 @@
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStructInitializerCallee.h"
@@ -106,10 +107,10 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
         targetInfo = candidate;
         return true;
       };
-  std::function<bool(const std::string &, ir_lowerer::ArrayVectorAccessTargetInfo &)>
+  std::function<bool(const std::string &, TypeId, ir_lowerer::ArrayVectorAccessTargetInfo &)>
       inferNativeTailArrayVectorTargetFromTypeText;
   inferNativeTailArrayVectorTargetFromTypeText =
-      [&](const std::string &typeText, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfo) {
+      [&](const std::string &typeText, TypeId typeId, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfo) {
         const std::string normalized = ir_lowerer::trimTemplateTypeText(typeText);
         if (normalized.empty()) {
           return false;
@@ -145,7 +146,7 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
         }
         std::string base;
         std::string argText;
-        if (!splitTemplateTypeName(normalized, base, argText)) {
+        if (!ir_lowerer::splitSemanticTypeRef(semanticProgram, typeId, normalized, base, argText)) {
           return false;
         }
         const std::string normalizedBase = ir_lowerer::trimTemplateTypeText(base);
@@ -155,7 +156,10 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
           if (!splitTemplateArgs(argText, wrappedArgs) || wrappedArgs.size() != 1) {
             return false;
           }
-          return inferNativeTailArrayVectorTargetFromTypeText(wrappedArgs.front(), targetInfo);
+          return inferNativeTailArrayVectorTargetFromTypeText(
+              wrappedArgs.front(),
+              ir_lowerer::semanticTypeRefArgId(semanticProgram, typeId, normalized, 0),
+              targetInfo);
         }
         const std::string collectionName =
             normalizedBase == primec::collection_helpers::kRootedArray
@@ -174,9 +178,10 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
   auto tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText =
       [&](const std::string &typeText,
           SymbolId typeTextId,
+          TypeId typeId,
           ir_lowerer::ArrayVectorAccessTargetInfo &targetInfo) {
         return inferNativeTailArrayVectorTargetFromTypeText(
-            tailDispatchHelpers.resolveSemanticReceiverTypeText(typeText, typeTextId), targetInfo);
+            tailDispatchHelpers.resolveSemanticReceiverTypeText(typeText, typeTextId), typeId, targetInfo);
       };
   auto tryPopulateNativeTailArrayVectorTargetFromSemanticCollection =
       [&](const SemanticProductIndex &semanticIndex) {
@@ -215,19 +220,20 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
         ir_lowerer::findSemanticProductQueryFact(semanticProgram, semanticIndex, targetCallExpr);
     if (queryFact != nullptr) {
       if (tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-              queryFact->bindingTypeText, queryFact->bindingTypeTextId, targetInfoOut) ||
+              queryFact->bindingTypeText, queryFact->bindingTypeTextId, queryFact->bindingTypeId, targetInfoOut) ||
           tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-              queryFact->queryTypeText, queryFact->queryTypeTextId, targetInfoOut) ||
+              queryFact->queryTypeText, queryFact->queryTypeTextId, queryFact->queryTypeId, targetInfoOut) ||
           tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
               queryFact->receiverBindingTypeText,
               queryFact->receiverBindingTypeTextId,
+              queryFact->receiverBindingTypeId,
               targetInfoOut)) {
         return true;
       }
       const std::string bindingType =
           tailDispatchHelpers.resolveSemanticQueryFactTypeText(*queryFact);
       if (tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-              bindingType, InvalidSymbolId, targetInfoOut)) {
+              bindingType, InvalidSymbolId, InvalidTypeId, targetInfoOut)) {
         return true;
       }
     }
@@ -235,14 +241,14 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
             ir_lowerer::findSemanticProductBindingFact(semanticIndex, targetCallExpr);
         bindingFact != nullptr &&
         tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-            bindingFact->bindingTypeText, bindingFact->bindingTypeTextId, targetInfoOut)) {
+            bindingFact->bindingTypeText, bindingFact->bindingTypeTextId, bindingFact->bindingTypeId, targetInfoOut)) {
       return true;
     }
     if (const auto *localAutoFact = ir_lowerer::findSemanticProductLocalAutoFact(
             semanticProgram, semanticIndex, targetCallExpr);
         localAutoFact != nullptr &&
         tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-            localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId, targetInfoOut)) {
+            localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId, localAutoFact->bindingTypeId, targetInfoOut)) {
       return true;
     }
     return false;
