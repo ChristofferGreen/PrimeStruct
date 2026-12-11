@@ -45,7 +45,7 @@ add_library(primec_syntax_lib ${PRIMESTRUCT_SYNTAX_SOURCES})
 target_include_directories(primec_syntax_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 # The compile-time evaluator reads the VM kernel boundary description (TODO-7302 removes this edge).
-target_link_libraries(primec_syntax_lib PUBLIC primec_support_lib primec_runtime_lib)
+target_link_libraries(primec_syntax_lib PUBLIC primec_support_lib)
 primestructEnableWarnings(primec_syntax_lib)
 
 install(TARGETS primec_syntax_lib

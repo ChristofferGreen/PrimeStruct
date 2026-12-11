@@ -7,6 +7,7 @@
 #include <limits>
 
 #include "primec/ir/Ir.h"
+#include "primec/support/U64Comparison.h"
 
 namespace primec {
 
@@ -290,11 +291,11 @@ inline IrPureEval evalPureOpcode(IrOpcode op, uint64_t lhs, uint64_t rhs, uint64
 
   case IrOpcode::CmpEqI32:
   case IrOpcode::CmpEqI64:
-    result = lhs == rhs ? 1 : 0;
+    result = compareU64(U64Comparison::Equal, lhs, rhs) ? 1 : 0;
     return IrPureEval::Ok;
   case IrOpcode::CmpNeI32:
   case IrOpcode::CmpNeI64:
-    result = lhs != rhs ? 1 : 0;
+    result = compareU64(U64Comparison::NotEqual, lhs, rhs) ? 1 : 0;
     return IrPureEval::Ok;
   case IrOpcode::CmpLtI32:
   case IrOpcode::CmpLtI64:
@@ -313,16 +314,16 @@ inline IrPureEval evalPureOpcode(IrOpcode op, uint64_t lhs, uint64_t rhs, uint64
     result = asSigned(lhs) >= asSigned(rhs) ? 1 : 0;
     return IrPureEval::Ok;
   case IrOpcode::CmpLtU64:
-    result = lhs < rhs ? 1 : 0;
+    result = compareU64(U64Comparison::Less, lhs, rhs) ? 1 : 0;
     return IrPureEval::Ok;
   case IrOpcode::CmpLeU64:
-    result = lhs <= rhs ? 1 : 0;
+    result = compareU64(U64Comparison::LessEqual, lhs, rhs) ? 1 : 0;
     return IrPureEval::Ok;
   case IrOpcode::CmpGtU64:
-    result = lhs > rhs ? 1 : 0;
+    result = compareU64(U64Comparison::Greater, lhs, rhs) ? 1 : 0;
     return IrPureEval::Ok;
   case IrOpcode::CmpGeU64:
-    result = lhs >= rhs ? 1 : 0;
+    result = compareU64(U64Comparison::GreaterEqual, lhs, rhs) ? 1 : 0;
     return IrPureEval::Ok;
 
   case IrOpcode::CmpEqF32:

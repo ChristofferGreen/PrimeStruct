@@ -3276,6 +3276,7 @@ are left unarchived.
 | TODO-7295 | UI tests find headless windows by listing them, not by scanning guessed handle ranges | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7296 | The remaining lowerer and HIR type-text splits read the product | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7301 | `support` includes nothing above it: the frontend types and the optimized C++ emitter leave its headers and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's l... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7305 | `primevm_main.cpp` lives in `compiler/bin`, not in the VM component | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |

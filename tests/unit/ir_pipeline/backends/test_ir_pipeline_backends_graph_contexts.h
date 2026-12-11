@@ -3,13 +3,13 @@
 TEST_CASE("semantic product routing fact v1 shape markers match public fields") {
   const std::filesystem::path cwd = std::filesystem::current_path();
   std::filesystem::path directCallFactsPath =
-      cwd / "compiler" / "sema" / "include" / "primec" / "semantic_product" / "DirectCallFacts.h";
+      cwd / "compiler" / "syntax" / "include" / "primec" / "semantic_product" / "DirectCallFacts.h";
   std::filesystem::path methodCallFactsPath =
-      cwd / "compiler" / "sema" / "include" / "primec" / "semantic_product" / "MethodCallFacts.h";
+      cwd / "compiler" / "syntax" / "include" / "primec" / "semantic_product" / "MethodCallFacts.h";
   if (!std::filesystem::exists(directCallFactsPath)) {
-    directCallFactsPath = cwd.parent_path() / "compiler" / "sema" / "include" / "primec" /
+    directCallFactsPath = cwd.parent_path() / "compiler" / "syntax" / "include" / "primec" /
                           "semantic_product" / "DirectCallFacts.h";
-    methodCallFactsPath = cwd.parent_path() / "compiler" / "sema" / "include" / "primec" /
+    methodCallFactsPath = cwd.parent_path() / "compiler" / "syntax" / "include" / "primec" /
                           "semantic_product" / "MethodCallFacts.h";
   }
   REQUIRE(std::filesystem::exists(directCallFactsPath));

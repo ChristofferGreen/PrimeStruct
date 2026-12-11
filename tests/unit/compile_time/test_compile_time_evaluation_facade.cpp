@@ -1,7 +1,7 @@
 #include "primec/frontend/CompileTimeEvaluation.h"
 #include "primec/frontend/CompileTimeCallable.h"
 #include "primec/frontend/SemanticProduct.h"
-#include "primec/runtime/VmKernelBoundary.h"
+#include "primec/support/U64Comparison.h"
 
 #include <filesystem>
 #include <fstream>
@@ -473,15 +473,7 @@ TEST_CASE("compile-time value predicates use shared VM kernel numeric API") {
   CHECK_FALSE(falseResult.boolValue);
   CHECK(falseResult.message == "value predicate failed: 7 <= 3");
 
-  primec::IrInstruction inst;
-  inst.op = primec::IrOpcode::CmpGtU64;
-  std::vector<std::uint64_t> stack = {4, 0};
-  std::string error;
-  CHECK(primec::vm_kernel::executePureNumericOpcode(inst, stack, error) ==
-        primec::vm_kernel::PureOpcodeResult::Continue);
-  REQUIRE(stack.size() == 1);
-  CHECK(stack.back() == 1);
-  CHECK(error.empty());
+  CHECK(primec::compareU64(primec::U64Comparison::Greater, 4, 0));
 }
 
 TEST_CASE("compile-time VM facade stays source locked to compiler-host boundary") {
@@ -524,15 +516,12 @@ TEST_CASE("compile-time VM facade stays source locked to compiler-host boundary"
                      "CompileTimeEvaluation.cpp") +
       readSourceFile(repoRoot / "compiler" / "syntax" / "src" / "frontend" /
                      "CompileTimeEvaluationFileLocal.h");
-  const std::string kernelBoundaryHeader = readSourceFile(
-      repoRoot / "runtime" / "vm" / "include" / "primec" / "runtime" / "VmKernelBoundary.h");
-  CHECK(compileTimeSource.find("#include \"primec/runtime/VmKernelBoundary.h\"") !=
-        std::string::npos);
-  CHECK(compileTimeSource.find("executePureNumericOpcode(") !=
-        std::string::npos);
-  CHECK(kernelBoundaryHeader.find("executePureNumericOpcode(") !=
-        std::string::npos);
-  CHECK(kernelBoundaryHeader.find("primec/runtime/Vm.h") == std::string::npos);
+  const std::string comparisonHeader = readSourceFile(
+      repoRoot / "compiler" / "support" / "include" / "primec" / "support" / "U64Comparison.h");
+  CHECK(compileTimeSource.find("#include \"primec/support/U64Comparison.h\"") != std::string::npos);
+  CHECK(compileTimeSource.find("compareU64(") != std::string::npos);
+  CHECK(compileTimeSource.find("primec/runtime/") == std::string::npos);
+  CHECK(comparisonHeader.find("compareU64(") != std::string::npos);
 
   const std::string vmCmake = readSourceFile(repoRoot / "runtime" / "vm" / "CMakeLists.txt");
   const std::string frontendCmake =

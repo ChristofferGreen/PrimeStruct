@@ -5,7 +5,7 @@
 #include "primec/frontend/CompileTimeEvaluation.h"
 #include "primec/support/Hash.h"
 #include "primec/frontend/SemanticProduct.h"
-#include "primec/runtime/VmKernelBoundary.h"
+#include "primec/support/U64Comparison.h"
 #include <algorithm>
 #include <charconv>
 #include <iomanip>
@@ -239,25 +239,24 @@ inline bool isValuePredicatePath(std::string_view predicatePath) {
          predicatePath == "/std/meta/value_greater_equal";
 }
 
-inline std::optional<IrOpcode> valuePredicateKernelOpcode(
-    std::string_view predicatePath) {
+inline std::optional<U64Comparison> valuePredicateComparison(std::string_view predicatePath) {
   if (predicatePath == "/std/meta/value_equals") {
-    return IrOpcode::CmpEqI64;
+    return U64Comparison::Equal;
   }
   if (predicatePath == "/std/meta/value_not_equals") {
-    return IrOpcode::CmpNeI64;
+    return U64Comparison::NotEqual;
   }
   if (predicatePath == "/std/meta/value_less") {
-    return IrOpcode::CmpLtU64;
+    return U64Comparison::Less;
   }
   if (predicatePath == "/std/meta/value_less_equal") {
-    return IrOpcode::CmpLeU64;
+    return U64Comparison::LessEqual;
   }
   if (predicatePath == "/std/meta/value_greater") {
-    return IrOpcode::CmpGtU64;
+    return U64Comparison::Greater;
   }
   if (predicatePath == "/std/meta/value_greater_equal") {
-    return IrOpcode::CmpGeU64;
+    return U64Comparison::GreaterEqual;
   }
   return std::nullopt;
 }
@@ -284,7 +283,7 @@ inline std::string_view valuePredicateOperator(std::string_view predicatePath) {
   return "?";
 }
 
-inline std::optional<std::uint64_t> parseKernelValueOperand(std::string_view text) {
+inline std::optional<std::uint64_t> parseValueOperand(std::string_view text) {
   std::uint64_t value = 0;
   const char *begin = text.data();
   const char *end = text.data() + text.size();
@@ -295,21 +294,19 @@ inline std::optional<std::uint64_t> parseKernelValueOperand(std::string_view tex
   return value;
 }
 
-inline std::optional<CompileTimeEvaluationResult> evaluateValuePredicateWithKernel(
-    const CompileTimeEvaluationFacade &facade,
-    const SemanticProgram *semanticProgram,
-    const SemanticProgramRequirementPredicateFact &fact,
-    const CompileTimeEvaluationProvenance &provenance) {
+inline std::optional<CompileTimeEvaluationResult>
+evaluateValuePredicate(const CompileTimeEvaluationFacade &facade,
+                       const SemanticProgram *semanticProgram,
+                       const SemanticProgramRequirementPredicateFact &fact,
+                       const CompileTimeEvaluationProvenance &provenance) {
   if (!isValuePredicatePath(provenance.predicatePath)) {
     return std::nullopt;
   }
-  const std::optional<IrOpcode> opcode =
-      valuePredicateKernelOpcode(provenance.predicatePath);
-  if (!opcode.has_value()) {
+  const std::optional<U64Comparison> comparison =
+      valuePredicateComparison(provenance.predicatePath);
+  if (!comparison.has_value()) {
     return facade.internalCompilerError(
-        provenance,
-        "missing VM kernel opcode for value predicate: " +
-            provenance.predicatePath);
+        provenance, "missing comparison for value predicate: " + provenance.predicatePath);
   }
   if (fact.operands.size() != 2) {
     return facade.invalidEvaluation(
@@ -318,8 +315,6 @@ inline std::optional<CompileTimeEvaluationResult> evaluateValuePredicateWithKern
             " expects two value operands");
   }
 
-  std::vector<std::uint64_t> stack;
-  stack.reserve(2);
   std::vector<std::uint64_t> parsedOperands;
   parsedOperands.reserve(2);
   for (const SemanticProgramRequirementPredicateOperand &operand :
@@ -334,41 +329,17 @@ inline std::optional<CompileTimeEvaluationResult> evaluateValuePredicateWithKern
           "non-constant value operand for requirement predicate " +
               provenance.predicatePath + ": " + std::string(text));
     }
-    const std::optional<std::uint64_t> parsed =
-        parseKernelValueOperand(text);
+    const std::optional<std::uint64_t> parsed = parseValueOperand(text);
     if (!parsed.has_value()) {
       return facade.invalidEvaluation(
           provenance,
           "unsupported value operand for requirement predicate " +
               provenance.predicatePath + ": " + std::string(text));
     }
-    stack.push_back(*parsed);
     parsedOperands.push_back(*parsed);
   }
 
-  IrInstruction inst;
-  inst.op = *opcode;
-  std::string error;
-  const vm_kernel::PureOpcodeResult kernelResult =
-      vm_kernel::executePureNumericOpcode(inst, stack, error);
-  if (kernelResult == vm_kernel::PureOpcodeResult::NotHandled) {
-    return facade.internalCompilerError(
-        provenance,
-        "VM kernel did not handle value predicate opcode");
-  }
-  if (kernelResult == vm_kernel::PureOpcodeResult::Fault) {
-    return facade.invalidEvaluation(
-        provenance,
-        error.empty() ? "VM kernel value predicate evaluation failed"
-                      : std::move(error));
-  }
-  if (stack.empty()) {
-    return facade.internalCompilerError(
-        provenance,
-        "VM kernel value predicate produced no result");
-  }
-
-  const bool satisfied = stack.back() != 0;
+  const bool satisfied = compareU64(*comparison, parsedOperands[0], parsedOperands[1]);
   std::string message =
       std::string("value predicate ") +
       (satisfied ? "satisfied: " : "failed: ") +

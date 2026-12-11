@@ -159,7 +159,6 @@ of sync with them.
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
-| TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive | ready | repo-architecture |
 
 ### Ready Now
@@ -811,19 +810,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7302: `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a2765c1cab81afb5d), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: `compiler/syntax/include/primec/frontend/SemanticProduct.h` includes `primec/semantic_product/DirectCallFacts.h` and `MethodCallFacts.h` (facts the `sema` layer produces), and `compiler/syntax/src/frontend/CompileTimeEvaluation.cpp` and `CompileTimeEvaluationFileLocal.h` include `primec/runtime/VmKernelBoundary.h` from `runtime/vm`. Place the semantic product header in `compiler/sema` (or the fact types in `syntax`), and give the compile-time evaluator the kernel boundary description through `support` or an interface it owns; then delete `syntax-includes-sema-product-facts` and `syntax-includes-vm-kernel-boundary` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: moving headers or inverting one dependency only; no semantic change.
 
 - [~] TODO-7324: `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive
   - owner: ai

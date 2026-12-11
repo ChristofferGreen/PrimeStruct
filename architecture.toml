@@ -72,27 +72,6 @@ depends = [
 # ---------------------------------------------------------------------------------------------------------------
 # Include exceptions: reverse edges and private cross-component includes that exist today.
 
-[[exceptions]]
-name = "syntax-includes-sema-product-facts"
-from = "compiler/syntax"
-to = "compiler/sema"
-includes = ["primec/semantic_product/DirectCallFacts.h", "primec/semantic_product/MethodCallFacts.h"]
-files = ["compiler/syntax/include/primec/frontend/SemanticProduct.h"]
-reason = "The semantic product header lives in syntax but holds facts that the sema layer produces."
-todo = "TODO-7302"
-
-[[exceptions]]
-name = "syntax-includes-vm-kernel-boundary"
-from = "compiler/syntax"
-to = "runtime/vm"
-includes = ["primec/runtime/VmKernelBoundary.h"]
-files = [
-  "compiler/syntax/src/frontend/CompileTimeEvaluation.cpp",
-  "compiler/syntax/src/frontend/CompileTimeEvaluationFileLocal.h",
-]
-reason = "The compile-time evaluator reads the VM kernel boundary description, so the frontend reaches up two layers."
-todo = "TODO-7302"
-
 # ---------------------------------------------------------------------------------------------------------------
 # Link exceptions: target_link_libraries edges against the layering. The form is
 #   [[link_exceptions]]
@@ -101,13 +80,6 @@ todo = "TODO-7302"
 #   to_target = "primec_y_lib"
 #   reason = "..."
 #   todo = "TODO-NNNN"
-
-[[link_exceptions]]
-name = "syntax-lib-links-vm-kernel-boundary"
-from_target = "primec_syntax_lib"
-to_target = "primec_runtime_lib"
-reason = "The compile-time evaluator reads the VM kernel boundary description, which the VM library compiles."
-todo = "TODO-7302"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Source exceptions: a target that compiles sources of another component. `files` names single sources, `components`

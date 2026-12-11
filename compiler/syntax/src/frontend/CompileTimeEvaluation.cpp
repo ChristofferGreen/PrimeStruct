@@ -1,7 +1,6 @@
 #include "primec/frontend/CompileTimeEvaluation.h"
 
 #include "primec/frontend/SemanticProduct.h"
-#include "primec/runtime/VmKernelBoundary.h"
 #include "primec/support/InternalError.h"
 
 #include <algorithm>
@@ -747,12 +746,9 @@ CompileTimeEvaluationFacade::evaluateRequirementPredicate(
     return *overBudget;
   }
 
-  if (auto kernelResult =
-          evaluateValuePredicateWithKernel(activeFacade,
-                                           semanticProgram,
-                                           fact,
-                                           provenance)) {
-    return *kernelResult;
+  if (auto comparisonResult =
+          evaluateValuePredicate(activeFacade, semanticProgram, fact, provenance)) {
+    return *comparisonResult;
   }
 
   const std::string_view outcome = resolvedSemanticText(
