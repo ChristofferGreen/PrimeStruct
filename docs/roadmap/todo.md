@@ -673,7 +673,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai
   - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-06
+  - claimed_by: lang-b (worktree-agent-a9f440453b6d70c09), 2026-12-11 (taken over from gemini-audit at the user's request)
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06)
   - parallel_track: gemini-audit
