@@ -7,6 +7,7 @@
 #include "IrLowererFlowHelpers.h"
 #include "IrLowererHelpers.h"
 #include "IrLowererOwnedArrayField.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSemanticTypeText.h"
 #include "IrLowererStatementTemporaryReads.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
@@ -211,7 +212,7 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
   if (!semanticTargets.hasSemanticProduct) {
     return std::nullopt;
   }
-  std::vector<std::string> candidateTypeTexts;
+  std::vector<SemanticTypeCandidate> candidateTypeTexts;
   if (receiver_.semanticNodeId != 0) {
     if (const SemanticProgramBindingFact *bindingFact =
             findSemanticProductBindingFact(semanticTargets, receiver_);
@@ -219,7 +220,8 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
       appendSemanticProductTypeTextCandidate(semanticTargets,
                                              candidateTypeTexts,
                                              bindingFact->bindingTypeText,
-                                             bindingFact->bindingTypeTextId);
+                                             bindingFact->bindingTypeTextId,
+                                             bindingFact->bindingTypeId);
     }
     if (const SemanticProgramQueryFact *queryFact =
             findSemanticProductQueryFact(semanticTargets, receiver_);
@@ -227,11 +229,13 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
       appendSemanticProductTypeTextCandidate(semanticTargets,
                                              candidateTypeTexts,
                                              queryFact->bindingTypeText,
-                                             queryFact->bindingTypeTextId);
+                                             queryFact->bindingTypeTextId,
+                                             queryFact->bindingTypeId);
       appendSemanticProductTypeTextCandidate(semanticTargets,
                                              candidateTypeTexts,
                                              queryFact->queryTypeText,
-                                             queryFact->queryTypeTextId);
+                                             queryFact->queryTypeTextId,
+                                             queryFact->queryTypeId);
     }
   }
   if (const SemanticProgramQueryFact *fieldQueryFact = findFieldAccessQueryFact();
@@ -239,20 +243,25 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
     appendSemanticProductTypeTextCandidate(semanticTargets,
                                            candidateTypeTexts,
                                            fieldQueryFact->receiverBindingTypeText,
-                                           fieldQueryFact->receiverBindingTypeTextId);
+                                           fieldQueryFact->receiverBindingTypeTextId,
+                                           fieldQueryFact->receiverBindingTypeId);
   }
   if (candidateTypeTexts.empty()) {
     return std::nullopt;
   }
   const std::string &functionName = s_.setupStage.function.name;
-  for (const std::string &typeText : candidateTypeTexts) {
-    std::string normalizedTypeText = trimTemplateTypeText(typeText);
+  for (const SemanticTypeCandidate &candidate : candidateTypeTexts) {
+    std::string normalizedTypeText = trimTemplateTypeText(candidate.text);
     if (normalizedTypeText.empty()) {
       continue;
     }
     std::string wrapperBase;
     std::string wrapperArgs;
-    if (splitTemplateTypeName(normalizedTypeText, wrapperBase, wrapperArgs) &&
+    if (splitSemanticTypeRef(semanticTargets.semanticProgram,
+                             candidate.typeId,
+                             normalizedTypeText,
+                             wrapperBase,
+                             wrapperArgs) &&
         (normalizeCollectionBindingTypeName(trimTemplateTypeText(wrapperBase)) == "Reference" ||
          normalizeCollectionBindingTypeName(trimTemplateTypeText(wrapperBase)) == "Pointer")) {
       std::vector<std::string> wrappedArgs;

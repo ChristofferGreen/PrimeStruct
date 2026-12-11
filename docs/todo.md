@@ -152,7 +152,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | ready | reuse-type-model |
-| TODO-7281 | Query, collection and array-extent facts are read as parsed references | ready | reuse-type-model |
 | TODO-7282 | Result value and error types are read as parsed references | ready | reuse-type-model |
 | TODO-7283 | Type-text helpers take a type reference, not text | ready | reuse-type-model |
 | TODO-7284 | The text fallbacks the product no longer needs are deleted | ready | reuse-type-model |
@@ -710,18 +709,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - TODO-7280..TODO-7284 are finished; the lowerer's `splitTemplateTypeName` calls on hsk1_tutor fall by at least 90 % (measured as in the log) and lowering time on the benchmark suite does not rise
   - stop_rule: this block closes when its leaves have; no code under this id.
   - notes: leaves run one after the other (each touches lowerer files the next one reads). Do not start in compiler/sema/src diagnostics code (TODO-5977).
-
-- [ ] TODO-7281: Query, collection and array-extent facts are read as parsed references
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Code reuse (TODO-5976, leaf 2)
-  - parallel_track: reuse-type-model
-  - depends_on: TODO-7280
-  - scope: the readers of `elementTypeText`, `keyTypeText`, `valueTypeText`, `receiverBindingTypeText` and `queryTypeText` (and the `bindingTypeText` of the query fact) collect them as text candidates (`appendSemanticProductTypeTextCandidate` in IrLowererFieldAccessEmit.cpp, `resolveFactTypeText` in IrLowererCollectionAccessCalls.cpp and IrLowererCountAccessCalls.cpp) and split the text again in the helpers. Carry the `TypeId` with the candidate (a small `SemanticTypeRef` value: id and text) and use `splitSemanticTypeRef` at the split. Facts that lack the `TypeId` (query `queryTypeId` exists; check each) get it published by semantics.
-  - acceptance:
-    - the call sites named above split through the reference; byte-identical outputs as in TODO-7280; full release gate green
-  - stop_rule: the candidate collectors and their immediate splitters.
 
 - [ ] TODO-7282: Result value and error types are read as parsed references
   - owner: ai

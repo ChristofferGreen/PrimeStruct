@@ -7,6 +7,7 @@
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererHelpers.h"
 #include "IrLowererResultHelpers.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSemanticTypeText.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
@@ -261,14 +262,15 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
   if (!semanticTargets.hasSemanticProduct || valueExpr_.semanticNodeId == 0) {
     return std::nullopt;
   }
-  std::vector<std::string> candidateTypeTexts;
+  std::vector<SemanticTypeCandidate> candidateTypeTexts;
   if (const SemanticProgramBindingFact *bindingFact =
           findSemanticProductBindingFact(semanticTargets, valueExpr_);
       bindingFact != nullptr) {
     appendSemanticProductTypeTextCandidate(semanticTargets,
                                            candidateTypeTexts,
                                            bindingFact->bindingTypeText,
-                                           bindingFact->bindingTypeTextId);
+                                           bindingFact->bindingTypeTextId,
+                                           bindingFact->bindingTypeId);
   }
   if (const SemanticProgramQueryFact *queryFact =
           findSemanticProductQueryFact(semanticTargets, valueExpr_);
@@ -276,15 +278,19 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
     appendSemanticProductTypeTextCandidate(semanticTargets,
                                            candidateTypeTexts,
                                            queryFact->bindingTypeText,
-                                           queryFact->bindingTypeTextId);
-    appendSemanticProductTypeTextCandidate(
-        semanticTargets, candidateTypeTexts, queryFact->queryTypeText, queryFact->queryTypeTextId);
+                                           queryFact->bindingTypeTextId,
+                                           queryFact->bindingTypeId);
+    appendSemanticProductTypeTextCandidate(semanticTargets,
+                                           candidateTypeTexts,
+                                           queryFact->queryTypeText,
+                                           queryFact->queryTypeTextId,
+                                           queryFact->queryTypeId);
   }
   if (candidateTypeTexts.empty()) {
     return std::nullopt;
   }
-  for (const std::string &typeText : candidateTypeTexts) {
-    const std::string normalizedTypeText = trimTemplateTypeText(typeText);
+  for (const SemanticTypeCandidate &candidate : candidateTypeTexts) {
+    const std::string normalizedTypeText = trimTemplateTypeText(candidate.text);
     if (normalizedTypeText.empty()) {
       continue;
     }
@@ -298,7 +304,11 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
     }
     std::string semanticTypeBase;
     std::string semanticTypeArgs;
-    if (splitTemplateTypeName(normalizedTypeText, semanticTypeBase, semanticTypeArgs) &&
+    if (splitSemanticTypeRef(semanticTargets.semanticProgram,
+                             candidate.typeId,
+                             normalizedTypeText,
+                             semanticTypeBase,
+                             semanticTypeArgs) &&
         normalizeCollectionBindingTypeName(trimTemplateTypeText(semanticTypeBase)) == "File") {
       payloadKindOut = LocalInfo::ValueKind::Int64;
       return true;
