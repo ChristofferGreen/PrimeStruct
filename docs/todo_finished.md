@@ -3267,9 +3267,9 @@ are left unarchived.
 | TODO-7281 | Query, collection and array-extent facts are read as parsed references | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7282 | Result value and error types are read as parsed references | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7283 | Binding-fact type classifiers take the type reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
-| TODO-7290 | Each document window describes the VM inspector for itself | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7284 | The text fallbacks the product no longer needs are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7285 | The remaining type-text classifiers take the type reference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7290 | Each document window describes the VM inspector for itself | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 
