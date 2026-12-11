@@ -162,7 +162,6 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
-| TODO-7340 | Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`) | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 
 ### Ready Now
@@ -416,7 +415,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-10-26
   - phase: Native PrimeScroll startup (docs/architecture/NativeUiPlan.md section 1)
   - parallel_track: startup
-  - scope: The audit, the guard (CTest `PrimeStruct_native_ui_startup_guard`: images beyond a plain AppKit program) and `scripts/dev/measure_startup.sh` are done (docs/roadmap/todo_log.md under TODO-5603); `scripts/measure_app_startup.sh` is gone. Steps (1) and (2) were measured on 2026-11-19 by an agent the user allowed to show windows, on fresh `ditto` copies of the master bundle (signed and warmed as the install recipe does; the installed app was not touched) and are in docs/architecture/NativeUiPlan.md section 1 ("The real-launch baseline of TODO-5603"): (1) `--open --runs 10` first text 305 ms without a file and 330 ms with a small `.txt`; (2) the first launch after an install and warm-up started `main` 4 to 23 ms later than the second, inside the expected 50 ms. Left, for a person at the Mac with a quiet machine (the load stayed at 6 to 20 from other jobs for four hours, so the agent could not get under 4): (3) a sampled real launch for TODO-5756, `scripts/dev/measure_startup.sh --open --sample --runs 3 ~/Applications/PrimeScroll.app` with load under 4 (expected `app_init` at most 150 ms; at load 9.4 on a copy it was 164 ms with `ps_ui_init` at 101 ms, so no verdict), and in the unified log (`log show --last 2m --predicate 'process == "PrimeScroll" OR process == "SafariPlatformSupport.Helper"'`) no AutoFill helper, Writing Tools or window restoration before the first drawn text (the agent's `log show --last 20m` for those processes printed no entries at all, so it checked nothing). Steps (1) and (2) on the installed copy after a reinstall, if the person wants the installed bundle itself measured.
+  - scope: The audit, the guard (CTest `PrimeStruct_native_ui_startup_guard`: images beyond a plain AppKit program) and `scripts/dev/measure_startup.sh` are done (docs/roadmap/todo_log.md under TODO-5603); `measure_app_startup.sh` is gone. Steps (1) and (2) were measured on 2026-11-19 by an agent the user allowed to show windows, on fresh `ditto` copies of the master bundle (signed and warmed as the install recipe does; the installed app was not touched) and are in docs/architecture/NativeUiPlan.md section 1 ("The real-launch baseline of TODO-5603"): (1) `--open --runs 10` first text 305 ms without a file and 330 ms with a small `.txt`; (2) the first launch after an install and warm-up started `main` 4 to 23 ms later than the second, inside the expected 50 ms. Left, for a person at the Mac with a quiet machine (the load stayed at 6 to 20 from other jobs for four hours, so the agent could not get under 4): (3) a sampled real launch for TODO-5756, `scripts/dev/measure_startup.sh --open --sample --runs 3 ~/Applications/PrimeScroll.app` with load under 4 (expected `app_init` at most 150 ms; at load 9.4 on a copy it was 164 ms with `ps_ui_init` at 101 ms, so no verdict), and in the unified log (`log show --last 2m --predicate 'process == "PrimeScroll" OR process == "SafariPlatformSupport.Helper"'`) no AutoFill helper, Writing Tools or window restoration before the first drawn text (the agent's `log show --last 20m` for those processes printed no entries at all, so it checked nothing). Steps (1) and (2) on the installed copy after a reinstall, if the person wants the installed bundle itself measured.
   - acceptance:
     - the numbers of (1) to (3), with the load average, are in docs/architecture/NativeUiPlan.md section 1 and docs/roadmap/todo_log.md; anything over its expectation gets a TODO
   - stop_rule: measurement only.
@@ -886,18 +885,4 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
-
-- [~] TODO-7340: Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`)
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a9f440453b6d70c09), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot - Phase 1 (scripts organization)
-  - parallel_track: repo-architecture
-  - scope: found while moving `scripts/` (TODO-6873): `docs/architecture/NativeUiPlan.md`, `docs/roadmap/todo.md` and `docs/architecture/CompilerArenaAllocator.md` name `scripts/measure_app_startup.sh` and `scripts/run_arena_poison_audit.sh`, and neither file is tracked. `scripts/dev/measure_startup.sh` is the startup measurer; the arena poison audit has no script. Point each citation at the script that exists, or say the audit is a manual recipe, and add a check that every `scripts/...` path a live doc cites exists.
-  - repro: `rg -n "measure_app_startup.sh|run_arena_poison_audit.sh" docs` prints citations, `ls scripts/measure_app_startup.sh scripts/run_arena_poison_audit.sh` finds no file.
-  - acceptance:
-    - no live doc cites a `scripts/` path that does not exist
-    - a check (ctest entry) fails when a doc cites a missing `scripts/` path, with a self-test under `tests/scripts/`
-  - stop_rule: doc citations and the one existence check only.
 

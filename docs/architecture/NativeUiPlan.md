@@ -43,7 +43,7 @@ The table of 2026-10-08 above lists 12.7 MB for the PNG decoder; the same progra
 source units written once is a few hundred kilobytes. The sizes are the limits of `benchmarks/benchmark_baseline.json`
 (with the 5 percent size ratio, and room for the length of the checkout path in the small one).
 
-**Measured on the Mac, 2026-10-22** (`scripts/measure_app_startup.sh`, retired since for `scripts/dev/measure_startup.sh`; 10 runs of the editor in the AppKit backend's
+**Measured on the Mac, 2026-10-22** (`measure_app_startup.sh`, retired since for `scripts/dev/measure_startup.sh`; 10 runs of the editor in the AppKit backend's
 snapshot mode, so wall time to the first laid-out and drawn window including the snapshot itself, and the peak
 resident set; not the 5 ms budget measurement, which is "Against a reference editor and TextEdit" below):
 
@@ -69,7 +69,7 @@ matters. The large program's size comes from lowering inlining almost every call
 launches that often take 3 to 5 s. `scripts/dev/measure_startup.sh` loads a probe (`tools/startup_probe/startup_probe.c`)
 into the app with `DYLD_INSERT_LIBRARIES` and times each phase from the process start: dyld done (`main`), `ps_ui_init`
 returned (`app_init`), the program's first `ps_ui_wait_event` (`loop`), the first window display and the first drawn
-text. The earlier figure of about 900 ms (`scripts/measure_app_startup.sh`) was mostly the snapshot mode's own idle
+text. The earlier figure of about 900 ms (`measure_app_startup.sh`, retired) was mostly the snapshot mode's own idle
 wait of 12 slices of 50 ms before it writes the PNG; the probe leaves that out. Medians, snapshot mode, M3 Pro,
 macOS 27.0.1, load average about 10:
 

@@ -3300,6 +3300,7 @@ are left unarchived.
 | TODO-7348 | `SsaModule` verifier: dominance, block-parameter arity and types, operand and result types, terminators | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7349 | PSIR to `SsaModule` bridge: operand-stack simulation into block parameters, explicit slot casts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7350 | `SsaModule` to PSIR bridge and the corpus round-trip check (verify, print, convert back, run) as a ctest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7340 | Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

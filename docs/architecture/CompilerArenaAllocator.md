@@ -726,7 +726,7 @@ same-name-different-namespace coincidences like
 `scripts/checks/check_testing_mirror_structs.py` (wired into CTest as
 `PrimeStruct_testing_mirror_structs`), so a future mirror-drift regression
 is caught automatically instead of waiting for another ASan sweep to find
-it by luck. Also committed `scripts/run_arena_poison_audit.sh` - the
+it by luck. Also committed an audit driver script (`run_arena_poison_audit.sh`, deleted with the audit scaffolding below) - the
 sharded audit driver every round since 2026-08-22b had run inline and never
 checked in - and fixed its own detection gap: it now fails on any
 `ERROR: AddressSanitizer:` line (not just `use-after-poison`), while still
@@ -751,7 +751,7 @@ pre-existing load-dependent flake via an isolated rerun (passed in
 
 If picked up again: a second `PrimeStruct_backend_ir_tests` sweep, then two
 `PrimeStruct_semantics_tests` sweeps
-(`./scripts/run_arena_poison_audit.sh PrimeStruct_semantics_tests 200 build-audit`)
+(the deleted driver, run as `run_arena_poison_audit.sh PrimeStruct_semantics_tests 200 build-audit`)
 - both binaries are already built in `build-audit/`, so each sweep is
 ~5-10 minutes with no rebuild needed. Only once all four sweeps come back
 clean would the VmHWM before/after measurement and the default flip be
@@ -1198,7 +1198,7 @@ buffer of `g_oss` the system-heap allocator; two consecutive cases in
 
 `compiler/support/src/CompileArena.cpp`'s process-wide `operator new` / `operator new[]` / `operator delete` / `operator delete[]`
 overrides, `ScopedCompileArena`, `SystemHeapScope`, `systemHeapValue`, the `PRIMESTRUCT_ARENA_POISON_AUDIT` /
-`PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE` CMake scaffolding (`scripts/run_arena_poison_audit.sh`), and the local
+`PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE` CMake scaffolding (and its `run_arena_poison_audit.sh` driver), and the local
 `third_party/doctest.h` `PrimeStructSystemHeapAllocator` patch have been removed:
 
 - `primec::CompileArena` is now an explicit, non-global arena class with chunk cleanup on destruction and an explicit

@@ -619,6 +619,20 @@ add_test(
 )
 set_tests_properties(PrimeStruct_todo_references_self_test PROPERTIES TIMEOUT 60)
 
+# TODO-7340: a live doc may only cite scripts/ paths that exist.
+add_test(
+  NAME PrimeStruct_doc_script_paths
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_doc_script_paths.py
+          --root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_doc_script_paths PROPERTIES TIMEOUT 60)
+add_test(
+  NAME PrimeStruct_doc_script_paths_self_test
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_check_doc_script_paths.py
+          --repo-root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_doc_script_paths_self_test PROPERTIES TIMEOUT 60)
+
 # The test watchdog wrapper (docs/guides/TestWatchdog.md) has fixture tests that drive fake children with an injected clock.
 add_test(
   NAME PrimeStruct_test_watchdog_self_test
