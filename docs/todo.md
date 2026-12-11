@@ -548,10 +548,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a diagnostics test where the root and the sink differ names each correctly
   - stop_rule: message of that diagnostic only.
 
-- [ ] TODO-6085: The semantics validator uses the shared demangle helper
+- [~] TODO-6085: The semantics validator uses the shared demangle helper
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-5977
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-a788a302f1abe2cce), 2026-12-10
   - created_at: 2026-11-19
   - phase: Correctness audit 2026-10 (split from TODO-5520)
   - parallel_track: diagnostics-demangle-semantics
