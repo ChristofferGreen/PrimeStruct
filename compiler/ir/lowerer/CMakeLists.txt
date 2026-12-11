@@ -12,6 +12,10 @@ set(_primestruct_ir_lowerer_sources
   IrLowererInlineHostCall.cpp
   IrLowererInlineIntrinsicCalls.cpp
   IrLowererInlineBuiltinHelperCalls.cpp
+  IrLowererInlineExpansion.cpp
+  IrLowererInlineExpansionEmit.cpp
+  IrLowererInlineMapInsert.cpp
+  IrLowererInlineParameterBinding.cpp
   IrLowererInlineRealCall.cpp
   IrLowererInlineDispatchKeyValueRules.cpp
   IrLowererInlineDispatchVectorRules.cpp

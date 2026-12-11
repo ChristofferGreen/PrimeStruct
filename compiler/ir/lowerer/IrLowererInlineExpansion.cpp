@@ -1,0 +1,287 @@
+#include "IrLowererInlineExpansion.h"
+
+#include "IrLowererFunctionAddress.h"
+#include "IrLowererStringPushMarks.h"
+#include "IrLowererCollectionRecordShapes.h"
+#include "IrLowererCountAccessClassifiers.h"
+#include "IrLowererLowerSumHelpers.h"
+#include "IrLowererFlowHelpers.h"
+#include "IrLowererHelpers.h"
+#include "IrLowererInlineCallContextHelpers.h"
+#include "IrLowererInlineParamHelpers.h"
+#include "IrLowererInlineStructArgHelpers.h"
+#include "IrLowererLowerInlineCallActiveContextStep.h"
+#include "IrLowererLowerInlineCallCleanupStep.h"
+#include "IrLowererLowerInlineCallContextSetupStep.h"
+#include "IrLowererLowerInlineCallGpuLocalsStep.h"
+#include "IrLowererLowerInlineCallReturnValueStep.h"
+#include "IrLowererLowerInlineCallStatementStep.h"
+#include "IrLowererOwnedArrayLocal.h"
+#include "IrLowererRecursionAnalysis.h"
+#include "IrLowererRequirementContractHelpers.h"
+#include "IrLowererSetupTypeCollectionHelpers.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "IrLowererStructLayoutHelpers.h"
+#include "IrLowererTemplateTypeParseHelpers.h"
+#include "IrLowererVectorRecordLayoutHelpers.h"
+#include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/semantics/HostDefinitions.h"
+#include "primec/semantics/ImportedDefinitions.h"
+#include "IrLowererLocalDebugNames.h"
+#include "primec/support/SourceLocationMapper.h"
+
+#include <limits>
+#include <optional>
+#include "IrLowererInlineMapInsert.h"
+
+namespace primec::ir_lowerer {
+
+InlineExpansion::InlineExpansion(const InlineCallContext &context,
+                                 DiagnosticSinkReport *diagnosticInfo,
+                                 const std::optional<uint64_t> &addressAbiCallImmIn)
+    : InlineCallContext(context), diagnosticSink(diagnosticInfo),
+      addressAbiCallImm(addressAbiCallImmIn),
+      realCallReentry(addressAbiCallImmIn.has_value() &&
+                      context.inlineStack.count(context.callee.fullPath) != 0) {
+}
+
+bool InlineExpansion::run() {
+  if (realCallReentry) {
+    inlineStack.erase(callee.fullPath);
+  }
+  if (!prepareCallSetup()) {
+    return false;
+  }
+  callerOnError = currentOnError;
+  callerReturnResult = currentReturnResult;
+  OnErrorScope onErrorScope(currentOnError, callSetup.scopedOnError);
+  ResultReturnScope resultScope(currentReturnResult, callSetup.scopedResult);
+  pushFileScope();
+  if (!orderCallArguments()) {
+    return false;
+  }
+  if (structDef) {
+    return emitStructDefinitionArguments();
+  }
+  claimCallSiteArguments();
+  if (!bindParameters() || !registerOwnedParameters()) {
+    return false;
+  }
+  if (addressAbiCallImm.has_value()) {
+    return emitAddressAbiCall();
+  }
+  if (!checkCalleeContracts()) {
+    return false;
+  }
+  if (isGeneratedMapInsertHelper(callee)) {
+    const std::function<void()> popEntry = [this]() { popInlineStack(); };
+    if (const std::optional<bool> emitted =
+            tryEmitGeneratedMapInsert(*this, calleeLocals, orderedArgs, popEntry);
+        emitted.has_value()) {
+      return *emitted;
+    }
+  }
+  return emitCalleeBody();
+}
+
+bool InlineExpansion::prepareCallSetup() {
+  if (!ir_lowerer::prepareInlineDefinitionCallContext(
+          callee,
+          requireValue,
+          [&](const std::string &path, ReturnInfo &infoOut) {
+            return getReturnInfo(path, infoOut);
+          },
+          [&](const Definition &candidate) { return isStructDefinition(candidate); },
+          inlineStack,
+          onErrorByDef,
+          callSetup,
+          error)) {
+    // A recursive definition that a real call would take is lowered as a function; one that stays inline reaches
+    // here, so name what kept it inline.
+    if (error.rfind("native backend does not support recursive calls: ", 0) == 0) {
+      ir_lowerer::RealCallShapeContext blockerContext{
+          &setupStage.defMap,
+          &structNames,
+          setupStage.realCallAllowStructs,
+          false,
+          setupStage.realCallAllowStrings,
+          false,
+          ir_lowerer::isLifecycleHelperPath(callee.fullPath)};
+      blockerContext.inferredNonScalarResults = &setupStage.inferredNonScalarResults;
+      const std::string blocker = ir_lowerer::realCallBlockerReason(callee, blockerContext);
+      if (!blocker.empty()) {
+        error += " (it stays inline because " + blocker + ")";
+      }
+    }
+    return false;
+  }
+  structDef = callSetup.structDefinition;
+  return true;
+}
+
+bool InlineExpansion::emitArgumentInCaller(const Expr &argExpr, const LocalMap &argLocals) {
+  const std::optional<OnErrorHandler> calleeOnError = currentOnError;
+  const std::optional<ResultReturnInfo> calleeReturnResult = currentReturnResult;
+  currentOnError = callerOnError;
+  currentReturnResult = callerReturnResult;
+  const bool ok = emitExpr(argExpr, argLocals);
+  currentOnError = calleeOnError;
+  currentReturnResult = calleeReturnResult;
+  return ok;
+}
+
+void InlineExpansion::popInlineStack() {
+  if (callSetup.insertedInlineStackEntry) {
+    inlineStack.erase(callee.fullPath);
+  }
+  if (realCallReentry) {
+    inlineStack.insert(callee.fullPath);
+  }
+}
+
+bool InlineExpansion::orderCallArguments() {
+  if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
+                                                   callee,
+                                                   structNames,
+                                                   callerLocals,
+                                                   callParams,
+                                                   orderedArgs,
+                                                   packedArgs,
+                                                   packedParamIndex,
+                                                   error)) {
+    popInlineStack();
+    return false;
+  }
+  return true;
+}
+
+bool InlineExpansion::emitStructDefinitionArguments() {
+  if (!ir_lowerer::emitInlineStructDefinitionArguments(
+          callee.fullPath,
+          callParams,
+          orderedArgs,
+          callerLocals,
+          requireValue,
+          nextLocal,
+          [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
+            return resolveStructSlotLayout(structPath, layoutOut);
+          },
+          [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+            return inferExprKind(candidateExpr, candidateLocals);
+          },
+          [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+            return inferStructExprPath(candidateExpr, candidateLocals);
+          },
+          [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+            return emitArgumentInCaller(candidateExpr, candidateLocals);
+          },
+          [&](const Expr &fieldParam,
+              const LocalMap &fieldLocals,
+              LocalInfo &infoOut,
+              std::string &errorOut) {
+            return ir_lowerer::inferCallParameterLocalInfo(
+                fieldParam,
+                fieldLocals,
+                isBindingMutable,
+                hasExplicitBindingTypeTransform,
+                bindingKind,
+                bindingValueKind,
+                inferExprKind,
+                isFileErrorBinding,
+                setReferenceArrayInfo,
+                applyStructArrayInfo,
+                applyStructValueInfo,
+                isStringBinding,
+                infoOut,
+                errorOut,
+                [&](const Expr &callExpr, const LocalMap &callLocals) {
+                  return resolveMethodCallDefinition(callExpr, callLocals);
+                },
+                [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+                [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
+                  return getReturnInfo(definitionPath, returnInfo);
+                },
+                callResolutionAdapters.semanticProgram,
+                &callResolutionAdapters.semanticProductTargets.semanticIndex);
+          },
+          [&](int32_t destBaseLocal, int32_t srcPtrLocal, int32_t slotCount) {
+            return emitStructCopySlots(destBaseLocal, srcPtrLocal, slotCount);
+          },
+          [&]() { return allocTempLocal(); },
+          [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
+          error,
+          std::nullopt,
+          [&](int32_t destPtrLocal, int32_t srcPtrLocal, const StructSlotFieldInfo &field) {
+            bool ranCopyHelper = false;
+            return ir_lowerer::emitStructFieldCopyHelpersFromPtrs(
+                destPtrLocal,
+                srcPtrLocal,
+                field,
+                [&](const std::string &path) -> const Definition * {
+                  auto copyIt = setupStage.defMap.find(path + "/Copy");
+                  return copyIt == setupStage.defMap.end() ? nullptr : copyIt->second;
+                },
+                [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
+                  return resolveStructSlotLayout(path, layoutOut);
+                },
+                [&]() { return allocTempLocal(); },
+                function.instructions,
+                callerLocals,
+                stateOut.emitInlineDefinitionCall,
+                ranCopyHelper,
+                error);
+          },
+          [&](const Expr &argExpr, const LocalMap &argLocals) {
+            return stateOut.isTemporaryStructCopySource(argExpr, argLocals);
+          },
+          ir_lowerer::makeReturnedArrayFieldInit(function.instructions,
+                                                 allocTempLocal,
+                                                 setupStage.returnedArrayResult,
+                                                 resolveDefinitionCall))) {
+    popFileScope();
+    popInlineStack();
+    return false;
+  }
+  // A constructor call has no body scope of its own; leaving it pushed would capture the
+  // caller's later locals and skip their block's cleanup.
+  emitFileScopeCleanup(fileScopeStack.back());
+  popFileScope();
+  popInlineStack();
+  return true;
+}
+
+bool InlineExpansion::writtenAtCallSite(const Expr *arg) const {
+  return arg == nullptr ||
+         (!callExpr.args().empty() && !std::less<const Expr *>{}(arg, callExpr.args().data()) &&
+          std::less<const Expr *>{}(arg, callExpr.args().data() + callExpr.args().size()));
+}
+
+void InlineExpansion::claimCallSiteArguments() {
+  argumentsFromCallSite = callSetup.insertedInlineStackEntry;
+  for (const Expr *arg : orderedArgs) {
+    argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg);
+  }
+  for (const Expr *arg : packedArgs) {
+    argumentsFromCallSite = argumentsFromCallSite && writtenAtCallSite(arg);
+  }
+  if (argumentsFromCallSite) {
+    inlineStack.erase(callee.fullPath);
+  }
+}
+
+void InlineExpansion::captureLoweringDiagnosticPrimarySpan(const Expr &expr) {
+  if (expr.sourceLine <= 0 || expr.sourceColumn <= 0) {
+    return;
+  }
+  DiagnosticSpan span;
+  span.line = expr.sourceLine;
+  span.column = expr.sourceColumn;
+  span.endLine = expr.sourceLine;
+  span.endColumn = expr.sourceColumn;
+  if (setupStage.expandedSource != nullptr) {
+    span = mapDiagnosticSpanToSourceUnit(*setupStage.expandedSource, span);
+  }
+  diagnosticSink.capturePrimarySpanIfUnset(span);
+}
+
+} // namespace primec::ir_lowerer
