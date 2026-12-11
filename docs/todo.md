@@ -722,9 +722,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the six files call `splitTemplateTypeName` only for AST text; byte-identical outputs; full release gate green
   - stop_rule: the six files.
 
-- [ ] TODO-7284: The text fallbacks the product no longer needs are deleted
+- [~] TODO-7284: The text fallbacks the product no longer needs are deleted
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-aedf7da9912ce6e3d), 2026-12-10
   - created_at: 2026-12-10
   - phase: Code reuse (TODO-5976, leaf 5)
   - parallel_track: reuse-type-model
