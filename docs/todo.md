@@ -166,7 +166,6 @@ of sync with them.
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker | ready | repo-architecture |
 | TODO-7306 | `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public | ready | repo-architecture |
-| TODO-7307 | `native` and the VM share the JIT host header through a public header | ready | repo-architecture |
 | TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | ready | repo-architecture |
 
@@ -906,19 +905,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving one file and publishing one header only.
-
-- [~] TODO-7307: `native` and the VM share the JIT host header through a public header
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a5763cc61d1aa90b8), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: `compiler/backends/native/src/NativeJit.cpp` includes the VM's private `runtime/vm/src/VmNativeJitHost.h` by the relative path `../../../../runtime/vm/src/VmNativeJitHost.h`. Move the declarations both sides need to `runtime/vm/include/primec/runtime/` (or the native tier's include directory) and delete `native-includes-vm-private-jit-host` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has no `native-includes-vm-private-jit-host` exception and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: publishing one header and updating two include lines only.
 
 - [~] TODO-7308: `driver` uses the public headers of `syntax` and `sema`, not their private sources
   - owner: ai

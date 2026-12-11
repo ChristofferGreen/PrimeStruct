@@ -1,4 +1,4 @@
-#include "VmNativeJitHost.h"
+#include "primec/runtime/VmNativeJitHost.h"
 
 #include "VmIoHelpers.h"
 #include "primec/ir/IrCfg.h"

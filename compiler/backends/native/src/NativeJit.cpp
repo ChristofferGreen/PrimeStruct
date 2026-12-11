@@ -1,7 +1,7 @@
 #include "primec/backend/NativeJit.h"
 
 #include "NativeJitOpcodes.h"
-#include "../../../../runtime/vm/src/VmNativeJitHost.h"
+#include "primec/runtime/VmNativeJitHost.h"
 #include "primec/backend/NativeEmitter.h"
 
 #include <cstdio>

@@ -191,15 +191,6 @@ files = ["runtime/embed/src/ScriptEngine.cpp"]
 reason = "ScriptEngine.cpp includes the driver's private emit-deps header by relative path."
 todo = "TODO-7306"
 
-[[exceptions]]
-name = "native-includes-vm-private-jit-host"
-from = "compiler/backends/native"
-to = "runtime/vm"
-includes = ["runtime/vm/src/VmNativeJitHost.h"]
-files = ["compiler/backends/native/src/NativeJit.cpp"]
-reason = "NativeJit.cpp includes the VM's private JIT host header by relative path; the native tier and the VM share it without a public header."
-todo = "TODO-7307"
-
 # ---------------------------------------------------------------------------------------------------------------
 # Link exceptions: target_link_libraries edges against the layering. None today; the form is
 #   [[link_exceptions]]
