@@ -158,6 +158,10 @@ of sync with them.
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | ready | gemini-audit |
+| TODO-7347 | `SsaModule` types and a deterministic text printer for the typed SSA IR | ready | gemini-audit |
+| TODO-7348 | `SsaModule` verifier: dominance, block-parameter arity and types, operand and result types, terminators | blocked | gemini-audit |
+| TODO-7349 | PSIR to `SsaModule` bridge: operand-stack simulation into block parameters, explicit slot casts | blocked | gemini-audit |
+| TODO-7350 | `SsaModule` to PSIR bridge and the corpus round-trip check (verify, print, convert back, run) as a ctest | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | blocked | gemini-audit |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -196,7 +200,7 @@ of sync with them.
 - Optimizing backends (docs/architecture/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
 - Multithreading (docs/architecture/MultithreadingPrototype.md, Threads For Real; docs/architecture/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); TODO-6400 (a cap on the store) is done
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR; TODO-6860 is taken over by `lang-a` and split into TODO-7347 (types, printer), TODO-7348 (verifier), TODO-7349 (PSIR to SSA) and TODO-7350 (SSA to PSIR, corpus round trip), ready outside Ready Now; TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872` landed; `TODO-6873` landed; `TODO-7334` moves `failing_tests.md`, deferred), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` made every target match its component through its children `TODO-7314`..`TODO-7319`, landed), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` landed).
 - IDE slices 5 to 12 of docs/architecture/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
@@ -812,12 +816,69 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: gemini-audit
-  - scope: Introduce a typed SSA/CFG intermediate representation (`SsaModule`, `SsaFunction`, `SsaBlock` with block parameters / phi nodes, `SsaValue` with explicit `i32`/`i64`/`u64`/`u8`/`f32`/`f64`/`bool`/`ptr` types, explicit terminators `br`/`cond_br`/`ret`/`trap`), a dominance/type verifier, text printer/serializer, and a translator between PSIR and `SsaModule` so the new IR can be validated incrementally against existing programs.
+  - depends_on: TODO-7347, TODO-7348, TODO-7349, TODO-7350
+  - scope: Parent of the four sub-leaves TODO-7347 (types, printer), TODO-7348 (verifier), TODO-7349 (PSIR to SSA bridge) and TODO-7350 (SSA to PSIR bridge, corpus round trip); finish it when all four have landed. Introduce a typed SSA/CFG intermediate representation (`SsaModule`, `SsaFunction`, `SsaBlock` with block parameters / phi nodes, `SsaValue` with explicit `i32`/`i64`/`u64`/`u8`/`f32`/`f64`/`bool`/`ptr` types, explicit terminators `br`/`cond_br`/`ret`/`trap`), a dominance/type verifier, text printer/serializer, and a translator between PSIR and `SsaModule` so the new IR can be validated incrementally against existing programs.
   - acceptance:
     - `SsaModule` verifier enforces dominance, block-parameter arity/type matching, and well-typed operands on every instruction
     - existing compile-run/IR test corpus round-trips cleanly through `SsaModule` verification
     - full release gate green
   - stop_rule: `SsaModule` types, verifier, printer, and PSIR bridge only; optimizer and backend cutover are `TODO-6861` and `TODO-6862`.
+
+- [ ] TODO-7347: `SsaModule` types and a deterministic text printer for the typed SSA IR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Add `SsaModule`, `SsaFunction`, `SsaBlock` (block parameters), `SsaInstruction` (an `IrOpcode`, its immediate, SSA operands, an explicit result `SsaType`) and `SsaTerminator` (`br`, `cond_br`, `ret`, `ret_void`, `trap`, `end`) under `compiler/ir/include/primec/ir/ssa/` and `compiler/ir/src/ssa/`, with `SsaType` (`i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool`, `ptr`), the per-opcode signature table (operand and result types), and `formatSsaModule`, a deterministic text printer. Additive: no pipeline uses it yet.
+  - acceptance:
+    - the signature table has a row for every `IrOpcode` that is not a stack, jump or return opcode, and a test fails when one is missing
+    - golden-text tests for a straight-line function, a loop with block parameters and a function with every terminator
+    - `scripts/check_include_layers.py` and the source file size check stay green; full release gate green
+  - stop_rule: types, signature table and printer only; the verifier is `TODO-7348`, the bridges are `TODO-7349` and `TODO-7350`.
+
+- [ ] TODO-7348: `SsaModule` verifier: dominance, block-parameter arity and types, operand and result types, terminators
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7347
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: `verifySsaModule` as an ordered list of named rules (one function per rule, each with a positive and a negative test): single definition per value, every block ends in exactly one terminator, the entry block has no predecessor and its parameters match the function signature, branch argument count and types match the target's block parameters, every operand is defined and its definition dominates the use (a block parameter dominates its block, a branch argument is used at the branch), operand types match the opcode signature, result types match the signature (calls: the callee's return type), `ret` matches the function return type, call argument types match the callee parameters, immediates are in range (callee, host import, string index).
+  - acceptance:
+    - one negative test per rule that makes the verifier fail with a message naming the function, block and value, and one positive test for each
+    - the dominator computation is checked against a hand-built diamond and a loop
+    - full release gate green
+  - stop_rule: the verifier and its tests only; building `SsaModule` from PSIR is `TODO-7349`.
+
+- [ ] TODO-7349: PSIR to `SsaModule` bridge: operand-stack simulation into block parameters, explicit slot casts
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7348
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: `convertPsirToSsa(const IrModule &, SsaModule &, std::string &error)`: split each function with `buildIrCfg`, turn each reachable block's entry operand stack into block parameters, simulate the stack so every `Dup`/`Pop` disappears into value references, keep locals as `LoadLocal`/`StoreLocal`/`AddressOfLocal` memory operations, make jumps `br`/`cond_br` terminators with the stack as branch arguments, and type every value from its opcode. A PSIR slot has no type of its own, so a value from an untyped source (a local load, an indirect load, a call parameter) gets its type from a module-wide inference that iterates to a fixed point, and a use whose operand has another type reads it through an explicit `Cast` (a bit-preserving reinterpretation of the 64-bit slot). Every converted module must pass `verifySsaModule`.
+  - acceptance:
+    - golden SSA text for hand-built modules: straight line, `if` with a join stack value, a loop, a call, a float conversion, a function with a trap
+    - every converted module of the hand-built and random-program corpus passes `verifySsaModule`
+    - the cast count of the corpus is reported by the test
+    - full release gate green
+  - stop_rule: PSIR to SSA conversion and its tests only; the reverse direction and the corpus ctest are `TODO-7350`.
+
+- [ ] TODO-7350: `SsaModule` to PSIR bridge and the corpus round-trip check (verify, print, convert back, run) as a ctest
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7349
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: `convertSsaToPsir(const SsaModule &, IrModule &, std::string &error)` gives each SSA value a fresh local slot above the function's highest used slot, loads operands, runs the opcode and stores the result, copies branch arguments through the block-parameter slots with the stack as the parallel copy, and emits terminators; plus a ctest that takes the existing IR test corpus (hand-built runtime programs, the seeded random programs, and the `.prime` examples compiled to `vm` IR), converts each module to SSA, verifies it, prints it twice for determinism, converts it back, validates the module, and checks that the VM gives the same result, error and output for the original and the round-tripped module.
+  - acceptance:
+    - the ctest `PrimeStruct_ir_ssa_corpus` converts, verifies and round-trips every module of the corpus with identical VM behavior, and prints the corpus totals (modules, functions, blocks, values, casts)
+    - SSA text of every module is identical across two conversions
+    - full release gate green
+  - stop_rule: the reverse bridge and the corpus check only; the optimizer and backend cutover are `TODO-6861` and `TODO-6862`.
 
 - [~] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
