@@ -4,6 +4,7 @@
 #include "IrLowererCallHelpers.h"
 #include "IrLowererHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
@@ -25,10 +26,12 @@ struct ResultOkPayloadSemanticInfo {
   std::string structType;
 };
 
-bool isSemanticFileHandleTypeText(const std::string &typeText) {
+bool isSemanticFileHandleTypeText(const SemanticProgram *semanticProgram,
+                                  TypeId typeId,
+                                  const std::string &typeText) {
   std::string base;
   std::string arg;
-  return splitTemplateTypeName(trimTemplateTypeText(typeText), base, arg) &&
+  return splitSemanticTypeRef(semanticProgram, typeId, trimTemplateTypeText(typeText), base, arg) &&
          normalizeCollectionBindingTypeName(base) == "File";
 }
 
@@ -65,6 +68,7 @@ bool resolveSemanticProductResultOkPayloadInfo(
   }
 
   std::string bindingTypeText;
+  TypeId bindingTypeId = InvalidTypeId;
   if (const auto *bindingFact = findSemanticProductBindingFact(
           *semanticProductTargets, payloadExpr);
       bindingFact != nullptr) {
@@ -72,6 +76,7 @@ bool resolveSemanticProductResultOkPayloadInfo(
         *semanticProductTargets,
         bindingFact->bindingTypeText,
         bindingFact->bindingTypeTextId);
+    bindingTypeId = bindingFact->bindingTypeId;
   }
   if (bindingTypeText.empty()) {
     if (const auto *queryFact = findSemanticProductQueryFact(
@@ -81,11 +86,13 @@ bool resolveSemanticProductResultOkPayloadInfo(
           *semanticProductTargets,
           queryFact->bindingTypeText,
           queryFact->bindingTypeTextId);
+      bindingTypeId = queryFact->bindingTypeId;
       if (bindingTypeText.empty()) {
         bindingTypeText = resolveSemanticProductPayloadTypeText(
             *semanticProductTargets,
             queryFact->queryTypeText,
             queryFact->queryTypeTextId);
+        bindingTypeId = queryFact->queryTypeId;
       }
     }
   }
@@ -96,7 +103,11 @@ bool resolveSemanticProductResultOkPayloadInfo(
   out.found = true;
   std::string payloadBase;
   std::string payloadArgs;
-  if (splitTemplateTypeName(bindingTypeText, payloadBase, payloadArgs)) {
+  if (splitSemanticTypeRef(semanticProductTargets->semanticProgram,
+                           bindingTypeId,
+                           bindingTypeText,
+                           payloadBase,
+                           payloadArgs)) {
     std::string normalizedBase = trimTemplateTypeText(payloadBase);
     if (!normalizedBase.empty() && normalizedBase.front() == '/') {
       normalizedBase.erase(normalizedBase.begin());
@@ -107,13 +118,16 @@ bool resolveSemanticProductResultOkPayloadInfo(
       return true;
     }
   }
-  if (resolveSupportedResultCollectionType(bindingTypeText,
+  if (resolveSupportedResultCollectionType(semanticProductTargets->semanticProgram,
+                                           bindingTypeId,
+                                           bindingTypeText,
                                            out.collectionKind,
                                            out.collectionValueKind,
                                            &out.collectionMapKeyKind)) {
     return true;
   }
-  if (isSemanticFileHandleTypeText(bindingTypeText)) {
+  if (isSemanticFileHandleTypeText(
+          semanticProductTargets->semanticProgram, bindingTypeId, bindingTypeText)) {
     out.valueKind = LocalInfo::ValueKind::Int64;
     out.isFileHandle = true;
     return true;
@@ -272,20 +286,14 @@ bool isSupportedPackedResultCollectionKind(LocalInfo::Kind kind) {
          kind == LocalInfo::Kind::Buffer;
 }
 
-bool resolveSupportedResultCollectionType(const std::string &typeText,
-                                          LocalInfo::Kind &collectionKindOut,
-                                          LocalInfo::ValueKind &valueKindOut,
-                                          LocalInfo::ValueKind *keyValueKeyKindOut) {
-  collectionKindOut = LocalInfo::Kind::Value;
-  valueKindOut = LocalInfo::ValueKind::Unknown;
-  if (keyValueKeyKindOut != nullptr) {
-    *keyValueKeyKindOut = LocalInfo::ValueKind::Unknown;
-  }
-  std::string base;
-  std::string argList;
-  if (!splitTemplateTypeName(trimTemplateTypeText(typeText), base, argList)) {
-    return false;
-  }
+namespace {
+
+// A collection type `base<argList>` a Result can carry: its collection kind, element kind and, for a map, key kind.
+bool resolveResultCollectionFromParts(std::string base,
+                                      const std::string &argList,
+                                      LocalInfo::Kind &collectionKindOut,
+                                      LocalInfo::ValueKind &valueKindOut,
+                                      LocalInfo::ValueKind *keyValueKeyKindOut) {
   base = normalizeCollectionBindingTypeName(base);
   std::vector<std::string> args;
   if (!splitTemplateArgs(argList, args)) {
@@ -324,6 +332,49 @@ bool resolveSupportedResultCollectionType(const std::string &typeText,
   valueKindOut = valueKindFromTypeName(
       trimTemplateTypeText(base == "map" ? args.back() : args.front()));
   return valueKindOut != LocalInfo::ValueKind::Unknown;
+}
+
+void resetResultCollectionOutputs(LocalInfo::Kind &collectionKindOut,
+                                  LocalInfo::ValueKind &valueKindOut,
+                                  LocalInfo::ValueKind *keyValueKeyKindOut) {
+  collectionKindOut = LocalInfo::Kind::Value;
+  valueKindOut = LocalInfo::ValueKind::Unknown;
+  if (keyValueKeyKindOut != nullptr) {
+    *keyValueKeyKindOut = LocalInfo::ValueKind::Unknown;
+  }
+}
+
+} // namespace
+
+bool resolveSupportedResultCollectionType(const std::string &typeText,
+                                          LocalInfo::Kind &collectionKindOut,
+                                          LocalInfo::ValueKind &valueKindOut,
+                                          LocalInfo::ValueKind *keyValueKeyKindOut) {
+  resetResultCollectionOutputs(collectionKindOut, valueKindOut, keyValueKeyKindOut);
+  std::string base;
+  std::string argList;
+  if (!splitTemplateTypeName(trimTemplateTypeText(typeText), base, argList)) {
+    return false;
+  }
+  return resolveResultCollectionFromParts(
+      base, argList, collectionKindOut, valueKindOut, keyValueKeyKindOut);
+}
+
+bool resolveSupportedResultCollectionType(const SemanticProgram *semanticProgram,
+                                          TypeId typeId,
+                                          const std::string &typeText,
+                                          LocalInfo::Kind &collectionKindOut,
+                                          LocalInfo::ValueKind &valueKindOut,
+                                          LocalInfo::ValueKind *keyValueKeyKindOut) {
+  resetResultCollectionOutputs(collectionKindOut, valueKindOut, keyValueKeyKindOut);
+  std::string base;
+  std::string argList;
+  if (!splitSemanticTypeRef(
+          semanticProgram, typeId, trimTemplateTypeText(typeText), base, argList)) {
+    return false;
+  }
+  return resolveResultCollectionFromParts(
+      base, argList, collectionKindOut, valueKindOut, keyValueKeyKindOut);
 }
 
 bool resolvePackedResultStructPayloadInfo(

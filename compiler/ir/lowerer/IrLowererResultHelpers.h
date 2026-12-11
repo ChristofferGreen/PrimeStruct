@@ -9,6 +9,7 @@
 #include "IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
+#include "primec/frontend/SemanticProduct.h"
 #include "primec/ir/Ir.h"
 
 namespace primec {
@@ -253,6 +254,13 @@ bool emitResultWhyCallWithComposedOps(
 bool usesInlineBufferResultErrorDiscriminator(const ResultExprInfo &resultInfo);
 bool isSupportedPackedResultCollectionKind(LocalInfo::Kind kind);
 bool resolveSupportedResultCollectionType(const std::string &typeText,
+                                          LocalInfo::Kind &collectionKindOut,
+                                          LocalInfo::ValueKind &valueKindOut,
+                                          LocalInfo::ValueKind *keyValueKeyKindOut = nullptr);
+// The same for a type a semantic-product fact published: the split of `typeText` comes from the fact's `typeId`.
+bool resolveSupportedResultCollectionType(const SemanticProgram *semanticProgram,
+                                          TypeId typeId,
+                                          const std::string &typeText,
                                           LocalInfo::Kind &collectionKindOut,
                                           LocalInfo::ValueKind &valueKindOut,
                                           LocalInfo::ValueKind *keyValueKeyKindOut = nullptr);

@@ -152,7 +152,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | ready | reuse-type-model |
-| TODO-7282 | Result value and error types are read as parsed references | ready | reuse-type-model |
 | TODO-7283 | Type-text helpers take a type reference, not text | ready | reuse-type-model |
 | TODO-7284 | The text fallbacks the product no longer needs are deleted | ready | reuse-type-model |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
@@ -710,18 +709,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this block closes when its leaves have; no code under this id.
   - notes: leaves run one after the other (each touches lowerer files the next one reads). Do not start in compiler/sema/src diagnostics code (TODO-5977).
 
-- [ ] TODO-7282: Result value and error types are read as parsed references
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-10
-  - phase: Code reuse (TODO-5976, leaf 3)
-  - parallel_track: reuse-type-model
-  - depends_on: TODO-7281
-  - scope: `resultValueType` and `resultErrorType` of the query, try, on_error and callable-summary facts (51 and 66 references; about 110 split calls in the files that read them: IrLowererResult*.cpp, IrLowererTryResultInfo.cpp, IrLowererReturnShapes.cpp, IrLowererSlotResultShapes.cpp). The product has a `SymbolId` (text) and a `...IdTyped` `TypeId` for each; read the `TypeId` and take `kind`/arguments from the `CanonicalType` instead of splitting `Result<V, E>` again.
-  - acceptance:
-    - the Result readers take the value and error type from the reference; byte-identical outputs; full release gate green
-  - stop_rule: the Result readers; no change to the Result ABI.
-
 - [ ] TODO-7283: Type-text helpers take a type reference, not text
   - owner: ai
   - status: ready
@@ -729,7 +716,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - phase: Code reuse (TODO-5976, leaf 4)
   - parallel_track: reuse-type-model
   - depends_on: TODO-7282
-  - scope: most split calls sit in classifiers that take `typeText` (IrLowererStatementBindingTypeMetadata.cpp 15, IrLowererReturnInferenceHelpers.cpp 10, IrLowererBindingTypeHelpersFileLocal.h 10, IrLowererStructSlotLayoutHelpers.cpp 8, IrLowererStatementBindingHelpers.cpp 8). Give the classifiers an overload on `TypeId`/`CanonicalType` that reads `kind` and `typeArgs` (no text, no split), call it where the caller holds a reference (TODO-7280..7282), and keep the text overload for types that come from the AST.
+  - scope: TODO-7282 showed the pattern: a classifier is a split plus a function of the parts (`resolveResultCollectionFromParts`), and the reference form of the classifier supplies the parts from the `TypeId`. Most split calls sit in classifiers that take `typeText` (IrLowererStatementBindingTypeMetadata.cpp 15, IrLowererReturnInferenceHelpers.cpp 10, IrLowererBindingTypeHelpersFileLocal.h 10, IrLowererStructSlotLayoutHelpers.cpp 8, IrLowererStatementBindingHelpers.cpp 8). Give the classifiers an overload on `TypeId`/`CanonicalType` that reads `kind` and `typeArgs` (no text, no split), call it where the caller holds a reference (TODO-7280..7282), and keep the text overload for types that come from the AST.
   - acceptance:
     - the five files above call `splitTemplateTypeName` only on AST text; byte-identical outputs; full release gate green
   - stop_rule: the five files.

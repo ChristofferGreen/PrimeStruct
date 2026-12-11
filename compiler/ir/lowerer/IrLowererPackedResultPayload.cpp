@@ -296,8 +296,12 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
     }
     LocalInfo::Kind semanticCollectionKind = LocalInfo::Kind::Value;
     LocalInfo::ValueKind semanticMapKeyKind = LocalInfo::ValueKind::Unknown;
-    if (resolveSupportedResultCollectionType(
-            normalizedTypeText, semanticCollectionKind, payloadKindOut, &semanticMapKeyKind) &&
+    if (resolveSupportedResultCollectionType(semanticTargets.semanticProgram,
+                                             candidate.typeId,
+                                             normalizedTypeText,
+                                             semanticCollectionKind,
+                                             payloadKindOut,
+                                             &semanticMapKeyKind) &&
         (isSupportedPackedResultCollectionKind(semanticCollectionKind) ||
          semanticMapKeyKind != LocalInfo::ValueKind::Unknown)) {
       return true;
