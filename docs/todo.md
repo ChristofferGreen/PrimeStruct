@@ -666,7 +666,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [~] TODO-5973: SoA rewrite passes share one context and one walker
   - owner: ai
   - status: in_progress
-  - claimed_by: reuse-a (worktree-agent-a7863bef322c6bc3f), 2026-11-13
+  - claimed_by: lang-a (worktree-agent-a7e04237b9095e431), 2026-12-11
+  - claim_note: claim taken over from reuse-a (stale since 2026-11-13, branch gone)
   - created_at: 2026-11-12
   - phase: Code reuse (docs/CodeReusePlan.md, section 11)
   - parallel_track: reuse-soa-rewrites
