@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererBindingTypeHelpers*.cpp units (split out of
 // IrLowererBindingTypeHelpers.cpp without changes).
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererHelpers.h"
@@ -444,11 +445,15 @@ inline void setReferenceCollectionInfoFromSpecialization(
   }
 }
 
-inline LocalInfo::Kind bindingKindFromTypeText(const std::string &typeText) {
+// The classifiers below read the type of a binding fact. With the fact's `semanticProgram` and `typeId` the split of
+// `typeText` comes from the parsed reference; without them the text is split.
+inline LocalInfo::Kind bindingKindFromTypeText(const std::string &typeText,
+                                               const SemanticProgram *semanticProgram = nullptr,
+                                               TypeId typeId = InvalidTypeId) {
   std::string base;
   std::string arg;
   std::string normalizedType = trimTemplateTypeText(typeText);
-  if (splitTemplateTypeName(normalizedType, base, arg)) {
+  if (splitSemanticTypeRef(semanticProgram, typeId, normalizedType, base, arg)) {
     normalizedType = trimTemplateTypeText(base);
   }
   normalizedType = normalizeCollectionBindingTypeName(normalizedType);
@@ -473,28 +478,32 @@ inline LocalInfo::Kind bindingKindFromTypeText(const std::string &typeText) {
   return LocalInfo::Kind::Value;
 }
 
-inline bool isStringBindingTypeText(const std::string &typeText) {
+inline bool isStringBindingTypeText(const std::string &typeText,
+                                    const SemanticProgram *semanticProgram = nullptr,
+                                    TypeId typeId = InvalidTypeId) {
   std::string base;
   std::string arg;
   const std::string normalizedType = trimTemplateTypeText(typeText);
   if (isStringTypeName(normalizedType)) {
     return true;
   }
-  if (splitTemplateTypeName(normalizedType, base, arg)) {
+  if (splitSemanticTypeRef(semanticProgram, typeId, normalizedType, base, arg)) {
     base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
     return (base == "Pointer" || base == "Reference") && isStringTypeName(trimTemplateTypeText(arg));
   }
   return false;
 }
 
-inline bool isFileErrorBindingTypeText(const std::string &typeText) {
+inline bool isFileErrorBindingTypeText(const std::string &typeText,
+                                       const SemanticProgram *semanticProgram = nullptr,
+                                       TypeId typeId = InvalidTypeId) {
   std::string base;
   std::string arg;
   const std::string normalizedType = trimTemplateTypeText(typeText);
   if (normalizedType == "FileError") {
     return true;
   }
-  if (splitTemplateTypeName(normalizedType, base, arg)) {
+  if (splitSemanticTypeRef(semanticProgram, typeId, normalizedType, base, arg)) {
     base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
     return (base == "Reference" || base == "Pointer") &&
            unwrapTopLevelUninitializedTypeText(trimTemplateTypeText(arg)) == "FileError";
@@ -502,11 +511,15 @@ inline bool isFileErrorBindingTypeText(const std::string &typeText) {
   return false;
 }
 
-inline LocalInfo::ValueKind bindingValueKindFromTypeText(const std::string &typeText, LocalInfo::Kind kind) {
+inline LocalInfo::ValueKind
+bindingValueKindFromTypeText(const std::string &typeText,
+                             LocalInfo::Kind kind,
+                             const SemanticProgram *semanticProgram = nullptr,
+                             TypeId typeId = InvalidTypeId) {
   std::string base;
   std::string arg;
   const std::string normalizedType = trimTemplateTypeText(typeText);
-  if (splitTemplateTypeName(normalizedType, base, arg)) {
+  if (splitSemanticTypeRef(semanticProgram, typeId, normalizedType, base, arg)) {
     base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
     if (base == "Pointer" || base == "Reference") {
       return valueKindFromTypeName(unwrapTopLevelUninitializedTypeText(trimTemplateTypeText(arg)));
@@ -547,13 +560,16 @@ inline LocalInfo::ValueKind bindingValueKindFromTypeText(const std::string &type
   return LocalInfo::ValueKind::Int32;
 }
 
-inline void setReferenceArrayInfoFromTypeText(const std::string &typeText, LocalInfo &info) {
+inline void setReferenceArrayInfoFromTypeText(const std::string &typeText,
+                                              LocalInfo &info,
+                                              const SemanticProgram *semanticProgram = nullptr,
+                                              TypeId typeId = InvalidTypeId) {
   if (info.kind != LocalInfo::Kind::Reference && info.kind != LocalInfo::Kind::Pointer) {
     return;
   }
   std::string base;
   std::string arg;
-  if (!splitTemplateTypeName(trimTemplateTypeText(typeText), base, arg)) {
+  if (!splitSemanticTypeRef(semanticProgram, typeId, trimTemplateTypeText(typeText), base, arg)) {
     return;
   }
   base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));

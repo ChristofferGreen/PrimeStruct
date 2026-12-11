@@ -745,7 +745,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       const std::string bindingTypeText =
           resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
       if (!bindingTypeText.empty()) {
-        return bindingKindFromTypeText(bindingTypeText);
+        return bindingKindFromTypeText(
+            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
       }
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
@@ -777,7 +778,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       const std::string bindingTypeText =
           resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
       if (!bindingTypeText.empty()) {
-        return isStringBindingTypeText(bindingTypeText);
+        return isStringBindingTypeText(
+            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
       }
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
@@ -792,7 +794,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       const std::string bindingTypeText =
           resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
       if (!bindingTypeText.empty()) {
-        return isFileErrorBindingTypeText(bindingTypeText);
+        return isFileErrorBindingTypeText(
+            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
       }
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
@@ -812,7 +815,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       const std::string bindingTypeText =
           resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
       if (!bindingTypeText.empty()) {
-        return bindingValueKindFromTypeText(bindingTypeText, kind);
+        return bindingValueKindFromTypeText(
+            bindingTypeText, kind, semanticProgram, bindingFact->bindingTypeId);
       }
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
@@ -833,7 +837,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       const std::string bindingTypeText =
           resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
       if (!bindingTypeText.empty()) {
-        setReferenceArrayInfoFromTypeText(bindingTypeText, info);
+        setReferenceArrayInfoFromTypeText(
+            bindingTypeText, info, semanticProgram, bindingFact->bindingTypeId);
       }
       return;
     }
