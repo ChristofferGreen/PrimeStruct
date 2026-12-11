@@ -907,7 +907,9 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
                                                   "IrLowererOperatorCollectionMutationHelpers.cpp");
   const std::string inlineCalls =
       readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererLowerInlineCalls.cpp") +
-      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererLowerInlineCallsBody.h");
+      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererInlineBuiltinHelperCalls.cpp") +
+      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererInlineExpansion.cpp") +
+      readText(repoRoot / "compiler" / "ir" / "lowerer" / "IrLowererInlineParameterBinding.cpp");
 
   CHECK(collectionMutation.find("nextLocal += 8") == std::string::npos);
   CHECK(inlineCalls.find("nextLocal += 4") == std::string::npos);
