@@ -2,7 +2,7 @@
 #include "typecheck/NameResolver.h"
 
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <array>

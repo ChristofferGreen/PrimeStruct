@@ -1,0 +1,374 @@
+#include "typecheck/TypeCheckerInference.h"
+#include "typecheck/NameResolver.h"
+#include "primec/support/Hash.h"
+
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "primec/support/CollectionHelperNames.h"
+
+#include <cctype>
+#include <cstdint>
+#include <sstream>
+#include <string_view>
+
+namespace primec::semantics {
+
+namespace {
+
+void eraseStructReturnCandidate(std::vector<std::string> &candidates, const std::string &candidate) {
+  for (auto it = candidates.begin(); it != candidates.end();) {
+    if (*it == candidate) {
+      it = candidates.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
+std::string keyValueCollectionMarkerPathForInferStructReturn() {
+  const StdlibSurfaceMetadata *metadata = keyValueConstructorSurfaceMetadataLocal();
+  if (metadata == nullptr) {
+    return {};
+  }
+  for (std::string_view alias : metadata->importAliasSpellings) {
+    if (alias.empty()) {
+      continue;
+    }
+    std::string rootedAlias(alias);
+    if (rootedAlias.front() != '/') {
+      rootedAlias.insert(rootedAlias.begin(), '/');
+    }
+    if (rootedAlias.find('/', 1) == std::string::npos) {
+      return rootedAlias;
+    }
+  }
+  return {};
+}
+
+const StdlibSurfaceMetadata *keyValueHelperSurfaceMetadataForInferStructReturn() {
+  return keyValueHelperSurfaceMetadataLocal();
+}
+
+std::string unrootedKeyValueHelperPrefixForInferStructReturn() {
+  const StdlibSurfaceMetadata *metadata =
+      keyValueHelperSurfaceMetadataForInferStructReturn();
+  if (metadata == nullptr || metadata->canonicalPath.empty()) {
+    return {};
+  }
+  std::string prefix(metadata->canonicalPath);
+  if (!prefix.empty() && prefix.front() == '/') {
+    prefix.erase(prefix.begin());
+  }
+  if (!prefix.empty() && prefix.back() != '/') {
+    prefix.push_back('/');
+  }
+  return prefix;
+}
+
+std::string keyValueBackingRootForInferStructReturn() {
+  const StdlibSurfaceMetadata *metadata =
+      keyValueHelperSurfaceMetadataForInferStructReturn();
+  if (metadata == nullptr || metadata->canonicalPath.empty()) {
+    return {};
+  }
+  return stdlibSurfaceBackingTypePath(*metadata);
+}
+
+} // namespace
+
+std::string
+TypeCheckerInference::inferStructReturnCollectionPath(const std::string &typeName,
+                                                      const std::string &typeTemplateArg) const {
+  if (typeName.empty()) {
+    return {};
+  }
+
+  std::string normalizedTypeName = typeName;
+  std::string normalizedTypeTemplateArg = typeTemplateArg;
+  if ((normalizedTypeName == "Reference" || normalizedTypeName == "Pointer") &&
+      !normalizedTypeTemplateArg.empty()) {
+    normalizedTypeName = normalizeBindingTypeName(normalizedTypeTemplateArg);
+    normalizedTypeTemplateArg.clear();
+  } else {
+    normalizedTypeName = normalizeBindingTypeName(normalizedTypeName);
+  }
+
+  if (normalizedTypeName == "string") {
+    return collection_helpers::kRootedString;
+  }
+  if ((normalizedTypeName == "array" || normalizedTypeName == "vector" || normalizedTypeName == "soa") &&
+      !normalizedTypeTemplateArg.empty()) {
+    return "/" + normalizedTypeName;
+  }
+  if (isKeyValueSurfaceTypeName(normalizedTypeName) && !normalizedTypeTemplateArg.empty()) {
+    std::vector<std::string> args;
+    if (splitTopLevelTemplateArgs(normalizedTypeTemplateArg, args) && args.size() == 2) {
+      return specializedExperimentalKeyValueStructReturnPath(args);
+    }
+    return keyValueCollectionMarkerPathForInferStructReturn();
+  }
+
+  std::string base;
+  std::string argText;
+  if (splitTemplateTypeName(normalizedTypeName, base, argText)) {
+    std::vector<std::string> args;
+    if (splitTopLevelTemplateArgs(argText, args)) {
+      if ((base == "array" || base == "vector" || base == "soa") && args.size() == 1) {
+        return "/" + base;
+      }
+      if (isKeyValueSurfaceTypeName(base) && args.size() == 2) {
+        return specializedExperimentalKeyValueStructReturnPath(args);
+      }
+    }
+  }
+
+  return {};
+}
+
+std::string
+TypeCheckerInference::resolveInferStructTypePath(const std::string &typeName,
+                                                 const std::string &namespacePrefix) const {
+  if (typeName.empty()) {
+    return {};
+  }
+  if (typeName.front() == '/') {
+    return state_.structNames.count(typeName) > 0 ? typeName : std::string{};
+  }
+  const std::string resolved = nameResolver_.resolveMethodStructTypePath(typeName, namespacePrefix);
+  return state_.structNames.count(resolved) > 0 ? resolved : std::string{};
+}
+
+bool TypeCheckerInference::isInferStructReturnNumericScalarExpr(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals) {
+  const ReturnKind kind = inferExprReturnKind(expr, params, locals);
+  const bool isSoftwareNumeric =
+      kind == ReturnKind::Integer || kind == ReturnKind::Decimal || kind == ReturnKind::Complex;
+  if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) ||
+      kind == ReturnKind::Float32 || kind == ReturnKind::Float64 || isSoftwareNumeric) {
+    return true;
+  }
+  if (kind == ReturnKind::Bool || kind == ReturnKind::Void || kind == ReturnKind::Array) {
+    return false;
+  }
+  if (kind == ReturnKind::Unknown) {
+    if (expr.kind() == Expr::Kind::StringLiteral || expr.kind() == Expr::Kind::BoolLiteral) {
+      return false;
+    }
+    if (!inferStructReturnPath(expr, params, locals).empty()) {
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+std::string TypeCheckerInference::inferStructReturnPointerTargetTypeText(
+    const Expr &pointerExpr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals) {
+  auto resolveBindingTargetTypeText = [&](const Expr &target) -> std::string {
+    if (target.kind() == Expr::Kind::Name) {
+      if (const BindingInfo *paramBinding = findParamBinding(params, target.name())) {
+        return bindingTypeText(*paramBinding);
+      }
+      auto localIt = locals.find(target.name());
+      if (localIt != locals.end()) {
+        return bindingTypeText(localIt->second);
+      }
+      return {};
+    }
+    if (!(target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1)) {
+      return {};
+    }
+    const std::string receiverStruct = inferStructReturnPath(target.args().front(), params, locals);
+    if (receiverStruct.empty() || state_.structNames.count(receiverStruct) == 0) {
+      return {};
+    }
+    auto defIt = state_.defMap.find(receiverStruct);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
+      return {};
+    }
+    for (const auto &stmt : defIt->second->statements) {
+      if (!stmt.isBinding || isCompileTimeTypeBinding(stmt) || stmt.name() != target.name()) {
+        continue;
+      }
+      BindingInfo fieldBinding;
+      if (!resolveStructFieldBinding(*defIt->second, stmt, fieldBinding)) {
+        return {};
+      }
+      return bindingTypeText(fieldBinding);
+    }
+    return {};
+  };
+
+  if (pointerExpr.kind() == Expr::Kind::Name) {
+    if (const BindingInfo *paramBinding = findParamBinding(params, pointerExpr.name())) {
+      if ((paramBinding->typeName == "Reference" || paramBinding->typeName == "Pointer") &&
+          !paramBinding->typeTemplateArg.empty()) {
+        return paramBinding->typeTemplateArg;
+      }
+      return {};
+    }
+    auto localIt = locals.find(pointerExpr.name());
+    if (localIt != locals.end() &&
+        (localIt->second.typeName == "Reference" || localIt->second.typeName == "Pointer") &&
+        !localIt->second.typeTemplateArg.empty()) {
+      return localIt->second.typeTemplateArg;
+    }
+    return {};
+  }
+  if (pointerExpr.kind() != Expr::Kind::Call) {
+    return {};
+  }
+
+  std::string pointerBuiltin;
+  if (getBuiltinPointerName(pointerExpr, pointerBuiltin) && pointerBuiltin == "location" &&
+      pointerExpr.args().size() == 1) {
+    return resolveBindingTargetTypeText(pointerExpr.args().front());
+  }
+
+  auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(pointerExpr));
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
+    return {};
+  }
+  for (const auto &transform : defIt->second->transforms) {
+    if (transform.name != "return" || transform.templateArgs.size() != 1) {
+      continue;
+    }
+    std::string base;
+    std::string argText;
+    const std::string normalizedReturnType = normalizeBindingTypeName(transform.templateArgs.front());
+    if (!splitTemplateTypeName(normalizedReturnType, base, argText) || argText.empty()) {
+      return {};
+    }
+    base = normalizeBindingTypeName(base);
+    if (base == "Reference" || base == "Pointer") {
+      return argText;
+    }
+    return {};
+  }
+  return {};
+}
+
+std::string
+TypeCheckerInference::normalizeInferStructReturnHelperPath(const std::string &path) const {
+  std::string normalizedPath = path;
+  if (!normalizedPath.empty() && normalizedPath.front() != '/') {
+    const std::string unrootedKeyValuePrefix =
+        unrootedKeyValueHelperPrefixForInferStructReturn();
+    if (normalizedPath.rfind("array/", 0) == 0 ||
+        nameResolver_.isUnrootedVectorHelperPath(normalizedPath) ||
+        isUnrootedCanonicalVectorCompatibilityPath(normalizedPath) ||
+        (!unrootedKeyValuePrefix.empty() && normalizedPath.rfind(unrootedKeyValuePrefix, 0) == 0)) {
+      normalizedPath.insert(normalizedPath.begin(), '/');
+    }
+  }
+  return normalizedPath;
+}
+
+std::vector<std::string> TypeCheckerInference::inferStructReturnCollectionHelperPathCandidates(
+    const std::string &path) const {
+  std::vector<std::string> candidates;
+  auto appendUnique = [&](const std::string &candidate) {
+    for (const auto &existing : candidates) {
+      if (existing == candidate) {
+        return;
+      }
+    }
+    candidates.push_back(candidate);
+  };
+
+  const std::string normalizedPath = normalizeInferStructReturnHelperPath(path);
+  appendUnique(path);
+  appendUnique(normalizedPath);
+  if (collection_helpers::isRootedArrayPath(normalizedPath)) {
+    const std::string suffix = normalizedPath.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
+    if (suffix != "count" && suffix != "capacity" && suffix != "at" && suffix != "at_unsafe" &&
+        suffix != "push" && suffix != "pop" && suffix != "reserve" && suffix != "clear" &&
+        suffix != "remove_at" && suffix != "remove_swap") {
+      appendUnique(canonicalVectorCompatibilityHelperPathOrFallback(suffix));
+    }
+  }
+  return candidates;
+}
+
+void TypeCheckerInference::pruneInferStructReturnBuiltinVectorAccessCandidates(
+    const Expr &candidate,
+    const std::string &path,
+    const BuiltinCollectionDispatchResolvers &dispatchResolvers,
+    std::vector<std::string> &candidates) const {
+  const std::string normalizedPath = normalizeInferStructReturnHelperPath(path);
+  if (!isCanonicalVectorCompatibilityPath(normalizedPath)) {
+    return;
+  }
+  const std::string suffix = std::string(
+      stripUnrootedCanonicalVectorCompatibilityPrefix(normalizedPath));
+  if (suffix != "at" && suffix != "at_unsafe") {
+    return;
+  }
+  if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.args().empty()) {
+    return;
+  }
+
+  size_t receiverIndex = 0;
+  if (hasNamedArguments(candidate.argNames())) {
+    bool foundValues = false;
+    for (size_t i = 0; i < candidate.args().size(); ++i) {
+      if (i < candidate.argNames().size() && candidate.argNames()[i].has_value() &&
+          *candidate.argNames()[i] == "values") {
+        receiverIndex = i;
+        foundValues = true;
+        break;
+      }
+    }
+    if (!foundValues) {
+      receiverIndex = 0;
+    }
+  }
+  if (receiverIndex >= candidate.args().size()) {
+    return;
+  }
+
+  std::string elemType;
+  if (!dispatchResolvers.resolveVectorTarget(candidate.args()[receiverIndex], elemType) &&
+      !dispatchResolvers.resolveArrayTarget(candidate.args()[receiverIndex], elemType) &&
+      !dispatchResolvers.resolveStringTarget(candidate.args()[receiverIndex])) {
+    return;
+  }
+  eraseStructReturnCandidate(
+      candidates, canonicalVectorCompatibilityHelperPathOrFallback(suffix));
+}
+
+std::string TypeCheckerInference::specializedExperimentalKeyValueStructReturnPath(
+    const std::vector<std::string> &templateArgs) const {
+  auto stripWhitespace = [](const std::string &text) {
+    std::string result;
+    result.reserve(text.size());
+    for (unsigned char ch : text) {
+      if (!std::isspace(ch)) {
+        result.push_back(static_cast<char>(ch));
+      }
+    }
+    return result;
+  };
+
+  std::ostringstream canonicalArgs;
+  for (size_t index = 0; index < templateArgs.size(); ++index) {
+    if (index != 0) {
+      canonicalArgs << ",";
+    }
+    canonicalArgs << "type:" << stripWhitespace(templateArgs[index]);
+  }
+
+  std::ostringstream specializedPath;
+  const std::string keyValueBackingRoot =
+      keyValueBackingRootForInferStructReturn();
+  if (keyValueBackingRoot.empty()) {
+    return {};
+  }
+  specializedPath << keyValueBackingRoot << "__t" << std::hex << nameHash(canonicalArgs.str());
+  return specializedPath.str();
+}
+
+} // namespace primec::semantics

@@ -4,7 +4,7 @@
 #include "primec/frontend/Parser.h"
 #include "primec/support/Hash.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
-#include "SemanticsValidatorExprCaptureSplitStep.h"
+#include "expr/SemanticsValidatorExprCaptureSplitStep.h"
 
 #include <algorithm>
 #include <cctype>

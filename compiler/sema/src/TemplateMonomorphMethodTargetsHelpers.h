@@ -25,7 +25,7 @@
 #include "TemplateMonomorphTemplateSpecialization.h"
 #include "TemplateMonomorphTypeResolution.h"
 #include "helpers/SemanticsHelpers.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "TemplateMonomorphCoreUtilities.h"
 #include "TemplateMonomorphSetupUtilities.h"

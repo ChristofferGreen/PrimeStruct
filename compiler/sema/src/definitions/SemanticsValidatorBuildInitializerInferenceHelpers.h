@@ -5,7 +5,7 @@
 #include "helpers/SemanticsHelpers.h"
 #include "validator/SemanticsValidationTypes.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "primec/support/CollectionHelperNames.h"
 #include <algorithm>

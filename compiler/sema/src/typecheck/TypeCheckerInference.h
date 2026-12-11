@@ -13,7 +13,7 @@
 #include "validator/SemanticDiagnostics.h"
 #include "helpers/SemanticsHelpers.h"
 #include "validator/SemanticsValidationTypes.h"
-#include "SemanticsValidatorGraphLocalAuto.h"
+#include "inference/SemanticsValidatorGraphLocalAuto.h"
 
 namespace primec::semantics {
 

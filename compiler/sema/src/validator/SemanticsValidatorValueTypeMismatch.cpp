@@ -3,7 +3,7 @@
 #include "typecheck/TypeCheckerInference.h"
 
 #include "typecheck/AssignScalarTypeCheck.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ir/SoaPathHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 

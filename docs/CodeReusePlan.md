@@ -154,7 +154,7 @@ control-flow calls:
 | `isSimpleCallName` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:123`, `compiler/sema/src/SemanticsValidatorStatementBindingsPhasesBReferencePhasesA.cpp:459`, `compiler/ir/lowerer/IrLowererHelpers.cpp:296` and :589, `src/emitter/EmitterBuiltinCallPathHelpers.cpp:639`, `compiler/ir/src/IrPrinterHelpers.cpp:165`, `src/glsl_emitter/GlslEmitterHelpers.cpp:81` |
 | `isReturnCall` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:160`, `compiler/ir/lowerer/IrLowererHelpers.cpp:413`, `src/emitter/EmitterHelpersBuiltins.cpp:249`, `compiler/ir/src/IrPrinterHelpers.cpp:151`, `compiler/syntax/src/ast/AstPrinter.cpp:17` |
 | `isIfCall`, `isLoopCall`, `isWhileCall`, `isForCall`, `isRepeatCall` | 3 copies each: `SemanticsCallPathHelpers.cpp`, `IrLowererHelpers.cpp`, and the IR printer or the emitter |
-| `trimLeadingSlash` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:15`, three more in `compiler/sema/src/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `compiler/ir/lowerer/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
+| `trimLeadingSlash` | `compiler/sema/src/helpers/SemanticsCallPathHelpers.cpp:15`, three more in `compiler/sema/src/inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h` (:366, :422, :435), `compiler/ir/lowerer/IrLowererCallHelpers.cpp:46`, `src/emitter/EmitterHelpersBuiltins.cpp:13`, `src/emitter/EmitterBuiltinMethodResolutionMetadataHelpers.cpp:21` |
 
 `compiler/syntax/include/primec/ast/AstCallPathHelpers.h` (`normalizedCallName`) exists as a
 shared header but is rarely used.
@@ -217,7 +217,7 @@ Copies by name (from the duplicate-definition scan):
   `experimentalCollectionTypePath`, `collectionHelperPathCandidates`.
 - `stripGeneratedHelperSuffix` (6): `compiler/ir/lowerer/IrLowererCountAccessInternal.h:132`,
   `compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp:18`,
-  `compiler/sema/src/SemanticsValidatorExprArgumentValidationCollections.cpp:15`,
+  `compiler/sema/src/expr/collections/SemanticsValidatorExprArgumentValidationCollections.cpp:15`,
   `compiler/sema/src/definitions/SemanticsValidatorBuildTransforms.cpp:32`, and two in the emitter.
 - Semantics: `isSpecializedExperimentalKeyValueBackingPath` is defined in 8
   files (`SemanticsValidatorBuildInitializerInferenceCalls.cpp`,

@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "helpers/SemanticsHelpers.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 
 namespace primec {

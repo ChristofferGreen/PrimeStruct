@@ -13,7 +13,7 @@
 #include "primec/ast/Ast.h"
 #include "helpers/SemanticsHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "TemplateMonomorphExperimentalCollectionReturnSetup.h"
 #include "TemplateMonomorphCoreUtilities.h"
 #include "TemplateMonomorphFallbackTypeInference.h"

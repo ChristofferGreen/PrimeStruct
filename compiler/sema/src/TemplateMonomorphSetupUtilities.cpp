@@ -6,7 +6,7 @@
 #include <sstream>
 
 #include "helpers/SemanticsHelpers.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "TemplateMonomorphCoreUtilities.h"
 
 namespace primec {

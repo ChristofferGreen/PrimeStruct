@@ -4,7 +4,7 @@
 // SemanticsValidatorStatementBindings.cpp without changes, TODO-5384).
 #include "helpers/SemanticsHelpers.h"
 #include "validator/SemanticsValidationTypes.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include <algorithm>
 #include <functional>
 #include <optional>

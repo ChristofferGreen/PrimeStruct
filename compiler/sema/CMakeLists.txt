@@ -123,7 +123,7 @@ set(_primestruct_semantics_sources
   src/SemanticsValidateSoaBindingExtraction.cpp
   src/SemanticsValidateTransformsEnums.cpp
   src/SemanticsValidateTransforms.cpp
-  src/SemanticsValidatorGraphLocalAuto.cpp
+  src/inference/SemanticsValidatorGraphLocalAuto.cpp
   src/pipeline/SemanticsWorkerSymbolMerge.cpp
   src/typecheck/NameResolver.cpp
   src/typecheck/TypeCheckerInference.cpp
@@ -157,99 +157,99 @@ set(_primestruct_semantics_sources
   src/definitions/SemanticsValidatorBuildInitializerInferenceBindings.cpp
   src/definitions/SemanticsValidatorBuildInitializerInferenceCalls.cpp
   src/effects/SemanticsValidatorEffectFreeCollections.cpp
-  src/SemanticsValidatorExprBlock.cpp
-  src/SemanticsValidatorExprCaptureSplitStep.cpp
-  src/SemanticsValidatorExprBodyArguments.cpp
-  src/SemanticsValidatorExprControlFlow.cpp
-  src/SemanticsValidatorExprDispatchBootstrap.cpp
-  src/SemanticsValidatorExprPreDispatchDirectCalls.cpp
-  src/SemanticsValidatorExprMethodCompatibilitySetup.cpp
-  src/SemanticsValidatorExprCollectionDispatchSetup.cpp
-  src/SemanticsValidatorExprCollectionAccessSetup.cpp
-  src/SemanticsValidatorExprMethodTargetResolution.cpp
-  src/SemanticsValidatorExprMethodTargetResolutionGenericFallback.cpp
-  src/SemanticsValidatorExprMethodTargetResolutionResolve.cpp
-  src/SemanticsValidatorMethodTargetResolutionDetail.cpp
-  src/SemanticsValidatorMethodTargetVectorResolvers.cpp
-  src/SemanticsValidatorMethodTargetStringResolver.cpp
-  src/SemanticsValidatorMethodTargetKeyValueResolvers.cpp
-  src/SemanticsValidatorMethodTargetArgsPackResolvers.cpp
-  src/SemanticsValidatorMethodTargetStructSumResolvers.cpp
-  src/SemanticsValidatorExprDirectCollectionFallbacks.cpp
-  src/SemanticsValidatorExprPostAccessPrechecks.cpp
-  src/SemanticsValidatorExprBuiltinContextSetup.cpp
-  src/SemanticsValidatorExprCollectionAccess.cpp
-  src/SemanticsValidatorExprCollectionAccessValidation.cpp
-  src/SemanticsValidatorExprCollectionCountCapacity.cpp
-  src/SemanticsValidatorExprCountCapacityBuiltins.cpp
-  src/SemanticsValidatorExprLateCollectionAccessFallbacks.cpp
-  src/SemanticsValidatorExprLateFallbackBuiltins.cpp
-  src/SemanticsValidatorExprCollectionPredicates.cpp
-  src/SemanticsValidatorExprCollectionLiterals.cpp
-  src/SemanticsValidatorExprFieldResolution.cpp
-  src/SemanticsValidatorExprGpuBuffer.cpp
-  src/SemanticsValidatorExprLambda.cpp
-  src/SemanticsValidatorExprLateCallCompatibility.cpp
-  src/SemanticsValidatorExprMapSoaBuiltins.cpp
-  src/SemanticsValidatorExprMethodResolution.cpp
-  src/SemanticsValidatorExprNumeric.cpp
-  src/SemanticsValidatorExprNumericPredicates.cpp
-  src/SemanticsValidatorExprArgumentValidation.cpp
-  src/SemanticsValidatorExprArgumentValidationCollections.cpp
-  src/SemanticsValidatorExprLateBuiltins.cpp
-  src/SemanticsValidatorExprLateMapSoaBuiltins.cpp
-  src/SemanticsValidatorExprLateUnknownTargetFallbacks.cpp
-  src/SemanticsValidatorExprNamedArgumentBuiltins.cpp
+  src/expr/SemanticsValidatorExprBlock.cpp
+  src/expr/SemanticsValidatorExprCaptureSplitStep.cpp
+  src/expr/SemanticsValidatorExprBodyArguments.cpp
+  src/expr/SemanticsValidatorExprControlFlow.cpp
+  src/expr/calls/SemanticsValidatorExprDispatchBootstrap.cpp
+  src/expr/calls/SemanticsValidatorExprPreDispatchDirectCalls.cpp
+  src/expr/calls/SemanticsValidatorExprMethodCompatibilitySetup.cpp
+  src/expr/collections/SemanticsValidatorExprCollectionDispatchSetup.cpp
+  src/expr/collections/SemanticsValidatorExprCollectionAccessSetup.cpp
+  src/expr/calls/SemanticsValidatorExprMethodTargetResolution.cpp
+  src/expr/calls/SemanticsValidatorExprMethodTargetResolutionGenericFallback.cpp
+  src/expr/calls/SemanticsValidatorExprMethodTargetResolutionResolve.cpp
+  src/inference/method_targets/SemanticsValidatorMethodTargetResolutionDetail.cpp
+  src/inference/method_targets/SemanticsValidatorMethodTargetVectorResolvers.cpp
+  src/inference/method_targets/SemanticsValidatorMethodTargetStringResolver.cpp
+  src/inference/method_targets/SemanticsValidatorMethodTargetKeyValueResolvers.cpp
+  src/inference/method_targets/SemanticsValidatorMethodTargetArgsPackResolvers.cpp
+  src/inference/method_targets/SemanticsValidatorMethodTargetStructSumResolvers.cpp
+  src/expr/collections/SemanticsValidatorExprDirectCollectionFallbacks.cpp
+  src/expr/calls/SemanticsValidatorExprPostAccessPrechecks.cpp
+  src/expr/calls/SemanticsValidatorExprBuiltinContextSetup.cpp
+  src/expr/collections/SemanticsValidatorExprCollectionAccess.cpp
+  src/expr/collections/SemanticsValidatorExprCollectionAccessValidation.cpp
+  src/expr/collections/SemanticsValidatorExprCollectionCountCapacity.cpp
+  src/expr/collections/SemanticsValidatorExprCountCapacityBuiltins.cpp
+  src/expr/collections/SemanticsValidatorExprLateCollectionAccessFallbacks.cpp
+  src/expr/SemanticsValidatorExprLateFallbackBuiltins.cpp
+  src/expr/collections/SemanticsValidatorExprCollectionPredicates.cpp
+  src/expr/collections/SemanticsValidatorExprCollectionLiterals.cpp
+  src/expr/SemanticsValidatorExprFieldResolution.cpp
+  src/expr/SemanticsValidatorExprGpuBuffer.cpp
+  src/expr/SemanticsValidatorExprLambda.cpp
+  src/expr/SemanticsValidatorExprLateCallCompatibility.cpp
+  src/expr/collections/SemanticsValidatorExprMapSoaBuiltins.cpp
+  src/expr/calls/SemanticsValidatorExprMethodResolution.cpp
+  src/expr/SemanticsValidatorExprNumeric.cpp
+  src/expr/SemanticsValidatorExprNumericPredicates.cpp
+  src/expr/calls/SemanticsValidatorExprArgumentValidation.cpp
+  src/expr/collections/SemanticsValidatorExprArgumentValidationCollections.cpp
+  src/expr/SemanticsValidatorExprLateBuiltins.cpp
+  src/expr/collections/SemanticsValidatorExprLateMapSoaBuiltins.cpp
+  src/expr/SemanticsValidatorExprLateUnknownTargetFallbacks.cpp
+  src/expr/calls/SemanticsValidatorExprNamedArgumentBuiltins.cpp
   src/typecheck/AssignScalarTypeCheck.cpp
-  src/SemanticsValidatorExprMutationBorrows.cpp
-  src/SemanticsValidatorExprPointerLike.cpp
+  src/expr/SemanticsValidatorExprMutationBorrows.cpp
+  src/expr/SemanticsValidatorExprPointerLike.cpp
   src/effects/ReferenceParameterEffects.cpp
   src/validator/SemanticsValidatorValueTypeMismatch.cpp
-  src/SemanticsValidatorExprReceiverPaths.cpp
+  src/expr/calls/SemanticsValidatorExprReceiverPaths.cpp
   src/validator/SemanticsValidatorCollectionHelperRewrites.cpp
-  src/SemanticsValidatorExprResultFile.cpp
-  src/SemanticsValidatorExprScalarPointerMemory.cpp
-  src/SemanticsValidatorExprResolvedCallSetup.cpp
-  src/SemanticsValidatorExprResolvedCallArguments.cpp
-  src/SemanticsValidatorExprStructConstructors.cpp
+  src/expr/SemanticsValidatorExprResultFile.cpp
+  src/expr/SemanticsValidatorExprScalarPointerMemory.cpp
+  src/expr/calls/SemanticsValidatorExprResolvedCallSetup.cpp
+  src/expr/calls/SemanticsValidatorExprResolvedCallArguments.cpp
+  src/expr/SemanticsValidatorExprStructConstructors.cpp
   src/definitions/SemanticsPrivateDefinitionAccess.cpp
   src/definitions/SemanticsPrivateFieldAccess.cpp
-  src/SemanticsValidatorExprSumConstructors.cpp
-  src/SemanticsValidatorExprPick.cpp
-  src/SemanticsValidatorExprTry.cpp
-  src/SemanticsValidatorExprVectorHelpers.cpp
-  src/SemanticsValidatorExprCallResolution.cpp
-  src/SemanticsValidatorExpr.cpp
-  src/SemanticsValidatorExprCallFormRules.cpp
-  src/SemanticsValidatorExprCallVectorRules.cpp
-  src/SemanticsValidatorExprCallTargetRules.cpp
-  src/SemanticsValidatorExprCallResolveRules.cpp
-  src/SemanticsValidatorInferCollectionCompatibility.cpp
-  src/SemanticsValidatorInferCollectionCompatibilityDirects.cpp
-  src/SemanticsValidatorInferCollectionCallResolution.cpp
-  src/SemanticsValidatorInferCollectionReturnInference.cpp
-  src/SemanticsValidatorInferCollectionReturnInferenceQuery.cpp
-  src/SemanticsValidatorInferCollectionBufferAndMapResolvers.cpp
-  src/SemanticsValidatorInferCollectionStringResolver.cpp
-  src/SemanticsValidatorInferCollectionCountCapacity.cpp
-  src/SemanticsValidatorInferCollectionDirectCountCapacity.cpp
-  src/SemanticsValidatorInferCollectionDispatch.cpp
-  src/SemanticsValidatorInferCollectionDispatchSetup.cpp
-  src/SemanticsValidatorInferLateFallbackBuiltins.cpp
-  src/SemanticsValidatorInferCollections.cpp
-  src/SemanticsValidatorInferControlFlow.cpp
-  src/SemanticsValidatorInferDefinition.cpp
-  src/SemanticsValidatorInferGraph.cpp
-  src/SemanticsValidatorInferMethodResolution.cpp
-  src/SemanticsValidatorInferMethodResolutionHelpers.cpp
-  src/SemanticsValidatorInferPreDispatchCalls.cpp
-  src/SemanticsValidatorInferResolvedCalls.cpp
-  src/SemanticsValidatorInferScalarBuiltins.cpp
-  src/SemanticsValidatorInferStructReturnHelpers.cpp
-  src/SemanticsValidatorInferTargetResolution.cpp
-  src/SemanticsValidatorInferUtility.cpp
-  src/SemanticsValidatorInferStructReturn.cpp
-  src/SemanticsValidatorInfer.cpp
+  src/expr/SemanticsValidatorExprSumConstructors.cpp
+  src/expr/SemanticsValidatorExprPick.cpp
+  src/expr/SemanticsValidatorExprTry.cpp
+  src/expr/collections/SemanticsValidatorExprVectorHelpers.cpp
+  src/expr/calls/SemanticsValidatorExprCallResolution.cpp
+  src/expr/SemanticsValidatorExpr.cpp
+  src/expr/calls/SemanticsValidatorExprCallFormRules.cpp
+  src/expr/calls/SemanticsValidatorExprCallVectorRules.cpp
+  src/expr/calls/SemanticsValidatorExprCallTargetRules.cpp
+  src/expr/calls/SemanticsValidatorExprCallResolveRules.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionCompatibility.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionCompatibilityDirects.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionCallResolution.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionReturnInference.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionReturnInferenceQuery.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionBufferAndMapResolvers.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionStringResolver.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionCountCapacity.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionDirectCountCapacity.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionDispatch.cpp
+  src/inference/collections/SemanticsValidatorInferCollectionDispatchSetup.cpp
+  src/inference/SemanticsValidatorInferLateFallbackBuiltins.cpp
+  src/inference/collections/SemanticsValidatorInferCollections.cpp
+  src/inference/SemanticsValidatorInferControlFlow.cpp
+  src/inference/SemanticsValidatorInferDefinition.cpp
+  src/inference/SemanticsValidatorInferGraph.cpp
+  src/inference/SemanticsValidatorInferMethodResolution.cpp
+  src/inference/SemanticsValidatorInferMethodResolutionHelpers.cpp
+  src/inference/SemanticsValidatorInferPreDispatchCalls.cpp
+  src/inference/SemanticsValidatorInferResolvedCalls.cpp
+  src/inference/SemanticsValidatorInferScalarBuiltins.cpp
+  src/inference/SemanticsValidatorInferStructReturnHelpers.cpp
+  src/inference/SemanticsValidatorInferTargetResolution.cpp
+  src/inference/SemanticsValidatorInferUtility.cpp
+  src/inference/SemanticsValidatorInferStructReturn.cpp
+  src/inference/SemanticsValidatorInfer.cpp
   src/pipeline/SemanticsValidatorPassesDiagnostics.cpp
   src/pipeline/SemanticsValidatorPassesDefinitions.cpp
   src/definitions/SemanticsFunctionAddressDeclarations.cpp

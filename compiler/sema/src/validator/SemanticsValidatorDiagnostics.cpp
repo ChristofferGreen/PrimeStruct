@@ -1,6 +1,6 @@
 #include "validator/SemanticDiagnostics.h"
 
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/semantics/TypeResolutionGraph.h"
 
 #include <algorithm>

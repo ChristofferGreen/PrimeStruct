@@ -232,10 +232,10 @@
     through their code field before entering the value-carrying or status-only bridge. Direct source C++
     `Result.ok(value)` uses the same single-field success-struct packing path before entering the bridge.
     Result helper compatibility adapter inventory:
-    - **Semantic validation and type inference:** `compiler/sema/src/SemanticsValidatorExprResultFile.cpp`,
-      `compiler/sema/src/validator/SemanticsValidatorResultHelpers.cpp`, `compiler/sema/src/SemanticsValidatorExprSumConstructors.cpp`,
+    - **Semantic validation and type inference:** `compiler/sema/src/expr/SemanticsValidatorExprResultFile.cpp`,
+      `compiler/sema/src/validator/SemanticsValidatorResultHelpers.cpp`, `compiler/sema/src/expr/SemanticsValidatorExprSumConstructors.cpp`,
       `compiler/sema/src/statements/SemanticsValidatorStatementReturns.cpp`, `compiler/sema/src/definitions/SemanticsValidatorBuildParameters.cpp`,
-      `compiler/sema/src/SemanticsValidatorInferGraph.cpp`, `compiler/sema/src/SemanticsValidatorInferPreDispatchCalls.cpp`,
+      `compiler/sema/src/inference/SemanticsValidatorInferGraph.cpp`, `compiler/sema/src/inference/SemanticsValidatorInferPreDispatchCalls.cpp`,
       `compiler/sema/src/TemplateMonomorphBindingCallInference.h`, and
       `compiler/sema/src/TemplateMonomorphExperimentalCollectionValueRewrites.h` own the remaining semantic acceptance,
       type inference, parameter inference, and collection-payload rewrite paths for `Result.ok`, `Result.map`,

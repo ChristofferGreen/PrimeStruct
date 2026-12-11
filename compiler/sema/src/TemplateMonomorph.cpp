@@ -32,7 +32,7 @@
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "product/RequirementPredicateFacts.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ast/Ast.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "graph/SemanticsGraphHelpers.h"

@@ -1,7 +1,7 @@
 #include "typecheck/TypeCheckerStatements.h"
 #include "typecheck/TypeCheckerInference.h"
 
-#include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
+#include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <algorithm>
 #include <functional>
