@@ -799,9 +799,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
 
-- [ ] TODO-6879: Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories
+- [~] TODO-6879: Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a84d6e025be6cd6d4), 2026-12-11
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 4 (megadir decomposition)
   - parallel_track: repo-architecture
