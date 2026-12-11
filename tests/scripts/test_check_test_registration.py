@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_test_registration.py and generate_test_inventory.py (TODO-5354).
+"""Self-test for scripts/checks/check_test_registration.py and generate_test_inventory.py (TODO-5354).
 
 Negative cases prove the guards fire: a shard range with a wrong total, a shard
 that selects nothing, a doctest case no CTest entry runs, a TEST_CASE file that
@@ -20,7 +20,8 @@ sys.dont_write_bytecode = True
 
 
 def load(repo_root: Path, name: str):
-    spec = importlib.util.spec_from_file_location(name, repo_root / "scripts" / f"{name}.py")
+    category = "codegen" if name.startswith("generate_") else "checks"
+    spec = importlib.util.spec_from_file_location(name, repo_root / "scripts" / category / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules[name] = module
     spec.loader.exec_module(module)
@@ -108,7 +109,7 @@ def main() -> int:
 
         # --- inventory ----------------------------------------------------
         (unit / "orphan.cpp").unlink()
-        script = repo_root / "scripts" / "generate_test_inventory.py"
+        script = repo_root / "scripts" / "codegen" / "generate_test_inventory.py"
         run = lambda *a: subprocess.run([sys.executable, str(script), "--root", str(root), *a], text=True, capture_output=True)
         expect(run().returncode == 0, "inventory generation succeeds")
         expect(run("--check").returncode == 0, "fresh inventory passes --check")

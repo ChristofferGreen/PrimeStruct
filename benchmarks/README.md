@@ -159,7 +159,7 @@ To enforce baseline regression checks (used by CI), run:
 
 Threshold checking is handled by:
 
-- `scripts/check_benchmark_report.py --baseline benchmarks/benchmark_baseline.json --report build-release/benchmarks/benchmark_report.json`
+- `scripts/checks/check_benchmark_report.py --baseline benchmarks/benchmark_baseline.json --report build-release/benchmarks/benchmark_report.json`
 
 Baseline thresholds are stored in:
 
@@ -268,18 +268,18 @@ Initial checked-in baseline report:
 
 Check semantic memory report budgets against policy:
 
-- `python3 scripts/check_semantic_memory_budget.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json`
-- `python3 scripts/check_semantic_memory_budget.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json --history-report <older1.json> --history-report <older2.json>`
+- `python3 scripts/checks/check_semantic_memory_budget.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json`
+- `python3 scripts/checks/check_semantic_memory_budget.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json --history-report <older1.json> --history-report <older2.json>`
 
 Trend helper for CI/history-driven sustained checks:
 
-- `python3 scripts/check_semantic_memory_trend.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`
+- `python3 scripts/checks/check_semantic_memory_trend.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`
 - Add `--trend-report-json <path>` to emit a machine-readable trend summary that
   records selected history reports and checker pass/fail status.
 
 Phase-one success checker:
 
-- `python3 scripts/check_semantic_memory_phase_one_success.py --criteria benchmarks/semantic_memory_phase_one_success_criteria.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`
+- `python3 scripts/checks/check_semantic_memory_phase_one_success.py --criteria benchmarks/semantic_memory_phase_one_success_criteria.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`
 - Add `--report-json <path>` to emit a machine-readable phase-one check summary.
 
 CI artifact wrapper (always emits run manifest/log artifacts, including failures):
@@ -305,7 +305,7 @@ Type-resolution graph budget checks are enforced from a committed baseline file:
 
 Run the local checker directly after building `primec`:
 
-- `python3 scripts/check_graph_budget.py --primec build-release/primec --repo-root . --baseline benchmarks/type_graph_budget_baseline.json`
+- `python3 scripts/checks/check_graph_budget.py --primec build-release/primec --repo-root . --baseline benchmarks/type_graph_budget_baseline.json`
 
 Run it as a build target:
 
@@ -317,7 +317,7 @@ fail when graph budget thresholds regress.
 If a graph change intentionally shifts budgets, revise the baseline with this flow:
 
 1. Run the checker with a report artifact:
-   - `python3 scripts/check_graph_budget.py --primec build-release/primec --repo-root . --baseline benchmarks/type_graph_budget_baseline.json --report-json build-release/graph_budget_report.json`
+   - `python3 scripts/checks/check_graph_budget.py --primec build-release/primec --repo-root . --baseline benchmarks/type_graph_budget_baseline.json --report-json build-release/graph_budget_report.json`
 2. Compare `build-release/graph_budget_report.json` against the current baseline.
 3. Update only the needed thresholds in `benchmarks/type_graph_budget_baseline.json`.
 4. Include the baseline update and rationale in the same commit as the graph change.

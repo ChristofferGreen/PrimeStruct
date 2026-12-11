@@ -799,7 +799,7 @@ the method form finds another function.
 
 The files linted are the primary file and the user files it imports (the standard library is not). Files that
 docs/guides/CodeExamples.md (Stdlib Style Boundary) classes as bridge or substrate code are exempt wherever they are; the list
-is `ExemptPatterns` in `compiler/driver/src/RaiseLintExemptions.cpp` and `scripts/check_raise_lint_exemptions.py` keeps it equal
+is `ExemptPatterns` in `compiler/driver/src/RaiseLintExemptions.cpp` and `scripts/checks/check_raise_lint_exemptions.py` keeps it equal
 to the document. Findings are sorted by file, line, column and code, so the output is a function of the files.
 
 With `--emit-diagnostics` the findings are the usual diagnostics JSON on stderr; each has `"severity":"warning"`, the

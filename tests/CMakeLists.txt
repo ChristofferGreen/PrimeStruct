@@ -128,8 +128,8 @@ function(addPrimeStructDoctestSuite suite)
 endfunction()
 
 # TODO-6874: the case count of a managed group comes from tests/test_shard_counts.json, which
-# scripts/generate_test_shard_counts.py rewrites from the built doctest binaries. Every configure lists the groups it
-# asked about in <build dir>/test_shard_queries.txt; scripts/check_test_registration.py fails while the manifest differs
+# scripts/codegen/generate_test_shard_counts.py rewrites from the built doctest binaries. Every configure lists the groups it
+# asked about in <build dir>/test_shard_queries.txt; scripts/checks/check_test_registration.py fails while the manifest differs
 # from the binaries. A group missing from the manifest is registered as one unsharded entry until the manifest is regenerated.
 set(PrimeStructShardManifestFile "${CMAKE_CURRENT_SOURCE_DIR}/test_shard_counts.json")
 set(PrimeStructShardQueriesFile "${CMAKE_BINARY_DIR}/test_shard_queries.txt")
@@ -146,7 +146,7 @@ function(primeStructShardCount outVar key)
   file(APPEND "${PrimeStructShardQueriesFile}" "${key}\n")
   string(JSON count ERROR_VARIABLE countError GET "${PrimeStructShardManifestJson}" counts "${key}")
   if (countError AND NOT countError STREQUAL "NOTFOUND")
-    message(WARNING "tests/test_shard_counts.json has no entry for '${key}'; run scripts/generate_test_shard_counts.py")
+    message(WARNING "tests/test_shard_counts.json has no entry for '${key}'; run scripts/codegen/generate_test_shard_counts.py")
     set(count "")
   endif()
   set(${outVar} "${count}" PARENT_SCOPE)

@@ -42,7 +42,7 @@ bool vmFastKernelEnabled() {
     return false;
   }
   // Diagnostic switch for comparing the two kernels from the command line, e.g.
-  // scripts/differential_opt_check.py --baseline-kernel step.
+  // scripts/checks/differential_opt_check.py --baseline-kernel step.
   const char *selection = std::getenv("PRIMEVM_KERNEL");
   return selection == nullptr || std::string_view(selection) != "step";
 }

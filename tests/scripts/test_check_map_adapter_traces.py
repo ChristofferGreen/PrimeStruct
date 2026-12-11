@@ -23,7 +23,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def run_checker(repo_root: Path, scanned_root: Path) -> subprocess.CompletedProcess[str]:
-    checker = repo_root / "scripts" / "check_map_adapter_traces.py"
+    checker = repo_root / "scripts" / "checks" / "check_map_adapter_traces.py"
     return subprocess.run(
         [sys.executable, str(checker), "--root", str(scanned_root)],
         text=True,

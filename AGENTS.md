@@ -32,7 +32,7 @@ build and layout solidify.
   `todo_log.md`, `todo_archive/`, inventories and generated tables). `docs/failing_tests.md` stays at the top level
   because `scripts/compile.sh` writes that path (see `TODO-7334`).
 - Primary design doc: `docs/PrimeStruct.md` (the index of the split specification in `docs/spec/*.md`; each part is
-  classified normative / design direction / implementation note / roadmap, and `scripts/check_spec_docs.py` keeps the
+  classified normative / design direction / implementation note / roadmap, and `scripts/checks/check_spec_docs.py` keeps the
   index and links consistent).
 - PrimeStruct code-quality and example-style authority:
   `docs/guides/CodeExamples.md`. If this AGENTS summary and that guide disagree
@@ -145,7 +145,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   elevated privileges, rely on known command sessions, repo-local state, existing
   test scratch helpers, or ask the user to check externally instead of requesting
   escalation.
-- **Format check:** `python3 scripts/check_format.py` runs `clang-format` (config in `.clang-format`) on the lines changed since `origin/master` only; it never reports untouched code, so do not reformat whole files.
+- **Format check:** `python3 scripts/checks/check_format.py` runs `clang-format` (config in `.clang-format`) on the lines changed since `origin/master` only; it never reports untouched code, so do not reformat whole files.
 - **Benchmark helper:** `./scripts/benchmark.sh --build-dir build-release` runs the benchmark suite against an existing build. Add `--report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json` for regression checks.
 - **Optional Wasm runtime checks:** `./scripts/run_wasm_runtime_checks.sh` executes Wasm outputs with `wasmtime` when available and emits an explicit skip message otherwise.
 - **Coverage helper:** `./scripts/code_coverage.sh` runs a clean debug coverage build, prints total function/line coverage, and writes reports to `build-debug/coverage/coverage.txt` plus `build-debug/coverage/html/`.
@@ -198,7 +198,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - `compile_commands.json` is exported in each build directory on every configure.
 - Coverage artifacts live in `build-debug/coverage/` (`coverage.txt`, `html/`, and `PrimeStruct.profdata`).
 - Tests write their outputs under the build-local scratch root (`primec::testing::testScratchPath`,
-  `.primec_test_scratch/`), never into the checkout. `scripts/check_repo_hygiene.py` (ctest
+  `.primec_test_scratch/`), never into the checkout. `scripts/checks/check_repo_hygiene.py` (ctest
   `PrimeStruct_repo_hygiene`) fails on tracked scratch artifacts (`primec_tests/`, `*.psir`, `.DS_Store`).
 
 ## Semantics pipeline note
@@ -220,7 +220,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   - one negative/diagnostic test
 - **Doctest size guardrail:** split a doctest case by default once it grows beyond 10 `SUBCASE` blocks or equivalent subtests; prefer multiple focused `TEST_CASE`s or suite shards over one oversized umbrella case.
 - **Test registration guard:** every doctest case must run under a CTest entry.
-  `scripts/check_test_registration.py` (ctest `PrimeStruct_test_registration`)
+  `scripts/checks/check_test_registration.py` (ctest `PrimeStruct_test_registration`)
   compares each doctest binary's `--list-test-cases` with the union of the
   registered shards (`cmake/PrimeStructManaged*.cmake`), checks that shard
   ranges tile the real case count (no gaps, no empty shards), and that every
@@ -229,9 +229,9 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   sizes are not edited by hand: CMake cuts each group into shards of
   `CASES_PER_SHARD` cases from the counts in `tests/test_shard_counts.json`.
   After adding or removing test cases build the doctest binaries and run
-  `python3 scripts/generate_test_shard_counts.py --build-dir build-release`
+  `python3 scripts/codegen/generate_test_shard_counts.py --build-dir build-release`
   (it rewrites that manifest deterministically; `PrimeStruct_test_registration`
-  fails while it is stale) and `scripts/generate_test_inventory.py` (ctest
+  fails while it is stale) and `scripts/codegen/generate_test_inventory.py` (ctest
   `PrimeStruct_test_inventory` fails when `tests/TEST_INVENTORY.md` is stale).
   A new group needs one `addPrimeStructManagedDoctestSuite(...)` call with no
   counts (`SHARD_PREFIX`, optional `SOURCE_FILE`, `CASES_PER_SHARD`, `TIMEOUT`),
@@ -302,7 +302,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   the table is in the finished `TODO-6878` block). `src/` is a private include root of `primec_sema_lib`, so a
   private header is included as `#include "expr/Header.h"` from any file; a test target that reaches one through
   `tests/support/` adds `compiler/sema/src` to its private include directories.
-- **File-size cap and how to meet it:** `scripts/check_source_file_sizes.py` caps `.cpp`/`.h`
+- **File-size cap and how to meet it:** `scripts/checks/check_source_file_sizes.py` caps `.cpp`/`.h`
   files under `compiler/` and `runtime/` at 1,200 lines. A file over the cap gets a *component* extracted:
   a named class, or a set of free functions with explicit inputs, in its own `.h/.cpp` unit that can be
   read and tested alone. Never split a long function into numbered phases (`FooPhase1..N`,
@@ -321,7 +321,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   `"primec/<area>/Header.h"`, so a header's spelling does not name its component. Each component's
   `CMakeLists.txt` starts with `primestructUseComponentIncludeDirs()`, which makes its targets see the include directories
   of that component and of its `depends` in `architecture.toml` (plus the targets of an `[[exceptions]]` entry that starts
-  there); `scripts/check_include_layers.py` checks that call, that a target compiles only its own component's sources and
+  there); `scripts/checks/check_include_layers.py` checks that call, that a target compiles only its own component's sources and
   that no target names another component's include directory.
 - **CMake subsystem layout:** place new build sources in the narrowest library that fits:
   `primec_support_lib` (shared utilities), `primec_syntax_lib` (import/lexer/parser/text
@@ -345,11 +345,11 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   routing it through one of the broader backend binaries (`PrimeStruct_backend_ir_tests`,
   `PrimeStruct_backend_runtime_tests`, `PrimeStruct_compile_run_tests`) or the `primec_lib`
   compatibility umbrella.
-- **Include-layer guardrails:** `ctest` runs `scripts/check_include_layers.py`. `architecture.toml` declares every `compiler/*`,
+- **Include-layer guardrails:** `ctest` runs `scripts/checks/check_include_layers.py`. `architecture.toml` declares every `compiler/*`,
   `compiler/backends/*` and `runtime/*` component and the components it may depend on; the script checks every cross-component `#include` (public headers only) and every CMake
   `target_link_libraries` edge against it. An edge the tree has against the layering is a named `[[exceptions]]` entry
   (with a reason and the TODO that removes it), never a new permission; an unused exception fails as stale.
-  A CMake target compiles only the sources of the component whose CMakeLists.txt defines it (`scripts/architecture_sources.py`); a
+  A CMake target compiles only the sources of the component whose CMakeLists.txt defines it (`scripts/checks/architecture_sources.py`); a
   target that still compiles another component's sources is a named `[[source_exceptions]]` entry with the TODO that removes it.
   Each component's `include/` holds only public headers: private lowerer headers live beside their `.cpp` files in `compiler/ir/lowerer/` (the one public entry point
   there is `compiler/ir/include/primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h`; `IrLowerer.h` is
@@ -358,7 +358,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   `compiler/sema/src` headers, and no library may expose the repository root, a component's `src/` or `tests/` as a `PUBLIC` or
   `INTERFACE` include directory (only the components' `include/` directories, listed in
   `cmake/PrimeStructComponents.cmake`, are public; test targets add the repository root `PRIVATE`). Tests
-  reach private component sources only through `tests/support/`: an entry of `scripts/include_layer_allowlist.txt` is
+  reach private component sources only through `tests/support/`: an entry of `scripts/checks/include_layer_allowlist.txt` is
   the exception, and the file is empty today.
 - **Testing helper APIs:** `tests/support/` is the one test seam. Pure test helpers (`TestScratch.h`,
   `DumpNormalization.h`, `IrLowerer*Contracts.h`, ...) live there and tests include them as

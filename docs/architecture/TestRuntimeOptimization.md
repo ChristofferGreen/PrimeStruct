@@ -1400,7 +1400,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   importing `/std/gfx/*` with no direct math usage of their own. (2) an
   explanatory code comment for this fix quoted the literal import-path
   string, which tripped `PrimeStruct_vector_surface_traces`'s production-code
-  scan (`scripts/check_vector_surface_traces.py`) for hardcoded vector
+  scan (`scripts/checks/check_vector_surface_traces.py`) for hardcoded vector
   stdlib paths in `src/`/`include/` - fixed by rewording the comment to
   describe the case without spelling out the exact matched path text.
   **Measured result** (release build, same machine before/after via `git
@@ -1487,7 +1487,7 @@ execution queue — keep them in sync when a TODO's scope or status changes.
   leaf): the first attempt's explanatory comment in `SoaPathHelpers.h`
   spelled out the exact stdlib vector import-path text it was describing,
   which tripped `PrimeStruct_vector_surface_traces`
-  (`scripts/check_vector_surface_traces.py`) exactly as TODO-5242 hit the
+  (`scripts/checks/check_vector_surface_traces.py`) exactly as TODO-5242 hit the
   same check - fixed by describing the case without quoting the matched
   path text, same remedy as TODO-5242. **Measured result** (release build,
   same machine before/after via `git stash` of just this fix against this

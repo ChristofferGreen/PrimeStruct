@@ -38,7 +38,7 @@ TEST_CASE("benchmark baseline artifact includes native allocator coverage") {
 TEST_CASE("benchmark gate fails a slow vm row and passes a fast one") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
   const std::string baselinePath = (repoRoot / "benchmarks" / "benchmark_baseline.json").string();
-  const std::string checker = (repoRoot / "scripts" / "check_benchmark_report.py").string();
+  const std::string checker = (repoRoot / "scripts" / "checks" / "check_benchmark_report.py").string();
   // Only the primestruct_vm rows exist in the synthetic report; every other
   // baseline entry is optional or reported missing, so compare exit codes of a
   // fast and a slow run against each other.

@@ -708,7 +708,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - parallel_track: gemini-audit
   - scope: Port the IR optimization pipeline (`const-fold`, `cfg-simplify`, `peephole`, `dead-store`, `copy-prop`, `local-sroa`, `loop-rotate`, `if-convert`, and `IrInliner`) to run natively on `SsaModule` instead of reconstructing basic blocks and operand-stack depths on flat PSIR bytecode via `IrCfg`. Retire the stack-bytecode versions of those passes once differential optimization checks pass.
   - acceptance:
-    - `scripts/differential_opt_check.py` and all optimizer unit tests pass on `SsaModule` passes
+    - `scripts/checks/differential_opt_check.py` and all optimizer unit tests pass on `SsaModule` passes
     - on-demand `IrCfg` stack-depth reconstruction is removed from the optimizer pipeline
     - benchmark suite shows equal or better code quality and compile time; full release gate green
   - stop_rule: optimizer pass migration to `SsaModule` only; backend lowering cutover is `TODO-6862`.
@@ -766,7 +766,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - showcase apps live under top-level `apps/` with no stale `examples/apps/` references in build, tests, or scripts
     - `examples/borrow_checker_negative/` lives under `tests/` and all borrow-checker negative tests still execute and pass
-    - `scripts/check_spec_docs.py` and `./scripts/compile.sh --release` pass cleanly
+    - `scripts/checks/check_spec_docs.py` and `./scripts/compile.sh --release` pass cleanly
   - stop_rule: directory relocation and path updates only; no app or compiler behavior changes.
 
 - [ ] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
@@ -775,7 +775,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 1 (docs organization), follow-up of TODO-6872
   - parallel_track: repo-architecture
-  - scope: `TODO-6872` moved every flat `docs/` file into `spec/`, `guides/`, `architecture/` or `roadmap/` except `docs/failing_tests.md`, because `scripts/compile.sh` (line 8, `FAILING_TESTS_DOC="$ROOT_DIR/docs/failing_tests.md"`, and the message at its end) writes that path and the compile.sh stability rule in `AGENTS.md` freezes the script. With the user's consent to touch compile.sh, change that one constant and message, `git mv docs/failing_tests.md docs/roadmap/failing_tests.md`, and update `scripts/check_failing_tests_doc.py`, `tests/scripts/test_check_failing_tests_doc.py`, `cmake/ResetCTestLogs.cmake`, `AGENTS.md` and every doc that names the path.
+  - scope: `TODO-6872` moved every flat `docs/` file into `spec/`, `guides/`, `architecture/` or `roadmap/` except `docs/failing_tests.md`, because `scripts/compile.sh` (line 8, `FAILING_TESTS_DOC="$ROOT_DIR/docs/failing_tests.md"`, and the message at its end) writes that path and the compile.sh stability rule in `AGENTS.md` freezes the script. With the user's consent to touch compile.sh, change that one constant and message, `git mv docs/failing_tests.md docs/roadmap/failing_tests.md`, and update `scripts/checks/check_failing_tests_doc.py`, `tests/scripts/test_check_failing_tests_doc.py`, `cmake/ResetCTestLogs.cmake`, `AGENTS.md` and every doc that names the path.
   - acceptance:
     - top-level `docs/` contains only `PrimeStruct.md` and the four category directories
     - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes

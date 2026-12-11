@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_vm_string_lookups.py (TODO-5364)."""
+"""Self-test for scripts/checks/check_vm_string_lookups.py (TODO-5364)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("check_vm_string_lookups", repo / "scripts" / "check_vm_string_lookups.py")
+    spec = importlib.util.spec_from_file_location("check_vm_string_lookups", repo / "scripts" / "checks" / "check_vm_string_lookups.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     failures = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for the architecture.toml checks of scripts/check_include_layers.py: component include edges, CMake link
+"""Self-test for the architecture.toml checks of scripts/checks/check_include_layers.py: component include edges, CMake link
 edges, manifest exceptions and manifest errors."""
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def main() -> int:
               "add_executable(top src/top.cpp)\ntarget_link_libraries(top PRIVATE\n  mid_lib low_lib  # comment\n)\n")
 
         def check():
-            return run(repo, "check_include_layers.py", "--root", str(root), "--allowlist", str(allow))
+            return run(repo, "checks/check_include_layers.py", "--root", str(root), "--allowlist", str(allow))
 
         def fails(result, text: str) -> bool:
             return result.returncode == 1 and text in result.stderr

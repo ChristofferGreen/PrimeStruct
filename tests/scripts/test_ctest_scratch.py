@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/ctest_scratch.py (TODO-6380).
+"""Self-test for scripts/checks/ctest_scratch.py (TODO-6380).
 
 A ctest run inside the scratch copy must leave the build directory's Testing/Temporary logs untouched, and the copy
 must carry the test definitions of nested directories.
@@ -24,7 +24,7 @@ def main() -> int:
     parser.add_argument("--ctest", default=shutil.which("ctest") or "ctest")
     args = parser.parse_args()
     repo = args.repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("ctest_scratch", repo / "scripts" / "ctest_scratch.py")
+    spec = importlib.util.spec_from_file_location("ctest_scratch", repo / "scripts" / "checks" / "ctest_scratch.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 

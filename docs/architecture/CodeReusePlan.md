@@ -239,7 +239,7 @@ Copies by name (from the duplicate-definition scan):
 
 ## 6. Phase splitting under the file cap (TODO-5966, TODO-5967, TODO-5968)
 
-Verified. `scripts/check_source_file_sizes.py` caps `.cpp`/`.h` files under
+Verified. `scripts/checks/check_source_file_sizes.py` caps `.cpp`/`.h` files under
 `src/` and `include/` at 1,200 lines (TODO-5353). The cap is fine. The way
 files were brought under it is the problem: long functions were cut into
 numbered phases.

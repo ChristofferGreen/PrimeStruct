@@ -893,7 +893,7 @@ endforeach()
 # entry takes more than a second or two alone. A `cases` entry runs a compile-run case whose runs are separate
 # `primec --emit=vm` processes, a few per entry and the rest in further rounds (entries stay below the 5 s
 # guardrail; a loaded gate stretches them, so no entry is made longer). `matrix`
-# lines are program-matrix suites, `cases` lines single doctest cases. scripts/check_vm_threads_corpus.py (a ctest
+# lines are program-matrix suites, `cases` lines single doctest cases. scripts/checks/check_vm_threads_corpus.py (a ctest
 # entry below) keeps the list complete; scripts/tsan_vm_check.sh runs the same list against a ThreadSanitizer build.
 set(PrimeStructVmThreadsCorpusRepeats 20)
 set(PrimeStructVmThreadsCorpusCaseRepeatsPerEntry 4)
@@ -958,7 +958,7 @@ foreach(corpusLine IN LISTS PrimeStructVmThreadsCorpusLines)
 endforeach()
 add_test(
   NAME PrimeStruct_vm_threads_corpus_registration
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_vm_threads_corpus.py --root ${CMAKE_SOURCE_DIR}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_vm_threads_corpus.py --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_vm_threads_corpus_registration PROPERTIES TIMEOUT 60)
 add_test(

@@ -107,7 +107,7 @@ def default_trend_command(repo_root: Path,
                           history_limit: int,
                           budget_report: Path,
                           trend_report: Path) -> str:
-    script = repo_root / "scripts" / "check_semantic_memory_trend.py"
+    script = repo_root / "scripts" / "checks" / "check_semantic_memory_trend.py"
     return (
         f"{quote_shell_arg(sys.executable)} {quote_shell_arg(str(script))} "
         f"--policy {quote_shell_arg(str(policy))} "

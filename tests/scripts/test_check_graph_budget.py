@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_graph_budget.py.
+"""Self-test for scripts/checks/check_graph_budget.py.
 
 Uses a fake `primec` shell stand-in that prints a canned type-graph metrics line.
 """
@@ -39,7 +39,7 @@ def main() -> int:
             return write_json(root / "baseline.json", {"schema": SCHEMA, "entries": [entry]})
 
         def check(base: Path, primec: Path = fake, *extra: str):
-            return run(repo, "check_graph_budget.py", "--primec", str(primec), "--baseline", str(base),
+            return run(repo, "checks/check_graph_budget.py", "--primec", str(primec), "--baseline", str(base),
                        "--repo-root", str(root), *extra)
 
         report = root / "out" / "report.json"

@@ -7,7 +7,7 @@ namespace primec {
 namespace {
 
 // The "Internal implementation, bridge, or substrate-oriented code" list of docs/guides/CodeExamples.md. A trailing `/` names
-// a directory, a `*` ends a file-name prefix; scripts/check_raise_lint_exemptions.py compares this list with the
+// a directory, a `*` ends a file-name prefix; scripts/checks/check_raise_lint_exemptions.py compares this list with the
 // document.
 constexpr const char *ExemptPatterns[] = {
     "stdlib/std/bench_non_math/",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_vm_threads_corpus.py (TODO-5900).
+"""Self-test for scripts/checks/check_vm_threads_corpus.py (TODO-5900).
 
 Negative cases prove the guard fires: a concurrent test source missing from the list, a listed file that does not
 exist, a matrix file that never runs the threads config, a case name that is not in its file, and a malformed line.
@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True
 
 
 def load(repo_root: Path):
-    spec = importlib.util.spec_from_file_location("check_vm_threads_corpus", repo_root / "scripts" / "check_vm_threads_corpus.py")
+    spec = importlib.util.spec_from_file_location("check_vm_threads_corpus", repo_root / "scripts" / "checks" / "check_vm_threads_corpus.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules["check_vm_threads_corpus"] = module
     spec.loader.exec_module(module)

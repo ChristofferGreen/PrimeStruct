@@ -585,7 +585,7 @@ PY
 )
 
 if [[ -n "$BASELINE_JSON" ]]; then
-  "$PYTHON" "$ROOT_DIR/scripts/check_benchmark_report.py" \
+  "$PYTHON" "$ROOT_DIR/scripts/checks/check_benchmark_report.py" \
     --baseline "$BASELINE_JSON" \
     --report "$REPORT_JSON" \
     --max-regression-ratio "$MAX_REGRESSION_RATIO" \

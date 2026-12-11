@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_collection_helper_literals.py.
+"""Self-test for scripts/checks/check_collection_helper_literals.py.
 
 Cases: the real checkout passes; a hard-coded helper literal in production code
 fails; the same text in a comment, in the constants header, or as a harmless
@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 def run(repo_root: Path, scanned_root: Path) -> subprocess.CompletedProcess[str]:
-    checker = repo_root / "scripts" / "check_collection_helper_literals.py"
+    checker = repo_root / "scripts" / "checks" / "check_collection_helper_literals.py"
     return subprocess.run(
         [sys.executable, str(checker), "--root", str(scanned_root)],
         text=True,

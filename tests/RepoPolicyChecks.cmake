@@ -1,8 +1,8 @@
 add_test(
   NAME PrimeStruct_include_layers
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_include_layers.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_include_layers.py
           --root ${CMAKE_SOURCE_DIR}
-          --allowlist ${CMAKE_SOURCE_DIR}/scripts/include_layer_allowlist.txt
+          --allowlist ${CMAKE_SOURCE_DIR}/scripts/checks/include_layer_allowlist.txt
 )
 set_tests_properties(PrimeStruct_include_layers PROPERTIES TIMEOUT 60)
 
@@ -10,21 +10,21 @@ set_tests_properties(PrimeStruct_include_layers PROPERTIES TIMEOUT 60)
 # second copy of one appears (the old hand-kept mirrors caused an ODR bug).
 add_test(
   NAME PrimeStruct_testing_mirror_structs
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_testing_mirror_structs.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_testing_mirror_structs.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_testing_mirror_structs PROPERTIES TIMEOUT 60)
 
 add_test(
   NAME PrimeStruct_test_suite_naming
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_test_suite_naming.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_test_suite_naming.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_test_suite_naming PROPERTIES TIMEOUT 60)
 
 add_test(
   NAME PrimeStruct_vector_surface_traces
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_vector_surface_traces.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_vector_surface_traces.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_vector_surface_traces PROPERTIES TIMEOUT 60)
@@ -45,7 +45,7 @@ set_tests_properties(PrimeStruct_migrate_compile_run_cases_self_test PROPERTIES 
 
 add_test(
   NAME PrimeStruct_map_adapter_traces
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_map_adapter_traces.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_map_adapter_traces.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_map_adapter_traces PROPERTIES TIMEOUT 60)
@@ -59,7 +59,7 @@ set_tests_properties(PrimeStruct_map_adapter_trace_checker_self_test PROPERTIES 
 
 add_test(
   NAME PrimeStruct_semantic_map_wrapper_traces
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_semantic_map_wrapper_traces.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_semantic_map_wrapper_traces.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_semantic_map_wrapper_traces PROPERTIES TIMEOUT 60)
@@ -73,7 +73,7 @@ set_tests_properties(PrimeStruct_semantic_map_wrapper_trace_checker_self_test PR
 
 add_test(
   NAME PrimeStruct_map_backing_traces
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_map_backing_traces.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_map_backing_traces.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_map_backing_traces PROPERTIES TIMEOUT 60)
@@ -87,7 +87,7 @@ set_tests_properties(PrimeStruct_map_backing_trace_checker_self_test PROPERTIES 
 
 add_test(
   NAME PrimeStruct_map_vector_compiler_knowledge_zero_audit
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_map_vector_compiler_knowledge.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_map_vector_compiler_knowledge.py
           --root ${CMAKE_SOURCE_DIR}
           --enforce-zero
 )
@@ -102,7 +102,7 @@ set_tests_properties(PrimeStruct_map_vector_compiler_knowledge_zero_audit_self_t
 
 add_test(
   NAME PrimeStruct_map_surface_strict_audit
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_map_surface_strict_audit.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_map_surface_strict_audit.py
           --root ${CMAKE_SOURCE_DIR}
           --enforce-zero
 )
@@ -117,7 +117,7 @@ set_tests_properties(PrimeStruct_map_surface_strict_audit_self_test PROPERTIES T
 
 add_test(
   NAME PrimeStruct_soa_surface_trace_zero_audit
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_soa_surface_trace_inventory.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_soa_surface_trace_inventory.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_soa_surface_trace_zero_audit PROPERTIES TIMEOUT 60)
@@ -131,7 +131,7 @@ set_tests_properties(PrimeStruct_soa_surface_trace_zero_audit_self_test PROPERTI
 
 add_test(
   NAME PrimeStruct_collection_helper_literals
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_collection_helper_literals.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_collection_helper_literals.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_collection_helper_literals PROPERTIES TIMEOUT 60)
@@ -145,7 +145,7 @@ set_tests_properties(PrimeStruct_collection_helper_literals_self_test PROPERTIES
 
 add_test(
   NAME PrimeStruct_collection_audit_exemption_count_ratchet
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_collection_audit_exemption_count.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_collection_audit_exemption_count.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_collection_audit_exemption_count_ratchet PROPERTIES TIMEOUT 60)
@@ -231,7 +231,7 @@ set_tests_properties(PrimeStruct_testing_mirror_structs_self_test PROPERTIES TIM
 
 add_test(
   NAME PrimeStruct_callback_alias_count
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_callback_alias_count.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_callback_alias_count.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_callback_alias_count PROPERTIES TIMEOUT 60)
@@ -252,7 +252,7 @@ set_tests_properties(PrimeStruct_check_format_self_test PROPERTIES TIMEOUT 120)
 
 add_test(
   NAME PrimeStruct_no_direct_stdio_audit
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_no_direct_stdio.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_no_direct_stdio.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_no_direct_stdio_audit PROPERTIES TIMEOUT 60)
@@ -281,7 +281,7 @@ set_tests_properties(PrimeStruct_architecture_health_dashboard_self_test PROPERT
 
 add_custom_target(
   primestruct_graph_budget_check
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_graph_budget.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_graph_budget.py
           --primec $<TARGET_FILE:primec>
           --repo-root ${CMAKE_SOURCE_DIR}
           --baseline ${CMAKE_SOURCE_DIR}/benchmarks/type_graph_budget_baseline.json
@@ -293,7 +293,7 @@ add_custom_target(
 
 add_test(
   NAME PrimeStruct_graph_budget
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_graph_budget.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_graph_budget.py
           --primec $<TARGET_FILE:primec>
           --repo-root ${CMAKE_SOURCE_DIR}
           --baseline ${CMAKE_SOURCE_DIR}/benchmarks/type_graph_budget_baseline.json
@@ -468,7 +468,7 @@ add_test(
 set_tests_properties(PrimeStruct_ctest_scratch_self_test PROPERTIES TIMEOUT 60)
 add_test(
   NAME PrimeStruct_failing_tests_doc
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_failing_tests_doc.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_failing_tests_doc.py
           --build-dir ${CMAKE_BINARY_DIR} --root ${CMAKE_SOURCE_DIR} --ctest ${CMAKE_CTEST_COMMAND}
 )
 set_tests_properties(PrimeStruct_failing_tests_doc PROPERTIES TIMEOUT 120)
@@ -482,7 +482,7 @@ set_tests_properties(PrimeStruct_failing_tests_doc_self_test PROPERTIES TIMEOUT 
 # TODO-5364: every VM string lookup goes through resolveVmString.
 add_test(
   NAME PrimeStruct_vm_string_lookups
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_vm_string_lookups.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_vm_string_lookups.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_vm_string_lookups PROPERTIES TIMEOUT 60)
@@ -495,7 +495,7 @@ set_tests_properties(PrimeStruct_vm_string_lookups_self_test PROPERTIES TIMEOUT 
 # TODO-5361: one table row per IR opcode.
 add_test(
   NAME PrimeStruct_ir_opcode_table
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_ir_opcode_table.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_ir_opcode_table.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_ir_opcode_table PROPERTIES TIMEOUT 60)
@@ -508,7 +508,7 @@ set_tests_properties(PrimeStruct_ir_opcode_table_self_test PROPERTIES TIMEOUT 60
 # TODO-5353: compiler/sema/src files stay under 1200 lines (allowlist only shrinks).
 add_test(
   NAME PrimeStruct_source_file_sizes
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_source_file_sizes.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_source_file_sizes.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_source_file_sizes PROPERTIES TIMEOUT 60)
@@ -562,7 +562,7 @@ set_tests_properties(PrimeStruct_hsk1_routes PROPERTIES TIMEOUT 1800)
 # TODO-5368: docs/PrimeStruct.md is an index of docs/spec/*.md parts.
 add_test(
   NAME PrimeStruct_spec_docs
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_spec_docs.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_spec_docs.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_spec_docs PROPERTIES TIMEOUT 60)
@@ -576,7 +576,7 @@ set_tests_properties(PrimeStruct_spec_docs_self_test PROPERTIES TIMEOUT 60)
 # The tracked stdlib symbol manifests must equal what the generator writes.
 add_test(
   NAME PrimeStruct_stdlib_manifests_fresh
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_stdlib_manifests.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_stdlib_manifests.py
           --root ${CMAKE_SOURCE_DIR}
           --generator $<TARGET_FILE:generate_stdlib_manifest>
           --scratch ${CMAKE_BINARY_DIR}
@@ -586,7 +586,7 @@ set_tests_properties(PrimeStruct_stdlib_manifests_fresh PROPERTIES TIMEOUT 60)
 # TODO-5374: string-tagged collection family comparisons may only shrink.
 add_test(
   NAME PrimeStruct_collection_family_compares
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_collection_family_compares.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_collection_family_compares.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_collection_family_compares PROPERTIES TIMEOUT 60)
@@ -600,7 +600,7 @@ set_tests_properties(PrimeStruct_collection_family_compares_self_test PROPERTIES
 # The raise lint skips the files docs/guides/CodeExamples.md classes as bridge or substrate code: the list in the lint equals the document's.
 add_test(
   NAME PrimeStruct_raise_lint_exemptions
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_raise_lint_exemptions.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_raise_lint_exemptions.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_raise_lint_exemptions PROPERTIES TIMEOUT 60)
@@ -608,7 +608,7 @@ set_tests_properties(PrimeStruct_raise_lint_exemptions PROPERTIES TIMEOUT 60)
 # TODO-5396: TODO-id citations in production comments must resolve.
 add_test(
   NAME PrimeStruct_todo_references
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_todo_references.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_todo_references.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_todo_references PROPERTIES TIMEOUT 60)
@@ -645,7 +645,7 @@ set_tests_properties(PrimeStruct_refactor_tools_self_test PROPERTIES TIMEOUT 60)
 # generated test inventory current.
 add_test(
   NAME PrimeStruct_test_registration
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_test_registration.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_test_registration.py
           --build-dir ${CMAKE_BINARY_DIR} --root ${CMAKE_SOURCE_DIR} --ctest ${CMAKE_CTEST_COMMAND}
 )
 set_tests_properties(PrimeStruct_test_registration PROPERTIES TIMEOUT 300)
@@ -658,7 +658,7 @@ set_tests_properties(PrimeStruct_test_registration_self_test PROPERTIES TIMEOUT 
 # TODO-5355: dump comparisons must normalize wall-clock values.
 add_test(
   NAME PrimeStruct_dump_comparison_audit
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_dump_comparisons.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_dump_comparisons.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_dump_comparison_audit PROPERTIES TIMEOUT 60)
@@ -670,7 +670,7 @@ add_test(
 set_tests_properties(PrimeStruct_dump_comparison_audit_self_test PROPERTIES TIMEOUT 60)
 add_test(
   NAME PrimeStruct_test_inventory
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/generate_test_inventory.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/codegen/generate_test_inventory.py
           --root ${CMAKE_SOURCE_DIR} --check
 )
 set_tests_properties(PrimeStruct_test_inventory PROPERTIES TIMEOUT 60)
@@ -678,7 +678,7 @@ set_tests_properties(PrimeStruct_test_inventory PROPERTIES TIMEOUT 60)
 # TODO-6870: no generated scratch artifacts (primec_tests/, *.psir, .DS_Store, ...) are tracked by git.
 add_test(
   NAME PrimeStruct_repo_hygiene
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_repo_hygiene.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_repo_hygiene.py
           --root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_repo_hygiene PROPERTIES TIMEOUT 60)

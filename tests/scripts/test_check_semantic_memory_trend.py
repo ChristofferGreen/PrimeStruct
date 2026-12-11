@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_semantic_memory_trend.py."""
+"""Self-test for scripts/checks/check_semantic_memory_trend.py."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def main() -> int:
             for index, value in enumerate(old):
                 write_json(hist / f"semantic_memory_report_{index}.json", stamped(value, pol))
             cur = write_json(root / "current.json", report(current))
-            return run(repo, "check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur),
+            return run(repo, "checks/check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur),
                        "--history-dir", str(hist), "--trend-report-json", str(trend))
 
         result = check(50)
@@ -70,14 +70,14 @@ def main() -> int:
         write_json(hist / "semantic_memory_report_a.json", report(160))
         write_json(hist / "semantic_memory_report_b.json", report(170))
         cur = write_json(root / "current.json", report(150))
-        result = run(repo, "check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur),
+        result = run(repo, "checks/check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur),
                      "--history-dir", str(hist), "--trend-report-json", str(trend))
         payload = json.loads(trend.read_text(encoding="utf-8"))
         checks.expect(result.returncode == 0 and payload["history_count"] == 0,
                       "history without this policy's hash is ignored, so a lowered budget cannot fail on it")
         other = dict(report(160), policy_sha256="0" * 64)
         write_json(hist / "semantic_memory_report_c.json", other)
-        result = run(repo, "check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur),
+        result = run(repo, "checks/check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur),
                      "--history-dir", str(hist), "--trend-report-json", str(trend))
         payload = json.loads(trend.read_text(encoding="utf-8"))
         checks.expect(result.returncode == 0 and payload["history_count"] == 0,
@@ -87,12 +87,12 @@ def main() -> int:
         write_json(hist / "semantic_memory_report_s.json", stamped(160, pol))
         cur_dup = write_json(root / "dup.json", stamped(150, pol))
         write_json(hist / "semantic_memory_report_dup.json", stamped(150, pol))
-        result = run(repo, "check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur_dup),
+        result = run(repo, "checks/check_semantic_memory_trend.py", "--policy", str(pol), "--report", str(cur_dup),
                      "--history-dir", str(hist), "--history-limit", "1", "--trend-report-json", str(trend))
         payload = json.loads(trend.read_text(encoding="utf-8"))
         checks.expect(all(Path(p).name != "semantic_memory_report_dup.json" for p in payload["history_reports"]),
                       "a history report identical to the current report is skipped")
-        checks.expect(run(repo, "check_semantic_memory_trend.py", "--policy", str(pol),
+        checks.expect(run(repo, "checks/check_semantic_memory_trend.py", "--policy", str(pol),
                           "--report", str(cur_dup), "--history-limit", "-1").returncode == 2,
                       "a negative history limit is rejected")
     return checks.finish()

@@ -145,7 +145,7 @@ no separate linker tool exists for the first version.
 5. Concatenate string tables and **remap every operand** that is a function index (`Call`, `CallVoid`, `TaskSpawn`),
    a host-import index (`CallHost`) or a string index (the string-printing and string-byte opcodes, string
    immediates). This needs a table that classifies each opcode's operand, with a check script in the style of
-   `scripts/check_ir_opcode_table.py`, so a new opcode cannot be added without saying how it links.
+   `scripts/checks/check_ir_opcode_table.py`, so a new opcode cannot be added without saying how it links.
 6. Merge source maps and debug slots, shifting debug ids.
 7. Resolve every imported function to its definition; an unresolved one is `undefined symbol /ui/draw (library ui)`.
 8. Validate the merged module (`IrValidation`), take the entry from the consumer, and continue as today.

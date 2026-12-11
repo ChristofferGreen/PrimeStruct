@@ -20,8 +20,8 @@ native files behind a PRIMESTRUCT_NATIVE_*_ENABLED guard (macOS arm64 only).
 --report prints the reconciliation (old vm + old native - merged = new) and which
 suites change. --apply writes tests/unit/program_matrix/test_program_matrix_shared_programs[_a..].cpp,
 removes the merged cases from their source files. Afterwards rebuild, run
-python3 scripts/generate_test_shard_counts.py --build-dir <build dir> so the shard manifest follows the
-new case counts (nothing in cmake/PrimeStructManaged*.cmake changes), and run scripts/check_test_registration.py.
+python3 scripts/codegen/generate_test_shard_counts.py --build-dir <build dir> so the shard manifest follows the
+new case counts (nothing in cmake/PrimeStructManaged*.cmake changes), and run scripts/checks/check_test_registration.py.
 """
 
 from __future__ import annotations

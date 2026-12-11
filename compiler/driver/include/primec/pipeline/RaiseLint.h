@@ -65,7 +65,7 @@ RaiseLintResult runRaiseLint(const std::vector<RaiseLintFile> &files,
                              const RaiseCanonicalizer &canonicalize);
 
 // Files classed as bridge or substrate code in docs/guides/CodeExamples.md (Stdlib Style Boundary) keep their explicit
-// spelling. The list is in `compiler/driver/src/RaiseLintExemptions.cpp`, and `scripts/check_raise_lint_exemptions.py` keeps it
+// spelling. The list is in `compiler/driver/src/RaiseLintExemptions.cpp`, and `scripts/checks/check_raise_lint_exemptions.py` keeps it
 // equal to the documented one.
 bool isRaiseLintExempt(const std::string &path);
 

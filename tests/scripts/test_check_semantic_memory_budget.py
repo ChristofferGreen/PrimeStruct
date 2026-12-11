@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_semantic_memory_budget.py."""
+"""Self-test for scripts/checks/check_semantic_memory_budget.py."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def main() -> int:
             args = ["--policy", str(pol), "--report", str(write_json(root / "cur.json", report(rss)))]
             for index, value in enumerate(history):
                 args += ["--history-report", str(write_json(root / f"h{index}.json", report(value)))]
-            return run(repo, "check_semantic_memory_budget.py", *args)
+            return run(repo, "checks/check_semantic_memory_budget.py", *args)
 
         checks.expect(check(150).returncode == 0, "a report under the hard cap passes")
         result = check(250)
@@ -52,11 +52,11 @@ def main() -> int:
         stray = write_json(root / "stray.json", {"schema": REPORT_SCHEMA, "results": [
             {"fixture": "f", "phase": "p", "worst_peak_rss_bytes": 1},
             {"fixture": "g", "phase": "q", "worst_peak_rss_bytes": 1}]})
-        result = run(repo, "check_semantic_memory_budget.py", "--policy", str(pol), "--report", str(stray))
+        result = run(repo, "checks/check_semantic_memory_budget.py", "--policy", str(pol), "--report", str(stray))
         checks.expect(result.returncode == 1 and "missing policy entry" in result.stderr,
                       "a result without a policy entry fails")
         bad = write_json(root / "bad.json", {"schema": "wrong", "entries": [1]})
-        checks.expect(run(repo, "check_semantic_memory_budget.py", "--policy", str(bad),
+        checks.expect(run(repo, "checks/check_semantic_memory_budget.py", "--policy", str(bad),
                           "--report", str(root / "cur.json")).returncode == 2, "an unknown policy schema is rejected")
     return checks.finish()
 

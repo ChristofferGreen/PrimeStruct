@@ -452,7 +452,7 @@ exceptions, semantic-product fact families, file size hotspots, or graph and
 semantic-memory budget artifacts need a quick read:
 
 ```bash
-python3 scripts/architecture_health_dashboard.py --root .
+python3 scripts/checks/architecture_health_dashboard.py --root .
 ```
 
 ## Where To Go Next

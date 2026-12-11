@@ -127,7 +127,7 @@ cap is killed; a grandchild dies with the group; exit code and output pass throu
 `primestructWatchedCommand(<out var> <timeout> <command...>)` in `CMakeLists.txt` puts the wrapper in front of a command.
 The hard cap is `timeout - 5` (the `TIMEOUT` of the entry, which is not changed, ends it five seconds later if the wrapper
 does not); the silence limit is `PRIMESTRUCT_TEST_SILENCE_SECONDS` (default 180, never above the hard cap).
-`-DPRIMESTRUCT_TEST_WATCHDOG=OFF` registers the plain commands, for a debugger. `scripts/check_test_registration.py` reads
+`-DPRIMESTRUCT_TEST_WATCHDOG=OFF` registers the plain commands, for a debugger. `scripts/checks/check_test_registration.py` reads
 through the wrapper prefix.
 
 | Family | Beat | Wrapped |

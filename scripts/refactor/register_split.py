@@ -32,6 +32,6 @@ for cmake_path in candidates:
     if updated:
         break
 assert updated, orig
-a = Path("scripts/source_file_size_allowlist.txt").read_text(encoding="utf-8").split("\n")
+a = Path("scripts/checks/source_file_size_allowlist.txt").read_text(encoding="utf-8").split("\n")
 a = [l for l in a if not l.startswith(orig + " ")]
-Path("scripts/source_file_size_allowlist.txt").write_text("\n".join(a), encoding="utf-8")
+Path("scripts/checks/source_file_size_allowlist.txt").write_text("\n".join(a), encoding="utf-8")

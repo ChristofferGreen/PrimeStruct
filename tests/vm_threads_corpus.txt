@@ -7,7 +7,7 @@
 #
 # CMake turns the `matrix` and `cases` lines into the PrimeStruct_vm_threads_corpus_* ctest entries;
 # scripts/tsan_vm_check.sh runs the same lines with a ThreadSanitizer build of primevm; and
-# scripts/check_vm_threads_corpus.py (ctest PrimeStruct_vm_threads_corpus_registration) fails when a test source that
+# scripts/checks/check_vm_threads_corpus.py (ctest PrimeStruct_vm_threads_corpus_registration) fails when a test source that
 # names a task schedule (--vm-schedule-seed, --vm-threads, vmThreadsConfig, vmTaskScheduleFlags) is not listed.
 #
 #   matrix|<doctest suite>|<source file>|<n>         program-matrix suite in corpus mode, <n> threads runs per ctest entry (20: one entry per case)

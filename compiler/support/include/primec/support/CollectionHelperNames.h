@@ -3,7 +3,7 @@
 // (`/vector/...`, `/soa/...`, `/map/...`, `/array/...`, `/string/...`), and the
 // canonical `/std/collections/...` member paths. Production code must use these
 // constants instead of repeating the literals, so a rename is a one-constant
-// flip; `scripts/check_collection_helper_literals.py` (ctest) fails when a
+// flip; `scripts/checks/check_collection_helper_literals.py` (ctest) fails when a
 // literal reappears outside this header, the stdlib surface registry, and the
 // compat-spelling classifier.
 //

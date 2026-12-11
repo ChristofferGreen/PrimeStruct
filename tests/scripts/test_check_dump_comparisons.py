@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_dump_comparisons.py (TODO-5355).
+"""Self-test for scripts/checks/check_dump_comparisons.py (TODO-5355).
 
 Negative cases: a raw `CHECK(readFile(a) == readFile(b))` or `CHECK(dumpA == dumpB)`
 in a dump-stage test is reported. Positive cases: normalized comparisons,
@@ -20,7 +20,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo_root = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("check_dump_comparisons", repo_root / "scripts" / "check_dump_comparisons.py")
+    spec = importlib.util.spec_from_file_location("check_dump_comparisons", repo_root / "scripts" / "checks" / "check_dump_comparisons.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 

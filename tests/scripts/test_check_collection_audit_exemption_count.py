@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_collection_audit_exemption_count.py.
+"""Self-test for scripts/checks/check_collection_audit_exemption_count.py.
 
 Two cases:
   - Real repo state: running the checker against this checkout's actual
@@ -33,7 +33,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def run_checker(repo_root: Path, scanned_root: Path) -> subprocess.CompletedProcess[str]:
-    checker = repo_root / "scripts" / "check_collection_audit_exemption_count.py"
+    checker = repo_root / "scripts" / "checks" / "check_collection_audit_exemption_count.py"
     return subprocess.run(
         [sys.executable, str(checker), "--root", str(scanned_root)],
         text=True,
@@ -43,7 +43,7 @@ def run_checker(repo_root: Path, scanned_root: Path) -> subprocess.CompletedProc
 
 
 def read_baseline(repo_root: Path) -> int:
-    checker = repo_root / "scripts" / "check_collection_audit_exemption_count.py"
+    checker = repo_root / "scripts" / "checks" / "check_collection_audit_exemption_count.py"
     text = checker.read_text(encoding="utf-8")
     match = re.search(r"^BASELINE_EXEMPT_FILE_COUNT = (\d+)$", text, re.MULTILINE)
     if not match:

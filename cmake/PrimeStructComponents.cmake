@@ -1,6 +1,6 @@
 # The components of compiler/ and runtime/ each own an include/primec/<area>/ directory with their public headers
 # (TODO-6876). Sources include them as "primec/<area>/Header.h", so the spelling does not depend on which component a
-# header lives in. architecture.toml holds the real dependency graph, which scripts/check_include_layers.py checks.
+# header lives in. architecture.toml holds the real dependency graph, which scripts/checks/check_include_layers.py checks.
 #
 # A target sees the include directories of its own component and of the components that component depends on, plus
 # the components of an [[exceptions]] entry that starts at it (an edge the tree still has against the layering). Each

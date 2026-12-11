@@ -108,11 +108,11 @@ doc's or `docs/roadmap/todo.md`'s claims) found:
   audit-exemption file count so it can't silently grow (TODO-4704).
   **This effort's top-level completion definition** (recorded here per
   TODO-4705): the Collection decoupling effort is considered complete
-  when (a) TODO-4703's `scripts/check_new_collection_zero_cpp.py` passes
+  when (a) TODO-4703's `scripts/checks/check_new_collection_zero_cpp.py` passes
   against a real commit range that adds a new collection type (verified
   against the TODO-4702 range, `2111c8b..0db6025`, touching only the
   allowed non-C++ prefixes) and (b) TODO-4704's
-  `scripts/check_collection_audit_exemption_count.py` ratchet exists and
+  `scripts/checks/check_collection_audit_exemption_count.py` ratchet exists and
   is wired into CTest/CI (registered as
   `PrimeStruct_collection_audit_exemption_count_ratchet`, baseline 126
   exempt files as of 2026-08-21) so the audit-exemption surface cannot

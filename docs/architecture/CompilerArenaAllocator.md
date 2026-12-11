@@ -723,7 +723,7 @@ between the testing fragments and their `src/` counterparts; this was the
 only real mismatch (other diffs are cosmetic `::primec::` qualification or
 same-name-different-namespace coincidences like
 `primec::glsl_emitter::LocalInfo`). Added a mechanical drift guard,
-`scripts/check_testing_mirror_structs.py` (wired into CTest as
+`scripts/checks/check_testing_mirror_structs.py` (wired into CTest as
 `PrimeStruct_testing_mirror_structs`), so a future mirror-drift regression
 is caught automatically instead of waiting for another ASan sweep to find
 it by luck. Also committed `scripts/run_arena_poison_audit.sh` - the

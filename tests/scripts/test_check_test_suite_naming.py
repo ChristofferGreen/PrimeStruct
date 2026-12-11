@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_test_suite_naming.py."""
+"""Self-test for scripts/checks/check_test_suite_naming.py."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("check_test_suite_naming", repo / "scripts" / "check_test_suite_naming.py")
+    spec = importlib.util.spec_from_file_location("check_test_suite_naming", repo / "scripts" / "checks" / "check_test_suite_naming.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     checks = Checks("test suite naming")
@@ -33,7 +33,7 @@ def main() -> int:
               'TEST_SUITE_BEGIN("primestruct.compile.run.vm.collections");\nTEST_CASE("c") {}\n')
 
         def check():
-            return run(repo, "check_test_suite_naming.py", "--root", str(root))
+            return run(repo, "checks/check_test_suite_naming.py", "--root", str(root))
 
         checks.expect(check().returncode == 0, "a conforming tree passes")
 

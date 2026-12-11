@@ -14,7 +14,7 @@ namespace primec {
 // validator (compiler/ir/src/IrValidation.cpp) and the VM kernels (runtime/vm/src), which are the ground truth for which opcode
 // reads its immediate as what.
 enum class IrOperandClass : uint8_t {
-  Unclassified, // no class yet: scripts/check_ir_opcode_table.py and a unit test fail
+  Unclassified, // no class yet: scripts/checks/check_ir_opcode_table.py and a unit test fail
   None,         // the immediate is not read
   Constant, // a value (PushI32, PushI64, PushF32 and PushF64 bits); never rewritten by index, but PushI32 and PushI64
   // also carry the string index of a string literal (see IrLinker.h for how the linker finds those)
@@ -30,7 +30,7 @@ enum class IrOperandClass : uint8_t {
   ParameterCount, // the parameter count of the callee of CallIndirect and CallIndirectVoid; never rewritten
 };
 
-// One row per IrOpcode enumerator, in enum order: X(Name, operandClass). scripts/check_ir_opcode_table.py (ctest)
+// One row per IrOpcode enumerator, in enum order: X(Name, operandClass). scripts/checks/check_ir_opcode_table.py (ctest)
 // fails when an enumerator has no row, the order differs, or a row is Unclassified, so a new opcode cannot be added
 // without saying how it links. The static_asserts below tie the table to IrOpcodeTable.h.
 #define PRIMEC_IR_OPERAND_TABLE(X)                                                                 \

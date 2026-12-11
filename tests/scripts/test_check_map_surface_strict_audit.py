@@ -27,7 +27,7 @@ def run_checker(
     scanned_root: Path,
     *extra_args: str,
 ) -> subprocess.CompletedProcess[str]:
-    checker = repo_root / "scripts" / "check_map_surface_strict_audit.py"
+    checker = repo_root / "scripts" / "checks" / "check_map_surface_strict_audit.py"
     return subprocess.run(
         [sys.executable, str(checker), "--root", str(scanned_root), *extra_args],
         text=True,

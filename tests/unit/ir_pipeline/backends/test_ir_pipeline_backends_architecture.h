@@ -327,8 +327,8 @@ TEST_CASE("gfx buffer semantic rewrite uses stdlib surface adapter") {
 
 TEST_CASE("include layer guardrail baseline tracks existing private test headers") {
   const std::filesystem::path cwd = std::filesystem::current_path();
-  std::filesystem::path scriptPath = cwd / "scripts" / "check_include_layers.py";
-  std::filesystem::path allowlistPath = cwd / "scripts" / "include_layer_allowlist.txt";
+  std::filesystem::path scriptPath = cwd / "scripts" / "checks" / "check_include_layers.py";
+  std::filesystem::path allowlistPath = cwd / "scripts" / "checks" / "include_layer_allowlist.txt";
   std::filesystem::path irLowererTestApiPath = cwd / "tests" / "support" / "IrLowererTestHelpers.h";
   std::filesystem::path irLowererCountAccessContractsApiPath =
       cwd / "tests" / "support" / "IrLowererCountAccessContracts.h";
@@ -356,8 +356,8 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
   std::filesystem::path countAccessValidationTestPath =
       cwd / "tests" / "unit" / "ir_pipeline" / "validation" / "test_ir_pipeline_validation_ir_lowerer_count_access_helpers_build_bundled_entry_count_setup.cpp";
   if (!std::filesystem::exists(scriptPath)) {
-    scriptPath = cwd.parent_path() / "scripts" / "check_include_layers.py";
-    allowlistPath = cwd.parent_path() / "scripts" / "include_layer_allowlist.txt";
+    scriptPath = cwd.parent_path() / "scripts" / "checks" / "check_include_layers.py";
+    allowlistPath = cwd.parent_path() / "scripts" / "checks" / "include_layer_allowlist.txt";
     irLowererTestApiPath = cwd.parent_path() / "tests" / "support" / "IrLowererTestHelpers.h";
     irLowererCountAccessContractsApiPath =
         cwd.parent_path() / "tests" / "support" / "IrLowererCountAccessContracts.h";

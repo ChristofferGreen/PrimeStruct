@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_benchmark_report.py."""
+"""Self-test for scripts/checks/check_benchmark_report.py."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def main() -> int:
         base = write_json(root / "baseline.json", baseline)
 
         def check(rep: dict, name: str, *extra: str):
-            return run(repo, "check_benchmark_report.py", "--baseline", str(base),
+            return run(repo, "checks/check_benchmark_report.py", "--baseline", str(base),
                        "--report", str(write_json(root / f"{name}.json", rep)), *extra)
 
         checks.expect(check(report(1.0, 1000), "ok").returncode == 0, "report within thresholds passes")
@@ -69,14 +69,14 @@ def main() -> int:
         checks.expect(missing.returncode == 1 and "missing report entry" in missing.stderr,
                       "a missing required entry fails")
         bad = write_json(root / "bad_baseline.json", {"schema": "wrong"})
-        bad_run = run(repo, "check_benchmark_report.py", "--baseline", str(bad),
+        bad_run = run(repo, "checks/check_benchmark_report.py", "--baseline", str(bad),
                       "--report", str(write_json(root / "r.json", report(1.0, 1000))))
         checks.expect(bad_run.returncode == 2, "an unknown baseline schema is rejected")
 
         pbase = write_json(root / "platform_baseline.json", platform_baseline)
 
         def platform_check(rep: dict, name: str):
-            return run(repo, "check_benchmark_report.py", "--baseline", str(pbase),
+            return run(repo, "checks/check_benchmark_report.py", "--baseline", str(pbase),
                        "--report", str(write_json(root / f"{name}.json", rep)))
 
         mac = platform_check(platform_report("Darwin", "arm64", 900), "mac_ok")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_source_file_sizes.py (TODO-5353)."""
+"""Self-test for scripts/checks/check_source_file_sizes.py (TODO-5353)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("check_source_file_sizes", repo / "scripts" / "check_source_file_sizes.py")
+    spec = importlib.util.spec_from_file_location("check_source_file_sizes", repo / "scripts" / "checks" / "check_source_file_sizes.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 

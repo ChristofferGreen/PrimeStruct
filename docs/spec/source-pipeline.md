@@ -105,7 +105,7 @@ Pipeline operating rules:
   - `--opt-report` prints the selected passes and per-pass instruction counts on stderr (for `--emit=native`, followed
     by which functions were register-allocated and why any were not), `--opt-list` lists the
     manifest and exits, and `--opt-verify-each` re-validates the module and its operand-stack consistency after every
-    pass that changed it. Optimization never changes observable behavior; `scripts/differential_opt_check.py`
+    pass that changed it. Optimization never changes observable behavior; `scripts/checks/differential_opt_check.py`
     compares `-O0` against optimized runs over the VM test corpus.
   - Debug sessions and traces should use `-O0`: removed instructions change instruction pointers and local contents.
   The plan, pass catalogue and roadmap are in `docs/architecture/OptimizingBackendsPlan.md`.

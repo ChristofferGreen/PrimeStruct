@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_format.py (TODO-5409)."""
+"""Self-test for scripts/checks/check_format.py (TODO-5409)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def git(root: Path, *args: str) -> None:
 
 
 def run(repo: Path, root: Path) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(repo / "scripts" / "check_format.py"), "--root", str(root), "--base", "master"],
+    return subprocess.run([sys.executable, str(repo / "scripts" / "checks" / "check_format.py"), "--root", str(root), "--base", "master"],
                           capture_output=True, text=True, check=False)
 
 

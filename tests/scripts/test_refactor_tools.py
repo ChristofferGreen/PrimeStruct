@@ -48,7 +48,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "src").mkdir()
-        (root / "scripts").mkdir()
+        (root / "scripts" / "checks").mkdir(parents=True)
         src = root / "src" / "Thing.cpp"
         src.write_text(SOURCE, encoding="utf-8")
         second_line = SOURCE.split("\n").index("bool Thing::second(int x) {") + 1
@@ -66,12 +66,12 @@ def main() -> int:
         expect('#include "ThingHelpers.h"' in first and "using namespace thingHelpers;" in second, "parts include and use the helpers")
 
         (root / "CMakeLists.txt").write_text("add_library(x\n  src/Thing.cpp\n)\n", encoding="utf-8")
-        (root / "scripts" / "source_file_size_allowlist.txt").write_text("src/Thing.cpp 1300 big\nsrc/Other.cpp 1300 big\n", encoding="utf-8")
+        (root / "scripts" / "checks" / "source_file_size_allowlist.txt").write_text("src/Thing.cpp 1300 big\nsrc/Other.cpp 1300 big\n", encoding="utf-8")
         for _ in range(2):  # idempotent
             subprocess.run([sys.executable, str(repo / "scripts" / "refactor" / "register_split.py"), "src/Thing.cpp", "src/ThingSecond.cpp"],
                            cwd=root, check=True)
         cmake = (root / "CMakeLists.txt").read_text(encoding="utf-8")
-        allow = (root / "scripts" / "source_file_size_allowlist.txt").read_text(encoding="utf-8")
+        allow = (root / "scripts" / "checks" / "source_file_size_allowlist.txt").read_text(encoding="utf-8")
         expect(cmake.count("src/ThingSecond.cpp") == 1, "the new part is registered once")
         expect("src/Thing.cpp " not in allow and "src/Other.cpp" in allow, "only the split file leaves the allowlist")
 

@@ -596,7 +596,7 @@
   Struct layouts merge by name and must be equal (`struct layout of <name> differs between the modules`); host imports
   merge by name and signature (`host import <name> has two signatures`). The library's string table is appended and
   its `Call`, `CallVoid`, `TaskSpawn`, `CallHost` and string operands are rewritten by the operand classes of
-  `primec/ir/IrOperandTable.h` (one row per opcode, checked by `scripts/check_ir_opcode_table.py`: an opcode without a
+  `primec/ir/IrOperandTable.h` (one row per opcode, checked by `scripts/checks/check_ir_opcode_table.py`: an opcode without a
   class fails the check and a `static_assert`). Debug ids of the library shift past the program's. After the last
   module, an import that is left is `undefined symbol <name> (library <lib>)` and the result is validated for the VM;
   any link error is a VM error with exit code 3 and the program does not run. **String literals (TODO-6031):** a string

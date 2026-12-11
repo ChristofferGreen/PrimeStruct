@@ -33,7 +33,7 @@ Checked in the sources on 2026-11-11.
 | Stdlib for a build script | `stdlib/std/os/os.prime`, `stdlib/std/file/file.prime` | Environment variable, CPU count, file size, reading a file, opening files. Directory listing with kind, size and modification time is `/std/dir` (TODO-5906); glob is `/std/glob` (TODO-5907), which also returns the directories it listed so the cache can treat them as inputs (TODO-6009); path functions are `/std/path` |
 | Host functions | `[host]` definitions, for example `ps_os_*` in `stdlib/std/os/os.prime`, bound in the VM host table and in `*_posix.cpp` for `optexe` | The pattern for new host calls |
 | Effect checks | `docs/spec/language-core.md`, Effects | A definition without `[effects]` gets the default set (`io_out`); `--default-effects` changes it. There is no ceiling that caps what a definition may declare |
-| Embed library | `scripts/check_embed_no_process.sh` | `primec_embed` must stay free of process spawning, so the build runner lives in `primec` |
+| Embed library | `scripts/checks/check_embed_no_process.sh` | `primec_embed` must stay free of process spawning, so the build runner lives in `primec` |
 
 ## 3. The model
 

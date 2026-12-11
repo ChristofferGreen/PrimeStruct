@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_callback_alias_count.py."""
+"""Self-test for scripts/checks/check_callback_alias_count.py."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("check_callback_alias_count", repo / "scripts" / "check_callback_alias_count.py")
+    spec = importlib.util.spec_from_file_location("check_callback_alias_count", repo / "scripts" / "checks" / "check_callback_alias_count.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     checks = Checks("callback alias count")

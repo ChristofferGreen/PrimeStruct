@@ -604,7 +604,7 @@ has. The deterministic scheduler stays; it is not replaced.
   corpus and the ThreadSanitizer run (TODO-5900, done: below) keep the threads schedule honest.
 - **The concurrent corpus** is `tests/vm_threads_corpus.txt`: every test source that runs a program on a task
   schedule (`--vm-schedule-seed`, `--vm-threads`, `vmThreadsConfig`, `vmTaskScheduleFlags`) is listed there, and
-  ctest `PrimeStruct_vm_threads_corpus_registration` (`scripts/check_vm_threads_corpus.py`) fails when one is not.
+  ctest `PrimeStruct_vm_threads_corpus_registration` (`scripts/checks/check_vm_threads_corpus.py`) fails when one is not.
   With `PRIMESTRUCT_VM_THREADS_CORPUS=<n>` the program-matrix cases and the compile-run task cases run the eager
   schedule once and `--vm-threads` n times, and each threads run must print and exit as the eager run did; the
   `PrimeStruct_vm_threads_corpus_*` entries run every program 20 times that way, split into rounds so no entry

@@ -7,7 +7,7 @@ namespace primec::testing {
 // Compiler dumps (notably `--dump-stage type-graph`) carry wall-clock values:
 // `*_ms=N`, `*_ms_max=N`, and `*_over=true|false` budget flags derived from them.
 // They differ between runs, so any test that compares two dumps (or a dump with
-// a golden) must normalize with this helper first; scripts/check_dump_comparisons.py
+// a golden) must normalize with this helper first; scripts/checks/check_dump_comparisons.py
 // enforces that. Timing numbers become `N` and `*_over` flags become `B`.
 inline std::string stripDumpTimings(const std::string &text) {
   std::string out;

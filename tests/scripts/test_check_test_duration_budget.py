@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_test_duration_budget.py."""
+"""Self-test for scripts/checks/check_test_duration_budget.py."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def main() -> int:
 
         def check(shards: list, *extra: str):
             report = write_json(root / "report.json", {"schema": schema, "shards": shards})
-            return run(repo, "check_test_duration_budget.py", "--report", str(report), *extra)
+            return run(repo, "checks/check_test_duration_budget.py", "--report", str(report), *extra)
 
         result = check([shard("fast", 10.0)])
         checks.expect(result.returncode == 0 and "OK:" in result.stdout, "a shard inside the budget passes")
@@ -43,7 +43,7 @@ def main() -> int:
         no_timeout["ctest_timeout_s"] = 0
         checks.expect(check([no_timeout]).returncode == 0, "shards without a timeout are skipped")
         bad = write_json(root / "bad.json", {"schema": "nope", "shards": []})
-        checks.expect(run(repo, "check_test_duration_budget.py", "--report", str(bad)).returncode == 2,
+        checks.expect(run(repo, "checks/check_test_duration_budget.py", "--report", str(bad)).returncode == 2,
                       "an unknown report schema is rejected")
     return checks.finish()
 

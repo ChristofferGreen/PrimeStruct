@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_include_layers.py."""
+"""Self-test for scripts/checks/check_include_layers.py."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def main() -> int:
         write(root / "tests/t.cpp", '#include "primec/Ok.h"\n')
 
         def check():
-            return run(repo, "check_include_layers.py", "--root", str(root), "--allowlist", str(allow))
+            return run(repo, "checks/check_include_layers.py", "--root", str(root), "--allowlist", str(allow))
 
         checks.expect(check().returncode == 0, "a clean tree passes")
 

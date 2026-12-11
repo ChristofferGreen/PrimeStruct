@@ -195,14 +195,14 @@ Expected `(fixture, phase)` report rows for that canonical run:
 
 The policy can be checked locally with:
 
-- `python3 scripts/check_semantic_memory_budget.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json`
+- `python3 scripts/checks/check_semantic_memory_budget.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json`
 
 Optional sustained-window input can be provided by adding one or more prior
 reports through repeated `--history-report <path>` flags.
 
 For CI trend checks that discover prior reports from a directory, use:
 
-- `python3 scripts/check_semantic_memory_trend.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`
+- `python3 scripts/checks/check_semantic_memory_trend.py --policy benchmarks/semantic_memory_budget_policy.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`
 - Add `--trend-report-json <path>` when CI needs a machine-readable trend
   summary that includes selected history inputs and checker status.
 
@@ -232,4 +232,4 @@ The release CMake/CTest collector targets intentionally use that skip flag:
 
 For phase-one target checks tied to the baseline-derived criteria, use:
 
-- `python3 scripts/check_semantic_memory_phase_one_success.py --criteria benchmarks/semantic_memory_phase_one_success_criteria.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`
+- `python3 scripts/checks/check_semantic_memory_phase_one_success.py --criteria benchmarks/semantic_memory_phase_one_success_criteria.json --report build-release/benchmarks/semantic_memory_report.json --history-dir build-release/benchmarks/semantic_memory_history --history-limit 2`

@@ -46,7 +46,7 @@ enum class IrOpResult : uint8_t { None, Bool, I32, I64, U64, F32, F64 };
 // recognise a group of opcodes (a test fails for an opcode left Unclassified); the flags say
 // whether the validator accepts the opcode for that target (`wasm` is the WASI profile;
 // `wasmBrowser` excludes the WASI-only I/O opcodes). The enum in Ir.h keeps
-// the opcode numbering; scripts/check_ir_opcode_table.py (ctest) fails when an
+// the opcode numbering; scripts/checks/check_ir_opcode_table.py (ctest) fails when an
 // enumerator has no row or the order differs, and the static_asserts below tie
 // the table to the enum's first and last values.
 #define PRIMEC_IR_OPCODE_TABLE(X)                                                                  \

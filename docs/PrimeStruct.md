@@ -22,7 +22,7 @@ Related design notes:
 ## Specification index
 
 This file is the entry point. The specification text lives in `docs/spec/`, split along the original section
-boundaries without edits to the text itself; `scripts/check_spec_docs.py` (ctest `PrimeStruct_spec_docs`) checks that
+boundaries without edits to the text itself; `scripts/checks/check_spec_docs.py` (ctest `PrimeStruct_spec_docs`) checks that
 every part is listed here and that relative links and anchors resolve. Classifications: **normative** (language
 rules), **normative (draft)** (rules still marked draft), **design direction** (planned, not fully implemented),
 **implementation note** (current compiler/VM behavior), **examples**, **roadmap / history** (phases, risks, next steps).

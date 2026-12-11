@@ -24,7 +24,7 @@ TEST_CASE("semantic memory budget checker fails when report tuple lacks policy e
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_budget.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_budget.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_budget_policy_missing_tuple.json",
@@ -78,7 +78,7 @@ TEST_CASE("semantic memory budget checker fails for sustained regressions") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_budget.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_budget.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_budget_policy_fail.json",
@@ -154,7 +154,7 @@ TEST_CASE("semantic memory phase-one checker passes for current and sustained wi
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_phase_one_success.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_phase_one_success.py";
 
   const std::string criteriaPath = writeTemp(
       "semantic_memory_phase_one_criteria_pass.json",
@@ -243,7 +243,7 @@ TEST_CASE("semantic memory phase-one checker fails when sustained window misses 
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_phase_one_success.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_phase_one_success.py";
 
   const std::string criteriaPath = writeTemp(
       "semantic_memory_phase_one_criteria_fail.json",
@@ -325,7 +325,7 @@ TEST_CASE("semantic memory trend checker passes without history reports") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_trend.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_trend.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_trend_policy_pass.json",
@@ -375,7 +375,7 @@ TEST_CASE("semantic memory trend checker writes trend summary report") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_trend.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_trend.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_trend_policy_report.json",
@@ -458,7 +458,7 @@ TEST_CASE("semantic memory trend checker fails for sustained regressions from hi
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_trend.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_trend.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_trend_policy_fail.json",
@@ -548,7 +548,7 @@ TEST_CASE("semantic memory trend checker ignores duplicate current report in his
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_trend.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_trend.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_trend_policy_dedup.json",

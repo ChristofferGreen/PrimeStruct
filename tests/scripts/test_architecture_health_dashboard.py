@@ -31,7 +31,7 @@ def parse_args() -> argparse.Namespace:
 
 def load_dashboard_module(repo_root: Path):
   sys.dont_write_bytecode = True
-  script_path = repo_root / "scripts" / "architecture_health_dashboard.py"
+  script_path = repo_root / "scripts" / "checks" / "architecture_health_dashboard.py"
   spec = importlib.util.spec_from_file_location("architecture_health_dashboard", script_path)
   if spec is None or spec.loader is None:
     raise RuntimeError(f"failed to import {script_path}")
@@ -43,7 +43,7 @@ def load_dashboard_module(repo_root: Path):
 
 def write_minimal_repo(repo_root: Path, *, with_budget_artifacts: bool) -> None:
   (repo_root / "docs" / "roadmap").mkdir(parents=True)
-  (repo_root / "scripts").mkdir()
+  (repo_root / "scripts" / "checks").mkdir(parents=True)
   (repo_root / "compiler" / "syntax" / "src" / "frontend").mkdir(parents=True)
   (repo_root / "runtime").mkdir()
   (repo_root / "tests").mkdir()
@@ -57,7 +57,7 @@ def write_minimal_repo(repo_root: Path, *, with_budget_artifacts: bool) -> None:
       "| `tests/unit/b.cpp` reading docs | contract-worthy | Guard B. | Keep. |\n",
       encoding="utf-8",
   )
-  (repo_root / "scripts" / "include_layer_allowlist.txt").write_text(
+  (repo_root / "scripts" / "checks" / "include_layer_allowlist.txt").write_text(
       "# private dependency exceptions\n"
       "\n"
       "tests/unit/Private.cpp -> src/private/Thing.h\n"
@@ -163,7 +163,7 @@ def test_cli_json_output(repo_root: Path, scratch_parent: Path | None) -> None:
     fixture_root = Path(temp)
     write_minimal_repo(fixture_root, with_budget_artifacts=True)
     json_output = fixture_root / "dashboard.json"
-    script_path = repo_root / "scripts" / "architecture_health_dashboard.py"
+    script_path = repo_root / "scripts" / "checks" / "architecture_health_dashboard.py"
 
     result = subprocess.run(
         [

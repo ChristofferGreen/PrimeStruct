@@ -1169,7 +1169,7 @@ TEST_CASE("benchmark regression checker passes for in-threshold report") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_benchmark_report.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_benchmark_report.py";
 
   const std::string baselinePath = writeTemp(
       "benchmark_checker_pass_baseline.json",
@@ -1218,7 +1218,7 @@ TEST_CASE("benchmark regression checker fails for threshold regression") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_benchmark_report.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_benchmark_report.py";
 
   const std::string baselinePath = writeTemp(
       "benchmark_checker_fail_baseline.json",
@@ -1266,7 +1266,7 @@ TEST_CASE("semantic memory budget checker passes for in-budget report") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path checkerPath = repoRoot / "scripts" / "check_semantic_memory_budget.py";
+  const std::filesystem::path checkerPath = repoRoot / "scripts" / "checks" / "check_semantic_memory_budget.py";
 
   const std::string policyPath = writeTemp(
       "semantic_memory_budget_policy_pass.json",

@@ -273,7 +273,7 @@ cmake --build build-ios-device --target primec_embed_runtime_lib primec_embed_li
 changes an app's features, so check them before loading scripts from the network.
 
 What is verified where: the Linux build with `PRIMESTRUCT_EMBED_NO_PROCESS=ON` and
-`PRIMESTRUCT_EMBED_ONLY=ON` is checked by `scripts/check_embed_no_process.sh` (builds,
+`PRIMESTRUCT_EMBED_ONLY=ON` is checked by `scripts/checks/check_embed_no_process.sh` (builds,
 runs the embed test suites, and scans the libraries for `posix_spawn`, `fork`,
 `exec*`, `system`, `popen`, `waitpid`, `mprotect`, `dlopen`). The iOS cross-compile
 and XCFramework packaging themselves have not been run in this repository's CI

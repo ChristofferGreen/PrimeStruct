@@ -190,7 +190,7 @@ Suggested commit order:
 2. `git mv` headers into new locations.
 3. Run `grep -r '#include.*primec/' src/ tests/` to find all consumers.
 4. Update include paths in source files.
-5. Run `scripts/check_include_layers.py` and update `scripts/include_layer_allowlist.txt`.
+5. Run `scripts/checks/check_include_layers.py` and update `scripts/checks/include_layer_allowlist.txt`.
 6. Verify: `./scripts/compile.sh --release` passes.
 
 ### Phase 3: Top-level src consolidation (lowest priority)
@@ -214,8 +214,8 @@ Suggested commit order:
 
 - All test binary names and CTest case names remain identical.
 - `./scripts/compile.sh --release` passes with zero failures after each phase.
-- `scripts/check_include_layers.py` passes after Phase 2.
-- `scripts/check_include_layers.py` allowlist is updated, not expanded.
+- `scripts/checks/check_include_layers.py` passes after Phase 2.
+- `scripts/checks/check_include_layers.py` allowlist is updated, not expanded.
 - `grep -r` for moved file paths returns zero stale hits.
 
 ## Test Name Quality Analysis

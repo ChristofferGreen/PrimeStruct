@@ -1,4 +1,4 @@
-# The component dependency DAG of PrimeStruct, checked by scripts/check_include_layers.py (ctest PrimeStruct_include_layers).
+# The component dependency DAG of PrimeStruct, checked by scripts/checks/check_include_layers.py (ctest PrimeStruct_include_layers).
 #
 # A component is a directory under compiler/ or runtime/ (each child of compiler/backends/ is one). `depends` lists
 # every component it may use, directly or through the headers of a component it uses; nothing else may be included from

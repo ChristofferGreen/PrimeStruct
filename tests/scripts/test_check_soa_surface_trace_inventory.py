@@ -26,7 +26,7 @@ def run_checker(
     repo_root: Path,
     scanned_root: Path,
 ) -> subprocess.CompletedProcess[str]:
-    checker = repo_root / "scripts" / "check_soa_surface_trace_inventory.py"
+    checker = repo_root / "scripts" / "checks" / "check_soa_surface_trace_inventory.py"
     return subprocess.run(
         [
             sys.executable,

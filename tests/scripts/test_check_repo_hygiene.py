@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_repo_hygiene.py (TODO-6870)."""
+"""Self-test for scripts/checks/check_repo_hygiene.py (TODO-6870)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("check_repo_hygiene", repo / "scripts" / "check_repo_hygiene.py")
+    spec = importlib.util.spec_from_file_location("check_repo_hygiene", repo / "scripts" / "checks" / "check_repo_hygiene.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 

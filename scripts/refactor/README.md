@@ -24,8 +24,8 @@ release gate as the check. Run each from the repo root.
 - **Default arguments stay on the declaration**, not the out-of-line definition.
 - **Anonymous-namespace helpers become a named-namespace header** (inline functions) so every part sees one definition.
 - **`return` inside a nested lambda must not be rewritten**; the tool tracks lambda bodies, check the diff.
-- **Surface-audit exemptions are rows in `scripts/surface_audit_exemptions.txt`**, not comments: a split adds one row per new unit that needs it.
-- After a split run `scripts/generate_test_inventory.py` if tests moved, and the full gate; semantic-product dumps must stay byte-identical.
+- **Surface-audit exemptions are rows in `scripts/checks/surface_audit_exemptions.txt`**, not comments: a split adds one row per new unit that needs it.
+- After a split run `scripts/codegen/generate_test_inventory.py` if tests moved, and the full gate; semantic-product dumps must stay byte-identical.
 
 Only `split_file.py`, `register_split.py` and `../finish_todo.py` have fixture tests; the others were validated
 by the real refactors and fail loudly on shapes they do not understand.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_semantic_memory_phase_one_success.py."""
+"""Self-test for scripts/checks/check_semantic_memory_phase_one_success.py."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def main() -> int:
             args = ["--criteria", str(crit), "--report", str(write_json(root / "cur.json", report(value)))]
             for index, old in enumerate(history):
                 args += ["--history-report", str(write_json(root / f"h{index}.json", report(old)))]
-            return run(repo, "check_semantic_memory_phase_one_success.py", *args, *extra)
+            return run(repo, "checks/check_semantic_memory_phase_one_success.py", *args, *extra)
 
         checks.expect(check(400).returncode == 0, "a value under the effective target passes")
         result = check(600)
@@ -53,7 +53,7 @@ def main() -> int:
         checks.expect(result.returncode == 1 and "insufficient sustained window" in result.stderr,
                       "--require-full-window rejects a short history")
         bad = write_json(root / "bad.json", {"schema": "wrong"})
-        checks.expect(run(repo, "check_semantic_memory_phase_one_success.py", "--criteria", str(bad),
+        checks.expect(run(repo, "checks/check_semantic_memory_phase_one_success.py", "--criteria", str(bad),
                           "--report", str(root / "cur.json")).returncode == 2, "an unknown criteria schema is rejected")
     return checks.finish()
 

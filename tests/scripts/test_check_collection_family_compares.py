@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_collection_family_compares.py (TODO-5374)."""
+"""Self-test for scripts/checks/check_collection_family_compares.py (TODO-5374)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def main() -> int:
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
     spec = importlib.util.spec_from_file_location(
-        "check_collection_family_compares", repo / "scripts" / "check_collection_family_compares.py")
+        "check_collection_family_compares", repo / "scripts" / "checks" / "check_collection_family_compares.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 

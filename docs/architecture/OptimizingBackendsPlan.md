@@ -439,7 +439,7 @@ IR level; the arm64 emitter is untouched):
 
 Verification: the full release gate (every native compile-run suite) passes with both on;
 `primestruct.ir.native_codegen` compares 60 random programs, the fused-form grid, calls and recursion, deep operand
-stacks, aliased locals and prints against the VM in plain and optimized mode; `scripts/differential_opt_check.py
+stacks, aliased locals and prints against the VM in plain and optimized mode; `scripts/checks/differential_opt_check.py
 --native` checks native `-O0` against native `-O2` and the VM over the corpus: 505 programs identical, 336 rejected by the
 native-profile lowering, and nine that differ from the VM by design (VM-only faults and host imports, listed in the
 script). Checking it also found a native bug that predates this work: `HeapRealloc` kept the new size in rcx across the
@@ -474,7 +474,7 @@ an opcode-pair histogram of json_parse). Fused forms do not change results or fa
 string-byte forms (`LoadLocal; LoadStringByte [; StoreLocal]`), which fault on a bad index before storing or popping,
 exactly where the original instruction would. Module-table strings resolve inline in the loop.
 `PRIMEVM_KERNEL=step` forces the step kernel for comparisons, and
-`scripts/differential_opt_check.py --baseline-kernel step` runs the 850-program corpus against it at -O0 and -O2
+`scripts/checks/differential_opt_check.py --baseline-kernel step` runs the 850-program corpus against it at -O0 and -O2
 (equal stdout, stderr and exit code); `primestruct.ir.vm_fast_kernel` runs random programs, every fault, calls and
 recursion, files and a fused-form grid through both kernels. 4.2 and 4.4 are done (below).
 
@@ -605,7 +605,7 @@ and a shift instead of a division by a runtime value), and build fault messages 
     `backend-type-support.md`; document levels and passes in the integration
     doc and README.
 5.3 Perf gates: baseline JSON entries per backend and level; regression
-    ratio checks in `scripts/check_benchmark_report.py`.
+    ratio checks in `scripts/checks/check_benchmark_report.py`.
 
 Status (2026-10-03): 5.2 is partly done: the stale "lowering never emits Call/CallVoid" statements in `Ir.h`,
 `architecture.md`, `runtime-model.md` and `vm-design.md` are corrected (lowering emits real calls for functions it does
@@ -799,7 +799,7 @@ Targets for acceptance of the whole programme:
   run `clang++`, which is why those shards have 900-second timeouts and a
   content-addressed compile cache.
 - CTest registration (`addPrimeStructManagedDoctestSuite`,
-  `scripts/check_test_registration.py`) needs a statically enumerable case
+  `scripts/checks/check_test_registration.py`) needs a statically enumerable case
   list per binary and filter: shards are `--first/--last` ranges that must
   tile the real case count exactly. A matrix design must therefore keep "one
   program = one doctest case" or change the guard.
@@ -890,7 +890,7 @@ code the configs must agree with the first (the checked VM step kernel). `primes
 mechanical cases of the native control suite and `primestruct.program_matrix.optimizer` eight programs with the shapes the
 optimizer and the optimizing backends work on (short-circuit conditions, loops, calls, recursion, strings, floats, heap
 collections, output inside loops); all pass on all seven configs. The migration of the duplicated vm/native cases is
-TODO-5466. Other differential checks that already exist: `scripts/differential_opt_check.py` (850-program corpus against
+TODO-5466. Other differential checks that already exist: `scripts/checks/differential_opt_check.py` (850-program corpus against
 optexe, native and the step kernel), `primestruct.ir.vm_fast_kernel`, `primestruct.ir.optexe` and
 `primestruct.ir.native_codegen` (IR-level programs against the VM).
 
@@ -1027,7 +1027,7 @@ The host compile flag is `-O<n>` from the command line (default `-O2`) with `-ff
 
 Verification: pure-opcode results over ~6,000 edge-case operand pairs, 60 random programs (plain and IR-optimized),
 heap/indirect, string/argv/file and fault tests all compare with the VM (`primestruct.ir.optexe`), and
-`scripts/differential_opt_check.py --optexe` runs the 850-program corpus: 514 programs compile and match the VM's
+`scripts/checks/differential_opt_check.py --optexe` runs the 850-program corpus: 514 programs compile and match the VM's
 stdout, stderr and exit code (the remaining 336 are compile-error cases or rejected earlier by the native-profile
 lowering; none is rejected by the emitter). One systematic difference is accepted and canonicalized in tests: the
 sign and payload of a NaN produced by arithmetic is unspecified (the host compiler folds `inf - inf` to the positive
@@ -1378,7 +1378,7 @@ deterministic, cycles the lowest of five runs:
 | call_fib, float_series | | | | | unchanged (`/fib` and `/main` call; float_series is floats) |
 
 PrimeScroll: `register_allocated` 0 to 109 of 245 functions (35 call, 101 take a local address), `__text` 483,008 to
-479,688 bytes. Every benchmark prints the same result; `scripts/differential_opt_check.py --native` (also with
+479,688 bytes. Every benchmark prints the same result; `scripts/checks/differential_opt_check.py --native` (also with
 `PRIMESTRUCT_NATIVE_REGALLOC=1`, which forces the allocator at -O0) differs from the VM only in the six programs it
 already did at -O0 (missing host libraries and VM fault checks native has never made).
 
@@ -1442,7 +1442,7 @@ The struct-method and closure-call rows are loops of the shape 12.3 names, writt
 the programs measured there. call_fib's native cycles are now below optexe's 78.6M of 12.3. PrimeScroll: `register_allocated` 109 to 131 of 245
 (the other 114 take a local address, TODO-5775), `__text` 479,688 to 473,796 bytes; the snapshot launch medians of
 the two builds (`scripts/measure_startup.sh`, ten launches each, alternated twice at load 9 to 14) were within the
-run-to-run spread of each other. Every benchmark prints the same result; `scripts/differential_opt_check.py --native`,
+run-to-run spread of each other. Every benchmark prints the same result; `scripts/checks/differential_opt_check.py --native`,
 also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 490 programs and differs in the same six -O0 programs as before.
 
 ### 12.10 Result: address-taking functions on arm64 (TODO-5775, 2026-11-09)
@@ -1467,7 +1467,7 @@ average 5.5; instructions retired are deterministic, cycles the lowest of five r
 PrimeScroll: `register_allocated` 131 to 245 of 245 functions, `__text` 473,796 to 250,788 bytes (-47%; 483,008 after
 TODO-5770). Snapshot launch medians of the two builds (`scripts/measure_startup.sh`, direct exec, ten launches each,
 alternated twice, load 4 to 6): event loop reached at 185 and 178 ms before, 168 and 165 ms after; first frame 253 and
-250 ms before, 237 and 230 ms after. Every benchmark prints the same result; `scripts/differential_opt_check.py
+250 ms before, 237 and 230 ms after. Every benchmark prints the same result; `scripts/checks/differential_opt_check.py
 --native`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 490 programs and differs in the same six -O0 programs
 as before; the compiled native editor leaves the same headless call logs as the VM (`PrimeStruct_native_ui_editor`).
 
@@ -1523,7 +1523,7 @@ average 9.8 to 14.6; instructions retired are deterministic, cycles the lowest o
 
 PrimeScroll: IR after the passes 46,180 to 43,398 instructions, `__text` 250,788 to 241,316 bytes (-3.8%),
 `register_allocated` 245 of 245 before and after. Every benchmark prints the same result;
-`scripts/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 491
+`scripts/checks/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 491
 programs (490 and the new benchmark) and differs in the same six -O0 programs as before. Program-matrix cases
 (`primestruct.program_matrix.optimizer`) cover struct fields and vector reads and writes through local addresses (both
 rewritten), an address passed to a real call and an address past the frame (both left alone) on every config.
@@ -1563,7 +1563,7 @@ lowest of five, load 8 to 27), `--emit=ir` went from 11.4 s to 5.5 s. Over the 5
 lower for the VM, 1,123 functions became 634, all reached; over the 53 that lower for native, 572 became 258. Tests
 that leaned on the dropped bodies now use a real call: the GLSL helper-call cases and the `primevm --debug-dap` case
 whose breakpoint sits in a function the run never reaches; the embed bytecode fixture was regenerated.
-`scripts/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 491
+`scripts/checks/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 491
 programs (the benchmarks among them) and differs in the same six -O0 programs as before.
 
 ### 12.13 Result: the value stack of the templates that are left (TODO-5771, 2026-11-09)
@@ -1616,7 +1616,7 @@ Measured with the release `primec` before (96e2a234a) and after, back to back, m
 
 float_series retires 140M fewer instructions in the same cycles: its loop is bound by the stores and reloads through
 the value stack and frame slots (12.3), which only TODO-5773 removes. Every benchmark prints the same result;
-`scripts/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 491
+`scripts/checks/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 491
 programs and differs in the same six -O0 programs as before.
 
 ### 12.14 Result: floats in d-registers (TODO-5773, 2026-11-10)
@@ -1677,7 +1677,7 @@ disassembly of a float loop (locals in d8/d9, `fcmp d8, d1; b.pl` fused, `fmov` 
 print (not saved) and a call (saved and restored as `str`/`ldr d`) with an integer and a float argument, the
 callee's `fmov d9, x1` and `scvtf`, and every f32 and f64 comparison of zeros of both signs, NaN and infinity (as
 `cset` and fused, against a register and an immediate), arithmetic and conversions against the VM.
-`scripts/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1` (which now
+`scripts/checks/differential_opt_check.py --native --levels 1,2`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1` (which now
 allocates float functions at -O0 too), matches in 491 programs and differs in the same six -O0 programs as before.
 
 What is left: a float constant that has no 8-bit immediate is built through x1 at each use, also inside a loop

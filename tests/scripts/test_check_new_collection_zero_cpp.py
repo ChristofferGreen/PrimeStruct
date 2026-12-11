@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/check_new_collection_zero_cpp.py.
+"""Self-test for scripts/checks/check_new_collection_zero_cpp.py.
 
 Uses two real commit ranges from this repository's own history as fixed
 proof cases (see the checker script's docstring for why the allowed
@@ -55,7 +55,7 @@ def run_checker(
     before_ref: str,
     after_ref: str,
 ) -> subprocess.CompletedProcess[str]:
-    checker = repo_root / "scripts" / "check_new_collection_zero_cpp.py"
+    checker = repo_root / "scripts" / "checks" / "check_new_collection_zero_cpp.py"
     return subprocess.run(
         [
             sys.executable,
