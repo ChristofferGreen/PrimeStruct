@@ -28,8 +28,6 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
                                   const SoaBindingMap &bindings,
                                   const BuiltinSoaRewriteScope &scope,
                                   const BuiltinSoaMutatorPreserveFlags &flags) {
-  const SoaBindingMap &soaCollectionReturnDefinitions = scope.soaCollectionReturnDefinitions;
-  const std::string &definitionNamespace = scope.definitionNamespace;
   const bool preservePushHelper = flags.pushHelper;
   const bool preserveReserveHelper = flags.reserveHelper;
   const bool preserveVectorPushHelper = flags.vectorPushHelper;
@@ -37,56 +35,8 @@ void rewriteBuiltinSoaMutatorExpr(Expr &expr,
   auto findBuiltinVectorValueBinding = [&](const Expr &candidate) {
     return primec::findBuiltinVectorValueBinding(candidate, bindings, scope);
   };
-  auto findBuiltinSoaValueBinding =
-      [&](const Expr &candidate) -> std::optional<semantics::BindingInfo> {
-    if (candidate.kind() == Expr::Kind::Name) {
-      auto bindingIt = bindings.find(candidate.name());
-      if (bindingIt != bindings.end() && isBuiltinSoaVectorBinding(bindingIt->second)) {
-        return bindingIt->second;
-      }
-      return std::nullopt;
-    }
-    if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
-      return std::nullopt;
-    }
-    std::string collectionName;
-    if (semantics::getBuiltinCollectionName(candidate, collectionName) &&
-        collectionName == semantics::internalSoaCollectionTypeName() &&
-        candidate.templateArgs().size() == 1) {
-      semantics::BindingInfo binding;
-      binding.typeName = semantics::internalSoaCollectionTypeName();
-      binding.typeTemplateArg = candidate.templateArgs().front();
-      return binding;
-    }
-    for (const std::string &candidatePath : candidateDefinitionPaths(candidate, definitionNamespace)) {
-      auto returnIt = soaCollectionReturnDefinitions.find(candidatePath);
-      if (returnIt != soaCollectionReturnDefinitions.end() && isBuiltinSoaVectorBinding(returnIt->second)) {
-        return returnIt->second;
-      }
-    }
-    if (!candidate.isMethodCall && semantics::isSimpleCallName(candidate, "dereference") &&
-        candidate.args().size() == 1) {
-      const Expr &derefTarget = candidate.args().front();
-      if (derefTarget.kind() == Expr::Kind::Name) {
-        auto bindingIt = bindings.find(derefTarget.name());
-        if (bindingIt != bindings.end()) {
-          return extractBuiltinCollectionBindingFromWrappedTypeText(
-              bindingTypeText(bindingIt->second),
-              semantics::internalSoaCollectionTypeName());
-        }
-      }
-      std::string accessName;
-      if (semantics::getBuiltinArrayAccessName(derefTarget, accessName) &&
-          derefTarget.args().size() == 2 && derefTarget.args().front().kind() == Expr::Kind::Name) {
-        auto bindingIt = bindings.find(derefTarget.args().front().name());
-        if (bindingIt != bindings.end()) {
-          return extractBuiltinCollectionBindingFromWrappedTypeText(
-              bindingTypeText(bindingIt->second),
-              semantics::internalSoaCollectionTypeName());
-        }
-      }
-    }
-    return std::nullopt;
+  auto findBuiltinSoaValueBinding = [&](const Expr &candidate) {
+    return findBuiltinSoaMutatorReceiverBinding(candidate, bindings, scope);
   };
 
   for (Expr &arg : expr.mutableArgsSpan()) {

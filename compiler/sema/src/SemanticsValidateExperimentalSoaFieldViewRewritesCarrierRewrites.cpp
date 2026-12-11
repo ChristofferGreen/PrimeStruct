@@ -292,22 +292,7 @@ void rewriteExperimentalSoaFieldViewAssignTargetsExpr(Expr &expr) {
 bool rewriteExperimentalSoaFieldViewAssignTargets(Program &program,
                                                   std::string &error) {
   error.clear();
-  for (Definition &def : program.definitions) {
-    for (Expr &stmt : def.statements) {
-      rewriteExperimentalSoaFieldViewAssignTargetsExpr(stmt);
-    }
-    if (def.returnExpr.has_value()) {
-      rewriteExperimentalSoaFieldViewAssignTargetsExpr(*def.returnExpr);
-    }
-  }
-  for (auto &exec : program.executions) {
-    for (Expr &arg : exec.arguments) {
-      rewriteExperimentalSoaFieldViewAssignTargetsExpr(arg);
-    }
-    for (Expr &arg : exec.bodyArguments) {
-      rewriteExperimentalSoaFieldViewAssignTargetsExpr(arg);
-    }
-  }
+  rewriteSoaProgramExpressions(program, rewriteExperimentalSoaFieldViewAssignTargetsExpr);
   return true;
 }
 

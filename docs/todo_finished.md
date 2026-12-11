@@ -2409,6 +2409,7 @@ are left unarchived.
 | TODO-5970 | Publication fact snapshots run one templated merge per fact kind | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5971 | Semantic product lookups are one template over index and fact members | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5972 | Lowerer helpers copied per translation unit exist once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5973 | SoA rewrite passes share one context and one walker | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-5974 | Shared string, hash, JSON and C-literal helpers replace their copies | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5975 | IR opcode categories come from the opcode table | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |

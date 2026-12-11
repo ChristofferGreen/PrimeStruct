@@ -38,6 +38,28 @@ void rewriteSoaStatements(std::vector<Expr> &statements,
   }
 }
 
+// Runs `rewriteExpr(expr)` over every top-level expression of the program: the statements and the
+// return expression of each definition, then the arguments and body arguments of each execution.
+template <typename RewriteExpr>
+void rewriteSoaProgramExpressions(Program &program, const RewriteExpr &rewriteExpr) {
+  for (Definition &def : program.definitions) {
+    for (Expr &stmt : def.statements) {
+      rewriteExpr(stmt);
+    }
+    if (def.returnExpr.has_value()) {
+      rewriteExpr(*def.returnExpr);
+    }
+  }
+  for (auto &exec : program.executions) {
+    for (Expr &arg : exec.arguments) {
+      rewriteExpr(arg);
+    }
+    for (Expr &arg : exec.bodyArguments) {
+      rewriteExpr(arg);
+    }
+  }
+}
+
 // The namespace of a definition: its path up to the last slash (empty at the root).
 std::string soaDefinitionNamespace(const std::string &definitionPath);
 
@@ -95,6 +117,15 @@ std::optional<semantics::BindingInfo> findBuiltinVectorValueBinding(
 // The SoA vector `candidate` evaluates to, with whether it is borrowed. The access and count
 // passes use this lookup; the conversion and mutator passes have their own.
 std::optional<BuiltinSoaReceiverBindingInfo> findBuiltinSoaReceiverValueBinding(
+    const Expr &candidate, const SoaBindingMap &bindings, const BuiltinSoaRewriteScope &scope);
+
+// The SoA vector the mutator passes (push, reserve) treat `candidate` as; they do not look through
+// borrows or conversions.
+std::optional<semantics::BindingInfo> findBuiltinSoaMutatorReceiverBinding(
+    const Expr &candidate, const SoaBindingMap &bindings, const BuiltinSoaRewriteScope &scope);
+
+// The SoA vector the AoS conversion pass treats `candidate` as; a conversion of a vector counts.
+std::optional<BuiltinSoaReceiverBindingInfo> findBuiltinSoaToAosReceiverBinding(
     const Expr &candidate, const SoaBindingMap &bindings, const BuiltinSoaRewriteScope &scope);
 
 // What the experimental SoA field-view passes read about the whole program.
