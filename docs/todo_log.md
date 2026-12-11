@@ -789,3 +789,29 @@ resolvers (about 9 %: some twenty closures with heap-allocated captures built fo
 `inferQueryExprTypeText`), the semantic-product snapshot pass that infers every call again (about 13 %), and the IR
 lowerer's input structs of `std::function` members copied per inlined call (`runLowerReturnEmitStage`, about 5 %). The
 lowerer part waits for the header move in `src/ir_lowerer`.
+
+## TODO-5976
+
+- 2026-12-10 (lang-b): scoped. The product already carries parsed types: `SemanticProgram::typeTable` (TypeTable.h) interns
+  every published type text into a `CanonicalType` (kind, base, argument `TypeId`s, canonical text), and the facts hold the
+  `TypeId` beside the text (`bindingTypeId`, `elementTypeId`, `keyTypeId`, `valueTypeId`, `returnTypeId`, `queryTypeId`,
+  the `...IdTyped` Result fields). Only the HIR lowering reads them; the IR lowerer reads none (`rg TypeId compiler/ir/lowerer`).
+  Decision: reuse that table as the interned reference; no second interner and no new storage per fact.
+- Measured with a temporary counter in `splitTemplateTypeName` (not committed), `primec --emit=optcpp`, release build:
+
+  | app | calls to the end of semantics | misses | calls after | miss rate | bytes split after | `splitTopLevelTemplateArgs` after |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | hsk1_tutor | 11,805,911 | 6,162 | 3,758,623 | 0.09 % (3,344 of the misses) | 48.1 MB | 11,633 |
+  | web_app | 608,768 | 1,291 | 141,059 | 0.29 % | 1.76 MB | 1,694 |
+
+  So the lowerer-side cost is the lookup, not the parse: every call hashes the whole text and copies base and arguments
+  out of the memo. Memory of the interned references on hsk1_tutor: 876 types, 117,346 bytes (canonical text, argument
+  ids, `sizeof(CanonicalType)`), already paid by the product today; web_app 143 types, 18.9 KB.
+- Which field is re-split most, by references in compiler/ir/lowerer (direct reads / files / split calls in those files):
+  `bindingTypeText` 235 / 50 / 102; `elementTypeText` 104 / 26 / 66; `resultErrorType` 66 / 21 / 63; `queryTypeText`
+  62 / 34 / 55; `valueTypeText` 45 / 20 / 48; `resultValueType` 51 / 11 / 48; `keyTypeText` 10 / 9 / 28; `receiverBindingTypeText`
+  19 / 14 / 22; `payloadTypeText` 24 / 5 / 20; `returnKind` 79 / 18 / 17. The binding-type field is first by a factor of two,
+  then the element type and the Result types, so the leaves run in that order (TODO-7280..7284).
+- Design of the reference: the exact answer of `splitTemplateTypeName` must not change (emitted code is compared byte for
+  byte), and a `CanonicalType` is a canonicalization (`, ` between arguments, `int` read as `i32`). A reference therefore
+  answers the split only when its canonical text equals the fact's published text; otherwise the text is split as before.
