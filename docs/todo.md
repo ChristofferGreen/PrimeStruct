@@ -826,9 +826,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving headers or inverting one dependency only; no semantic change.
 
-- [ ] TODO-7303: `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir`
+- [~] TODO-7303: `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a2765c1cab81afb5d), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
