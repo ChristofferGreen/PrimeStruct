@@ -917,10 +917,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving three files between source lists and the link edges they need; no source edits beyond include lines.
 
-- [ ] TODO-7316: `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella
+- [~] TODO-7316: `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7314
+  - claimed_by: lang-a (worktree-agent-ab24ec2659f11f237), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
