@@ -84,6 +84,7 @@ set(_primestruct_semantics_sources
   src/SemanticsValidateBuiltinSoaRewritesAccessCountRewrites.cpp
   src/SemanticsValidateBuiltinSoaRewritesMutatorRewrites.cpp
   src/SemanticsValidateSoaRewriteSupport.cpp
+  src/SemanticsValidateSoaFieldViewReceiver.cpp
   src/SemanticsValidateCompileTimeIf.cpp
   src/SemanticsValidateExperimentalSoaFieldViewRewrites.cpp
   src/SemanticsValidateExperimentalSoaFieldViewRewritesHelperRewrites.cpp

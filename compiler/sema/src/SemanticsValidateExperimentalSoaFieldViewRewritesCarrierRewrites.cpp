@@ -2,6 +2,7 @@
 
 #include "SemanticsHelpers.h"
 #include "SemanticsValidateBuiltinSoaMetadata.h"
+#include "SemanticsValidateSoaFieldViewReceiver.h"
 #include "SemanticsValidateSoaRewriteSupport.h"
 #include "SemanticsValidateExperimentalSoaMethodRewrites.h"
 #include "SemanticsValidateSoaBindingExtraction.h"
@@ -114,29 +115,12 @@ using FieldViewBindings = std::unordered_map<std::string, std::string>;
 bool rewriteExperimentalSoaFieldViewCarrierIndexes(Program &program, std::string &error) {
   error.clear();
   std::unordered_set<std::string> structPaths;
-  std::unordered_map<std::string, std::vector<std::string>> structFieldNames;
   for (const Definition &def : program.definitions) {
     if (semantics::isStructLikeDefinition(def)) {
       structPaths.insert(def.fullPath);
-      auto isStaticField = [](const Expr &stmt) {
-        for (const auto &transform : stmt.transforms()) {
-          if (transform.name == "static") {
-            return true;
-          }
-        }
-        return false;
-      };
-      std::vector<std::string> fields;
-      for (const Expr &stmt : def.statements) {
-        if (stmt.isBinding && !isStaticField(stmt)) {
-          fields.push_back(stmt.name());
-        }
-      }
-      if (!fields.empty()) {
-        structFieldNames.emplace(def.fullPath, std::move(fields));
-      }
     }
   }
+  const auto structFieldNames = collectSoaStructFieldNames(program);
   for (Definition &def : program.definitions) {
     std::unordered_map<std::string, std::string> fieldViewBindings;
     for (const Expr &param : def.parameters) {
