@@ -908,9 +908,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: moving one file and its path references only.
 
-- [ ] TODO-7306: `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public
+- [~] TODO-7306: `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a5763cc61d1aa90b8), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
