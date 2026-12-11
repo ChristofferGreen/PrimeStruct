@@ -22,6 +22,8 @@
 #include "IrLowererBindingCopyInit.h"
 #include "IrLowererBindingInit.h"
 #include "IrLowererBindingValueInit.h"
+#include "IrLowererBindingStatement.h"
+#include "IrLowererStatementServices.h"
 #include "IrLowererReturnStatementPrep.h"
 #include "IrLowererKeyValueDirectHelper.h"
 #include "IrLowererEmitTailCallDispatch.h"
@@ -168,7 +170,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   const auto &bindingTypeAdapters = setupLocalsOrchestration.bindingTypeAdapters;
   auto &isBindingMutable = bindingTypeAdapters.isBindingMutable;
-  auto &setReferenceArrayInfo = bindingTypeAdapters.setReferenceArrayInfo;
   auto &bindingKind = bindingTypeAdapters.bindingKind;
   auto &hasExplicitBindingTypeTransform = stateOut.hasExplicitBindingTypeTransform;
   hasExplicitBindingTypeTransform = bindingTypeAdapters.hasExplicitBindingTypeTransform;
@@ -177,8 +178,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       return ir_lowerer::hasExplicitBindingTypeTransform(expr);
     };
   }
-  auto &isStringBinding = bindingTypeAdapters.isStringBinding;
-  auto &isFileErrorBinding = bindingTypeAdapters.isFileErrorBinding;
   auto &bindingValueKind = bindingTypeAdapters.bindingValueKind;
 
   const auto &setupTypeAndStructTypeAdapters = setupLocalsOrchestration.setupTypeAndStructTypeAdapters;
@@ -189,13 +188,11 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   const auto &structArrayInfoAdapters = setupLocalsOrchestration.structArrayInfoAdapters;
   auto &applyStructArrayInfo = structArrayInfoAdapters.applyStructArrayInfo;
 
-  using StructSlotLayout = ir_lowerer::StructSlotLayoutInfo;
   const auto &structSlotResolutionAdapters = setupLocalsOrchestration.structSlotResolutionAdapters;
   auto &resolveStructSlotLayout = structSlotResolutionAdapters.resolveStructSlotLayout;
   auto &resolveStructFieldSlot = structSlotResolutionAdapters.resolveStructFieldSlot;
 
   const auto &uninitializedResolutionAdapters = setupLocalsOrchestration.uninitializedResolutionAdapters;
-  auto &resolveUninitializedTypeInfo = uninitializedResolutionAdapters.resolveUninitializedTypeInfo;
   auto &resolveUninitializedStorage = uninitializedResolutionAdapters.resolveUninitializedStorage;
   auto &inferStructExprPath = uninitializedResolutionAdapters.inferStructExprPath;
 
@@ -908,35 +905,21 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                                                 resolveStructSlotLayout,
                                                                 emitBuiltinVectorDrop};
 
-  const ir_lowerer::BindingLocalInfoServices bindingLocalInfoServices{
-      callResolutionAdapters,
-      error,
-      defMap,
-      isBindingMutable,
-      hasExplicitBindingTypeTransform,
-      resolveMethodCallDefinition,
-      resolveDefinitionCall,
-      getReturnInfo,
-      inferExprKind,
-      inferStructExprPath,
-      resolveStructTypeName,
-      resolveStructSlotLayout,
-      setReferenceArrayInfo,
-      applyStructArrayInfo,
-      applyStructValueInfo,
-      isFileErrorBinding,
-      valueKindFromTypeName};
-  const ir_lowerer::TaskSpawnBindingServices taskSpawnBindingServices{
-      setupStage,
-      error,
-      sumHelpers,
-      resolveDefinitionCall,
-      resolveMethodCallDefinition,
-      emitExpr,
-      emitStatement,
-      allocTempLocal,
-      stateOut.isTemporaryStructCopySource,
-      resolveStructSlotLayout};
+  const ir_lowerer::StatementServices statementServices{setupStage,
+                                                        stateOut,
+                                                        sumHelpers,
+                                                        error,
+                                                        {returnedArrayHoistInput,
+                                                         scopeCleanupServices,
+                                                         emitScopedValueExpr,
+                                                         isPlaceInStatementVectorTemporary,
+                                                         discardedTemporaryStructPath,
+                                                         discardedTemporarySumPath,
+                                                         emitBuiltinVectorDrop,
+                                                         emitBuiltinVectorSlotInit,
+                                                         emitPushedVectorCopy,
+                                                         resolveDroppedVectorElementStructPath,
+                                                         emitStructDestroyFromPtr}};
 
 #include "IrLowererLowerStatementsBindings.h"
 #include "IrLowererLowerStatementsBindingsContinued.h"
