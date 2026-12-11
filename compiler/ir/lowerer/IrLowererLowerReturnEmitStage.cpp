@@ -23,6 +23,9 @@
 #include "IrLowererBindingInit.h"
 #include "IrLowererBindingValueInit.h"
 #include "IrLowererBindingStatement.h"
+#include "IrLowererBuiltinStatements.h"
+#include "IrLowererReturnStatement.h"
+#include "IrLowererStorageStatements.h"
 #include "IrLowererStatementServices.h"
 #include "IrLowererReturnStatementPrep.h"
 #include "IrLowererKeyValueDirectHelper.h"
@@ -118,13 +121,10 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   LowerSetupStageState &setupStage = *input.setupStage;
   auto &defMap = setupStage.defMap;
-  auto &structNames = setupStage.structNames;
   IrFunction &function = setupStage.function;
-  bool &sawReturn = setupStage.sawReturn;
   int32_t &nextLocal = setupStage.nextLocal;
   auto &instructionSourceRangesByFunction = setupStage.instructionSourceRangesByFunction;
   auto &fileScopeStack = setupStage.fileScopeStack;
-  auto &currentReturnResult = setupStage.currentReturnResult;
   auto &setupLocalsOrchestration = setupStage.setupLocalsOrchestration;
 
   const auto &runtimeErrorAndStringLiteralSetup =
@@ -146,9 +146,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   auto &emitLoopCountNegative = runtimeErrorEmitters.emitLoopCountNegative;
   auto &emitPowNegativeExponent = runtimeErrorEmitters.emitPowNegativeExponent;
 
-  const auto &entryReturnConfig = setupLocalsOrchestration.entryReturnConfig;
-  const bool &returnsVoid = entryReturnConfig.returnsVoid;
-  const int32_t &realCallStructReturnLocal = entryReturnConfig.realCallStructReturnLocal;
 
   const auto &entryCountAccessSetup = setupLocalsOrchestration.entryCountAccessSetup;
   const bool &hasEntryArgs = entryCountAccessSetup.hasEntryArgs;
@@ -203,7 +200,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   auto &getReturnInfo = setupStage.inferenceSetupBootstrap.getReturnInfo;
   auto &inferExprKind = setupStage.inferenceSetupBootstrap.inferExprKind;
-  auto &inferArrayElementKind = setupStage.inferenceSetupBootstrap.inferArrayElementKind;
   auto &resolveMethodCallDefinition = setupStage.inferenceSetupBootstrap.resolveMethodCallDefinition;
 
   auto &appendInstructionSourceRange = stateOut.appendInstructionSourceRange;
@@ -257,10 +253,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   auto &emitStructCopyFromPtrs = stateOut.emitStructCopyFromPtrs;
   auto &emitStructCopySlots = stateOut.emitStructCopySlots;
   auto &emitFileScopeCleanup = stateOut.emitFileScopeCleanup;
-  auto &emitFileScopeCleanupAll = stateOut.emitFileScopeCleanupAll;
   auto &pushFileScope = stateOut.pushFileScope;
   auto &popFileScope = stateOut.popFileScope;
-  auto &emitBlock = stateOut.emitBlock;
 
   activeInlineContext = nullptr;
   emitExpr = {};
@@ -663,19 +657,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                                       setupStage.allowDynamicStrings,
                                                       emitStringIndexOutOfBounds,
                                                       emitMapKeyNotFound};
-  const ir_lowerer::ReturnPrepServices returnPrepServices{
-      sumHelpers,
-      defMap,
-      resolveStructTypeName,
-      resolveStructSlotLayout,
-      emitStructCopySlots,
-      emitStructCopyFromPtrs,
-      [&]() { return allocTempLocal(); },
-      emitInlineDefinitionCall,
-      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
-      [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
-      [&](const Expr &e, const LocalMap &m) { return inferStructExprPath(e, m); }};
-
   const ir_lowerer::StructAssignServices structAssignServices{
       setupStage,
       sumHelpers,

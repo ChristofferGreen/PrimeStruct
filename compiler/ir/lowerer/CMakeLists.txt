@@ -64,6 +64,9 @@ set(_primestruct_ir_lowerer_sources
   IrLowererBindingStatement.cpp
   IrLowererStatementContext.cpp
   IrLowererStatementServices.cpp
+  IrLowererReturnStatement.cpp
+  IrLowererBuiltinStatements.cpp
+  IrLowererStorageStatements.cpp
   IrLowererStructBinding.cpp
   IrLowererSumBinding.cpp
   IrLowererUninitializedBinding.cpp
