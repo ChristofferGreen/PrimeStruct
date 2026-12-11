@@ -34,7 +34,6 @@
 
 #include <sstream>
 
-
 namespace primec {
 
 bool isBuiltinResultOkPayloadCall(const Expr &candidate) {

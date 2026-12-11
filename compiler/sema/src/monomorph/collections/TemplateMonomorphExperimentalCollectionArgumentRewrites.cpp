@@ -34,12 +34,10 @@
 
 #include <sstream>
 
-
 namespace primec {
 
-std::vector<semantics::ParameterInfo> buildExperimentalConstructorRewriteParams(const Definition &targetDef,
-                                                                     bool allowMathBare,
-                                                                     Context &ctx) {
+std::vector<semantics::ParameterInfo> buildExperimentalConstructorRewriteParams(
+    const Definition &targetDef, bool allowMathBare, Context &ctx) {
   std::vector<semantics::ParameterInfo> callParams;
   if (!targetDef.parameters.empty()) {
     callParams.reserve(targetDef.parameters.size());

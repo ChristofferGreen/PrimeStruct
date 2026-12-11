@@ -34,13 +34,13 @@
 
 #include <sstream>
 
-
 namespace primec {
 
 bool isDefinitionReturnPathStatement(const Expr &stmt,
                                      size_t stmtIndex,
                                      const DefinitionReturnStatementSelection &selection) {
-  return semantics::isReturnCall(stmt) || (!selection.sawExplicitReturn && stmtIndex == selection.implicitReturnStmtIndex);
+  return semantics::isReturnCall(stmt) ||
+         (!selection.sawExplicitReturn && stmtIndex == selection.implicitReturnStmtIndex);
 }
 
 } // namespace primec
