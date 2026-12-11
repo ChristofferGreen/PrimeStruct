@@ -175,7 +175,9 @@ inline std::string normalizeExpectedCollectionTemplateArg(std::string arg) {
 
 inline bool extractExpectedArrayExtent(std::string typeText,
                                 ExpectedArrayExtent &out,
-                                bool isReference = false) {
+                                bool isReference = false,
+                                const SemanticProgram *semanticProgram = nullptr,
+                                TypeId typeId = InvalidTypeId) {
   typeText = unwrapTopLevelUninitializedTypeText(trimTemplateTypeText(typeText));
   if (typeText.empty()) {
     return false;
@@ -183,13 +185,14 @@ inline bool extractExpectedArrayExtent(std::string typeText,
 
   std::string base;
   std::string argText;
-  if (!splitTemplateTypeName(typeText, base, argText)) {
+  if (!splitSemanticTypeRef(semanticProgram, typeId, typeText, base, argText)) {
     return false;
   }
   base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
   argText = trimTemplateTypeText(argText);
   if (base == "Reference") {
-    return extractExpectedArrayExtent(argText, out, true);
+    return extractExpectedArrayExtent(
+        argText, out, true, semanticProgram, semanticTypeRefArgId(semanticProgram, typeId, typeText, 0));
   }
   if (base != "array") {
     return false;

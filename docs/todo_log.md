@@ -840,3 +840,7 @@ lowerer part waits for the header move in `src/ir_lowerer`.
   the semantic product's `TypeTable` (`splitCanonicalType`) and answers texts that cannot split without a lookup: 118,749 to 0,
   total 172,431. The six apps' `--emit=optcpp`, `--emit=ir` and `--dump-stage ir_lowered` outputs are byte-identical to a primec
   built from master before the change.
+- 2026-12-11 (lang-b): `valueKindFromTypeName` answers every base but `File` and `Buffer` from the text before the first `<`
+  (38,897 to 0); `classifySemanticKeyValueAccessTypeText` takes the fact's `TypeId` and splits through `splitSemanticTypeRef`
+  (34,220 to 0); `extractExpectedArrayExtent` does the same for the binding fact (18,317 to 0). Total 81,004; outputs of the six
+  apps byte-identical.

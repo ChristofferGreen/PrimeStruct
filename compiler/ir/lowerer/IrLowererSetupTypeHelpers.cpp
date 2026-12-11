@@ -57,6 +57,17 @@ LocalInfo::ValueKind valueKindFromTypeName(const std::string &name) {
     return LocalInfo::ValueKind::Int32;
   }
 
+  // Only `File<...>` and `Buffer<...>` have a kind. The text before the first `<` is the base of a text that splits, so
+  // any other base answers Unknown without splitting the argument list.
+  const size_t open = normalized.find('<');
+  if (open == std::string::npos || open == 0) {
+    return LocalInfo::ValueKind::Unknown;
+  }
+  const std::string leadingBase = normalizeCollectionBindingTypeName(normalized.substr(0, open));
+  if (leadingBase != "File" && leadingBase != "Buffer") {
+    return LocalInfo::ValueKind::Unknown;
+  }
+
   std::string base;
   std::string arg;
   if (splitTemplateTypeName(normalized, base, arg)) {

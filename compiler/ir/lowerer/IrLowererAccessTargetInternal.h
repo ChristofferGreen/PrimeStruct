@@ -10,6 +10,7 @@
 #include "IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
 #include "IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererTemplateTypeParseHelpers.h"
@@ -213,10 +214,13 @@ inline bool classifySemanticArrayVectorAccessTypeText(const std::string &typeTex
 }
 
 inline bool classifySemanticKeyValueAccessTypeText(const std::string &typeText,
-                                       CollectionPairTypeInfo &targetInfoOut) {
+                                       CollectionPairTypeInfo &targetInfoOut,
+                                       const SemanticProgram *semanticProgram = nullptr,
+                                       TypeId typeId = InvalidTypeId) {
   std::string base;
   std::string argText;
-  if (!splitTemplateTypeName(trimTemplateTypeText(typeText), base, argText)) {
+  const std::string trimmedText = trimTemplateTypeText(typeText);
+  if (!splitSemanticTypeRef(semanticProgram, typeId, trimmedText, base, argText)) {
     return false;
   }
   base = normalizeAccessCollectionFamily(base);
@@ -226,7 +230,12 @@ inline bool classifySemanticKeyValueAccessTypeText(const std::string &typeText,
     if (!splitTemplateArgs(argText, wrappedArgs) || wrappedArgs.size() != 1) {
       return false;
     }
-    if (!splitTemplateTypeName(trimTemplateTypeText(wrappedArgs.front()), base, argText)) {
+    const std::string wrappedText = trimTemplateTypeText(wrappedArgs.front());
+    if (!splitSemanticTypeRef(semanticProgram,
+                              semanticTypeRefArgId(semanticProgram, typeId, trimmedText, 0),
+                              wrappedText,
+                              base,
+                              argText)) {
       return false;
     }
     base = normalizeAccessCollectionFamily(base);
@@ -338,10 +347,10 @@ inline bool resolveSemanticCollectionPairTypeInfo(
     return false;
   }
 
-  auto tryClassifyType = [&](const std::string &typeText, SymbolId typeTextId) {
+  auto tryClassifyType = [&](const std::string &typeText, SymbolId typeTextId, TypeId typeId) {
     const std::string resolvedTypeText =
         resolveAccessSemanticTypeText(semanticProgram, typeText, typeTextId);
-    return classifySemanticKeyValueAccessTypeText(resolvedTypeText, targetInfoOut);
+    return classifySemanticKeyValueAccessTypeText(resolvedTypeText, targetInfoOut, semanticProgram, typeId);
   };
 
   if (const auto *collectionFact =
@@ -371,22 +380,23 @@ inline bool resolveSemanticCollectionPairTypeInfo(
           findSemanticProductQueryFact(semanticProgram, *semanticIndex, targetExpr);
       queryFact != nullptr) {
     hasSemanticFactOut = true;
-    return tryClassifyType(queryFact->queryTypeText, queryFact->queryTypeTextId) ||
-           tryClassifyType(queryFact->bindingTypeText, queryFact->bindingTypeTextId) ||
+    return tryClassifyType(queryFact->queryTypeText, queryFact->queryTypeTextId, queryFact->queryTypeId) ||
+           tryClassifyType(queryFact->bindingTypeText, queryFact->bindingTypeTextId, queryFact->bindingTypeId) ||
            tryClassifyType(queryFact->receiverBindingTypeText,
-                           queryFact->receiverBindingTypeTextId);
+                           queryFact->receiverBindingTypeTextId,
+                           queryFact->receiverBindingTypeId);
   }
   if (const auto *bindingFact =
           findSemanticProductBindingFact(*semanticIndex, targetExpr);
       bindingFact != nullptr) {
     hasSemanticFactOut = true;
-    return tryClassifyType(bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
+    return tryClassifyType(bindingFact->bindingTypeText, bindingFact->bindingTypeTextId, bindingFact->bindingTypeId);
   }
   if (const auto *localAutoFact =
           findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, targetExpr);
       localAutoFact != nullptr) {
     hasSemanticFactOut = true;
-    return tryClassifyType(localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId);
+    return tryClassifyType(localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId, localAutoFact->bindingTypeId);
   }
   return false;
 }
