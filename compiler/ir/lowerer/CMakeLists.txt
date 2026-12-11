@@ -88,6 +88,9 @@ set(_primestruct_ir_lowerer_sources
   IrLowererLowerEmitExprCollectionHelpers.cpp
   IrLowererLowerInlineCalls.cpp
   IrLowererLowerEmitExprTryHelpers.cpp
+  IrLowererTryContext.cpp
+  IrLowererTryResultInfo.cpp
+  IrLowererTryResultEmitter.cpp
   IrLowererLowerSumHelpers.cpp
   IrLowererLowerSumHelpersConstructEmit.cpp
   IrLowererLowerSumHelpersPickAndDiagnostics.cpp
