@@ -70,23 +70,6 @@ depends = [
 # Include exceptions: reverse edges and private cross-component includes that exist today.
 
 [[exceptions]]
-name = "support-includes-syntax-frontend-types"
-from = "compiler/support"
-to = "compiler/syntax"
-includes = ["primec/ast/Ast.h", "primec/frontend/ExpandedSource.h", "primec/frontend/TokenTree.h"]
-reason = "support headers (CallbackTypes, SourceLocationMapper, TextFilterPipeline, TransformRegistry) and TransformRules.cpp name frontend types, although support is the lowest layer."
-todo = "TODO-7301"
-
-[[exceptions]]
-name = "support-includes-opt-cpp-emitter"
-from = "compiler/support"
-to = "compiler/backends/opt_cpp"
-includes = ["primec/backend/IrToOptCppEmitter.h"]
-files = ["compiler/support/src/ExternalTooling.cpp"]
-reason = "ExternalTooling.cpp, which drives the external C++ compiler for the optimized C++ emitter, sits in support and includes the emitter."
-todo = "TODO-7301"
-
-[[exceptions]]
 name = "syntax-includes-sema-product-facts"
 from = "compiler/syntax"
 to = "compiler/sema"

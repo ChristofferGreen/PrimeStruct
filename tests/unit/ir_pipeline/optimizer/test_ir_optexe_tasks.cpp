@@ -1,6 +1,6 @@
 #include "primec/backend/IrToOptCppEmitter.h"
 #include "primec/ir/Ir.h"
-#include "primec/support/ExternalTooling.h"
+#include "primec/backend/ExternalTooling.h"
 #include "primec/support/ProcessRunner.h"
 #include "tests/support/TestScratch.h"
 

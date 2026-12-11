@@ -1,6 +1,6 @@
 #include "primec/backend/IrBackends.h"
 
-#include "primec/support/ExternalTooling.h"
+#include "primec/backend/ExternalTooling.h"
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrSerializer.h"
 #include "primec/backend/IrToOptCppEmitter.h"

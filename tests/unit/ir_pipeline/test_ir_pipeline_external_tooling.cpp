@@ -1,6 +1,6 @@
 #include "third_party/doctest.h"
 
-#include "primec/support/ExternalTooling.h"
+#include "primec/backend/ExternalTooling.h"
 #include "primec/support/ProcessRunner.h"
 
 #include <filesystem>

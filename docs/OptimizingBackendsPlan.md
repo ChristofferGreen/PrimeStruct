@@ -755,7 +755,7 @@ Reading the table:
   program that re-implements the stack machine (`psEnsureStack`,
   `psResolveHeapSlot`, a `std::deque` operand stack), and
   `compileCppExecutable` builds it with `clang++ -O0`
-  (`compiler/support/src/ExternalTooling.cpp:42`), deliberately, for compile speed.
+  (`compiler/backends/opt_cpp/src/ExternalTooling.cpp:42`), deliberately, for compile speed.
   Compiling the same generated source at `-O2` by hand gives:
 
   | Benchmark | exe at `-O0` (run / compile) | same source at `-O2` (run / compile) | C `-O3` |

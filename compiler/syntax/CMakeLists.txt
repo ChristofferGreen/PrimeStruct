@@ -11,6 +11,8 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/Lexer.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/SourceOverrides.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/TokenTree.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/support/SourceLocationMapper.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/support/TransformRules.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/SemanticProduct.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/SemanticProductLookups.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/SemanticProductFormat.cpp

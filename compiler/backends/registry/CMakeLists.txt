@@ -1,5 +1,5 @@
 set(PRIMESTRUCT_CODEGEN_SOURCES
-  ${CMAKE_SOURCE_DIR}/compiler/support/src/ExternalTooling.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/backends/opt_cpp/src/ExternalTooling.cpp
   ${CMAKE_SOURCE_DIR}/compiler/support/src/CppPrecompiledHeader.cpp
   ${CMAKE_SOURCE_DIR}/compiler/backends/opt_cpp/src/IrToOptCppEmitter.cpp
   ${CMAKE_SOURCE_DIR}/compiler/backends/opt_cpp/src/IrToOptCppExpressionStack.cpp

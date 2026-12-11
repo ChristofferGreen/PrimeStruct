@@ -161,7 +161,6 @@ of sync with them.
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
-| TODO-7301 | `support` includes nothing above it: the frontend types and the optimized C++ emitter leave its headers and sources | ready | repo-architecture |
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker | ready | repo-architecture |
@@ -842,19 +841,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
-
-- [~] TODO-7301: `support` includes nothing above it: the frontend types and the optimized C++ emitter leave its headers and sources
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a5f911ec4138b182b), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: `compiler/support` headers `CallbackTypes.h`, `SourceLocationMapper.h`, `TextFilterPipeline.h`, `TransformRegistry.h` and `TransformRules.cpp` include `primec/ast/Ast.h`, `primec/frontend/ExpandedSource.h` and `primec/frontend/TokenTree.h`, and `compiler/support/src/ExternalTooling.cpp` includes `primec/backend/IrToOptCppEmitter.h`, although `architecture.toml` puts `support` at the bottom. Move the text-filter pipeline and transform registry that name frontend types up to `compiler/syntax`, and `ExternalTooling.cpp` (with `CppPrecompiledHeader.cpp` if it follows) to `compiler/backends/opt_cpp` or split the emitter-independent part out, then delete the exceptions `support-includes-syntax-frontend-types` and `support-includes-opt-cpp-emitter` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: moving files or splitting an interface between components only; no behavior change.
 
 - [ ] TODO-7302: `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend
   - owner: ai

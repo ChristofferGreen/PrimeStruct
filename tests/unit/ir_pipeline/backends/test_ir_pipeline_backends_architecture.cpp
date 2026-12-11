@@ -9,7 +9,7 @@
 #include "third_party/doctest.h"
 
 #include "primec/pipeline/CompilePipeline.h"
-#include "primec/support/ExternalTooling.h"
+#include "primec/backend/ExternalTooling.h"
 #include "primec/backend/IrBackends.h"
 #include "primec/ir/IrPreparation.h"
 #include "primec/backend/IrToGlslEmitter.h"

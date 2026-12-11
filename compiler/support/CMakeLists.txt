@@ -20,14 +20,12 @@ set(PRIMESTRUCT_SUPPORT_SOURCES
   src/ExecutableBuildId.cpp
   src/BenchmarkSink.cpp
   src/ReceiverElementFamilyClassifier.cpp
-  src/SourceLocationMapper.cpp
   src/StdlibSurfaceRegistry.cpp
   src/StdlibSurfaceScan.cpp
   ${CMAKE_SOURCE_DIR}/compiler/syntax/src/frontend/SymbolInterner.cpp
   ${CMAKE_SOURCE_DIR}/compiler/syntax/src/frontend/TypeTable.cpp
   src/Json.cpp
   src/TempPaths.cpp
-  src/TransformRules.cpp
   src/TransformRegistry.cpp
   src/TypeText.cpp
   ${CMAKE_SOURCE_DIR}/runtime/vm/src/VmKernelBoundary.cpp

@@ -2,7 +2,7 @@
 #include "primec/ir/IrOpcodeTable.h"
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/IrPureSemantics.h"
-#include "primec/support/ExternalTooling.h"
+#include "primec/backend/ExternalTooling.h"
 #include "primec/support/ProcessRunner.h"
 #include "tests/support/TestScratch.h"
 

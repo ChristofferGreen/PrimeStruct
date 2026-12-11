@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "primec/support/TextFilterPipeline.h"
+#include "primec/support/TextFilterOptions.h"
 
 namespace primec {
 enum class DebugJsonSnapshotMode { None, Stop, All };

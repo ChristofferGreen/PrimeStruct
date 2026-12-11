@@ -1,6 +1,6 @@
 #pragma once
 
-#include "primec/ast/Ast.h"
+#include "primec/support/TransformPhase.h"
 
 #include <span>
 #include <string_view>

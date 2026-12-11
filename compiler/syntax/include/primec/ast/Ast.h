@@ -12,6 +12,8 @@
 #include <variant>
 #include <vector>
 
+#include "primec/support/TransformPhase.h"
+
 namespace primec {
 
 template <typename T> class IndirectBox {
@@ -74,8 +76,6 @@ public:
 private:
   std::unique_ptr<T> ptr_;
 };
-
-enum class TransformPhase { Auto, Text, Semantic };
 
 enum class TemplateArgumentKind { Type, Integer, Symbol, Unsupported };
 enum class RequirementPredicateKind { Relation, PredicateCall, Unsupported };

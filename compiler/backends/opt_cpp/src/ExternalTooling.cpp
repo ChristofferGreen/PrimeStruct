@@ -1,4 +1,4 @@
-#include "primec/support/ExternalTooling.h"
+#include "primec/backend/ExternalTooling.h"
 
 #include "primec/backend/IrToOptCppEmitter.h"
 #include "primec/support/CppPrecompiledHeader.h"
