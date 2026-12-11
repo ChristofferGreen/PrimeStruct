@@ -87,7 +87,7 @@ def main() -> int:
             "fn map() -> void {}\n",
         )
         write(
-            clean_root / "compiler" / "sema" / "src" / "SemanticsGraphHelpers.h",
+            clean_root / "compiler" / "sema" / "src" / "graph" / "SemanticsGraphHelpers.h",
             "bool isMapValue();\n",
         )
         clean = run_checker(repo_root, clean_root)

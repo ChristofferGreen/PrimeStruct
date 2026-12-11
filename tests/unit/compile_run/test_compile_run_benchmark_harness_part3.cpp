@@ -1122,15 +1122,19 @@ TEST_CASE("semantic benchmark plumbing keeps production validate surface narrow"
   const std::filesystem::path semanticsBenchmarkHeaderPath =
       repoRoot / "compiler" / "sema" / "include" / "primec" / "semantics" / "SemanticsBenchmark.h";
   const std::filesystem::path benchmarkOrchestrationHeaderPath =
-      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationBenchmarkOrchestration.h";
+      repoRoot / "compiler" / "sema" / "src" / "pipeline" /
+      "SemanticsValidationBenchmarkOrchestration.h";
   const std::filesystem::path benchmarkOrchestrationSourcePath =
-      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationBenchmarkOrchestration.cpp";
+      repoRoot / "compiler" / "sema" / "src" / "pipeline" /
+      "SemanticsValidationBenchmarkOrchestration.cpp";
   const std::filesystem::path publicationOrchestrationHeaderPath =
-      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationPublicationOrchestration.h";
+      repoRoot / "compiler" / "sema" / "src" / "pipeline" /
+      "SemanticsValidationPublicationOrchestration.h";
   const std::filesystem::path publicationOrchestrationSourcePath =
-      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidationPublicationOrchestration.cpp";
+      repoRoot / "compiler" / "sema" / "src" / "pipeline" /
+      "SemanticsValidationPublicationOrchestration.cpp";
   const std::filesystem::path semanticsValidatePath =
-      repoRoot / "compiler" / "sema" / "src" / "SemanticsValidate.cpp";
+      repoRoot / "compiler" / "sema" / "src" / "pipeline" / "SemanticsValidate.cpp";
   const std::filesystem::path pipelineHeaderPath =
       repoRoot / "compiler" / "driver" / "include" / "primec" / "pipeline" / "CompilePipeline.h";
   const std::filesystem::path pipelinePath =
@@ -1198,7 +1202,7 @@ TEST_CASE("semantic benchmark plumbing keeps production validate surface narrow"
         std::string::npos);
   CHECK(publicationOrchestrationHeader.find("class SemanticsValidator;") ==
         std::string::npos);
-  CHECK(publicationOrchestrationSource.find("#include \"SemanticsValidator.h\"") ==
+  CHECK(publicationOrchestrationSource.find("#include \"validator/SemanticsValidator.h\"") ==
         std::string::npos);
   CHECK(publicationOrchestrationSource.find("SemanticsValidator &validator") ==
         std::string::npos);

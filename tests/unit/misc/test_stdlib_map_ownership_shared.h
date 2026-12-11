@@ -230,270 +230,325 @@ inline MapOwnershipSources loadMapOwnershipSources() {
     }
     return text;
   };
-  const std::string publicationBuildersSource = readSemanticsUnits(
-      {"SemanticPublicationBuilders.cpp", "SemanticPublicationBuildersInternal.h",
-       "SemanticPublicationBuildersSupport.cpp", "SemanticPublicationBuildersRouting.cpp",
-       "SemanticPublicationBuildersRequirements.cpp", "SemanticPublicationBuildersFacts.cpp"});
-  const std::string semanticsSource =
-      readSemanticsUnits({"SemanticsValidate.cpp", "SemanticsValidateKeyValueRewrites.cpp"});
-  const std::string semanticBindingTypeHelpersSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsBindingTypeHelpers.cpp");
+  const std::string publicationBuildersSource =
+      readSemanticsUnits({"product/SemanticPublicationBuilders.cpp",
+                          "product/SemanticPublicationBuildersInternal.h",
+                          "product/SemanticPublicationBuildersSupport.cpp",
+                          "product/SemanticPublicationBuildersRouting.cpp",
+                          "product/SemanticPublicationBuildersRequirements.cpp",
+                          "product/SemanticPublicationBuildersFacts.cpp"});
+  const std::string semanticsSource = readSemanticsUnits(
+      {"pipeline/SemanticsValidate.cpp", "rewrites/SemanticsValidateKeyValueRewrites.cpp"});
+  const std::string semanticBindingTypeHelpersSource = readText(
+      repoRoot() / "compiler" / "sema" / "src" / "helpers" / "SemanticsBindingTypeHelpers.cpp");
   const std::string validatorSource =
-      readSemanticsUnits({"SemanticsValidator.cpp",
-                          "SemanticsValidatorDefinitionPathIndex.cpp",
-                          "NameResolver.cpp",
-                          "TypeChecker.cpp",
-                          "TypeCheckerInference.cpp"});
-  const std::string callResolutionSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                    "SemanticsValidatorExprCallResolution.cpp");
-  const std::string callPathHelpersSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsCallPathHelpers.cpp");
-  const std::string builtinPathHelpersSource = readSemanticsUnits(
-      {"SemanticsBuiltinPathHelpers.cpp", "SemanticsBuiltinPathHelpersShared.h",
-       "SemanticsBuiltinPathHelpersRewrites.cpp", "SemanticsBuiltinPathHelpersSoa.cpp"});
+      readSemanticsUnits({"validator/SemanticsValidator.cpp",
+                          "definitions/SemanticsValidatorDefinitionPathIndex.cpp",
+                          "typecheck/NameResolver.cpp",
+                          "typecheck/TypeChecker.cpp",
+                          "typecheck/TypeCheckerInference.cpp"});
+  const std::string callResolutionSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprCallResolution.cpp");
+  const std::string callPathHelpersSource = readText(repoRoot() / "compiler" / "sema" / "src" /
+                                                     "helpers" / "SemanticsCallPathHelpers.cpp");
+  const std::string builtinPathHelpersSource =
+      readSemanticsUnits({"helpers/SemanticsBuiltinPathHelpers.cpp",
+                          "helpers/SemanticsBuiltinPathHelpersShared.h",
+                          "helpers/SemanticsBuiltinPathHelpersRewrites.cpp",
+                          "helpers/SemanticsBuiltinPathHelpersSoa.cpp"});
   // TODO-4724/TODO-5294 (both closed) decomposed the old monolithic
   // resolveMethodTarget body out of this file into several focused seam
   // files. Concatenate those seams here too so this source-stability check
   // still sees the real, current implementation text instead of only the
   // (now much smaller) file the helpers used to all live in.
   const std::string methodTargetResolutionSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
                "SemanticsValidatorExprMethodTargetResolution.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
                "SemanticsValidatorExprMethodTargetResolutionGenericFallback.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
                "SemanticsValidatorExprMethodTargetResolutionResolve.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "method_targets" /
                "SemanticsValidatorMethodTargetKeyValueResolvers.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "method_targets" /
                "SemanticsValidatorMethodTargetResolutionDetail.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "method_targets" /
                "SemanticsValidatorMethodTargetResolutionDetail.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "method_targets" /
                "SemanticsValidatorMethodTargetStringResolver.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "method_targets" /
                "SemanticsValidatorMethodTargetArgsPackResolvers.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "method_targets" /
                "SemanticsValidatorMethodTargetStructSumResolvers.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "method_targets" /
                "SemanticsValidatorMethodTargetVectorResolvers.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprCollectionDispatchSetup.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
                "SemanticsValidatorExprMethodResolution.cpp") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferCollections.cpp");
-  const std::string receiverPathsSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                   "SemanticsValidatorExprReceiverPaths.cpp");
-  const std::string exprMethodResolutionSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprMethodResolution.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
+               "SemanticsValidatorInferCollections.cpp");
+  const std::string receiverPathsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprReceiverPaths.cpp");
+  const std::string exprMethodResolutionSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprMethodResolution.cpp");
   const std::string privateExprValidationSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TypeCheckerExprContexts.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TypeCheckerExprs.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "NameResolver.h");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "typecheck" /
+               "TypeCheckerExprContexts.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "typecheck" / "TypeCheckerExprs.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "typecheck" / "NameResolver.h");
   const std::string privateExprInferenceSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TypeCheckerInference.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "NameResolver.h");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "typecheck" / "TypeCheckerInference.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "typecheck" / "NameResolver.h");
   const std::string privateCoreSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidationTypes.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticDiagnostics.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TypeChecker.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidator.h");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "validator" /
+               "SemanticsValidationTypes.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "validator" / "SemanticDiagnostics.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "typecheck" / "TypeChecker.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "validator" / "SemanticsValidator.h");
   const std::string exprCollectionDispatchSetupSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprCollectionDispatchSetup.cpp");
-  const std::string exprDispatchBootstrapSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprDispatchBootstrap.cpp");
-  const std::string exprCollectionPredicatesSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprCollectionPredicates.cpp");
+  const std::string exprDispatchBootstrapSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprDispatchBootstrap.cpp");
+  const std::string exprCollectionPredicatesSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprCollectionPredicates.cpp");
   const std::string exprCollectionCountCapacitySource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprCollectionCountCapacity.cpp");
   const std::string templateCoreSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TemplateMonomorphCoreUtilities.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TemplateMonomorphCoreUtilities.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
+               "TemplateMonomorphCoreUtilities.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
+               "TemplateMonomorphCoreUtilities.cpp");
   const std::string templateReceiverSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionReceiverResolution.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionReceiverResolution.cpp");
   const std::string templateExpressionRewriteSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TemplateMonomorphExpressionRewrite.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TemplateMonomorphExpressionRewrite.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "rewrites" /
+               "TemplateMonomorphExpressionRewrite.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "rewrites" /
+               "TemplateMonomorphExpressionRewrite.cpp");
   const std::string templateFallbackTypeInferenceSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
                "TemplateMonomorphFallbackTypeInference.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
                "TemplateMonomorphFallbackTypeInference.cpp");
   const std::string templateReturnSetupSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionReturnSetup.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionReturnSetup.cpp");
   const std::string templateReturnOrchestrationSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
                "TemplateMonomorphDefinitionReturnOrchestration.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
                "TemplateMonomorphDefinitionReturnOrchestration.cpp");
   const std::string templateDefinitionRewriteSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphDefinitionExperimentalCollectionRewrites.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphDefinitionExperimentalCollectionRewrites.cpp");
   const std::string templateTypeResolutionSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TemplateMonomorphTypeResolution.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" / "TemplateMonomorphTypeResolution.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
+               "TemplateMonomorphTypeResolution.h") +
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
+               "TemplateMonomorphTypeResolution.cpp");
   const std::string templateCollectionCompatibilitySource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphCollectionCompatibilityPaths.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphCollectionCompatibilityPaths.cpp");
   const std::string templateBindingCallInferenceSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
                "TemplateMonomorphBindingCallInference.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" /
                "TemplateMonomorphBindingCallInference.cpp");
   const std::string templateConstructorRewriteSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionConstructorRewrites.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionConstructorRewrites.cpp");
   const std::string templateValueRewriteSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionValueRewrites.h") +
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "monomorph" / "collections" /
                "TemplateMonomorphExperimentalCollectionValueRewrites.cpp");
   const std::filesystem::path oldMapConstructorHelpersPath =
       repoRoot() / "compiler" / "sema" / "src" / "MapConstructorHelpers.h";
   const std::filesystem::path collectionSurfaceHelpersPath =
-      repoRoot() / "compiler" / "sema" / "src" / "StdlibCollectionSurfaceHelpers.h";
+      repoRoot() / "compiler" / "sema" / "src" / "helpers" / "StdlibCollectionSurfaceHelpers.h";
   CHECK_FALSE(std::filesystem::exists(oldMapConstructorHelpersPath));
   REQUIRE(std::filesystem::exists(collectionSurfaceHelpersPath));
   const std::string collectionSurfaceHelpersSource =
       readText(collectionSurfaceHelpersPath);
-  const std::string inferStructReturnSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                       "SemanticsValidatorInferStructReturn.cpp");
-  const std::string inferStructReturnHelpersSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferStructReturnHelpers.cpp");
-  const std::string inferMethodResolutionSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferMethodResolution.cpp");
+  const std::string inferStructReturnSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
+               "SemanticsValidatorInferStructReturn.cpp");
+  const std::string inferStructReturnHelpersSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
+               "SemanticsValidatorInferStructReturnHelpers.cpp");
+  const std::string inferMethodResolutionSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
+               "SemanticsValidatorInferMethodResolution.cpp");
   const std::string inferMethodResolutionHelpersSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
                "SemanticsValidatorInferMethodResolutionHelpers.cpp");
-  const std::string inferPreDispatchCallsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferPreDispatchCalls.cpp");
+  const std::string inferPreDispatchCallsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
+               "SemanticsValidatorInferPreDispatchCalls.cpp");
   const std::string exprPreDispatchDirectCallsSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
                "SemanticsValidatorExprPreDispatchDirectCalls.cpp");
-  const std::string exprVectorHelpersSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                       "SemanticsValidatorExprVectorHelpers.cpp");
-  const std::string collectionHelperRewritesSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorCollectionHelperRewrites.cpp");
-  const std::string effectFreeCollectionsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorEffectFreeCollections.cpp");
+  const std::string exprVectorHelpersSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprVectorHelpers.cpp");
+  const std::string collectionHelperRewritesSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "validator" /
+               "SemanticsValidatorCollectionHelperRewrites.cpp");
+  const std::string effectFreeCollectionsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "effects" /
+               "SemanticsValidatorEffectFreeCollections.cpp");
   const std::string passesEffectFreeSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorPassesEffectFree.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "pipeline" /
+               "SemanticsValidatorPassesEffectFree.cpp");
   const std::string buildParametersSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorBuildParameters.cpp");
-  const std::string buildCallResolutionSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorBuildCallResolution.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "definitions" /
+               "SemanticsValidatorBuildParameters.cpp");
+  const std::string buildCallResolutionSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "definitions" /
+               "SemanticsValidatorBuildCallResolution.cpp");
   const std::string buildReturnKindsSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorBuildReturnKinds.cpp");
-  const std::string buildInitializerInferenceSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorBuildInitializerInference.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "definitions" /
+               "SemanticsValidatorBuildReturnKinds.cpp");
+  const std::string buildInitializerInferenceSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "definitions" /
+               "SemanticsValidatorBuildInitializerInference.cpp");
   const std::string buildInitializerInferenceCallsSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "definitions" /
                "SemanticsValidatorBuildInitializerInferenceCalls.cpp");
-  const std::string inferCollectionDispatchSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferCollectionDispatch.cpp");
+  const std::string inferCollectionDispatchSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
+               "SemanticsValidatorInferCollectionDispatch.cpp");
   const std::string inferCollectionCallResolutionSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
                "SemanticsValidatorInferCollectionCallResolution.cpp");
   const std::string inferCollectionCompatibilitySource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
                "SemanticsValidatorInferCollectionCompatibility.cpp");
   const std::string inferCollectionCompatibilityInternalSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
                "SemanticsValidatorInferCollectionCompatibilityInternal.h");
   const std::string inferCollectionDispatchSetupSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
                "SemanticsValidatorInferCollectionDispatchSetup.cpp");
   const std::string inferCollectionsSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferCollections.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
+               "SemanticsValidatorInferCollections.cpp");
   const std::string inferCollectionReturnInferenceSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
                "SemanticsValidatorInferCollectionReturnInference.cpp");
   const std::string inferCollectionBufferAndMapResolversSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" / "collections" /
                "SemanticsValidatorInferCollectionBufferAndMapResolvers.cpp");
-  const std::string inferTargetResolutionSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferTargetResolution.cpp");
+  const std::string inferTargetResolutionSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
+               "SemanticsValidatorInferTargetResolution.cpp");
   const std::string inferDefinitionSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferDefinition.cpp");
-  const std::string inferLateFallbackBuiltinsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorInferLateFallbackBuiltins.cpp");
-  const std::string exprLateFallbackBuiltinsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprLateFallbackBuiltins.cpp");
-  const std::string exprLateCallCompatibilitySource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprLateCallCompatibility.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
+               "SemanticsValidatorInferDefinition.cpp");
+  const std::string inferLateFallbackBuiltinsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "inference" /
+               "SemanticsValidatorInferLateFallbackBuiltins.cpp");
+  const std::string exprLateFallbackBuiltinsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" /
+               "SemanticsValidatorExprLateFallbackBuiltins.cpp");
+  const std::string exprLateCallCompatibilitySource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" /
+               "SemanticsValidatorExprLateCallCompatibility.cpp");
   const std::string lateMapAccessBuiltinsSource = readText(
       repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprLateMapAccessBuiltins.cpp");
   const std::string exprLateUnknownTargetFallbacksSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" /
                "SemanticsValidatorExprLateUnknownTargetFallbacks.cpp");
-  const std::string passesDiagnosticsSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                       "SemanticsValidatorPassesDiagnostics.cpp");
+  const std::string passesDiagnosticsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "pipeline" /
+               "SemanticsValidatorPassesDiagnostics.cpp");
   const std::string exprTrySource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprTry.cpp");
-  const std::string pointerLikeSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprPointerLike.cpp");
-  const std::string statementPrintabilitySource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorStatementPrintability.cpp");
-  const std::string statementBodyArgumentsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorStatementBodyArguments.cpp");
-  const std::string exprBodyArgumentsSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                       "SemanticsValidatorExprBodyArguments.cpp");
-  const std::string scalarPointerMemorySource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprScalarPointerMemory.cpp");
-  const std::string statementSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorStatement.cpp");
-  const std::string statementContainerHelpersSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorStatementContainerHelpers.cpp");
-  const std::string buildDirectCallBindingSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorBuildDirectCallBinding.cpp");
-  const std::string argumentValidationSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprArgumentValidation.cpp");
-  const std::string collectionLiteralValidationSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprCollectionLiterals.cpp");
-  const std::string resolvedCallArgumentsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprResolvedCallArguments.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "SemanticsValidatorExprTry.cpp");
+  const std::string pointerLikeSource = readText(repoRoot() / "compiler" / "sema" / "src" / "expr" /
+                                                 "SemanticsValidatorExprPointerLike.cpp");
+  const std::string statementPrintabilitySource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "statements" /
+               "SemanticsValidatorStatementPrintability.cpp");
+  const std::string statementBodyArgumentsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "statements" /
+               "SemanticsValidatorStatementBodyArguments.cpp");
+  const std::string exprBodyArgumentsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" /
+               "SemanticsValidatorExprBodyArguments.cpp");
+  const std::string scalarPointerMemorySource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" /
+               "SemanticsValidatorExprScalarPointerMemory.cpp");
+  const std::string statementSource = readText(repoRoot() / "compiler" / "sema" / "src" /
+                                               "statements" / "SemanticsValidatorStatement.cpp");
+  const std::string statementContainerHelpersSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "statements" /
+               "SemanticsValidatorStatementContainerHelpers.cpp");
+  const std::string buildDirectCallBindingSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "definitions" /
+               "SemanticsValidatorBuildDirectCallBinding.cpp");
+  const std::string argumentValidationSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprArgumentValidation.cpp");
+  const std::string collectionLiteralValidationSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprCollectionLiterals.cpp");
+  const std::string resolvedCallArgumentsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprResolvedCallArguments.cpp");
   const std::string argumentValidationCollectionsSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprArgumentValidationCollections.cpp");
-  const std::string namedArgumentBuiltinsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprNamedArgumentBuiltins.cpp");
+  const std::string namedArgumentBuiltinsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprNamedArgumentBuiltins.cpp");
   const std::string collectionAccessValidationSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprCollectionAccessValidation.cpp");
-  const std::string collectionAccessSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                      "SemanticsValidatorExprCollectionAccess.cpp");
+  const std::string collectionAccessSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprCollectionAccess.cpp");
   const std::string exprSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExpr.cpp");
-  const std::string builtinContextSetupSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprBuiltinContextSetup.cpp");
-  const std::string collectionAccessSetupSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprCollectionAccessSetup.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "SemanticsValidatorExpr.cpp");
+  const std::string builtinContextSetupSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "calls" /
+               "SemanticsValidatorExprBuiltinContextSetup.cpp");
+  const std::string collectionAccessSetupSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprCollectionAccessSetup.cpp");
   const std::string lateCollectionAccessFallbacksSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprLateCollectionAccessFallbacks.cpp");
   const std::string collectionDispatchSetupSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" /
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
                "SemanticsValidatorExprCollectionDispatchSetup.cpp");
-  const std::string mapSoaBuiltinsSource = readText(repoRoot() / "compiler" / "sema" / "src" /
-                                                    "SemanticsValidatorExprMapSoaBuiltins.cpp");
-  const std::string lateMapSoaBuiltinsSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprLateMapSoaBuiltins.cpp");
-  const std::string countCapacityMapBuiltinSource = readText(
-      repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorExprCountCapacityBuiltins.cpp");
+  const std::string mapSoaBuiltinsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprMapSoaBuiltins.cpp");
+  const std::string lateMapSoaBuiltinsSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprLateMapSoaBuiltins.cpp");
+  const std::string countCapacityMapBuiltinSource =
+      readText(repoRoot() / "compiler" / "sema" / "src" / "expr" / "collections" /
+               "SemanticsValidatorExprCountCapacityBuiltins.cpp");
   const std::string statementLowererSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererStatementCallEmission.cpp");
   const std::string operatorCollectionMutationSource =
@@ -559,9 +614,11 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   const std::string resultMetadataSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "IrLowererResultMetadataHelpers.cpp");
   const std::string semanticsResultHelpersSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorResultHelpers.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "validator" /
+               "SemanticsValidatorResultHelpers.cpp");
   const std::string statementReturnsSource =
-      readText(repoRoot() / "compiler" / "sema" / "src" / "SemanticsValidatorStatementReturns.cpp");
+      readText(repoRoot() / "compiler" / "sema" / "src" / "statements" /
+               "SemanticsValidatorStatementReturns.cpp");
   const std::string inlineCallContextSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
                                                        "IrLowererInlineCallContextHelpers.cpp");
   const std::string accessTargetResolutionSource =

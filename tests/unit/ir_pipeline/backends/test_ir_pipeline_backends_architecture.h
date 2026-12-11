@@ -279,10 +279,10 @@ TEST_CASE("collection helper surface registry resolves preferred compatibility s
 TEST_CASE("map insert semantic rewrite uses stdlib surface adapter") {
   const std::filesystem::path cwd = std::filesystem::current_path();
   std::filesystem::path sourcePath =
-      cwd / "compiler" / "sema" / "src" / "SemanticsValidateKeyValueRewrites.cpp";
+      cwd / "compiler" / "sema" / "src" / "rewrites" / "SemanticsValidateKeyValueRewrites.cpp";
   if (!std::filesystem::exists(sourcePath)) {
-    sourcePath =
-        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsValidateKeyValueRewrites.cpp";
+    sourcePath = cwd.parent_path() / "compiler" / "sema" / "src" / "rewrites" /
+                 "SemanticsValidateKeyValueRewrites.cpp";
   }
   REQUIRE(std::filesystem::exists(sourcePath));
 
@@ -301,10 +301,10 @@ TEST_CASE("map insert semantic rewrite uses stdlib surface adapter") {
 
 TEST_CASE("gfx buffer semantic rewrite uses stdlib surface adapter") {
   const std::filesystem::path cwd = std::filesystem::current_path();
-  std::filesystem::path sourcePath =
-      cwd / "compiler" / "sema" / "src" / "SemanticsValidateExperimentalGfxConstructors.cpp";
+  std::filesystem::path sourcePath = cwd / "compiler" / "sema" / "src" / "rewrites" /
+                                     "SemanticsValidateExperimentalGfxConstructors.cpp";
   if (!std::filesystem::exists(sourcePath)) {
-    sourcePath = cwd.parent_path() / "compiler" / "sema" / "src" /
+    sourcePath = cwd.parent_path() / "compiler" / "sema" / "src" / "rewrites" /
                  "SemanticsValidateExperimentalGfxConstructors.cpp";
   }
   REQUIRE(std::filesystem::exists(sourcePath));
@@ -339,11 +339,11 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
   std::filesystem::path parserTestApiPath =
       cwd / "compiler" / "syntax" / "src" / "parser" / "ParserTestHooks.h";
   std::filesystem::path semanticsControlFlowApiPath =
-      cwd / "compiler" / "sema" / "src" / "SemanticsControlFlowProbes.h";
+      cwd / "compiler" / "sema" / "src" / "validator" / "SemanticsControlFlowProbes.h";
   std::filesystem::path semanticsGraphTestApiPath =
-      cwd / "compiler" / "sema" / "src" / "SemanticsGraphHelpers.h";
+      cwd / "compiler" / "sema" / "src" / "graph" / "SemanticsGraphHelpers.h";
   std::filesystem::path semanticsTestApiPath =
-      cwd / "compiler" / "sema" / "src" / "SemanticsValidationHelpers.h";
+      cwd / "compiler" / "sema" / "src" / "helpers" / "SemanticsValidationHelpers.h";
   std::filesystem::path textFilterTestApiPath =
       cwd / "compiler" / "syntax" / "src" / "text_filter" / "TextFilterHelpers.h";
   std::filesystem::path parserHelperTestPath =
@@ -367,12 +367,12 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
         cwd.parent_path() / "compiler" / "ir" / "include" / "primec" / "ir" / "SoaPathHelpers.h";
     parserTestApiPath =
         cwd.parent_path() / "compiler" / "syntax" / "src" / "parser" / "ParserTestHooks.h";
-    semanticsControlFlowApiPath =
-        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsControlFlowProbes.h";
+    semanticsControlFlowApiPath = cwd.parent_path() / "compiler" / "sema" / "src" / "validator" /
+                                  "SemanticsControlFlowProbes.h";
     semanticsGraphTestApiPath =
-        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsGraphHelpers.h";
-    semanticsTestApiPath =
-        cwd.parent_path() / "compiler" / "sema" / "src" / "SemanticsValidationHelpers.h";
+        cwd.parent_path() / "compiler" / "sema" / "src" / "graph" / "SemanticsGraphHelpers.h";
+    semanticsTestApiPath = cwd.parent_path() / "compiler" / "sema" / "src" / "helpers" /
+                           "SemanticsValidationHelpers.h";
     textFilterTestApiPath =
         cwd.parent_path() / "compiler" / "syntax" / "src" / "text_filter" / "TextFilterHelpers.h";
     parserHelperTestPath =
