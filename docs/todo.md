@@ -116,7 +116,7 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
+| TODO-7290 | Each document window describes the VM inspector for itself | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
@@ -279,19 +279,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [~] TODO-6389: Each document window draws its own copy of the box view
-  - claimed_by: lang-a (worktree-agent-a119823d274099038), 2026-12-10
+- [ ] TODO-7290: Each document window describes the VM inspector for itself
   - owner: ai
   - status: ready
-  - created_at: 2026-12-02
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4)
+  - created_at: 2026-12-11
+  - phase: Development mode (docs/VmInspectorPlan.md)
   - parallel_track: dev-box-view
-  - scope: Found with TODO-6337: `syncBoxView` draws the description in the development area of every document window, so n windows build n identical node trees and each redraw repeats it n times. Draw once per outline version and let a window that opens later reuse the picture (or share one display between windows).
+  - scope: Found with the box view fix: `drawInspector` in `examples/apps/text_editor/main.prime` calls `describe_inspector_with_breakpoints` and parses the result once per window, while the box view shares one `BoxPicture`. Share the inspector's description the same way (keyed by the debug state version, width and selection).
   - acceptance:
-    - headless test: with two windows one new outline makes one description and one set of node calls per window at most, and a window opened later shows the current picture
+    - headless test: with two windows one stop of the debugged program makes one `ps_ui_note_step` description for the inspector
     - full release gate green
-  - stop_rule: the repeated drawing; no change to the picture.
-  - repro: open a project, open a second window (File > New Window); each new outline draws twice in the call log.
+  - stop_rule: the repeated description; no change to the picture.
+  - repro: open two document windows, run Run > Inspect Program; each stop describes the inspector once per window.
 
 - [ ] TODO-6396: A display click or resize on the AppKit backend names the window of the last display made
   - owner: ai

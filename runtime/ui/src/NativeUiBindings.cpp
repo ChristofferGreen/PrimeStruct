@@ -382,6 +382,8 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
             return ps_ui_text_view_replace_range(
                 view, startLine, startColumn, endLine, endColumn, text(value).c_str());
           });
+  bindOne("ps_ui_note_step",
+          [](embed::HostTextView step) { return ps_ui_note_step(text(step).c_str()); });
   bindOne("ps_ui_path_is_folder",
           [](embed::HostTextView path) { return ps_ui_path_is_folder(text(path).c_str()); });
   bindOne("ps_ui_project_entry", [](embed::HostTextView folder) {

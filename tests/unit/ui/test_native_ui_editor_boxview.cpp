@@ -734,6 +734,28 @@ TEST_CASE("a tab opened in development mode draws the view too") {
   CHECK(drawn == 2);
 }
 
+TEST_CASE("two windows share one description of the outline") {
+  const std::string root = makeProject("shared");
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCommand(CommandNewTab);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  int drawn = 0;
+  for (uint64_t window = 1; window < 80; ++window) {
+    const uint64_t display = headless::windowDisplay(window);
+    if (display != 0 && lineWith(headless::displayNodes(display), "function id=/app/serve") > 0) {
+      ++drawn;
+    }
+  }
+  // One outline is described once, though two windows draw it: three clears are the note and the two windows' pictures.
+  CHECK(countCalls("ps_ui_note_step(\"describe box view\")") == 1);
+  CHECK(countCalls("ps_ui_display_clear(") == 3);
+  CHECK(drawn == 2);
+}
+
 namespace {
 // A project that is a git repository as far as the editor can tell (a `.git` folder with a file in it).
 std::string makeGitProject(const std::string &name) {

@@ -1034,7 +1034,7 @@ file icons, and watches it (`App.watchFolder`).
   box stores the Reviewed mark with `App.today()` (`ps_ui_today`, `YYYY-MM-DD`; the headless backend answers `2000-01-01`),
   and a metadata file of another version is left alone and takes no mark. The three calls it needs have no feature flag:
   `ps_ui_read_text(path) -> text` ("" for a missing file), `ps_ui_write_text(path, text) -> bool` (makes the folder) and
-  `ps_ui_today() -> text`; `/std/outline_metadata` file functions do not run in the compiled editor (TODO-7160). The first row of the area is the choice of lens: boxes with the ids `lens-effects` (the default),
+  `ps_ui_note_step(text) -> bool` (names a step the program took: the headless backend writes it to the call log, the editor notes one `describe box view` per description it builds, AppKit ignores it), `ps_ui_today() -> text`; `/std/outline_metadata` file functions do not run in the compiled editor (TODO-7160). The first row of the area is the choice of lens: boxes with the ids `lens-effects` (the default),
   `lens-structure`, `lens-purity` and `lens-change`, the one in use drawn as a title; a click on one sets the editor's `boxLens` and redraws once, and
   a new outline is drawn in the lens already chosen (the lenses are described in docs/spec/stdlib-reference.md,
   Outline display description; the row that goes up moves below the lens row). The ids hold no `:` or `;`, which a

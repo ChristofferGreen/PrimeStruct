@@ -1102,6 +1102,27 @@ BoxPainter() {
   }
 }
 
+// The description of the box view for one outline version, kept so that every window that draws that version paints the
+// same parsed description instead of making its own: it is made again when the version, the width of the area, the lens
+// or the box entered differ from what it was made for.
+[struct]
+BoxPicture() {
+  [public i32 mut] version{-1}
+  [public i32 mut] areaWidth{-1}
+  [public i32 mut] offset{0}
+  [public String mut] lens{String{}}
+  [public String mut] entered{String{}}
+  [public Document mut] description{Document{}}
+  [public i32 mut] width{0}
+  [public i32 mut] height{0}
+
+  [bool effects(none)]
+  matches([i32] forVersion, [i32] forWidth, [i32] forOffset, [StringView] forLens, [StringView] forEntered) {
+    return(this.version == forVersion && this.areaWidth == forWidth && this.offset == forOffset &&
+           this.lens.view().equals(forLens) && this.entered.view().equals(forEntered))
+  }
+}
+
 // The state the handlers share: the app, the menus and toolbars that follow the documents and the preferences, the
 // settings window, and the commands whose items they mark. Each tab keeps its own document path in the backend, so
 // there are no per-document fields. A handler does its own work and says what else it changed; `afterEvent` then
@@ -1196,6 +1217,8 @@ Editor() {
   // The width of its area that `boxWindows[i]` drew for: the window draws again when the user changes the area's width
   // (a drag of the sidebar divider), the display reports it once per run-loop turn at most.
   [public vector<i32> mut] boxWidths{vector<i32>()}
+  // The description the windows share for the current version of the box view.
+  [public BoxPicture mut] boxPicture{BoxPicture{}}
   // The VM inspector (docs/VmInspectorPlan.md), part of development mode: Run > Inspect Program runs the project's entry under
   // `primevm --debug-dap` in a process of its own (`debugProcess`), `debug` is the client that speaks the protocol, and
   // while `inspecting` the development area shows the stopped program's state in place of the box view. A crash of the
@@ -1243,6 +1266,7 @@ Editor() {
     this.boxWindows = vector<u64>()
     this.boxVersions = vector<i32>()
     this.boxWidths = vector<i32>()
+    this.boxPicture = BoxPicture{}
     this.projectMetadata = Metadata{}
     this.metadataLoaded = false
     this.metadataText = String{}
@@ -1475,6 +1499,26 @@ Editor() {
       offset = 64
     }
     [String] lens{this.lensName()}
+    [i32] viewWidth{box_view_width(shown.areaWidth())}
+    if(!this.boxPicture.matches(this.boxVersion, viewWidth, offset, lens.view(), this.boxEntered.view())) {
+      this.describeBoxView(latest, lens, viewWidth, offset)
+    }
+    [BoxPainter mut] painter{BoxPainter{}}
+    painter.display = shown
+    painter.offsetY = offset
+    painter.description = this.boxPicture.description
+    [i32] root{painter.top()}
+    painter.paint(root, 0u64, 0)
+    [i32] width{this.boxPicture.width}
+    [i32] height{this.boxPicture.height}
+    this.drawChoices(shown, lens)
+    [bool] sized{shown.setSize(width, height + offset)}
+  }
+
+  // Describes the box view of the latest outline in `lens` for an area `viewWidth` wide and keeps the parsed description
+  // in `boxPicture`, so the windows that draw this version of the view share it. One step is noted for each description.
+  [mut effects(heap_alloc)]
+  describeBoxView([String] latest, [String copy] lens, [i32] viewWidth, [i32] offset) {
     if(lens.equalsText("change")) {
       this.refreshChanges()
     }
@@ -1487,18 +1531,20 @@ Editor() {
     if(this.usesCoverage(lens) && !coverageText.empty()) {
       shownOutline = coverageText
     }
-    [String] description{describe(shownOutline.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()), lens.view(),
+    [String] description{describe(shownOutline.view(), this.boxEntered.view(), viewWidth, lens.view(),
                                   this.reviewNotes.view(), this.changesText.view())}
-    [BoxPainter mut] painter{BoxPainter{}}
-    painter.display = shown
-    painter.offsetY = offset
-    painter.description = parse(description.view())
-    [i32] root{painter.top()}
-    painter.paint(root, 0u64, 0)
-    [i32] width{painter.number(root, "width")}
-    [i32] height{painter.number(root, "height")}
-    this.drawChoices(shown, lens)
-    [bool] sized{shown.setSize(width, height + offset)}
+    [bool] noted{this.app.noteStep(stringFrom("describe box view"))}
+    [BoxPainter mut] sizer{BoxPainter{}}
+    sizer.description = parse(description.view())
+    [i32] root{sizer.top()}
+    this.boxPicture.version = this.boxVersion
+    this.boxPicture.areaWidth = viewWidth
+    this.boxPicture.offset = offset
+    this.boxPicture.lens = lens
+    this.boxPicture.entered = this.boxEntered
+    this.boxPicture.description = sizer.description
+    this.boxPicture.width = sizer.number(root, "width")
+    this.boxPicture.height = sizer.number(root, "height")
   }
 
   // The box view follows the project: in development mode every document window draws it when its picture is out of

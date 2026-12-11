@@ -178,6 +178,10 @@ bool ps_ui_window_set_development_area(uint64_t window, bool shown) {
   return loggedFlag(call, ok);
 }
 
+bool ps_ui_note_step(const char *step) {
+  return loggedFlag("ps_ui_note_step(" + quote(step) + ")", step != nullptr);
+}
+
 bool ps_ui_path_is_folder(const char *path) {
   const std::string call = "ps_ui_path_is_folder(" + quote(path) + ")";
   return loggedFlag(call, usable() && path != nullptr && primec::ui::isFolderPath(path));

@@ -620,6 +620,11 @@ const char *ps_ui_today(void) {
   return s.returnedText.c_str();
 }
 
+bool ps_ui_note_step(const char *step) {
+  requireOwnerThread("ps_ui_note_step");
+  return step != nullptr;
+}
+
 bool ps_ui_path_is_folder(const char *path) {
   requireOwnerThread("ps_ui_path_is_folder");
   return usable() && path != nullptr && primec::ui::isFolderPath(path);

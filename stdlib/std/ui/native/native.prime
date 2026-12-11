@@ -678,6 +678,10 @@ ps_ui_text_view_replace_range([u64] view, [i32] startLine, [i32] startColumn, [i
 }
 
 [host return<bool>]
+ps_ui_note_step([/std/text/String] step) {
+}
+
+[host return<bool>]
 ps_ui_path_is_folder([/std/text/String] path) {
 }
 
@@ -2503,6 +2507,12 @@ App() {
   [public return<bool> effects(none)]
   isFile([/std/text/String] path) {
     return(ps_ui_path_is_file(path))
+  }
+
+  // Names a step the program took, for the headless call log (a test counts steps); a window backend ignores it.
+  [public return<bool> effects(none)]
+  noteStep([/std/text/String] step) {
+    return(ps_ui_note_step(step))
   }
 
   // True when `path` is a folder (a link to one too).

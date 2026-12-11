@@ -472,6 +472,9 @@ uint64_t ps_ui_display_add_badge(uint64_t display,
                                  int32_t height,
                                  const char *color,
                                  const char *text);
+/* Names a step the program has taken (the editor notes each description it builds for the box view). The headless
+ * backend writes it to the call log so a test can count the steps; AppKit ignores it. Always true. */
+bool ps_ui_note_step(const char *step);
 /* True when `path` is a folder (a link to one too); available whether or not a backend has trees. */
 bool ps_ui_path_is_folder(const char *path);
 /* True when `path` is a file that is not a folder (a link to one too); available whether or not a backend has trees. */
