@@ -279,13 +279,19 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - **Semantic rewrites:** `Semantics::validate` mutates the AST in-place (enum expansion, loop
   desugaring, omitted struct initializers), so backend passes should assume canonicalized forms.
 - **Implementation layout:** semantics is ~200 `.cpp` translation units under `compiler/sema/src/`
-  that implement one class, `SemanticsValidator` (declared in `SemanticsValidator.h`, whose
-  four `SemanticsValidatorPrivate*.h` files are member-declaration fragments included inside
-  the class body); the IR lowerer is likewise compileable units under `compiler/ir/lowerer/`
+  that implement one class, `SemanticsValidator` (declared in `validator/SemanticsValidator.h`);
+  the IR lowerer is likewise compileable units under `compiler/ir/lowerer/`
   (for example `IrLowererLowerEffects.{h,cpp}`). Touching `SemanticsValidator.h` rebuilds
   every unit that includes it (~125); `PRIMESTRUCT_SEMANTICS_PCH` (default ON) precompiles it
   for those units. Prefer adding new reusable logic as explicit `.h/.cpp` units with clear
   interfaces instead of adding new member-declaration or include-only fragments.
+  `compiler/sema/src/` has no files at its root: each file lives in the domain directory for what it does
+  (`helpers/`, `validator/`, `pipeline/`, `definitions/`, `bindings/`, `statements/`, `expr/` (`calls/`,
+  `collections/`), `inference/` (`collections/`, `method_targets/`), `typecheck/`, `graph/`, `monomorph/`
+  (`rewrites/`, `collections/`), `rewrites/`, `soa/`, `reflection/`, `ownership/`, `effects/`, `product/`;
+  the table is in the finished `TODO-6878` block). `src/` is a private include root of `primec_sema_lib`, so a
+  private header is included as `#include "expr/Header.h"` from any file; a test target that reaches one through
+  `tests/support/` adds `compiler/sema/src` to its private include directories.
 - **File-size cap and how to meet it:** `scripts/check_source_file_sizes.py` caps `.cpp`/`.h`
   files under `compiler/` and `runtime/` at 1,200 lines. A file over the cap gets a *component* extracted:
   a named class, or a set of free functions with explicit inputs, in its own `.h/.cpp` unit that can be

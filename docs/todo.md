@@ -159,7 +159,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
-| TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
@@ -197,7 +196,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-7296 (the type-text splits TODO-5976 left)
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
-- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` makes targets match components through its children `TODO-7314`..`TODO-7319`, all outside Ready Now), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both ready outside Ready Now).
+- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` makes targets match components through its children `TODO-7314`..`TODO-7319`, all outside Ready Now), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` ready outside Ready Now).
 - IDE slices 5 to 12 of docs/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
@@ -815,36 +814,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - all script self-tests under `tests/scripts/` and all CTest script checks pass
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
-
-- [~] TODO-6878: Decompose the 394-file `sema` megadir into cohesive domain subdirectories
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6800459a51ab083b), 2026-12-11
-  - created_at: 2026-12-06
-  - phase: Repo architecture moonshot — Phase 4 (megadir decomposition)
-  - parallel_track: repo-architecture
-  - scope: `compiler/sema/src/` holds 394 flat files with zero subdirectories, relying on long filename prefixes for grouping. Subdivide it via `git mv` into cohesive domain directories (`core/`, `expr/`, `inference/`, `statements/`, `monomorph/`, `reflection/`, `effects/`, `product/`), updating `compiler/sema/CMakeLists.txt`, internal includes, and `check_source_file_sizes.py` / `check_include_layers.py` paths.
-  - acceptance:
-    - zero flat `.cpp` sprawl remains at the root of `compiler/sema/src/`; every file belongs to a named domain subdirectory
-    - `git log --follow` preserves history via `git mv`
-    - `./scripts/compile.sh --release` passes cleanly
-  - implementation_notes: mapping from what each file does (422 files, counts per directory; `compiler/sema/src/<dir>/`). Include convention: `compiler/sema/src` is a private include root of `primec_sema_lib` and every private include is spelled `#include "<dir>/Header.h"` (one spelling for every includer, no `../`); test targets that reach private headers through `tests/support/` add the same root privately.
-    - `helpers/` (16): free helper functions every pass shares (`SemanticsHelpers*`, binding type, builtin path, call path, return kind, AST builders, argument ordering, collection surface helpers)
-    - `validator/` (12): the `SemanticsValidator` class core (class, validation context, diagnostics sink, traits, shared types, PCH, control-flow probes)
-    - `pipeline/` (21): `Semantics::validate` entry, the validation plan/result, definition partitioning and workers, orchestration and the `ValidatorPasses*` passes
-    - `definitions/` (29): the per-definition tables the validator builds (`ValidatorBuild*`) and the declaration rules (field modifiers, private access, function addresses and routines)
-    - `bindings/` (9) and `statements/` (12): binding rules and statement validation
-    - `expr/` (24), `expr/calls/` (20), `expr/collections/` (14): expression validation; call and method resolution; collection and SoA expression rules
-    - `inference/` (17), `inference/collections/` (15), `inference/method_targets/` (7): return and type inference of the validator
-    - `typecheck/` (13): `TypeChecker`, `NameResolver` and the scalar assignment check
-    - `graph/` (8): type resolution graph, strongly connected components, condensation DAG, return dependency order
-    - `monomorph/` (40), `monomorph/rewrites/` (27), `monomorph/collections/` (22): template monomorphization
-    - `rewrites/` (29): AST rewrites run before validation (compile-time if, convert constructors, function values, lambda closures, type aliases, transforms, range for, gfx constructors, summary and test transforms)
-    - `soa/` (21) and `reflection/` (16): SoA rewrites and generated reflection helpers
-    - `ownership/` (19): borrow checker, slice loans, read-only roots, sendable values, vector element places
-    - `effects/` (11): effect checker/inference/ceiling, purity analysis, reference parameter and array copy effects
-    - `product/` (20): semantic publication builders, requirement predicate facts and the validator snapshots that fill the semantic product
-  - stop_rule: directory subdivision via `git mv` and build/include path updates only; no validator logic changes.
 
 - [ ] TODO-6879: Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories
   - owner: ai
