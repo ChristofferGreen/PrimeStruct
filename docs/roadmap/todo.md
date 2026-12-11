@@ -782,9 +782,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
-- [ ] TODO-7340: Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`)
+- [~] TODO-7340: Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`)
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a9f440453b6d70c09), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot - Phase 1 (scripts organization)
   - parallel_track: repo-architecture
