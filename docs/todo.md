@@ -116,7 +116,6 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-7290 | Each document window describes the VM inspector for itself | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
@@ -279,20 +278,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [~] TODO-7290: Each document window describes the VM inspector for itself
-  - owner: ai
-  - claimed_by: lang-a (worktree-agent-a4dc81ea712176646), 2026-12-10
-  - status: ready
-  - created_at: 2026-12-11
-  - phase: Development mode (docs/VmInspectorPlan.md)
-  - parallel_track: dev-box-view
-  - scope: Found with the box view fix: `drawInspector` in `examples/apps/text_editor/main.prime` calls `describe_inspector_with_breakpoints` and parses the result once per window, while the box view shares one `BoxPicture`. Share the inspector's description the same way (keyed by the debug state version, width and selection).
-  - acceptance:
-    - headless test: with two windows one stop of the debugged program makes one `ps_ui_note_step` description for the inspector
-    - full release gate green
-  - stop_rule: the repeated description; no change to the picture.
-  - repro: open two document windows, run Run > Inspect Program; each stop describes the inspector once per window.
-
 - [ ] TODO-6396: A display click or resize on the AppKit backend names the window of the last display made
   - owner: ai
   - status: ready

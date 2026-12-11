@@ -756,6 +756,40 @@ TEST_CASE("two windows share one description of the outline") {
   CHECK(drawn == 2);
 }
 
+TEST_CASE("a window opened after the outline arrived draws it from the description already made") {
+  const std::string root = makeProject("late");
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCommand(CommandNewTab);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  // The outline was delivered before the new tab was asked for: the first window drew it, the late one did not describe it.
+  const auto &log = headless::callLog();
+  size_t described = log.size();
+  size_t secondWindow = log.size();
+  int windows = 0;
+  for (size_t i = 0; i < log.size(); ++i) {
+    if (log[i].rfind("ps_ui_note_step(\"describe box view\")", 0) == 0 && described == log.size()) {
+      described = i;
+    }
+    if (log[i].rfind("ps_ui_window_create(", 0) == 0 && ++windows == 2) {
+      secondWindow = i;
+    }
+  }
+  CHECK(described < secondWindow);
+  CHECK(countCalls("ps_ui_note_step(\"describe box view\")") == 1);
+  int drawn = 0;
+  for (uint64_t window = 1; window < 80; ++window) {
+    const uint64_t display = headless::windowDisplay(window);
+    if (display != 0 && lineWith(headless::displayNodes(display), "function id=/app/serve") > 0) {
+      ++drawn;
+    }
+  }
+  CHECK(drawn == 2);
+}
+
 namespace {
 // A project that is a git repository as far as the editor can tell (a `.git` folder with a file in it).
 std::string makeGitProject(const std::string &name) {

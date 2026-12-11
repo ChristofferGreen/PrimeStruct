@@ -1219,6 +1219,8 @@ Editor() {
   [public vector<i32> mut] boxWidths{vector<i32>()}
   // The description the windows share for the current version of the box view.
   [public BoxPicture mut] boxPicture{BoxPicture{}}
+  // The same for the VM inspector: its description for one version, area width and selected item (kept in `lens`).
+  [public BoxPicture mut] inspectorPicture{BoxPicture{}}
   // The VM inspector (docs/VmInspectorPlan.md), part of development mode: Run > Inspect Program runs the project's entry under
   // `primevm --debug-dap` in a process of its own (`debugProcess`), `debug` is the client that speaks the protocol, and
   // while `inspecting` the development area shows the stopped program's state in place of the box view. A crash of the
@@ -1267,6 +1269,7 @@ Editor() {
     this.boxVersions = vector<i32>()
     this.boxWidths = vector<i32>()
     this.boxPicture = BoxPicture{}
+    this.inspectorPicture = BoxPicture{}
     this.projectMetadata = Metadata{}
     this.metadataLoaded = false
     this.metadataText = String{}
@@ -1621,6 +1624,24 @@ Editor() {
   [mut effects(heap_alloc)]
   drawInspector([Display] shown) {
     [bool] cleared{shown.clear()}
+    [i32] viewWidth{box_view_width(shown.areaWidth())}
+    [String] none{String{}}
+    if(!this.inspectorPicture.matches(this.boxVersion, viewWidth, 0, this.inspectorSelected.view(), none.view())) {
+      this.describeInspector(viewWidth)
+    }
+    [BoxPainter mut] painter{BoxPainter{}}
+    painter.display = shown
+    painter.offsetY = 0
+    painter.description = this.inspectorPicture.description
+    [i32] root{painter.top()}
+    painter.paint(root, 0u64, 0)
+    [bool] sized{shown.setSize(this.inspectorPicture.width, this.inspectorPicture.height)}
+  }
+
+  // Describes the inspector for an area `viewWidth` wide and keeps the parsed description in `inspectorPicture`, so the
+  // windows that draw this version of the session share it. One step is noted for each description.
+  [mut effects(heap_alloc)]
+  describeInspector([i32] viewWidth) {
     [i32] phase{this.debug.phase}
     [ControlState mut] controls{ControlState{}}
     controls.run = phase == DebugPhase.idle || phase == DebugPhase.exited || phase == DebugPhase.failed
@@ -1634,14 +1655,19 @@ Editor() {
     [String] listed{this.breakpoints.rows(folderPrefix.view())}
     [String] description{describe_inspector_with_breakpoints(this.debug.snapshot.view(), status.view(), phase == DebugPhase.failed,
                                                              controls, this.inspectorSelected.view(),
-                                                             box_view_width(shown.areaWidth()), listed.view())}
-    [BoxPainter mut] painter{BoxPainter{}}
-    painter.display = shown
-    painter.offsetY = 0
-    painter.description = parse(description.view())
-    [i32] root{painter.top()}
-    painter.paint(root, 0u64, 0)
-    [bool] sized{shown.setSize(painter.number(root, "width"), painter.number(root, "height"))}
+                                                             viewWidth, listed.view())}
+    [bool] noted{this.app.noteStep(stringFrom("describe inspector"))}
+    [BoxPainter mut] sizer{BoxPainter{}}
+    sizer.description = parse(description.view())
+    [i32] root{sizer.top()}
+    this.inspectorPicture.version = this.boxVersion
+    this.inspectorPicture.areaWidth = viewWidth
+    this.inspectorPicture.offset = 0
+    this.inspectorPicture.lens = this.inspectorSelected
+    this.inspectorPicture.entered = String{}
+    this.inspectorPicture.description = sizer.description
+    this.inspectorPicture.width = sizer.number(root, "width")
+    this.inspectorPicture.height = sizer.number(root, "height")
   }
 
   // Ends the session: the adapter is asked to disconnect, then its process is stopped.

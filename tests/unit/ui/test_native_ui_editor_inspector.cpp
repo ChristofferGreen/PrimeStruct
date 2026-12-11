@@ -27,6 +27,7 @@ using primec::embed::ScriptEngine;
 TEST_SUITE_BEGIN("primestruct.ui.editor_inspector");
 
 namespace {
+constexpr int32_t CommandNewTab = 1000000;
 constexpr int32_t CommandOpenFolder = 1000073;
 constexpr int32_t CommandInspect = 1000075;
 constexpr int32_t CommandContinue = 1000076;
@@ -184,6 +185,54 @@ TEST_CASE("Inspect Program starts the VM on the project's entry and shows the st
   CHECK(lineWith(nodes, "id=dbg-sel:s:/Segment") > 0);
   CHECK(lineWith(nodes, "id=dbg-sel:o:0:seg") > 0);
   CHECK(lineWith(nodes, "id=dbg-sel:o:0:flags") > 0);
+}
+
+namespace {
+// Opens the project in the editor with `tabsBefore` new tabs before Inspect Program and `tabsAfter` after it, then closes
+// the first window; returns the number of windows whose development area shows the stopped program.
+int windowsInspecting(const std::string &root, int tabsBefore, int tabsAfter) {
+  headless::reset();
+  headless::pushProcessAnswer(outlineRuns());
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  for (int i = 0; i < tabsBefore; ++i) {
+    headless::pushCommand(CommandNewTab);
+  }
+  headless::pushCommand(CommandInspect);
+  for (int i = 0; i < tabsAfter; ++i) {
+    headless::pushCommand(CommandNewTab);
+  }
+  headless::pushCloseWindow(EditorWindow);
+  headless::pushProcessAnswer(session(0));
+  runEditor();
+  int shown = 0;
+  for (uint64_t window = 1; window < 400; ++window) {
+    const uint64_t display = headless::windowDisplay(window);
+    if (display != 0 && lineWith(headless::displayNodes(display), "id=dbg-continue") > 0) {
+      ++shown;
+    }
+  }
+  return shown;
+}
+} // namespace
+
+TEST_CASE("two windows share one description of the inspector") {
+  const std::string root = makeProject("shared");
+  CHECK(windowsInspecting(root, 0, 0) == 1);
+  const int single = countCalls("ps_ui_note_step(\"describe inspector\")");
+  REQUIRE(single >= 1);
+  // A second window open when the program stops is drawn from the description the first one made.
+  CHECK(windowsInspecting(root, 1, 0) == 2);
+  CHECK(countCalls("ps_ui_note_step(\"describe inspector\")") == single);
+}
+
+TEST_CASE("a window opened after the program stopped shows the stop without describing it again") {
+  const std::string root = makeProject("late");
+  CHECK(windowsInspecting(root, 0, 0) == 1);
+  const int single = countCalls("ps_ui_note_step(\"describe inspector\")");
+  REQUIRE(single >= 1);
+  CHECK(windowsInspecting(root, 0, 1) == 2);
+  CHECK(countCalls("ps_ui_note_step(\"describe inspector\")") == single);
 }
 
 TEST_CASE("a click on an object shows its fields, value first") {
