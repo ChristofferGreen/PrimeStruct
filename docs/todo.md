@@ -866,9 +866,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: closes when TODO-7314..TODO-7319 are finished; no work of its own.
 
-- [ ] TODO-7318: `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib`
+- [~] TODO-7318: `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a85ee1021967eda23), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
