@@ -733,6 +733,15 @@ addPrimeStructSuiteRegistration(
   expected_ir_ssa_doctest_suites.txt
   ${PrimeStructIrSsaTestSuites}
 )
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_ir_ssa_corpus_tests> "--test-suite=primestruct.ir.ssa.corpus")
+add_test(NAME "PrimeStruct_primestruct_ir_ssa_corpus" COMMAND ${testCommand})
+set_tests_properties("PrimeStruct_primestruct_ir_ssa_corpus" PROPERTIES TIMEOUT 300)
+addPrimeStructSuiteRegistration(
+  PrimeStruct_ir_ssa_corpus_suite_registration
+  PrimeStruct_ir_ssa_corpus_tests
+  expected_ir_ssa_corpus_doctest_suites.txt
+  primestruct.ir.ssa.corpus
+)
 set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.pure_semantics
   primestruct.ir.local_escape

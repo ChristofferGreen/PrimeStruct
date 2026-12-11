@@ -3064,6 +3064,7 @@ are left unarchived.
 | TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6857 | Shrink `Expr` god-struct with `std::variant` payloads and interned `SymbolId`/`TypeId` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6858 | Define typed, resolved HIR (`HirModule`) and lower validated AST to HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-6863 | Extract `EffectChecker` and `BorrowChecker` out of `SemanticsValidator` into standalone components | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6864 | Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6865 | Split 6,289-line `NativeUiAppKit.mm` into cohesive AppKit units and extend `check_source_file_sizes.py` to... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
@@ -3298,6 +3299,7 @@ are left unarchived.
 | TODO-7347 | `SsaModule` types and a deterministic text printer for the typed SSA IR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7348 | `SsaModule` verifier: dominance, block-parameter arity and types, operand and result types, terminators | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7349 | PSIR to `SsaModule` bridge: operand-stack simulation into block parameters, explicit slot casts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7350 | `SsaModule` to PSIR bridge and the corpus round-trip check (verify, print, convert back, run) as a ctest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

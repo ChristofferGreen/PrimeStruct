@@ -67,6 +67,17 @@ target_include_directories(PrimeStruct_ir_ssa_tests PRIVATE ${CMAKE_SOURCE_DIR}/
 target_link_libraries(PrimeStruct_ir_ssa_tests PRIVATE primec_ir_lib primec_runtime_lib)
 primestructEnableWarnings(PrimeStruct_ir_ssa_tests)
 
+# The corpus round trip of the typed SSA IR: every module of the IR test corpus goes through SsaModule, the verifier and
+# back to PSIR, and the VM runs both.
+add_executable(PrimeStruct_ir_ssa_corpus_tests
+  ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_corpus.cpp
+)
+target_include_directories(PrimeStruct_ir_ssa_corpus_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
+target_compile_definitions(PrimeStruct_ir_ssa_corpus_tests PRIVATE PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+target_link_libraries(PrimeStruct_ir_ssa_corpus_tests PRIVATE primec_driver_lib primec_ir_lib primec_backend_registry_lib primec_backend_emitters_lib primec_support_lib primec_runtime_lib)
+primestructEnableWarnings(PrimeStruct_ir_ssa_corpus_tests)
+
 # IR optimizer building blocks:
 # shared opcode semantics, local escape analysis, module printer, pass tests,
 # random differential tests, the CLI surface, and the optexe emitter.

@@ -1,0 +1,194 @@
+// The round trip over the IR test corpus: every module is converted to SSA, verified, printed twice (the text must be
+// the same), converted back to PSIR, validated, and where the module terminates, run on the VM next to the original.
+#include "primec/ir/IrOptimizer.h"
+#include "primec/ir/IrValidation.h"
+#include "primec/ir/ssa/SsaFromPsir.h"
+#include "primec/ir/ssa/SsaPrinter.h"
+#include "primec/ir/ssa/SsaToPsir.h"
+#include "primec/ir/ssa/SsaVerifier.h"
+
+#include "tests/unit/ir_pipeline/optimizer/test_ir_random_programs.h"
+#include "tests/unit/ir_pipeline/optimizer/test_ir_runtime_programs.h"
+#include "tests/unit/ir_pipeline/optimizer/test_ir_vm_run.h"
+#include "tests/unit/ir_pipeline/test_ir_pipeline_helpers.h"
+
+#include "third_party/doctest.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+TEST_SUITE_BEGIN("primestruct.ir.ssa.corpus");
+
+namespace {
+
+using optimizer_test::Outcome;
+
+struct Totals {
+  size_t modules = 0;
+  size_t functions = 0;
+  size_t blocks = 0;
+  size_t values = 0;
+  size_t instructions = 0;
+  size_t casts = 0;
+  size_t runs = 0;
+  size_t skipped = 0;
+
+  void report(const char *label) const {
+    std::fprintf(stderr,
+                 "ssa corpus %s: %zu modules, %zu functions, %zu blocks, %zu values, %zu instructions, %zu casts, "
+                 "%zu compared runs, %zu skipped\n",
+                 label,
+                 modules,
+                 functions,
+                 blocks,
+                 values,
+                 instructions,
+                 casts,
+                 runs,
+                 skipped);
+  }
+};
+
+// The behavior two runs must share. The text of a fault names an instruction index, which the round trip changes, so a
+// fault is compared by its presence.
+bool sameBehavior(const Outcome &left, const Outcome &right) {
+  return left.ok == right.ok && left.result == right.result && left.output == right.output &&
+         left.error.empty() == right.error.empty();
+}
+
+// Converts, verifies and converts back; returns an empty string on success, otherwise what failed.
+std::string roundTrip(const primec::IrModule &module, bool compareRuns, Totals &totals) {
+  primec::SsaModule ssa;
+  primec::SsaConversionStats stats;
+  std::string error;
+  if (!primec::convertPsirToSsa(module, ssa, error, &stats)) {
+    return "conversion failed: " + error;
+  }
+  if (!primec::verifySsaModule(ssa, error)) {
+    return "verifier: " + error;
+  }
+  const std::string text = primec::formatSsaModule(ssa);
+  primec::SsaModule again;
+  if (!primec::convertPsirToSsa(module, again, error) || primec::formatSsaModule(again) != text) {
+    return "the text differs between two conversions";
+  }
+  primec::IrModule back;
+  if (!primec::convertSsaToPsir(ssa, back, error)) {
+    return "back conversion failed: " + error;
+  }
+  if (!primec::validateIrModule(back, primec::IrValidationTarget::Vm, error)) {
+    return "the module converted back is invalid: " + error;
+  }
+  if (compareRuns) {
+    const Outcome before = optimizer_test::run(module);
+    const Outcome after = optimizer_test::run(back);
+    ++totals.runs;
+    if (!sameBehavior(before, after)) {
+      return "behavior differs: original ok=" + std::to_string(before.ok) + " result=" +
+             std::to_string(before.result) + " error=" + before.error + ", round trip ok=" +
+             std::to_string(after.ok) + " result=" + std::to_string(after.result) + " error=" + after.error;
+    }
+  }
+  ++totals.modules;
+  totals.functions += stats.functions;
+  totals.blocks += stats.blocks;
+  totals.values += stats.values;
+  totals.instructions += stats.instructions;
+  totals.casts += stats.casts;
+  return {};
+}
+
+std::string readFile(const std::filesystem::path &path) {
+  std::ifstream file(path);
+  std::stringstream text;
+  text << file.rdbuf();
+  return text.str();
+}
+
+} // namespace
+
+TEST_CASE("hand-written runtime programs round trip through SSA") {
+  Totals totals;
+  std::vector<std::pair<std::string, primec::IrModule>> modules;
+  modules.emplace_back("calls", optimizer_test::callsProgram());
+  modules.emplace_back("heap", optimizer_test::heapProgram());
+  modules.emplace_back("heap_reuse", optimizer_test::heapReuseProgram());
+  modules.emplace_back("fused_forms", optimizer_test::fusedFormsProgram());
+  for (optimizer_test::FaultProgram &fault : optimizer_test::faultPrograms()) {
+    modules.emplace_back("fault " + fault.name, std::move(fault.module));
+  }
+  for (const auto &entry : modules) {
+    const std::string failure = roundTrip(entry.second, true, totals);
+    CHECK_MESSAGE(failure.empty(), entry.first, ": ", failure);
+  }
+  totals.report("runtime programs");
+  CHECK(totals.modules == modules.size());
+}
+
+TEST_CASE("seeded random programs round trip through SSA") {
+  Totals totals;
+  for (uint64_t seed = 0; seed < 300; ++seed) {
+    const primec::IrModule module = optimizer_test::makeModule(seed);
+    const std::string failure = roundTrip(module, true, totals);
+    CHECK_MESSAGE(failure.empty(), "seed ", seed, ": ", failure);
+  }
+  totals.report("random programs");
+  CHECK(totals.modules == 300);
+}
+
+TEST_CASE("optimized random programs round trip through SSA") {
+  Totals totals;
+  for (const uint8_t level : {1, 3}) {
+    primec::OptimizationOptions options;
+    options.level = level;
+    for (uint64_t seed = 400; seed < 600; ++seed) {
+      primec::IrModule module = optimizer_test::makeModule(seed);
+      primec::IrOptimizationReport report;
+      std::string error;
+      REQUIRE(primec::optimizeIrModule(module, options, primec::IrValidationTarget::Vm, report, error));
+      const std::string failure = roundTrip(module, true, totals);
+      CHECK_MESSAGE(failure.empty(), "level ", int(level), " seed ", seed, ": ", failure);
+    }
+  }
+  totals.report("optimized random programs");
+  CHECK(totals.modules == 400);
+}
+
+TEST_CASE("compiled example programs round trip through SSA") {
+  const std::filesystem::path root = PRIMESTRUCT_SOURCE_DIR;
+  // The programs of the language tour; the ones that read arguments or draw are verified but not run.
+  const std::vector<std::string> directories = {"examples/0.Concrete", "examples/1.Template", "examples/2.Inference",
+                                                "examples/3.Surface"};
+  const std::vector<std::string> notRun = {"argv.prime", "raytracer.prime", "gpu_compute.prime", "soa_ecs.prime"};
+  Totals totals;
+  for (const std::string &directory : directories) {
+    std::vector<std::filesystem::path> files;
+    for (const auto &entry : std::filesystem::directory_iterator(root / directory)) {
+      if (entry.path().extension() == ".prime") {
+        files.push_back(entry.path());
+      }
+    }
+    std::sort(files.begin(), files.end());
+    for (const std::filesystem::path &file : files) {
+      PreparedCompilePipelineIrForTesting prepared;
+      std::string error;
+      if (!prepareIrThroughCompilePipeline(readFile(file), "/main", "vm", prepared, error)) {
+        ++totals.skipped; // a design sketch the compiler does not take, or a program for another back end
+        continue;
+      }
+      bool run = true;
+      for (const std::string &name : notRun) {
+        run = run && file.filename() != name;
+      }
+      const std::string failure = roundTrip(prepared.ir, run, totals);
+      CHECK_MESSAGE(failure.empty(), file.string(), ": ", failure);
+    }
+  }
+  totals.report("examples");
+  CHECK(totals.modules >= 15);
+}

@@ -33,6 +33,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaModule.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaOpSignature.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaPrinter.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaToPsir.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaTypeTable.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaVerifier.cpp
   ${PRIMESTRUCT_IR_LOWERER_SOURCES}
