@@ -150,6 +150,13 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
+| TODO-7351 | `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id | ready | gemini-audit |
+| TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
+| TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
+| TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
+| TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
+| TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
+| TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | blocked | gemini-audit |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | blocked | gemini-audit |
@@ -163,11 +170,13 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
+- TODO-7351 (gemini-audit): `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
+3. TODO-7351
 
 ### Priority Lanes
 
@@ -683,6 +692,118 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - duplicated inference/resolution `.cpp` files in `compiler/ir/lowerer/` are deleted
     - full release gate green
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
+  - children: TODO-7351 (the module and its index reach `IrLowerer`), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
+
+- [~] TODO-7351: `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-b (worktree-agent-a9f440453b6d70c09), 2026-12-11
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: First step of TODO-6859. `IrLowerer::lower` (compiler/ir/include/primec/ir/IrLowerer.h) gets a `const HirModule *` parameter; every caller (`IrPreparation.cpp`, `LibraryBuild.cpp`, `TestCommand.cpp`, the pipeline, tests) passes the module the pipeline already builds (`CompilePipelineOutput::hirModule`). A `HirLowererIndex` unit in `compiler/ir/lowerer/core/` is built once per lowering: `semanticNodeId` to `HirExprId`, to the `HirLocalDecl` and to the `HirStmt`, and definition path to `DefId`. Nothing reads it yet; the later children of TODO-6859 do.
+  - acceptance:
+    - `IrLowerer::lower` and the lowering context carry the `HirModule` and its index; a unit test builds the index for a small program and finds every `semanticNodeId` of the AST in it
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - a caller that has no `HirModule` (a test that lowers a hand-built `Program`) passes none and the lowering behaves as before
+  - stop_rule: plumbing and the index only; no helper reads HIR yet.
+
+- [ ] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7351
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `compiler/ir/lowerer/inference/IrLowererSetupTypeReturnKindHelpers.cpp` and `IrLowererSetupTypeReturnKindHelpersFileLocal.h` (resolveMethodCallReturnKind, resolveDefinitionCallReturnKind, resolveCountMethodCallReturnKind, resolveCapacityMethodCallReturnKind): the value kind a call returns is the `typeId` of its `HirExpr`, not a re-derivation from the callee's transforms, the receiver's locals and `SemanticProgram` strings. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
+  - acceptance:
+    - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
+    - `./scripts/compile.sh --release` green
+  - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+- [ ] TODO-7353: Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7351
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `compiler/ir/lowerer/inference/IrLowererSetupTypeMethodCallResolution.cpp` and `IrLowererSetupTypeMethodCallResolutionFileLocal.h`: the definition a method call resolves to is `HirCallExpr::calleeDefId`, not a receiver-type string search over the definition map. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
+  - acceptance:
+    - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
+    - `./scripts/compile.sh --release` green
+  - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+- [ ] TODO-7354: Read binding types from HIR and delete `IrLowererBindingTypeHelpers*`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7351
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `compiler/ir/lowerer/bindings/IrLowererBindingTypeHelpers.cpp`, `IrLowererBindingTypeHelpers.h` and `IrLowererBindingTypeHelpersFileLocal.h`: the type of a binding is `HirLocalDecl::typeId`, not the text of its transforms parsed again. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
+  - acceptance:
+    - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
+    - `./scripts/compile.sh --release` green
+  - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+- [ ] TODO-7355: Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7351
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp`: the call fallbacks of the expression-kind inference (collection access value kinds, field-access collection info) read `HirExpr::typeId` and `HirFieldAccessExpr`. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
+  - acceptance:
+    - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
+    - `./scripts/compile.sh --release` green
+  - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+- [ ] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7351
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp`, `compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.{h,cpp}` and the setup builders they feed: the struct path of an expression is its HIR type (`HirStruct` by `DefId`), not `SemanticProgram` fact text trimmed and parsed again. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
+  - acceptance:
+    - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
+    - `./scripts/compile.sh --release` green
+  - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+- [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7352, TODO-7353, TODO-7354, TODO-7355, TODO-7356
+  - created_at: 2026-12-11
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: Last step of TODO-6859. After the family leaves, the remaining readers of `Program`/`SemanticProgram` facts in `compiler/ir/lowerer/` (`rg -l 'semanticProgram|SemanticProductIndex' compiler/ir/lowerer`, 153 files when this was filed) are moved to HIR reads in the same way, and the `IrLowerer::lower` signature loses the `SemanticProgram *` and the AST inference inputs.
+  - acceptance:
+    - `IrLowerer::lower` takes `const HirModule &` and has no fallback AST type, overload or template re-inference
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - `rg -l 'findSemanticProduct|semanticProgramResolve' compiler/ir/lowerer` prints nothing
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the lowerer's inputs only; if the remaining readers are too many for one commit, file one leaf per directory of `compiler/ir/lowerer/` first.
 
 - [~] TODO-6860: Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier
   - owner: ai
