@@ -236,8 +236,8 @@
       `compiler/sema/src/validator/SemanticsValidatorResultHelpers.cpp`, `compiler/sema/src/expr/SemanticsValidatorExprSumConstructors.cpp`,
       `compiler/sema/src/statements/SemanticsValidatorStatementReturns.cpp`, `compiler/sema/src/definitions/SemanticsValidatorBuildParameters.cpp`,
       `compiler/sema/src/inference/SemanticsValidatorInferGraph.cpp`, `compiler/sema/src/inference/SemanticsValidatorInferPreDispatchCalls.cpp`,
-      `compiler/sema/src/TemplateMonomorphBindingCallInference.h`, and
-      `compiler/sema/src/TemplateMonomorphExperimentalCollectionValueRewrites.h` own the remaining semantic acceptance,
+      `compiler/sema/src/monomorph/TemplateMonomorphBindingCallInference.h`, and
+      `compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionValueRewrites.h` own the remaining semantic acceptance,
       type inference, parameter inference, and collection-payload rewrite paths for `Result.ok`, `Result.map`,
       `Result.and_then`, and `Result.map2` compatibility. Retirement decision: keep them fenced until the same helper
       calls are either implemented as ordinary `/std/result/*` helpers or intentionally rejected with deterministic

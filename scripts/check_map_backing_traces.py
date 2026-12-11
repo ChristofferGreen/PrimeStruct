@@ -263,37 +263,37 @@ ALLOWED_MAX_COUNTS: dict[tuple[str, str], int] = {
     ("compiler/sema/src/statements/SemanticsValidatorStatementPrintability.cpp", "experimental-map-path"): 2,
     ("compiler/sema/src/statements/SemanticsValidatorStatementReturns.cpp", "experimental-map-path"): 1,
     ("compiler/sema/src/statements/SemanticsValidatorStatementReturns.cpp", "map-backing-type-symbol"): 1,
-    ("compiler/sema/src/TemplateMonomorphBindingCallInference.h", "experimental-map-path"): 6,
+    ("compiler/sema/src/monomorph/TemplateMonomorphBindingCallInference.h", "experimental-map-path"): 6,
     (
-        "compiler/sema/src/TemplateMonomorphCollectionCompatibilityPaths.h",
+        "compiler/sema/src/monomorph/collections/TemplateMonomorphCollectionCompatibilityPaths.h",
         "experimental-map-path",
     ): 2,
     (
-        "compiler/sema/src/TemplateMonomorphCollectionCompatibilityPaths.h",
+        "compiler/sema/src/monomorph/collections/TemplateMonomorphCollectionCompatibilityPaths.h",
         "map-backing-type-symbol",
     ): 2,
-    ("compiler/sema/src/TemplateMonomorphCoreUtilities.h", "experimental-map-path"): 2,
+    ("compiler/sema/src/monomorph/TemplateMonomorphCoreUtilities.h", "experimental-map-path"): 2,
     (
-        "compiler/sema/src/TemplateMonomorphExperimentalCollectionConstructorRewrites.h",
+        "compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionConstructorRewrites.h",
         "entry-backing-type-symbol",
     ): 1,
     (
-        "compiler/sema/src/TemplateMonomorphExperimentalCollectionConstructorRewrites.h",
+        "compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionConstructorRewrites.h",
         "experimental-map-path",
     ): 4,
     (
-        "compiler/sema/src/TemplateMonomorphExperimentalCollectionReceiverResolution.h",
+        "compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionReceiverResolution.h",
         "experimental-map-path",
     ): 4,
     (
-        "compiler/sema/src/TemplateMonomorphExperimentalCollectionReceiverResolution.h",
+        "compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionReceiverResolution.h",
         "map-backing-type-symbol",
     ): 1,
-    ("compiler/sema/src/TemplateMonomorphExperimentalCollectionTypeHelpers.h", "experimental-map-path"): 2,
-    ("compiler/sema/src/TemplateMonomorphExpressionRewrite.h", "experimental-map-path"): 4,
-    ("compiler/sema/src/TemplateMonomorphFallbackTypeInference.h", "experimental-map-path"): 9,
-    ("compiler/sema/src/TemplateMonomorphFallbackTypeInference.h", "map-backing-type-symbol"): 2,
-    ("compiler/sema/src/TemplateMonomorphFallbackTypeInference.h", "map-type-text"): 5,
+    ("compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionTypeHelpers.h", "experimental-map-path"): 2,
+    ("compiler/sema/src/monomorph/rewrites/TemplateMonomorphExpressionRewrite.h", "experimental-map-path"): 4,
+    ("compiler/sema/src/monomorph/TemplateMonomorphFallbackTypeInference.h", "experimental-map-path"): 9,
+    ("compiler/sema/src/monomorph/TemplateMonomorphFallbackTypeInference.h", "map-backing-type-symbol"): 2,
+    ("compiler/sema/src/monomorph/TemplateMonomorphFallbackTypeInference.h", "map-type-text"): 5,
 }
 
 

@@ -443,7 +443,7 @@ Verified unless noted.
   Not tested whether the `cpp-ir` variant produces wrong C++ for any string.
 - `fnv1a64` (4, reported): `compiler/syntax/src/frontend/StdlibSymbolManifest.cpp:42`,
   `compiler/sema/src/validator/SemanticsValidatorResultHelpers.cpp:43`,
-  `compiler/sema/src/TemplateMonomorphSetupUtilities.cpp:13`,
+  `compiler/sema/src/monomorph/TemplateMonomorphSetupUtilities.cpp:13`,
   `compiler/support/src/TempPaths.cpp:32`. Same algorithm; `std::string` vs
   `std::string_view` signatures.
 - `isAsciiDigit` and `isAsciiAlpha` (4 each): `compiler/syntax/src/frontend/Lexer.cpp:46-50`,

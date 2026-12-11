@@ -9,7 +9,7 @@ lockstep).
 
 ## The Problem
 
-`rewriteExpr` in `compiler/sema/src/TemplateMonomorphExpressionRewrite.h` is
+`rewriteExpr` in `compiler/sema/src/monomorph/rewrites/TemplateMonomorphExpressionRewrite.h` is
 one function spanning essentially the whole 3,440-line header (it begins
 at line 35), with 28 separate `expr.name = ...` assignment sites. It is
 the monomorphization expression-rewrite pass: it turns surface call
@@ -244,7 +244,7 @@ this document matches the code; golden pins guard the new structure.
 ## Phase Table (Step 0 deliverable)
 
 Derived at branch head `78407d5` from
-`compiler/sema/src/TemplateMonomorphExpressionRewrite.h` (3,440 lines;
+`compiler/sema/src/monomorph/rewrites/TemplateMonomorphExpressionRewrite.h` (3,440 lines;
 `rewriteExpr` spans `:35-3440`). Line anchors drift with edits — re-derive
 before each extraction commit; row identity is by trigger + behavior, not
 line number. "Terminal" means the row returns without falling through to

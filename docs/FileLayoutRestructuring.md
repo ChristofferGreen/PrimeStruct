@@ -383,15 +383,15 @@ file. The largest:
 
 | File | Lines | Statements |
 |---|---|---|
-| `compiler/sema/src/TemplateMonomorphExpressionRewrite.h` | 3,226 | ~1,221 |
+| `compiler/sema/src/monomorph/rewrites/TemplateMonomorphExpressionRewrite.h` | 3,226 | ~1,221 |
 | `compiler/ir/lowerer/IrLowererLowerSumHelpers.h` | 2,876 | ~1,193 |
 | `compiler/ir/lowerer/IrLowererLowerStatementsExpr.h` | 2,615 | ~1,010 |
 | `compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h` | 1,674 | ~642 |
-| `compiler/sema/src/TemplateMonomorphImplicitTemplateInference.h` | 1,361 | — |
+| `compiler/sema/src/monomorph/TemplateMonomorphImplicitTemplateInference.h` | 1,361 | — |
 | `compiler/ir/lowerer/IrLowererLowerEmitExprTryHelpers.h` | 1,239 | — |
 | `compiler/ir/lowerer/IrLowererLowerInlineCalls.h` | 1,021 | — |
-| `compiler/sema/src/TemplateMonomorphExperimentalCollectionReceiverResolution.h` | 894 | — |
-| `compiler/sema/src/TemplateMonomorphCoreUtilities.h` | 820 | — |
+| `compiler/sema/src/monomorph/collections/TemplateMonomorphExperimentalCollectionReceiverResolution.h` | 894 | — |
+| `compiler/sema/src/monomorph/TemplateMonomorphCoreUtilities.h` | 820 | — |
 | `compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.h` | 818 | — |
 
 These fragments defeat separate compilation, inflate the translation unit
