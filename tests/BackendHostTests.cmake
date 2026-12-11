@@ -171,18 +171,18 @@ primestructAddDoctestShards(PrimeStruct_web PrimeStruct_cpp_host_call_tests 12 2
                             "--test-suite=primestruct.backend.web")
 
 # /std/net/tls: server-side TLS over OpenSSL 3 (tests/unit/backend_host/test_tls.cpp). The test binary links the two
-# POSIX shims and OpenSSL, so it is built only where scripts/openssl3_flags.sh finds OpenSSL 3 (Homebrew's openssl@3,
+# POSIX shims and OpenSSL, so it is built only where scripts/dev/openssl3_flags.sh finds OpenSSL 3 (Homebrew's openssl@3,
 # OPENSSL_PREFIX, or a system OpenSSL 3 on Linux); elsewhere the entry below is reported by ctest as skipped, with
 # the reason, and nothing else is affected.
 unset(PRIMESTRUCT_OPENSSL_SSL_LIBRARY CACHE)
 unset(PRIMESTRUCT_OPENSSL_CRYPTO_LIBRARY CACHE)
-execute_process(COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/openssl3_flags.sh" --include-dir
+execute_process(COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/dev/openssl3_flags.sh" --include-dir
                 RESULT_VARIABLE primestructOpenSslStatus
                 OUTPUT_VARIABLE PRIMESTRUCT_OPENSSL_INCLUDE_DIR
                 ERROR_VARIABLE primestructOpenSslReason
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_STRIP_TRAILING_WHITESPACE)
 if(primestructOpenSslStatus EQUAL 0)
-  execute_process(COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/openssl3_flags.sh" --library-dir
+  execute_process(COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/dev/openssl3_flags.sh" --library-dir
                   OUTPUT_VARIABLE PRIMESTRUCT_OPENSSL_LIBRARY_DIR
                   OUTPUT_STRIP_TRAILING_WHITESPACE)
   find_library(PRIMESTRUCT_OPENSSL_SSL_LIBRARY ssl HINTS "${PRIMESTRUCT_OPENSSL_LIBRARY_DIR}" NO_DEFAULT_PATH)
@@ -234,7 +234,7 @@ if(primestructOpenSslStatus EQUAL 0)
   set_tests_properties(PrimeStruct_tls_optexe PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
   # /std/acme (tests/unit/backend_host/test_acme.cpp, suite primestruct.backend.acme): the shim and the pieces that need
   # no authority, then the server against Pebble (Let's Encrypt's test ACME server). The Pebble entries run through
-  # scripts/run_with_pebble.sh, which finds Pebble (PEBBLE_BIN, PATH, ~/go/bin) and ends the entry as skipped, with the
+  # scripts/dev/run_with_pebble.sh, which finds Pebble (PEBBLE_BIN, PATH, ~/go/bin) and ends the entry as skipped, with the
   # reason, when it is not installed.
   primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_tls_tests>
             "--test-suite=primestruct.backend.acme"
@@ -264,7 +264,7 @@ if(primestructOpenSslStatus EQUAL 0)
               "--order-by=file")
     add_test(
       NAME PrimeStruct_acme_pebble_${primestructPebbleCase}
-      COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/run_with_pebble.sh" ${testCommand})
+      COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/dev/run_with_pebble.sh" ${testCommand})
     set_tests_properties(PrimeStruct_acme_pebble_${primestructPebbleCase}
                          PROPERTIES TIMEOUT 1200 SKIP_RETURN_CODE 77 LABELS "parallel-safe")
   endforeach()
@@ -276,7 +276,7 @@ if(primestructOpenSslStatus EQUAL 0)
             "--order-by=file")
   add_test(
     NAME PrimeStruct_acme_pebble_todo_web
-    COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/run_with_pebble.sh" ${testCommand})
+    COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/dev/run_with_pebble.sh" ${testCommand})
   set_tests_properties(PrimeStruct_acme_pebble_todo_web
                        PROPERTIES TIMEOUT 1800 SKIP_RETURN_CODE 77 LABELS "parallel-safe")
   # Each web example over HTTPS builds an optexe program of its own (minutes in a gate, as the plain examples of
@@ -296,7 +296,7 @@ else()
   message(STATUS "TLS tests skipped: ${primestructOpenSslReason}")
   add_test(
     NAME PrimeStruct_tls_skipped
-    COMMAND sh -c "echo 'TLS tests skipped: OpenSSL 3 was not found. Install openssl@3 (Homebrew) or libssl-dev, or set OPENSSL_PREFIX; scripts/openssl3_flags.sh says what it looked for.'; exit 77")
+    COMMAND sh -c "echo 'TLS tests skipped: OpenSSL 3 was not found. Install openssl@3 (Homebrew) or libssl-dev, or set OPENSSL_PREFIX; scripts/dev/openssl3_flags.sh says what it looked for.'; exit 77")
   set_tests_properties(PrimeStruct_tls_skipped PROPERTIES SKIP_RETURN_CODE 77 LABELS "parallel-safe")
 endif()
 

@@ -6,7 +6,7 @@ The .prime file is compiled with `primec --emit=optexe`, the .cpp file with the 
 run RUNS times and the medians are compared. The outputs must match. With --budget the ratio of each workload
 (optexe time / std::string time) must stay under its recorded limit. --vm also times the interpreter (slow).
 
-  python3 scripts/benchmark_strings.py --build-dir build-release [--runs 5] [--budget benchmarks/strings/budget.json]
+  python3 scripts/dev/benchmark_strings.py --build-dir build-release [--runs 5] [--budget benchmarks/strings/budget.json]
                                        [--report-json out.json] [--vm]
 """
 import argparse
@@ -19,7 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 WORKLOADS = ["append_bytes", "append_chunks", "short_strings", "insert_front", "copy_text", "replace_middle", "request_heap",
              "request_arena", "two_region_copy"]
 

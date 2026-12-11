@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/archive_todo_finished.py (TODO-5366).
+"""Self-test for scripts/dev/archive_todo_finished.py (TODO-5366).
 
 Covers: a legacy single file splits losslessly by month, rerunning is a no-op,
 new blocks below the marker are archived verbatim and indexed, and --check
@@ -58,7 +58,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    script = repo / "scripts" / "archive_todo_finished.py"
+    script = repo / "scripts" / "dev" / "archive_todo_finished.py"
     failures: list[str] = []
 
     def run(root: Path, *args: str) -> subprocess.CompletedProcess[str]:

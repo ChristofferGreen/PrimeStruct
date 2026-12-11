@@ -24,12 +24,12 @@ TEST_CASE("contributor doctest guardrails stay source locked") {
 TEST_CASE("focused backend rerun helper stays documented") {
   std::filesystem::path agentsPath = std::filesystem::path("..") / "AGENTS.md";
   std::filesystem::path helperPath =
-      std::filesystem::path("..") / "scripts" / "rerun_backend_shard.sh";
+      std::filesystem::path("..") / "scripts" / "dev" / "rerun_backend_shard.sh";
   if (!std::filesystem::exists(agentsPath)) {
     agentsPath = std::filesystem::current_path() / "AGENTS.md";
   }
   if (!std::filesystem::exists(helperPath)) {
-    helperPath = std::filesystem::current_path() / "scripts" / "rerun_backend_shard.sh";
+    helperPath = std::filesystem::current_path() / "scripts" / "dev" / "rerun_backend_shard.sh";
   }
   REQUIRE(std::filesystem::exists(agentsPath));
   REQUIRE(std::filesystem::exists(helperPath));
@@ -38,7 +38,7 @@ TEST_CASE("focused backend rerun helper stays documented") {
   const std::string helper = readFile(helperPath.string());
 
   CHECK(agents.find("**Focused backend rerun helper:**") != std::string::npos);
-  CHECK(agents.find("scripts/rerun_backend_shard.sh vm-math") != std::string::npos);
+  CHECK(agents.find("scripts/dev/rerun_backend_shard.sh vm-math") != std::string::npos);
   CHECK(agents.find("`build-release/` cwd") != std::string::npos);
   CHECK(agents.find("`PrimeStruct_compile_run_tests` direct command") !=
         std::string::npos);

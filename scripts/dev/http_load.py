@@ -12,9 +12,9 @@ Each client is a process of its own (this script run again with --client), so th
 core by the interpreter lock. Python standard library only.
 
 Examples:
-  scripts/http_load.py http://127.0.0.1:8080/ --connections 16 --seconds 10
-  scripts/http_load.py http://127.0.0.1:8080/form --form-bytes 32768 --seconds 10
-  scripts/http_load.py http://127.0.0.1:8080/todos --body title=milk --connections 1 --requests 200
+  scripts/dev/http_load.py http://127.0.0.1:8080/ --connections 16 --seconds 10
+  scripts/dev/http_load.py http://127.0.0.1:8080/form --form-bytes 32768 --seconds 10
+  scripts/dev/http_load.py http://127.0.0.1:8080/todos --body title=milk --connections 1 --requests 200
 """
 
 import argparse

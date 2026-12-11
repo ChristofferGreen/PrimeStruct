@@ -1,4 +1,4 @@
-/* The reference editor of the launch-time harness (docs/architecture/NativeUiPlan.md section 1, scripts/measure_startup.sh).
+/* The reference editor of the launch-time harness (docs/architecture/NativeUiPlan.md section 1, scripts/dev/measure_startup.sh).
  *
  * A text editor written directly in Objective-C++ with the window, tab, menu, toolbar and text view setup of the
  * PrimeStruct editor (runtime/ui/src/appkit/NativeUiAppKit.mm, examples/apps/text_editor/main.prime) and the startup rules of
@@ -8,7 +8,7 @@
  * this program is PrimeStruct's own share of a launch.
  *
  * It writes its own phase marks in the format of tools/startup_probe/startup_probe.c (one `phase ...` line), so
- * scripts/measure_startup.sh --marks self reads it like a probed PrimeStruct app:
+ * scripts/dev/measure_startup.sh --marks self reads it like a probed PrimeStruct app:
  *   main      the constructor: dyld has loaded and bound every image
  *   app_init  NSApplication, the default registrations, the menu bar and finishLaunching are done
  *   loop      the first wait for an event: everything before the event loop is done
@@ -22,7 +22,7 @@
  *
  * Usage: ReferenceEditor [file]   (also an open-file event; a .prime, .md or .markdown file gets the toolbar of a
  * script or markdown tab)
- * Build (scripts/measure_startup.sh does this): clang++ -std=c++20 -fobjc-arc -framework AppKit
+ * Build (scripts/dev/measure_startup.sh does this): clang++ -std=c++20 -fobjc-arc -framework AppKit
  *   -framework Foundation -o ReferenceEditor reference_editor.mm
  */
 #import <AppKit/AppKit.h>

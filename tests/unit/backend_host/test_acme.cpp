@@ -7,13 +7,13 @@
 //    certificate from Pebble over HTTP-01 (Pebble connects to a listening socket this test made, so no port is guessed),
 //    is stopped and started again to reuse the stored certificate, renews at two thirds of the lifetime and swaps the new
 //    certificate into the running context, and keeps the old one when a renewal fails.
-// Pebble is found through the environment variable PEBBLE_BIN (scripts/run_with_pebble.sh sets it, and ends the CTest entry
+// Pebble is found through the environment variable PEBBLE_BIN (scripts/dev/run_with_pebble.sh sets it, and ends the CTest entry
 // with "skipped" when Pebble is not installed); run without it, the Pebble cases say so and pass.
 //
 // Nothing waits for a time to pass. The clock the fixture renews by is a file this test writes, the programs and Pebble
 // are waited for by what they log or accept, and every wait has a hang guard that only fails a test that would hang. Pebble
 // runs with PEBBLE_VA_NOSLEEP=1 and PEBBLE_WFE_NONCEREJECT=0 so that nothing in it is random. This binary exists only where
-// OpenSSL 3 was found at configure time (scripts/openssl3_flags.sh).
+// OpenSSL 3 was found at configure time (scripts/dev/openssl3_flags.sh).
 #include "tests/unit/backend_host/acme_test_support.h"
 
 #include "third_party/doctest.h"
@@ -475,7 +475,7 @@ std::string pebbleBinary() {
   const char *path = std::getenv("PEBBLE_BIN");
   if (path == nullptr || *path == '\0' || !std::filesystem::exists(path)) {
     MESSAGE("skipped: Pebble is not installed (PEBBLE_BIN names no file; "
-            "scripts/run_with_pebble.sh looks for it)");
+            "scripts/dev/run_with_pebble.sh looks for it)");
     return "";
   }
   return path;

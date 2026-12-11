@@ -1,7 +1,7 @@
 // TLS over OpenSSL 3 for /std/net, server and client (docs/spec/stdlib-reference.md, Network). The host side is
 // stdlib/std/net/native/tls_shim.cpp, linked together with net_shim.cpp and the OpenSSL libraries:
 //   primec --emit=optexe app.prime -o app --link-arg stdlib/std/net/native/net_shim.cpp \
-//     --link-arg stdlib/std/net/native/tls_shim.cpp $(scripts/openssl3_flags.sh)
+//     --link-arg stdlib/std/net/native/tls_shim.cpp $(scripts/dev/openssl3_flags.sh)
 // A context holds a certificate chain and key; a connection is an accepted socket that has done the TLS handshake.
 // Codes are the ones of /std/net (timeoutCode, closedCode, againCode, interruptedCode), plus handshakeFailedCode and
 // certificateRejectedCode below.

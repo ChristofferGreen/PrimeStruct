@@ -3,7 +3,7 @@
 TEST_SUITE_BEGIN("primestruct.program_matrix.shared_programs");
 
 // Programs that the vm and native compile-run suites used to carry twice (TODO-5466,
-// scripts/migrate_compile_run_cases.py): one case runs the program on vm-O2 and
+// scripts/dev/migrate_compile_run_cases.py): one case runs the program on vm-O2 and
 // native-O2 and checks the shared exit code.
 
 TEST_CASE("runs vm with heap alloc intrinsic") {

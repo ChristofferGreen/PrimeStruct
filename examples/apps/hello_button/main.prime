@@ -6,7 +6,7 @@
 // The server answers on worker threads (`serveWorkers`): one per processor, or WORKERS of them.
 // HTTPS: with TLS_CERT_FILE and TLS_KEY_FILE (PEM files) the server speaks TLS, and REDIRECT_PORT adds a plain-HTTP port
 // that answers 301 to the HTTPS address. The program then also links tls_shim.cpp and OpenSSL 3:
-//   primec ... --link-arg stdlib/std/net/native/tls_shim.cpp $(scripts/openssl3_flags.sh)
+//   primec ... --link-arg stdlib/std/net/native/tls_shim.cpp $(scripts/dev/openssl3_flags.sh)
 // Without those two files it serves plain HTTP and needs no OpenSSL.
 // The button is registered once, at setup, with a closure. The app gives it the route POST /_on/hello/click, and the
 // page writes it as a form that posts there; each click calls the closure and redirects back to the page.

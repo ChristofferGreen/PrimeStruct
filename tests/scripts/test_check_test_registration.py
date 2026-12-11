@@ -76,7 +76,7 @@ def main() -> int:
         expect(list(mf.read_manifest(path)) == ["a|y", "b|x"] and mf.read_manifest(path)["b|x"] == 2, "keys are written sorted and read back")
 
     # --- the test watchdog wrapper prefix (docs/guides/TestWatchdog.md) ---------
-    wrapped = {"command": ["/usr/bin/python3", "/repo/scripts/test_watchdog.py", "--silence", "60", "--hard-cap", "290", "--",
+    wrapped = {"command": ["/usr/bin/python3", "/repo/scripts/dev/test_watchdog.py", "--silence", "60", "--hard-cap", "290", "--",
                            "/bin/bin_a", "--test-suite=s", "--order-by=file", "--first=1", "--last=5"]}
     expect(reg.unwrap_watchdog(wrapped)["command"][0] == "/bin/bin_a", "the wrapper prefix is stripped")
     expect(reg.unwrap_watchdog(doctest_test(1, 5)) == doctest_test(1, 5), "an unwrapped command is unchanged")

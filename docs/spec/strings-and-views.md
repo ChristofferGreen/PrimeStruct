@@ -375,7 +375,7 @@ Typed, context-escaped text (`Html`, `Url`, ...) was considered and left out for
 `tests/unit/backend_host/test_string_conformance.cpp` (suite `primestruct.backend.string_conformance`) runs seeded
 edit sequences (append, push, insert, erase, replace, substr, reserve, shrink) and sizes around the heap block
 classes (0 to 70000 bytes) on the VM and through `--emit=optexe`, and compares the printed checksums with a
-`std::string` oracle; they agree. `python3 scripts/benchmark_strings.py --build-dir build-release --budget
+`std::string` oracle; they agree. `python3 scripts/dev/benchmark_strings.py --build-dir build-release --budget
 benchmarks/strings/budget.json` times `optexe` against `std::string` on the six workloads of `benchmarks/strings/`.
 Medians of repeated runs on macOS arm64 (2026-11-02, release build):
 

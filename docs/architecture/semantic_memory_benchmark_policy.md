@@ -3,7 +3,7 @@
 ## Scope
 
 This policy defines the checked-in regression budget contract for semantic
-memory benchmarking (`scripts/semantic_memory_benchmark.py`).
+memory benchmarking (`scripts/dev/semantic_memory_benchmark.py`).
 
 Canonical policy file:
 
@@ -59,7 +59,7 @@ runtime-based false regressions.
 
 When semantic behavior changes intentionally shift memory usage:
 
-1. Produce a fresh report with `scripts/semantic_memory_benchmark.py`.
+1. Produce a fresh report with `scripts/dev/semantic_memory_benchmark.py`.
 2. Compare report results against current policy entries.
 3. Update only the affected `(fixture, phase)` budgets in
    `benchmarks/semantic_memory_budget_policy.json`.
@@ -110,7 +110,7 @@ Use this canonical regeneration command when refreshing the benchmark report use
 for policy updates:
 
 ```bash
-python3 scripts/semantic_memory_benchmark.py \
+python3 scripts/dev/semantic_memory_benchmark.py \
   --repo-root . \
   --primec build-release/primec \
   --runs 3 \
@@ -153,7 +153,7 @@ mode:
 The checked-in primary-fixture measured artifact was generated with:
 
 ```bash
-python3 scripts/semantic_memory_benchmark.py --repo-root . \
+python3 scripts/dev/semantic_memory_benchmark.py --repo-root . \
   --primec build-release/primec --runs 3 --fixtures math_star_repro \
   --phases semantic-product --definition-validation-workers both \
   --report-json benchmarks/semantic_memory/semantic_product_index_math_star_repro_report.json
@@ -162,7 +162,7 @@ python3 scripts/semantic_memory_benchmark.py --repo-root . \
 The CI artifact wrapper forwards this mode via:
 
 ```bash
-python3 scripts/semantic_memory_ci_artifacts.py --mode benchmark \
+python3 scripts/dev/semantic_memory_ci_artifacts.py --mode benchmark \
   --benchmark-definition-validation-workers both ...
 ```
 
@@ -208,11 +208,11 @@ For CI trend checks that discover prior reports from a directory, use:
 
 For CI artifact capture across benchmark + trend runs (including failures), use:
 
-- `python3 scripts/semantic_memory_ci_artifacts.py --mode full --repo-root . --primec build-release/primec --benchmark-report build-release/benchmarks/semantic_memory_report.json --budget-report build-release/benchmarks/semantic_memory_budget_check_report.json --trend-report build-release/benchmarks/semantic_memory_trend_report.json --history-dir build-release/benchmarks/semantic_memory_history --artifacts-dir build-release/benchmarks/semantic_memory_artifacts`
+- `python3 scripts/dev/semantic_memory_ci_artifacts.py --mode full --repo-root . --primec build-release/primec --benchmark-report build-release/benchmarks/semantic_memory_report.json --budget-report build-release/benchmarks/semantic_memory_budget_check_report.json --trend-report build-release/benchmarks/semantic_memory_trend_report.json --history-dir build-release/benchmarks/semantic_memory_history --artifacts-dir build-release/benchmarks/semantic_memory_artifacts`
 
 Benchmark-only CI runs now enforce policy checks by default:
 
-- `python3 scripts/semantic_memory_ci_artifacts.py --mode benchmark ...`
+- `python3 scripts/dev/semantic_memory_ci_artifacts.py --mode benchmark ...`
 
 This mode runs benchmark collection and then runs the trend/budget checker against
 the generated report and discovered history. Use

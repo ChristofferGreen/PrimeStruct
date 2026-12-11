@@ -10,7 +10,7 @@
 #
 # The doctest binaries must exist: run `./scripts/compile.sh --release --skip-tests` first.
 #
-# Usage: scripts/tsan_vm_check.sh [--repeats N] [--build-dir build-tsan] [--release-dir build-release]
+# Usage: scripts/dev/tsan_vm_check.sh [--repeats N] [--build-dir build-tsan] [--release-dir build-release]
 #                                 [--skip-build] [--also-runtime]
 #   --repeats N      threads runs per program (default 5: ThreadSanitizer runs 5 to 15 times slower; the ctest
 #                    entries run 20)
@@ -18,7 +18,7 @@
 #   --also-runtime   also build PrimeStruct_vm_byte_tests with ThreadSanitizer and run its vm_threads suites
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILD_DIR="$ROOT_DIR/build-tsan"
 RELEASE_DIR="$ROOT_DIR/build-release"
 CORPUS_LIST="$ROOT_DIR/tests/vm_threads_corpus.txt"
@@ -27,7 +27,7 @@ SKIP_BUILD=0
 ALSO_RUNTIME=0
 
 usage() {
-  echo "Usage: scripts/tsan_vm_check.sh [--repeats N] [--build-dir <dir>] [--release-dir <dir>] [--skip-build] [--also-runtime]" >&2
+  echo "Usage: scripts/dev/tsan_vm_check.sh [--repeats N] [--build-dir <dir>] [--release-dir <dir>] [--skip-build] [--also-runtime]" >&2
 }
 
 while [[ $# -gt 0 ]]; do

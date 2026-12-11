@@ -89,7 +89,7 @@ def default_benchmark_command(repo_root: Path,
                               runs: int,
                               report: Path,
                               definition_validation_workers: str) -> str:
-    script = repo_root / "scripts" / "semantic_memory_benchmark.py"
+    script = repo_root / "scripts" / "dev" / "semantic_memory_benchmark.py"
     return (
         f"{quote_shell_arg(sys.executable)} {quote_shell_arg(str(script))} "
         f"--repo-root {quote_shell_arg(str(repo_root))} "

@@ -733,11 +733,11 @@ report `unbound host function: net_listen ...`; native, wasm and GLSL reject hos
 `import /std/net/tls/*` (beside `/std/net/*`) adds server-side and client-side TLS over OpenSSL 3, the same library on every
 platform. TLS 1.2 and 1.3 only, OpenSSL's default ciphers, ALPN `http/1.1`. The host side is
 `stdlib/std/net/native/tls_shim.cpp`, linked with `net_shim.cpp` and the OpenSSL libraries into an `--emit=optexe`
-program; `scripts/openssl3_flags.sh` prints the `--link-arg` flags that find OpenSSL 3:
+program; `scripts/dev/openssl3_flags.sh` prints the `--link-arg` flags that find OpenSSL 3:
 
 ```bash
 primec --emit=optexe server.prime -o server --link-arg stdlib/std/net/native/net_shim.cpp \
-  --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+  --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/os/os_posix.cpp $(scripts/dev/openssl3_flags.sh)
 ```
 
 The script looks at `$OPENSSL_PREFIX`, then Homebrew's `openssl@3` (it comes before `pkg-config` on purpose: on a
@@ -1400,7 +1400,7 @@ serveWorkers(withRequestLog(app), config)?
 
 Linking: `/std/http/server` refers to the `tls_*` host functions, so `net_shim.cpp` carries weak stand-ins that answer
 `tlsUnavailableCode()` (-7). A program that never sets `tls` links with `net_shim.cpp` and `os_posix.cpp` alone and
-needs no OpenSSL; one that serves HTTPS adds `tls_shim.cpp` and the flags of `scripts/openssl3_flags.sh`, whose real
+needs no OpenSSL; one that serves HTTPS adds `tls_shim.cpp` and the flags of `scripts/dev/openssl3_flags.sh`, whose real
 functions replace the stand-ins. The VM runs `serve` over HTTPS when the embedding binds the `net_*`, `tls_*` and
 `/std/os` host functions (tests/unit/backend_host/test_https.cpp does); its `serveWorkers` tasks are cooperative, so a
 poller that waits on a real socket never lets a worker run, and the worker loop over sockets is for optexe.
@@ -1450,7 +1450,7 @@ protocol, one `AcmeClient`) and `/std/acme/manager/*` (the lifecycle). An app im
 ```bash
 primec --emit=optexe app.prime -o app --link-arg stdlib/std/net/native/net_shim.cpp \
   --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/net/native/acme_shim.cpp \
-  --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+  --link-arg stdlib/std/os/os_posix.cpp $(scripts/dev/openssl3_flags.sh)
 ```
 
 **Staging first.** `AcmeConfig` talks to Let's Encrypt's *staging* directory unless `directoryUrl` says otherwise:
@@ -1540,7 +1540,7 @@ main() {
   and runs tests/fixtures/http/acme_server.prime against Pebble (Let's Encrypt's test server) on the VM and as an optexe
   program: first order over HTTP-01, restart and reuse from the state folder, renewal and hot swap, and a failed renewal
   that keeps the old certificate. The CTest entries `PrimeStruct_acme_pebble_vm` and `PrimeStruct_acme_pebble_optexe` run
-  through `scripts/run_with_pebble.sh`, which looks for Pebble in `PEBBLE_BIN`, on `PATH` and in `~/go/bin` and ends the
+  through `scripts/dev/run_with_pebble.sh`, which looks for Pebble in `PEBBLE_BIN`, on `PATH` and in `~/go/bin` and ends the
   entry as skipped, with the reason, when it is not installed (`go install github.com/letsencrypt/pebble/v2/cmd/pebble@latest`).
   Nothing here has been run against Let's Encrypt itself: see docs/roadmap/todo_log.md for the pending staging check.
 

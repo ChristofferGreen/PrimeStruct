@@ -6,7 +6,7 @@
 # schedule-independent or removed; none is accepted as flaky (AGENTS.md, No flaky tests).
 #
 # CMake turns the `matrix` and `cases` lines into the PrimeStruct_vm_threads_corpus_* ctest entries;
-# scripts/tsan_vm_check.sh runs the same lines with a ThreadSanitizer build of primevm; and
+# scripts/dev/tsan_vm_check.sh runs the same lines with a ThreadSanitizer build of primevm; and
 # scripts/checks/check_vm_threads_corpus.py (ctest PrimeStruct_vm_threads_corpus_registration) fails when a test source that
 # names a task schedule (--vm-schedule-seed, --vm-threads, vmThreadsConfig, vmTaskScheduleFlags) is not listed.
 #

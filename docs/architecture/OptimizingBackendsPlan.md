@@ -143,7 +143,7 @@ with the stepping one rather than replace it.
 
 ### 1.4 Tooling gaps that matter for this work
 
-- `scripts/benchmark.sh` times native only on Darwin arm64 (`RUN_NATIVE`), and
+- `scripts/dev/benchmark.sh` times native only on Darwin arm64 (`RUN_NATIVE`), and
   never times the VM. There is no runtime perf gate for either on Linux.
 - `--dump-stage=ir` prints the AST through `IrPrinter`, not the lowered
   `IrModule`; the only way to see real IR is `--emit=ir` (binary `.psir`).
@@ -613,7 +613,7 @@ not inline), and the "Native Allocator & Scheduler" section now says the `IrVirt
 any backend. `backend-type-support.md` and a levels/passes page in the integration doc are still open. 5.1 is done. `parseOptions` picks `-O2` when no level is given for `primevm` and for
 `--emit=vm`, `native`, `optexe` and `optcpp`; dumps, debug sessions (`--debug-json`, `--debug-dap`, `--debug-trace`,
 `--debug-replay`) and the other emit kinds stay at `-O0`, and an explicit `-O` always wins. The full release gate
-passes with it, including every native compile-run suite on x86_64. `scripts/benchmark_backends.py` records the
+passes with it, including every native compile-run suite on x86_64. `scripts/dev/benchmark_backends.py` records the
 numbers below (median of 3; executable rows list run time and, in brackets, the compile time):
 
 | config | aggregate | json_parse | json_scan |
@@ -877,7 +877,7 @@ void runProgramMatrix(const ProgramCase &program, std::span<const ExecutionConfi
   stack-IR modules instead of sources: a seeded generator produces balanced,
   validated IR; `-O0` VM is the oracle; a fixed number of `TEST_CASE`s each
   cover a seed range so the count is static.
-- **Benchmarks reuse the configs.** `scripts/benchmark.sh` iterates the same
+- **Benchmarks reuse the configs.** `scripts/dev/benchmark.sh` iterates the same
   `ExecutionConfig` names (`BENCH_CONFIGS=vm:O0,vm:O2,native:O2`) so the perf
   gate and the correctness matrix describe configurations the same way.
 
@@ -899,7 +899,7 @@ optexe, native and the step kernel), `primestruct.ir.vm_fast_kernel`, `primestru
 1. Land `ProgramMatrix.h` and port one small suite by hand (for example
    `native_backend.control`, 31 cases) to validate the API and the capture
    path. Register it with the normal sharding and inventory steps.
-2. Write `scripts/migrate_compile_run_cases.py` that recognises the two
+2. Write `scripts/dev/migrate_compile_run_cases.py` that recognises the two
    mechanical shapes above (exit-code-only, stdout-redirect, compile+run) and
    rewrites them to `PROGRAM_CASE` declarations, keeping case names and order
    so shard ranges stay valid. It reports every case it could not convert;
@@ -1441,7 +1441,7 @@ The struct-method and closure-call rows are loops of the shape 12.3 names, writt
 (`Vec3.dot` called 5M times; a `Function<int, int>` holding a definition, called 2M times through a helper), not
 the programs measured there. call_fib's native cycles are now below optexe's 78.6M of 12.3. PrimeScroll: `register_allocated` 109 to 131 of 245
 (the other 114 take a local address, TODO-5775), `__text` 479,688 to 473,796 bytes; the snapshot launch medians of
-the two builds (`scripts/measure_startup.sh`, ten launches each, alternated twice at load 9 to 14) were within the
+the two builds (`scripts/dev/measure_startup.sh`, ten launches each, alternated twice at load 9 to 14) were within the
 run-to-run spread of each other. Every benchmark prints the same result; `scripts/checks/differential_opt_check.py --native`,
 also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 490 programs and differs in the same six -O0 programs as before.
 
@@ -1465,7 +1465,7 @@ average 5.5; instructions retired are deterministic, cycles the lowest of five r
 | call_fib, aggregate, json_scan, json_parse, float_series | | | | | unchanged (no local addresses) |
 
 PrimeScroll: `register_allocated` 131 to 245 of 245 functions, `__text` 473,796 to 250,788 bytes (-47%; 483,008 after
-TODO-5770). Snapshot launch medians of the two builds (`scripts/measure_startup.sh`, direct exec, ten launches each,
+TODO-5770). Snapshot launch medians of the two builds (`scripts/dev/measure_startup.sh`, direct exec, ten launches each,
 alternated twice, load 4 to 6): event loop reached at 185 and 178 ms before, 168 and 165 ms after; first frame 253 and
 250 ms before, 237 and 230 ms after. Every benchmark prints the same result; `scripts/checks/differential_opt_check.py
 --native`, also with `PRIMESTRUCT_NATIVE_REGALLOC=1`, matches in 490 programs and differs in the same six -O0 programs

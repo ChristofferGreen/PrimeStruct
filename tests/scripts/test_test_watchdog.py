@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/test_watchdog.py.
+"""Self-test for scripts/dev/test_watchdog.py.
 
 Deterministic by construction: the watchdog reads an injected clock that the
 test advances itself, and a fake child makes progress only when the test sends
@@ -103,7 +103,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("test_watchdog", repo / "scripts" / "test_watchdog.py")
+    spec = importlib.util.spec_from_file_location("test_watchdog", repo / "scripts" / "dev" / "test_watchdog.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     child = repo / "tests" / "scripts" / "watchdog_fake_child.py"
@@ -235,7 +235,7 @@ def main() -> int:
 
     # The command line entry: argument parsing, the exit code and the beat
     # descriptor in the environment, with the real clock and no kill.
-    script = repo / "scripts" / "test_watchdog.py"
+    script = repo / "scripts" / "dev" / "test_watchdog.py"
     completed = subprocess.run(
         [sys.executable, str(script), "--silence", "600", "--hard-cap", "1200", "--", sys.executable, str(child), "exit", "7"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=BACKSTOP_SECONDS)

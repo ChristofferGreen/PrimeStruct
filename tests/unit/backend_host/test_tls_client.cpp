@@ -5,7 +5,7 @@
 //
 // Nothing waits for a time to pass. The test makes the listening socket (so no port is guessed), the server and the client
 // take turns by the bytes they exchange, and every wait in either has a 30 s timeout that only guards against a hang.
-// This binary exists only where OpenSSL 3 was found at configure time (scripts/openssl3_flags.sh).
+// This binary exists only where OpenSSL 3 was found at configure time (scripts/dev/openssl3_flags.sh).
 #include "tests/unit/backend_host/tls_test_support.h"
 
 #include "third_party/doctest.h"

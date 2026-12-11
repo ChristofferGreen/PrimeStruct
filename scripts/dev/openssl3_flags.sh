@@ -1,10 +1,10 @@
 #!/bin/sh
 # Finds OpenSSL 3 for stdlib/std/net/native/tls_shim.cpp and prints how to link it.
 #
-#   scripts/openssl3_flags.sh                prints the --link-arg flags for primec (default)
-#   scripts/openssl3_flags.sh --include-dir  prints the directory holding openssl/ssl.h
-#   scripts/openssl3_flags.sh --library-dir  prints the directory holding libssl and libcrypto (empty: the system's)
-#   scripts/openssl3_flags.sh --version      prints the OpenSSL version found
+#   scripts/dev/openssl3_flags.sh                prints the --link-arg flags for primec (default)
+#   scripts/dev/openssl3_flags.sh --include-dir  prints the directory holding openssl/ssl.h
+#   scripts/dev/openssl3_flags.sh --library-dir  prints the directory holding libssl and libcrypto (empty: the system's)
+#   scripts/dev/openssl3_flags.sh --version      prints the OpenSSL version found
 #
 # Order of the search: $OPENSSL_PREFIX; Homebrew's openssl@3 (/opt/homebrew, /usr/local, `brew --prefix`); pkg-config.
 # Homebrew is looked at before pkg-config on purpose: pkg-config on a Mac can name another OpenSSL formula (a 4.x one),

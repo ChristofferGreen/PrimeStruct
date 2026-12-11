@@ -27,7 +27,7 @@ themselves.
 
 ## The wrapper
 
-`scripts/test_watchdog.py --silence N --hard-cap M -- COMMAND ARGS...` runs the command in its own process group with
+`scripts/dev/test_watchdog.py --silence N --hard-cap M -- COMMAND ARGS...` runs the command in its own process group with
 the beat pipe and a pipe on its stdout and stderr. It forwards the output unchanged and returns the command's exit code
 (128 plus the signal number when a signal ended it). It kills the whole process group with `SIGKILL` and exits 124 when
 

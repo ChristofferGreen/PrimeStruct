@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Merge duplicated vm/native compile-run cases into program-matrix cases (TODO-5466).
 
-    python3 scripts/migrate_compile_run_cases.py --report
-    python3 scripts/migrate_compile_run_cases.py --apply [--chunk 30]
+    python3 scripts/dev/migrate_compile_run_cases.py --report
+    python3 scripts/dev/migrate_compile_run_cases.py --apply [--chunk 30]
 
 Two shapes are converted, and nothing else is touched:
 
@@ -207,7 +207,7 @@ def apply(root: Path, pairs, chunk: int) -> list[Path]:
             '#include "program_matrix.h"\n',
             f'TEST_SUITE_BEGIN("primestruct.program_matrix.shared_programs{tag}");\n',
             "// Programs that the vm and native compile-run suites used to carry twice (TODO-5466,\n"
-            "// scripts/migrate_compile_run_cases.py): one case runs the program on vm-O2 and\n"
+            "// scripts/dev/migrate_compile_run_cases.py): one case runs the program on vm-O2 and\n"
             "// native-O2 and checks the shared exit code.\n",
         ]
         for offset, (vm, _native, code) in enumerate(pairs[chunk_index : chunk_index + chunk]):
@@ -231,7 +231,7 @@ def apply(root: Path, pairs, chunk: int) -> list[Path]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--chunk", type=int, default=30)

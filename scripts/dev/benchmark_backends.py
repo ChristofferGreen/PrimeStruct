@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the benchmark programs through every execution backend and optimization level.
 
-    python3 scripts/benchmark_backends.py --build-dir build-release [--runs 3]
+    python3 scripts/dev/benchmark_backends.py --build-dir build-release [--runs 3]
         [--programs aggregate,json_scan,json_parse] [--configs vm-O0,vm-O2,...]
         [--json report.json] [--no-c]
 
@@ -21,7 +21,7 @@ list run time only, with the compile time in a separate column. Rows that cannot
 run on this machine (native is Linux x86_64 and macOS arm64 only) or fail are
 reported as `n/a`. Output is a markdown table on stdout and, with --json, a
 machine-readable report. This script records numbers; it does not gate on them
-(scripts/benchmark.sh and check_benchmark_report.py own the regression gates).
+(scripts/dev/benchmark.sh and check_benchmark_report.py own the regression gates).
 """
 
 from __future__ import annotations
@@ -134,7 +134,7 @@ def fmt(value: float | None) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build-dir", type=Path, default=Path("build-release"))
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--programs", default="")
     parser.add_argument("--configs", default=",".join(DEFAULT_CONFIGS))

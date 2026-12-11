@@ -15,7 +15,7 @@ build and layout solidify.
 - CMake 3.20+.
 - A C++23-capable compiler (`clang++` or `g++`).
 - Python 3 for helper scripts and validation utilities.
-- `rg` (`ripgrep`) for repository helper scripts such as `scripts/lines_of_code.sh`.
+- `rg` (`ripgrep`) for repository helper scripts such as `scripts/dev/lines_of_code.sh`.
 - For coverage: `clang++`, `llvm-profdata`, and `llvm-cov` available in `PATH` (or discoverable via `xcrun` on macOS).
 
 ## Naming rules (C++/tooling code)
@@ -146,12 +146,12 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   test scratch helpers, or ask the user to check externally instead of requesting
   escalation.
 - **Format check:** `python3 scripts/checks/check_format.py` runs `clang-format` (config in `.clang-format`) on the lines changed since `origin/master` only; it never reports untouched code, so do not reformat whole files.
-- **Benchmark helper:** `./scripts/benchmark.sh --build-dir build-release` runs the benchmark suite against an existing build. Add `--report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json` for regression checks.
-- **Optional Wasm runtime checks:** `./scripts/run_wasm_runtime_checks.sh` executes Wasm outputs with `wasmtime` when available and emits an explicit skip message otherwise.
-- **Coverage helper:** `./scripts/code_coverage.sh` runs a clean debug coverage build, prints total function/line coverage, and writes reports to `build-debug/coverage/coverage.txt` plus `build-debug/coverage/html/`.
-- **Lines-of-code helper:** `./scripts/lines_of_code.sh` reports line totals for `compiler/`, `runtime/` and `tests/`.
-- **Test-count helper:** `./scripts/test_count.sh` reports total defined `TEST_CASE` macros under `tests/` and, when test binaries exist, sums doctest `--count` output across `build-release/PrimeStruct_*_tests`.
-- **Top-lines helper:** `./scripts/top_lines_of_code.sh` reports the top files by line count across `compiler/`, `runtime/`, and `tests/` (default: top 10).
+- **Benchmark helper:** `./scripts/dev/benchmark.sh --build-dir build-release` runs the benchmark suite against an existing build. Add `--report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json` for regression checks.
+- **Optional Wasm runtime checks:** `./scripts/dev/run_wasm_runtime_checks.sh` executes Wasm outputs with `wasmtime` when available and emits an explicit skip message otherwise.
+- **Coverage helper:** `./scripts/dev/code_coverage.sh` runs a clean debug coverage build, prints total function/line coverage, and writes reports to `build-debug/coverage/coverage.txt` plus `build-debug/coverage/html/`.
+- **Lines-of-code helper:** `./scripts/dev/lines_of_code.sh` reports line totals for `compiler/`, `runtime/` and `tests/`.
+- **Test-count helper:** `./scripts/dev/test_count.sh` reports total defined `TEST_CASE` macros under `tests/` and, when test binaries exist, sums doctest `--count` output across `build-release/PrimeStruct_*_tests`.
+- **Top-lines helper:** `./scripts/dev/top_lines_of_code.sh` reports the top files by line count across `compiler/`, `runtime/`, and `tests/` (default: top 10).
 - **CTest must run multithreaded:** `ctest`'s own default is `--parallel 1`
   (serial), and `--parallel 0` does **not** mean "auto-detect cores" - it
   measured as serial too. Always pass an explicit `--parallel <N>` (`N` = 2x
@@ -186,7 +186,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   `build-release/ctest` exists. Use `build-debug/` when investigating failures
   in more detail.
 - **Direct test binary runs:** prefer executing the matching release-mode doctest binary from `build-release/` so compile-run suites can resolve `./primec` correctly. Use `PrimeStruct_backend_ir_tests` for IR-lowering contract coverage, `PrimeStruct_backend_runtime_tests` for backend-registry/runtime adapter coverage, `PrimeStruct_compile_run_tests` for compile-run suites, or the corresponding narrower release binary for parser, semantics, text-filter, or misc slices. Switch to the matching `build-debug/` binary only when deeper debugging is needed.
-- **Focused backend rerun helper:** `scripts/rerun_backend_shard.sh vm-math`
+- **Focused backend rerun helper:** `scripts/dev/rerun_backend_shard.sh vm-math`
   prints the release-mode `build-release/` cwd, matching
   `PrimeStruct_compile_run_tests` direct command, and CTest regex for the VM
   math compile-run backend shard; add `--run` to execute the focused CTest
@@ -251,7 +251,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   timeout is not the fix. Delete a test only when it cannot be made
   deterministic without losing its point, and say why in the commit.
 - **Liveness, not wall-clock:** a long-running test reports progress (a beat
-  from its work loop, never from a timer thread) and `scripts/test_watchdog.py`
+  from its work loop, never from a timer thread) and `scripts/dev/test_watchdog.py`
   kills it only when nothing arrived for the silence limit; the CTest `TIMEOUT`
   stays as the hard cap. See `docs/guides/TestWatchdog.md`.
 - **Doctest runtime guardrail:** if a doctest case with multiple subcases takes more than 5 seconds in routine release validation, split it into smaller focused cases; if a single-focus doctest still takes more than 5 seconds, optimize it or add a brief justification in the test source or nearby registration.
@@ -259,7 +259,7 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 ## TODO slicing workflow
 - Follow `docs/roadmap/todo.md` as the canonical open-work log; keep only `[ ]`/`[~]` tasks
   in that file and move completed tasks below the marker in `docs/roadmap/todo_finished.md`,
-  then run `python3 scripts/archive_todo_finished.py` (files the block verbatim under
+  then run `python3 scripts/dev/archive_todo_finished.py` (files the block verbatim under
   `docs/roadmap/todo_archive/` and regenerates the index; ctest `PrimeStruct_todo_finished_index`
   fails otherwise).
 - Use stable `TODO-XXXX` IDs and keep `Ready Now`, `Immediate Next 10`,
@@ -470,7 +470,7 @@ these steps when a release run fails:
 
 4. Gather diagnostics
    - For crashes (SIGSEGV), produce a native backtrace with `gdb` or
-     AddressSanitizer (ASAN). A helper is provided: `scripts/collect_backtrace.sh`
+     AddressSanitizer (ASAN). A helper is provided: `scripts/dev/collect_backtrace.sh`
      — run it with the same args you saw in the failing `LastTest.log`.
    - Save backtrace artifacts alongside the failing test entry (e.g.,
      `build-release/backtrace-<test>.txt`). Link them from
@@ -500,8 +500,8 @@ these steps when a release run fails:
 
 8. Optional CI / follow-up
    - If the fix requires follow-up performance or memory checks, run the
-     benchmark or coverage helpers (`./scripts/benchmark.sh`,
-     `./scripts/code_coverage.sh`). Attach results to the change when
+     benchmark or coverage helpers (`./scripts/dev/benchmark.sh`,
+     `./scripts/dev/code_coverage.sh`). Attach results to the change when
      relevant.
 
 Notes and best practices

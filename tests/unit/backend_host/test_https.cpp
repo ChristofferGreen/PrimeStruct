@@ -6,7 +6,7 @@
 // Nothing waits for a time to pass: the server and the client take turns by the bytes they exchange, and every wait
 // has a 30 s limit that only guards against a hang. The VM runs `serve` (single thread): its tasks are cooperative, so
 // the worker loop of `serveWorkers` is covered through optexe, where it runs on real threads. This binary exists only
-// where OpenSSL 3 was found at configure time (scripts/openssl3_flags.sh).
+// where OpenSSL 3 was found at configure time (scripts/dev/openssl3_flags.sh).
 #include "tests/unit/backend_host/acme_test_support.h"
 
 #include "third_party/doctest.h"

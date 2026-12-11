@@ -1,8 +1,8 @@
 # primestructWatchedCommand(<out var> <timeout> <command...>) sets <out var> to the command behind the test watchdog
-# (docs/guides/TestWatchdog.md, scripts/test_watchdog.py): the entry is killed, with the last beat in the message, when it
+# (docs/guides/TestWatchdog.md, scripts/dev/test_watchdog.py): the entry is killed, with the last beat in the message, when it
 # makes no progress for PRIMESTRUCT_TEST_SILENCE_SECONDS, and at a hard cap a few seconds under the entry's CTest
 # TIMEOUT, which stays as it was. PRIMESTRUCT_TEST_WATCHDOG=OFF registers the plain command (for a debugger).
-option(PRIMESTRUCT_TEST_WATCHDOG "Run wrapped CTest entries behind scripts/test_watchdog.py" ON)
+option(PRIMESTRUCT_TEST_WATCHDOG "Run wrapped CTest entries behind scripts/dev/test_watchdog.py" ON)
 set(PRIMESTRUCT_TEST_SILENCE_SECONDS 180 CACHE STRING "Seconds without a beat or output before the watchdog kills a test")
 # primestructDoctestTimeout(<out var> <timeout>) is the CTest TIMEOUT of a doctest entry. A doctest binary beats at
 # every case and the compile-run helpers beat at every command, so behind the watchdog a hang is caught by the silence
@@ -33,7 +33,7 @@ function(primestructWatchedCommand outVar timeout)
   else()
     set(silence ${hardCap})
   endif()
-  set(${outVar} "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/test_watchdog.py"
+  set(${outVar} "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/dev/test_watchdog.py"
       "--silence" "${silence}" "--hard-cap" "${hardCap}" "--" ${ARGN} PARENT_SCOPE)
 endfunction()
 

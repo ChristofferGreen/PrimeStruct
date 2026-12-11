@@ -16,7 +16,7 @@
 // worker under `serveWorkers`), with no wait: a client that has not sent its hello goes back to the poll and holds
 // only its own slot until `readTimeoutMs`. `redirectPort` adds a plain-HTTP listener that answers every request 301 to
 // the HTTPS address. A program that never sets `tls` needs no OpenSSL: link only net_shim.cpp, whose stubs answer
-// tlsUnavailableCode(); add tls_shim.cpp and the flags of scripts/openssl3_flags.sh to serve HTTPS.
+// tlsUnavailableCode(); add tls_shim.cpp and the flags of scripts/dev/openssl3_flags.sh to serve HTTPS.
 import /std/acme/*
 import /std/collections/*
 import /std/http/*

@@ -655,7 +655,7 @@ TEST_CASE("semantic memory trend checker ignores duplicate current report in his
 TEST_CASE("semantic memory ci artifact wrapper forwards definition worker mode") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
   const std::filesystem::path wrapperPath =
-      repoRoot / "scripts" / "semantic_memory_ci_artifacts.py";
+      repoRoot / "scripts" / "dev" / "semantic_memory_ci_artifacts.py";
   const std::string script = readFile(wrapperPath.string());
   REQUIRE_FALSE(script.empty());
   CHECK(script.find("--benchmark-definition-validation-workers") != std::string::npos);
@@ -670,7 +670,7 @@ TEST_CASE("semantic memory ci artifact wrapper captures reports on success") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "semantic_memory_ci_artifacts.py";
+  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "dev" / "semantic_memory_ci_artifacts.py";
   const std::filesystem::path rootScratch = testScratchDir("semantic_memory_ci_artifacts_success");
   const std::filesystem::path reportPath = rootScratch / "semantic_memory_report.json";
   const std::filesystem::path budgetPath = rootScratch / "semantic_memory_budget_report.json";
@@ -748,7 +748,7 @@ TEST_CASE("semantic memory ci artifact wrapper benchmark mode runs budget gate")
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "semantic_memory_ci_artifacts.py";
+  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "dev" / "semantic_memory_ci_artifacts.py";
   const std::filesystem::path rootScratch = testScratchDir("semantic_memory_ci_artifacts_benchmark_mode");
   const std::filesystem::path reportPath = rootScratch / "semantic_memory_report.json";
   const std::filesystem::path budgetPath = rootScratch / "semantic_memory_budget_report.json";
@@ -832,7 +832,7 @@ TEST_CASE("semantic memory ci artifact wrapper benchmark mode can skip budget ga
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "semantic_memory_ci_artifacts.py";
+  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "dev" / "semantic_memory_ci_artifacts.py";
   const std::filesystem::path rootScratch =
       testScratchDir("semantic_memory_ci_artifacts_benchmark_mode_skip_budget");
   const std::filesystem::path reportPath = rootScratch / "semantic_memory_report.json";
@@ -920,7 +920,7 @@ TEST_CASE("semantic memory ci artifact wrapper benchmark mode fails on budget ga
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "semantic_memory_ci_artifacts.py";
+  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "dev" / "semantic_memory_ci_artifacts.py";
   const std::filesystem::path rootScratch =
       testScratchDir("semantic_memory_ci_artifacts_benchmark_mode_budget_fail");
   const std::filesystem::path reportPath = rootScratch / "semantic_memory_report.json";
@@ -999,7 +999,7 @@ TEST_CASE("semantic memory ci artifact wrapper writes failure artifacts") {
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "semantic_memory_ci_artifacts.py";
+  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "dev" / "semantic_memory_ci_artifacts.py";
   const std::filesystem::path rootScratch = testScratchDir("semantic_memory_ci_artifacts_failure");
   const std::filesystem::path reportPath = rootScratch / "semantic_memory_report.json";
   const std::filesystem::path budgetPath = rootScratch / "semantic_memory_budget_report.json";
@@ -1057,7 +1057,7 @@ TEST_CASE("semantic memory ci artifact wrapper ignores stale reports on benchmar
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "semantic_memory_ci_artifacts.py";
+  const std::filesystem::path wrapperPath = repoRoot / "scripts" / "dev" / "semantic_memory_ci_artifacts.py";
   const std::filesystem::path rootScratch = testScratchDir("semantic_memory_ci_artifacts_stale_failure");
   const std::filesystem::path reportPath = rootScratch / "semantic_memory_report.json";
   const std::filesystem::path budgetPath = rootScratch / "semantic_memory_budget_report.json";
@@ -1242,7 +1242,7 @@ TEST_CASE("tsan semantics smoke is gated behind optional-ci wiring") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
   const std::filesystem::path cmakePath = repoRoot / "CMakeLists.txt";
   const std::filesystem::path unitTargetsPath = repoRoot / "tests" / "UnitTargets.cmake";
-  const std::filesystem::path scriptPath = repoRoot / "scripts" / "run_semantics_tsan_smoke.sh";
+  const std::filesystem::path scriptPath = repoRoot / "scripts" / "dev" / "run_semantics_tsan_smoke.sh";
 
   const std::string cmakeText =
       readFile(cmakePath.string()) + "\n" + readFile(unitTargetsPath.string());

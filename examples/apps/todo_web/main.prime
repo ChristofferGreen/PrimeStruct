@@ -15,7 +15,7 @@
 // HSTS_SECONDS turns on Strict-Transport-Security. PORT and REDIRECT_PORT (here the plain-HTTP port) override 443 and 80.
 // The program then also links the TLS and ACME shims and OpenSSL 3:
 //   primec ... --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/net/native/acme_shim.cpp \
-//     $(scripts/openssl3_flags.sh)
+//     $(scripts/dev/openssl3_flags.sh)
 // Without a domain, TLS_CERT_FILE and TLS_KEY_FILE (PEM files) make the server speak TLS with those, and REDIRECT_PORT adds
 // a plain-HTTP port that answers 301 to the HTTPS address. With neither it serves plain HTTP and needs no OpenSSL.
 // Routes:

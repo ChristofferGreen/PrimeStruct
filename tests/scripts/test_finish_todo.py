@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/finish_todo.py (TODO-5418)."""
+"""Self-test for scripts/dev/finish_todo.py (TODO-5418)."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    spec = importlib.util.spec_from_file_location("finish_todo", repo / "scripts" / "finish_todo.py")
+    spec = importlib.util.spec_from_file_location("finish_todo", repo / "scripts" / "dev" / "finish_todo.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     failures: list[str] = []

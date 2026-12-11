@@ -126,7 +126,7 @@ if(PART STREQUAL "all" OR PART STREQUAL "orphan")
   set(ENV{PRIMESTRUCT_UI_SNAPSHOT} "${WORK_DIR}/orphan.png")
   set(ENV{PRIMESTRUCT_UI_SNAPSHOT_HOLD} "1")
   execute_process(
-    COMMAND python3 -I "${SOURCE_DIR}/scripts/start_orphaned_snapshot_run.py"
+    COMMAND python3 -I "${SOURCE_DIR}/scripts/dev/start_orphaned_snapshot_run.py"
             "${BUILD_DIR}/primestruct_app_runtime" "${WORK_DIR}/hello_orphan.psir"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   unset(ENV{PRIMESTRUCT_UI_SNAPSHOT_HOLD})

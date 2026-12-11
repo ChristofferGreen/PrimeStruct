@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILD_DIR="$ROOT_DIR/build-tsan-semantics"
 BUILD_TYPE="RelWithDebInfo"
 SKIP_TESTS=0
 
 usage() {
-  echo "Usage: ./scripts/run_semantics_tsan_smoke.sh [--build-dir <dir>] [--build-type <type>] [--skip-tests]" >&2
+  echo "Usage: ./scripts/dev/run_semantics_tsan_smoke.sh [--build-dir <dir>] [--build-type <type>] [--skip-tests]" >&2
 }
 
 while [[ $# -gt 0 ]]; do

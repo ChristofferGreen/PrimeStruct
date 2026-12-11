@@ -9,7 +9,7 @@ report suitable for driving duration-aware resharding (see TODO-4738 in
 docs/roadmap/todo.md) or just spotting newly-slow cases in CI.
 
 Usage:
-  scripts/collect_test_durations.py --build-dir build-debug \
+  scripts/dev/collect_test_durations.py --build-dir build-debug \
       --filter '^PrimeStruct_primestruct_semantics_calls_flow_collections_' \
       --out /tmp/durations.json
 """

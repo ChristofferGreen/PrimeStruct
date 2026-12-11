@@ -309,7 +309,7 @@ endif()
 
 add_custom_target(
   primestruct_semantic_memory_benchmark
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/semantic_memory_ci_artifacts.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/dev/semantic_memory_ci_artifacts.py
           --mode benchmark
           --skip-budget-check-in-benchmark
           --run-label semantic_memory_benchmark
@@ -331,7 +331,7 @@ add_custom_target(
 
 add_test(
   NAME PrimeStruct_semantic_memory_benchmark
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/semantic_memory_ci_artifacts.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/dev/semantic_memory_ci_artifacts.py
           --mode benchmark
           --skip-budget-check-in-benchmark
           --run-label semantic_memory_benchmark
@@ -354,7 +354,7 @@ set_tests_properties(
 
 add_custom_target(
   primestruct_semantic_memory_definition_worker_parity
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/semantic_memory_ci_artifacts.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/dev/semantic_memory_ci_artifacts.py
           --mode benchmark
           --skip-budget-check-in-benchmark
           --run-label semantic_memory_definition_worker_parity
@@ -380,7 +380,7 @@ add_custom_target(
 # benchmark-quality medians.
 add_test(
   NAME PrimeStruct_semantic_memory_definition_worker_parity
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/semantic_memory_ci_artifacts.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/dev/semantic_memory_ci_artifacts.py
           --mode benchmark
           --skip-budget-check-in-benchmark
           --run-label semantic_memory_definition_worker_parity
@@ -404,7 +404,7 @@ set_tests_properties(
 
 add_custom_target(
   primestruct_semantic_memory_trend_check
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/semantic_memory_ci_artifacts.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/dev/semantic_memory_ci_artifacts.py
           --mode trend
           --run-label semantic_memory_trend
           --primec $<TARGET_FILE:primec>
@@ -424,7 +424,7 @@ add_custom_target(
 
 add_test(
   NAME PrimeStruct_semantic_memory_trend
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/semantic_memory_ci_artifacts.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/dev/semantic_memory_ci_artifacts.py
           --mode trend
           --run-label semantic_memory_trend
           --primec $<TARGET_FILE:primec>
@@ -445,7 +445,7 @@ set_tests_properties(
 # TODO-5366 / TODO-5367: finished-TODO index and failing-tests registry hygiene.
 add_test(
   NAME PrimeStruct_todo_finished_index
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/archive_todo_finished.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/dev/archive_todo_finished.py
           --root ${CMAKE_SOURCE_DIR} --check
 )
 set_tests_properties(PrimeStruct_todo_finished_index PROPERTIES TIMEOUT 60)

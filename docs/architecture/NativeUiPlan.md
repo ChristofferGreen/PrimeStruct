@@ -27,7 +27,7 @@ the same UI (`tools/launch_bench/reference_editor.mm`, measured in "Against a re
 | Precompiled bytecode on the runtime-only VM (406 KB executable) | 4.5 ms | 80 ms |
 | Compile the source at launch, then run | 68 ms | 3.7 s |
 
-**Bytecode size and load time at the baseline** (`./scripts/benchmark.sh --build-dir build-release`, the `startup` rows;
+**Bytecode size and load time at the baseline** (`./scripts/dev/benchmark.sh --build-dir build-release`, the `startup` rows;
 2026-11-24, macOS arm64, release build; the bytecode is `primec --emit=ir`, lowered for the VM with schema v41, which
 writes each source unit once; the time is the mean of 5 runs of `primevm file.psir`, which loads, validates and starts
 the program, and the UI programs stop at their first host call because `primevm` binds no UI backend):
@@ -43,7 +43,7 @@ The table of 2026-10-08 above lists 12.7 MB for the PNG decoder; the same progra
 source units written once is a few hundred kilobytes. The sizes are the limits of `benchmarks/benchmark_baseline.json`
 (with the 5 percent size ratio, and room for the length of the checkout path in the small one).
 
-**Measured on the Mac, 2026-10-22** (`scripts/measure_app_startup.sh`, retired since for `scripts/measure_startup.sh`; 10 runs of the editor in the AppKit backend's
+**Measured on the Mac, 2026-10-22** (`scripts/measure_app_startup.sh`, retired since for `scripts/dev/measure_startup.sh`; 10 runs of the editor in the AppKit backend's
 snapshot mode, so wall time to the first laid-out and drawn window including the snapshot itself, and the peak
 resident set; not the 5 ms budget measurement, which is "Against a reference editor and TextEdit" below):
 
@@ -66,7 +66,7 @@ So the VM itself costs about 1 ms; compiling at launch is never acceptable; and 
 matters. The large program's size comes from lowering inlining almost every call, which TODO-5536 addresses.
 
 **Where a launch goes** (2026-11-09, TODO-5603; raw data in `docs/roadmap/todo_log.md` under TODO-5603). The user reported
-launches that often take 3 to 5 s. `scripts/measure_startup.sh` loads a probe (`tools/startup_probe/startup_probe.c`)
+launches that often take 3 to 5 s. `scripts/dev/measure_startup.sh` loads a probe (`tools/startup_probe/startup_probe.c`)
 into the app with `DYLD_INSERT_LIBRARIES` and times each phase from the process start: dyld done (`main`), `ps_ui_init`
 returned (`app_init`), the program's first `ps_ui_wait_event` (`loop`), the first window display and the first drawn
 text. The earlier figure of about 900 ms (`scripts/measure_app_startup.sh`) was mostly the snapshot mode's own idle
@@ -167,7 +167,7 @@ install, which is when cause 1 applies; the steps for measuring the real Launch 
   after the first frame, or leave them off by default.
 - No child processes, no network or iCloud lookups and no open panel during launch.
 
-**How it is measured.** `scripts/measure_startup.sh` times the phases of a launch with its probe (snapshot mode, or a
+**How it is measured.** `scripts/dev/measure_startup.sh` times the phases of a launch with its probe (snapshot mode, or a
 person's Launch Services launch with `--open`), the ps_ui calls before the event loop and after it until the program
 settles, the peak resident set, and the distinct images dyld loads (about 1164 for PrimeScroll on macOS 27.0.1; the
 earlier count of about 1270 included dyld's lines for deferred initializers). CTest
@@ -178,7 +178,7 @@ adds about 3 (AVKit adds AVKit, AVKitCore and PIP). It counts images, not millis
 between runs and with the machine's load.
 
 **Against a reference editor and TextEdit** (2026-11-19, TODO-5535). The harness has three more parts:
-- `tools/launch_bench/reference_editor.mm`, an editor written directly in Objective-C++ (`scripts/measure_startup.sh
+- `tools/launch_bench/reference_editor.mm`, an editor written directly in Objective-C++ (`scripts/dev/measure_startup.sh
   tools/launch_bench/reference_editor.mm` builds it with `clang++` into a bundle and measures it). It has the window
   (plain `NSWindow`, tabbing mode and identifier of PrimeScroll's windows), the menu bar of the editor (application,
   File, Edit, Format, View, Run, Window and Help menus, over 100 items counting submenus), a text view set up as
@@ -243,7 +243,7 @@ What it shows:
   pays it at install. The first launch of a freshly copied and warmed bundle is checked below.
 
 **The real-launch baseline of TODO-5603** (2026-11-19, a fresh `ditto` copy of the master bundle at a new path in the
-session's scratch directory, signed and warmed as the install recipe does; `scripts/measure_startup.sh --open`; the
+session's scratch directory, signed and warmed as the install recipe does; `scripts/dev/measure_startup.sh --open`; the
 installed `~/Applications/PrimeScroll.app` was not touched):
 1. Launch Services baseline, 10 runs each: no file, three rounds, `main` 76, `app_init` 214, `loop` 261, `window` 294,
    first text 305 ms (listed 323), load 6 to 22; with a small `.txt` file as argument, `main` 103, first text 330 ms
@@ -688,7 +688,7 @@ Hand checks on a Mac (typing, shortcuts, real panels, cursor stepping over graph
   (AppKit keeps a corner of about 40 by 32 points of a titled window on a screen; leaving every screen would change
   the backing scale of the picture and mark the window occluded, which stops a web view from drawing). It still lays
   out and draws as for a user, so the pictures and the launch phases are unchanged (both checked pixel for pixel and
-  by `scripts/measure_startup.sh`). `PRIMESTRUCT_UI_SHOW_WINDOWS=1` shows the windows, for a person watching a run;
+  by `scripts/dev/measure_startup.sh`). `PRIMESTRUCT_UI_SHOW_WINDOWS=1` shows the windows, for a person watching a run;
   the bundles the UI drivers build are agent apps (`PS_UI_ELEMENT=1` makes `scripts/bundle_macos_app.sh` write
   `LSUIElement`), so their Launch Services launches show no Dock icon either. CTest
   `PrimeStruct_native_ui_appkit_smoke_*` bundles `examples/native_ui/hello_window.prime`, runs the bundle in snapshot
@@ -698,7 +698,7 @@ Hand checks on a Mac (typing, shortcuts, real panels, cursor stepping over graph
   process is gone, so a driver CTest kills at its limit leaves no app behind; the drivers set no time limit of their
   own, and a snapshot waits for a loading preview page without a slice cap. `PRIMESTRUCT_UI_SNAPSHOT_HOLD=1` keeps
   the picture from being taken; `PrimeStruct_native_ui_appkit_smoke_orphan` uses it to check the guard
-  (`scripts/start_orphaned_snapshot_run.py`).
+  (`scripts/dev/start_orphaned_snapshot_run.py`).
 - **Snapshot hooks for pictures of the editor.** `PRIMESTRUCT_UI_TYPE=text` types into the first text view,
   `PRIMESTRUCT_UI_OPEN=file` loads a file into it and highlights it (the title becomes the path), and
   `PRIMESTRUCT_UI_MENU=File` pops that menu-bar menu open for the picture. A pop-up menu is a window of its own

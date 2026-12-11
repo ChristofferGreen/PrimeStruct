@@ -1,9 +1,9 @@
 // The cryptography of the ACME client (docs/spec/stdlib-reference.md, ACME): ECDSA P-256 keys, the JSON Web Key and its
 // thumbprint, ES256 signatures, certificate signing requests and what the manager reads from a certificate. The host side
-// is stdlib/std/net/native/acme_shim.cpp, linked with the other shims and OpenSSL 3 (scripts/openssl3_flags.sh):
+// is stdlib/std/net/native/acme_shim.cpp, linked with the other shims and OpenSSL 3 (scripts/dev/openssl3_flags.sh):
 //   primec --emit=optexe app.prime -o app --link-arg stdlib/std/net/native/net_shim.cpp \
 //     --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/net/native/acme_shim.cpp \
-//     --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+//     --link-arg stdlib/std/os/os_posix.cpp $(scripts/dev/openssl3_flags.sh)
 // Every function that builds text returns an empty String when the key or an argument is not usable.
 import /std/collections/slice/*
 import /std/text/*

@@ -1,6 +1,6 @@
 # CTest driver of the launch guard (TODO-5603, docs/architecture/NativeUiPlan.md section 1): builds hello_window and PrimeScroll
 # natively (the direct native build that bundles ship) and a plain AppKit reference program
-# (tools/startup_probe/reference_app.m), then launches each app with scripts/measure_startup.sh in snapshot mode (no
+# (tools/startup_probe/reference_app.m), then launches each app with scripts/dev/measure_startup.sh in snapshot mode (no
 # window on screen, no focus) and fails when it loads more images than the reference beyond a small allowance. A new
 # framework link or an eager system lookup adds images (one framework adds about three); the time of a launch is
 # printed but not checked, since it moves by 30 ms or more between runs and with the machine's load.
@@ -57,7 +57,7 @@ function(guard_app program name)
     message(FATAL_ERROR "native build of ${name} failed (${rc}): ${out}${err}")
   endif()
   execute_process(
-    COMMAND bash "${SOURCE_DIR}/scripts/measure_startup.sh" --runs 3 --work-dir "${WORK_DIR}/${name}_measure"
+    COMMAND bash "${SOURCE_DIR}/scripts/dev/measure_startup.sh" --runs 3 --work-dir "${WORK_DIR}/${name}_measure"
             --reference "${WORK_DIR}/reference_app" --max-extra-images ${maxExtraImages} "${WORK_DIR}/${name}/${name}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   message(STATUS "${name}:\n${out}")

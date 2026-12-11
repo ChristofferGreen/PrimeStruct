@@ -1,6 +1,6 @@
 /* Launch-time probe for PrimeStruct native UI programs on macOS (TODO-5603, docs/architecture/NativeUiPlan.md section 1).
  *
- * Built by scripts/measure_startup.sh and loaded with DYLD_INSERT_LIBRARIES into a program that uses
+ * Built by scripts/dev/measure_startup.sh and loaded with DYLD_INSERT_LIBRARIES into a program that uses
  * libps_ui_appkit.dylib. It interposes the ps_ui calls that make up a launch and records, relative to the
  * process start (or PS_PROBE_T0_US, microseconds of the wall clock, when the caller started the launch):
  *   main          the probe's constructor: dyld has loaded and bound every image
@@ -240,7 +240,7 @@ static void after_text(void) {
     report();
     const char *delay = getenv("PS_PROBE_EXIT_DELAY_MS");
     if (delay != NULL) {
-      /* The event loop goes on, so the window is committed and listed for a poller (scripts/measure_startup.sh). */
+      /* The event loop goes on, so the window is committed and listed for a poller (scripts/dev/measure_startup.sh). */
       dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(atof(delay) * 1e6)), dispatch_get_main_queue(), NULL,
                        exit_now);
       return;

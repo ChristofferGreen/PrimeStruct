@@ -1,6 +1,6 @@
 /* Compiled load generator for the HTTP servers of /std/http/server (benchmarks/http/README.md).
  *
- * The same command line, the same request shapes and the same JSON result as scripts/http_load.py, but each
+ * The same command line, the same request shapes and the same JSON result as scripts/dev/http_load.py, but each
  * thread keeps many connections in flight with non-blocking sockets and poll(), so a request costs a few
  * microseconds of CPU instead of the hundreds a Python process per client costs. Every request uses a new
  * connection and reads the response until the server closes it.
@@ -11,7 +11,7 @@
  *   cc -O2 -pthread benchmarks/http/http_load.c -o http_load
  *   http_load http://127.0.0.1:8080/form --form-bytes 32768 --connections 16 --seconds 10 --json
  *
- * With -DHTTP_LOAD_TLS and the OpenSSL 3 headers and libraries (scripts/openssl3_flags.sh), https:// URLs work too:
+ * With -DHTTP_LOAD_TLS and the OpenSSL 3 headers and libraries (scripts/dev/openssl3_flags.sh), https:// URLs work too:
  * every request makes a new connection and runs a full TLS handshake (no session resumption), driven by the same
  * poll() loop; the certificate is not checked, because the servers under test use a throwaway one.
  */

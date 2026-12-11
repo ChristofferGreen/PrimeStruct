@@ -121,7 +121,7 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
   2.8 s each), channels 20.9 then 3.2, mutexes 15.2 then 4.0, atomics 10.5 then 2.6, `cases` 19.8 then 12.3 s (25
   entries of eager plus 4 runs in place of 5, because `cases_4_r1` was above 5 s; they run `primec --emit=vm` per run
   and stay as they were). Every program still runs on the eager schedule once and under `--vm-threads` 20 times.
-- 2026-11-17 (TODO-6027): `scripts/tsan_vm_check.sh --also-runtime`
+- 2026-11-17 (TODO-6027): `scripts/dev/tsan_vm_check.sh --also-runtime`
   (ThreadSanitizer build of primevm, primec and PrimeStruct_vm_byte_tests, 5 threads runs per
   program) ran the 19 corpus programs and the runtime suites vm_threads, vm_threads_sync,
   vm_threads_host, vm_sync_replay (TODO-5901: tests/unit/runtime/test_vm_sync_replay.cpp,
@@ -151,13 +151,13 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
   and cannot build them (needs command steps, not planned yet). (7) Cold
   `primec build` of the folder 3.4 s of which the script compile is
   about 2.5 s (TODO-6016).
-- Startup was not measured: `scripts/measure_startup.sh` shows a window
+- Startup was not measured: `scripts/dev/measure_startup.sh` shows a window
   and the agent may not open one. A person measures both (this leaf).
 
 ## TODO-5757
 
 - 2026-11-09: PrimeScroll master bundle (06268bdc7-era code, the same
-  bundle throughout), `scripts/measure_startup.sh --runs 9`, snapshot
+  bundle throughout), `scripts/dev/measure_startup.sh --runs 9`, snapshot
   first-text medians, load average in brackets. Quiet: 186 (9), 195 (15),
   210 (10), 218 (15). Gates at normal priority: 604 (99), 514 (114),
   360 (76), 370 (70), 231 (57). Gates with the whole of compile.sh under
@@ -186,7 +186,7 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
   section 1.
 
 - 2026-11-09: launch audit (M3 Pro, 11 cores, 18 GB, macOS 27.0.1
-  26A434). Tools: `scripts/measure_startup.sh` with
+  26A434). Tools: `scripts/dev/measure_startup.sh` with
   `tools/startup_probe/startup_probe.c` (phases from the kernel's process
   start; time inside interposed ps_ui calls before the first
   `ps_ui_wait_event`; optional 1 ms main-thread sampler; session
@@ -250,7 +250,7 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
   stat there takes 0.04 ms, but a present, evicted cloud file would be
   downloaded by `loadFile` before the first frame.
 - Not measured here (needs a person at the machine): the Launch Services
-  path with the probe (`scripts/measure_startup.sh --open`), the first
+  path with the probe (`scripts/dev/measure_startup.sh --open`), the first
   Finder launch after an install, a launch after a reboot, Instruments
   App Launch.
 - 2026-11-09, the guard: dyld's `DYLD_PRINT_LIBRARIES` lines include
@@ -263,7 +263,7 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
   AVKitCore and PIP (checked with DYLD_INSERT_LIBRARIES on PrimeScroll:
   6 extra images against the guard's limit of 4). CTest
   `PrimeStruct_native_ui_startup_guard` builds hello_window and
-  PrimeScroll natively and runs `scripts/measure_startup.sh --runs 3
+  PrimeScroll natively and runs `scripts/dev/measure_startup.sh --runs 3
   --reference <reference_app> --max-extra-images 4` on each (about 20 s;
   hello_window 2 extra images, PrimeScroll 2). The probe also reports the
   peak resident set (101 to 105 MB in snapshot mode), so
@@ -302,7 +302,7 @@ open-work-only scope rule as `docs/roadmap/todo.md` itself.
 
 ## TODO-5904
 
-- 2026-11-17 (TODO-5900, `scripts/tsan_vm_check.sh --repeats 5`, build-tsan/ RelWithDebInfo with clang++ on macOS arm64, 11 cores): the last
+- 2026-11-17 (TODO-5900, `scripts/dev/tsan_vm_check.sh --repeats 5`, build-tsan/ RelWithDebInfo with clang++ on macOS arm64, 11 cores): the last
   ThreadSanitizer result of the concurrent corpus. Ten corpus runs (the five program-matrix suites tasks, atomics, mutexes, channels and
   shared strings, and the five compile-run task cases), each program on the eager schedule once and under `--vm-threads` five times:
   all passed and no ThreadSanitizer report was written (`primevm` links libclang_rt.tsan). The hand-built runtime suites of
@@ -702,11 +702,11 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
   measurably faster to compile, so the inliner's time is not in the calls to the big functions; no emitter change was made and
   the run time of the variants was not measured. The post-processing scripts were in the worktree only (`.lang-a/`, not committed).
 - 2026-12-10 (lang-b, change): the cost is the field copies. `PS_COPY_FIELDS` was a `for` loop with two `PS_R` (inlined `ps_resolve`) per copy at 27,926 sites; clang unrolled and optimized each. Bisection on text variants of the emitted tutor (`clang++ -std=c++23 -O2 -ffp-contract=off -pthread -c`, user CPU, interleaved with the unmodified file, machine shared and noisy): the macro calling one `[[gnu::noinline]]` function `ps_copy_fields` 78.9 and 60.9 s against 147.6 and 106.9 s base; every `PS_R` as an out-of-line wrapper 126.6 and 116.3 s (no gain). Tried and not landed: the fault paths of `ps_resolve` moved to one cold function (105.0, 111.6, 112.8 s against 120.7, 101.4, 110.0 s), and `_Pragma("clang loop unroll(disable) vectorize(disable)")` on the loop (118.5, 97.9, 102.8 s against 117.2, 157.0, 108.8 s). Landed: emitter writes `ps_copy_fields(rt, PS_FRAME_ARGS, ...)` (`PS_FRAME_ARGS` is defined beside `PS_R`, per function). Result, three interleaved runs under the shared lock, user CPU base 112.1, 105.1, 114.3 s (mean 110.5) and new 61.3, 56.7, 58.4 s (mean 58.8): 47 % less; output 642,103 lines, 20,824,498 bytes (639,070 and 20,732,542 before: the call text is longer than the old macro use).
-- 2026-12-10 (lang-b, run time): `./scripts/benchmark.sh --build-dir <dir> --runs 5` with the base primec and the new one, two interleaved rounds under the lock. `primestruct_optexe` median seconds, base then new (round 1, round 2): aggregate 0.0092, 0.0110 and 0.0065, 0.0060; json_scan 0.0060, 0.0093 and 0.0062, 0.0104; json_parse 0.0159, 0.0124 and 0.0145, 0.0119; call_fib 0.0188, 0.0211 and 0.0190, 0.0216; float_series 0.0188, 0.0220 and 0.0191, 0.0227. The differences are inside the spread between the two rounds of the same binary (up to 50 %), so the machine was too noisy to show a difference of a few percent; none of these programs copies struct fields in a hot loop. Left unmeasured: a struct-copy-heavy hot loop (a call per run of copies replaces an inlined loop of 2 to 6 copies).
+- 2026-12-10 (lang-b, run time): `./scripts/dev/benchmark.sh --build-dir <dir> --runs 5` with the base primec and the new one, two interleaved rounds under the lock. `primestruct_optexe` median seconds, base then new (round 1, round 2): aggregate 0.0092, 0.0110 and 0.0065, 0.0060; json_scan 0.0060, 0.0093 and 0.0062, 0.0104; json_parse 0.0159, 0.0124 and 0.0145, 0.0119; call_fib 0.0188, 0.0211 and 0.0190, 0.0216; float_series 0.0188, 0.0220 and 0.0191, 0.0227. The differences are inside the spread between the two rounds of the same binary (up to 50 %), so the machine was too noisy to show a difference of a few percent; none of these programs copies struct fields in a hot loop. Left unmeasured: a struct-copy-heavy hot loop (a call per run of copies replaces an inlined loop of 2 to 6 copies).
 
 ## TODO-7259
 
-- 2026-12-10 (lang-b): bytes of `primec --emit=ir` (what scripts/benchmark.sh measures; macOS arm64, release) of hello_button / text_editor, built per commit: 2026-11-24 b71337624 203,265 / 901,880; 2026-11-28 3a8593026 194,434 / 877,804; 2026-12-01 be6955821 194,434 / 877,804; 2026-12-03 00f5ed019 287,479 / 2,252,366; 2026-12-05 fe84198c1 400,692 / 2,415,906; 2026-12-08 100b944f1 397,695 / 2,258,480; 2026-12-08 dfd188d51 417,609 / 2,433,220; 2026-12-09 07ef19b76 - / 3,645,228; 2026-12-09 c1db83f5f 406,319 / 5,146,661; 2026-12-10 HEAD 432,229 / 5,792,256.
+- 2026-12-10 (lang-b): bytes of `primec --emit=ir` (what scripts/dev/benchmark.sh measures; macOS arm64, release) of hello_button / text_editor, built per commit: 2026-11-24 b71337624 203,265 / 901,880; 2026-11-28 3a8593026 194,434 / 877,804; 2026-12-01 be6955821 194,434 / 877,804; 2026-12-03 00f5ed019 287,479 / 2,252,366; 2026-12-05 fe84198c1 400,692 / 2,415,906; 2026-12-08 100b944f1 397,695 / 2,258,480; 2026-12-08 dfd188d51 417,609 / 2,433,220; 2026-12-09 07ef19b76 - / 3,645,228; 2026-12-09 c1db83f5f 406,319 / 5,146,661; 2026-12-10 HEAD 432,229 / 5,792,256.
 - What the bytecode holds (HEAD, schema v43): hello_button 36 functions, 19,130 instructions (13 bytes each, 289 KB), 125 struct layouts (31 KB), debug slots 38 KB, source map and imports 111 KB; `/std/ui` is 187 KB of it, of which `AppHandlers.run` (the event loop with every handler kind: clicks, ranges, changes, windows, keys, table, folder, tooltip, selection) is 150 KB alone. text_editor 673 functions, 272,175 instructions (4.1 MB), debug slots 562 KB, source map 1.6 MB; `/std/outline` 982 KB, `/std/inspector` 676 KB, `/std/ui` 506 KB, `/std/outline_metadata` 215 KB, `/main` 553 KB, the `Editor/*` functions the rest.
 - Cause: the growth is features. 2026-12-01 to 12-03 the editor gained development mode, the box view and the outline run (+1.4 MB); 12-03 to 12-05 the UI library gained TextField, SearchField, TableView, sheets, containers and ProcessHost (+113 KB in hello_button's event loop); 12-08 to 12-09 the editor gained the change lens, the level lens, the lowered pane, the Reviewed mark and the inspector (+2.9 MB). No compiler change is in the jumps: the commits at each step touch stdlib/std/ui, outline, inspector and examples/apps/text_editor.
 - Waste checked: functions whose instruction bytes (debug ids ignored) equal another's cost 44 KB of the editor's 5.8 MB (0.8 percent, the per-lambda clone and release helpers and `Function` copy thunks); whether the module keeps a function that nothing calls was not measured. Nothing worth a leaf.

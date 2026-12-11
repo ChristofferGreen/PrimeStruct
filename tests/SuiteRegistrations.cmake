@@ -894,7 +894,7 @@ endforeach()
 # `primec --emit=vm` processes, a few per entry and the rest in further rounds (entries stay below the 5 s
 # guardrail; a loaded gate stretches them, so no entry is made longer). `matrix`
 # lines are program-matrix suites, `cases` lines single doctest cases. scripts/checks/check_vm_threads_corpus.py (a ctest
-# entry below) keeps the list complete; scripts/tsan_vm_check.sh runs the same list against a ThreadSanitizer build.
+# entry below) keeps the list complete; scripts/dev/tsan_vm_check.sh runs the same list against a ThreadSanitizer build.
 set(PrimeStructVmThreadsCorpusRepeats 20)
 set(PrimeStructVmThreadsCorpusCaseRepeatsPerEntry 4)
 # A program whose own run is long (not its front end) takes fewer threads runs per entry and more rounds:

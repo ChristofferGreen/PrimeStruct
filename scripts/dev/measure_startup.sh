@@ -15,7 +15,7 @@
 # AppKit program and the images only the app loads).
 # The snapshot's own idle wait (about 600 ms before the PNG is written) is not part of any phase.
 #
-# Usage: scripts/measure_startup.sh [options] <App.app | executable>
+# Usage: scripts/dev/measure_startup.sh [options] <App.app | executable>
 #   --runs N             launches to measure (default 10), after one discarded warm-up launch
 #   --file PATH          pass PATH as the program's first argument (a document opened at launch)
 #   --session A:B:...    restore these files as the last session (PS_PROBE_SESSION); --previews 0:1:2 per file
@@ -49,12 +49,12 @@
 # directory and measured with --marks self: the reference Objective-C++ editor with the same window, menu, toolbar and
 # text view setup as PrimeScroll, for the budget "within 5 ms of a pure Objective-C++ editor".
 #
-# Examples: scripts/measure_startup.sh --runs 15 ~/Applications/PrimeScroll.app
-#           scripts/measure_startup.sh --runs 15 tools/launch_bench/reference_editor.mm
-#           scripts/measure_startup.sh --open --runs 10 --marks none --poll TextEdit /System/Applications/TextEdit.app
+# Examples: scripts/dev/measure_startup.sh --runs 15 ~/Applications/PrimeScroll.app
+#           scripts/dev/measure_startup.sh --runs 15 tools/launch_bench/reference_editor.mm
+#           scripts/dev/measure_startup.sh --open --runs 10 --marks none --poll TextEdit /System/Applications/TextEdit.app
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUNS=10
 FILE=""
 SESSION=""

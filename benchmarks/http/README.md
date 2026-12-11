@@ -11,10 +11,10 @@ that both load generators report failures (`tests/scripts/test_http_load.py`) an
 
 - `benchmarks/http/http_load.c`: the load generator `run_http_benchmarks.py` uses (built with `cc -O2 -pthread`).
   Threads keep many connections in flight with non-blocking sockets and `poll`, and cost about 1.4 us of user
-  CPU per request. Same options, exit codes and JSON keys as `scripts/http_load.py`, plus `--threads` and
+  CPU per request. Same options, exit codes and JSON keys as `scripts/dev/http_load.py`, plus `--threads` and
   `cpu_us_per_request`. Even so, about 14,500 new loopback connections a second is the most this machine sets
   up (system time in the kernel), whatever the generator.
-- `scripts/http_load.py`: the Python generator (standard library only), kept for the gate test and for
+- `scripts/dev/http_load.py`: the Python generator (standard library only), kept for the gate test and for
   machines without a C compiler (`run_http_benchmarks.py --python-load`). N concurrent clients, each a process,
   send one request per connection for a fixed time and report requests per second and the p50 and p99 latency.
   It exits 1 when a response is not 2xx or 3xx and 2 when a client cannot connect.
@@ -34,7 +34,7 @@ that both load generators report failures (`tests/scripts/test_http_load.py`) an
 
 `serve` for the list page is a copy of the example with `serveWorkers(` replaced by `serve(`.
 
-The HTTPS scenario needs OpenSSL 3 (`scripts/openssl3_flags.sh`): `run_http_benchmarks.py` then builds `http_load` with
+The HTTPS scenario needs OpenSSL 3 (`scripts/dev/openssl3_flags.sh`): `run_http_benchmarks.py` then builds `http_load` with
 `-DHTTP_LOAD_TLS` (it speaks `https://`, without checking the certificate), builds both `todo_web` servers with
 `tls_shim.cpp`, makes a throwaway certificate with the `openssl` command and prints a second table that compares each
 server with the same server over plain HTTP. Without OpenSSL 3 it says so and skips the scenario; `--skip-https` skips

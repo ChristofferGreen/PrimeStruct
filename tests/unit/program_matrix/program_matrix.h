@@ -120,7 +120,7 @@ inline bool isThreadsConfig(const ExecutionConfig &config) {
 
 // Corpus mode (TODO-5900): PRIMESTRUCT_VM_THREADS_CORPUS=<n> makes every concurrent case run only the eager schedule
 // once and the threads config n times, each run printing what the eager run printed (runThreadsCorpus). The ctest
-// entries of tests/vm_threads_corpus.txt and scripts/tsan_vm_check.sh set it; without it the cases run their configs.
+// entries of tests/vm_threads_corpus.txt and scripts/dev/tsan_vm_check.sh set it; without it the cases run their configs.
 inline int threadsCorpusRepeats() {
   const char *value = std::getenv("PRIMESTRUCT_VM_THREADS_CORPUS");
   if (value == nullptr || *value == '\0') {

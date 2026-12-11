@@ -1,7 +1,7 @@
 // TLS for /std/net (stdlib/std/net/tls.prime), over OpenSSL 3: server connections from a certificate and key, and client
 // connections that verify the server. Link it with net_shim.cpp into an
 // --emit=optexe program with --link-arg, together with the OpenSSL headers and libraries (docs/spec/stdlib-reference.md,
-// Network; scripts/openssl3_flags.sh prints them). TLS 1.2 and 1.3 only, OpenSSL's default ciphers, ALPN http/1.1.
+// Network; scripts/dev/openssl3_flags.sh prints them). TLS 1.2 and 1.3 only, OpenSSL's default ciphers, ALPN http/1.1.
 //
 // A context and a connection are small positive i32 handles into tables guarded by a mutex, so a handle that was closed
 // is answered with an error instead of reaching freed memory. Different threads may use different connections at once;
@@ -10,7 +10,7 @@
 #include "net_common.h"
 
 #if !__has_include(<openssl/ssl.h>)
-// Missing headers: pass -I<openssl@3 prefix>/include (scripts/openssl3_flags.sh prints it).
+// Missing headers: pass -I<openssl@3 prefix>/include (scripts/dev/openssl3_flags.sh prints it).
 #error "tls_shim.cpp: OpenSSL 3 headers not found (Homebrew: brew install openssl@3; Debian: libssl-dev)"
 #endif
 

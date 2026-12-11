@@ -438,7 +438,7 @@ void initEnvironmentOverrides() {
     startMemoryReport();
     guardSnapshotRun();
     if (s.snapshotHold) {
-      // The guard watches its process now (scripts/start_orphaned_snapshot_run.py waits for this line).
+      // The guard watches its process now (scripts/dev/start_orphaned_snapshot_run.py waits for this line).
       std::fputs("native ui: snapshot run held\n", stdout);
       std::fflush(stdout);
     }

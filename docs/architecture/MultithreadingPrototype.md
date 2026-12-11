@@ -609,7 +609,7 @@ has. The deterministic scheduler stays; it is not replaced.
   schedule once and `--vm-threads` n times, and each threads run must print and exit as the eager run did; the
   `PrimeStruct_vm_threads_corpus_*` entries run every program 20 times that way, split into rounds so no entry
   grows past a few seconds. A program whose output depends on the interleaving is made schedule-independent or
-  removed; none is accepted as flaky. `scripts/tsan_vm_check.sh` builds `primevm` and `primec` with
+  removed; none is accepted as flaky. `scripts/dev/tsan_vm_check.sh` builds `primevm` and `primec` with
   `-fsanitize=thread` in `build-tsan/` (ignored by git; as heavy as a release build) and runs the same list from the
   release doctest binaries; a ThreadSanitizer report or a failed case fails it. It is run by hand, alone.
 - **One OS thread per task**, started with an 8 MiB stack as `optexe` does, with a task table of handles and

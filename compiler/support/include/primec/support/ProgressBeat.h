@@ -2,7 +2,7 @@
 
 // Progress beats for the test watchdog (docs/guides/TestWatchdog.md).
 //
-// scripts/test_watchdog.py starts a test command with a pipe whose write end is
+// scripts/dev/test_watchdog.py starts a test command with a pipe whose write end is
 // inherited as the descriptor named by PRIMESTRUCT_BEAT_FD. A beat is one line
 // written to it by the code that does the work, at the start of each unit of
 // work. Outside the wrapper the variable is unset and every call does nothing.

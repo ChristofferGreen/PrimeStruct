@@ -1,13 +1,13 @@
 // The cryptography of the ACME client (stdlib/std/acme/crypto.prime), over OpenSSL 3: ECDSA P-256 keys, the JSON Web Key
 // and its thumbprint, ES256 signatures, certificate signing requests, and what the manager needs to know about a
 // certificate (when it is valid, which names it covers). Link it with the other shims into an --emit=optexe program, with
-// the OpenSSL headers and libraries (scripts/openssl3_flags.sh prints them).
+// the OpenSSL headers and libraries (scripts/dev/openssl3_flags.sh prints them).
 //
 // Every function writes into a buffer the caller owns and returns the number of bytes written, or a negative code:
 // -1 for an argument that is not usable (an empty or malformed name, a key that is not an ECDSA P-256 key), -2 when the
 // buffer is too small, -3 when OpenSSL failed. Nothing here keeps state, so every function may be called from any thread.
 #if !__has_include(<openssl/evp.h>)
-// Missing headers: pass -I<openssl@3 prefix>/include (scripts/openssl3_flags.sh prints it).
+// Missing headers: pass -I<openssl@3 prefix>/include (scripts/dev/openssl3_flags.sh prints it).
 #error                                                                                             \
     "acme_shim.cpp: OpenSSL 3 headers not found (Homebrew: brew install openssl@3; Debian: libssl-dev)"
 #endif

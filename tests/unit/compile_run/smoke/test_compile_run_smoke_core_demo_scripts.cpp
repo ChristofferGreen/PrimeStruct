@@ -178,7 +178,7 @@ main() {
 
 TEST_CASE("wasm runtime tooling hook executes or reports explicit skip") {
   const std::filesystem::path scriptPath =
-      std::filesystem::current_path().parent_path() / "scripts" / "run_wasm_runtime_checks.sh";
+      std::filesystem::current_path().parent_path() / "scripts" / "dev" / "run_wasm_runtime_checks.sh";
   REQUIRE(std::filesystem::exists(scriptPath));
 
   const std::string outPath =

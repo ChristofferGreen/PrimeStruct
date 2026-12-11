@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/http_load.py: its exit codes and messages, against servers on 127.0.0.1.
+"""Self-test for scripts/dev/http_load.py: its exit codes and messages, against servers on 127.0.0.1.
 
 Nothing here measures time: every run asks for a fixed number of requests, and the server answers from this
 process. The refused connections go to port 0, where nothing can listen.
@@ -53,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def check_compiled_generator(repo: Path, checks, base: str, server) -> None:
-    """benchmarks/http/http_load.c answers with the same exit codes and result keys as scripts/http_load.py."""
+    """benchmarks/http/http_load.c answers with the same exit codes and result keys as scripts/dev/http_load.py."""
     compiler = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
     if compiler is None:
         print("http load self-test: no C compiler, the compiled generator is not checked")
@@ -110,7 +110,7 @@ def main() -> int:
     base = f"http://127.0.0.1:{server.server_address[1]}"
 
     def load(path: str, *extra: str):
-        return run(repo, "http_load.py", base + path, "--connections", "2", "--requests", "3", "--json", *extra)
+        return run(repo, "dev/http_load.py", base + path, "--connections", "2", "--requests", "3", "--json", *extra)
 
     good = load("/ok")
     checks.expect(good.returncode == 0, f"2xx responses must exit 0: {good.returncode} {good.stderr}")
@@ -137,12 +137,12 @@ def main() -> int:
     server.server_close()
 
     # Nothing can listen on port 0, so every connection to it is refused, on any machine and at any time.
-    refused = run(repo, "http_load.py", "http://127.0.0.1:0/", "--connections", "2", "--requests", "3")
+    refused = run(repo, "dev/http_load.py", "http://127.0.0.1:0/", "--connections", "2", "--requests", "3")
     checks.expect(refused.returncode == 2, f"refused connections must exit 2: {refused.returncode}")
     checks.expect("2 of 2 clients failed against 127.0.0.1:0: cannot connect: " in refused.stderr,
                   f"the refusal is named: {refused.stderr!r}")
 
-    usage = run(repo, "http_load.py", "ftp://127.0.0.1/")
+    usage = run(repo, "dev/http_load.py", "ftp://127.0.0.1/")
     checks.expect(usage.returncode == 64, f"a URL that is not http must exit 64: {usage.returncode}")
     return checks.finish()
 

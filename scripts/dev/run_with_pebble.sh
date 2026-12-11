@@ -1,9 +1,9 @@
 #!/bin/sh
 # Runs a command with PEBBLE_BIN set to Pebble, Let's Encrypt's test ACME server, which the ACME tests start themselves
 # (tests/unit/backend_host/test_acme.cpp). Exit 77 (ctest's "skipped") with the reason when Pebble is not installed, as
-# scripts/run_wasm_runtime_checks.sh does for wasmtime. Nothing is installed or downloaded.
+# scripts/dev/run_wasm_runtime_checks.sh does for wasmtime. Nothing is installed or downloaded.
 #
-#   scripts/run_with_pebble.sh <command> [args...]
+#   scripts/dev/run_with_pebble.sh <command> [args...]
 #
 # The order of the search: $PEBBLE_BIN, `pebble` on PATH, $HOME/go/bin/pebble, and $GOBIN or $GOPATH/bin when Go is
 # installed (`go install github.com/letsencrypt/pebble/v2/cmd/pebble@latest` puts it there).

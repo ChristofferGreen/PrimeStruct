@@ -2,7 +2,7 @@
   "schema": "primestruct_semantic_product_index_parity_evidence_v1",
   "description": "Paired checked-in evidence artifact for the unified SemanticProductIndex benchmark report surface. It locks the semantic_product_index_family_counts row shape and definition_validation_worker_mode_deltas parity fields while benchmarks/semantic_memory_baseline_report.json awaits a canonical refresh with --definition-validation-workers both.",
   "baseline_report": "benchmarks/semantic_memory_baseline_report.json",
-  "report_script": "scripts/semantic_memory_benchmark.py",
+  "report_script": "scripts/dev/semantic_memory_benchmark.py",
   "source_contracts": [
     "collect_semantic_product_index_family_counts",
     "compute_definition_validation_worker_mode_deltas"

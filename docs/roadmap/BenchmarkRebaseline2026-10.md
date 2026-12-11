@@ -1,6 +1,6 @@
 # Benchmark re-baseline, 2026-10
 
-Run: `./scripts/benchmark.sh --build-dir "$PWD/build-release" --report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json`
+Run: `./scripts/dev/benchmark.sh --build-dir "$PWD/build-release" --report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json`
 (absolute paths are required; a relative `--build-dir` breaks the compile-speed step).
 
 | entry | before fixes | after fixes | baseline limit |

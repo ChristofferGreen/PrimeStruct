@@ -222,7 +222,7 @@ CI jobs do not pay the sanitizer cost.
 Recommended optional-CI invocation:
 
 ```bash
-./scripts/run_semantics_tsan_smoke.sh
+./scripts/dev/run_semantics_tsan_smoke.sh
 ```
 
 This configures a dedicated TSan build directory, builds the smoke target, and

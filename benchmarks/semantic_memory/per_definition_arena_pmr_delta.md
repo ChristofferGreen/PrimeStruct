@@ -4,7 +4,7 @@
 - Fixture: `math_star_repro`
 - Phase: `semantic-product`
 - Runs: `3`
-- Command: `./scripts/semantic_memory_benchmark.sh --fixtures math_star_repro --phases semantic-product --runs 3 --report-json build-release/benchmarks/semantic_memory_p2_13_report.json`
+- Command: `./scripts/dev/semantic_memory_benchmark.sh --fixtures math_star_repro --phases semantic-product --runs 3 --report-json build-release/benchmarks/semantic_memory_p2_13_report.json`
 
 ## Baseline vs Current
 

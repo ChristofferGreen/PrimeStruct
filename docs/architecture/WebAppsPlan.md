@@ -147,7 +147,7 @@ then `todo_web` deployed with it (TODO-6348). ACME is tested against Pebble, Let
 
 Landed: server-side TLS sockets in `/std/net/tls` (TODO-6343; docs/spec/stdlib-reference.md, TLS). A context loads PEM bytes or files and
 swaps its certificate while connections are open (the ACME renewal path); `tlsBegin` and the resumable `tlsHandshake` let a
-poller start many handshakes without waiting on a slow client; `scripts/openssl3_flags.sh` finds OpenSSL 3, and the TLS tests
+poller start many handshakes without waiting on a slow client; `scripts/dev/openssl3_flags.sh` finds OpenSSL 3, and the TLS tests
 are skipped with a message where it is missing.
 
 Landed: HTTPS in `serve` and `serveWorkers` (TODO-6344; docs/spec/stdlib-reference.md, HTTPS). `ServerConfig.tls` takes a context
@@ -209,13 +209,13 @@ with plain HTTP on 80; without a domain it serves plain HTTP, as before. The nex
 `examples/apps/todo_web` is the pattern for any app: the deployment is one optexe binary, built where it runs or copied
 to a machine of the same kind. No container, image or orchestrator is involved, and none is planned.
 
-Build it with the shims and OpenSSL 3 (`scripts/openssl3_flags.sh` prints the flags; the machine needs the OpenSSL 3
+Build it with the shims and OpenSSL 3 (`scripts/dev/openssl3_flags.sh` prints the flags; the machine needs the OpenSSL 3
 runtime library, nothing else):
 
 ```
 primec --emit=optexe examples/apps/todo_web/main.prime -o todo_web \
   --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/net/native/tls_shim.cpp \
-  --link-arg stdlib/std/net/native/acme_shim.cpp --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+  --link-arg stdlib/std/net/native/acme_shim.cpp --link-arg stdlib/std/os/os_posix.cpp $(scripts/dev/openssl3_flags.sh)
 ```
 
 - **Name and ports.** The domain's DNS record must point at the machine, and the machine must be reachable from the

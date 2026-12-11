@@ -17,8 +17,8 @@ Default N is 5,000,000 in all implementations.
 
 Run after a release build via:
 - `./scripts/compile.sh --release`
-- `./scripts/benchmark.sh --build-dir ./build-release`
-- `./scripts/benchmark.sh --build-dir ./build-release --report-json ./build-release/benchmarks/benchmark_report.json --baseline-json ./benchmarks/benchmark_baseline.json`
+- `./scripts/dev/benchmark.sh --build-dir ./build-release`
+- `./scripts/dev/benchmark.sh --build-dir ./build-release --report-json ./build-release/benchmarks/benchmark_report.json --baseline-json ./benchmarks/benchmark_baseline.json`
 
 You can change the number of runs with `BENCH_RUNS` and control the output
 folder with `BENCH_DIR`.
@@ -33,12 +33,12 @@ speed baseline; `primestruct_cpp` is the old C++ emitter at `-O3` and is not):
 - `primestruct_optexe`: `--emit=optexe` (IR to C++ to the host compiler at `-O2`) when a host
   C++ compiler is available.
 
-`scripts/benchmark_backends.py` records the same programs at every optimization level
+`scripts/dev/benchmark_backends.py` records the same programs at every optimization level
 (vm-step-O0, vm-O0, vm-O2, native-O0, native-O2, optexe-O2, exe) next to the C reference.
 
 ## Startup (bytecode size and load time)
 
-`benchmarks/startup/` holds a 3-line program and the PNG reader; `scripts/benchmark.sh` also compiles
+`benchmarks/startup/` holds a 3-line program and the PNG reader; `scripts/dev/benchmark.sh` also compiles
 `examples/native_ui/hello_button.prime` (medium) and `examples/apps/text_editor/main.prime` (the large app) with
 `primec --emit=ir`. The `startup` rows record the bytecode size (`artifact_size_bytes`, deterministic apart from the
 length of the checkout path, and checked with `--size-regression-ratio`) and the mean time of `primevm file.psir` over
@@ -122,7 +122,7 @@ This benchmark fills a `vector<i64>` with 1,000 values and sums it by index
 count and storage goes through the vector record's address, so it measures
 how well the backends handle local addresses (`local-sroa`,
 docs/architecture/OptimizingBackendsPlan.md section 12). It is run by
-`scripts/benchmark_backends.py`; `scripts/benchmark.sh` does not include it.
+`scripts/dev/benchmark_backends.py`; `scripts/dev/benchmark.sh` does not include it.
 
 Files:
 - `benchmarks/vector_sum.c`
@@ -151,11 +151,11 @@ The generated source is written to the benchmark output directory.
 
 The benchmark runner can emit a deterministic report artifact:
 
-- `./scripts/benchmark.sh --build-dir build-release --report-json build-release/benchmarks/benchmark_report.json`
+- `./scripts/dev/benchmark.sh --build-dir build-release --report-json build-release/benchmarks/benchmark_report.json`
 
 To enforce baseline regression checks (used by CI), run:
 
-- `./scripts/benchmark.sh --build-dir build-release --report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json`
+- `./scripts/dev/benchmark.sh --build-dir build-release --report-json build-release/benchmarks/benchmark_report.json --baseline-json benchmarks/benchmark_baseline.json`
 
 Threshold checking is handled by:
 
@@ -198,13 +198,13 @@ Semantic memory benchmark fixtures live under:
 
 Run the semantic memory harness after building `primec`:
 
-- `./scripts/semantic_memory_benchmark.sh`
-- `python3 scripts/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --report-json build-release/benchmarks/semantic_memory_report.json`
-- `python3 scripts/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --semantic-product-force on --report-json build-release/benchmarks/semantic_memory_force_on_report.json`
-- `python3 scripts/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --phases ast-semantic --semantic-product-force both --semantic-phase-counters --report-json build-release/benchmarks/semantic_memory_force_ab_report.json`
-- `python3 scripts/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --semantic-validation-without-fact-emission on --report-json build-release/benchmarks/semantic_memory_no_facts_report.json`
-- `python3 scripts/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --semantic-validation-without-fact-emission both --report-json build-release/benchmarks/semantic_memory_validation_vs_facts_ab_report.json`
-- `python3 scripts/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --fact-families callable_summaries --report-json build-release/benchmarks/semantic_memory_callable_only_report.json`
+- `./scripts/dev/semantic_memory_benchmark.sh`
+- `python3 scripts/dev/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --report-json build-release/benchmarks/semantic_memory_report.json`
+- `python3 scripts/dev/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --semantic-product-force on --report-json build-release/benchmarks/semantic_memory_force_on_report.json`
+- `python3 scripts/dev/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --phases ast-semantic --semantic-product-force both --semantic-phase-counters --report-json build-release/benchmarks/semantic_memory_force_ab_report.json`
+- `python3 scripts/dev/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --semantic-validation-without-fact-emission on --report-json build-release/benchmarks/semantic_memory_no_facts_report.json`
+- `python3 scripts/dev/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --semantic-validation-without-fact-emission both --report-json build-release/benchmarks/semantic_memory_validation_vs_facts_ab_report.json`
+- `python3 scripts/dev/semantic_memory_benchmark.py --repo-root . --primec build-release/primec --runs 3 --fact-families callable_summaries --report-json build-release/benchmarks/semantic_memory_callable_only_report.json`
 
 The semantic memory report schema is:
 
@@ -284,7 +284,7 @@ Phase-one success checker:
 
 CI artifact wrapper (always emits run manifest/log artifacts, including failures):
 
-- `python3 scripts/semantic_memory_ci_artifacts.py --mode full --repo-root . --primec build-release/primec --benchmark-report build-release/benchmarks/semantic_memory_report.json --budget-report build-release/benchmarks/semantic_memory_budget_check_report.json --trend-report build-release/benchmarks/semantic_memory_trend_report.json --history-dir build-release/benchmarks/semantic_memory_history --artifacts-dir build-release/benchmarks/semantic_memory_artifacts`
+- `python3 scripts/dev/semantic_memory_ci_artifacts.py --mode full --repo-root . --primec build-release/primec --benchmark-report build-release/benchmarks/semantic_memory_report.json --budget-report build-release/benchmarks/semantic_memory_budget_check_report.json --trend-report build-release/benchmarks/semantic_memory_trend_report.json --history-dir build-release/benchmarks/semantic_memory_history --artifacts-dir build-release/benchmarks/semantic_memory_artifacts`
 - In `benchmark`/`full` modes, the wrapper clears prior report outputs first so
   failed runs cannot accidentally re-publish stale benchmark/budget JSON files
   from earlier successful runs.
@@ -295,7 +295,7 @@ CTest/CMake gates:
 - `cmake --build build-release --target primestruct_semantic_memory_trend_check`
 - `PrimeStruct_semantic_memory_benchmark` runs the wrapper in collector-only mode (`--skip-budget-check-in-benchmark`) so the release path always captures a fresh report/history/artifact bundle before policy evaluation.
 - `PrimeStruct_semantic_memory_trend` runs the sustained budget gate against that collected report/history set, so release-gate failures are attributed to the policy step instead of the collector step.
-- Both targets still run through `scripts/semantic_memory_ci_artifacts.py`, so machine-readable report bundles are available in `build-release/benchmarks/semantic_memory_artifacts/` even when one step fails.
+- Both targets still run through `scripts/dev/semantic_memory_ci_artifacts.py`, so machine-readable report bundles are available in `build-release/benchmarks/semantic_memory_artifacts/` even when one step fails.
 
 ## Type-Graph Budget Gates
 

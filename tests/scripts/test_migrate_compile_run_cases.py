@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test for scripts/migrate_compile_run_cases.py (TODO-5466)."""
+"""Self-test for scripts/dev/migrate_compile_run_cases.py (TODO-5466)."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     repo = parser.parse_args().repo_root.resolve()
-    script = repo / "scripts" / "migrate_compile_run_cases.py"
+    script = repo / "scripts" / "dev" / "migrate_compile_run_cases.py"
     failures: list[str] = []
 
     def check(condition: bool, message: str) -> None:
