@@ -2511,6 +2511,7 @@ are left unarchived.
 | TODO-6079 | One demangle helper; lowering messages show the user's spelling of generic names | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6080 | A diagnostic column and snippet are those of the source the user wrote, not the text-filtered form | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6081 | An unknown `break` is reported at the user's `break`, not inside stdlib/std/file/file.prime | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
+| TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-6083 | The arity and shape of an `on_error` handler are checked in semantics | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6084 | Internal lowering errors (`missing semantic-product ...`) say so | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
 | TODO-6086 | Native coverage kept after the Apple shard cleanup | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
