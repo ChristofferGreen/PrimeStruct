@@ -720,9 +720,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the six SoA rewrite files and their shared unit only.
   - notes: Safe alongside the lowerer and backend leaves.
 
-- [ ] TODO-5976: The semantic product publishes parsed types, and the lowerer stops re-parsing type text
+- [~] TODO-5976: The semantic product publishes parsed types, and the lowerer stops re-parsing type text
   - owner: ai
   - status: deferred
+  - claimed_by: lang-b (worktree-agent-a854a9b2fbf5782b9), 2026-12-10
   - created_at: 2026-11-12
   - phase: Code reuse (docs/CodeReusePlan.md, section 3)
   - parallel_track: reuse-type-model
