@@ -96,7 +96,7 @@ IsolatedDemoScript createIsolatedDemoScript(std::string_view fixtureDirName) {
   const std::filesystem::path rootDir = recreateScratchDir(fixtureDirName);
 
   std::error_code ec;
-  std::filesystem::create_directories(rootDir / "scripts", ec);
+  std::filesystem::create_directories(rootDir / "scripts" / "demos", ec);
   REQUIRE(!ec);
 
   const std::filesystem::path isolatedScriptPath =
