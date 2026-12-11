@@ -162,6 +162,15 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | ready | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
+| TODO-7301 | `support` includes nothing above it: the frontend types and the optimized C++ emitter leave its headers and sources | ready | repo-architecture |
+| TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
+| TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
+| TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker | ready | repo-architecture |
+| TODO-7305 | `primevm_main.cpp` lives in `compiler/bin`, not in the VM component | ready | repo-architecture |
+| TODO-7306 | `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public | ready | repo-architecture |
+| TODO-7307 | `native` and the VM share the JIT host header through a public header | ready | repo-architecture |
+| TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | ready | repo-architecture |
+| TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | ready | repo-architecture |
 
 ### Ready Now
 
@@ -853,3 +862,111 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
+- [ ] TODO-7301: `support` includes nothing above it: the frontend types and the optimized C++ emitter leave its headers and sources
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `compiler/support` headers `CallbackTypes.h`, `SourceLocationMapper.h`, `TextFilterPipeline.h`, `TransformRegistry.h` and `TransformRules.cpp` include `primec/ast/Ast.h`, `primec/frontend/ExpandedSource.h` and `primec/frontend/TokenTree.h`, and `compiler/support/src/ExternalTooling.cpp` includes `primec/backend/IrToOptCppEmitter.h`, although `architecture.toml` puts `support` at the bottom. Move the text-filter pipeline and transform registry that name frontend types up to `compiler/syntax`, and `ExternalTooling.cpp` (with `CppPrecompiledHeader.cpp` if it follows) to `compiler/backends/opt_cpp` or split the emitter-independent part out, then delete the exceptions `support-includes-syntax-frontend-types` and `support-includes-opt-cpp-emitter` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: moving files or splitting an interface between components only; no behavior change.
+
+- [ ] TODO-7302: `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `compiler/syntax/include/primec/frontend/SemanticProduct.h` includes `primec/semantic_product/DirectCallFacts.h` and `MethodCallFacts.h` (facts the `sema` layer produces), and `compiler/syntax/src/frontend/CompileTimeEvaluation.cpp` and `CompileTimeEvaluationFileLocal.h` include `primec/runtime/VmKernelBoundary.h` from `runtime/vm`. Place the semantic product header in `compiler/sema` (or the fact types in `syntax`), and give the compile-time evaluator the kernel boundary description through `support` or an interface it owns; then delete `syntax-includes-sema-product-facts` and `syntax-includes-vm-kernel-boundary` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: moving headers or inverting one dependency only; no semantic change.
+
+- [ ] TODO-7303: `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: About fifty `compiler/sema/src` files include `primec/ir/StdlibCollectionPaths.h` and `primec/ir/SoaPathHelpers.h`, which live in `compiler/ir/include/primec/ir/` although they are name tables the semantics layer uses first. Move the two headers (and their `.cpp` if any) to `compiler/sema` or `compiler/support` and update the includes of `ir`, `driver` and the tests; then delete `sema-includes-ir-stdlib-paths` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has no `sema-includes-ir-stdlib-paths` exception and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: moving the two headers and updating include lines only.
+
+- [ ] TODO-7304: `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `compiler/ir/src/IrPreparation.cpp` includes `primec/backend/IrBackendProfiles.h` (`compiler/backends/registry`) and `primec/pipeline/LibraryLink.h` (`compiler/driver`). Pass the backend profile and the link step in as arguments (or move the part of preparation that needs them up to the driver), then delete `ir-includes-backend-profiles` and `ir-includes-driver-library-link` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: inverting two dependencies of one function; no change of what preparation produces.
+
+- [ ] TODO-7305: `primevm_main.cpp` lives in `compiler/bin`, not in the VM component
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `runtime/vm/src/primevm_main.cpp` is the `primevm` executable's `main`, compiled by `compiler/bin/CMakeLists.txt`, but it includes `primec/backend/NativeJit.h`, `primec/backend/IrBackendProfiles.h`, `primec/pipeline/CliDriver.h`, `CliUsage.h` and `CompilePipeline.h`, which the VM component sits below. `git mv` it to `compiler/bin/src/`, update `compiler/bin/CMakeLists.txt` and the scripts that name its path, and delete `vm-main-includes-native-jit`, `vm-main-includes-backend-profiles` and `vm-main-includes-driver-pipeline` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has none of the three exceptions and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: moving one file and its path references only.
+
+- [ ] TODO-7306: `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `compiler/driver/src/BuildFunctionStepEmbed.cpp` includes `primec/embed/ScriptEngine.h` (it is compiled by `compiler/bin` into `primec_build_function_steps_lib`, above the embedding library), and `runtime/embed/src/ScriptEngine.cpp` includes the driver's private `compiler/driver/src/EmitDeps.h` by relative path. Move the first file to `compiler/bin/src/` and give the second header a public home (`compiler/driver/include/primec/pipeline/` or `support`); then delete `driver-includes-embed-script-engine` and `embed-includes-driver-private-emit-deps` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: moving one file and publishing one header only.
+
+- [ ] TODO-7307: `native` and the VM share the JIT host header through a public header
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `compiler/backends/native/src/NativeJit.cpp` includes the VM's private `runtime/vm/src/VmNativeJitHost.h` by the relative path `../../../../runtime/vm/src/VmNativeJitHost.h`. Move the declarations both sides need to `runtime/vm/include/primec/runtime/` (or the native tier's include directory) and delete `native-includes-vm-private-jit-host` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has no `native-includes-vm-private-jit-host` exception and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: publishing one header and updating two include lines only.
+
+- [ ] TODO-7308: `driver` uses the public headers of `syntax` and `sema`, not their private sources
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: The compile pipeline (`CompilePipeline.cpp`, `CompilePipelineInternal.h`, `CompilePipelineSource.cpp`, `CompilePipelineStages.cpp`, `CompilePipelineStdlib.cpp`), `ProgramOutline.cpp` and `TestCommand.cpp` in `compiler/driver/src` include private headers of `compiler/syntax/src/frontend/` (`ExpandedSourceBuilder.h`) and `compiler/sema/src/` (`PurityAnalysis.h`, `PurityAssertions.h`, `SemanticsHelpers.h`, `SemanticsSummaryTransform.h`, `SemanticsValidateTransforms.h`, `TestTransform.h`, `TypeResolutionGraph.h`) by relative path. Give each entry point the driver needs a public header (a narrow interface, not the whole helper header), and delete `driver-includes-syntax-private-source-builder` and `driver-includes-sema-private-headers` from `architecture.toml`.
+  - acceptance:
+    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: publishing the interfaces the driver already uses; no change of the semantics or syntax code.
+
+- [ ] TODO-7309: CMake targets match the components, and each target links and sees only what its component may use
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: Targets cut across components: `primec_ir_lib` compiles the `compiler/driver/src/*` pipeline sources and `compiler/backends/registry/src/IrBackendProfiles.cpp`, `primec_frontend_lib` compiles the `compiler/sema/src` sources, and `primec_backend_emitters_lib` compiles the four backends plus two `compiler/support/src` files, so the link check of `architecture.toml` (a target belongs to the component of its CMakeLists.txt) cannot see those edges. `PRIMESTRUCT_PUBLIC_INCLUDE_DIRS` in `cmake/PrimeStructComponents.cmake` also hands every library every component's include directory. Give each component its own library (`primec_sema_lib`, `primec_driver_lib`, one per backend), keep the old names as umbrellas, narrow the include directories of each target to its component's `depends`, and extend `check_include_layers.py` to fail when a target compiles a source outside its component. Split into smaller leaves before starting if one commit cannot carry it.
+  - acceptance:
+    - every target compiles only sources of its own component and `check_include_layers.py` checks that
+    - a target's public include directories are those of its component and its `depends`
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: target and include-directory restructuring plus the one checker rule; no source changes beyond include lines.
