@@ -698,7 +698,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [~] TODO-5976: The semantic product publishes parsed types, and the lowerer stops re-parsing type text
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a854a9b2fbf5782b9), 2026-12-10
+  - claimed_by: lang-b (worktree-agent-aedf7da9912ce6e3d), 2026-12-10
   - created_at: 2026-11-12
   - phase: Code reuse (docs/CodeReusePlan.md, section 3)
   - parallel_track: reuse-type-model
@@ -709,9 +709,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this block closes when its leaves have; no code under this id.
   - notes: leaves run one after the other (each touches lowerer files the next one reads). Do not start in compiler/sema/src diagnostics code (TODO-5977).
 
-- [ ] TODO-7285: The remaining type-text classifiers take the type reference
+- [~] TODO-7285: The remaining type-text classifiers take the type reference
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-aedf7da9912ce6e3d), 2026-12-10
   - created_at: 2026-12-10
   - phase: Code reuse (TODO-5976, leaf 4b)
   - parallel_track: reuse-type-model
