@@ -881,9 +881,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: target restructuring only; no source changes beyond include lines.
 
-- [ ] TODO-7319: Each target sees only the include directories of its component and its `depends`
+- [~] TODO-7319: Each target sees only the include directories of its component and its `depends`
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-a85ee1021967eda23), 2026-12-11
   - blocked_on: TODO-7318
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
