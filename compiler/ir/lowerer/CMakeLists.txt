@@ -7,7 +7,11 @@ set(_primestruct_ir_lowerer_sources
   IrLowererIndexedAccessEmit.cpp
   IrLowererCallResolution.cpp
   IrLowererInlineNativeCallDispatch.cpp
+  IrLowererInlineCallContext.cpp
   IrLowererInlineCallDispatcher.cpp
+  IrLowererInlineHostCall.cpp
+  IrLowererInlineIntrinsicCalls.cpp
+  IrLowererInlineRealCall.cpp
   IrLowererInlineDispatchKeyValueRules.cpp
   IrLowererInlineDispatchVectorRules.cpp
   IrLowererInlineTargetClassifier.cpp

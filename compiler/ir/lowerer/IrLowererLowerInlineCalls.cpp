@@ -1,4 +1,8 @@
 #include "IrLowererLowerInlineCalls.h"
+#include "IrLowererInlineCallContext.h"
+#include "IrLowererInlineHostCall.h"
+#include "IrLowererInlineIntrinsicCalls.h"
+#include "IrLowererInlineRealCall.h"
 #include "IrLowererFunctionAddress.h"
 #include "IrLowererStringPushMarks.h"
 #include "IrLowererCollectionRecordShapes.h"
@@ -63,597 +67,67 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
     }
     diagnosticSink.capturePrimarySpanIfUnset(span);
   };
-
-  OnErrorByDefinition &onErrorByDef = *onErrorByDefPtr;
-  auto *&activeInlineContext = stateOut.activeInlineContext;
-  auto &inlineStack = stateOut.inlineStack;
-  auto &function = setupStage.function;
-  auto &nextLocal = setupStage.nextLocal;
-  auto &structNames = setupStage.structNames;
-  auto &fileScopeStack = setupStage.fileScopeStack;
-  auto &currentOnError = setupStage.currentOnError;
-  auto &currentReturnResult = setupStage.currentReturnResult;
-  auto &realCallReservationIndex = setupStage.realCallReservationIndex;
-  auto &setupLocalsOrchestration = setupStage.setupLocalsOrchestration;
-  const auto &runtimeErrorAndStringLiteralSetup =
-      setupLocalsOrchestration.runtimeErrorAndStringLiteralSetup;
-  const auto &stringLiteralHelpers = runtimeErrorAndStringLiteralSetup.stringLiteralHelpers;
-  auto &internString = stringLiteralHelpers.internString;
-  auto &resolveStringTableTarget = stringLiteralHelpers.resolveStringTableTarget;
-  const auto &runtimeErrorEmitters = runtimeErrorAndStringLiteralSetup.runtimeErrorEmitters;
-  auto &emitArrayIndexOutOfBounds = runtimeErrorEmitters.emitArrayIndexOutOfBounds;
-  const auto &bindingTypeAdapters = setupLocalsOrchestration.bindingTypeAdapters;
-  auto &isBindingMutable = bindingTypeAdapters.isBindingMutable;
-  auto &setReferenceArrayInfo = bindingTypeAdapters.setReferenceArrayInfo;
-  auto &bindingKind = bindingTypeAdapters.bindingKind;
-  auto &hasExplicitBindingTypeTransform = stateOut.hasExplicitBindingTypeTransform;
-  auto &isStringBinding = bindingTypeAdapters.isStringBinding;
-  auto &isFileErrorBinding = bindingTypeAdapters.isFileErrorBinding;
-  auto &bindingValueKind = bindingTypeAdapters.bindingValueKind;
-  const auto &structArrayInfoAdapters = setupLocalsOrchestration.structArrayInfoAdapters;
-  auto &applyStructArrayInfo = structArrayInfoAdapters.applyStructArrayInfo;
-  auto &applyStructValueInfo = setupLocalsOrchestration.applyStructValueInfo;
-  auto &getReturnInfo = setupStage.inferenceSetupBootstrap.getReturnInfo;
-  auto &resolveMethodCallDefinition =
-      setupStage.inferenceSetupBootstrap.resolveMethodCallDefinition;
-  auto &inferExprKind = setupStage.inferenceSetupBootstrap.inferExprKind;
-  auto &appendInstructionSourceRange = stateOut.appendInstructionSourceRange;
-  auto &pushFileScope = stateOut.pushFileScope;
-  auto &popFileScope = stateOut.popFileScope;
-  const auto &structSlotResolutionAdapters = setupLocalsOrchestration.structSlotResolutionAdapters;
-  auto &resolveStructSlotLayout = structSlotResolutionAdapters.resolveStructSlotLayout;
-  const auto &uninitializedResolutionAdapters =
-      setupLocalsOrchestration.uninitializedResolutionAdapters;
-  auto &inferStructExprPath = uninitializedResolutionAdapters.inferStructExprPath;
-  auto &emitExpr = stateOut.emitExpr;
-  auto &emitStatement = stateOut.emitStatement;
-  auto &emitStringValueForCall = stateOut.emitStringValueForCall;
-  auto &allocTempLocal = stateOut.allocTempLocal;
-  auto &resolveDefinitionCall = stateOut.resolveDefinitionCall;
-  const auto &structTypeResolutionAdapters =
-      setupLocalsOrchestration.setupTypeAndStructTypeAdapters.structTypeResolutionAdapters;
-  auto &resolveStructTypeName = structTypeResolutionAdapters.resolveStructTypeName;
-  auto &emitStructCopySlots = stateOut.emitStructCopySlots;
-  auto &emitFileScopeCleanup = stateOut.emitFileScopeCleanup;
-  // TODO-4747 Phase 1: definitions statically identified as safe for real
-  // (non-inlined) Call/CallVoid emission - see
-  // computeRealCallEligibleDefinitionPaths - are redirected here instead of
-  // falling through to the inline path below. `imm` is a placeholder
-  // ((1<<32)|reservationIndex, unambiguous since real function counts never
-  // approach 2^32) rewritten to the callee's final module.functions index by
-  // a fixup pass once every reserved function has been appended (mutual
-  // recursion means the callee's final index isn't known yet here, and may
-  // not even be known when the *caller* is fully lowered, if the caller
-  // comes first in reservation order). Arguments are resolved to callee
-  // parameter order via the same buildInlineCallOrderedArguments the inline
-  // path below uses (so named arguments and callee-side defaults work
-  // identically here - a naive left-to-right walk of callExpr.args would
-  // silently mis-order or drop them), then evaluated via the ordinary
-  // emitExpr path and left on the shared operand stack - the callee's own
-  // prologue is responsible for popping them into its locals, matching the
-  // calling convention already used by every existing Call/CallVoid site.
-  // Host definitions ([host] f(...) {}) lower to CallHost: arguments on the
-  // stack, import index in imm. The import table lives on the module.
+  InlineCallContext callContext(setupStage,
+                            stateOut,
+                            callResolutionAdapters,
+                            onErrorByDefPtr,
+                            callExpr,
+                            callee,
+                            callerLocals,
+                            requireValue,
+                            error);
+  auto &onErrorByDef = callContext.onErrorByDef;
+  auto *&activeInlineContext = callContext.activeInlineContext;
+  auto &inlineStack = callContext.inlineStack;
+  auto &function = callContext.function;
+  auto &nextLocal = callContext.nextLocal;
+  auto &structNames = callContext.structNames;
+  auto &fileScopeStack = callContext.fileScopeStack;
+  auto &currentOnError = callContext.currentOnError;
+  auto &currentReturnResult = callContext.currentReturnResult;
+  auto &internString = callContext.internString;
+  auto &resolveStringTableTarget = callContext.resolveStringTableTarget;
+  auto &emitArrayIndexOutOfBounds = callContext.emitArrayIndexOutOfBounds;
+  auto &isBindingMutable = callContext.isBindingMutable;
+  auto &setReferenceArrayInfo = callContext.setReferenceArrayInfo;
+  auto &bindingKind = callContext.bindingKind;
+  auto &hasExplicitBindingTypeTransform = callContext.hasExplicitBindingTypeTransform;
+  auto &isStringBinding = callContext.isStringBinding;
+  auto &isFileErrorBinding = callContext.isFileErrorBinding;
+  auto &bindingValueKind = callContext.bindingValueKind;
+  auto &applyStructArrayInfo = callContext.applyStructArrayInfo;
+  auto &applyStructValueInfo = callContext.applyStructValueInfo;
+  auto &getReturnInfo = callContext.getReturnInfo;
+  auto &resolveMethodCallDefinition = callContext.resolveMethodCallDefinition;
+  auto &inferExprKind = callContext.inferExprKind;
+  auto &appendInstructionSourceRange = callContext.appendInstructionSourceRange;
+  auto &pushFileScope = callContext.pushFileScope;
+  auto &popFileScope = callContext.popFileScope;
+  auto &resolveStructSlotLayout = callContext.resolveStructSlotLayout;
+  auto &inferStructExprPath = callContext.inferStructExprPath;
+  auto &emitExpr = callContext.emitExpr;
+  auto &emitStatement = callContext.emitStatement;
+  auto &emitStringValueForCall = callContext.emitStringValueForCall;
+  auto &allocTempLocal = callContext.allocTempLocal;
+  auto &resolveDefinitionCall = callContext.resolveDefinitionCall;
+  auto &resolveStructTypeName = callContext.resolveStructTypeName;
+  auto &emitStructCopySlots = callContext.emitStructCopySlots;
+  auto &emitFileScopeCleanup = callContext.emitFileScopeCleanup;
   if (isFunctionAddressDefinition(callee)) {
     return lowerFunctionAddressCall(callee, setupStage, function.instructions, requireValue, error);
   }
-  if (isHostDefinition(callee) && isAtomicIntrinsicHostPath(callee.fullPath)) {
-    // An atomic operation of /std/sync: the cell address and the values on the stack, then one Atomic* opcode
-    // whose imm is the width (docs/spec/vm-design.md, Atomics).
-    std::string_view operation =
-        std::string_view(callee.fullPath).substr(std::string_view("/std/sync/__psatomic_").size());
-    uint64_t width = 0;
-    if (operation.ends_with("_i32")) {
-      width = 32;
-    } else if (operation.ends_with("_i64")) {
-      width = 64;
-    }
-    if (width != 0) {
-      operation.remove_suffix(4);
-    }
-    std::optional<IrOpcode> opcode;
-    size_t operandCount = 0;
-    if (operation == "load") {
-      opcode = IrOpcode::AtomicLoad;
-      operandCount = 1;
-    } else if (operation == "store") {
-      opcode = IrOpcode::AtomicStore;
-      operandCount = 2;
-    } else if (operation == "add") {
-      opcode = IrOpcode::AtomicAdd;
-      operandCount = 2;
-    } else if (operation == "exchange") {
-      opcode = IrOpcode::AtomicExchange;
-      operandCount = 2;
-    } else if (operation == "compare_exchange") {
-      opcode = IrOpcode::AtomicCompareExchange;
-      operandCount = 3;
-    }
-    if (width == 0 || !opcode.has_value()) {
-      error = "unknown atomic operation: " + callee.fullPath;
-      return false;
-    }
-    std::vector<Expr> atomicParams;
-    std::vector<const Expr *> atomicOrderedArgs;
-    std::vector<const Expr *> atomicPackedArgs;
-    size_t atomicPackedParamIndex = 0;
-    if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
-                                                     callee,
-                                                     structNames,
-                                                     callerLocals,
-                                                     atomicParams,
-                                                     atomicOrderedArgs,
-                                                     atomicPackedArgs,
-                                                     atomicPackedParamIndex,
-                                                     error)) {
-      return false;
-    }
-    if (!atomicPackedArgs.empty() || atomicOrderedArgs.size() != operandCount ||
-        callee.parameters.size() != operandCount) {
-      error = "atomic operation argument mismatch for " + callee.fullPath;
-      return false;
-    }
-    for (const Expr *argExpr : atomicOrderedArgs) {
-      if (argExpr == nullptr) {
-        error = "internal error: missing argument for atomic operation " + callee.fullPath;
-        return false;
-      }
-      if (!emitExpr(*argExpr, callerLocals)) {
-        return false;
-      }
-    }
-    function.instructions.push_back({*opcode, width});
-    if (!requireValue && *opcode != IrOpcode::AtomicStore) {
-      function.instructions.push_back({IrOpcode::Pop, 0});
-    }
-    return true;
-  }
-  if (isHostDefinition(callee) && isMutexIntrinsicHostPath(callee.fullPath)) {
-    // A lock operation of a /std/sync Mutex: the lock slot address on the stack, then MutexLock or MutexUnlock
-    // (docs/spec/vm-design.md, Mutexes).
-    const std::string_view operation =
-        std::string_view(callee.fullPath).substr(std::string_view("/std/sync/__psmutex_").size());
-    std::optional<IrOpcode> opcode;
-    if (operation == "lock") {
-      opcode = IrOpcode::MutexLock;
-    } else if (operation == "unlock") {
-      opcode = IrOpcode::MutexUnlock;
-    }
-    if (!opcode.has_value()) {
-      error = "unknown mutex operation: " + callee.fullPath;
-      return false;
-    }
-    std::vector<Expr> mutexParams;
-    std::vector<const Expr *> mutexOrderedArgs;
-    std::vector<const Expr *> mutexPackedArgs;
-    size_t mutexPackedParamIndex = 0;
-    if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
-                                                     callee,
-                                                     structNames,
-                                                     callerLocals,
-                                                     mutexParams,
-                                                     mutexOrderedArgs,
-                                                     mutexPackedArgs,
-                                                     mutexPackedParamIndex,
-                                                     error)) {
-      return false;
-    }
-    if (!mutexPackedArgs.empty() || mutexOrderedArgs.size() != 1 || callee.parameters.size() != 1 ||
-        mutexOrderedArgs.front() == nullptr) {
-      error = "mutex operation argument mismatch for " + callee.fullPath;
-      return false;
-    }
-    if (!emitExpr(*mutexOrderedArgs.front(), callerLocals)) {
-      return false;
-    }
-    function.instructions.push_back({*opcode, 0});
-    return true;
-  }
-  if (isHostDefinition(callee) && isChannelIntrinsicHostPath(callee.fullPath)) {
-    // What a /std/sync Channel is built from besides its lock (docs/spec/vm-design.md, Conditions): the condition
-    // slot address (and for a wait the lock slot address after it) on the stack, then the opcode; or the runtime
-    // error of a send on a closed channel.
-    const std::string_view operation =
-        std::string_view(callee.fullPath).substr(std::string_view("/std/sync/").size());
-    std::optional<IrOpcode> opcode;
-    size_t operandCount = 0;
-    if (operation == "__pscondition_wait") {
-      opcode = IrOpcode::ConditionWait;
-      operandCount = 2;
-    } else if (operation == "__pscondition_notify") {
-      opcode = IrOpcode::ConditionNotify;
-      operandCount = 1;
-    } else if (operation != "__pschannel_send_closed") {
-      error = "unknown channel operation: " + callee.fullPath;
-      return false;
-    }
-    std::vector<Expr> channelParams;
-    std::vector<const Expr *> channelOrderedArgs;
-    std::vector<const Expr *> channelPackedArgs;
-    size_t channelPackedParamIndex = 0;
-    if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
-                                                     callee,
-                                                     structNames,
-                                                     callerLocals,
-                                                     channelParams,
-                                                     channelOrderedArgs,
-                                                     channelPackedArgs,
-                                                     channelPackedParamIndex,
-                                                     error)) {
-      return false;
-    }
-    if (!channelPackedArgs.empty() || channelOrderedArgs.size() != operandCount ||
-        callee.parameters.size() != operandCount) {
-      error = "channel operation argument mismatch for " + callee.fullPath;
-      return false;
-    }
-    for (const Expr *argExpr : channelOrderedArgs) {
-      if (argExpr == nullptr) {
-        error = "internal error: missing argument for channel operation " + callee.fullPath;
-        return false;
-      }
-      if (!emitExpr(*argExpr, callerLocals)) {
-        return false;
-      }
-    }
-    if (opcode.has_value()) {
-      function.instructions.push_back({*opcode, 0});
-    } else {
-      ir_lowerer::emitSendOnClosedChannel(function, internString);
-    }
-    return true;
+  if (const std::optional<bool> emitted = tryEmitInlineIntrinsicCall(callContext); emitted.has_value()) {
+    return *emitted;
   }
   if (isHostDefinition(callee)) {
-    const auto hostKind = [](std::string_view typeName) -> std::optional<IrHostValueKind> {
-      const auto canonical = canonicalHostTypeName(typeName);
-      if (!canonical.has_value()) {
-        return std::nullopt;
-      }
-      if (*canonical == "i32")
-        return IrHostValueKind::I32;
-      if (*canonical == "i64")
-        return IrHostValueKind::I64;
-      if (*canonical == "u64")
-        return IrHostValueKind::U64;
-      if (*canonical == "u8")
-        return IrHostValueKind::U8;
-      if (*canonical == "f32")
-        return IrHostValueKind::F32;
-      if (*canonical == "f64")
-        return IrHostValueKind::F64;
-      if (*canonical == "string")
-        return IrHostValueKind::String;
-      if (*canonical == "text")
-        return IrHostValueKind::Text;
-      return IrHostValueKind::Bool;
-    };
-    if (setupStage.outModule == nullptr) {
-      error = "internal error: host call lowering has no module for " + callee.fullPath;
-      return false;
-    }
-    IrHostImport import;
-    import.name = callee.fullPath.size() > 1 && callee.fullPath.front() == '/'
-                      ? callee.fullPath.substr(1)
-                      : callee.fullPath;
-    std::vector<bool> textStructParam;
-    for (const Expr &param : callee.parameters) {
-      textStructParam.push_back(isHostStringTypeText(extractParameterTypeNameStatic(param)));
-      bool bytePointerParam = false;
-      for (const Transform &transform : param.transforms()) {
-        bytePointerParam = bytePointerParam ||
-                           (transform.name == "Pointer" && transform.templateArgs.size() == 1 &&
-                            transform.templateArgs.front() == "u8");
-      }
-      const auto kind = bytePointerParam
-                            ? std::optional<IrHostValueKind>(IrHostValueKind::BytePointer)
-                            : hostKind(extractParameterTypeNameStatic(param));
-      if (!kind.has_value()) {
-        error = "host definition parameter is not a primitive: " + callee.fullPath;
-        return false;
-      }
-      import.parameters.push_back(*kind);
-    }
-    ReturnInfo hostReturnInfo;
-    if (!getReturnInfo(callee.fullPath, hostReturnInfo)) {
-      error = "internal error: missing return info for host definition " + callee.fullPath;
-      return false;
-    }
-    bool textStructResult = false;
-    import.returnKind = IrHostValueKind::Void;
-    if (!hostReturnInfo.returnsVoid) {
-      std::optional<IrHostValueKind> returnKind;
-      for (const auto &transform : callee.transforms) {
-        if (transform.name == "return" && transform.templateArgs.size() == 1) {
-          returnKind = hostKind(transform.templateArgs.front());
-          textStructResult = isHostStringTypeText(transform.templateArgs.front());
-        }
-      }
-      if (!returnKind.has_value()) {
-        error = "host definition return type is not a primitive: " + callee.fullPath;
-        return false;
-      }
-      import.returnKind = *returnKind;
-    }
-    std::vector<Expr> hostParams;
-    std::vector<const Expr *> hostOrderedArgs;
-    std::vector<const Expr *> hostPackedArgs;
-    size_t hostPackedParamIndex = 0;
-    if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
-                                                     callee,
-                                                     structNames,
-                                                     callerLocals,
-                                                     hostParams,
-                                                     hostOrderedArgs,
-                                                     hostPackedArgs,
-                                                     hostPackedParamIndex,
-                                                     error)) {
-      return false;
-    }
-    if (!hostPackedArgs.empty() || hostOrderedArgs.size() != import.parameters.size()) {
-      error = "host call argument mismatch for " + callee.fullPath;
-      return false;
-    }
-    size_t hostArgIndex = 0;
-    for (const Expr *argExpr : hostOrderedArgs) {
-      if (argExpr == nullptr) {
-        error = "internal error: missing argument for host call " + callee.fullPath;
-        return false;
-      }
-      if (!emitExpr(*argExpr, callerLocals)) {
-        return false;
-      }
-      if (textStructParam[hostArgIndex]) {
-        // A String argument is the address of the struct; the host takes its data block.
-        StructSlotLayoutInfo stringLayout;
-        if (!resolveStructSlotLayout("/std/text/String", stringLayout)) {
-          error =
-              "host call passes a String but /std/text/String is not loaded: " + callee.fullPath;
-          return false;
-        }
-        int32_t dataSlot = -1;
-        for (const StructSlotFieldInfo &field : stringLayout.fields) {
-          if (field.name == "data") {
-            dataSlot = field.slotOffset;
-          }
-        }
-        if (dataSlot < 0) {
-          error = "/std/text/String has no data field";
-          return false;
-        }
-        function.instructions.push_back(
-            {IrOpcode::PushI64, static_cast<uint64_t>(dataSlot) * IrSlotBytes});
-        function.instructions.push_back({IrOpcode::AddI64, 0});
-        function.instructions.push_back({IrOpcode::LoadIndirect, 0});
-      }
-      ++hostArgIndex;
-    }
-    auto &imports = setupStage.outModule->hostImports;
-    uint64_t importIndex = imports.size();
-    for (size_t i = 0; i < imports.size(); ++i) {
-      if (imports[i].name == import.name) {
-        importIndex = i;
-        break;
-      }
-    }
-    if (importIndex == imports.size()) {
-      imports.push_back(std::move(import));
-    }
-    function.instructions.push_back({IrOpcode::CallHost, importIndex});
-    if (textStructResult) {
-      // The host returned text: the VM made a string-heap block of it and pushed the block address.
-      // Build the String (length, capacity, data, owning) around it.
-      StructSlotLayoutInfo stringLayout;
-      if (!resolveStructSlotLayout("/std/text/String", stringLayout)) {
-        error = "host call returns a String but /std/text/String is not loaded: " + callee.fullPath;
-        return false;
-      }
-      auto fieldSlot = [&](const char *name) {
-        for (const StructSlotFieldInfo &field : stringLayout.fields) {
-          if (field.name == name) {
-            return field.slotOffset;
-          }
-        }
-        return -1;
-      };
-      const int32_t lengthSlot = fieldSlot("fieldLength");
-      const int32_t capacitySlot = fieldSlot("fieldCapacity");
-      const int32_t dataSlot = fieldSlot("data");
-      const int32_t ownsSlot = fieldSlot("ownsData");
-      if (lengthSlot < 0 || capacitySlot < 0 || dataSlot < 0 || ownsSlot < 0) {
-        error = "/std/text/String does not have the expected fields";
-        return false;
-      }
-      auto textImport = [&](const char *name, IrHostValueKind parameter, IrHostValueKind result) {
-        for (size_t i = 0; i < imports.size(); ++i) {
-          if (imports[i].name == name) {
-            return static_cast<uint64_t>(i);
-          }
-        }
-        IrHostImport helper;
-        helper.name = name;
-        helper.parameters.push_back(parameter);
-        helper.returnKind = result;
-        imports.push_back(std::move(helper));
-        return static_cast<uint64_t>(imports.size() - 1);
-      };
-      const uint64_t lengthImport =
-          textImport("std/text/__pstext_length", IrHostValueKind::U64, IrHostValueKind::I32);
-      const uint64_t usableImport =
-          textImport("std/text/__pstext_usable", IrHostValueKind::U64, IrHostValueKind::I32);
-      const uint64_t freeImport =
-          textImport("std/text/__pstext_free", IrHostValueKind::U64, IrHostValueKind::Void);
-      const int32_t blockLocal = allocTempLocal();
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(blockLocal)});
-      if (!requireValue) {
-        function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-        function.instructions.push_back({IrOpcode::CallHost, freeImport});
-        return true;
-      }
-      const int32_t baseLocal = nextLocal;
-      nextLocal += stringLayout.totalSlots;
-      function.instructions.push_back(
-          {IrOpcode::PushI32,
-           static_cast<uint64_t>(static_cast<int32_t>(stringLayout.totalSlots - 1))});
-      function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal)});
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + dataSlot)});
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-      function.instructions.push_back({IrOpcode::CallHost, lengthImport});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + lengthSlot)});
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-      function.instructions.push_back({IrOpcode::CallHost, usableImport});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + capacitySlot)});
-      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(blockLocal)});
-      function.instructions.push_back({IrOpcode::PushI64, 0});
-      function.instructions.push_back({IrOpcode::CmpNeI64, 0});
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal + ownsSlot)});
-      function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-      return true;
-    }
-    if (imports[importIndex].returnKind != IrHostValueKind::Void && !requireValue) {
-      function.instructions.push_back({IrOpcode::Pop, 0});
-    }
-    return true;
+    return emitInlineHostCall(callContext);
   }
-  // A lifecycle helper reached from inside its own expansion cannot be expanded again: it becomes a function. One
-  // that is not a tiny leaf is a function too, so a copy or destroy of a struct is one call instead of its body.
-  const bool lifecycleHelper = ir_lowerer::isLifecycleHelperPath(callee.fullPath);
-  const bool lifecycleReentry = inlineStack.count(callee.fullPath) != 0 && lifecycleHelper;
-  if (setupStage.realCallAllowStructs && realCallReservationIndex.count(callee.fullPath) == 0 &&
-      &callee != setupStage.entryDef &&
-      (lifecycleReentry || !ir_lowerer::isTinyInlineLeaf(callee) || isImportedDefinition(callee) ||
-       isIndirectCallDefinition(callee)) &&
-      ir_lowerer::isRealCallShapeEligible(
-          callee, ir_lowerer::callSiteRealCallContext(setupStage, callee, lifecycleHelper))) {
-    // The first call of a definition with a real-call shape reserves it; its body is lowered once, after the entry.
-    realCallReservationIndex.emplace(
-        callee.fullPath, static_cast<uint64_t>(setupStage.realCallEligibleOrder.size()));
-    setupStage.realCallEligibleOrder.push_back(callee.fullPath);
-  }
-  // A function a library defines has no body to inline: a call that is not a real call would run nothing and
-  // yield a zero value.
-  // (An indirect call is the opcode CallIndirect, which takes the parameters of a real call.)
-  if ((isImportedDefinition(callee) || isIndirectCallDefinition(callee)) &&
-      realCallReservationIndex.count(callee.fullPath) == 0) {
-    error = std::string(isImportedDefinition(callee) ? "imported function " : "indirect call ") +
-            callee.fullPath + " cannot be called on this target";
+  std::optional<uint64_t> addressAbiCallImm;
+  if (!prepareRealCall(callContext, addressAbiCallImm)) {
     return false;
   }
-  // The address ABI (the VM and the optimizing C++ emitters): the call site binds the parameters exactly as an
-  // inlined call would, in its own frame, and passes each parameter local's value - a scalar, or the address of a
-  // struct, a `mut` place or a referenced value. A local address names the same slot in every frame, so the callee
-  // reads and writes the caller's places through it. The call itself is emitted after that binding, below.
-  std::optional<uint64_t> addressAbiCallImm;
-  if (const auto realCallIt = realCallReservationIndex.find(callee.fullPath);
-      realCallIt != realCallReservationIndex.end() && setupStage.realCallAllowStructs) {
-    addressAbiCallImm = (uint64_t(1) << 32) | realCallIt->second;
-  }
-  // A `string` parameter of a real call is the string's module-table index, which the body reads as a runtime
-  // string (semantics rejects an entry argument string as a call argument, so none is passed here).
-  if (const auto realCallIt = realCallReservationIndex.find(callee.fullPath);
-      realCallIt != realCallReservationIndex.end() && !addressAbiCallImm.has_value()) {
-    ReturnInfo calleeReturnInfo;
-    if (!getReturnInfo(callee.fullPath, calleeReturnInfo)) {
-      error = "internal error: missing return info for real-call target " + callee.fullPath;
-      return false;
-    }
-    std::vector<Expr> realCallParams;
-    std::vector<const Expr *> realCallOrderedArgs;
-    std::vector<const Expr *> realCallPackedArgs;
-    size_t realCallPackedParamIndex = 0;
-    if (!ir_lowerer::buildInlineCallOrderedArguments(callExpr,
-                                                     callee,
-                                                     structNames,
-                                                     callerLocals,
-                                                     realCallParams,
-                                                     realCallOrderedArgs,
-                                                     realCallPackedArgs,
-                                                     realCallPackedParamIndex,
-                                                     error)) {
-      return false;
-    }
-    if (!realCallPackedArgs.empty()) {
-      // Eligibility excludes args-pack parameters, so a real-call target
-      // should never produce packed arguments here - fail loudly instead
-      // of silently dropping them.
-      error = "internal error: unexpected packed arguments for real-call target " + callee.fullPath;
-      return false;
-    }
-    // The scalar ABI (the other targets): the receiver of a read-only method is its slots, rebuilt in a block of
-    // the callee's frame, and every parameter is a scalar. Phase 1 evaluates the receiver (first among the ordered
-    // arguments) and the arguments into temporaries; phase 2 pushes them in parameter order, so an argument that
-    // changes the receiver is seen by the callee.
-    const bool calleeTakesThis = realCallParams.size() == callee.parameters.size() + 1;
-    std::vector<int32_t> argLocals;
-    argLocals.reserve(realCallOrderedArgs.size());
-    int32_t receiverSlots = 0;
-    for (size_t argIndex = 0; argIndex < realCallOrderedArgs.size(); ++argIndex) {
-      const Expr *argExpr = realCallOrderedArgs[argIndex];
-      if (argExpr == nullptr) {
-        error = "internal error: missing argument for real-call target " + callee.fullPath;
-        return false;
-      }
-      bool pushedAddress = false;
-      if (calleeTakesThis && argIndex == 0) {
-        std::string structPath;
-        StructSlotLayoutInfo layout;
-        if (!isStructHelperDefinition(callee, structNames, structPath) ||
-            !resolveStructSlotLayout(structPath, layout) || layout.totalSlots <= 0) {
-          error = "internal error: no receiver layout for real-call target " + callee.fullPath;
-          return false;
-        }
-        receiverSlots = layout.totalSlots;
-        if (argExpr->kind() == Expr::Kind::Name) {
-          const auto localIt = callerLocals.find(argExpr->name());
-          if (localIt != callerLocals.end() &&
-              (localIt->second.kind == LocalInfo::Kind::Reference ||
-               (localIt->second.kind == LocalInfo::Kind::Value &&
-                !localIt->second.structTypeName.empty()))) {
-            function.instructions.push_back(
-                {IrOpcode::LoadLocal, static_cast<uint64_t>(localIt->second.index)});
-            pushedAddress = true;
-          }
-        }
-      }
-      if (!pushedAddress && !emitExpr(*argExpr, callerLocals)) {
-        return false;
-      }
-      argLocals.push_back(allocTempLocal());
-      function.instructions.push_back(
-          {IrOpcode::StoreLocal, static_cast<uint64_t>(argLocals.back())});
-    }
-    uint32_t pushedArgSlots = 0;
-    for (size_t argIndex = 0; argIndex < argLocals.size(); ++argIndex) {
-      if (calleeTakesThis && argIndex == 0) {
-        for (int32_t slot = 0; slot < receiverSlots; ++slot) {
-          function.instructions.push_back(
-              {IrOpcode::LoadLocal, static_cast<uint64_t>(argLocals[argIndex])});
-          if (slot != 0) {
-            function.instructions.push_back(
-                {IrOpcode::PushI64, static_cast<uint64_t>(slot) * IrSlotBytes});
-            function.instructions.push_back({IrOpcode::AddI64, 0});
-          }
-          function.instructions.push_back({IrOpcode::LoadIndirect, 0});
-        }
-        pushedArgSlots += static_cast<uint32_t>(receiverSlots);
-      } else {
-        function.instructions.push_back(
-            {IrOpcode::LoadLocal, static_cast<uint64_t>(argLocals[argIndex])});
-        pushedArgSlots += 1;
-      }
-    }
-    const uint64_t placeholderImm = (uint64_t(1) << 32) | realCallIt->second;
-    setupStage.placeholderCallPopsByInstruction[function.instructions.size()] = pushedArgSlots;
-    function.instructions.push_back(
-        {calleeReturnInfo.returnsVoid ? IrOpcode::CallVoid : IrOpcode::Call, placeholderImm});
-    if (!calleeReturnInfo.returnsVoid && !requireValue) {
-      function.instructions.push_back({IrOpcode::Pop, 0});
-    }
-    return true;
+  if (const std::optional<bool> emitted = tryEmitScalarAbiRealCall(callContext, addressAbiCallImm); emitted.has_value()) {
+    return *emitted;
   }
   const auto callLeafName = [](const Expr &expr) {
     return ir_lowerer::callLeafNameWithoutSuffix(expr);
