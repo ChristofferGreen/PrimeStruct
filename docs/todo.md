@@ -116,6 +116,7 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
+| TODO-7295 | UI tests find headless windows by listing them, not by scanning guessed handle ranges | ready | ui-test-quality |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
@@ -693,6 +694,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - TODO-7280..TODO-7285 are finished; the lowerer's `splitTemplateTypeName` calls on hsk1_tutor fall by at least 90 % (measured as in the log) and lowering time on the benchmark suite does not rise
   - stop_rule: this block closes when its leaves have; no code under this id.
   - notes: leaves run one after the other (each touches lowerer files the next one reads). Do not start in compiler/sema/src diagnostics code (TODO-5977).
+
+- [~] TODO-7295: UI tests find headless windows by listing them, not by scanning guessed handle ranges
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-af5d548e205309a26), 2026-12-10
+  - created_at: 2026-12-10
+  - phase: Test quality
+  - parallel_track: ui-test-quality
+  - scope: tests/unit/ui/test_native_ui_editor_boxview.cpp (three scans `window < 80`), test_native_ui_editor_breakpoints.cpp (`tabOf`, `handle < 80`) and test_native_ui_editor_inspector.cpp (`window < 400`) probe guessed handle numbers. Handles are deterministic after `headless::reset()` for one scenario, but they move whenever the editor creates another window, view or process before the window of interest (TODO-7290 had to widen 80 to 400), and a window past the bound is silently not counted. Add `headless::windowHandles()` (every window of the last run, closed ones included since their last picture stays readable, ascending) to runtime/ui/include/primec/ui/NativeUiHeadless.h and runtime/ui/src/headless/NativeUiHeadlessControl.cpp, and replace every scan in tests/unit/ui with it (`grep -rn "window < \|handle < " tests/unit/ui` finds none left). Assertions on behaviour do not change.
+  - acceptance:
+    - repro before: raise the handle count (open one more view before the first window) and `drawn == 2` in the box view tests fails with 1; after: the tests count the live windows whatever their numbers
+    - no bounded handle loop remains in tests/unit/ui; the UI test shards pass headless; full release gate green
+  - stop_rule: the headless seam and the scans in tests/unit/ui.
 
 - [~] TODO-7285: The remaining type-text classifiers take the type reference
   - owner: ai
