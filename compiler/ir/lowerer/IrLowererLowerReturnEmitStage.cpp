@@ -22,10 +22,7 @@
 #include "IrLowererBindingCopyInit.h"
 #include "IrLowererBindingInit.h"
 #include "IrLowererBindingValueInit.h"
-#include "IrLowererBindingStatement.h"
-#include "IrLowererBuiltinStatements.h"
-#include "IrLowererReturnStatement.h"
-#include "IrLowererStorageStatements.h"
+#include "IrLowererStatementDispatch.h"
 #include "IrLowererStatementServices.h"
 #include "IrLowererReturnStatementPrep.h"
 #include "IrLowererKeyValueDirectHelper.h"
@@ -138,11 +135,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   auto &emitPointerIndexOutOfBounds = runtimeErrorEmitters.emitPointerIndexOutOfBounds;
   auto &emitStringIndexOutOfBounds = runtimeErrorEmitters.emitStringIndexOutOfBounds;
   auto &emitMapKeyNotFound = runtimeErrorEmitters.emitMapKeyNotFound;
-  auto &emitVectorCapacityExceeded = runtimeErrorEmitters.emitVectorCapacityExceeded;
-  auto &emitVectorPopOnEmpty = runtimeErrorEmitters.emitVectorPopOnEmpty;
-  auto &emitVectorIndexOutOfBounds = runtimeErrorEmitters.emitVectorIndexOutOfBounds;
-  auto &emitVectorReserveNegative = runtimeErrorEmitters.emitVectorReserveNegative;
-  auto &emitVectorReserveExceeded = runtimeErrorEmitters.emitVectorReserveExceeded;
   auto &emitLoopCountNegative = runtimeErrorEmitters.emitLoopCountNegative;
   auto &emitPowNegativeExponent = runtimeErrorEmitters.emitPowNegativeExponent;
 
@@ -273,9 +265,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       {setupStage, stateOut, error, callResolutionAdapters, scopeCleanupServices});
   auto emitBuiltinVectorDrop = [&](const LowerSetupStageState::DropEntry &entry) -> bool {
     return ir_lowerer::emitBuiltinVectorDropEntry(entry, scopeCleanupServices);
-  };
-  auto emitDropEntryCleanup = [&](const LowerSetupStageState::DropEntry &entry) {
-    return ir_lowerer::emitDropEntryCleanup(entry, scopeCleanupServices);
   };
 
   // `items[i]` of a builtin vector written inside a `/std/` namespace resolves to the stdlib vector `at` helper
@@ -902,231 +891,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                                          resolveDroppedVectorElementStructPath,
                                                          emitStructDestroyFromPtr}};
 
-#include "IrLowererLowerStatementsBindings.h"
-#include "IrLowererLowerStatementsBindingsContinued.h"
-#include "IrLowererLowerStatementsLoops.h"
-  const bool lowered = ir_lowerer::runLowerStatementsCallsStep(
-      {
-          .semanticProgram = semanticProgram,
-          .semanticIndex = &callResolutionAdapters.semanticProductTargets.semanticIndex,
-          .inferExprKind =
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                return inferExprKind(valueExpr, valueLocals);
-              },
-          .inferStructExprPath =
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                return inferStructExprPath(valueExpr, valueLocals);
-              },
-          .emitExpr = [&](const Expr &valueExpr,
-                          const LocalMap &valueLocals) { return emitExpr(valueExpr, valueLocals); },
-          .allocTempLocal = [&]() { return allocTempLocal(); },
-          .resolveExprPath = [&](const Expr &valueExpr) { return resolveExprPath(valueExpr); },
-          .findDefinitionByPath = [&](const std::string &path) -> const Definition * {
-            auto it = defMap.find(path);
-            return it == defMap.end() ? nullptr : it->second;
-          },
-          .resolveDestroyHelperForStruct = [](const std::string &) -> const Definition * {
-            return nullptr;
-          },
-          .resolveMoveHelperForStruct = [](const std::string &) -> const Definition * {
-            return nullptr;
-          },
-          .isArrayCountCall =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
-                return isArrayCountCall(callExpr, callLocals);
-              },
-          .isStringCountCall =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
-                return isStringCountCall(callExpr, callLocals);
-              },
-          .isVectorCapacityCall =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
-                return isVectorCapacityCall(callExpr, callLocals);
-              },
-          .resolveStructSlotLayout =
-              [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
-                return resolveStructSlotLayout(structPath, layoutOut);
-              },
-          .resolveMethodCallDefinition =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
-                return resolveMethodCallDefinition(callExpr, callLocals);
-              },
-          .resolveDefinitionCall =
-              [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
-          .getReturnInfo =
-              [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
-                return getReturnInfo(definitionPath, returnInfo);
-              },
-          .emitInlineDefinitionCall =
-              [&](const Expr &callExpr,
-                  const Definition &callee,
-                  const LocalMap &callLocals,
-                  bool expectValue) {
-                return emitInlineDefinitionCall(callExpr, callee, callLocals, expectValue);
-              },
-          .emitArrayIndexOutOfBounds = [&]() { emitArrayIndexOutOfBounds(); },
-          .emitVectorCapacityExceeded = [&]() { emitVectorCapacityExceeded(); },
-          .emitVectorPopOnEmpty = [&]() { emitVectorPopOnEmpty(); },
-          .emitVectorIndexOutOfBounds = [&]() { emitVectorIndexOutOfBounds(); },
-          .emitVectorReserveNegative = [&]() { emitVectorReserveNegative(); },
-          .emitVectorReserveExceeded = [&]() { emitVectorReserveExceeded(); },
-          .emitPushedVectorCopy = emitPushedVectorCopy,
-          .emitPushedStructCopy =
-              [&](int32_t destPtrLocal,
-                  int32_t srcPtrLocal,
-                  const std::string &structPath,
-                  const LocalMap &callLocals) {
-                bool ranCopyHelper = false;
-                return ir_lowerer::emitStructCopyHelpersFromPtrs(
-                    destPtrLocal,
-                    srcPtrLocal,
-                    structPath,
-                    [&](const std::string &path) -> const Definition * {
-                      auto copyIt = defMap.find(path + "/Copy");
-                      return copyIt == defMap.end() ? nullptr : copyIt->second;
-                    },
-                    [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
-                      return resolveStructSlotLayout(path, layoutOut);
-                    },
-                    [&]() { return allocTempLocal(); },
-                    function.instructions,
-                    callLocals,
-                    emitInlineDefinitionCall,
-                    ranCopyHelper,
-                    error);
-              },
-          .isResultOkSumArgument =
-              [&](const Expr &valueExpr) { return sumHelpers.isLegacyResultOkCall(valueExpr); },
-          .emitResultOkArgument = [&](const Expr &okArg,
-                                      const std::string &structPath,
-                                      const LocalMap &callLocals) -> std::optional<bool> {
-            return sumHelpers.emitLegacyResultOkAsSumPointer(okArg, structPath, callLocals);
-          },
-          .isTemporaryStructSource =
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
-                return stateOut.isTemporaryStructCopySource(valueExpr, valueLocals);
-              },
-          .resolveDroppedVectorElementStructPath = resolveDroppedVectorElementStructPath,
-          .emitStructDestroyFromPtr = emitStructDestroyFromPtr,
-          .resolveVectorRecordElementTypeText = [&](const std::string &structPath) -> std::string {
-            const auto recordIt = defMap.find(structPath);
-            if (recordIt == defMap.end() || recordIt->second == nullptr ||
-                recordIt->second->instanceOfTemplate != ir_lowerer::vectorBackingTypePath() ||
-                recordIt->second->instanceTemplateArgs.size() != 1) {
-              return {};
-            }
-            return recordIt->second->instanceTemplateArgs.front();
-          },
-          .instructions = &function.instructions,
-      },
-      stmt,
-      localsIn,
-      error);
-  if (!lowered && error.empty()) {
-    error = "IR lower return-emit statements call step failed without diagnostic";
-  }
-    return lowered;
-  };
-
-  // A statement destroys the hidden locals its expressions made (a vector temporary an element was read
-  // from) once it is lowered; a scope that ended inside the statement has destroyed its own already. A
-  // `return` leaves them to the scope: its exit path destroys them after the value is copied out.
-  emitStatement = [&, emitStatementBody = std::move(emitStatement)](const Expr &stmt,
-                                                                    LocalMap &localsIn) -> bool {
-    const size_t firstTemporary = setupStage.statementTemporaryDrops.size();
-    const size_t firstInstruction = function.instructions.size();
-    const size_t firstDebugEntry = function.localDebugSlots.size();
-    const int32_t firstStatementSlot = setupStage.nextLocal;
-    // `return(c)` of an array local that owns a heap buffer, or of a call that returns one, passes the ownership on
-    // to the caller (IrLowererReturnedArray.h).
-    const bool returnsOwnedArray = isReturnCall(stmt) && stmt.args().size() == 1 &&
-                                   activeInlineContext != nullptr &&
-                                   activeInlineContext->ownedResultFlagLocal >= 0;
-    // `return(value.field)` of an array field the expansion owns returns the field's buffer from a hidden local.
-    std::optional<Expr> fieldReturn;
-    LocalMap fieldReturnLocals;
-    if (returnsOwnedArray) {
-      const Expr &returned = stmt.args().front();
-      const auto returnedIt =
-          returned.kind() == Expr::Kind::Name ? localsIn.find(returned.name()) : localsIn.end();
-      int32_t fieldArrayLocal = -1;
-      if (returnedIt != localsIn.end()) {
-        ir_lowerer::emitReturnedArrayHandoff(
-            function.instructions, returnedIt->second, activeInlineContext->ownedResultFlagLocal);
-        ir_lowerer::emitReturnedArrayViewHandoff(function.instructions,
-                                                 localsIn,
-                                                 returnedIt->second,
-                                                 activeInlineContext->ownedResultFlagLocal);
-      } else if (fieldArrayLocal = ir_lowerer::emitReturnedArrayFieldHandoff(
-                     function.instructions,
-                     [&]() { return allocTempLocal(); },
-                     returned,
-                     localsIn,
-                     resolveStructSlotLayout,
-                     activeInlineContext->ownedResultFlagLocal);
-                 fieldArrayLocal >= 0) {
-        LocalInfo fieldArrayInfo;
-        fieldArrayInfo.kind = LocalInfo::Kind::Value;
-        fieldArrayInfo.valueKind = LocalInfo::ValueKind::Int64;
-        fieldArrayInfo.index = fieldArrayLocal;
-        const std::string hiddenName = "__returned_field_array_" + std::to_string(fieldArrayLocal);
-        fieldReturnLocals = localsIn;
-        fieldReturnLocals.emplace(hiddenName, fieldArrayInfo);
-        Expr nameExpr;
-        nameExpr.setKind(Expr::Kind::Name);
-        nameExpr.setName(hiddenName);
-        fieldReturn = stmt;
-        fieldReturn->mutableArgs().front() = std::move(nameExpr);
-      } else if (activeInlineContext->resultOwnsLiteralElements &&
-                 ir_lowerer::isArrayLiteralExpr(returned)) {
-        // The literal's elements are temporaries of this expansion: the caller owns them with the frame array.
-        function.instructions.push_back(
-            {IrOpcode::PushI32, static_cast<uint64_t>(ir_lowerer::OwnedArrayLocalFlag::Elements)});
-        function.instructions.push_back(
-            {IrOpcode::StoreLocal,
-             static_cast<uint64_t>(activeInlineContext->ownedResultFlagLocal)});
-      } else if (returned.kind() == Expr::Kind::Call && !returned.isBinding &&
-                 !returned.isMethodCall) {
-        const Definition *returnedCallee = resolveDefinitionCall(returned);
-        activeInlineContext->forwardDefPath =
-            returnedCallee != nullptr ? returnedCallee->fullPath : std::string{};
-      }
-    }
-    ++setupStage.statementNesting;
-    const bool lowered = fieldReturn.has_value()
-                             ? emitStatementBody(*fieldReturn, fieldReturnLocals)
-                             : emitStatementBody(stmt, localsIn);
-    --setupStage.statementNesting;
-    if (returnsOwnedArray && activeInlineContext != nullptr) {
-      activeInlineContext->forwardDefPath.clear();
-    }
-    if (lowered && stmt.isBinding && setupStage.userSourceColumns &&
-        setupStage.inlineDebugDepth == 0) {
-      recordBindingDebugSlots(function, stmt, localsIn, firstInstruction, resolveStructSlotLayout);
-    }
-    if (lowered && setupStage.userSourceColumns && setupStage.inlineDebugDepth == 0) {
-      ir_lowerer::recordStatementTemporarySlots(
-          function, firstDebugEntry, firstStatementSlot, setupStage.nextLocal);
-    }
-    while (setupStage.statementTemporaryDrops.size() > firstTemporary) {
-      const int32_t scopeEntry = setupStage.statementTemporaryDrops.back();
-      setupStage.statementTemporaryDrops.pop_back();
-      if (!lowered || isReturnCall(stmt)) {
-        continue;
-      }
-      for (auto &scope : fileScopeStack) {
-        const auto found = std::find(scope.begin(), scope.end(), scopeEntry);
-        if (found == scope.end()) {
-          continue;
-        }
-        scope.erase(found);
-        const LowerSetupStageState::DropEntry entry =
-            setupStage.dropEntries[static_cast<size_t>(-scopeEntry - 1)];
-        (void)emitDropEntryCleanup(entry);
-        break;
-      }
-    }
-    return lowered;
+  emitStatement = [&](const Expr &stmt, LocalMap &localsIn) -> bool {
+    return ir_lowerer::emitStatementWithTemporaries(statementServices, stmt, localsIn);
   };
 
   // Every failure names its expression, innermost first (the callers of `emitExpr` and `emitStatement` below reach

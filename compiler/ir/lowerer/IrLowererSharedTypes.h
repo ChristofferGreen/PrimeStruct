@@ -107,7 +107,7 @@ inline bool isMapArgsPackElement(const LocalInfo &info) {
 // materialized as a single heap pointer - the same "builtin key/value map
 // materialized as a heap pointer" convention `tryEmitBuiltinKeyValueConstructor`
 // uses for bare `map<K, V>(...)` bindings elsewhere (see
-// `IrLowererLowerStatementsBindings.h`'s `hasKeyValueKinds` branch, which
+// `IrLowererBindingStatement.cpp`'s `hasKeyValueKinds` branch, which
 // stores that single pointer directly instead of struct-copying a backing
 // layout). A key-value args-pack element with MORE than one slot is instead
 // an inline multi-slot struct that needs an address-only copy, not a pointer
