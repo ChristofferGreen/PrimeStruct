@@ -1,0 +1,237 @@
+# The component dependency DAG of PrimeStruct, checked by scripts/check_include_layers.py (ctest PrimeStruct_include_layers).
+#
+# A component is a directory under compiler/ or runtime/ (each child of compiler/backends/ is one). `depends` lists
+# every component it may use, directly or through the headers of a component it uses; nothing else may be included from
+# or linked to. An include of another component must name one of its public headers (<component>/include/primec/...).
+# A CMake target belongs to the component whose directory holds the CMakeLists.txt that defines it.
+#
+# The layers, upstream first:
+#   support -> syntax -> sema -> ir -> runtime/vm -> backends/{opt_cpp,glsl,native,wasm} -> backends/registry
+#   -> driver -> runtime/embed -> runtime/ui and compiler/bin
+#
+# [[exceptions]] record edges the tree really has against that layering. They are not permissions to add more: each
+# names the headers (and optionally the files) it covers, says why, and points at the TODO that removes it. An
+# exception no edge uses any more is stale and fails the check, so deleting the last use means deleting the entry.
+
+[components."compiler/support"]
+depends = []
+
+[components."compiler/syntax"]
+depends = ["compiler/support"]
+
+[components."compiler/sema"]
+depends = ["compiler/support", "compiler/syntax"]
+
+[components."compiler/ir"]
+depends = ["compiler/support", "compiler/syntax", "compiler/sema"]
+
+[components."runtime/vm"]
+depends = ["compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir"]
+
+[components."compiler/backends/opt_cpp"]
+depends = ["compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir", "runtime/vm"]
+
+[components."compiler/backends/glsl"]
+depends = ["compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir"]
+
+[components."compiler/backends/native"]
+depends = ["compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir", "runtime/vm"]
+
+[components."compiler/backends/wasm"]
+depends = ["compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir"]
+
+[components."compiler/backends/registry"]
+depends = [
+  "compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir", "runtime/vm",
+  "compiler/backends/opt_cpp", "compiler/backends/glsl", "compiler/backends/native", "compiler/backends/wasm",
+]
+
+[components."compiler/driver"]
+depends = [
+  "compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir", "runtime/vm", "compiler/backends/registry",
+]
+
+[components."runtime/embed"]
+depends = [
+  "compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir", "runtime/vm", "compiler/backends/registry",
+  "compiler/driver",
+]
+
+[components."runtime/ui"]
+depends = ["compiler/support", "runtime/embed"]
+
+[components."compiler/bin"]
+depends = [
+  "compiler/support", "compiler/syntax", "compiler/sema", "compiler/ir", "runtime/vm", "compiler/backends/native",
+  "compiler/backends/registry", "compiler/driver", "runtime/embed",
+]
+
+# ---------------------------------------------------------------------------------------------------------------
+# Include exceptions: reverse edges and private cross-component includes that exist today.
+
+[[exceptions]]
+name = "support-includes-syntax-frontend-types"
+from = "compiler/support"
+to = "compiler/syntax"
+includes = ["primec/ast/Ast.h", "primec/frontend/ExpandedSource.h", "primec/frontend/TokenTree.h"]
+reason = "support headers (CallbackTypes, SourceLocationMapper, TextFilterPipeline, TransformRegistry) and TransformRules.cpp name frontend types, although support is the lowest layer."
+todo = "TODO-7301"
+
+[[exceptions]]
+name = "support-includes-opt-cpp-emitter"
+from = "compiler/support"
+to = "compiler/backends/opt_cpp"
+includes = ["primec/backend/IrToOptCppEmitter.h"]
+files = ["compiler/support/src/ExternalTooling.cpp"]
+reason = "ExternalTooling.cpp, which drives the external C++ compiler for the optimized C++ emitter, sits in support and includes the emitter."
+todo = "TODO-7301"
+
+[[exceptions]]
+name = "syntax-includes-sema-product-facts"
+from = "compiler/syntax"
+to = "compiler/sema"
+includes = ["primec/semantic_product/DirectCallFacts.h", "primec/semantic_product/MethodCallFacts.h"]
+files = ["compiler/syntax/include/primec/frontend/SemanticProduct.h"]
+reason = "The semantic product header lives in syntax but holds facts that the sema layer produces."
+todo = "TODO-7302"
+
+[[exceptions]]
+name = "syntax-includes-vm-kernel-boundary"
+from = "compiler/syntax"
+to = "runtime/vm"
+includes = ["primec/runtime/VmKernelBoundary.h"]
+files = [
+  "compiler/syntax/src/frontend/CompileTimeEvaluation.cpp",
+  "compiler/syntax/src/frontend/CompileTimeEvaluationFileLocal.h",
+]
+reason = "The compile-time evaluator reads the VM kernel boundary description, so the frontend reaches up two layers."
+todo = "TODO-7302"
+
+[[exceptions]]
+name = "sema-includes-ir-stdlib-paths"
+from = "compiler/sema"
+to = "compiler/ir"
+includes = ["primec/ir/StdlibCollectionPaths.h", "primec/ir/SoaPathHelpers.h"]
+reason = "About fifty semantics sources include two path-helper headers that live in the IR component; they are name tables, not IR."
+todo = "TODO-7303"
+
+[[exceptions]]
+name = "ir-includes-backend-profiles"
+from = "compiler/ir"
+to = "compiler/backends/registry"
+includes = ["primec/backend/IrBackendProfiles.h"]
+files = ["compiler/ir/src/IrPreparation.cpp"]
+reason = "IR preparation asks the backend registry for a profile."
+todo = "TODO-7304"
+
+[[exceptions]]
+name = "ir-includes-driver-library-link"
+from = "compiler/ir"
+to = "compiler/driver"
+includes = ["primec/pipeline/LibraryLink.h"]
+files = ["compiler/ir/src/IrPreparation.cpp"]
+reason = "IR preparation includes the driver's library linker."
+todo = "TODO-7304"
+
+[[exceptions]]
+name = "vm-main-includes-native-jit"
+from = "runtime/vm"
+to = "compiler/backends/native"
+includes = ["primec/backend/NativeJit.h"]
+files = ["runtime/vm/src/primevm_main.cpp"]
+reason = "primevm_main.cpp is the primevm executable's main, compiled by compiler/bin, but it sits in the VM component."
+todo = "TODO-7305"
+
+[[exceptions]]
+name = "vm-main-includes-backend-profiles"
+from = "runtime/vm"
+to = "compiler/backends/registry"
+includes = ["primec/backend/IrBackendProfiles.h"]
+files = ["runtime/vm/src/primevm_main.cpp"]
+reason = "primevm_main.cpp is the primevm executable's main, compiled by compiler/bin, but it sits in the VM component."
+todo = "TODO-7305"
+
+[[exceptions]]
+name = "vm-main-includes-driver-pipeline"
+from = "runtime/vm"
+to = "compiler/driver"
+includes = ["primec/pipeline/CliDriver.h", "primec/pipeline/CliUsage.h", "primec/pipeline/CompilePipeline.h"]
+files = ["runtime/vm/src/primevm_main.cpp"]
+reason = "primevm_main.cpp is the primevm executable's main, compiled by compiler/bin, but it sits in the VM component."
+todo = "TODO-7305"
+
+[[exceptions]]
+name = "driver-includes-embed-script-engine"
+from = "compiler/driver"
+to = "runtime/embed"
+includes = ["primec/embed/ScriptEngine.h"]
+files = ["compiler/driver/src/BuildFunctionStepEmbed.cpp"]
+reason = "BuildFunctionStepEmbed.cpp is compiled into its own library above the embedding library (compiler/bin) but its source sits in the driver."
+todo = "TODO-7306"
+
+[[exceptions]]
+name = "driver-includes-syntax-private-source-builder"
+from = "compiler/driver"
+to = "compiler/syntax"
+includes = ["compiler/syntax/src/frontend/ExpandedSourceBuilder.h"]
+files = [
+  "compiler/driver/src/CompilePipeline.cpp",
+  "compiler/driver/src/CompilePipelineInternal.h",
+  "compiler/driver/src/CompilePipelineSource.cpp",
+  "compiler/driver/src/CompilePipelineStages.cpp",
+  "compiler/driver/src/CompilePipelineStdlib.cpp",
+]
+reason = "The compile pipeline includes a private frontend header by relative path."
+todo = "TODO-7308"
+
+[[exceptions]]
+name = "driver-includes-sema-private-headers"
+from = "compiler/driver"
+to = "compiler/sema"
+includes = [
+  "compiler/sema/src/PurityAnalysis.h",
+  "compiler/sema/src/PurityAssertions.h",
+  "compiler/sema/src/SemanticsHelpers.h",
+  "compiler/sema/src/SemanticsSummaryTransform.h",
+  "compiler/sema/src/SemanticsValidateTransforms.h",
+  "compiler/sema/src/TestTransform.h",
+  "compiler/sema/src/TypeResolutionGraph.h",
+]
+files = [
+  "compiler/driver/src/CompilePipeline.cpp",
+  "compiler/driver/src/CompilePipelineInternal.h",
+  "compiler/driver/src/CompilePipelineSource.cpp",
+  "compiler/driver/src/CompilePipelineStages.cpp",
+  "compiler/driver/src/CompilePipelineStdlib.cpp",
+  "compiler/driver/src/ProgramOutline.cpp",
+  "compiler/driver/src/TestCommand.cpp",
+]
+reason = "The compile pipeline, the outline and the test command include private semantics headers by relative path."
+todo = "TODO-7308"
+
+[[exceptions]]
+name = "embed-includes-driver-private-emit-deps"
+from = "runtime/embed"
+to = "compiler/driver"
+includes = ["compiler/driver/src/EmitDeps.h"]
+files = ["runtime/embed/src/ScriptEngine.cpp"]
+reason = "ScriptEngine.cpp includes the driver's private emit-deps header by relative path."
+todo = "TODO-7306"
+
+[[exceptions]]
+name = "native-includes-vm-private-jit-host"
+from = "compiler/backends/native"
+to = "runtime/vm"
+includes = ["runtime/vm/src/VmNativeJitHost.h"]
+files = ["compiler/backends/native/src/NativeJit.cpp"]
+reason = "NativeJit.cpp includes the VM's private JIT host header by relative path; the native tier and the VM share it without a public header."
+todo = "TODO-7307"
+
+# ---------------------------------------------------------------------------------------------------------------
+# Link exceptions: target_link_libraries edges against the layering. None today; the form is
+#   [[link_exceptions]]
+#   name = "..."
+#   from_target = "primec_x_lib"
+#   to_target = "primec_y_lib"
+#   reason = "..."
+#   todo = "TODO-NNNN"

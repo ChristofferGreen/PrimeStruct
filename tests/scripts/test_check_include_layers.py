@@ -21,6 +21,13 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         allow = write(root / "allow.txt", "# empty\n")
+        # The components these cases use, with the directories they need on disk (architecture.toml).
+        write(root / "architecture.toml",
+              '[components."compiler/x"]\ndepends = []\n'
+              '[components."compiler/sema"]\ndepends = []\n'
+              '[components."compiler/ir"]\ndepends = ["compiler/sema"]\n')
+        write(root / "compiler/sema/src/Private.h", "#pragma once\n")
+        write(root / "compiler/ir/src/Keep.cpp", "\n")
         write(root / "compiler/x/include/primec/Ok.h", '#include "primec/Other.h"\n')
         write(root / "compiler/x/src/a.cpp", '#include "primec/Ok.h"\n')
         write(root / "tests/t.cpp", '#include "primec/Ok.h"\n')

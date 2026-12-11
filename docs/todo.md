@@ -824,6 +824,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [~] TODO-6877: Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`)
   - claimed_by: lang-a (worktree-agent-a6e0549e47098580f), 2026-12-11
+  - progress: 2026-12-11 `architecture.toml` (14 components, 15 named include exceptions, TODO-7301..7309 follow-ups) and the include and CMake link edge checks in `scripts/check_include_layers.py`/`scripts/architecture_layers.py` with self-tests in `tests/scripts/test_check_architecture_layers.py` are in; release gate pending.
   - owner: ai
   - status: ready
   - created_at: 2026-12-06

@@ -8,6 +8,8 @@ import re
 import sys
 from pathlib import Path
 
+import architecture_layers
+
 
 # The lowerer entry point other components may include; every other lowerer header is private to compiler/ir/lowerer/
 # (TODO-6875). IrLowerer.h itself is public under compiler/ir/include/primec/ir/.
@@ -33,6 +35,12 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=Path(__file__).resolve().with_name("include_layer_allowlist.txt"),
         help="allowlist for private include-layer dependencies",
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help="component dependency manifest (default: architecture.toml under --root)",
     )
     return parser.parse_args()
 
@@ -139,6 +147,33 @@ def check_cmake_include_dirs(root: Path) -> list[str]:
     return violations
 
 
+def covered_by_lowerer_rule(rel_path: str, target: str) -> bool:
+    """The lowerer -> private semantics include has its own message and allowlist below."""
+    return rel_path.startswith("compiler/ir/lowerer/") and target == "compiler/sema"
+
+
+def check_architecture(root: Path, manifest_path: Path, includes: list[tuple[str, int, str]],
+                       violations: list[str]) -> str:
+    """Checks the include and CMake link edges between components against architecture.toml; appends to
+    `violations` and returns the summary line."""
+    components = architecture_layers.discover_components(root)
+    manifest, errors = architecture_layers.load_manifest(manifest_path, root, components)
+    violations.extend(errors)
+    if manifest is None:
+        return "No architecture manifest."
+    index, index_errors = architecture_layers.public_header_index(root, components)
+    violations.extend(index_errors)
+    include_violations, excepted_includes = architecture_layers.check_include_edges(
+        manifest, components, index, includes, resolve_repo_include_path, covered_by_lowerer_rule)
+    targets, edges = architecture_layers.link_edges(root, components)
+    link_violations, excepted_links = architecture_layers.check_link_edges(manifest, targets, edges)
+    violations.extend(include_violations)
+    violations.extend(link_violations)
+    violations.extend(architecture_layers.stale_exceptions(manifest))
+    return (f"{len(components)} components, {len(edges)} link edges checked; {excepted_includes} include and "
+            f"{excepted_links} link edges allowed by manifest exceptions.")
+
+
 def main() -> int:
     args = parse_args()
     root = args.root.resolve()
@@ -146,8 +181,10 @@ def main() -> int:
     allowlist = load_allowlist(allowlist_path)
     used_allowlist: set[tuple[str, str]] = set()
     violations: list[str] = check_layout(root) + check_cmake_include_dirs(root)
+    includes = list(iter_includes(root))
+    summary = check_architecture(root, (args.manifest or root / "architecture.toml").resolve(), includes, violations)
 
-    for rel_path, lineno, include_path in iter_includes(root):
+    for rel_path, lineno, include_path in includes:
         repo_include_path = resolve_repo_include_path(rel_path, include_path)
         if is_public_header(rel_path):
             if is_private_component_path(repo_include_path):
@@ -211,7 +248,7 @@ def main() -> int:
 
     print(
         "Include-layer check passed. "
-        f"{len(used_allowlist)} allowlisted private include-layer dependencies remain."
+        f"{len(used_allowlist)} allowlisted private include-layer dependencies remain. {summary}"
     )
     return 0
 

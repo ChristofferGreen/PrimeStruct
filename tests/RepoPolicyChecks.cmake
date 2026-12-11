@@ -688,3 +688,10 @@ add_test(
           --repo-root ${CMAKE_SOURCE_DIR}
 )
 set_tests_properties(PrimeStruct_repo_hygiene_self_test PROPERTIES TIMEOUT 60)
+
+add_test(
+  NAME PrimeStruct_architecture_layers_self_test
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_check_architecture_layers.py
+          --repo-root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_architecture_layers_self_test PROPERTIES TIMEOUT 120)

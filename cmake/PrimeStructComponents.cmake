@@ -1,7 +1,8 @@
 # The components of compiler/ and runtime/ each own an include/primec/<area>/ directory with their public headers
 # (TODO-6876). Sources include them as "primec/<area>/Header.h"; every library exposes the same list of directories, so
-# the include spelling does not depend on which component a header lives in. TODO-6877 narrows this to the real
-# dependency graph. Only these directories are public: no library propagates the repository root, a src/ directory or tests/.
+# the include spelling does not depend on which component a header lives in. architecture.toml holds the real
+# dependency graph, which scripts/check_include_layers.py checks; TODO-7309 narrows these directories to it.
+# Only these directories are public: no library propagates the repository root, a src/ directory or tests/.
 set(PRIMESTRUCT_PUBLIC_INCLUDE_DIRS
   "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/compiler/support/include>"
   "$<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/compiler/syntax/include>"
