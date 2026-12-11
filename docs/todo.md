@@ -934,9 +934,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: publishing one header and updating two include lines only.
 
-- [ ] TODO-7308: `driver` uses the public headers of `syntax` and `sema`, not their private sources
+- [~] TODO-7308: `driver` uses the public headers of `syntax` and `sema`, not their private sources
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a5763cc61d1aa90b8), 2026-12-11
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
