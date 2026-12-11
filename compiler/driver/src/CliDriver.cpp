@@ -334,7 +334,8 @@ int runIrModuleDump(std::ostream &out,
                     const SemanticProgram *semanticProgram,
                     const ExpandedSource *expandedSource,
                     const Options &options,
-                    IrValidationTarget target) {
+                    IrValidationTarget target,
+                    const HirModule *hirModule) {
   Options prepareOptions = options;
   const bool optimized = options.dumpStage == "ir-optimized" || options.dumpStage == "ir_optimized";
   if (!optimized) {
@@ -351,7 +352,8 @@ int runIrModuleDump(std::ostream &out,
                        failure,
                        expandedSource,
                        nullptr,
-                       &linkProgramLibraries)) {
+                       &linkProgramLibraries,
+                       hirModule)) {
     // The listing is backend-neutral, so describe failures with generic IR
     // prefixes rather than a backend's own.
     IrBackendDiagnostics diagnostics;

@@ -204,7 +204,8 @@ bool ScriptEngine::compileEntry(const std::string &path,
                        irFailure,
                        &output.expandedSource,
                        nullptr,
-                       &linkProgramLibraries)) {
+                       &linkProgramLibraries,
+                       output.hasHirModule ? &output.hirModule : nullptr)) {
     diagnostics = renderFailure(
         options, describeIrPreparationFailure(irFailure, vmIrBackendDiagnostics(), &normalizeVmLoweringError));
     module.reset();

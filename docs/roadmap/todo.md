@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
-| TODO-7351 | `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
@@ -168,13 +167,11 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7351 (gemini-audit): `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7351
 
 ### Priority Lanes
 
@@ -691,21 +688,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - full release gate green
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (the module and its index reach `IrLowerer`), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
-
-- [~] TODO-7351: `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a9f440453b6d70c09), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: First step of TODO-6859. `IrLowerer::lower` (compiler/ir/include/primec/ir/IrLowerer.h) gets a `const HirModule *` parameter; every caller (`IrPreparation.cpp`, `LibraryBuild.cpp`, `TestCommand.cpp`, the pipeline, tests) passes the module the pipeline already builds (`CompilePipelineOutput::hirModule`). A `HirLowererIndex` unit in `compiler/ir/lowerer/core/` is built once per lowering: `semanticNodeId` to `HirExprId`, to the `HirLocalDecl` and to the `HirStmt`, and definition path to `DefId`. Nothing reads it yet; the later children of TODO-6859 do.
-  - acceptance:
-    - `IrLowerer::lower` and the lowering context carry the `HirModule` and its index; a unit test builds the index for a small program and finds every `semanticNodeId` of the AST in it
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
-    - a caller that has no `HirModule` (a test that lowers a hand-built `Program`) passes none and the lowering behaves as before
-  - stop_rule: plumbing and the index only; no helper reads HIR yet.
 
 - [ ] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
   - owner: ai

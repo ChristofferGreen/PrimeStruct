@@ -171,7 +171,8 @@ TestOutcome runOneTest(const Options &options,
                        preparationFailure,
                        &output.expandedSource,
                        nullptr,
-                       &linkProgramLibraries)) {
+                       &linkProgramLibraries,
+                       output.hasHirModule ? &output.hirModule : nullptr)) {
     outcome.reason = describeIrPreparationFailure(preparationFailure, vmBackend).message;
     return outcome;
   }
@@ -235,7 +236,8 @@ void sizeUnreachedDefinitions(const Options &options,
                      nullptr,
                      &roots,
                      false,
-                     true)) {
+                     true,
+                     output.hasHirModule ? &output.hirModule : nullptr)) {
     return;
   }
   coverage.addUnrunInstructions(module);

@@ -17,6 +17,7 @@
 #include "inline/IrLowererInlineStructArgHelpers.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "effects/IrLowererLowerEffects.h"
+#include "core/IrLowererHirScope.h"
 #include "core/IrLowererLibraryRoots.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "structs/IrLowererLowerSumHelpers.h"
@@ -124,9 +125,11 @@ bool IrLowerer::lower(const Program &program,
                       std::vector<std::string> *loweringNotes,
                       const std::vector<std::string> *libraryRoots,
                       bool userSourceColumns,
-                      bool skipUnloweredLibraryRoots) const {
+                      bool skipUnloweredLibraryRoots,
+                      const HirModule *hirModule) const {
   out = IrModule{};
   error.clear();
+  const ir_lowerer::HirLoweringScope hirScope(hirModule);
   const SemanticProductIndexCacheScope semanticIndexCacheScope;
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);
   DiagnosticSink diagnosticSink(diagnosticInfo);

@@ -68,6 +68,7 @@ int runIrModuleDump(std::ostream &out,
                     const SemanticProgram *semanticProgram,
                     const ExpandedSource *expandedSource,
                     const Options &options,
-                    IrValidationTarget target = IrValidationTarget::Any);
+                    IrValidationTarget target = IrValidationTarget::Any,
+                    const HirModule *hirModule = nullptr);
 
 } // namespace primec

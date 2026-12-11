@@ -148,7 +148,8 @@ bool prepareIrModule(Program &program,
                      IrPreparationFailure &failure,
                      const ExpandedSource *expandedSource,
                      IrOptimizationReport *optimizationReport,
-                     IrLibraryLinkFn linkLibraries) {
+                     IrLibraryLinkFn linkLibraries,
+                     const HirModule *hirModule) {
   failure = {};
   std::string error;
   DiagnosticSink diagnosticSink(&failure.diagnosticInfo);
@@ -180,7 +181,9 @@ bool prepareIrModule(Program &program,
                      expandedSource,
                      optimizationReport != nullptr ? &optimizationReport->loweringNotes : nullptr,
                      nullptr,
-                     options.wantsUserSourceColumns())) {
+                     options.wantsUserSourceColumns(),
+                     false,
+                     hirModule)) {
     failure.stage = IrPreparationFailureStage::Lowering;
     failure.message = std::move(error);
     return false;

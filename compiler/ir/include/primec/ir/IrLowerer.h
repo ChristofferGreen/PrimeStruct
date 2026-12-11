@@ -8,6 +8,7 @@
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrValidation.h"
 #include "primec/frontend/SemanticProduct.h"
+#include "primec/hir/Hir.h"
 
 namespace primec {
 
@@ -38,7 +39,10 @@ class IrLowerer {
        bool userSourceColumns = false,
        // With `libraryRoots`: a root a real call cannot take (a generic function, a shape the address ABI refuses) is
        // left out instead of failing the lowering. The module is for counting instructions, not for linking.
-       bool skipUnloweredLibraryRoots = false) const;
+       bool skipUnloweredLibraryRoots = false,
+       // The typed HIR of `program` (CompilePipelineOutput::hirModule). Helpers read a fact of an AST node from it;
+       // null for a program that was not lowered to HIR, which then lowers as it always did.
+       const HirModule *hirModule = nullptr) const;
 };
 
 } // namespace primec

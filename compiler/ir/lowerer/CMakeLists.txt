@@ -1,5 +1,6 @@
 set(_primestruct_ir_lowerer_sources
   calls/IrLowererCallHelpers.cpp
+  core/IrLowererHirScope.cpp
   core/IrLowererLegacyCollectionBranchCounters.cpp
   core/IrLowererSemanticProductTargetAdapters.cpp
   access/IrLowererAccessTargetResolution.cpp

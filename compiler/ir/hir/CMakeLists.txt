@@ -1,4 +1,5 @@
 set(PRIMESTRUCT_HIR_SOURCES
+  HirIndex.cpp
   HirLowerer.cpp
   HirLowererCalls.cpp
   HirLowererExpr.cpp

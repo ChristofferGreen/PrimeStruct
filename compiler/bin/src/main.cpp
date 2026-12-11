@@ -213,7 +213,8 @@ bool runIrBackend(const primec::IrBackend &backend,
                   const primec::Options &options,
                   const primec::BuildScriptCache *scriptCache,
                   primec::IrBackendEmitResult &result,
-                  IrBackendRunFailure &failure) {
+                  IrBackendRunFailure &failure,
+                  const primec::HirModule *hirModule) {
   failure = {};
   const primec::IrBackendDiagnostics &diagnostics = backend.diagnostics();
 
@@ -229,7 +230,8 @@ bool runIrBackend(const primec::IrBackend &backend,
                                                 prepFailure,
                                                 expandedSource,
                                                 &optimizationReport,
-                                                &primec::linkProgramLibraries);
+                                                &primec::linkProgramLibraries,
+                                                hirModule);
   if (options.optimization.report) {
     std::cerr << optimizationReport.format(true);
   }
@@ -367,7 +369,8 @@ static int emitCompiledProgram(primec::Options &options,
         &pipelineOutput.expandedSource,
         options,
         irBackend != nullptr ? irBackend->validationTarget(options)
-                             : primec::IrValidationTarget::Any);
+                             : primec::IrValidationTarget::Any,
+        pipelineOutput.hasHirModule ? &pipelineOutput.hirModule : nullptr);
   }
 
   if (irBackend != nullptr && irBackend->requiresOutputPath() && !options.outputPath.empty()) {
@@ -398,7 +401,8 @@ static int emitCompiledProgram(primec::Options &options,
                       options,
                       scriptCache,
                       emitResult,
-                      failure)) {
+                      failure,
+                      pipelineOutput.hasHirModule ? &pipelineOutput.hirModule : nullptr)) {
       if (failure.cliFailure.has_value()) {
         return primec::emitCliFailure(std::cerr, options, *failure.cliFailure);
       }

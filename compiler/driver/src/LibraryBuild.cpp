@@ -139,7 +139,10 @@ bool buildLibraryArchiveContent(CompilePipelineOutput &output,
                      IrValidationTarget::Vm,
                      &output.expandedSource,
                      nullptr,
-                     &roots)) {
+                     &roots,
+                     false,
+                     false,
+                     output.hasHirModule ? &output.hirModule : nullptr)) {
     return false;
   }
   if (!code.functions.empty()) {

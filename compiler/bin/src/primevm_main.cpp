@@ -644,9 +644,17 @@ static std::optional<int> compileToVmIr(const primec::Options &options,
   primec::Program &program = pipelineOutput.program;
   const primec::SemanticProgram *semanticProgram =
       pipelineOutput.hasSemanticProgram ? &pipelineOutput.semanticProgram : nullptr;
+  const primec::HirModule *hirModule =
+      pipelineOutput.hasHirModule ? &pipelineOutput.hirModule : nullptr;
   if (primec::isIrModuleDumpStage(options)) {
-    return primec::runIrModuleDump(
-        std::cout, std::cerr, program, semanticProgram, &pipelineOutput.expandedSource, options);
+    return primec::runIrModuleDump(std::cout,
+                                   std::cerr,
+                                   program,
+                                   semanticProgram,
+                                   &pipelineOutput.expandedSource,
+                                   options,
+                                   primec::IrValidationTarget::Any,
+                                   hirModule);
   }
 
   primec::IrPreparationFailure irFailure;
@@ -659,7 +667,8 @@ static std::optional<int> compileToVmIr(const primec::Options &options,
                                                   irFailure,
                                                   &pipelineOutput.expandedSource,
                                                   &optimizationReport,
-                                                  &primec::linkProgramLibraries);
+                                                  &primec::linkProgramLibraries,
+                                                  hirModule);
   if (options.optimization.report) {
     std::cerr << optimizationReport.format(true);
   }

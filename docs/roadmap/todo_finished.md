@@ -3296,11 +3296,12 @@ are left unarchived.
 | TODO-7319 | Each target sees only the include directories of its component and its `depends` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7329 | `BuildRunner.cpp` forks and execs under `PRIMESTRUCT_EMBED_NO_PROCESS`, so the embed library references for... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7340 | Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7347 | `SsaModule` types and a deterministic text printer for the typed SSA IR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7348 | `SsaModule` verifier: dominance, block-parameter arity and types, operand and result types, terminators | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7349 | PSIR to `SsaModule` bridge: operand-stack simulation into block parameters, explicit slot casts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7350 | `SsaModule` to PSIR bridge and the corpus round-trip check (verify, print, convert back, run) as a ctest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
-| TODO-7340 | Docs cite scripts that do not exist (`scripts/measure_app_startup.sh`, `scripts/run_arena_poison_audit.sh`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7351 | `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 

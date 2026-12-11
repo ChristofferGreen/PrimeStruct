@@ -15,6 +15,7 @@
 namespace primec {
 
 struct ExpandedSource;
+struct HirModule;
 
 enum class IrPreparationPhaseOwnership {
   CompilePipelineAstAndSemanticProduct,
@@ -77,6 +78,7 @@ bool prepareIrModule(Program &program,
                      IrPreparationFailure &failure,
                      const ExpandedSource *expandedSource = nullptr,
                      IrOptimizationReport *optimizationReport = nullptr,
-                     IrLibraryLinkFn linkLibraries = nullptr);
+                     IrLibraryLinkFn linkLibraries = nullptr,
+                     const HirModule *hirModule = nullptr);
 
 } // namespace primec

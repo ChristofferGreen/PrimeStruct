@@ -1,6 +1,7 @@
 #include "third_party/doctest.h"
 
 #include "primec/hir/Hir.h"
+#include "primec/hir/HirIndex.h"
 #include "primec/hir/HirLowerer.h"
 #include "primec/hir/HirPrinter.h"
 #include "primec/hir/HirVerifier.h"
@@ -633,6 +634,57 @@ main() {
   REQUIRE(mutatedDefault);
   CHECK_FALSE(primec::verifyHirModule(badParamDefault, error));
   CHECK(error.find("out-of-range HirExprId") != std::string::npos);
+}
+
+TEST_CASE("hir index finds every node by the semantic node id of its AST node") {
+  const std::string source = R"(
+[return<int>]
+twice([i32] value) {
+  [i32] doubled{plus(value, value)}
+  return(doubled)
+}
+
+[return<int>]
+main() {
+  return(twice(4i32))
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const primec::HirIndex index(module);
+  CHECK(&index.module() == &module);
+
+  size_t numberedExprs = 0;
+  for (const primec::HirExpr &expr : module.exprs) {
+    if (expr.semanticNodeId == 0) {
+      continue;
+    }
+    ++numberedExprs;
+    const primec::HirExpr *found = index.findExpr(expr.semanticNodeId);
+    REQUIRE(found != nullptr);
+    CHECK(found->semanticNodeId == expr.semanticNodeId);
+  }
+  CHECK(numberedExprs > 0);
+  CHECK(index.exprCount() <= numberedExprs);
+
+  const primec::HirFunction *twice = findHirFunctionByPath(module, "/twice");
+  REQUIRE(twice != nullptr);
+  size_t numberedLocals = 0;
+  for (const primec::HirLocalDecl &local : twice->locals) {
+    if (local.semanticNodeId == 0) {
+      continue;
+    }
+    ++numberedLocals;
+    const primec::HirLocalDecl *found = index.findLocal(local.semanticNodeId);
+    REQUIRE(found != nullptr);
+    CHECK(found->semanticNodeId == local.semanticNodeId);
+  }
+  CHECK(numberedLocals > 0);
+
+  CHECK(index.findExpr(0) == nullptr);
+  CHECK(index.findStmt(0xFFFFFFFFFFFFull) == nullptr);
+  CHECK(index.findLocal(0xFFFFFFFFFFFFull) == nullptr);
 }
 
 TEST_SUITE_END();
