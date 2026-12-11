@@ -1,7 +1,7 @@
 #include "third_party/doctest.h"
 
 #include "primec/backend/IrToOptCppEmitter.h"
-#include "primec/support/CppPrecompiledHeader.h"
+#include "primec/backend/CppPrecompiledHeader.h"
 #include "primec/backend/ExternalTooling.h"
 #include "primec/support/ProcessRunner.h"
 #include "tests/support/TestScratch.h"

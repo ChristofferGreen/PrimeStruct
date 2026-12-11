@@ -164,7 +164,6 @@ of sync with them.
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | blocked | repo-architecture |
-| TODO-7317 | One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella | ready | repo-architecture |
 | TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | ready | repo-architecture |
 | TODO-7319 | Each target sees only the include directories of its component and its `depends` | blocked | repo-architecture |
 
@@ -870,7 +869,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-7309: CMake targets match the components, and each target links and sees only what its component may use
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7314, TODO-7315, TODO-7316, TODO-7317, TODO-7318, TODO-7319
+  - blocked_on: TODO-7318, TODO-7319
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
@@ -881,29 +880,13 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: closes when TODO-7314..TODO-7319 are finished; no work of its own.
 
-- [~] TODO-7317: One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ab24ec2659f11f237), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - depends_on: TODO-7314
-  - scope: `primec_backend_emitters_lib` compiles the opt_cpp, GLSL, native and Wasm emitters and `compiler/support/src/CppPrecompiledHeader.cpp`, and `primec_native_jit_lib` compiles `compiler/backends/native/src/NativeJit.cpp`. Give each of `compiler/backends/{opt_cpp,glsl,native,wasm}` a CMakeLists.txt with its own library (`primec_opt_cpp_lib`, `primec_glsl_lib`, `primec_native_lib`, `primec_wasm_lib`), move the support file to opt_cpp, and keep `primec_backend_emitters_lib` as an umbrella over the four; `primec_native_jit_lib` links the native library. The generated-C++ precompiled header definitions follow the opt_cpp library.
-  - acceptance:
-    - each backend library compiles only its own component's sources and the matching source exceptions are deleted
-    - `primec_backend_registry_lib` links the libraries it registers
-    - `--emit=optcpp`, `--emit=ir` and `--emit=wasm` output of the six example apps and `primec --help` are byte-identical to master's
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: target restructuring and moving the support files; no source changes beyond include lines.
-
 - [ ] TODO-7318: `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib`
   - owner: ai
   - status: ready
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
-  - depends_on: TODO-7314
+  - depends_on: TODO-7309 (parent)
   - scope: `primec_ir_lib` (compiler/ir/CMakeLists.txt) compiles every `compiler/driver/src/*` pipeline source, `compiler/backends/registry/src/IrBackendProfiles.cpp` and `compiler/syntax/src/ast/AstMemory.cpp`. Give `compiler/driver` a CMakeLists.txt with `primec_driver_lib` holding those sources, put `IrBackendProfiles.cpp` into the registry library and `AstMemory.cpp` into the syntax library, and keep `primec_ir_lib` for the IR sources only; callers that link `primec_ir_lib` for the pipeline link the driver library or `primec_backend_lib`. This leaf edits `compiler/ir/CMakeLists.txt`, so it is worked when no one else changes compiler/ir.
   - acceptance:
     - `primec_ir_lib` compiles only `compiler/ir` sources and `primec_driver_lib` only `compiler/driver` sources; the matching source exceptions are deleted
@@ -918,7 +901,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
-  - depends_on: TODO-7315, TODO-7316, TODO-7317, TODO-7318
+  - depends_on: TODO-7318
   - scope: Every library gets `PRIMESTRUCT_PUBLIC_INCLUDE_DIRS`, the include directories of all thirteen components. Replace it with a function in `cmake/PrimeStructComponents.cmake` that gives a target the include directories of its own component and of the components in its `depends` from `architecture.toml`, and use it in every component CMakeLists.txt. Extend `check_include_layers.py` to check that a target's `target_include_directories` match the component and its `depends`.
   - acceptance:
     - a target's public include directories are those of its component and its `depends`; a header of a component that is not a dependency no longer resolves from it

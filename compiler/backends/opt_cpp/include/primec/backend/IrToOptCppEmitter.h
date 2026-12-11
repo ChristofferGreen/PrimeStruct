@@ -28,7 +28,7 @@ public:
 };
 
 // The `#include` lines every generated program starts with; the precompiled header of the host compile
-// (primec/support/CppPrecompiledHeader.h) is built from exactly this text.
+// (primec/backend/CppPrecompiledHeader.h) is built from exactly this text.
 std::string_view optCppRuntimeHeaders();
 
 } // namespace primec

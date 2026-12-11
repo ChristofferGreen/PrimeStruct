@@ -1,7 +1,7 @@
 #include "primec/backend/ExternalTooling.h"
 
 #include "primec/backend/IrToOptCppEmitter.h"
-#include "primec/support/CppPrecompiledHeader.h"
+#include "primec/backend/CppPrecompiledHeader.h"
 
 #include <cstdlib>
 
@@ -105,7 +105,7 @@ bool compileCppExecutableOptimizedWithHeaderCache(const ProcessRunner &runner,
     args.insert(args.end(), linkArgs.begin(), linkArgs.end());
     return commandSucceeds(runner, args);
   };
-  // The runtime's standard headers are most of the compile of a small program (compiler/support/src/CppPrecompiledHeader.h).
+  // The runtime's standard headers are most of the compile of a small program (compiler/backends/opt_cpp/include/primec/backend/CppPrecompiledHeader.h).
   // The header is cached under a key of the compiler, the flags and the header text, so a stale one is never
   // used; a compile that fails with it is repeated without it, so it can only ever save time.
   const char *disabled = std::getenv("PRIMEC_OPTEXE_PCH");

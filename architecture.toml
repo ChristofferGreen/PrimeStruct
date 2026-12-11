@@ -123,21 +123,6 @@ todo = "TODO-7302"
 # uses any more is stale and fails the check.
 
 [[source_exceptions]]
-name = "emitters-lib-compiles-every-backend"
-target = "primec_backend_emitters_lib"
-components = ["compiler/backends/opt_cpp", "compiler/backends/glsl", "compiler/backends/native", "compiler/backends/wasm"]
-files = ["compiler/support/src/CppPrecompiledHeader.cpp"]
-reason = "One library defined by the registry compiles the four emitters and the precompiled header helper of the optimized C++ backend."
-todo = "TODO-7317"
-
-[[source_exceptions]]
-name = "native-jit-lib-compiles-native-source"
-target = "primec_native_jit_lib"
-components = ["compiler/backends/native"]
-reason = "The VM's native tier library is defined by the registry but compiles the native emitter's in-process image source."
-todo = "TODO-7317"
-
-[[source_exceptions]]
 name = "ir-lib-compiles-driver-and-registry-sources"
 target = "primec_ir_lib"
 components = ["compiler/driver"]

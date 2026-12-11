@@ -308,10 +308,12 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
   holds the pipeline sources); the next step is `TODO-6877` (a manifest-driven dependency graph).
 - **CMake subsystem layout:** place new build sources in the narrowest library that fits:
   `primec_support_lib` (shared utilities), `primec_syntax_lib` (import/lexer/parser/text
-  filtering), `primec_sema_lib` (semantics), `primec_frontend_lib` (umbrella over both), `primec_ir_lib` (IR preparation/lowering/validation tooling),
-  `primec_backend_emitters_lib` (IR backend emitters and backend-only external tooling),
+  filtering), `primec_sema_lib` (semantics), `primec_frontend_lib` (umbrella over both),
+  `primec_ir_lib` (IR preparation/lowering/validation tooling),
+  `primec_opt_cpp_lib`, `primec_glsl_lib`, `primec_native_lib` and `primec_wasm_lib` (one per backend emitter, with the
+  backend-only external tooling; `primec_backend_emitters_lib` is their umbrella),
   `primec_runtime_lib` (VM runtime/debugger), and `primec_backend_registry_lib` (backend registry
-  glue such as `IrBackends.cpp`). Keep `primec_codegen_lib`, `primec_backend_lib`, and
+  glue such as `IrBackends.cpp`). Keep `primec_backend_emitters_lib`, `primec_frontend_lib`, `primec_codegen_lib`, `primec_backend_lib`, and
   `primec_lib` as compatibility umbrellas instead of adding new source files to them directly.
   Internal executables/tests should prefer direct subsystem links over those umbrella targets once
   their dependencies are explicit. When a target only needs IR preparation plus backend dispatch,
