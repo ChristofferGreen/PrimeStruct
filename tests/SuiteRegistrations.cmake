@@ -714,6 +714,23 @@ addPrimeStructSuiteRegistration(
   expected_ir_cfg_doctest_suites.txt
   ${PrimeStructIrCfgTestSuites}
 )
+set(PrimeStructIrSsaTestSuites
+  primestruct.ir.ssa.signature
+  primestruct.ir.ssa.printer
+)
+foreach(suite IN LISTS PrimeStructIrSsaTestSuites)
+  string(REPLACE "." "_" suiteId "${suite}")
+  set(testName "PrimeStruct_${suiteId}")
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_ir_ssa_tests> "--test-suite=${suite}")
+  add_test(NAME "${testName}" COMMAND ${testCommand})
+  set_tests_properties("${testName}" PROPERTIES TIMEOUT 300)
+endforeach()
+addPrimeStructSuiteRegistration(
+  PrimeStruct_ir_ssa_suite_registration
+  PrimeStruct_ir_ssa_tests
+  expected_ir_ssa_doctest_suites.txt
+  ${PrimeStructIrSsaTestSuites}
+)
 set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.pure_semantics
   primestruct.ir.local_escape

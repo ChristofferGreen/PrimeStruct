@@ -26,6 +26,10 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterScheduler.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterSpillInsertion.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterVerifier.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaBuilder.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaModule.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaOpSignature.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaPrinter.cpp
   ${PRIMESTRUCT_IR_LOWERER_SOURCES}
 )
 

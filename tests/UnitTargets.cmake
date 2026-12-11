@@ -55,6 +55,16 @@ target_include_directories(PrimeStruct_ir_cfg_tests PRIVATE ${CMAKE_SOURCE_DIR}/
 target_link_libraries(PrimeStruct_ir_cfg_tests PRIVATE primec_ir_lib primec_runtime_lib)
 primestructEnableWarnings(PrimeStruct_ir_cfg_tests)
 
+# The typed SSA IR (compiler/ir/src/ssa): types, signature table, printer, verifier, the PSIR bridges and their corpus.
+add_executable(PrimeStruct_ir_ssa_tests
+  ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_signature.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_printer.cpp
+)
+target_include_directories(PrimeStruct_ir_ssa_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
+target_link_libraries(PrimeStruct_ir_ssa_tests PRIVATE primec_ir_lib primec_runtime_lib)
+primestructEnableWarnings(PrimeStruct_ir_ssa_tests)
+
 # IR optimizer building blocks:
 # shared opcode semantics, local escape analysis, module printer, pass tests,
 # random differential tests, the CLI surface, and the optexe emitter.
