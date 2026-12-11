@@ -11,7 +11,9 @@ constexpr size_t MaxInferenceRounds = 6;
 
 // The return type of each function from the return opcodes in its body: a PSIR function says what it returns only by
 // returning it. Fails for a function that returns two kinds of value.
-bool collectReturnTypes(const IrModule &module, std::vector<SsaType> &returnTypes, std::string &error) {
+bool collectReturnTypes(const IrModule &module,
+                        std::vector<SsaType> &returnTypes,
+                        std::string &error) {
   returnTypes.assign(module.functions.size(), SsaType::Void);
   std::vector<bool> returnsVoid(module.functions.size(), false);
   std::vector<bool> returnsValue(module.functions.size(), false);
@@ -98,7 +100,9 @@ SsaTypeTable pinnedTable(const IrModule &module) {
 }
 
 // The module with every signature set from `table` and `returnTypes`, and no blocks yet.
-SsaModule skeleton(const IrModule &module, const SsaTypeTable &table, const std::vector<SsaType> &returnTypes) {
+SsaModule skeleton(const IrModule &module,
+                   const SsaTypeTable &table,
+                   const std::vector<SsaType> &returnTypes) {
   SsaModule out;
   out.schemaVersion = module.schemaVersion;
   out.entryIndex = module.entryIndex;
@@ -126,7 +130,10 @@ SsaModule skeleton(const IrModule &module, const SsaTypeTable &table, const std:
 
 } // namespace
 
-bool convertPsirToSsa(const IrModule &module, SsaModule &out, std::string &error, SsaConversionStats *stats) {
+bool convertPsirToSsa(const IrModule &module,
+                      SsaModule &out,
+                      std::string &error,
+                      SsaConversionStats *stats) {
   std::vector<SsaType> returnTypes;
   if (!collectReturnTypes(module, returnTypes, error)) {
     return false;

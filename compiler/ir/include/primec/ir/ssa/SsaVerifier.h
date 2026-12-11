@@ -41,7 +41,8 @@ struct SsaVerifierDiagnostic {
 bool verifySsaModule(const SsaModule &module, std::vector<SsaVerifierDiagnostic> &diagnostics);
 
 // `[rule] function /f block b2 value %5: message`, omitting the parts that are not set.
-std::string formatSsaVerifierDiagnostic(const SsaModule &module, const SsaVerifierDiagnostic &diagnostic);
+std::string formatSsaVerifierDiagnostic(const SsaModule &module,
+                                        const SsaVerifierDiagnostic &diagnostic);
 
 // True when the module is well formed; otherwise `error` is the first finding, formatted.
 bool verifySsaModule(const SsaModule &module, std::string &error);

@@ -126,7 +126,8 @@ TEST_CASE("verifier rule branch-arguments") {
 
   module = wellFormedModule();
   SsaFunction &function = mainFunction(module);
-  const SsaValueId wide = primec::ssaAppendCast(function, 2, function.blocks[2].params[0], SsaType::I64);
+  const SsaValueId wide =
+      primec::ssaAppendCast(function, 2, function.blocks[2].params[0], SsaType::I64);
   function.blocks[2].terminator.onTrue.args[0] = wide;
   CHECK(reports(module, "branch-arguments")); // an i64 for an i32 parameter
 }
@@ -162,7 +163,8 @@ TEST_CASE("dominance accepts a value used on a path the definition dominates") {
 TEST_CASE("verifier rule operand-types") {
   SsaModule module = wellFormedModule();
   SsaFunction &function = mainFunction(module);
-  const SsaValueId wide = primec::ssaAppendCast(function, 0, function.blocks[0].instructions[0].result, SsaType::F64);
+  const SsaValueId wide =
+      primec::ssaAppendCast(function, 0, function.blocks[0].instructions[0].result, SsaType::F64);
   function.blocks[0].instructions[2].operands[1] = wide; // CmpLtI32 of an f64
   CHECK(reports(module, "operand-types"));
 
@@ -180,16 +182,19 @@ TEST_CASE("verifier rule operand-types") {
 TEST_CASE("verifier rule result-types") {
   SsaModule module = wellFormedModule();
   SsaFunction &function = mainFunction(module);
-  function.values[function.blocks[0].instructions[2].result].type = SsaType::I32; // a comparison gives bool
+  function.values[function.blocks[0].instructions[2].result].type =
+      SsaType::I32; // a comparison gives bool
   CHECK(reports(module, "result-types"));
 
   module = wellFormedModule();
-  mainFunction(module).blocks[1].instructions[0].result = primec::SsaNoValue; // a call with a result gives none
+  mainFunction(module).blocks[1].instructions[0].result =
+      primec::SsaNoValue; // a call with a result gives none
   CHECK(reports(module, "result-types"));
 
   module = wellFormedModule();
   SsaFunction &stray = mainFunction(module);
-  primec::ssaAppend(stray, 0, IrOpcode::PrintI32, 0, {stray.blocks[0].instructions[0].result}, SsaType::I32);
+  primec::ssaAppend(
+      stray, 0, IrOpcode::PrintI32, 0, {stray.blocks[0].instructions[0].result}, SsaType::I32);
   CHECK(reports(module, "result-types")); // PrintI32 has no result
 }
 
@@ -219,7 +224,8 @@ TEST_CASE("verifier rules return-type and condition-type") {
 
   module = wellFormedModule();
   SsaFunction &function = mainFunction(module);
-  const SsaValueId real = primec::ssaAppendCast(function, 0, function.blocks[0].instructions[0].result, SsaType::F64);
+  const SsaValueId real =
+      primec::ssaAppendCast(function, 0, function.blocks[0].instructions[0].result, SsaType::F64);
   function.blocks[0].terminator.value = real;
   CHECK(reports(module, "condition-type"));
 }
@@ -241,7 +247,8 @@ TEST_CASE("dominators of a diamond and a loop") {
   CHECK(diamond.immediateDominator[0] == 0);
   CHECK(diamond.immediateDominator[1] == 0);
   CHECK(diamond.immediateDominator[2] == 0);
-  CHECK(diamond.immediateDominator[3] == 0); // the join is dominated by the entry, not by either arm
+  CHECK(diamond.immediateDominator[3] ==
+        0); // the join is dominated by the entry, not by either arm
   CHECK(diamond.dominates(0, 3));
   CHECK_FALSE(diamond.dominates(1, 3));
   CHECK_FALSE(diamond.dominates(1, 2));

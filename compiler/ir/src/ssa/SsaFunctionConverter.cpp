@@ -68,9 +68,7 @@ SsaType castTargetFor(SsaTypeMask mask) {
 class BodyConverter {
 public:
   BodyConverter(const SsaFunctionConversion &conversion, const IrFunction &psir, const IrCfg &cfg)
-      : conversion_(conversion),
-        psir_(psir),
-        cfg_(cfg),
+      : conversion_(conversion), psir_(psir), cfg_(cfg),
         func_(conversion.ssa.functions[conversion.functionIndex]) {
   }
 
@@ -180,7 +178,8 @@ SsaBranchTarget BodyConverter::edgeToInstruction(uint64_t targetIndex, bool onFa
   if (targetIndex >= psir_.instructions.size()) {
     return edgeToEnd();
   }
-  return edgeToBlock(irCfgBlockIndexForInstruction(cfg_, static_cast<size_t>(targetIndex)), onFalse);
+  return edgeToBlock(irCfgBlockIndexForInstruction(cfg_, static_cast<size_t>(targetIndex)),
+                     onFalse);
 }
 
 SsaBranchTarget BodyConverter::fallthroughEdge(size_t cfgBlock, bool onFalse) {
@@ -196,7 +195,8 @@ bool BodyConverter::convertOperation(const IrInstruction &instruction, std::stri
   case SsaSignatureStatus::Ok:
     break;
   case SsaSignatureStatus::NoInstructionForm:
-    error = std::string("opcode ") + irOpcodeInfo(instruction.op)->name + " has no instruction form";
+    error =
+        std::string("opcode ") + irOpcodeInfo(instruction.op)->name + " has no instruction form";
     return false;
   case SsaSignatureStatus::BadImmediate:
     error = std::string("opcode ") + irOpcodeInfo(instruction.op)->name + " in " + func_.name +
@@ -213,7 +213,8 @@ bool BodyConverter::convertOperation(const IrInstruction &instruction, std::stri
   } else if (instruction.op == IrOpcode::Call || instruction.op == IrOpcode::CallVoid ||
              instruction.op == IrOpcode::TaskSpawn) {
     for (size_t index = 0; index < operands.size(); ++index) {
-      conversion_.observed.observeParam(static_cast<size_t>(instruction.imm), index, typeOf(operands[index]));
+      conversion_.observed.observeParam(
+          static_cast<size_t>(instruction.imm), index, typeOf(operands[index]));
     }
   }
   for (size_t index = 0; index < operands.size(); ++index) {
@@ -231,12 +232,18 @@ bool BodyConverter::convertOperation(const IrInstruction &instruction, std::stri
     resultType = typeOf(operands[signature.resultOperand]);
     break;
   case SsaResultKind::Free:
-    resultType = instruction.op == IrOpcode::LoadLocal ? conversion_.table.slotType(function, instruction.imm)
-                                                       : SsaType::I64;
+    resultType = instruction.op == IrOpcode::LoadLocal
+                     ? conversion_.table.slotType(function, instruction.imm)
+                     : SsaType::I64;
     break;
   }
-  const SsaValueId result =
-      ssaAppend(func_, current_, instruction.op, instruction.imm, std::move(operands), resultType, instruction.debugId);
+  const SsaValueId result = ssaAppend(func_,
+                                      current_,
+                                      instruction.op,
+                                      instruction.imm,
+                                      std::move(operands),
+                                      resultType,
+                                      instruction.debugId);
   func_.blocks[current_].instructions.back().isStringLiteral = instruction.isStringLiteral;
   if (result != SsaNoValue) {
     stack_.push_back(result);
@@ -244,7 +251,10 @@ bool BodyConverter::convertOperation(const IrInstruction &instruction, std::stri
   return true;
 }
 
-bool BodyConverter::convertInstruction(size_t index, size_t cfgBlock, bool &terminated, std::string &error) {
+bool BodyConverter::convertInstruction(size_t index,
+                                       size_t cfgBlock,
+                                       bool &terminated,
+                                       std::string &error) {
   const IrInstruction &instruction = psir_.instructions[index];
   std::vector<SsaValueId> operands;
   switch (instruction.op) {
@@ -382,7 +392,8 @@ bool BodyConverter::run(std::string &error) {
       continue;
     }
     const bool isEntry = index == 0 && !needsEntryBlock_;
-    ssaBlockOf_[index] = ssaAddBlock(func_, isEntry ? func_.parameterTypes : std::vector<SsaType>{});
+    ssaBlockOf_[index] =
+        ssaAddBlock(func_, isEntry ? func_.parameterTypes : std::vector<SsaType>{});
   }
   if (needsEntryBlock_) {
     // A loop back to the first instruction: the entry block receives the parameters and hands them on.

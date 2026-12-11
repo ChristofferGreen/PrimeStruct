@@ -6,8 +6,8 @@ namespace primec {
 namespace {
 
 bool isLocalOpcode(IrOpcode op) {
-  return op == IrOpcode::LoadLocal || op == IrOpcode::StoreLocal || op == IrOpcode::AddressOfLocal ||
-         op == IrOpcode::FileReadByte;
+  return op == IrOpcode::LoadLocal || op == IrOpcode::StoreLocal ||
+         op == IrOpcode::AddressOfLocal || op == IrOpcode::FileReadByte;
 }
 
 } // namespace
@@ -86,7 +86,8 @@ SsaType SsaTypeTable::slotType(size_t function, uint64_t slot) const {
 }
 
 bool SsaTypeTable::sameAnswers(const SsaTypeTable &other) const {
-  const auto same = [](const std::vector<std::vector<uint8_t>> &left, const std::vector<std::vector<uint8_t>> &right) {
+  const auto same = [](const std::vector<std::vector<uint8_t>> &left,
+                       const std::vector<std::vector<uint8_t>> &right) {
     if (left.size() != right.size()) {
       return false;
     }

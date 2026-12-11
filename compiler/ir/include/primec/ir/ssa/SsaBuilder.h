@@ -25,7 +25,8 @@ SsaValueId ssaAppend(SsaFunction &function,
                      uint32_t debugId = 0);
 
 // Appends a Cast of `operand` to `resultType`.
-SsaValueId ssaAppendCast(SsaFunction &function, SsaBlockId block, SsaValueId operand, SsaType resultType);
+SsaValueId
+ssaAppendCast(SsaFunction &function, SsaBlockId block, SsaValueId operand, SsaType resultType);
 
 void ssaSetBr(SsaFunction &function, SsaBlockId block, SsaBranchTarget target);
 void ssaSetCondBr(SsaFunction &function,

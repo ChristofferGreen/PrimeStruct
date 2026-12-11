@@ -17,11 +17,12 @@ constexpr SsaTypeMask ssaMaskOf(SsaType type) {
 
 // The integer types a value is tested, indexed or counted with: where PSIR reads a slot as "an integer" (a branch
 // condition, a shift count, a file handle, a string index) and does not care which width the producer used.
-constexpr SsaTypeMask SsaMaskIntLike = ssaMaskOf(SsaType::I32) | ssaMaskOf(SsaType::I64) | ssaMaskOf(SsaType::U64) |
-                                       ssaMaskOf(SsaType::U8) | ssaMaskOf(SsaType::Bool);
+constexpr SsaTypeMask SsaMaskIntLike = ssaMaskOf(SsaType::I32) | ssaMaskOf(SsaType::I64) |
+                                       ssaMaskOf(SsaType::U64) | ssaMaskOf(SsaType::U8) |
+                                       ssaMaskOf(SsaType::Bool);
 // Every type a value can have.
-constexpr SsaTypeMask SsaMaskAnyValue = SsaMaskIntLike | ssaMaskOf(SsaType::F32) | ssaMaskOf(SsaType::F64) |
-                                        ssaMaskOf(SsaType::Ptr);
+constexpr SsaTypeMask SsaMaskAnyValue =
+    SsaMaskIntLike | ssaMaskOf(SsaType::F32) | ssaMaskOf(SsaType::F64) | ssaMaskOf(SsaType::Ptr);
 
 constexpr bool ssaMaskHas(SsaTypeMask mask, SsaType type) {
   return (mask & ssaMaskOf(type)) != 0;
@@ -58,7 +59,8 @@ enum class SsaSignatureStatus : uint8_t {
 
 // The operand and result types of the instruction `op` with immediate `imm` in `module`. Calls, task spawns and host
 // calls take them from the callee; the others from the opcode.
-SsaSignatureStatus ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignature &out);
+SsaSignatureStatus
+ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignature &out);
 
 // The type of the value a host function takes or returns (`Void` for a kind without a value).
 SsaType ssaTypeOfHostKind(IrHostValueKind kind);

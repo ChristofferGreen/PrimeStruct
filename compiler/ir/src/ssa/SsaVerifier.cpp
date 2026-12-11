@@ -40,12 +40,13 @@ std::string opcodeName(const SsaInstruction &instruction) {
     return "cast";
   }
   const IrOpcodeInfo *info = irOpcodeInfo(instruction.op);
-  return info != nullptr ? info->name : "opcode " + std::to_string(static_cast<unsigned>(instruction.op));
+  return info != nullptr ? info->name
+                         : "opcode " + std::to_string(static_cast<unsigned>(instruction.op));
 }
 
 bool isPsirReturnType(SsaType type) {
-  return type == SsaType::Void || type == SsaType::I32 || type == SsaType::I64 || type == SsaType::F32 ||
-         type == SsaType::F64;
+  return type == SsaType::Void || type == SsaType::I32 || type == SsaType::I64 ||
+         type == SsaType::F32 || type == SsaType::F64;
 }
 
 // The branch targets of a terminator, with the label the diagnostics use.
@@ -102,19 +103,24 @@ void ruleValueDefinition(const RuleContext &context) {
   std::vector<uint32_t> definitions(function.values.size(), 0);
   const auto define = [&](SsaValueId id, SsaBlockId block, bool isParam, uint32_t index) {
     if (!context.validValue(id)) {
-      context.report("value-definition", block, id, "defines a value id that is not in the value table");
+      context.report(
+          "value-definition", block, id, "defines a value id that is not in the value table");
       return;
     }
     ++definitions[id];
     const SsaValue &value = function.values[id];
     if (value.isBlockParam != isParam || value.block != block || value.index != index) {
-      context.report("value-definition", block, id, "the value table places the value at another definition");
+      context.report(
+          "value-definition", block, id, "the value table places the value at another definition");
     }
   };
   for (size_t blockIndex = 0; blockIndex < function.blocks.size(); ++blockIndex) {
     const SsaBlock &block = function.blocks[blockIndex];
     for (size_t index = 0; index < block.params.size(); ++index) {
-      define(block.params[index], static_cast<SsaBlockId>(blockIndex), true, static_cast<uint32_t>(index));
+      define(block.params[index],
+             static_cast<SsaBlockId>(blockIndex),
+             true,
+             static_cast<uint32_t>(index));
     }
     for (size_t index = 0; index < block.instructions.size(); ++index) {
       const SsaValueId result = block.instructions[index].result;
@@ -125,12 +131,19 @@ void ruleValueDefinition(const RuleContext &context) {
   }
   for (size_t id = 0; id < function.values.size(); ++id) {
     if (definitions[id] == 0) {
-      context.report("value-definition", SsaNoBlock, static_cast<SsaValueId>(id), "the value is never defined");
+      context.report("value-definition",
+                     SsaNoBlock,
+                     static_cast<SsaValueId>(id),
+                     "the value is never defined");
     } else if (definitions[id] > 1) {
-      context.report("value-definition", SsaNoBlock, static_cast<SsaValueId>(id), "the value is defined more than once");
+      context.report("value-definition",
+                     SsaNoBlock,
+                     static_cast<SsaValueId>(id),
+                     "the value is defined more than once");
     }
     if (function.values[id].type == SsaType::Void) {
-      context.report("value-definition", SsaNoBlock, static_cast<SsaValueId>(id), "the value has type void");
+      context.report(
+          "value-definition", SsaNoBlock, static_cast<SsaValueId>(id), "the value has type void");
     }
   }
 }
@@ -149,7 +162,10 @@ void ruleEntryBlock(const RuleContext &context) {
                  context.typeOf(entry.params[index]) == function.parameterTypes[index];
   }
   if (!typesMatch) {
-    context.report("entry-block", 0, SsaNoValue, "the entry block parameters are not the function's parameter types");
+    context.report("entry-block",
+                   0,
+                   SsaNoValue,
+                   "the entry block parameters are not the function's parameter types");
   }
   for (size_t blockIndex = 0; blockIndex < function.blocks.size(); ++blockIndex) {
     for (const SsaBlockId successor : ssaSuccessors(function.blocks[blockIndex])) {
@@ -176,12 +192,17 @@ void ruleTerminator(const RuleContext &context) {
     }
     for (const LabeledTarget &labeled : terminatorTargets(terminator)) {
       if (labeled.target->block >= function.blocks.size()) {
-        context.report("terminator", id, SsaNoValue, std::string("the ") + labeled.label + " is not a block");
+        context.report(
+            "terminator", id, SsaNoValue, std::string("the ") + labeled.label + " is not a block");
       }
     }
-    const bool needsValue = terminator.kind == SsaTerminatorKind::CondBr || terminator.kind == SsaTerminatorKind::Ret;
+    const bool needsValue =
+        terminator.kind == SsaTerminatorKind::CondBr || terminator.kind == SsaTerminatorKind::Ret;
     if (needsValue && !context.validValue(terminator.value)) {
-      context.report("terminator", id, terminator.value, "the terminator reads a value that is not in the function");
+      context.report("terminator",
+                     id,
+                     terminator.value,
+                     "the terminator reads a value that is not in the function");
     }
   }
 }
@@ -202,9 +223,10 @@ void ruleBranchArguments(const RuleContext &context) {
         context.report("branch-arguments",
                        id,
                        SsaNoValue,
-                       std::string("the ") + labeled.label + " b" + std::to_string(labeled.target->block) +
-                           " takes " + std::to_string(destination.params.size()) + " arguments, the branch passes " +
-                           std::to_string(args.size()));
+                       std::string("the ") + labeled.label + " b" +
+                           std::to_string(labeled.target->block) + " takes " +
+                           std::to_string(destination.params.size()) +
+                           " arguments, the branch passes " + std::to_string(args.size()));
         continue;
       }
       for (size_t index = 0; index < args.size(); ++index) {
@@ -215,8 +237,10 @@ void ruleBranchArguments(const RuleContext &context) {
           context.report("branch-arguments",
                          id,
                          args[index],
-                         std::string("argument ") + std::to_string(index) + " of the " + labeled.label + " has type " +
-                             ssaTypeName(context.typeOf(args[index])) + ", the parameter has type " +
+                         std::string("argument ") + std::to_string(index) + " of the " +
+                             labeled.label + " has type " +
+                             ssaTypeName(context.typeOf(args[index])) +
+                             ", the parameter has type " +
                              ssaTypeName(context.typeOf(destination.params[index])));
         }
       }
@@ -242,7 +266,8 @@ void checkUse(const RuleContext &context, SsaBlockId block, size_t position, Ssa
   if (definition.block == block) {
     // A parameter is defined before the first instruction; a result before the instructions after it.
     if (!definition.isBlockParam && definition.index >= position) {
-      context.report("dominance", block, used, "the value is used before the instruction that defines it");
+      context.report(
+          "dominance", block, used, "the value is used before the instruction that defines it");
     }
     return;
   }
@@ -250,7 +275,8 @@ void checkUse(const RuleContext &context, SsaBlockId block, size_t position, Ssa
     context.report("dominance",
                    block,
                    used,
-                   "the definition in b" + std::to_string(definition.block) + " does not dominate the use");
+                   "the definition in b" + std::to_string(definition.block) +
+                       " does not dominate the use");
   }
 }
 
@@ -304,7 +330,8 @@ void checkOperandTypes(const RuleContext &context,
                      block,
                      operand,
                      opcodeName(instruction) + " operand " + std::to_string(index) + " has type " +
-                         ssaTypeName(context.typeOf(operand)) + ", which the opcode does not accept");
+                         ssaTypeName(context.typeOf(operand)) +
+                         ", which the opcode does not accept");
     }
   }
 }
@@ -319,12 +346,16 @@ void checkResultType(const RuleContext &context,
   }
   if (signature.resultKind == SsaResultKind::None) {
     if (hasResult) {
-      context.report("result-types", block, instruction.result, opcodeName(instruction) + " has no result");
+      context.report(
+          "result-types", block, instruction.result, opcodeName(instruction) + " has no result");
     }
     return;
   }
   if (!hasResult) {
-    context.report("result-types", block, SsaNoValue, opcodeName(instruction) + " has a result and none is defined");
+    context.report("result-types",
+                   block,
+                   SsaNoValue,
+                   opcodeName(instruction) + " has a result and none is defined");
     return;
   }
   const SsaType type = context.typeOf(instruction.result);
@@ -342,12 +373,14 @@ void checkResultType(const RuleContext &context,
     context.report("result-types",
                    block,
                    instruction.result,
-                   opcodeName(instruction) + " gives " + ssaTypeName(expected) + ", the result has type " +
-                       ssaTypeName(type));
+                   opcodeName(instruction) + " gives " + ssaTypeName(expected) +
+                       ", the result has type " + ssaTypeName(type));
   }
 }
 
-void checkInstruction(const RuleContext &context, SsaBlockId block, const SsaInstruction &instruction) {
+void checkInstruction(const RuleContext &context,
+                      SsaBlockId block,
+                      const SsaInstruction &instruction) {
   if (instruction.kind == SsaInstructionKind::Cast) {
     if (instruction.operands.size() != 1) {
       context.report("operand-types", block, instruction.result, "cast takes one operand");
@@ -360,7 +393,10 @@ void checkInstruction(const RuleContext &context, SsaBlockId block, const SsaIns
   SsaOpSignature signature;
   switch (ssaOpSignature(context.module, instruction.op, instruction.imm, signature)) {
   case SsaSignatureStatus::NoInstructionForm:
-    context.report("immediates", block, instruction.result, opcodeName(instruction) + " has no instruction form");
+    context.report("immediates",
+                   block,
+                   instruction.result,
+                   opcodeName(instruction) + " has no instruction form");
     return;
   case SsaSignatureStatus::BadImmediate:
     context.report("immediates",
@@ -376,7 +412,8 @@ void checkInstruction(const RuleContext &context, SsaBlockId block, const SsaIns
     context.report("immediates",
                    block,
                    instruction.result,
-                   "string literal " + std::to_string(instruction.imm) + " is not in the string table");
+                   "string literal " + std::to_string(instruction.imm) +
+                       " is not in the string table");
   }
   if (!operandsInRange(context, instruction)) {
     return; // dominance reports the operand
@@ -404,18 +441,21 @@ void ruleReturnType(const RuleContext &context) {
     if (terminator.kind == SsaTerminatorKind::Ret) {
       if (function.returnType == SsaType::Void) {
         context.report("return-type", id, terminator.value, "ret in a function that returns void");
-      } else if (context.validValue(terminator.value) && context.typeOf(terminator.value) != function.returnType) {
+      } else if (context.validValue(terminator.value) &&
+                 context.typeOf(terminator.value) != function.returnType) {
         context.report("return-type",
                        id,
                        terminator.value,
                        std::string("ret returns ") + ssaTypeName(context.typeOf(terminator.value)) +
                            ", the function returns " + ssaTypeName(function.returnType));
       }
-    } else if (terminator.kind == SsaTerminatorKind::RetVoid && function.returnType != SsaType::Void) {
+    } else if (terminator.kind == SsaTerminatorKind::RetVoid &&
+               function.returnType != SsaType::Void) {
       context.report("return-type",
                      id,
                      SsaNoValue,
-                     std::string("ret_void in a function that returns ") + ssaTypeName(function.returnType));
+                     std::string("ret_void in a function that returns ") +
+                         ssaTypeName(function.returnType));
     }
   }
 }
@@ -429,8 +469,8 @@ void ruleConditionType(const RuleContext &context) {
       context.report("condition-type",
                      static_cast<SsaBlockId>(blockIndex),
                      terminator.value,
-                     std::string("the condition has type ") + ssaTypeName(context.typeOf(terminator.value)) +
-                         ", not an integer");
+                     std::string("the condition has type ") +
+                         ssaTypeName(context.typeOf(terminator.value)) + ", not an integer");
     }
   }
 }
@@ -439,16 +479,24 @@ using Rule = void (*)(const RuleContext &);
 
 // The per-function rules in the order the header lists them; operand-types, result-types and immediates share one pass.
 constexpr Rule FunctionRules[] = {
-    ruleFunctionShape, ruleValueDefinition, ruleEntryBlock,  ruleTerminator,
-    ruleBranchArguments, ruleDominance,     ruleInstructions, ruleReturnType,
+    ruleFunctionShape,
+    ruleValueDefinition,
+    ruleEntryBlock,
+    ruleTerminator,
+    ruleBranchArguments,
+    ruleDominance,
+    ruleInstructions,
+    ruleReturnType,
     ruleConditionType,
 };
 
 void ruleModuleEntry(const SsaModule &module, std::vector<SsaVerifierDiagnostic> &diagnostics) {
-  if (module.entryIndex < -1 || (module.entryIndex >= 0 && static_cast<size_t>(module.entryIndex) >= module.functions.size())) {
+  if (module.entryIndex < -1 || (module.entryIndex >= 0 && static_cast<size_t>(module.entryIndex) >=
+                                                               module.functions.size())) {
     SsaVerifierDiagnostic diagnostic;
     diagnostic.rule = "module-entry";
-    diagnostic.message = "the entry index " + std::to_string(module.entryIndex) + " is not a function";
+    diagnostic.message =
+        "the entry index " + std::to_string(module.entryIndex) + " is not a function";
     diagnostics.push_back(std::move(diagnostic));
     return;
   }
@@ -477,7 +525,8 @@ bool verifySsaModule(const SsaModule &module, std::vector<SsaVerifierDiagnostic>
   return diagnostics.empty();
 }
 
-std::string formatSsaVerifierDiagnostic(const SsaModule &module, const SsaVerifierDiagnostic &diagnostic) {
+std::string formatSsaVerifierDiagnostic(const SsaModule &module,
+                                        const SsaVerifierDiagnostic &diagnostic) {
   std::string text = "[" + diagnostic.rule + "]";
   if (diagnostic.function != SsaNoFunction && diagnostic.function < module.functions.size()) {
     text += " function " + module.functions[diagnostic.function].name;

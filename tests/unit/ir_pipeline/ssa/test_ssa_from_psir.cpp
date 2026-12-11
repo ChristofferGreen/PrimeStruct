@@ -17,7 +17,9 @@ using primec::IrInstruction;
 using primec::IrModule;
 using primec::IrOpcode;
 
-IrFunction makeFunction(const std::string &name, std::vector<IrInstruction> instructions, uint32_t parameterCount = 0) {
+IrFunction makeFunction(const std::string &name,
+                        std::vector<IrInstruction> instructions,
+                        uint32_t parameterCount = 0) {
   IrFunction function;
   function.name = name;
   function.parameterCount = parameterCount;
@@ -57,15 +59,14 @@ TEST_CASE("straight-line code becomes one block of values") {
                                                     {IrOpcode::PushI32, 7},
                                                     {IrOpcode::AddI32, 0},
                                                     {IrOpcode::ReturnI32, 0}})});
-  CHECK(convert(module) ==
-        "ssa.module entry=@/main functions=1\n"
-        "func @/main() -> i32 {\n"
-        "b0():\n"
-        "  %0: i32 = PushI32 #5\n"
-        "  %1: i32 = PushI32 #7\n"
-        "  %2: i32 = AddI32 %0, %1\n"
-        "  ret %2\n"
-        "}\n");
+  CHECK(convert(module) == "ssa.module entry=@/main functions=1\n"
+                           "func @/main() -> i32 {\n"
+                           "b0():\n"
+                           "  %0: i32 = PushI32 #5\n"
+                           "  %1: i32 = PushI32 #7\n"
+                           "  %2: i32 = AddI32 %0, %1\n"
+                           "  ret %2\n"
+                           "}\n");
 }
 
 TEST_CASE("an if with a value on the stack at the join gets a block parameter") {
@@ -76,21 +77,20 @@ TEST_CASE("an if with a value on the stack at the join gets a block parameter") 
                                                     {IrOpcode::Jump, 5},
                                                     {IrOpcode::PushI32, 20},
                                                     {IrOpcode::ReturnI32, 0}})});
-  CHECK(convert(module) ==
-        "ssa.module entry=@/main functions=1\n"
-        "func @/main() -> i32 {\n"
-        "b0():\n"
-        "  %0: i32 = PushI32 #1\n"
-        "  cond_br %0, b1(), b2()\n"
-        "b1():\n"
-        "  %1: i32 = PushI32 #10\n"
-        "  br b3(%1)\n"
-        "b2():\n"
-        "  %2: i32 = PushI32 #20\n"
-        "  br b3(%2)\n"
-        "b3(%3: i32):\n"
-        "  ret %3\n"
-        "}\n");
+  CHECK(convert(module) == "ssa.module entry=@/main functions=1\n"
+                           "func @/main() -> i32 {\n"
+                           "b0():\n"
+                           "  %0: i32 = PushI32 #1\n"
+                           "  cond_br %0, b1(), b2()\n"
+                           "b1():\n"
+                           "  %1: i32 = PushI32 #10\n"
+                           "  br b3(%1)\n"
+                           "b2():\n"
+                           "  %2: i32 = PushI32 #20\n"
+                           "  br b3(%2)\n"
+                           "b3(%3: i32):\n"
+                           "  ret %3\n"
+                           "}\n");
 }
 
 TEST_CASE("a loop over a local keeps the local as memory and needs no cast") {
@@ -109,28 +109,27 @@ TEST_CASE("a loop over a local keeps the local as memory and needs no cast") {
                                                     {IrOpcode::LoadLocal, 0},
                                                     {IrOpcode::ReturnI32, 0}})});
   primec::SsaConversionStats stats;
-  CHECK(convert(module, &stats) ==
-        "ssa.module entry=@/main functions=1\n"
-        "func @/main() -> i32 {\n"
-        "b0():\n"
-        "  %0: i32 = PushI32 #0\n"
-        "  StoreLocal #0, %0\n"
-        "  br b1()\n"
-        "b1():\n"
-        "  %1: i32 = LoadLocal #0\n"
-        "  %2: i32 = PushI32 #10\n"
-        "  %3: bool = CmpLtI32 %1, %2\n"
-        "  cond_br %3, b2(), b3()\n"
-        "b2():\n"
-        "  %4: i32 = LoadLocal #0\n"
-        "  %5: i32 = PushI32 #1\n"
-        "  %6: i32 = AddI32 %4, %5\n"
-        "  StoreLocal #0, %6\n"
-        "  br b1()\n"
-        "b3():\n"
-        "  %7: i32 = LoadLocal #0\n"
-        "  ret %7\n"
-        "}\n");
+  CHECK(convert(module, &stats) == "ssa.module entry=@/main functions=1\n"
+                                   "func @/main() -> i32 {\n"
+                                   "b0():\n"
+                                   "  %0: i32 = PushI32 #0\n"
+                                   "  StoreLocal #0, %0\n"
+                                   "  br b1()\n"
+                                   "b1():\n"
+                                   "  %1: i32 = LoadLocal #0\n"
+                                   "  %2: i32 = PushI32 #10\n"
+                                   "  %3: bool = CmpLtI32 %1, %2\n"
+                                   "  cond_br %3, b2(), b3()\n"
+                                   "b2():\n"
+                                   "  %4: i32 = LoadLocal #0\n"
+                                   "  %5: i32 = PushI32 #1\n"
+                                   "  %6: i32 = AddI32 %4, %5\n"
+                                   "  StoreLocal #0, %6\n"
+                                   "  br b1()\n"
+                                   "b3():\n"
+                                   "  %7: i32 = LoadLocal #0\n"
+                                   "  ret %7\n"
+                                   "}\n");
   CHECK(stats.casts == 0);
   CHECK(stats.blocks == 4);
 }
@@ -144,50 +143,47 @@ TEST_CASE("a value of another type than the operand wants is read through a cast
                                                     {IrOpcode::AddI32, 0},
                                                     {IrOpcode::ReturnI32, 0}})});
   primec::SsaConversionStats stats;
-  CHECK(convert(module, &stats) ==
-        "ssa.module entry=@/main functions=1\n"
-        "func @/main() -> i32 {\n"
-        "b0():\n"
-        "  %0: i64 = PushI64 #5\n"
-        "  StoreLocal #0, %0\n"
-        "  %1: i64 = LoadLocal #0\n"
-        "  %2: i32 = PushI32 #1\n"
-        "  %3: i32 = cast %1\n"
-        "  %4: i32 = AddI32 %3, %2\n"
-        "  ret %4\n"
-        "}\n");
+  CHECK(convert(module, &stats) == "ssa.module entry=@/main functions=1\n"
+                                   "func @/main() -> i32 {\n"
+                                   "b0():\n"
+                                   "  %0: i64 = PushI64 #5\n"
+                                   "  StoreLocal #0, %0\n"
+                                   "  %1: i64 = LoadLocal #0\n"
+                                   "  %2: i32 = PushI32 #1\n"
+                                   "  %3: i32 = cast %1\n"
+                                   "  %4: i32 = AddI32 %3, %2\n"
+                                   "  ret %4\n"
+                                   "}\n");
   CHECK(stats.casts == 1);
 }
 
 TEST_CASE("parameter and slot types are inferred from the callers and the stores") {
-  const IrModule module = makeModule({makeFunction("/main",
-                                                   {{IrOpcode::PushI32, 4},
-                                                    {IrOpcode::Call, 1},
-                                                    {IrOpcode::ReturnI32, 0}}),
-                                      makeFunction("/twice",
-                                                   {{IrOpcode::StoreLocal, 0},
-                                                    {IrOpcode::LoadLocal, 0},
-                                                    {IrOpcode::LoadLocal, 0},
-                                                    {IrOpcode::AddI32, 0},
-                                                    {IrOpcode::ReturnI32, 0}},
-                                                   1)});
+  const IrModule module = makeModule(
+      {makeFunction("/main",
+                    {{IrOpcode::PushI32, 4}, {IrOpcode::Call, 1}, {IrOpcode::ReturnI32, 0}}),
+       makeFunction("/twice",
+                    {{IrOpcode::StoreLocal, 0},
+                     {IrOpcode::LoadLocal, 0},
+                     {IrOpcode::LoadLocal, 0},
+                     {IrOpcode::AddI32, 0},
+                     {IrOpcode::ReturnI32, 0}},
+                    1)});
   primec::SsaConversionStats stats;
-  CHECK(convert(module, &stats) ==
-        "ssa.module entry=@/main functions=2\n"
-        "func @/main() -> i32 {\n"
-        "b0():\n"
-        "  %0: i32 = PushI32 #4\n"
-        "  %1: i32 = Call @/twice, %0\n"
-        "  ret %1\n"
-        "}\n"
-        "func @/twice(i32) -> i32 {\n"
-        "b0(%0: i32):\n"
-        "  StoreLocal #0, %0\n"
-        "  %1: i32 = LoadLocal #0\n"
-        "  %2: i32 = LoadLocal #0\n"
-        "  %3: i32 = AddI32 %1, %2\n"
-        "  ret %3\n"
-        "}\n");
+  CHECK(convert(module, &stats) == "ssa.module entry=@/main functions=2\n"
+                                   "func @/main() -> i32 {\n"
+                                   "b0():\n"
+                                   "  %0: i32 = PushI32 #4\n"
+                                   "  %1: i32 = Call @/twice, %0\n"
+                                   "  ret %1\n"
+                                   "}\n"
+                                   "func @/twice(i32) -> i32 {\n"
+                                   "b0(%0: i32):\n"
+                                   "  StoreLocal #0, %0\n"
+                                   "  %1: i32 = LoadLocal #0\n"
+                                   "  %2: i32 = LoadLocal #0\n"
+                                   "  %3: i32 = AddI32 %1, %2\n"
+                                   "  ret %3\n"
+                                   "}\n");
   CHECK(stats.casts == 0);
   CHECK(stats.rounds == 3);
 }
@@ -201,23 +197,22 @@ TEST_CASE("a loop back to the first instruction gets an entry block of its own")
                                                     {IrOpcode::Jump, 0},
                                                     {IrOpcode::ReturnI32, 0}},
                                                    1)});
-  CHECK(convert(module) ==
-        "ssa.module entry=@/countdown functions=1\n"
-        "func @/countdown(i64) -> i32 {\n"
-        "b0(%0: i64):\n"
-        "  br b1(%0)\n"
-        "b1(%1: i64):\n"
-        "  cond_br %1, b2(%1), b3(%1)\n"
-        "b2(%2: i64):\n"
-        "  %3: i32 = PushI32 #1\n"
-        "  %4: i32 = cast %2\n"
-        "  %5: i32 = SubI32 %4, %3\n"
-        "  %8: i64 = cast %5\n"
-        "  br b1(%8)\n"
-        "b3(%6: i64):\n"
-        "  %7: i32 = cast %6\n"
-        "  ret %7\n"
-        "}\n");
+  CHECK(convert(module) == "ssa.module entry=@/countdown functions=1\n"
+                           "func @/countdown(i64) -> i32 {\n"
+                           "b0(%0: i64):\n"
+                           "  br b1(%0)\n"
+                           "b1(%1: i64):\n"
+                           "  cond_br %1, b2(%1), b3(%1)\n"
+                           "b2(%2: i64):\n"
+                           "  %3: i32 = PushI32 #1\n"
+                           "  %4: i32 = cast %2\n"
+                           "  %5: i32 = SubI32 %4, %3\n"
+                           "  %8: i64 = cast %5\n"
+                           "  br b1(%8)\n"
+                           "b3(%6: i64):\n"
+                           "  %7: i32 = cast %6\n"
+                           "  ret %7\n"
+                           "}\n");
 }
 
 TEST_CASE("traps and returns end blocks") {
@@ -226,40 +221,39 @@ TEST_CASE("traps and returns end blocks") {
                                                     {IrOpcode::JumpIfZero, 3},
                                                     {IrOpcode::Trap, 7},
                                                     {IrOpcode::ReturnVoid, 0}})});
-  CHECK(convert(module) ==
-        "ssa.module entry=@/main functions=1\n"
-        "func @/main() -> void {\n"
-        "b0():\n"
-        "  %0: i32 = PushI32 #1\n"
-        "  cond_br %0, b1(), b2()\n"
-        "b1():\n"
-        "  trap #7\n"
-        "b2():\n"
-        "  ret_void\n"
-        "}\n");
+  CHECK(convert(module) == "ssa.module entry=@/main functions=1\n"
+                           "func @/main() -> void {\n"
+                           "b0():\n"
+                           "  %0: i32 = PushI32 #1\n"
+                           "  cond_br %0, b1(), b2()\n"
+                           "b1():\n"
+                           "  trap #7\n"
+                           "b2():\n"
+                           "  ret_void\n"
+                           "}\n");
 }
 
 TEST_CASE("code that runs off the end, a jump to the end and an empty function end the function") {
-  const IrModule module = makeModule({makeFunction("/fall", {{IrOpcode::PushI32, 1}, {IrOpcode::Pop, 0}}),
-                                      makeFunction("/jump", {{IrOpcode::Jump, 1}}),
-                                      makeFunction("/empty", {})});
-  CHECK(convert(module) ==
-        "ssa.module entry=@/fall functions=3\n"
-        "func @/fall() -> void {\n"
-        "b0():\n"
-        "  %0: i32 = PushI32 #1\n"
-        "  end\n"
-        "}\n"
-        "func @/jump() -> void {\n"
-        "b0():\n"
-        "  br b1()\n"
-        "b1():\n"
-        "  end\n"
-        "}\n"
-        "func @/empty() -> void {\n"
-        "b0():\n"
-        "  end\n"
-        "}\n");
+  const IrModule module =
+      makeModule({makeFunction("/fall", {{IrOpcode::PushI32, 1}, {IrOpcode::Pop, 0}}),
+                  makeFunction("/jump", {{IrOpcode::Jump, 1}}),
+                  makeFunction("/empty", {})});
+  CHECK(convert(module) == "ssa.module entry=@/fall functions=3\n"
+                           "func @/fall() -> void {\n"
+                           "b0():\n"
+                           "  %0: i32 = PushI32 #1\n"
+                           "  end\n"
+                           "}\n"
+                           "func @/jump() -> void {\n"
+                           "b0():\n"
+                           "  br b1()\n"
+                           "b1():\n"
+                           "  end\n"
+                           "}\n"
+                           "func @/empty() -> void {\n"
+                           "b0():\n"
+                           "  end\n"
+                           "}\n");
 }
 
 TEST_CASE("unreachable blocks are dropped") {
@@ -293,7 +287,8 @@ TEST_CASE("conversion refuses a function that returns two kinds of value") {
 }
 
 TEST_CASE("module data is carried over") {
-  IrModule module = makeModule({makeFunction("/main", {{IrOpcode::PushI32, 0}, {IrOpcode::ReturnI32, 0}})});
+  IrModule module =
+      makeModule({makeFunction("/main", {{IrOpcode::PushI32, 0}, {IrOpcode::ReturnI32, 0}})});
   module.stringTable = {"a", "b"};
   primec::IrHostImport host;
   host.name = "h";

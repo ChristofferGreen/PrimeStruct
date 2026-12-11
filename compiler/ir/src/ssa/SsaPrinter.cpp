@@ -81,7 +81,9 @@ std::string immediateText(const SsaModule &module, const SsaInstruction &instruc
   }
 }
 
-std::string instructionText(const SsaModule &module, const SsaFunction &function, const SsaInstruction &instruction) {
+std::string instructionText(const SsaModule &module,
+                            const SsaFunction &function,
+                            const SsaInstruction &instruction) {
   std::string text;
   if (instruction.result != SsaNoValue) {
     text += typedValue(function, instruction.result) + " = ";
@@ -91,7 +93,8 @@ std::string instructionText(const SsaModule &module, const SsaFunction &function
     return text;
   }
   const IrOpcodeInfo *info = irOpcodeInfo(instruction.op);
-  text += info != nullptr ? info->name : "Opcode?" + std::to_string(static_cast<unsigned>(instruction.op));
+  text += info != nullptr ? info->name
+                          : "Opcode?" + std::to_string(static_cast<unsigned>(instruction.op));
   const std::string immediate = immediateText(module, instruction);
   if (!immediate.empty()) {
     text += " " + immediate;
@@ -109,8 +112,8 @@ std::string terminatorText(const SsaFunction &function, const SsaTerminator &ter
   case SsaTerminatorKind::Br:
     return "br " + target(function, terminator.onTrue);
   case SsaTerminatorKind::CondBr:
-    return "cond_br " + valueName(function, terminator.value) + ", " + target(function, terminator.onTrue) + ", " +
-           target(function, terminator.onFalse);
+    return "cond_br " + valueName(function, terminator.value) + ", " +
+           target(function, terminator.onTrue) + ", " + target(function, terminator.onFalse);
   case SsaTerminatorKind::Ret:
     return "ret " + valueName(function, terminator.value);
   case SsaTerminatorKind::RetVoid:
@@ -149,7 +152,8 @@ std::string formatSsaFunction(const SsaModule &module, size_t functionIndex) {
   const SsaFunction &function = module.functions[functionIndex];
   std::string text;
   if (function.isImport) {
-    text += "import @" + function.name + signatureText(function) + " from \"" + function.importLibrary + "\"\n";
+    text += "import @" + function.name + signatureText(function) + " from \"" +
+            function.importLibrary + "\"\n";
     return text;
   }
   text += "func @" + function.name + signatureText(function);

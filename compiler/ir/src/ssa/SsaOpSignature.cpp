@@ -71,7 +71,8 @@ SsaSignatureStatus callSignature(const SsaModule &module,
   return build.fixed(std::move(operands), callee.returnType);
 }
 
-SsaSignatureStatus hostCallSignature(const SsaModule &module, const SignatureBuilder &build, uint64_t imm) {
+SsaSignatureStatus
+hostCallSignature(const SsaModule &module, const SignatureBuilder &build, uint64_t imm) {
   if (imm >= module.hostImports.size()) {
     return SsaSignatureStatus::BadImmediate;
   }
@@ -87,7 +88,8 @@ SsaSignatureStatus hostCallSignature(const SsaModule &module, const SignatureBui
   return build.fixed(std::move(operands), ssaTypeOfHostKind(import.returnKind));
 }
 
-SsaSignatureStatus indirectCallSignature(const SignatureBuilder &build, uint64_t imm, bool hasResult) {
+SsaSignatureStatus
+indirectCallSignature(const SignatureBuilder &build, uint64_t imm, bool hasResult) {
   if (imm > 0xFFFFu) {
     return SsaSignatureStatus::BadImmediate;
   }
@@ -127,7 +129,8 @@ SsaType ssaTypeOfHostKind(IrHostValueKind kind) {
   return SsaType::Void;
 }
 
-SsaSignatureStatus ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignature &out) {
+SsaSignatureStatus
+ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignature &out) {
   out = {};
   const SignatureBuilder build{out};
   constexpr SsaTypeMask Int = SsaMaskIntLike;

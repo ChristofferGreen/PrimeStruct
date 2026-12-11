@@ -5,8 +5,8 @@
 namespace primec {
 
 SsaValueId ssaAddBlockParam(SsaFunction &function, SsaBlockId block, SsaType type) {
-  const SsaValueId value =
-      function.addValue(type, true, block, static_cast<uint32_t>(function.blocks[block].params.size()));
+  const SsaValueId value = function.addValue(
+      type, true, block, static_cast<uint32_t>(function.blocks[block].params.size()));
   function.blocks[block].params.push_back(value);
   return value;
 }
@@ -34,19 +34,22 @@ SsaValueId ssaAppend(SsaFunction &function,
   instruction.debugId = debugId;
   instruction.operands = std::move(operands);
   if (resultType != SsaType::Void) {
-    instruction.result = function.addValue(resultType, false, block, static_cast<uint32_t>(target.instructions.size()));
+    instruction.result = function.addValue(
+        resultType, false, block, static_cast<uint32_t>(target.instructions.size()));
   }
   const SsaValueId result = instruction.result;
   target.instructions.push_back(std::move(instruction));
   return result;
 }
 
-SsaValueId ssaAppendCast(SsaFunction &function, SsaBlockId block, SsaValueId operand, SsaType resultType) {
+SsaValueId
+ssaAppendCast(SsaFunction &function, SsaBlockId block, SsaValueId operand, SsaType resultType) {
   SsaBlock &target = function.blocks[block];
   SsaInstruction instruction;
   instruction.kind = SsaInstructionKind::Cast;
   instruction.operands = {operand};
-  instruction.result = function.addValue(resultType, false, block, static_cast<uint32_t>(target.instructions.size()));
+  instruction.result = function.addValue(
+      resultType, false, block, static_cast<uint32_t>(target.instructions.size()));
   const SsaValueId result = instruction.result;
   target.instructions.push_back(std::move(instruction));
   return result;

@@ -26,7 +26,8 @@ const char *ssaTypeName(SsaType type) {
   return "void";
 }
 
-SsaValueId SsaFunction::addValue(SsaType type, bool isBlockParam, SsaBlockId block, uint32_t index) {
+SsaValueId
+SsaFunction::addValue(SsaType type, bool isBlockParam, SsaBlockId block, uint32_t index) {
   SsaValue value;
   value.type = type;
   value.isBlockParam = isBlockParam;

@@ -18,7 +18,8 @@ using primec::SsaModule;
 using primec::SsaType;
 using primec::SsaValueId;
 
-inline SsaFunction makeFunction(const std::string &name, std::vector<SsaType> parameters, SsaType returnType) {
+inline SsaFunction
+makeFunction(const std::string &name, std::vector<SsaType> parameters, SsaType returnType) {
   SsaFunction function;
   function.name = name;
   function.parameterTypes = std::move(parameters);
@@ -47,12 +48,15 @@ inline SsaFunction diamondFunction() {
   const SsaBlockId join = primec::ssaAddBlock(function, {SsaType::I32});
   const SsaValueId one = primec::ssaAppend(function, entry, IrOpcode::PushI32, 1, {}, SsaType::I32);
   const SsaValueId two = primec::ssaAppend(function, entry, IrOpcode::PushI32, 2, {}, SsaType::I32);
-  const SsaValueId less = primec::ssaAppend(function, entry, IrOpcode::CmpLtI32, 0, {one, two}, SsaType::Bool);
-  primec::ssaSetCondBr(function, entry, less, SsaBranchTarget{thenBlock, {one}}, SsaBranchTarget{elseBlock, {two}});
-  const SsaValueId called =
-      primec::ssaAppend(function, thenBlock, IrOpcode::Call, 0, {function.blocks[thenBlock].params[0]}, SsaType::I32);
+  const SsaValueId less =
+      primec::ssaAppend(function, entry, IrOpcode::CmpLtI32, 0, {one, two}, SsaType::Bool);
+  primec::ssaSetCondBr(
+      function, entry, less, SsaBranchTarget{thenBlock, {one}}, SsaBranchTarget{elseBlock, {two}});
+  const SsaValueId called = primec::ssaAppend(
+      function, thenBlock, IrOpcode::Call, 0, {function.blocks[thenBlock].params[0]}, SsaType::I32);
   primec::ssaSetBr(function, thenBlock, SsaBranchTarget{join, {called}});
-  primec::ssaSetBr(function, elseBlock, SsaBranchTarget{join, {function.blocks[elseBlock].params[0]}});
+  primec::ssaSetBr(
+      function, elseBlock, SsaBranchTarget{join, {function.blocks[elseBlock].params[0]}});
   primec::ssaSetRet(function, join, function.blocks[join].params[0]);
   return function;
 }
@@ -64,14 +68,19 @@ inline SsaFunction loopFunction() {
   const SsaBlockId header = primec::ssaAddBlock(function, {SsaType::I32});
   const SsaBlockId body = primec::ssaAddBlock(function, {});
   const SsaBlockId exit = primec::ssaAddBlock(function, {SsaType::I32});
-  const SsaValueId zero = primec::ssaAppend(function, entry, IrOpcode::PushI32, 0, {}, SsaType::I32);
+  const SsaValueId zero =
+      primec::ssaAppend(function, entry, IrOpcode::PushI32, 0, {}, SsaType::I32);
   primec::ssaSetBr(function, entry, SsaBranchTarget{header, {zero}});
   const SsaValueId counter = function.blocks[header].params[0];
-  const SsaValueId limit = primec::ssaAppend(function, header, IrOpcode::PushI32, 10, {}, SsaType::I32);
-  const SsaValueId less = primec::ssaAppend(function, header, IrOpcode::CmpLtI32, 0, {counter, limit}, SsaType::Bool);
-  primec::ssaSetCondBr(function, header, less, SsaBranchTarget{body, {}}, SsaBranchTarget{exit, {counter}});
+  const SsaValueId limit =
+      primec::ssaAppend(function, header, IrOpcode::PushI32, 10, {}, SsaType::I32);
+  const SsaValueId less =
+      primec::ssaAppend(function, header, IrOpcode::CmpLtI32, 0, {counter, limit}, SsaType::Bool);
+  primec::ssaSetCondBr(
+      function, header, less, SsaBranchTarget{body, {}}, SsaBranchTarget{exit, {counter}});
   const SsaValueId one = primec::ssaAppend(function, body, IrOpcode::PushI32, 1, {}, SsaType::I32);
-  const SsaValueId next = primec::ssaAppend(function, body, IrOpcode::AddI32, 0, {counter, one}, SsaType::I32);
+  const SsaValueId next =
+      primec::ssaAppend(function, body, IrOpcode::AddI32, 0, {counter, one}, SsaType::I32);
   primec::ssaSetBr(function, body, SsaBranchTarget{header, {next}});
   primec::ssaSetRet(function, exit, function.blocks[exit].params[0]);
   return function;

@@ -7,10 +7,11 @@ namespace {
 
 std::vector<SsaBlockId> validSuccessors(const SsaFunction &function, SsaBlockId block) {
   std::vector<SsaBlockId> successors = ssaSuccessors(function.blocks[block]);
-  successors.erase(std::remove_if(successors.begin(),
-                                  successors.end(),
-                                  [&function](SsaBlockId id) { return id >= function.blocks.size(); }),
-                   successors.end());
+  successors.erase(
+      std::remove_if(successors.begin(),
+                     successors.end(),
+                     [&function](SsaBlockId id) { return id >= function.blocks.size(); }),
+      successors.end());
   return successors;
 }
 
@@ -109,7 +110,8 @@ SsaDominators computeSsaDominators(const SsaFunction &function) {
         if (result.immediateDominator[predecessor] == SsaNoBlock) {
           continue;
         }
-        candidate = candidate == SsaNoBlock ? predecessor : intersect(result, predecessor, candidate);
+        candidate =
+            candidate == SsaNoBlock ? predecessor : intersect(result, predecessor, candidate);
       }
       if (candidate != result.immediateDominator[block]) {
         result.immediateDominator[block] = candidate;

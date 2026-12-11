@@ -34,6 +34,9 @@ struct SsaConversionStats {
 // conversion infers (what was stored in each local and passed in each parameter) where the opcode does not say. It
 // repeats the conversion until the table stops changing, at most a few rounds, and every use that still disagrees with
 // the type of its operand reads it through a Cast.
-bool convertPsirToSsa(const IrModule &module, SsaModule &out, std::string &error, SsaConversionStats *stats = nullptr);
+bool convertPsirToSsa(const IrModule &module,
+                      SsaModule &out,
+                      std::string &error,
+                      SsaConversionStats *stats = nullptr);
 
 } // namespace primec

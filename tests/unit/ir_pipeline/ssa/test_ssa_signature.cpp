@@ -56,9 +56,15 @@ primec::IrModule matchingPsirModule(const SsaModule &ssa) {
 
 TEST_CASE("signature table covers every opcode except the stack and control-flow ones") {
   const SsaModule module = signatureModule();
-  const std::set<IrOpcode> withoutForm = {IrOpcode::Dup,       IrOpcode::Pop,       IrOpcode::Jump,
-                                          IrOpcode::JumpIfZero, IrOpcode::ReturnVoid, IrOpcode::ReturnI32,
-                                          IrOpcode::ReturnI64, IrOpcode::ReturnF32, IrOpcode::ReturnF64,
+  const std::set<IrOpcode> withoutForm = {IrOpcode::Dup,
+                                          IrOpcode::Pop,
+                                          IrOpcode::Jump,
+                                          IrOpcode::JumpIfZero,
+                                          IrOpcode::ReturnVoid,
+                                          IrOpcode::ReturnI32,
+                                          IrOpcode::ReturnI64,
+                                          IrOpcode::ReturnF32,
+                                          IrOpcode::ReturnF64,
                                           IrOpcode::Trap};
   for (uint8_t value = primec::IrOpcodeMin; value <= primec::IrOpcodeMax; ++value) {
     const IrOpcode op = static_cast<IrOpcode>(value);
@@ -102,15 +108,17 @@ TEST_CASE("signature of arithmetic, comparison and conversion opcodes") {
 
   REQUIRE(primec::ssaOpSignature(module, IrOpcode::AddI32, 0, signature) == SsaSignatureStatus::Ok);
   CHECK(signature.operands == std::vector<primec::SsaTypeMask>{primec::ssaMaskOf(SsaType::I32),
-                                                              primec::ssaMaskOf(SsaType::I32)});
+                                                               primec::ssaMaskOf(SsaType::I32)});
   CHECK(signature.resultKind == SsaResultKind::Fixed);
   CHECK(signature.result == SsaType::I32);
 
-  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CmpLtU64, 0, signature) == SsaSignatureStatus::Ok);
+  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CmpLtU64, 0, signature) ==
+          SsaSignatureStatus::Ok);
   CHECK(signature.result == SsaType::Bool);
   CHECK(signature.operands[0] == primec::ssaMaskOf(SsaType::U64));
 
-  REQUIRE(primec::ssaOpSignature(module, IrOpcode::ConvertF64ToI64, 0, signature) == SsaSignatureStatus::Ok);
+  REQUIRE(primec::ssaOpSignature(module, IrOpcode::ConvertF64ToI64, 0, signature) ==
+          SsaSignatureStatus::Ok);
   CHECK(signature.operands == std::vector<primec::SsaTypeMask>{primec::ssaMaskOf(SsaType::F64)});
   CHECK(signature.result == SsaType::I64);
 
@@ -118,7 +126,8 @@ TEST_CASE("signature of arithmetic, comparison and conversion opcodes") {
   CHECK(signature.operands[0] == primec::ssaMaskOf(SsaType::I32));
   CHECK(signature.operands[1] == primec::SsaMaskIntLike);
 
-  REQUIRE(primec::ssaOpSignature(module, IrOpcode::StoreIndirect, 0, signature) == SsaSignatureStatus::Ok);
+  REQUIRE(primec::ssaOpSignature(module, IrOpcode::StoreIndirect, 0, signature) ==
+          SsaSignatureStatus::Ok);
   CHECK(signature.resultKind == SsaResultKind::SameAsOperand);
   CHECK(signature.resultOperand == 1);
 }
@@ -129,22 +138,26 @@ TEST_CASE("signature of calls comes from the callee") {
 
   REQUIRE(primec::ssaOpSignature(module, IrOpcode::Call, 0, signature) == SsaSignatureStatus::Ok);
   CHECK(signature.operands == std::vector<primec::SsaTypeMask>{primec::ssaMaskOf(SsaType::I32),
-                                                              primec::ssaMaskOf(SsaType::F64)});
+                                                               primec::ssaMaskOf(SsaType::F64)});
   CHECK(signature.result == SsaType::I64);
 
-  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CallVoid, 1, signature) == SsaSignatureStatus::Ok);
+  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CallVoid, 1, signature) ==
+          SsaSignatureStatus::Ok);
   CHECK(signature.resultKind == SsaResultKind::None);
 
-  REQUIRE(primec::ssaOpSignature(module, IrOpcode::TaskSpawn, 0, signature) == SsaSignatureStatus::Ok);
+  REQUIRE(primec::ssaOpSignature(module, IrOpcode::TaskSpawn, 0, signature) ==
+          SsaSignatureStatus::Ok);
   CHECK(signature.operands.size() == 2);
   CHECK(signature.result == SsaType::I64);
 
-  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CallHost, 0, signature) == SsaSignatureStatus::Ok);
+  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CallHost, 0, signature) ==
+          SsaSignatureStatus::Ok);
   CHECK(signature.operands == std::vector<primec::SsaTypeMask>{primec::ssaMaskOf(SsaType::I32),
-                                                              primec::ssaMaskOf(SsaType::Ptr)});
+                                                               primec::ssaMaskOf(SsaType::Ptr)});
   CHECK(signature.result == SsaType::U8);
 
-  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CallIndirect, 2, signature) == SsaSignatureStatus::Ok);
+  REQUIRE(primec::ssaOpSignature(module, IrOpcode::CallIndirect, 2, signature) ==
+          SsaSignatureStatus::Ok);
   CHECK(signature.operands.size() == 3);
   CHECK(signature.operands[0] == primec::ssaMaskOf(SsaType::Ptr));
   CHECK(signature.resultKind == SsaResultKind::Free);
@@ -153,11 +166,15 @@ TEST_CASE("signature of calls comes from the callee") {
 TEST_CASE("signature rejects an immediate that names nothing") {
   const SsaModule module = signatureModule();
   SsaOpSignature signature;
-  CHECK(primec::ssaOpSignature(module, IrOpcode::Call, 9, signature) == SsaSignatureStatus::BadImmediate);
-  CHECK(primec::ssaOpSignature(module, IrOpcode::CallHost, 3, signature) == SsaSignatureStatus::BadImmediate);
-  CHECK(primec::ssaOpSignature(module, IrOpcode::FunctionAddress, 5, signature) == SsaSignatureStatus::BadImmediate);
+  CHECK(primec::ssaOpSignature(module, IrOpcode::Call, 9, signature) ==
+        SsaSignatureStatus::BadImmediate);
+  CHECK(primec::ssaOpSignature(module, IrOpcode::CallHost, 3, signature) ==
+        SsaSignatureStatus::BadImmediate);
+  CHECK(primec::ssaOpSignature(module, IrOpcode::FunctionAddress, 5, signature) ==
+        SsaSignatureStatus::BadImmediate);
   // A Call of a function that returns nothing has no result type.
-  CHECK(primec::ssaOpSignature(module, IrOpcode::Call, 1, signature) == SsaSignatureStatus::BadImmediate);
+  CHECK(primec::ssaOpSignature(module, IrOpcode::Call, 1, signature) ==
+        SsaSignatureStatus::BadImmediate);
 }
 
 TEST_SUITE_END();
