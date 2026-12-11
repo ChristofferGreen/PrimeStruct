@@ -10,6 +10,7 @@
 
 #include "primec/ast/Ast.h"
 #include "primec/ast/AstFieldModifiers.h"
+#include "primec/semantics/StructLikeDefinition.h"
 #include "primec/support/CallNames.h"
 #include "primec/support/TypeText.h"
 
@@ -287,7 +288,6 @@ bool validateCapabilitiesTransform(const Transform &transform, const std::string
 bool parsePositiveIntArg(const std::string &text, int &value);
 
 bool isStructTransformName(const std::string &name);
-bool isStructLikeDefinition(const Definition &def);
 bool isReflectionTransformName(const std::string &name);
 bool isSupportedReflectionGeneratorName(const std::string &name);
 bool isReflectionMetadataQueryName(const std::string &name);

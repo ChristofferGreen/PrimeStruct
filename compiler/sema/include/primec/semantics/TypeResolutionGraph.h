@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "CondensationDag.h"
+#include "primec/semantics/CondensationDag.h"
 #include "primec/ast/Ast.h"
 
 namespace primec::semantics {

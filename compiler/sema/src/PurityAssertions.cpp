@@ -1,4 +1,4 @@
-#include "PurityAssertions.h"
+#include "primec/semantics/PurityAssertions.h"
 
 #include "SemanticsHelpers.h"
 

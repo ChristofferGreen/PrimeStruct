@@ -1,4 +1,4 @@
-#include "StronglyConnectedComponents.h"
+#include "primec/semantics/StronglyConnectedComponents.h"
 
 #include "SemanticsGraphHelpers.h"
 

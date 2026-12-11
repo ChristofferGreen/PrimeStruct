@@ -18,7 +18,7 @@
 #include "SemanticsValidateReflectionGeneratedHelpers.h"
 #include "SemanticsValidateReflectionMetadata.h"
 #include "SemanticsValidateSoaBindingExtraction.h"
-#include "SemanticsValidateTransforms.h"
+#include "primec/semantics/SemanticsValidateTransforms.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "RequirementPredicateFacts.h"
 #include "SemanticsHelpers.h"

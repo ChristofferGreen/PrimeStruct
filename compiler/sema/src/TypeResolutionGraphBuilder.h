@@ -2,8 +2,8 @@
 
 // Helpers shared by the TypeResolutionGraph*.cpp units (split out of
 // TypeResolutionGraph.cpp without changes, TODO-5384).
-#include "TypeResolutionGraph.h"
-#include "CondensationDag.h"
+#include "primec/semantics/TypeResolutionGraph.h"
+#include "primec/semantics/CondensationDag.h"
 #include "SemanticsHelpers.h"
 #include "TypeResolutionGraphPreparation.h"
 #include "primec/ir/StdlibCollectionPaths.h"

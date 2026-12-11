@@ -133,46 +133,6 @@ files = ["compiler/ir/src/IrPreparation.cpp"]
 reason = "IR preparation includes the driver's library linker."
 todo = "TODO-7304"
 
-[[exceptions]]
-name = "driver-includes-syntax-private-source-builder"
-from = "compiler/driver"
-to = "compiler/syntax"
-includes = ["compiler/syntax/src/frontend/ExpandedSourceBuilder.h"]
-files = [
-  "compiler/driver/src/CompilePipeline.cpp",
-  "compiler/driver/src/CompilePipelineInternal.h",
-  "compiler/driver/src/CompilePipelineSource.cpp",
-  "compiler/driver/src/CompilePipelineStages.cpp",
-  "compiler/driver/src/CompilePipelineStdlib.cpp",
-]
-reason = "The compile pipeline includes a private frontend header by relative path."
-todo = "TODO-7308"
-
-[[exceptions]]
-name = "driver-includes-sema-private-headers"
-from = "compiler/driver"
-to = "compiler/sema"
-includes = [
-  "compiler/sema/src/PurityAnalysis.h",
-  "compiler/sema/src/PurityAssertions.h",
-  "compiler/sema/src/SemanticsHelpers.h",
-  "compiler/sema/src/SemanticsSummaryTransform.h",
-  "compiler/sema/src/SemanticsValidateTransforms.h",
-  "compiler/sema/src/TestTransform.h",
-  "compiler/sema/src/TypeResolutionGraph.h",
-]
-files = [
-  "compiler/driver/src/CompilePipeline.cpp",
-  "compiler/driver/src/CompilePipelineInternal.h",
-  "compiler/driver/src/CompilePipelineSource.cpp",
-  "compiler/driver/src/CompilePipelineStages.cpp",
-  "compiler/driver/src/CompilePipelineStdlib.cpp",
-  "compiler/driver/src/ProgramOutline.cpp",
-  "compiler/driver/src/TestCommand.cpp",
-]
-reason = "The compile pipeline, the outline and the test command include private semantics headers by relative path."
-todo = "TODO-7308"
-
 # ---------------------------------------------------------------------------------------------------------------
 # Link exceptions: target_link_libraries edges against the layering. None today; the form is
 #   [[link_exceptions]]

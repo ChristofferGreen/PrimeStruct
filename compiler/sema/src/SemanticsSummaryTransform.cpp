@@ -1,4 +1,4 @@
-#include "SemanticsSummaryTransform.h"
+#include "primec/semantics/SemanticsSummaryTransform.h"
 
 #include "primec/frontend/StringLiteral.h"
 

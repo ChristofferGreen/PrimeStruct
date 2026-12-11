@@ -7,7 +7,7 @@
 #include "SemanticsValidateReflectionGeneratedHelpers.h"
 #include "SemanticsValidateReflectionMetadata.h"
 #include "SemanticsValidateTypeAliases.h"
-#include "SemanticsValidateTransforms.h"
+#include "primec/semantics/SemanticsValidateTransforms.h"
 
 namespace primec::semantics {
 

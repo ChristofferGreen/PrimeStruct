@@ -1,7 +1,7 @@
 #include "primec/pipeline/TestCommand.h"
 
-#include "../../sema/src/SemanticsHelpers.h"
-#include "../../sema/src/TestTransform.h"
+#include "primec/semantics/StructLikeDefinition.h"
+#include "primec/semantics/TestTransform.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrPreparation.h"

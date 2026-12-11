@@ -1,10 +1,10 @@
 #include "SemanticPublicationBuilders.h"
 #include "primec/support/Hash.h"
 
-#include "PurityAssertions.h"
-#include "TestTransform.h"
+#include "primec/semantics/PurityAssertions.h"
+#include "primec/semantics/TestTransform.h"
 #include "RequirementPredicateFacts.h"
-#include "SemanticsSummaryTransform.h"
+#include "primec/semantics/SemanticsSummaryTransform.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"

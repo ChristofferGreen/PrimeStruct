@@ -1,4 +1,4 @@
-#include "EffectInference.h"
+#include "primec/semantics/EffectInference.h"
 
 #include <vector>
 

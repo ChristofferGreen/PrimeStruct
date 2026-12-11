@@ -1,6 +1,6 @@
 #include "ImportResolverInternal.h"
 #include "primec/support/Ascii.h"
-#include "ExpandedSourceBuilder.h"
+#include "primec/frontend/ExpandedSourceBuilder.h"
 
 #include "primec/frontend/ImportResolver.h"
 #include "primec/support/ProcessRunner.h"

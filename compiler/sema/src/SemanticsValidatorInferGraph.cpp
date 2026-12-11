@@ -1,8 +1,8 @@
 #include "TypeCheckerInference.h"
 #include "NameResolver.h"
 
-#include "CondensationDag.h"
-#include "TypeResolutionGraph.h"
+#include "primec/semantics/CondensationDag.h"
+#include "primec/semantics/TypeResolutionGraph.h"
 
 #include <algorithm>
 #include <array>

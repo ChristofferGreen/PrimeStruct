@@ -1,6 +1,6 @@
 #pragma once
 
-#include "StronglyConnectedComponents.h"
+#include "primec/semantics/StronglyConnectedComponents.h"
 
 #include <cstdint>
 #include <vector>

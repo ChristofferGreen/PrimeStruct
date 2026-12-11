@@ -3,7 +3,7 @@
 #include "primec/support/ProgressBeat.h"
 #include "primec/support/StdlibModuleDemand.h"
 
-#include "../../syntax/src/frontend/ExpandedSourceBuilder.h"
+#include "primec/frontend/ExpandedSourceBuilder.h"
 
 #include "primec/ast/AstMemory.h"
 #include "primec/ast/AstPrinter.h"
@@ -26,7 +26,7 @@
 #include "primec/frontend/StdlibSymbolManifest.h"
 #include "primec/support/TextFilterPipeline.h"
 #include "primec/support/TransformRules.h"
-#include "../../sema/src/TypeResolutionGraph.h"
+#include "primec/semantics/TypeResolutionGraph.h"
 #include "EmbedFileConstants.h"
 #include "OperatorHelperPrediction.h"
 

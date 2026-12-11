@@ -1,4 +1,4 @@
-#include "CondensationDag.h"
+#include "primec/semantics/CondensationDag.h"
 
 #include "SemanticsGraphHelpers.h"
 

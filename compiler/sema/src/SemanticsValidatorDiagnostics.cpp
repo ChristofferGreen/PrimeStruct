@@ -1,7 +1,7 @@
 #include "SemanticDiagnostics.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
-#include "TypeResolutionGraph.h"
+#include "primec/semantics/TypeResolutionGraph.h"
 
 #include <algorithm>
 #include <limits>

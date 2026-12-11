@@ -1,7 +1,7 @@
 #include "primec/semantics/SemanticReturnDependencyOrder.h"
 
-#include "CondensationDag.h"
-#include "TypeResolutionGraph.h"
+#include "primec/semantics/CondensationDag.h"
+#include "primec/semantics/TypeResolutionGraph.h"
 
 #include <cstdint>
 #include <utility>

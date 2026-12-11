@@ -12,7 +12,7 @@
 #include "primec/ast/Ast.h"
 #include "primec/semantics/EffectCeiling.h"
 #include "primec/semantics/Semantics.h"
-#include "EffectInference.h"
+#include "primec/semantics/EffectInference.h"
 
 namespace primec::semantics {
 

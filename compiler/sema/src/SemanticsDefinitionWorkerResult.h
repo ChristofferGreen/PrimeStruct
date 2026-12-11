@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EffectInference.h"
+#include "primec/semantics/EffectInference.h"
 #include "SemanticPublicationSurface.h"
 #include "SemanticsVectorElementPlaces.h"
 #include "primec/semantics/Semantics.h"

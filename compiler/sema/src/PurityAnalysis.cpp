@@ -1,4 +1,4 @@
-#include "PurityAnalysis.h"
+#include "primec/semantics/PurityAnalysis.h"
 
 #include <algorithm>
 #include <optional>

@@ -165,7 +165,6 @@ of sync with them.
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker | ready | repo-architecture |
-| TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | ready | repo-architecture |
 
 ### Ready Now
@@ -891,19 +890,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: inverting two dependencies of one function; no change of what preparation produces.
-
-- [~] TODO-7308: `driver` uses the public headers of `syntax` and `sema`, not their private sources
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a5763cc61d1aa90b8), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: The compile pipeline (`CompilePipeline.cpp`, `CompilePipelineInternal.h`, `CompilePipelineSource.cpp`, `CompilePipelineStages.cpp`, `CompilePipelineStdlib.cpp`), `ProgramOutline.cpp` and `TestCommand.cpp` in `compiler/driver/src` include private headers of `compiler/syntax/src/frontend/` (`ExpandedSourceBuilder.h`) and `compiler/sema/src/` (`PurityAnalysis.h`, `PurityAssertions.h`, `SemanticsHelpers.h`, `SemanticsSummaryTransform.h`, `SemanticsValidateTransforms.h`, `TestTransform.h`, `TypeResolutionGraph.h`) by relative path. Give each entry point the driver needs a public header (a narrow interface, not the whole helper header), and delete `driver-includes-syntax-private-source-builder` and `driver-includes-sema-private-headers` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: publishing the interfaces the driver already uses; no change of the semantics or syntax code.
 
 - [ ] TODO-7309: CMake targets match the components, and each target links and sees only what its component may use
   - owner: ai

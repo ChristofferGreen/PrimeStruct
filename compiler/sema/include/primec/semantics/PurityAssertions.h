@@ -5,7 +5,7 @@
 // `[pure]` definition is also checked as `effects(none)`, so a call that demands an effect is named by the effect check
 // at the call; what is left for this check is a write through a parameter.
 
-#include "PurityAnalysis.h"
+#include "primec/semantics/PurityAnalysis.h"
 
 #include <optional>
 #include <string>
