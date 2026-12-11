@@ -3,7 +3,7 @@
 
     python3 scripts/dev/finish_todo.py TODO-1234 '<result note>' [--date YYYY-MM-DD] [--root ROOT]
 
-Moves the open task block from docs/todo.md to docs/todo_finished.md (status
+Moves the open task block from docs/roadmap/todo.md to docs/roadmap/todo_finished.md (status
 done, finished_at, result), removes its Queue Summary row, Ready Now and
 Immediate Next 10 lines, drops its id from Priority Lanes text, renumbers the
 Immediate Next 10 list, then runs scripts/dev/archive_todo_finished.py.
@@ -37,7 +37,7 @@ def split_block(lines: list[str], tid: str) -> tuple[list[str], list[str]]:
                 continue  # drop the blank line that ended the block
         out.append(line)
     if not block:
-        raise SystemExit(f"no open block for {tid} in docs/todo.md")
+        raise SystemExit(f"no open block for {tid} in docs/roadmap/todo.md")
     return out, block
 
 
@@ -74,8 +74,8 @@ def clean_queues(lines: list[str], tid: str) -> list[str]:
 
 
 def finish(root: Path, tid: str, note: str, date: str, run_archive: bool = True) -> None:
-    todo_path = root / "docs" / "todo.md"
-    finished_path = root / "docs" / "todo_finished.md"
+    todo_path = root / "docs" / "roadmap" / "todo.md"
+    finished_path = root / "docs" / "roadmap" / "todo_finished.md"
     lines = todo_path.read_text(encoding="utf-8").split("\n")
     lines, block = split_block(lines, tid)
     lines = clean_queues(lines, tid)

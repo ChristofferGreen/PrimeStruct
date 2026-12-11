@@ -2,7 +2,7 @@
 """Keep docs/failing_tests.md to current failures only (TODO-5367).
 
 Checks:
-  * the file stays short (history belongs in docs/todo_archive/);
+  * the file stays short (history belongs in docs/roadmap/todo_archive/);
   * every bullet under `## Open Failures` names an exact ctest test
     (``- `PrimeStruct_...`: note``);
   * each listed test is registered and currently fails - a listed test that
@@ -56,7 +56,7 @@ def check(text: str, run_test) -> list[str]:
     problems = []
     lines = text.count("\n") + 1
     if lines > MAX_LINES:
-        problems.append(f"docs/failing_tests.md has {lines} lines (max {MAX_LINES}); move history to docs/todo_archive/")
+        problems.append(f"docs/failing_tests.md has {lines} lines (max {MAX_LINES}); move history to docs/roadmap/todo_archive/")
     managed = managed_failure_count(text)
     if managed > MAX_MANAGED_FAILURES:
         problems.append(

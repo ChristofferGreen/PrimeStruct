@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Audit TODO-id citations in src/ and include/ comments (TODO-5396).
 
-Every `TODO-NNNN` cited in production code must exist in docs/todo.md (open
-work) or under docs/todo_archive/ (finished work), so a citation is always a
+Every `TODO-NNNN` cited in production code must exist in docs/roadmap/todo.md (open
+work) or under docs/roadmap/todo_archive/ (finished work), so a citation is always a
 resolvable pointer. Citations of finished ids are history; their count may not
 grow past BASELINE_CLOSED_CITATIONS (shrinking is fine; lower the baseline when convenient), which pushes comments toward plain
 explanations instead of ticket numbers.
@@ -23,9 +23,9 @@ ID_RE = re.compile(r"TODO-(\d+)")
 def known_ids(root: Path) -> tuple[set[str], set[str]]:
     # Open work means a task block header, not any mention (queue text and new
     # leaves quote finished ids, which must not change the finished-id count).
-    open_ids = set(re.findall(r"^- \[[ ~]\] TODO-(\d+):", (root / "docs" / "todo.md").read_text(encoding="utf-8"), re.M))
+    open_ids = set(re.findall(r"^- \[[ ~]\] TODO-(\d+):", (root / "docs" / "roadmap" / "todo.md").read_text(encoding="utf-8"), re.M))
     archived: set[str] = set()
-    for path in sorted((root / "docs" / "todo_archive").glob("*.md")):
+    for path in sorted((root / "docs" / "roadmap" / "todo_archive").glob("*.md")):
         archived |= set(ID_RE.findall(path.read_text(encoding="utf-8", errors="replace")))
     return open_ids, archived
 
@@ -44,7 +44,7 @@ def scan(root: Path, open_ids: set[str], archived: set[str]) -> tuple[list[str],
                     if ident in archived:
                         closed += 1
                     else:
-                        dangling.append(f"{path.relative_to(root).as_posix()}:{number}: TODO-{ident} is not in docs/todo.md or docs/todo_archive/")
+                        dangling.append(f"{path.relative_to(root).as_posix()}:{number}: TODO-{ident} is not in docs/roadmap/todo.md or docs/roadmap/todo_archive/")
     return dangling, closed
 
 
