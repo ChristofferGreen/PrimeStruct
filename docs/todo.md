@@ -678,6 +678,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the six SoA rewrite files and their shared unit only.
   - progress: 2026-12-11 step 1 (lang-a): one field-view receiver resolver and one struct field collector shared by the index, helper and carrier passes (SemanticsValidateSoaFieldViewReceiver.{h,cpp}); the three files went from 1003 to 620 lines plus 234 in the new unit; dumps byte-identical.
+  - progress: 2026-12-11 step 2 (lang-a): the access and count rewrites are two rows (arity, helper name, borrowed name, overridable helpers, vector fallback) of one rule in SemanticsValidateBuiltinSoaRewritesAccessCountRewrites.cpp, 202 to 161 lines; dumps byte-identical.
   - notes: Safe alongside the lowerer and backend leaves.
 
 - [~] TODO-7296: The remaining lowerer and HIR type-text splits read the product
