@@ -12,10 +12,10 @@
 #include <utility>
 #include <vector>
 
-#include "BorrowCheckerState.h"
+#include "ownership/BorrowCheckerState.h"
 #include "pipeline/SemanticsDefinitionWorkerResult.h"
 #include "helpers/SemanticsHelpers.h"
-#include "SemanticsVectorElementPlaces.h"
+#include "ownership/SemanticsVectorElementPlaces.h"
 #include "primec/semantics/SemanticValidationPlan.h"
 #include "primec/semantics/Semantics.h"
 

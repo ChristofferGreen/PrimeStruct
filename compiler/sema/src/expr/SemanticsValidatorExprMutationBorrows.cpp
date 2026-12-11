@@ -3,7 +3,7 @@
 #include "typecheck/TypeCheckerInference.h"
 #include "effects/SemanticsArrayCopyEffect.h"
 #include "definitions/SemanticsFieldModifiers.h"
-#include "SemanticsReadOnlyRoots.h"
+#include "ownership/SemanticsReadOnlyRoots.h"
 #include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"

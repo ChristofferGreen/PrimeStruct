@@ -1,7 +1,7 @@
 #include "monomorph/rewrites/TemplateMonomorphCallableRewrites.h"
 
-#include "SemanticsValidateFunctionTypeRewrite.h"
-#include "SemanticsValidateLambdaClosures.h"
+#include "rewrites/SemanticsValidateFunctionTypeRewrite.h"
+#include "rewrites/SemanticsValidateLambdaClosures.h"
 #include "monomorph/TemplateMonomorphFallbackTypeInference.h"
 #include "monomorph/TemplateMonomorphMethodTargets.h"
 #include "monomorph/TemplateMonomorphImplicitTemplateInference.h"

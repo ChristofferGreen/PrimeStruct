@@ -1,6 +1,6 @@
 #include "typecheck/TypeCheckerInference.h"
 #include "typecheck/NameResolver.h"
-#include "BorrowChecker.h"
+#include "ownership/BorrowChecker.h"
 #include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/Hash.h"
 #include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"

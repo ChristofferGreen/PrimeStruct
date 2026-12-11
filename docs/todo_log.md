@@ -576,7 +576,7 @@ Command: the TODO-6385 recipe with a 36-byte `.md` (`PRIMESTRUCT_UI_PREFS=restor
 ## TODO-6429
 
 - 2026-12-07 (step-a, not landed): making the `enum` rewrite (`rewriteEnumDefinition` in
-  compiler/sema/src/SemanticsValidateTransformsEnums.cpp) append `Equal` and `NotEqual` to the enum's `generate`
+  compiler/sema/src/rewrites/SemanticsValidateTransformsEnums.cpp) append `Equal` and `NotEqual` to the enum's `generate`
   transform (adding one when missing, skipping a helper the program defines) makes `[enum] Role() { check  practice }`
   compare with `==`/`!=` on the VM, optexe and native. A full gate then failed outside the enum tests:
   `text_filters_dumps_1_10`, `emit_interface_1_4`, `emit_interface_9_12`, `emit_outline_1_4` and

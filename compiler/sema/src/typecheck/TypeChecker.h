@@ -9,7 +9,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "BorrowChecker.h"
+#include "ownership/BorrowChecker.h"
 #include "effects/EffectChecker.h"
 #include "validator/SemanticDiagnostics.h"
 #include "helpers/SemanticsHelpers.h"

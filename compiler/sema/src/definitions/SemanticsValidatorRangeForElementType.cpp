@@ -1,7 +1,7 @@
 #include "typecheck/TypeCheckerStatements.h"
 #include "typecheck/TypeCheckerInference.h"
 
-#include "SemanticsRangeForLoops.h"
+#include "rewrites/SemanticsRangeForLoops.h"
 
 namespace primec::semantics {
 

@@ -1,6 +1,6 @@
 #include "typecheck/TypeCheckerInference.h"
 
-#include "BorrowChecker.h"
+#include "ownership/BorrowChecker.h"
 
 #include <utility>
 

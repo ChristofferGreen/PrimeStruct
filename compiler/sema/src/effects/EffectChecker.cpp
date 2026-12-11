@@ -1,7 +1,7 @@
 #include "effects/EffectChecker.h"
 
 #include "helpers/SemanticsHelpers.h"
-#include "SemanticsValidateLambdaClosures.h"
+#include "rewrites/SemanticsValidateLambdaClosures.h"
 #include "primec/semantics/ImportedDefinitions.h"
 
 #include <algorithm>

@@ -3,7 +3,7 @@
 #include "typecheck/TypeCheckerInference.h"
 #include "typecheck/TypeCheckerExprs.h"
 
-#include "SemanticsBorrowedParameterMessages.h"
+#include "ownership/SemanticsBorrowedParameterMessages.h"
 
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"

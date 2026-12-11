@@ -36,7 +36,7 @@
 
 #include "primec/support/CollectionHelperNames.h"
 #include "monomorph/rewrites/TemplateMonomorphExpressionRewriteContext.h"
-#include "SemanticsValidateLambdaClosures.h"
+#include "rewrites/SemanticsValidateLambdaClosures.h"
 #include "monomorph/rewrites/TemplateMonomorphExpressionReferenceRules.h"
 
 namespace primec {

@@ -1,12 +1,12 @@
 #include "graph/TypeResolutionGraphPreparation.h"
 
-#include "SemanticsValidateConvertConstructors.h"
-#include "SemanticsValidateExperimentalGfxConstructors.h"
-#include "SemanticsValidateLambdaClosures.h"
-#include "SemanticsValidateFunctionValues.h"
-#include "SemanticsValidateReflectionGeneratedHelpers.h"
-#include "SemanticsValidateReflectionMetadata.h"
-#include "SemanticsValidateTypeAliases.h"
+#include "rewrites/SemanticsValidateConvertConstructors.h"
+#include "rewrites/SemanticsValidateExperimentalGfxConstructors.h"
+#include "rewrites/SemanticsValidateLambdaClosures.h"
+#include "rewrites/SemanticsValidateFunctionValues.h"
+#include "reflection/SemanticsValidateReflectionGeneratedHelpers.h"
+#include "reflection/SemanticsValidateReflectionMetadata.h"
+#include "rewrites/SemanticsValidateTypeAliases.h"
 #include "primec/semantics/SemanticsValidateTransforms.h"
 
 namespace primec::semantics {

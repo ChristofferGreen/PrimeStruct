@@ -2,7 +2,7 @@
 
 #include "primec/semantics/EffectInference.h"
 #include "product/SemanticPublicationSurface.h"
-#include "SemanticsVectorElementPlaces.h"
+#include "ownership/SemanticsVectorElementPlaces.h"
 #include "primec/semantics/Semantics.h"
 #include "primec/frontend/SymbolInterner.h"
 

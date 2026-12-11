@@ -76,53 +76,53 @@ set(_primestruct_semantics_sources
   src/effects/EffectInference.cpp
   src/effects/PurityAnalysis.cpp
   src/effects/PurityAssertions.cpp
-  src/TestTransform.cpp
+  src/rewrites/TestTransform.cpp
   src/pipeline/SemanticsValidate.cpp
-  src/SemanticsValidateKeyValueRewrites.cpp
-  src/SemanticsValidateBuiltinSoaMetadata.cpp
-  src/SemanticsValidateBuiltinSoaRewrites.cpp
-  src/SemanticsValidateBuiltinSoaRewritesAccessCountRewrites.cpp
-  src/SemanticsValidateBuiltinSoaRewritesMutatorRewrites.cpp
-  src/SemanticsValidateSoaRewriteSupport.cpp
-  src/SemanticsValidateSoaFieldViewReceiver.cpp
-  src/SemanticsValidateCompileTimeIf.cpp
-  src/SemanticsValidateExperimentalSoaFieldViewRewrites.cpp
-  src/SemanticsValidateExperimentalSoaFieldViewRewritesHelperRewrites.cpp
-  src/SemanticsValidateExperimentalSoaFieldViewRewritesCarrierRewrites.cpp
-  src/SemanticsValidateExperimentalSoaMethodRewrites.cpp
-  src/SemanticsValidateExperimentalSoaMethodRewritesBorrowedHelpers.cpp
-  src/SemanticsValidateConvertConstructors.cpp
-  src/SemanticsSliceLoanCallHelpers.cpp
-  src/SemanticsSliceLoanParameterUse.cpp
-  src/SemanticsSoaFieldReceivers.cpp
-  src/SemanticsValidateSliceLoans.cpp
-  src/SemanticsBorrowedParameterMessages.cpp
+  src/rewrites/SemanticsValidateKeyValueRewrites.cpp
+  src/soa/SemanticsValidateBuiltinSoaMetadata.cpp
+  src/soa/SemanticsValidateBuiltinSoaRewrites.cpp
+  src/soa/SemanticsValidateBuiltinSoaRewritesAccessCountRewrites.cpp
+  src/soa/SemanticsValidateBuiltinSoaRewritesMutatorRewrites.cpp
+  src/soa/SemanticsValidateSoaRewriteSupport.cpp
+  src/soa/SemanticsValidateSoaFieldViewReceiver.cpp
+  src/rewrites/SemanticsValidateCompileTimeIf.cpp
+  src/soa/SemanticsValidateExperimentalSoaFieldViewRewrites.cpp
+  src/soa/SemanticsValidateExperimentalSoaFieldViewRewritesHelperRewrites.cpp
+  src/soa/SemanticsValidateExperimentalSoaFieldViewRewritesCarrierRewrites.cpp
+  src/soa/SemanticsValidateExperimentalSoaMethodRewrites.cpp
+  src/soa/SemanticsValidateExperimentalSoaMethodRewritesBorrowedHelpers.cpp
+  src/rewrites/SemanticsValidateConvertConstructors.cpp
+  src/ownership/SemanticsSliceLoanCallHelpers.cpp
+  src/ownership/SemanticsSliceLoanParameterUse.cpp
+  src/soa/SemanticsSoaFieldReceivers.cpp
+  src/ownership/SemanticsValidateSliceLoans.cpp
+  src/ownership/SemanticsBorrowedParameterMessages.cpp
   src/definitions/SemanticsFieldModifiers.cpp
-  src/SemanticsReadOnlyRoots.cpp
-  src/SemanticsVectorElementPlaces.cpp
-  src/SemanticsSendable.cpp
-  src/SemanticsSummaryTransform.cpp
-  src/SemanticsValidateExperimentalGfxConstructors.cpp
-  src/SemanticsValidateLambdaClosures.cpp
-  src/SemanticsValidateFunctionTypeRewrite.cpp
-  src/SemanticsValidateFunctionForwarders.cpp
-  src/SemanticsValidateFunctionValues.cpp
-  src/SemanticsValidateTypeAliases.cpp
-  src/SemanticsRangeForLoops.cpp
-  src/SemanticsValidateExperimentalGfxConstructorsContext.cpp
-  src/SemanticsValidateOmittedStructInitializers.cpp
+  src/ownership/SemanticsReadOnlyRoots.cpp
+  src/ownership/SemanticsVectorElementPlaces.cpp
+  src/ownership/SemanticsSendable.cpp
+  src/rewrites/SemanticsSummaryTransform.cpp
+  src/rewrites/SemanticsValidateExperimentalGfxConstructors.cpp
+  src/rewrites/SemanticsValidateLambdaClosures.cpp
+  src/rewrites/SemanticsValidateFunctionTypeRewrite.cpp
+  src/rewrites/SemanticsValidateFunctionForwarders.cpp
+  src/rewrites/SemanticsValidateFunctionValues.cpp
+  src/rewrites/SemanticsValidateTypeAliases.cpp
+  src/rewrites/SemanticsRangeForLoops.cpp
+  src/rewrites/SemanticsValidateExperimentalGfxConstructorsContext.cpp
+  src/rewrites/SemanticsValidateOmittedStructInitializers.cpp
   src/helpers/SemanticsAstBuilders.cpp
-  src/SemanticsValidateReflectionGeneratedHelpersCloneDebug.cpp
-  src/SemanticsValidateReflectionGeneratedHelpersCompare.cpp
-  src/SemanticsValidateReflectionGeneratedHelpers.cpp
-  src/SemanticsValidateReflectionGeneratedHelpersSerialization.cpp
-  src/SemanticsValidateReflectionGeneratedHelpersState.cpp
-  src/SemanticsValidateReflectionGeneratedHelpersValidate.cpp
-  src/SemanticsValidateReflectionMetadataContext.cpp
-  src/SemanticsValidateReflectionMetadata.cpp
-  src/SemanticsValidateSoaBindingExtraction.cpp
-  src/SemanticsValidateTransformsEnums.cpp
-  src/SemanticsValidateTransforms.cpp
+  src/reflection/SemanticsValidateReflectionGeneratedHelpersCloneDebug.cpp
+  src/reflection/SemanticsValidateReflectionGeneratedHelpersCompare.cpp
+  src/reflection/SemanticsValidateReflectionGeneratedHelpers.cpp
+  src/reflection/SemanticsValidateReflectionGeneratedHelpersSerialization.cpp
+  src/reflection/SemanticsValidateReflectionGeneratedHelpersState.cpp
+  src/reflection/SemanticsValidateReflectionGeneratedHelpersValidate.cpp
+  src/reflection/SemanticsValidateReflectionMetadataContext.cpp
+  src/reflection/SemanticsValidateReflectionMetadata.cpp
+  src/soa/SemanticsValidateSoaBindingExtraction.cpp
+  src/rewrites/SemanticsValidateTransformsEnums.cpp
+  src/rewrites/SemanticsValidateTransforms.cpp
   src/inference/SemanticsValidatorGraphLocalAuto.cpp
   src/pipeline/SemanticsWorkerSymbolMerge.cpp
   src/typecheck/NameResolver.cpp
@@ -135,9 +135,9 @@ set(_primestruct_semantics_sources
   src/product/SemanticsValidatorSnapshotLocals.cpp
   src/validator/SemanticsValidatorValidationContext.cpp
   src/validator/SemanticsValidatorDiagnostics.cpp
-  src/BorrowChecker.cpp
-  src/BorrowCheckerEscapes.cpp
-  src/BorrowCheckerTaskHandles.cpp
+  src/ownership/BorrowChecker.cpp
+  src/ownership/BorrowCheckerEscapes.cpp
+  src/ownership/BorrowCheckerTaskHandles.cpp
   src/validator/SemanticsValidatorResultHelpers.cpp
   src/definitions/SemanticsValidatorBuild.cpp
   src/definitions/SemanticsValidatorBuildTransforms.cpp

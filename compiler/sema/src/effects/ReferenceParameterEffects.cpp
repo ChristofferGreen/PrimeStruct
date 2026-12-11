@@ -1,6 +1,6 @@
 #include "effects/ReferenceParameterEffects.h"
 
-#include "SemanticsValidateLambdaClosures.h"
+#include "rewrites/SemanticsValidateLambdaClosures.h"
 
 #include <algorithm>
 #include <string_view>

@@ -1,7 +1,7 @@
 #include "typecheck/TypeChecker.h"
 #include "typecheck/NameResolver.h"
 
-#include "SemanticsSendable.h"
+#include "ownership/SemanticsSendable.h"
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
