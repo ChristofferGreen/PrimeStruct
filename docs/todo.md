@@ -163,7 +163,13 @@ of sync with them.
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
-| TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | ready | repo-architecture |
+| TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | blocked | repo-architecture |
+| TODO-7314 | Every CMake target compiles only the sources of its own component, and `check_include_layers.py` checks it | ready | repo-architecture |
+| TODO-7315 | `primec_support_lib` compiles only `compiler/support` sources | blocked | repo-architecture |
+| TODO-7316 | `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella | blocked | repo-architecture |
+| TODO-7317 | One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella | blocked | repo-architecture |
+| TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | blocked | repo-architecture |
+| TODO-7319 | Each target sees only the include directories of its component and its `depends` | blocked | repo-architecture |
 
 ### Ready Now
 
@@ -195,7 +201,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-7296 (the type-text splits TODO-5976 left)
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
-- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` makes targets match components, all ready outside Ready Now), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both ready outside Ready Now).
+- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` makes targets match components through its children `TODO-7314`..`TODO-7319`, all outside Ready Now), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both ready outside Ready Now).
 - IDE slices 5 to 12 of docs/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
 
@@ -867,13 +873,107 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-7309: CMake targets match the components, and each target links and sees only what its component may use
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7314, TODO-7315, TODO-7316, TODO-7317, TODO-7318, TODO-7319
   - created_at: 2026-12-11
   - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
   - parallel_track: repo-architecture
-  - scope: Targets cut across components: `primec_ir_lib` compiles the `compiler/driver/src/*` pipeline sources and `compiler/backends/registry/src/IrBackendProfiles.cpp`, `primec_frontend_lib` compiles the `compiler/sema/src` sources, and `primec_backend_emitters_lib` compiles the four backends plus two `compiler/support/src` files, so the link check of `architecture.toml` (a target belongs to the component of its CMakeLists.txt) cannot see those edges. `PRIMESTRUCT_PUBLIC_INCLUDE_DIRS` in `cmake/PrimeStructComponents.cmake` also hands every library every component's include directory. Give each component its own library (`primec_sema_lib`, `primec_driver_lib`, one per backend), keep the old names as umbrellas, narrow the include directories of each target to its component's `depends`, and extend `check_include_layers.py` to fail when a target compiles a source outside its component. Split into smaller leaves before starting if one commit cannot carry it.
+  - scope: Targets cut across components: `primec_ir_lib` compiles the `compiler/driver/src/*` pipeline sources and `compiler/backends/registry/src/IrBackendProfiles.cpp`, `primec_frontend_lib` compiles the `compiler/sema/src` sources, and `primec_backend_emitters_lib` compiles the four backends plus two `compiler/support/src` files, so the link check of `architecture.toml` (a target belongs to the component of its CMakeLists.txt) cannot see those edges. `PRIMESTRUCT_PUBLIC_INCLUDE_DIRS` in `cmake/PrimeStructComponents.cmake` also hands every library every component's include directory. Give each component its own library (`primec_sema_lib`, `primec_driver_lib`, one per backend), keep the old names as umbrellas, narrow the include directories of each target to its component's `depends`, and extend `check_include_layers.py` to fail when a target compiles a source outside its component. Umbrella: it closes when its children TODO-7314..TODO-7319 are finished.
   - acceptance:
     - every target compiles only sources of its own component and `check_include_layers.py` checks that
     - a target's public include directories are those of its component and its `depends`
     - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: target and include-directory restructuring plus the one checker rule; no source changes beyond include lines.
+  - stop_rule: closes when TODO-7314..TODO-7319 are finished; no work of its own.
+
+- [~] TODO-7314: Every CMake target compiles only the sources of its own component, and `check_include_layers.py` checks it
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ab24ec2659f11f237), 2026-12-11
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - depends_on: TODO-7309 (parent)
+  - scope: Extend `scripts/architecture_layers.py` and `scripts/check_include_layers.py` so a CMake target must compile only sources under the directory of the component that defines it (the directory of the CMakeLists.txt that holds its `add_library` or `add_executable`; sources of a `PRIMESTRUCT_*_SOURCES` variable are resolved through the `set(...)` that defines it). A source of another component is an error unless a `[[source_exceptions]]` entry in `architecture.toml` (`name`, `target`, `files`, `reason`, `todo`) names the target and file; an exception no source uses is stale and fails like the include exceptions. Record every cross-component source of today as an exception tied to the child leaf that removes it: `primec_support_lib` (TODO-7315), `primec_frontend_lib` holding sema sources and `primec_ir_lib` holding driver and registry sources (TODO-7316, TODO-7318), `primec_backend_emitters_lib` (TODO-7317). Cover the rule with a fixture-based test of the checker.
+  - acceptance:
+    - `python3 scripts/check_include_layers.py` fails on a target that compiles a source of another component without an exception, and on a stale source exception
+    - the manifest records each cross-component source of today with a todo id of a child leaf
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: the checker rule, its manifest section and its test only; no CMake or source changes.
+
+- [ ] TODO-7315: `primec_support_lib` compiles only `compiler/support` sources
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7314
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - depends_on: TODO-7314
+  - scope: `compiler/support/CMakeLists.txt` compiles `compiler/syntax/src/frontend/SymbolInterner.cpp`, `compiler/syntax/src/frontend/TypeTable.cpp` and `runtime/vm/src/VmKernelBoundary.cpp` into `primec_support_lib`. Compile the two syntax files in the syntax library and `VmKernelBoundary.cpp` in the VM library (`primec_runtime_lib`), so that `primec_support_lib` has only `compiler/support` sources; keep every executable and test linking through the umbrella names. Where a lower component still needs a symbol of a higher one at link time (support code using the interner, the compile-time evaluator reading the VM kernel boundary), record it as a `[[link_exceptions]]` entry tied to TODO-7302 or a new leaf rather than hiding a reverse edge in a source list.
+  - acceptance:
+    - `primec_support_lib` compiles only `compiler/support` sources and its source exceptions are deleted
+    - `primec`, `primevm` and every test binary link on macOS with no duplicate or missing symbol
+    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` are byte-identical to master's
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: moving three files between source lists and the link edges they need; no source edits beyond include lines.
+
+- [ ] TODO-7316: `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7314
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - depends_on: TODO-7314
+  - scope: `primec_frontend_lib` compiles the syntax sources (lexer, parser, text filter, AST printer, frontend) and, through `PRIMESTRUCT_SEMANTICS_SOURCES`, the `compiler/sema/src` sources. Give `compiler/sema` a `primec_sema_lib` linking the syntax sources' library, with the semantics precompiled header and its per-source detection moving to it, and keep `primec_frontend_lib` as the umbrella over the two. Add `compiler/syntax` before `compiler/sema` in the top CMakeLists.txt. Record the real link edges of the syntax product facts and VM kernel boundary as link exceptions tied to TODO-7302.
+  - acceptance:
+    - the syntax library compiles only `compiler/syntax` sources and `primec_sema_lib` only `compiler/sema` sources; the matching source exceptions are deleted
+    - the semantics precompiled header still applies to exactly the units that include the validator headers
+    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` are byte-identical to master's
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: target restructuring only; no source changes beyond include lines.
+
+- [ ] TODO-7317: One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7314
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - depends_on: TODO-7314
+  - scope: `primec_backend_emitters_lib` compiles the opt_cpp, GLSL, native and Wasm emitters and `compiler/support/src/CppPrecompiledHeader.cpp`. Give each of `compiler/backends/{opt_cpp,glsl,native,wasm}` a CMakeLists.txt with its own library (`primec_opt_cpp_lib`, `primec_glsl_lib`, `primec_native_lib`, `primec_wasm_lib`), move the support file to opt_cpp (or the second support file to its user, whichever the build shows), and keep `primec_backend_emitters_lib` as an umbrella over the four; `primec_native_jit_lib` links the native library. The generated-C++ precompiled header definitions follow the opt_cpp library.
+  - acceptance:
+    - each backend library compiles only its own component's sources and the matching source exceptions are deleted
+    - `primec_backend_registry_lib` links the libraries it registers
+    - `--emit=optcpp`, `--emit=ir` and `--emit=wasm` output of the six example apps and `primec --help` are byte-identical to master's
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: target restructuring and moving the support files; no source changes beyond include lines.
+
+- [ ] TODO-7318: `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7314
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - depends_on: TODO-7314
+  - scope: `primec_ir_lib` (compiler/ir/CMakeLists.txt) compiles every `compiler/driver/src/*` pipeline source and `compiler/backends/registry/src/IrBackendProfiles.cpp`. Give `compiler/driver` a CMakeLists.txt with `primec_driver_lib` holding those sources, put `IrBackendProfiles.cpp` into the registry library, and keep `primec_ir_lib` for the IR sources only; callers that link `primec_ir_lib` for the pipeline link the driver library or `primec_backend_lib`. This leaf edits `compiler/ir/CMakeLists.txt`, so it is worked when no one else changes compiler/ir.
+  - acceptance:
+    - `primec_ir_lib` compiles only `compiler/ir` sources and `primec_driver_lib` only `compiler/driver` sources; the matching source exceptions are deleted
+    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` and `primevm --help` are byte-identical to master's
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: target restructuring only; no source changes beyond include lines.
+
+- [ ] TODO-7319: Each target sees only the include directories of its component and its `depends`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7318
+  - created_at: 2026-12-11
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - depends_on: TODO-7315, TODO-7316, TODO-7317, TODO-7318
+  - scope: Every library gets `PRIMESTRUCT_PUBLIC_INCLUDE_DIRS`, the include directories of all thirteen components. Replace it with a function in `cmake/PrimeStructComponents.cmake` that gives a target the include directories of its own component and of the components in its `depends` from `architecture.toml`, and use it in every component CMakeLists.txt. Extend `check_include_layers.py` to check that a target's `target_include_directories` match the component and its `depends`.
+  - acceptance:
+    - a target's public include directories are those of its component and its `depends`; a header of a component that is not a dependency no longer resolves from it
+    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` are byte-identical to master's
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: include-directory restructuring and its checker rule; no source changes beyond include lines.
