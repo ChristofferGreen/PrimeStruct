@@ -534,9 +534,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-6085: The semantics validator uses the shared demangle helper
+- [~] TODO-6085: The semantics validator uses the shared demangle helper
   - owner: ai
-  - status: deferred
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-adb8e4c91b4f4af72), 2026-12-10
   - created_at: 2026-11-19
   - phase: Correctness audit 2026-10 (split from TODO-5520)
   - parallel_track: diagnostics-demangle-semantics
