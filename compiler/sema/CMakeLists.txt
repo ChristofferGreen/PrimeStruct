@@ -290,6 +290,8 @@ list(TRANSFORM _primestruct_semantics_sources PREPEND "${CMAKE_CURRENT_SOURCE_DI
 add_library(primec_sema_lib ${_primestruct_semantics_sources})
 target_include_directories(primec_sema_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
+# The private headers sit in domain directories of src/ and are included as "<domain>/Header.h".
+target_include_directories(primec_sema_lib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(primec_sema_lib PUBLIC primec_syntax_lib primec_support_lib)
 primestructEnableWarnings(primec_sema_lib)
 
@@ -311,7 +313,7 @@ if(PRIMESTRUCT_SEMANTICS_PCH)
   foreach(_primestruct_semantics_source IN LISTS _primestruct_semantics_sources)
     file(STRINGS "${_primestruct_semantics_source}"
          _primestruct_includes_validator
-         REGEX "^#include \"(SemanticsValidator|NameResolver|TypeChecker|SemanticDiagnostics|EffectChecker|BorrowChecker).*\\.h\"")
+         REGEX "^#include \"([a-z_/]*/)?(SemanticsValidator|NameResolver|TypeChecker|SemanticDiagnostics|EffectChecker|BorrowChecker).*\\.h\"")
     if(NOT _primestruct_includes_validator)
       set_source_files_properties("${_primestruct_semantics_source}"
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON)

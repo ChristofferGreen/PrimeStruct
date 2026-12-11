@@ -828,6 +828,22 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - zero flat `.cpp` sprawl remains at the root of `compiler/sema/src/`; every file belongs to a named domain subdirectory
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
+  - implementation_notes: mapping from what each file does (422 files, counts per directory; `compiler/sema/src/<dir>/`). Include convention: `compiler/sema/src` is a private include root of `primec_sema_lib` and every private include is spelled `#include "<dir>/Header.h"` (one spelling for every includer, no `../`); test targets that reach private headers through `tests/support/` add the same root privately.
+    - `helpers/` (16): free helper functions every pass shares (`SemanticsHelpers*`, binding type, builtin path, call path, return kind, AST builders, argument ordering, collection surface helpers)
+    - `validator/` (12): the `SemanticsValidator` class core (class, validation context, diagnostics sink, traits, shared types, PCH, control-flow probes)
+    - `pipeline/` (21): `Semantics::validate` entry, the validation plan/result, definition partitioning and workers, orchestration and the `ValidatorPasses*` passes
+    - `definitions/` (29): the per-definition tables the validator builds (`ValidatorBuild*`) and the declaration rules (field modifiers, private access, function addresses and routines)
+    - `bindings/` (9) and `statements/` (12): binding rules and statement validation
+    - `expr/` (24), `expr/calls/` (20), `expr/collections/` (14): expression validation; call and method resolution; collection and SoA expression rules
+    - `inference/` (17), `inference/collections/` (15), `inference/method_targets/` (7): return and type inference of the validator
+    - `typecheck/` (13): `TypeChecker`, `NameResolver` and the scalar assignment check
+    - `graph/` (8): type resolution graph, strongly connected components, condensation DAG, return dependency order
+    - `monomorph/` (40), `monomorph/rewrites/` (27), `monomorph/collections/` (22): template monomorphization
+    - `rewrites/` (29): AST rewrites run before validation (compile-time if, convert constructors, function values, lambda closures, type aliases, transforms, range for, gfx constructors, summary and test transforms)
+    - `soa/` (21) and `reflection/` (16): SoA rewrites and generated reflection helpers
+    - `ownership/` (19): borrow checker, slice loans, read-only roots, sendable values, vector element places
+    - `effects/` (11): effect checker/inference/ceiling, purity analysis, reference parameter and array copy effects
+    - `product/` (20): semantic publication builders, requirement predicate facts and the validator snapshots that fill the semantic product
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no validator logic changes.
 
 - [ ] TODO-6879: Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories
