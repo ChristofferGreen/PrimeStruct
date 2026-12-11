@@ -3297,6 +3297,7 @@ are left unarchived.
 | TODO-7329 | `BuildRunner.cpp` forks and execs under `PRIMESTRUCT_EMBED_NO_PROCESS`, so the embed library references for... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7347 | `SsaModule` types and a deterministic text printer for the typed SSA IR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7348 | `SsaModule` verifier: dominance, block-parameter arity and types, operand and result types, terminators | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7349 | PSIR to `SsaModule` bridge: operand-stack simulation into block parameters, explicit slot casts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

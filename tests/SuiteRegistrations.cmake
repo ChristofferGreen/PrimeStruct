@@ -718,6 +718,7 @@ set(PrimeStructIrSsaTestSuites
   primestruct.ir.ssa.signature
   primestruct.ir.ssa.printer
   primestruct.ir.ssa.verifier
+  primestruct.ir.ssa.from_psir
 )
 foreach(suite IN LISTS PrimeStructIrSsaTestSuites)
   string(REPLACE "." "_" suiteId "${suite}")

@@ -1,0 +1,178 @@
+#include "primec/ir/ssa/SsaFromPsir.h"
+
+#include "SsaFunctionConverter.h"
+#include "SsaTypeTable.h"
+#include "primec/ir/IrOpcodeTable.h"
+
+namespace primec {
+namespace {
+
+constexpr size_t MaxInferenceRounds = 6;
+
+// The return type of each function from the return opcodes in its body: a PSIR function says what it returns only by
+// returning it. Fails for a function that returns two kinds of value.
+bool collectReturnTypes(const IrModule &module, std::vector<SsaType> &returnTypes, std::string &error) {
+  returnTypes.assign(module.functions.size(), SsaType::Void);
+  std::vector<bool> returnsVoid(module.functions.size(), false);
+  std::vector<bool> returnsValue(module.functions.size(), false);
+  for (size_t index = 0; index < module.functions.size(); ++index) {
+    const IrFunction &function = module.functions[index];
+    if (function.isImport) {
+      returnTypes[index] = SsaType::I64;
+      continue;
+    }
+    for (const IrInstruction &instruction : function.instructions) {
+      SsaType type = SsaType::Void;
+      switch (instruction.op) {
+      case IrOpcode::ReturnVoid:
+        returnsVoid[index] = true;
+        continue;
+      case IrOpcode::ReturnI32:
+        type = SsaType::I32;
+        break;
+      case IrOpcode::ReturnI64:
+        type = SsaType::I64;
+        break;
+      case IrOpcode::ReturnF32:
+        type = SsaType::F32;
+        break;
+      case IrOpcode::ReturnF64:
+        type = SsaType::F64;
+        break;
+      default:
+        continue;
+      }
+      if (returnsValue[index] && returnTypes[index] != type) {
+        error = "function " + function.name + " returns two kinds of value";
+        return false;
+      }
+      returnsValue[index] = true;
+      returnTypes[index] = type;
+    }
+    if (returnsValue[index] && returnsVoid[index]) {
+      error = "function " + function.name + " returns a value on one path and nothing on another";
+      return false;
+    }
+  }
+  // A function that never returns can be called as one that returns a value: its result is never read.
+  for (const IrFunction &function : module.functions) {
+    for (const IrInstruction &instruction : function.instructions) {
+      if (instruction.op != IrOpcode::Call || instruction.imm >= module.functions.size()) {
+        continue;
+      }
+      const size_t callee = static_cast<size_t>(instruction.imm);
+      if (returnTypes[callee] != SsaType::Void) {
+        continue;
+      }
+      if (returnsVoid[callee]) {
+        error = "Call of function " + module.functions[callee].name + ", which returns nothing";
+        return false;
+      }
+      returnTypes[callee] = SsaType::I64;
+    }
+  }
+  return true;
+}
+
+// What the type inference may not conclude: parameters that callers the module does not show also fill, and slots
+// written by an instruction that does not name its value.
+SsaTypeTable pinnedTable(const IrModule &module) {
+  SsaTypeTable table(module);
+  if (module.entryIndex >= 0) {
+    table.pinParams(static_cast<size_t>(module.entryIndex));
+  }
+  for (size_t index = 0; index < module.functions.size(); ++index) {
+    const IrFunction &function = module.functions[index];
+    if (function.isImport) {
+      table.pinParams(index);
+    }
+    for (const IrInstruction &instruction : function.instructions) {
+      if (instruction.op == IrOpcode::FunctionAddress) {
+        table.pinParams(static_cast<size_t>(instruction.imm));
+      } else if (instruction.op == IrOpcode::FileReadByte) {
+        table.pinSlot(index, instruction.imm);
+      }
+    }
+  }
+  return table;
+}
+
+// The module with every signature set from `table` and `returnTypes`, and no blocks yet.
+SsaModule skeleton(const IrModule &module, const SsaTypeTable &table, const std::vector<SsaType> &returnTypes) {
+  SsaModule out;
+  out.schemaVersion = module.schemaVersion;
+  out.entryIndex = module.entryIndex;
+  out.stringTable = module.stringTable;
+  out.structLayouts = module.structLayouts;
+  out.instructionSourceMap = module.instructionSourceMap;
+  out.hostImports = module.hostImports;
+  out.stringPushesMarked = module.stringPushesMarked;
+  out.functions.resize(module.functions.size());
+  for (size_t index = 0; index < module.functions.size(); ++index) {
+    const IrFunction &function = module.functions[index];
+    SsaFunction &target = out.functions[index];
+    target.name = function.name;
+    target.metadata = function.metadata;
+    target.localDebugSlots = function.localDebugSlots;
+    target.isImport = function.isImport;
+    target.importLibrary = function.importLibrary;
+    target.returnType = returnTypes[index];
+    for (size_t parameter = 0; parameter < function.parameterCount; ++parameter) {
+      target.parameterTypes.push_back(table.paramType(index, parameter));
+    }
+  }
+  return out;
+}
+
+} // namespace
+
+bool convertPsirToSsa(const IrModule &module, SsaModule &out, std::string &error, SsaConversionStats *stats) {
+  std::vector<SsaType> returnTypes;
+  if (!collectReturnTypes(module, returnTypes, error)) {
+    return false;
+  }
+  const SsaTypeTable pinned = pinnedTable(module);
+
+  SsaTypeTable current = pinned;
+  size_t rounds = 0;
+  size_t casts = 0;
+  SsaModule candidate;
+  while (true) {
+    ++rounds;
+    casts = 0;
+    SsaTypeTable observed = pinned;
+    candidate = skeleton(module, current, returnTypes);
+    for (size_t index = 0; index < module.functions.size(); ++index) {
+      if (module.functions[index].isImport) {
+        continue;
+      }
+      const SsaFunctionConversion conversion{module, index, current, observed, candidate, casts};
+      if (!convertPsirFunctionBody(conversion, error)) {
+        return false;
+      }
+    }
+    // What this round saw is the answer when it matches the table it used; otherwise it becomes the next round's table.
+    if (observed.sameAnswers(current) || rounds >= MaxInferenceRounds) {
+      break;
+    }
+    current = std::move(observed);
+  }
+
+  if (stats != nullptr) {
+    *stats = {};
+    stats->functions = candidate.functions.size();
+    stats->casts = casts;
+    stats->rounds = rounds;
+    for (const SsaFunction &function : candidate.functions) {
+      stats->blocks += function.blocks.size();
+      stats->values += function.values.size();
+      for (const SsaBlock &block : function.blocks) {
+        stats->instructions += block.instructions.size();
+      }
+    }
+  }
+  out = std::move(candidate);
+  return true;
+}
+
+} // namespace primec
