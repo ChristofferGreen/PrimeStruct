@@ -807,7 +807,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [~] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
   - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-06
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-11 (taken over from gemini-audit at the user's request)
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: gemini-audit
