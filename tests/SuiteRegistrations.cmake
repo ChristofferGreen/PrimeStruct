@@ -717,6 +717,7 @@ addPrimeStructSuiteRegistration(
 set(PrimeStructIrSsaTestSuites
   primestruct.ir.ssa.signature
   primestruct.ir.ssa.printer
+  primestruct.ir.ssa.verifier
 )
 foreach(suite IN LISTS PrimeStructIrSsaTestSuites)
   string(REPLACE "." "_" suiteId "${suite}")
