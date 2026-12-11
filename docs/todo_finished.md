@@ -3280,6 +3280,7 @@ are left unarchived.
 | TODO-7307 | `native` and the VM share the JIT host header through a public header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7314 | Every CMake target compiles only the sources of its own component, and `check_include_layers.py` checks it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7315 | `primec_support_lib` compiles only `compiler/support` sources | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

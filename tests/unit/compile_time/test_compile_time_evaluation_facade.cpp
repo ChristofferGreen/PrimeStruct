@@ -534,12 +534,11 @@ TEST_CASE("compile-time VM facade stays source locked to compiler-host boundary"
         std::string::npos);
   CHECK(kernelBoundaryHeader.find("primec/runtime/Vm.h") == std::string::npos);
 
-  const std::string supportCmake =
-      readSourceFile(repoRoot / "compiler" / "support" / "CMakeLists.txt");
+  const std::string vmCmake = readSourceFile(repoRoot / "runtime" / "vm" / "CMakeLists.txt");
   const std::string frontendCmake =
       readSourceFile(repoRoot / "compiler" / "syntax" / "CMakeLists.txt");
   const std::string unitTargetsCmake = readSourceFile(repoRoot / "tests" / "UnitTargets.cmake");
-  CHECK(supportCmake.find("runtime/vm/src/VmKernelBoundary.cpp") != std::string::npos);
+  CHECK(vmCmake.find("src/VmKernelBoundary.cpp") != std::string::npos);
   CHECK(frontendCmake.find("CompileTimeEvaluation.cpp") != std::string::npos);
   CHECK(frontendCmake.find("CompileTimeCallable.cpp") != std::string::npos);
   CHECK(unitTargetsCmake.find("target_link_libraries(PrimeStruct_compile_time_tests "

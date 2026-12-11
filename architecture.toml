@@ -102,7 +102,7 @@ reason = "About fifty semantics sources include two path-helper headers that liv
 todo = "TODO-7303"
 
 # ---------------------------------------------------------------------------------------------------------------
-# Link exceptions: target_link_libraries edges against the layering. None today; the form is
+# Link exceptions: target_link_libraries edges against the layering. The form is
 #   [[link_exceptions]]
 #   name = "..."
 #   from_target = "primec_x_lib"
@@ -110,21 +110,17 @@ todo = "TODO-7303"
 #   reason = "..."
 #   todo = "TODO-NNNN"
 
+[[link_exceptions]]
+name = "frontend-lib-links-vm-kernel-boundary"
+from_target = "primec_frontend_lib"
+to_target = "primec_runtime_lib"
+reason = "The compile-time evaluator reads the VM kernel boundary description, which the VM library compiles."
+todo = "TODO-7302"
+
 # ---------------------------------------------------------------------------------------------------------------
 # Source exceptions: a target that compiles sources of another component. `files` names single sources, `components`
 # allows every source of a component. Each is removed by the child leaf of TODO-7309 it names; an exception no source
 # uses any more is stale and fails the check.
-
-[[source_exceptions]]
-name = "support-lib-compiles-syntax-and-vm-sources"
-target = "primec_support_lib"
-files = [
-  "compiler/syntax/src/frontend/SymbolInterner.cpp",
-  "compiler/syntax/src/frontend/TypeTable.cpp",
-  "runtime/vm/src/VmKernelBoundary.cpp",
-]
-reason = "The support library carries the symbol interner, the type table and the VM kernel boundary description, which belong to syntax and the VM."
-todo = "TODO-7315"
 
 [[source_exceptions]]
 name = "frontend-lib-compiles-sema-sources"

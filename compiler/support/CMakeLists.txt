@@ -22,13 +22,10 @@ set(PRIMESTRUCT_SUPPORT_SOURCES
   src/ReceiverElementFamilyClassifier.cpp
   src/StdlibSurfaceRegistry.cpp
   src/StdlibSurfaceScan.cpp
-  ${CMAKE_SOURCE_DIR}/compiler/syntax/src/frontend/SymbolInterner.cpp
-  ${CMAKE_SOURCE_DIR}/compiler/syntax/src/frontend/TypeTable.cpp
   src/Json.cpp
   src/TempPaths.cpp
   src/TransformRegistry.cpp
   src/TypeText.cpp
-  ${CMAKE_SOURCE_DIR}/runtime/vm/src/VmKernelBoundary.cpp
 )
 
 # The compiler build id of a library archive is a hash of the compiler's own sources (the front end, IR, lowering,

@@ -10,6 +10,8 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/ImportResolverHelpers.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/Lexer.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/SourceOverrides.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/SymbolInterner.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/TypeTable.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/TokenTree.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/SourceLocationMapper.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/support/TransformRules.cpp
@@ -40,7 +42,8 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
 add_library(primec_frontend_lib ${PRIMESTRUCT_FRONTEND_SOURCES})
 target_include_directories(primec_frontend_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
-target_link_libraries(primec_frontend_lib PUBLIC primec_support_lib)
+# The compile-time evaluator reads the VM kernel boundary description (TODO-7302 removes this edge).
+target_link_libraries(primec_frontend_lib PUBLIC primec_support_lib primec_runtime_lib)
 primestructEnableWarnings(primec_frontend_lib)
 
 # TODO-5352: SemanticsValidator.h (and the standard headers it pulls in) is

@@ -164,7 +164,6 @@ of sync with them.
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | blocked | repo-architecture |
-| TODO-7315 | `primec_support_lib` compiles only `compiler/support` sources | ready | repo-architecture |
 | TODO-7316 | `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella | ready | repo-architecture |
 | TODO-7317 | One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella | ready | repo-architecture |
 | TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | ready | repo-architecture |
@@ -882,22 +881,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a target's public include directories are those of its component and its `depends`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: closes when TODO-7314..TODO-7319 are finished; no work of its own.
-
-- [~] TODO-7315: `primec_support_lib` compiles only `compiler/support` sources
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ab24ec2659f11f237), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - depends_on: TODO-7314
-  - scope: `compiler/support/CMakeLists.txt` compiles `compiler/syntax/src/frontend/SymbolInterner.cpp`, `compiler/syntax/src/frontend/TypeTable.cpp` and `runtime/vm/src/VmKernelBoundary.cpp` into `primec_support_lib`. Compile the two syntax files in the syntax library and `VmKernelBoundary.cpp` in the VM library (`primec_runtime_lib`), so that `primec_support_lib` has only `compiler/support` sources; keep every executable and test linking through the umbrella names. Where a lower component still needs a symbol of a higher one at link time (support code using the interner, the compile-time evaluator reading the VM kernel boundary), record it as a `[[link_exceptions]]` entry tied to TODO-7302 or a new leaf rather than hiding a reverse edge in a source list.
-  - acceptance:
-    - `primec_support_lib` compiles only `compiler/support` sources and its source exceptions are deleted
-    - `primec`, `primevm` and every test binary link on macOS with no duplicate or missing symbol
-    - `--emit=optcpp` and `--emit=ir` output of the six example apps and `primec --help` are byte-identical to master's
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: moving three files between source lists and the link edges they need; no source edits beyond include lines.
 
 - [~] TODO-7316: `primec_sema_lib` holds the semantics sources and `primec_frontend_lib` is an umbrella
   - owner: ai
