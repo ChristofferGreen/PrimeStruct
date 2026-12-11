@@ -1,6 +1,6 @@
 #include "primec/pipeline/BuildScriptCache.h"
 
-#include "EmitDeps.h"
+#include "primec/pipeline/EmitDeps.h"
 #include "primec/ir/IrSerializer.h"
 #include "primec/pipeline/BuildCache.h"
 #include "primec/support/Sha256.h"

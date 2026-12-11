@@ -165,7 +165,6 @@ of sync with them.
 | TODO-7302 | `syntax` includes nothing above it: the semantic product facts and the VM kernel boundary leave the frontend | ready | repo-architecture |
 | TODO-7303 | `sema` includes nothing above it: the stdlib collection path and SoA path helper headers leave `compiler/ir` | ready | repo-architecture |
 | TODO-7304 | `ir` includes nothing above it: `IrPreparation.cpp` stops including the backend registry and the driver's library linker | ready | repo-architecture |
-| TODO-7306 | `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public | ready | repo-architecture |
 | TODO-7308 | `driver` uses the public headers of `syntax` and `sema`, not their private sources | ready | repo-architecture |
 | TODO-7309 | CMake targets match the components, and each target links and sees only what its component may use | ready | repo-architecture |
 
@@ -892,19 +891,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: inverting two dependencies of one function; no change of what preparation produces.
-
-- [~] TODO-7306: `driver` and `embed` stop including each other: `BuildFunctionStepEmbed.cpp` moves up and `EmitDeps.h` becomes public
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a5763cc61d1aa90b8), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: `compiler/driver/src/BuildFunctionStepEmbed.cpp` includes `primec/embed/ScriptEngine.h` (it is compiled by `compiler/bin` into `primec_build_function_steps_lib`, above the embedding library), and `runtime/embed/src/ScriptEngine.cpp` includes the driver's private `compiler/driver/src/EmitDeps.h` by relative path. Move the first file to `compiler/bin/src/` and give the second header a public home (`compiler/driver/include/primec/pipeline/` or `support`); then delete `driver-includes-embed-script-engine` and `embed-includes-driver-private-emit-deps` from `architecture.toml`.
-  - acceptance:
-    - `architecture.toml` has neither exception and `python3 scripts/check_include_layers.py` passes
-    - `./scripts/compile.sh --release` passes cleanly
-  - stop_rule: moving one file and publishing one header only.
 
 - [~] TODO-7308: `driver` uses the public headers of `syntax` and `sema`, not their private sources
   - owner: ai

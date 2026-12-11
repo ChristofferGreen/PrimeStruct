@@ -47,7 +47,7 @@
 #include "primec/pipeline/BuildRunner.h"
 #include "primec/support/BenchmarkSink.h"
 #include "CompilePipelineInternal.h"
-#include "EmitDeps.h"
+#include "primec/pipeline/EmitDeps.h"
 #include "ImportedDeclarations.h"
 #include "LibraryUses.h"
 

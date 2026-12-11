@@ -1,6 +1,6 @@
-# The function steps of `primec build` (${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildFunctionStepEmbed.cpp, TODO-5919) compile and run a PrimeStruct
+# The function steps of `primec build` (compiler/bin/src/BuildFunctionStepEmbed.cpp) compile and run a PrimeStruct
 # file in the process with the embedding library, which sits above the IR library that holds the build runner.
-add_library(primec_build_function_steps_lib ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildFunctionStepEmbed.cpp)
+add_library(primec_build_function_steps_lib src/BuildFunctionStepEmbed.cpp)
 target_include_directories(primec_build_function_steps_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
 target_link_libraries(primec_build_function_steps_lib PUBLIC primec_embed_lib primec_ir_lib)
 primestructEnableWarnings(primec_build_function_steps_lib)

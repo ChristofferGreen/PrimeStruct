@@ -8,7 +8,7 @@
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/pipeline/LibraryLink.h"
 #include "primec/support/Options.h"
-#include "../../../compiler/driver/src/EmitDeps.h"
+#include "primec/pipeline/EmitDeps.h"
 
 #include <algorithm>
 #include <cstdlib>

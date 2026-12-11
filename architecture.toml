@@ -134,15 +134,6 @@ reason = "IR preparation includes the driver's library linker."
 todo = "TODO-7304"
 
 [[exceptions]]
-name = "driver-includes-embed-script-engine"
-from = "compiler/driver"
-to = "runtime/embed"
-includes = ["primec/embed/ScriptEngine.h"]
-files = ["compiler/driver/src/BuildFunctionStepEmbed.cpp"]
-reason = "BuildFunctionStepEmbed.cpp is compiled into its own library above the embedding library (compiler/bin) but its source sits in the driver."
-todo = "TODO-7306"
-
-[[exceptions]]
 name = "driver-includes-syntax-private-source-builder"
 from = "compiler/driver"
 to = "compiler/syntax"
@@ -181,15 +172,6 @@ files = [
 ]
 reason = "The compile pipeline, the outline and the test command include private semantics headers by relative path."
 todo = "TODO-7308"
-
-[[exceptions]]
-name = "embed-includes-driver-private-emit-deps"
-from = "runtime/embed"
-to = "compiler/driver"
-includes = ["compiler/driver/src/EmitDeps.h"]
-files = ["runtime/embed/src/ScriptEngine.cpp"]
-reason = "ScriptEngine.cpp includes the driver's private emit-deps header by relative path."
-todo = "TODO-7306"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Link exceptions: target_link_libraries edges against the layering. None today; the form is
