@@ -110,7 +110,9 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
   std::function<bool(const std::string &, TypeId, ir_lowerer::ArrayVectorAccessTargetInfo &)>
       inferNativeTailArrayVectorTargetFromTypeText;
   inferNativeTailArrayVectorTargetFromTypeText =
-      [&](const std::string &typeText, TypeId typeId, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfo) {
+      [&](const std::string &typeText,
+          TypeId typeId,
+          ir_lowerer::ArrayVectorAccessTargetInfo &targetInfo) {
         const std::string normalized = ir_lowerer::trimTemplateTypeText(typeText);
         if (normalized.empty()) {
           return false;
@@ -181,7 +183,9 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
           TypeId typeId,
           ir_lowerer::ArrayVectorAccessTargetInfo &targetInfo) {
         return inferNativeTailArrayVectorTargetFromTypeText(
-            tailDispatchHelpers.resolveSemanticReceiverTypeText(typeText, typeTextId), typeId, targetInfo);
+            tailDispatchHelpers.resolveSemanticReceiverTypeText(typeText, typeTextId),
+            typeId,
+            targetInfo);
       };
   auto tryPopulateNativeTailArrayVectorTargetFromSemanticCollection =
       [&](const SemanticProductIndex &semanticIndex) {
@@ -219,10 +223,14 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
     const auto *queryFact =
         ir_lowerer::findSemanticProductQueryFact(semanticProgram, semanticIndex, targetCallExpr);
     if (queryFact != nullptr) {
-      if (tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-              queryFact->bindingTypeText, queryFact->bindingTypeTextId, queryFact->bindingTypeId, targetInfoOut) ||
-          tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-              queryFact->queryTypeText, queryFact->queryTypeTextId, queryFact->queryTypeId, targetInfoOut) ||
+      if (tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(queryFact->bindingTypeText,
+                                                                     queryFact->bindingTypeTextId,
+                                                                     queryFact->bindingTypeId,
+                                                                     targetInfoOut) ||
+          tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(queryFact->queryTypeText,
+                                                                     queryFact->queryTypeTextId,
+                                                                     queryFact->queryTypeId,
+                                                                     targetInfoOut) ||
           tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
               queryFact->receiverBindingTypeText,
               queryFact->receiverBindingTypeTextId,
@@ -240,15 +248,19 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
     if (const auto *bindingFact =
             ir_lowerer::findSemanticProductBindingFact(semanticIndex, targetCallExpr);
         bindingFact != nullptr &&
-        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-            bindingFact->bindingTypeText, bindingFact->bindingTypeTextId, bindingFact->bindingTypeId, targetInfoOut)) {
+        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(bindingFact->bindingTypeText,
+                                                                   bindingFact->bindingTypeTextId,
+                                                                   bindingFact->bindingTypeId,
+                                                                   targetInfoOut)) {
       return true;
     }
     if (const auto *localAutoFact = ir_lowerer::findSemanticProductLocalAutoFact(
             semanticProgram, semanticIndex, targetCallExpr);
         localAutoFact != nullptr &&
-        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
-            localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId, localAutoFact->bindingTypeId, targetInfoOut)) {
+        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(localAutoFact->bindingTypeText,
+                                                                   localAutoFact->bindingTypeTextId,
+                                                                   localAutoFact->bindingTypeId,
+                                                                   targetInfoOut)) {
       return true;
     }
     return false;

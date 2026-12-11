@@ -500,7 +500,8 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
     const std::string bindingTypeText =
         resolveSemanticBindingFactTypeText(semanticProgram, bindingFact);
     ExpectedArrayExtent expected;
-    if (!extractExpectedArrayExtent(bindingTypeText, expected, false, semanticProgram, bindingFact.bindingTypeId)) {
+    if (!extractExpectedArrayExtent(
+            bindingTypeText, expected, false, semanticProgram, bindingFact.bindingTypeId)) {
       return true;
     }
     const std::string siteKind =
@@ -591,8 +592,11 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
               : std::string{};
       ExpectedArrayExtent expected;
       if (targetBindingFact != nullptr &&
-          extractExpectedArrayExtent(
-              targetBindingTypeText, expected, false, semanticProgram, targetBindingFact->bindingTypeId)) {
+          extractExpectedArrayExtent(targetBindingTypeText,
+                                     expected,
+                                     false,
+                                     semanticProgram,
+                                     targetBindingFact->bindingTypeId)) {
         const std::string targetResolvedPath =
             std::string(semanticProgramBindingFactResolvedPath(*semanticProgram,
                                                                *targetBindingFact));

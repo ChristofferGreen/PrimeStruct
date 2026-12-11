@@ -214,9 +214,9 @@ inline bool classifySemanticArrayVectorAccessTypeText(const std::string &typeTex
 }
 
 inline bool classifySemanticKeyValueAccessTypeText(const std::string &typeText,
-                                       CollectionPairTypeInfo &targetInfoOut,
-                                       const SemanticProgram *semanticProgram = nullptr,
-                                       TypeId typeId = InvalidTypeId) {
+                                                   CollectionPairTypeInfo &targetInfoOut,
+                                                   const SemanticProgram *semanticProgram = nullptr,
+                                                   TypeId typeId = InvalidTypeId) {
   std::string base;
   std::string argText;
   const std::string trimmedText = trimTemplateTypeText(typeText);
@@ -350,7 +350,8 @@ inline bool resolveSemanticCollectionPairTypeInfo(
   auto tryClassifyType = [&](const std::string &typeText, SymbolId typeTextId, TypeId typeId) {
     const std::string resolvedTypeText =
         resolveAccessSemanticTypeText(semanticProgram, typeText, typeTextId);
-    return classifySemanticKeyValueAccessTypeText(resolvedTypeText, targetInfoOut, semanticProgram, typeId);
+    return classifySemanticKeyValueAccessTypeText(
+        resolvedTypeText, targetInfoOut, semanticProgram, typeId);
   };
 
   if (const auto *collectionFact =
@@ -380,8 +381,11 @@ inline bool resolveSemanticCollectionPairTypeInfo(
           findSemanticProductQueryFact(semanticProgram, *semanticIndex, targetExpr);
       queryFact != nullptr) {
     hasSemanticFactOut = true;
-    return tryClassifyType(queryFact->queryTypeText, queryFact->queryTypeTextId, queryFact->queryTypeId) ||
-           tryClassifyType(queryFact->bindingTypeText, queryFact->bindingTypeTextId, queryFact->bindingTypeId) ||
+    return tryClassifyType(
+               queryFact->queryTypeText, queryFact->queryTypeTextId, queryFact->queryTypeId) ||
+           tryClassifyType(queryFact->bindingTypeText,
+                           queryFact->bindingTypeTextId,
+                           queryFact->bindingTypeId) ||
            tryClassifyType(queryFact->receiverBindingTypeText,
                            queryFact->receiverBindingTypeTextId,
                            queryFact->receiverBindingTypeId);
@@ -390,13 +394,16 @@ inline bool resolveSemanticCollectionPairTypeInfo(
           findSemanticProductBindingFact(*semanticIndex, targetExpr);
       bindingFact != nullptr) {
     hasSemanticFactOut = true;
-    return tryClassifyType(bindingFact->bindingTypeText, bindingFact->bindingTypeTextId, bindingFact->bindingTypeId);
+    return tryClassifyType(
+        bindingFact->bindingTypeText, bindingFact->bindingTypeTextId, bindingFact->bindingTypeId);
   }
   if (const auto *localAutoFact =
           findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, targetExpr);
       localAutoFact != nullptr) {
     hasSemanticFactOut = true;
-    return tryClassifyType(localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId, localAutoFact->bindingTypeId);
+    return tryClassifyType(localAutoFact->bindingTypeText,
+                           localAutoFact->bindingTypeTextId,
+                           localAutoFact->bindingTypeId);
   }
   return false;
 }

@@ -193,7 +193,8 @@ bool InlineTargetClassifier::isInlineVectorTypeText(const std::string &typeText,
     const std::string normalizedBase = trimTemplateTypeText(base);
     if (normalizedBase == "Reference" || normalizedBase == "/Reference" ||
         normalizedBase == "Pointer" || normalizedBase == "/Pointer") {
-      return isInlineVectorTypeText(argText, semanticTypeRefArgId(semanticProgram, typeId, trimmedText, 0));
+      return isInlineVectorTypeText(argText,
+                                    semanticTypeRefArgId(semanticProgram, typeId, trimmedText, 0));
     }
     return matchesCollectionTypeText(normalizedBase, "vector") ||
            isInlineExperimentalVectorTypeName(normalizedBase);
@@ -203,10 +204,8 @@ bool InlineTargetClassifier::isInlineVectorTypeText(const std::string &typeText,
          isInlineExperimentalVectorTypeName(normalizedTypeText);
 }
 
-InlineVectorTargetFact
-InlineTargetClassifier::classifyInlineVectorTypeText(SymbolId typeTextId,
-                                                     const std::string &typeText,
-                                                     TypeId typeId) {
+InlineVectorTargetFact InlineTargetClassifier::classifyInlineVectorTypeText(
+    SymbolId typeTextId, const std::string &typeText, TypeId typeId) {
   return isInlineVectorTypeText(resolveInlineSemanticTypeText(typeTextId, typeText), typeId)
              ? InlineVectorTargetFact::Vector
              : InlineVectorTargetFact::NonVector;
@@ -241,10 +240,12 @@ InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &
   if (const auto *queryFact =
           findSemanticProductQueryFact(semanticProgram, *semanticIndexPtr, targetExpr);
       queryFact != nullptr) {
-    InlineVectorTargetFact fact =
-        classifyInlineVectorTypeText(queryFact->bindingTypeTextId, queryFact->bindingTypeText, queryFact->bindingTypeId);
-    fact = combineInlineVectorTargetFacts(
-        fact, classifyInlineVectorTypeText(queryFact->queryTypeTextId, queryFact->queryTypeText, queryFact->queryTypeId));
+    InlineVectorTargetFact fact = classifyInlineVectorTypeText(
+        queryFact->bindingTypeTextId, queryFact->bindingTypeText, queryFact->bindingTypeId);
+    fact = combineInlineVectorTargetFacts(fact,
+                                          classifyInlineVectorTypeText(queryFact->queryTypeTextId,
+                                                                       queryFact->queryTypeText,
+                                                                       queryFact->queryTypeId));
     return combineInlineVectorTargetFacts(
         fact,
         classifyInlineVectorTypeText(queryFact->receiverBindingTypeTextId,
@@ -253,9 +254,8 @@ InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &
   }
   if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndexPtr, targetExpr);
       bindingFact != nullptr) {
-    return classifyInlineVectorTypeText(bindingFact->bindingTypeTextId,
-                                        bindingFact->bindingTypeText,
-                                        bindingFact->bindingTypeId);
+    return classifyInlineVectorTypeText(
+        bindingFact->bindingTypeTextId, bindingFact->bindingTypeText, bindingFact->bindingTypeId);
   }
   if (const auto *localAutoFact =
           findSemanticProductLocalAutoFact(semanticProgram, *semanticIndexPtr, targetExpr);
@@ -372,7 +372,8 @@ bool InlineTargetClassifier::isRawBuiltinSoaVectorTarget(const Expr &targetExpr)
   return false;
 }
 
-bool InlineTargetClassifier::isInlineCollectionAccessTypeText(const std::string &typeText, TypeId typeId) {
+bool InlineTargetClassifier::isInlineCollectionAccessTypeText(const std::string &typeText,
+                                                              TypeId typeId) {
   std::string base;
   std::string argText;
   const std::string trimmedText = trimTemplateTypeText(typeText);
@@ -409,11 +410,10 @@ bool InlineTargetClassifier::isInlineCollectionAccessTypeText(const std::string 
          isInlineExperimentalVectorTypeName(normalizedTypeText);
 }
 
-InlineCollectionAccessTargetFact
-InlineTargetClassifier::classifyInlineCollectionAccessTypeText(SymbolId typeTextId,
-                                                               const std::string &typeText,
-                                                               TypeId typeId) {
-  return isInlineCollectionAccessTypeText(resolveInlineSemanticTypeText(typeTextId, typeText), typeId)
+InlineCollectionAccessTargetFact InlineTargetClassifier::classifyInlineCollectionAccessTypeText(
+    SymbolId typeTextId, const std::string &typeText, TypeId typeId) {
+  return isInlineCollectionAccessTypeText(resolveInlineSemanticTypeText(typeTextId, typeText),
+                                          typeId)
              ? InlineCollectionAccessTargetFact::CollectionAccess
              : InlineCollectionAccessTargetFact::NonCollectionAccess;
 }
@@ -463,9 +463,8 @@ InlineTargetClassifier::classifyInlineCollectionAccessTargetFromSemanticFacts(
         queryFact->bindingTypeTextId, queryFact->bindingTypeText, queryFact->bindingTypeId);
     fact = combineInlineCollectionAccessTargetFacts(
         fact,
-        classifyInlineCollectionAccessTypeText(queryFact->queryTypeTextId,
-                                               queryFact->queryTypeText,
-                                               queryFact->queryTypeId));
+        classifyInlineCollectionAccessTypeText(
+            queryFact->queryTypeTextId, queryFact->queryTypeText, queryFact->queryTypeId));
     return combineInlineCollectionAccessTargetFacts(
         fact,
         classifyInlineCollectionAccessTypeText(queryFact->receiverBindingTypeTextId,
@@ -474,9 +473,8 @@ InlineTargetClassifier::classifyInlineCollectionAccessTargetFromSemanticFacts(
   }
   if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndexPtr, targetExpr);
       bindingFact != nullptr) {
-    return classifyInlineCollectionAccessTypeText(bindingFact->bindingTypeTextId,
-                                                  bindingFact->bindingTypeText,
-                                                  bindingFact->bindingTypeId);
+    return classifyInlineCollectionAccessTypeText(
+        bindingFact->bindingTypeTextId, bindingFact->bindingTypeText, bindingFact->bindingTypeId);
   }
   if (const auto *localAutoFact =
           findSemanticProductLocalAutoFact(semanticProgram, *semanticIndexPtr, targetExpr);

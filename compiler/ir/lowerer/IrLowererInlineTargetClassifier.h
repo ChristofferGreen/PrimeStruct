@@ -52,8 +52,8 @@ public:
   bool isInlineRawBuiltinSoaVectorTypeText(SymbolId typeTextId, const std::string &typeText);
   bool isRawBuiltinSoaVectorTarget(const Expr &targetExpr);
   bool isInlineCollectionAccessTypeText(const std::string &typeText, TypeId typeId = InvalidTypeId);
-  InlineCollectionAccessTargetFact
-  classifyInlineCollectionAccessTypeText(SymbolId typeTextId, const std::string &typeText, TypeId typeId = InvalidTypeId);
+  InlineCollectionAccessTargetFact classifyInlineCollectionAccessTypeText(
+      SymbolId typeTextId, const std::string &typeText, TypeId typeId = InvalidTypeId);
   static InlineCollectionAccessTargetFact
   combineInlineCollectionAccessTargetFacts(InlineCollectionAccessTargetFact lhs,
                                            InlineCollectionAccessTargetFact rhs);

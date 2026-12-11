@@ -45,7 +45,10 @@ bool isNumericDigits(std::string_view text) {
 
 // `splitTemplateTypeName` for a type text, answered from the semantic product's type table when it holds the text (the
 // table spells it the same way), and without any lookup when the text can never split.
-bool splitTypeTextWithTable(const TypeTable &table, const std::string &text, std::string &base, std::string &args) {
+bool splitTypeTextWithTable(const TypeTable &table,
+                            const std::string &text,
+                            std::string &base,
+                            std::string &args) {
   const std::size_t open = text.find('<');
   if (open == std::string::npos || open == 0 || text.back() != '>') {
     base = text;
