@@ -3073,6 +3073,7 @@ are left unarchived.
 | TODO-6874 | Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-6875 | Firewall public vs. private headers by moving 78 internal `include/primec/ir_lowerer/` headers into `src/ir... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
 | TODO-6876 | Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,d... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-10 |
+| TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexi... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-08 |
 | TODO-6881 | Opening some words takes about 5 s for a learner who has met every word | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
 | TODO-6886 | The gap report counts the particles and 些 as words no sentence targets | [2026-12.md](todo_archive/2026-12.md) | 2026-12-07 |
