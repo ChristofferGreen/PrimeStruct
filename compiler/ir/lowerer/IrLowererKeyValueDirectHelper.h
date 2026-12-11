@@ -3,10 +3,10 @@
 #include <functional>
 #include <string>
 
-#include "IrLowererLowerStatementsExprHelpers.h"
+#include "pipeline/IrLowererLowerStatementsExprHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 

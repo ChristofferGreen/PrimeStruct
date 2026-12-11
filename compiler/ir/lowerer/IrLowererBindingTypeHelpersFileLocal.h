@@ -2,14 +2,14 @@
 
 // Helpers shared by the IrLowererBindingTypeHelpers*.cpp units (split out of
 // IrLowererBindingTypeHelpers.cpp without changes).
-#include "IrLowererSemanticTypeRef.h"
+#include "core/IrLowererSemanticTypeRef.h"
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include <cctype>
 #include <memory>

@@ -4,9 +4,9 @@
 
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererLowerStatementsExprHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "pipeline/IrLowererLowerStatementsExprHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {

@@ -3,12 +3,12 @@
 // Helpers shared by the IrLowererLowerInferenceBaseKindHelpers*.cpp units (split out of
 // IrLowererLowerInferenceBaseKindHelpers.cpp without changes, ticket).
 #include "IrLowererLowerInferenceBaseKindHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererResultHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHelpers.h"
+#include "results/IrLowererResultHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererLowerInferenceSharedHelpers.h"
 #include <vector>
 

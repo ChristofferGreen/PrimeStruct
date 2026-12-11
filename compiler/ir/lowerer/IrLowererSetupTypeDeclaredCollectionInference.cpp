@@ -2,10 +2,10 @@
 
 #include <functional>
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {

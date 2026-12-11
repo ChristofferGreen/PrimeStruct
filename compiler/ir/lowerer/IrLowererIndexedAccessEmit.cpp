@@ -1,9 +1,9 @@
 #include "IrLowererCallHelpers.h"
-#include "IrLowererStringPushMarks.h"
+#include "strings/IrLowererStringPushMarks.h"
 
 #include <limits>
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 

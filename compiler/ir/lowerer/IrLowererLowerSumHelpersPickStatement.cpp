@@ -1,6 +1,6 @@
 #include "IrLowererLowerSumHelpers.h"
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 
 namespace primec::ir_lowerer {
 

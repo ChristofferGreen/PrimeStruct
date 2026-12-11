@@ -1,7 +1,7 @@
 #include "IrLowererInlineStructArgHelpers.h"
 
 #include "primec/ast/AstFieldModifiers.h"
-#include "IrLowererFlowHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 

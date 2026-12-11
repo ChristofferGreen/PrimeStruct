@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IrLowererRecursionAnalysis.h"
+#include "core/IrLowererRecursionAnalysis.h"
 #include "primec/ast/Ast.h"
 
 #include <string>

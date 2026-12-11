@@ -3,12 +3,12 @@
 #include <algorithm>
 
 #include "IrLowererCountAccessClassifiers.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStructLayoutHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 
 namespace primec::ir_lowerer {

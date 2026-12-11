@@ -1,9 +1,9 @@
 #include "IrLowererLowerInferenceSetup.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <vector>
 

@@ -5,8 +5,8 @@
 #include <utility>
 #include <vector>
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererOperatorConversionsAndCallsHelpers.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererOwnedArrayLocal.h"

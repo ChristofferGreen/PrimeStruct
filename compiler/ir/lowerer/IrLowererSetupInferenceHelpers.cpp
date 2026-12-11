@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
 

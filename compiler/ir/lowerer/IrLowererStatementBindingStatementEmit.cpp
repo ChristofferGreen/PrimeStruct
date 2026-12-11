@@ -2,13 +2,13 @@
 
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererCallHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
-#include "IrLowererStringCallHelpers.h"
-#include "IrLowererStringLiteralHelpers.h"
+#include "strings/IrLowererStringCallHelpers.h"
+#include "strings/IrLowererStringLiteralHelpers.h"
 #include "IrLowererUninitializedTypeHelpers.h"
 
 #include <optional>

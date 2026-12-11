@@ -1,6 +1,6 @@
 #include "IrLowererStatementCalls.h"
 
-#include "IrLowererLowerStatementsCallsStep.h"
+#include "pipeline/IrLowererLowerStatementsCallsStep.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"

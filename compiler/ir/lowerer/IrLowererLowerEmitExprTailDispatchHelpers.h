@@ -8,7 +8,7 @@
 
 #include "IrLowererCallHelpers.h"
 #include "IrLowererCallHelperTypes.h"
-#include "IrLowererLowerReturnEmitStage.h"
+#include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "IrLowererSetupMathHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"

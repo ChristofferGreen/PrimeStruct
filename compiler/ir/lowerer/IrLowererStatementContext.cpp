@@ -1,17 +1,17 @@
 #include "IrLowererStatementContext.h"
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
 #include "IrLowererStatementCallHelpers.h"
 #include "IrLowererReturnShapes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "IrLowererReturnShapes.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererSemanticTypeText.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticTypeText.h"
 #include "IrLowererStructReturnPathHelpers.h"
 #include "IrLowererTaskSpawn.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

@@ -1,0 +1,1118 @@
+#include "results/IrLowererResultInternal.h"
+
+#include "IrLowererCallHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "IrLowererLowerInferenceBaseKindHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "IrLowererSetupTypeHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
+#include "primec/support/StdlibSurfaceRegistry.h"
+
+#include <algorithm>
+#include <optional>
+#include <string_view>
+#include <vector>
+#include "primec/support/StdlibCollectionPaths.h"
+#include "primec/support/CollectionHelperNames.h"
+#include "results/IrLowererResultFileLocal.h"
+
+namespace primec::ir_lowerer {
+using namespace result_helpers_file_local;
+
+bool validateSemanticProductResultMetadataCompleteness(const SemanticProgram *semanticProgram,
+                                                       std::string &error) {
+  if (semanticProgram == nullptr) {
+    return true;
+  }
+
+  const auto callableSummaries = semanticProgramCallableSummaryView(*semanticProgram);
+  for (const auto *summary : callableSummaries) {
+    const std::string_view callablePath =
+        semanticProgramCallableSummaryFullPath(*semanticProgram, *summary);
+    if (summary->fullPathId == InvalidSymbolId || callablePath.empty()) {
+      error = "missing semantic-product callable summary path id";
+      return false;
+    }
+    if (summary->hasResultType && summary->resultTypeHasValue) {
+      ResultExprInfo resultInfo;
+      const std::string resultValueType = resolveSemanticResultFactText(
+          *semanticProgram, summary->resultValueType, summary->resultValueTypeId);
+      if (!applySemanticResultValueTypeText(resultValueType, resultInfo)) {
+        error = "missing semantic-product callable result metadata: " +
+                std::string(callablePath);
+        return false;
+      }
+    }
+  }
+
+  const auto returnFacts = publishedReturnFactsByDefinitionMap(*semanticProgram);
+  for (const auto *returnFact : returnFacts) {
+    const std::string_view definitionPath =
+        semanticProgramReturnFactDefinitionPath(*semanticProgram, *returnFact);
+    const std::string returnDefinitionPath(definitionPath);
+    if (returnFact->definitionPathId == InvalidSymbolId || definitionPath.empty()) {
+      error = "missing semantic-product return definition path id";
+      return false;
+    }
+    if (!validateInternedSemanticTextMetadata(*semanticProgram,
+                                              returnFact->bindingTypeTextId,
+                                              returnFact->bindingTypeText,
+                                              "return",
+                                              "binding type",
+                                              returnDefinitionPath,
+                                              error) ||
+        !validateInternedSemanticTextMetadata(*semanticProgram,
+                                              returnFact->structPathId,
+                                              returnFact->structPath,
+                                              "return",
+                                              "struct path",
+                                              returnDefinitionPath,
+                                              error) ||
+        !validateInternedSemanticTextMetadata(*semanticProgram,
+                                              returnFact->referenceRootId,
+                                              returnFact->referenceRoot,
+                                              "return",
+                                              "reference root",
+                                              returnDefinitionPath,
+                                              error)) {
+      return false;
+    }
+    const std::string returnBindingType = resolveSemanticResultFactText(
+        *semanticProgram, returnFact->bindingTypeText, returnFact->bindingTypeTextId);
+    if (returnBindingType.empty()) {
+      error = "missing semantic-product return binding type: " + returnDefinitionPath;
+      return false;
+    }
+    if (returnFact->returnKindId != InvalidSymbolId) {
+      const auto *summary =
+          semanticProgramLookupPublishedCallableSummary(*semanticProgram, definitionPath);
+      if (summary != nullptr) {
+        const std::string_view returnKind =
+            semanticProgramResolveCallTargetString(*semanticProgram, returnFact->returnKindId);
+        const std::string_view expectedReturnKind =
+            summary->returnKindId != InvalidSymbolId
+                ? semanticProgramResolveCallTargetString(*semanticProgram, summary->returnKindId)
+                : std::string_view(summary->returnKind);
+        if (!returnKind.empty() && !expectedReturnKind.empty() &&
+            returnKind != expectedReturnKind) {
+          error = "stale semantic-product return fact: " + returnDefinitionPath;
+          return false;
+        }
+      }
+    }
+  }
+
+  const auto queryFacts = semanticProgramQueryFactView(*semanticProgram);
+  for (const auto *queryFact : queryFacts) {
+    const std::string_view resolvedPath =
+        semanticProgramQueryFactResolvedPath(*semanticProgram, *queryFact);
+    const std::string_view queryCallNameView =
+        queryFact->callNameId != InvalidSymbolId
+            ? semanticProgramResolveCallTargetString(*semanticProgram, queryFact->callNameId)
+            : std::string_view(queryFact->callName);
+    const std::string queryCallName =
+        queryCallNameView.empty() ? "<call>" : std::string(queryCallNameView);
+    if (queryFact->resolvedPathId == InvalidSymbolId || resolvedPath.empty()) {
+      error = "missing semantic-product query resolved path id: " + queryCallName;
+      return false;
+    }
+    std::optional<SymbolId> publishedTargetId =
+        semanticProgramLookupPublishedDirectCallTargetId(*semanticProgram, queryFact->semanticNodeId);
+    if (!publishedTargetId.has_value()) {
+      publishedTargetId =
+          semanticProgramLookupPublishedMethodCallTargetId(*semanticProgram, queryFact->semanticNodeId);
+    }
+    bool queryTargetMatchesPublishedTarget =
+        !publishedTargetId.has_value() || *publishedTargetId == queryFact->resolvedPathId;
+    if (!queryTargetMatchesPublishedTarget && publishedTargetId.has_value()) {
+      const std::string_view publishedTargetPath =
+          semanticProgramResolveCallTargetString(*semanticProgram, *publishedTargetId);
+      queryTargetMatchesPublishedTarget =
+          isQueryOwnedBuiltinCountTargetMatch(queryCallNameView,
+                                             resolvedPath,
+                                             publishedTargetPath);
+      if (!queryTargetMatchesPublishedTarget) {
+        queryTargetMatchesPublishedTarget =
+            isInternalSoaStorageQueryTargetMatch(queryCallNameView,
+                                                 resolvedPath,
+                                                 publishedTargetPath);
+      }
+    }
+    if (!queryTargetMatchesPublishedTarget) {
+      error = "stale semantic-product query fact: " + queryCallName;
+      return false;
+    }
+    if (!validateInternedSemanticTextMetadata(*semanticProgram,
+                                              queryFact->queryTypeTextId,
+                                              queryFact->queryTypeText,
+                                              "query",
+                                              "type",
+                                              queryCallName,
+                                              error) ||
+        !validateInternedSemanticTextMetadata(*semanticProgram,
+                                              queryFact->bindingTypeTextId,
+                                              queryFact->bindingTypeText,
+                                              "query",
+                                              "binding type",
+                                              queryCallName,
+                                              error) ||
+        !validateInternedSemanticTextMetadata(*semanticProgram,
+                                              queryFact->receiverBindingTypeTextId,
+                                              queryFact->receiverBindingTypeText,
+                                              "query",
+                                              "receiver binding type",
+                                              queryCallName,
+                                              error)) {
+      return false;
+    }
+    const auto *queryTargetSummary =
+        semanticProgramLookupPublishedCallableSummaryByPathId(*semanticProgram,
+                                                              queryFact->resolvedPathId);
+    const bool hasInternedQueryResultMetadata =
+        queryFact->resultValueTypeId != InvalidSymbolId ||
+        queryFact->resultErrorTypeId != InvalidSymbolId;
+    if (queryTargetSummary != nullptr && queryTargetSummary->hasResultType &&
+        queryFact->hasResultType && hasInternedQueryResultMetadata) {
+      const std::string_view queryResultValueType =
+          queryFact->resultValueTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, queryFact->resultValueTypeId)
+              : std::string_view(queryFact->resultValueType);
+      const std::string_view expectedResultValueType =
+          queryTargetSummary->resultValueTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram,
+                                                       queryTargetSummary->resultValueTypeId)
+              : std::string_view(queryTargetSummary->resultValueType);
+      const std::string_view queryResultErrorType =
+          queryFact->resultErrorTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, queryFact->resultErrorTypeId)
+              : std::string_view(queryFact->resultErrorType);
+      const std::string_view expectedResultErrorType =
+          queryTargetSummary->resultErrorTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram,
+                                                       queryTargetSummary->resultErrorTypeId)
+              : std::string_view(queryTargetSummary->resultErrorType);
+      if (queryFact->resultTypeHasValue != queryTargetSummary->resultTypeHasValue ||
+          (queryFact->resultTypeHasValue && !expectedResultValueType.empty() &&
+           queryResultValueType != expectedResultValueType) ||
+          (!expectedResultErrorType.empty() && queryResultErrorType != expectedResultErrorType)) {
+        error = "stale semantic-product query result metadata: " + queryCallName;
+        return false;
+      }
+    }
+    if (queryFact->hasResultType && queryFact->resultTypeHasValue) {
+      ResultExprInfo resultInfo;
+      if (!applySemanticResultValueTypeText(
+              resolveSemanticQueryResultValueTypeText(*semanticProgram, *queryFact),
+              resultInfo)) {
+        error = "incomplete semantic-product query fact: " + queryCallName;
+        return false;
+      }
+    }
+  }
+
+  const auto tryFacts = semanticProgramTryFactView(*semanticProgram);
+  for (const auto *tryFact : tryFacts) {
+    const std::string_view operandResolvedPath =
+        semanticProgramTryFactOperandResolvedPath(*semanticProgram, *tryFact);
+    if (tryFact->operandResolvedPathId == InvalidSymbolId || operandResolvedPath.empty()) {
+      error = "missing semantic-product try operand resolved path id: try";
+      return false;
+    }
+    const std::string tryValueTypeText =
+        resolveSemanticResultFactText(*semanticProgram, tryFact->valueType, tryFact->valueTypeId);
+    if (tryValueTypeText.empty()) {
+      error = "incomplete semantic-product try fact: try";
+      return false;
+    }
+    if (!validateInternedSemanticTextMetadata(*semanticProgram,
+                                              tryFact->operandBindingTypeTextId,
+                                              tryFact->operandBindingTypeText,
+                                              "try",
+                                              "operand binding type",
+                                              "try",
+                                              error) ||
+        !validateInternedSemanticTextMetadata(*semanticProgram,
+                                              tryFact->operandReceiverBindingTypeTextId,
+                                              tryFact->operandReceiverBindingTypeText,
+                                              "try",
+                                              "operand receiver binding type",
+                                              "try",
+                                              error) ||
+        !validateInternedSemanticTextMetadata(*semanticProgram,
+                                              tryFact->operandQueryTypeTextId,
+                                              tryFact->operandQueryTypeText,
+                                              "try",
+                                              "operand query type",
+                                              "try",
+                                              error)) {
+      return false;
+    }
+    const auto *tryOperandSummary =
+        semanticProgramLookupPublishedCallableSummaryByPathId(*semanticProgram,
+                                                              tryFact->operandResolvedPathId);
+    const bool hasInternedTryResultMetadata =
+        tryFact->valueTypeId != InvalidSymbolId || tryFact->errorTypeId != InvalidSymbolId;
+    if (tryOperandSummary != nullptr && tryOperandSummary->hasResultType &&
+        tryOperandSummary->resultTypeHasValue && hasInternedTryResultMetadata) {
+      const std::string_view tryValueType =
+          tryFact->valueTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, tryFact->valueTypeId)
+              : std::string_view(tryFact->valueType);
+      const std::string_view expectedValueType =
+          tryOperandSummary->resultValueTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram,
+                                                       tryOperandSummary->resultValueTypeId)
+              : std::string_view(tryOperandSummary->resultValueType);
+      const std::string_view tryErrorType =
+          tryFact->errorTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, tryFact->errorTypeId)
+              : std::string_view(tryFact->errorType);
+      const std::string_view expectedErrorType =
+          tryOperandSummary->resultErrorTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram,
+                                                       tryOperandSummary->resultErrorTypeId)
+              : std::string_view(tryOperandSummary->resultErrorType);
+      if ((!expectedValueType.empty() && tryValueType != expectedValueType) ||
+          (!expectedErrorType.empty() && tryErrorType != expectedErrorType)) {
+        error = "stale semantic-product try result metadata: try";
+        return false;
+      }
+    }
+    const std::string_view tryScopePath =
+        tryFact->scopePathId != InvalidSymbolId
+            ? semanticProgramResolveCallTargetString(*semanticProgram, tryFact->scopePathId)
+            : std::string_view(tryFact->scopePath);
+    const auto *scopeSummary =
+        semanticProgramLookupPublishedCallableSummary(*semanticProgram, tryScopePath);
+    if (scopeSummary != nullptr && tryFact->contextReturnKindId != InvalidSymbolId) {
+      const std::string_view tryContextReturnKind =
+          semanticProgramResolveCallTargetString(*semanticProgram, tryFact->contextReturnKindId);
+      const std::string_view expectedReturnKind =
+          scopeSummary->returnKindId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, scopeSummary->returnKindId)
+              : std::string_view(scopeSummary->returnKind);
+      if (!tryContextReturnKind.empty() && !expectedReturnKind.empty() &&
+          tryContextReturnKind != expectedReturnKind) {
+        error = "stale semantic-product try context return kind: try";
+        return false;
+      }
+    }
+    if (scopeSummary != nullptr && scopeSummary->hasOnError) {
+      const std::string_view tryOnErrorHandlerPath =
+          semanticProgramResolveCallTargetString(*semanticProgram, tryFact->onErrorHandlerPathId);
+      if (tryFact->onErrorHandlerPathId == InvalidSymbolId || tryOnErrorHandlerPath.empty()) {
+        error = "missing semantic-product try on_error handler path id: try";
+        return false;
+      }
+      const std::string_view tryOnErrorErrorType =
+          tryFact->onErrorErrorTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, tryFact->onErrorErrorTypeId)
+              : std::string_view(tryFact->onErrorErrorType);
+      const std::string_view expectedOnErrorHandlerPath =
+          scopeSummary->onErrorHandlerPathId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, scopeSummary->onErrorHandlerPathId)
+              : std::string_view(scopeSummary->onErrorHandlerPath);
+      const std::string_view expectedOnErrorErrorType =
+          scopeSummary->onErrorErrorTypeId != InvalidSymbolId
+              ? semanticProgramResolveCallTargetString(*semanticProgram, scopeSummary->onErrorErrorTypeId)
+              : std::string_view(scopeSummary->onErrorErrorType);
+      if (tryOnErrorHandlerPath != expectedOnErrorHandlerPath ||
+          tryOnErrorErrorType != expectedOnErrorErrorType ||
+          tryFact->onErrorBoundArgCount != scopeSummary->onErrorBoundArgCount) {
+        error = "stale semantic-product try on_error fact: try";
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+bool resolveResultExprInfo(const Expr &expr,
+                           const LookupLocalResultInfoFn &lookupLocal,
+                           const ResolveCallDefinitionFn &resolveMethodCall,
+                           const ResolveCallDefinitionFn &resolveDefinitionCall,
+                           const LookupDefinitionResultInfoFn &lookupDefinitionResult,
+                           ResultExprInfo &out) {
+  out = ResultExprInfo{};
+  const LookupLocalResultInfoFn noopLookupLocal =
+      [](const std::string &) { return LocalResultInfo{}; };
+  const ResolveCallDefinitionFn noopResolveCall =
+      [](const Expr &) -> const Definition * { return nullptr; };
+  const LookupDefinitionResultInfoFn noopLookupDefinitionResult =
+      [](const std::string &, ResultExprInfo &) { return false; };
+  const LookupLocalResultInfoFn &lookupLocalFn =
+      lookupLocal ? lookupLocal : noopLookupLocal;
+  const ResolveCallDefinitionFn &resolveMethodCallFn =
+      resolveMethodCall ? resolveMethodCall : noopResolveCall;
+  const ResolveCallDefinitionFn &resolveDefinitionCallFn =
+      resolveDefinitionCall ? resolveDefinitionCall : noopResolveCall;
+  const LookupDefinitionResultInfoFn &lookupDefinitionResultFn =
+      lookupDefinitionResult ? lookupDefinitionResult : noopLookupDefinitionResult;
+  auto applyDeclaredResultFromDefinition = [&](const Definition &definition) {
+    for (const auto &transform : definition.transforms) {
+      if (transform.name != "return" || transform.templateArgs.size() != 1) {
+        continue;
+      }
+      const std::string declaredType = trimTemplateTypeText(transform.templateArgs.front());
+      bool hasValue = false;
+      LocalInfo::ValueKind valueKind = LocalInfo::ValueKind::Unknown;
+      std::string errorType;
+      if (!parseResultTypeName(declaredType, hasValue, valueKind, errorType)) {
+        continue;
+      }
+      out.isResult = true;
+      out.hasValue = hasValue;
+      out.valueKind = valueKind;
+      out.errorType = errorType;
+      if (!hasValue || valueKind != LocalInfo::ValueKind::Unknown) {
+        return true;
+      }
+
+      std::string base;
+      std::string argText;
+      std::vector<std::string> resultArgs;
+      if (!splitTemplateTypeName(declaredType, base, argText) ||
+          !splitTemplateArgs(argText, resultArgs) || resultArgs.size() != 2) {
+        return true;
+      }
+
+      out.valueCollectionKind = LocalInfo::Kind::Value;
+      out.valueMapKeyKind = LocalInfo::ValueKind::Unknown;
+      const std::string valueTypeText = trimTemplateTypeText(resultArgs.front());
+      if (!resolveSupportedResultCollectionType(
+              valueTypeText, out.valueCollectionKind, out.valueKind, &out.valueMapKeyKind)) {
+        out.valueStructType = valueTypeText;
+      }
+      return true;
+    }
+    return false;
+  };
+  if (expr.kind() == Expr::Kind::Name) {
+    const LocalResultInfo local = lookupLocalFn(expr.name());
+    if (local.found && local.isResult) {
+      out.isResult = true;
+      out.hasValue = local.resultHasValue;
+      out.valueKind = local.resultValueKind;
+      out.valueCollectionKind = local.resultValueCollectionKind;
+      out.valueMapKeyKind = local.resultValueMapKeyKind;
+      out.valueIsFileHandle = local.resultValueIsFileHandle;
+      out.valueStructType = local.resultValueStructType;
+      out.errorType = local.resultErrorType;
+      return true;
+    }
+    return false;
+  }
+
+  if (expr.kind() != Expr::Kind::Call) {
+    return false;
+  }
+
+  if (!expr.isMethodCall) {
+    const std::string directPath = resolveScopedExprPath(expr);
+    if (directPath == "File" || directPath == "/std/file/File") {
+      out.isResult = true;
+      out.hasValue = true;
+      out.valueKind = LocalInfo::ValueKind::Int64;
+      out.valueIsFileHandle = true;
+      out.errorType = "FileError";
+      return true;
+    }
+  }
+
+  if (!expr.args().empty()) {
+    if (expr.args().front().kind() == Expr::Kind::Name) {
+      if (expr.args().front().name() == "Result" && expr.name() == "ok") {
+        out.isResult = true;
+        out.hasValue = (expr.args().size() > 1);
+        if (out.hasValue && expr.args().size() == 2) {
+          const Definition *valueDef =
+              resolveDefinitionCall ? resolveDefinitionCall(expr.args()[1]) : nullptr;
+          if (valueDef != nullptr && isStructDefinition(*valueDef)) {
+            out.valueStructType = valueDef->fullPath;
+          }
+        }
+        return true;
+      }
+    }
+  }
+
+  if (expr.isMethodCall && !expr.args().empty()) {
+    if (expr.args().front().kind() == Expr::Kind::Name) {
+      const LocalResultInfo local = lookupLocalFn(expr.args().front().name());
+      if (local.found && local.isFileHandle) {
+        if (expr.name() == "write" || expr.name() == "write_line" || expr.name() == "write_byte" ||
+            expr.name() == "read_byte" || expr.name() == "write_bytes" || expr.name() == "flush" ||
+            expr.name() == "close") {
+          out.isResult = true;
+          out.hasValue = false;
+          out.errorType = "FileError";
+          return true;
+        }
+      }
+    }
+    const Definition *callee = resolveMethodCallFn(expr);
+    if (callee) {
+      ResultExprInfo calleeInfo;
+      if (lookupDefinitionResultFn(callee->fullPath, calleeInfo) && calleeInfo.isResult) {
+        out = std::move(calleeInfo);
+        return true;
+      }
+      if (applyDeclaredResultFromDefinition(*callee)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const Definition *callee = resolveDefinitionCallFn(expr);
+  if (!callee) {
+    return false;
+  }
+
+  ResultExprInfo calleeInfo;
+  if (lookupDefinitionResultFn(callee->fullPath, calleeInfo) && calleeInfo.isResult) {
+    out = std::move(calleeInfo);
+    return true;
+  }
+  return applyDeclaredResultFromDefinition(*callee);
+}
+
+bool resolveResultExprInfoFromLocals(const Expr &expr,
+                                     const LocalMap &localsIn,
+                                     const ResolveMethodCallWithLocalsFn &resolveMethodCall,
+                                     const ResolveCallDefinitionFn &resolveDefinitionCall,
+                                     const LookupReturnInfoFn &lookupReturnInfo,
+                                     const ExprLocalsValueKindFn &inferExprKind,
+                                     ResultExprInfo &out,
+                                     const SemanticProgram *semanticProgram,
+                                     const SemanticProductIndex *semanticIndex,
+                                     std::string *errorOut) {
+  out = ResultExprInfo{};
+  const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
+      [](const Expr &, const LocalMap &) -> const Definition * { return nullptr; };
+  const ResolveCallDefinitionFn noopResolveDefinitionCall =
+      [](const Expr &) -> const Definition * { return nullptr; };
+  const LookupReturnInfoFn noopLookupReturnInfo =
+      [](const std::string &, ReturnInfo &) { return false; };
+  const ExprLocalsValueKindFn noopInferExprKind =
+      [](const Expr &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; };
+  const ResolveMethodCallWithLocalsFn &resolveMethodCallFn =
+      resolveMethodCall ? resolveMethodCall : noopResolveMethodCall;
+  const ResolveCallDefinitionFn &resolveDefinitionCallFn =
+      resolveDefinitionCall ? resolveDefinitionCall : noopResolveDefinitionCall;
+  const LookupReturnInfoFn &lookupReturnInfoFn =
+      lookupReturnInfo ? lookupReturnInfo : noopLookupReturnInfo;
+  const ExprLocalsValueKindFn &inferExprKindFn =
+      inferExprKind ? inferExprKind : noopInferExprKind;
+  // Note: this function previously special-cased a method call (write,
+  // write_line, write_byte, read_byte, write_bytes, flush, close) whose
+  // receiver was an indexed args-pack file-handle access (`at(values,
+  // index)`, or `dereference(at(values, index))` for a borrowed/pointer
+  // element), unconditionally reporting Result<Void, FileError> for it -
+  // regardless of what resolveMethodCall/resolveDefinitionCall/
+  // lookupReturnInfo actually say about that call. That let an
+  // unresolvable receiver/method combination (the exact ones this file's
+  // "resolve indexed [borrowed] args-pack file handle method results"
+  // tests exercise) silently report a Result answer instead of deferring
+  // (false) to the caller. Removed; this shape now falls through to the
+  // rest of the resolution below like any other call.
+
+  auto lookupLocal = [&](const std::string &name) -> LocalResultInfo {
+    LocalResultInfo local;
+    auto it = localsIn.find(name);
+    if (it == localsIn.end()) {
+      return local;
+    }
+    local.found = true;
+    local.isResult = it->second.isResult;
+    local.resultHasValue = it->second.resultHasValue;
+    local.resultValueKind = it->second.resultValueKind;
+    local.resultValueCollectionKind = it->second.resultValueCollectionKind;
+    local.resultValueMapKeyKind = it->second.resultValueMapKeyKind;
+    local.resultValueIsFileHandle = it->second.resultValueIsFileHandle;
+    local.resultValueStructType = it->second.resultValueStructType;
+    local.resultErrorType = it->second.resultErrorType;
+    local.isFileHandle = it->second.isFileHandle;
+    return local;
+  };
+  auto resolveMethod = [&](const Expr &callExpr) -> const Definition * {
+    return resolveMethodCallFn(callExpr, localsIn);
+  };
+  auto lookupDefinitionResult = [&](const std::string &path, ResultExprInfo &resultOut) -> bool {
+    ReturnInfo info;
+    if (!lookupReturnInfoFn(path, info) || !info.isResult) {
+      return false;
+    }
+    resultOut.isResult = true;
+    resultOut.hasValue = info.resultHasValue;
+    resultOut.valueKind = info.resultValueKind;
+    resultOut.valueCollectionKind = info.resultValueCollectionKind;
+    resultOut.valueMapKeyKind = info.resultValueMapKeyKind;
+    resultOut.valueIsFileHandle = info.resultValueIsFileHandle;
+    resultOut.valueStructType = info.resultValueStructType;
+    resultOut.errorType = info.resultErrorType;
+    return true;
+  };
+  auto applyLocalResultInfo = [&](const LocalResultInfo &local) {
+    if (!local.found || !local.isResult) {
+      return false;
+    }
+    out.isResult = true;
+    out.hasValue = local.resultHasValue;
+    out.valueKind = local.resultValueKind;
+    out.valueCollectionKind = local.resultValueCollectionKind;
+    out.valueMapKeyKind = local.resultValueMapKeyKind;
+    out.valueIsFileHandle = local.resultValueIsFileHandle;
+    out.valueStructType = local.resultValueStructType;
+    out.errorType = local.resultErrorType;
+    return true;
+  };
+  auto inferCallKeyValueTargetInfo = [&](const Expr &targetExpr, CollectionPairTypeInfo &targetInfoOut) {
+    targetInfoOut = {};
+    const Definition *callee = resolveDefinitionCallFn(targetExpr);
+    if (callee == nullptr) {
+      return false;
+    }
+    std::string collectionName;
+    std::vector<std::string> collectionArgs;
+    if (!inferDeclaredReturnCollection(*callee, collectionName, collectionArgs) ||
+        collectionName != "map" || collectionArgs.size() != 2) {
+      return inferForwardedCollectionPairTypeInfo(
+          targetExpr, *callee, localsIn, {}, targetInfoOut);
+    }
+    targetInfoOut.isKeyValueTarget = true;
+    targetInfoOut.keyValueKeyKind = valueKindFromTypeName(collectionArgs[0]);
+    targetInfoOut.keyValueValueKind = valueKindFromTypeName(collectionArgs[1]);
+    return true;
+  };
+  auto getResultArgsPackAccessName = [&](const Expr &candidate, std::string &accessNameOut) {
+    if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
+      return true;
+    }
+    if (candidate.kind() != Expr::Kind::Call || candidate.args().size() != 2 ||
+        candidate.args().front().kind() != Expr::Kind::Name ||
+        !candidate.namespacePrefix().empty()) {
+      return false;
+    }
+    auto localIt = localsIn.find(candidate.args().front().name());
+    if (localIt == localsIn.end() || !localIt->second.isArgsPack || !localIt->second.isResult) {
+      return false;
+    }
+    std::string rawName = candidate.name();
+    if (!rawName.empty() && rawName.front() == '/') {
+      rawName.erase(rawName.begin());
+    }
+    if (rawName.find('/') != std::string::npos) {
+      return false;
+    }
+    if (rawName == "at" || rawName == "at_unsafe") {
+      accessNameOut = rawName;
+      return true;
+    }
+    return false;
+  };
+  std::string accessName;
+  if (getResultArgsPackAccessName(expr, accessName) && expr.args().size() == 2 &&
+      expr.args().front().kind() == Expr::Kind::Name) {
+    bool hasSemanticQuery = false;
+    if (resolveSemanticQueryResultInfoWithPresence(
+            expr, semanticProgram, semanticIndex, errorOut, out, hasSemanticQuery)) {
+      return true;
+    }
+    if (hasSemanticQuery) {
+      return false;
+    }
+    const LocalResultInfo local = lookupLocal(expr.args().front().name());
+    auto localIt = localsIn.find(expr.args().front().name());
+    if (local.found && local.isResult && localIt != localsIn.end() && localIt->second.isArgsPack) {
+      out.isResult = true;
+      out.hasValue = local.resultHasValue;
+      out.valueKind = local.resultValueKind;
+      out.valueCollectionKind = local.resultValueCollectionKind;
+      out.valueMapKeyKind = local.resultValueMapKeyKind;
+      out.valueIsFileHandle = local.resultValueIsFileHandle;
+      out.valueStructType = local.resultValueStructType;
+      out.errorType = local.resultErrorType;
+      return true;
+    }
+  }
+  if (isSimpleCallName(expr, "dereference") && expr.args().size() == 1) {
+    const Expr &targetExpr = expr.args().front();
+    if (targetExpr.kind() == Expr::Kind::Name) {
+      bool hasSemanticTargetBinding = false;
+      if (resolveSemanticBindingResultInfoWithPresence(
+              targetExpr,
+              semanticProgram,
+              semanticIndex,
+              out,
+              hasSemanticTargetBinding,
+              true)) {
+        auto localIt = localsIn.find(targetExpr.name());
+        if (localIt != localsIn.end() &&
+            (localIt->second.kind == LocalInfo::Kind::Reference ||
+             localIt->second.kind == LocalInfo::Kind::Pointer)) {
+          return true;
+        }
+        return false;
+      }
+      if (hasSemanticTargetBinding) {
+        return false;
+      }
+      auto localIt = localsIn.find(targetExpr.name());
+      if (localIt != localsIn.end() &&
+          (localIt->second.kind == LocalInfo::Kind::Reference ||
+           localIt->second.kind == LocalInfo::Kind::Pointer) &&
+          applyLocalResultInfo(lookupLocal(targetExpr.name()))) {
+        return true;
+      }
+    }
+    if (targetExpr.kind() == Expr::Kind::Call &&
+        getResultArgsPackAccessName(targetExpr, accessName) && targetExpr.args().size() == 2 &&
+        targetExpr.args().front().kind() == Expr::Kind::Name) {
+      bool hasSemanticTargetQuery = false;
+      if (resolveSemanticQueryResultInfoWithPresence(targetExpr,
+                                                     semanticProgram,
+                                                     semanticIndex,
+                                                     errorOut,
+                                                     out,
+                                                     hasSemanticTargetQuery,
+                                                     true)) {
+        return true;
+      }
+      if (hasSemanticTargetQuery) {
+        return false;
+      }
+      const LocalResultInfo local = lookupLocal(targetExpr.args().front().name());
+      auto localIt = localsIn.find(targetExpr.args().front().name());
+      if (local.found && local.isResult && localIt != localsIn.end() && localIt->second.isArgsPack &&
+          (localIt->second.argsPackElementKind == LocalInfo::Kind::Reference ||
+           localIt->second.argsPackElementKind == LocalInfo::Kind::Pointer)) {
+        out.isResult = true;
+        out.hasValue = local.resultHasValue;
+        out.valueKind = local.resultValueKind;
+        out.valueCollectionKind = local.resultValueCollectionKind;
+        out.valueMapKeyKind = local.resultValueMapKeyKind;
+        out.valueIsFileHandle = local.resultValueIsFileHandle;
+        out.valueStructType = local.resultValueStructType;
+        out.errorType = local.resultErrorType;
+        return true;
+      }
+    }
+  }
+  if (isIfCall(expr) && expr.args().size() == 3) {
+    auto resolveBranchResultInfo = [&](const Expr &branchExpr, ResultExprInfo &branchOut) {
+      if (isInlineBodyValueEnvelope(branchExpr, resolveDefinitionCallFn)) {
+        return resolveBodyResultExprInfo(branchExpr.bodyArguments(),
+                                         localsIn,
+                                         resolveMethodCallFn,
+                                         resolveDefinitionCallFn,
+                                         lookupReturnInfoFn,
+                                         inferExprKindFn,
+                                         branchOut,
+                                         semanticProgram,
+                                         semanticIndex,
+                                         errorOut);
+      }
+      return resolveResultExprInfoFromLocals(
+          branchExpr,
+          localsIn,
+          resolveMethodCallFn,
+          resolveDefinitionCallFn,
+          lookupReturnInfoFn,
+          inferExprKindFn,
+          branchOut,
+          semanticProgram,
+          semanticIndex,
+          errorOut);
+    };
+
+    ResultExprInfo thenResultInfo;
+    ResultExprInfo elseResultInfo;
+    if (!resolveBranchResultInfo(expr.args()[1], thenResultInfo) ||
+        !resolveBranchResultInfo(expr.args()[2], elseResultInfo)) {
+      return false;
+    }
+    return mergeControlFlowResultInfos(thenResultInfo, elseResultInfo, out);
+  }
+  if (isInlineBodyBlockEnvelope(expr, resolveDefinitionCallFn)) {
+    return resolveBodyResultExprInfo(expr.bodyArguments(),
+                                     localsIn,
+                                     resolveMethodCallFn,
+                                     resolveDefinitionCallFn,
+                                     lookupReturnInfoFn,
+                                     inferExprKindFn,
+                                     out,
+                                     semanticProgram,
+                                     semanticIndex,
+                                     errorOut);
+  }
+  if (expr.kind() == Expr::Kind::Call && !expr.args().empty() &&
+      expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result" &&
+      expr.name() == "ok") {
+    out.isResult = true;
+    out.hasValue = (expr.args().size() > 1);
+    if (out.hasValue && expr.args().size() == 2) {
+      applyDirectResultValueMetadata(expr.args()[1],
+                                     localsIn,
+                                     resolveDefinitionCallFn,
+                                     inferExprKindFn,
+                                     semanticProgram,
+                                     semanticIndex,
+                                     out);
+    }
+    return true;
+  }
+  if (isResultBuiltinCall(expr, "map", 3)) {
+    ResultExprInfo sourceResultInfo;
+    if (!resolveResultExprInfoFromLocals(expr.args()[1],
+                                         localsIn,
+                                         resolveMethodCallFn,
+                                         resolveDefinitionCallFn,
+                                         lookupReturnInfoFn,
+                                         inferExprKindFn,
+                                         sourceResultInfo,
+                                         semanticProgram,
+                                         semanticIndex,
+                                         errorOut) ||
+        !sourceResultInfo.isResult || !sourceResultInfo.hasValue || !expr.args()[2].isLambda ||
+        expr.args()[2].args().size() != 1) {
+      return false;
+    }
+
+    LocalMap lambdaLocals = localsIn;
+    LocalInfo paramInfo;
+    applyResultValueInfoToLocal(sourceResultInfo, paramInfo);
+    lambdaLocals[expr.args()[2].args().front().name()] = paramInfo;
+
+    const Expr *mappedValueExpr = nullptr;
+    if (!resolveResultLambdaValueExprForMetadata(expr.args()[2],
+                                                 lambdaLocals,
+                                                 resolveMethodCallFn,
+                                                 resolveDefinitionCallFn,
+                                                 lookupReturnInfoFn,
+                                                 inferExprKindFn,
+                                                 mappedValueExpr,
+                                                 semanticProgram,
+                                                 semanticIndex,
+                                                 errorOut)) {
+      return false;
+    }
+
+    out.isResult = true;
+    out.hasValue = true;
+    applyDirectResultValueMetadata(
+        *mappedValueExpr, lambdaLocals, resolveDefinitionCallFn, inferExprKindFn, semanticProgram, semanticIndex, out);
+    if (needsSemanticQueryResultValueMetadata(expr, semanticProgram, semanticIndex, out) &&
+        !applySemanticQueryFactResultInfo(expr, semanticProgram, semanticIndex, errorOut, out)) {
+      return false;
+    }
+    out.errorType = sourceResultInfo.errorType;
+    return true;
+  }
+  if (isResultBuiltinCall(expr, "and_then", 3)) {
+    ResultExprInfo sourceResultInfo;
+    if (!resolveResultExprInfoFromLocals(expr.args()[1],
+                                         localsIn,
+                                         resolveMethodCallFn,
+                                         resolveDefinitionCallFn,
+                                         lookupReturnInfoFn,
+                                         inferExprKindFn,
+                                         sourceResultInfo,
+                                         semanticProgram,
+                                         semanticIndex,
+                                         errorOut) ||
+        !sourceResultInfo.isResult || !sourceResultInfo.hasValue || !expr.args()[2].isLambda ||
+        expr.args()[2].args().size() != 1) {
+      return false;
+    }
+
+    LocalMap lambdaLocals = localsIn;
+    LocalInfo paramInfo;
+    applyResultValueInfoToLocal(sourceResultInfo, paramInfo);
+    lambdaLocals[expr.args()[2].args().front().name()] = paramInfo;
+
+    const Expr *chainedResultExpr = nullptr;
+    if (!resolveResultLambdaValueExprForMetadata(expr.args()[2],
+                                                 lambdaLocals,
+                                                 resolveMethodCallFn,
+                                                 resolveDefinitionCallFn,
+                                                 lookupReturnInfoFn,
+                                                 inferExprKindFn,
+                                                 chainedResultExpr,
+                                                 semanticProgram,
+                                                 semanticIndex,
+                                                 errorOut)) {
+      return false;
+    }
+
+    ResultExprInfo chainedResultInfo;
+    if (!resolveResultExprInfoFromLocals(*chainedResultExpr,
+                                         lambdaLocals,
+                                         resolveMethodCallFn,
+                                         resolveDefinitionCallFn,
+                                         lookupReturnInfoFn,
+                                         inferExprKindFn,
+                                         chainedResultInfo,
+                                         semanticProgram,
+                                         semanticIndex,
+                                         errorOut) ||
+        !chainedResultInfo.isResult) {
+      return false;
+    }
+    if (chainedResultInfo.errorType.empty()) {
+      chainedResultInfo.errorType = sourceResultInfo.errorType;
+    }
+    if (chainedResultInfo.hasValue &&
+        needsSemanticQueryResultValueMetadata(expr, semanticProgram, semanticIndex, chainedResultInfo)) {
+      if (!applySemanticQueryFactResultInfo(
+              expr, semanticProgram, semanticIndex, errorOut, chainedResultInfo)) {
+        return false;
+      }
+      if (chainedResultInfo.errorType.empty()) {
+        chainedResultInfo.errorType = sourceResultInfo.errorType;
+      }
+    }
+    out = std::move(chainedResultInfo);
+    return true;
+  }
+  if (isResultBuiltinCall(expr, "map2", 4)) {
+    ResultExprInfo leftResultInfo;
+    ResultExprInfo rightResultInfo;
+    if (!resolveResultExprInfoFromLocals(expr.args()[1],
+                                         localsIn,
+                                         resolveMethodCallFn,
+                                         resolveDefinitionCallFn,
+                                         lookupReturnInfoFn,
+                                         inferExprKindFn,
+                                         leftResultInfo,
+                                         semanticProgram,
+                                         semanticIndex,
+                                         errorOut) ||
+        !resolveResultExprInfoFromLocals(expr.args()[2],
+                                         localsIn,
+                                         resolveMethodCallFn,
+                                         resolveDefinitionCallFn,
+                                         lookupReturnInfoFn,
+                                         inferExprKindFn,
+                                         rightResultInfo,
+                                         semanticProgram,
+                                         semanticIndex,
+                                         errorOut) ||
+        !leftResultInfo.isResult || !leftResultInfo.hasValue || !rightResultInfo.isResult ||
+        !rightResultInfo.hasValue || !expr.args()[3].isLambda ||
+        expr.args()[3].args().size() != 2) {
+      return false;
+    }
+
+    if (!leftResultInfo.errorType.empty() && !rightResultInfo.errorType.empty() &&
+        leftResultInfo.errorType != rightResultInfo.errorType) {
+      return false;
+    }
+
+    LocalMap lambdaLocals = localsIn;
+    LocalInfo leftParamInfo;
+    applyResultValueInfoToLocal(leftResultInfo, leftParamInfo);
+    lambdaLocals[expr.args()[3].args().front().name()] = leftParamInfo;
+
+    LocalInfo rightParamInfo;
+    applyResultValueInfoToLocal(rightResultInfo, rightParamInfo);
+    lambdaLocals[expr.args()[3].args()[1].name()] = rightParamInfo;
+
+    const Expr *mappedValueExpr = nullptr;
+    if (!resolveResultLambdaValueExprForMetadata(expr.args()[3],
+                                                 lambdaLocals,
+                                                 resolveMethodCallFn,
+                                                 resolveDefinitionCallFn,
+                                                 lookupReturnInfoFn,
+                                                 inferExprKindFn,
+                                                 mappedValueExpr,
+                                                 semanticProgram,
+                                                 semanticIndex,
+                                                 errorOut)) {
+      return false;
+    }
+
+    out.isResult = true;
+    out.hasValue = true;
+    applyDirectResultValueMetadata(
+        *mappedValueExpr, lambdaLocals, resolveDefinitionCallFn, inferExprKindFn, semanticProgram, semanticIndex, out);
+    if (needsSemanticQueryResultValueMetadata(expr, semanticProgram, semanticIndex, out) &&
+        !applySemanticQueryFactResultInfo(expr, semanticProgram, semanticIndex, errorOut, out)) {
+      return false;
+    }
+    out.errorType = !leftResultInfo.errorType.empty() ? leftResultInfo.errorType : rightResultInfo.errorType;
+    return true;
+  }
+  // A map `tryAt` result carries the map's value kind; a struct value keeps its struct type
+  // from the semantic query fact, so consumers agree on how its payload is packed.
+  auto preferSemanticTryAtStructValue = [&]() {
+    ResultExprInfo semanticInfo;
+    if (applySemanticQueryFactResultInfo(
+            expr, semanticProgram, semanticIndex, nullptr, semanticInfo) &&
+        semanticInfo.hasValue && !semanticInfo.valueStructType.empty()) {
+      out = semanticInfo;
+    }
+  };
+  if (expr.kind() == Expr::Kind::Call && expr.isMethodCall && expr.name() == "tryAt") {
+    auto assignTryAtMapResultInfo = [&](LocalInfo::ValueKind valueKind) {
+      if (valueKind == LocalInfo::ValueKind::Unknown) {
+        return false;
+      }
+      out.isResult = true;
+      out.hasValue = true;
+      out.valueKind = valueKind;
+      out.errorType = "ContainerError";
+      preferSemanticTryAtStructValue();
+      return true;
+    };
+    const auto methodTargetInfo =
+        resolveCollectionPairTypeInfo(expr.args().front(), localsIn, inferCallKeyValueTargetInfo);
+    if (methodTargetInfo.isKeyValueTarget && assignTryAtMapResultInfo(methodTargetInfo.keyValueValueKind)) {
+      return true;
+    }
+    if (expr.args().front().kind() == Expr::Kind::Call) {
+      const Expr &receiverExpr = expr.args().front();
+      const Definition *receiverDef = receiverExpr.isMethodCall ? resolveMethod(receiverExpr)
+                                                                : resolveDefinitionCallFn(receiverExpr);
+      if (receiverDef != nullptr) {
+        std::string collectionName;
+        std::vector<std::string> collectionArgs;
+        if (inferDeclaredReturnCollection(*receiverDef, collectionName, collectionArgs) &&
+            collectionName == "map" && collectionArgs.size() == 2 &&
+            assignTryAtMapResultInfo(valueKindFromTypeName(collectionArgs.back()))) {
+          return true;
+        }
+      }
+    }
+
+    LocalInfo::ValueKind builtinTryAtKind = LocalInfo::ValueKind::Unknown;
+    bool methodResolved = false;
+    if (resolveMethodCallReturnKind(expr,
+                                    localsIn,
+                                    resolveMethodCallFn,
+                                    resolveDefinitionCallFn,
+                                    lookupReturnInfoFn,
+                                    false,
+                                    builtinTryAtKind,
+                                    &methodResolved) &&
+        methodResolved && assignTryAtMapResultInfo(builtinTryAtKind)) {
+      return true;
+    }
+  }
+  if (expr.kind() == Expr::Kind::Call && !expr.args().empty() && isMapTryAtCallName(expr)) {
+    const auto targetInfo =
+        resolveCollectionPairTypeInfo(expr.args().front(), localsIn, inferCallKeyValueTargetInfo);
+    if (targetInfo.isKeyValueTarget && targetInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
+      out.isResult = true;
+      out.hasValue = true;
+      out.valueKind = targetInfo.keyValueValueKind;
+      out.errorType = "ContainerError";
+      preferSemanticTryAtStructValue();
+      return true;
+    }
+  }
+  if (expr.kind() == Expr::Kind::Call && semanticProgram != nullptr && semanticIndex != nullptr &&
+      expr.semanticNodeId != 0) {
+    const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
+    if (queryFact == nullptr) {
+      assignSemanticResultError(
+          errorOut, "missing semantic-product query fact: " + describeSemanticResultCall(expr));
+      return false;
+    }
+    if (!queryFact->hasResultType) {
+      return false;
+    }
+    out.isResult = true;
+    out.hasValue = queryFact->resultTypeHasValue;
+    out.errorType = resolveSemanticQueryResultErrorTypeText(*semanticProgram, *queryFact);
+    if (!out.hasValue) {
+      return true;
+    }
+    if (!applySemanticResultValueTypeText(
+            resolveSemanticQueryResultValueTypeText(*semanticProgram, *queryFact), out)) {
+      assignSemanticResultError(
+          errorOut,
+          "incomplete semantic-product query fact: " + describeSemanticResultCall(expr));
+      return false;
+    }
+    return true;
+  }
+  if (expr.kind() == Expr::Kind::Name) {
+    bool hasSemanticBinding = false;
+    if (resolveSemanticBindingResultInfoWithPresence(
+            expr, semanticProgram, semanticIndex, out, hasSemanticBinding)) {
+      return true;
+    }
+    if (hasSemanticBinding) {
+      return false;
+    }
+  }
+  return resolveResultExprInfo(
+      expr, lookupLocal, resolveMethod, resolveDefinitionCallFn, lookupDefinitionResult, out);
+}
+
+bool resolveResultExprInfoFromLocals(const Expr &expr,
+                                     const LocalMap &localsIn,
+                                     const ResolveMethodCallWithLocalsFn &resolveMethodCall,
+                                     const ResolveCallDefinitionFn &resolveDefinitionCall,
+                                     const LookupReturnInfoFn &lookupReturnInfo,
+                                     const ExprLocalsValueKindFn &inferExprKind,
+                                     ResultExprInfo &out,
+                                     const SemanticProductTargetAdapter *semanticProductTargets,
+                                     std::string *errorOut) {
+  return resolveResultExprInfoFromLocals(
+      expr,
+      localsIn,
+      resolveMethodCall,
+      resolveDefinitionCall,
+      lookupReturnInfo,
+      inferExprKind,
+      out,
+      semanticProductTargets == nullptr ? nullptr : semanticProductTargets->semanticProgram,
+      semanticProductTargets == nullptr ? nullptr : &semanticProductTargets->semanticIndex,
+      errorOut);
+}
+
+ResolveResultExprInfoWithLocalsFn makeResolveResultExprInfoFromLocals(
+    const ResolveMethodCallWithLocalsFn &resolveMethodCall,
+    const ResolveCallDefinitionFn &resolveDefinitionCall,
+    const LookupReturnInfoFn &lookupReturnInfo,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const SemanticProgram *semanticProgram,
+    const SemanticProductIndex *semanticIndex,
+    std::string *errorOut) {
+  return [resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, inferExprKind, semanticProgram, semanticIndex, errorOut](
+             const Expr &expr, const LocalMap &localsIn, ResultExprInfo &out) {
+    return resolveResultExprInfoFromLocals(
+        expr,
+        localsIn,
+        resolveMethodCall,
+        resolveDefinitionCall,
+        lookupReturnInfo,
+        inferExprKind,
+        out,
+        semanticProgram,
+        semanticIndex,
+        errorOut);
+  };
+}
+
+ResolveResultExprInfoWithLocalsFn makeResolveResultExprInfoFromLocals(
+    const ResolveMethodCallWithLocalsFn &resolveMethodCall,
+    const ResolveCallDefinitionFn &resolveDefinitionCall,
+    const LookupReturnInfoFn &lookupReturnInfo,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const SemanticProductTargetAdapter *semanticProductTargets,
+    std::string *errorOut) {
+  return makeResolveResultExprInfoFromLocals(
+      resolveMethodCall,
+      resolveDefinitionCall,
+      lookupReturnInfo,
+      inferExprKind,
+      semanticProductTargets == nullptr ? nullptr : semanticProductTargets->semanticProgram,
+      semanticProductTargets == nullptr ? nullptr : &semanticProductTargets->semanticIndex,
+      errorOut);
+}
+
+} // namespace primec::ir_lowerer

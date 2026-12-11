@@ -3,9 +3,9 @@
 #include <optional>
 #include <string>
 
-#include "IrLowererLowerReturnEmitStage.h"
-#include "IrLowererLowerSetupStage.h"
-#include "IrLowererSharedTypes.h"
+#include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "IrLowererUninitializedTypeHelpers.h"
 #include "primec/ast/Ast.h"

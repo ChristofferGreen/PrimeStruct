@@ -6,7 +6,7 @@
 
 #include "IrLowererCallHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStatementBindingHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"

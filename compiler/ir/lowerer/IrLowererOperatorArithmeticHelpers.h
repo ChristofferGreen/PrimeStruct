@@ -4,7 +4,7 @@
 #include <functional>
 #include <string>
 
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 

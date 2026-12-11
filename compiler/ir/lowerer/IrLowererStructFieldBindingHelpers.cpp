@@ -5,7 +5,7 @@
 
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererCallHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStructLayoutHelpers.h"
 #include "IrLowererStructReturnPathHelpers.h"

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "IrLowererLowerInferenceSetup.h"
-#include "IrLowererResultHelpers.h"
+#include "results/IrLowererResultHelpers.h"
 #include "IrLowererUninitializedTypeHelpers.h"
 
 namespace primec::ir_lowerer {

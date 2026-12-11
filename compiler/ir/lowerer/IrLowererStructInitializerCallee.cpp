@@ -3,8 +3,8 @@
 #include <array>
 #include <string>
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererStructReturnPathHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/TypeText.h"

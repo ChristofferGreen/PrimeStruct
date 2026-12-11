@@ -2,8 +2,8 @@
 
 #include "IrLowererReturnShapes.h"
 #include "IrLowererCallHelpers.h"
-#include "IrLowererLowerReturnEmitStage.h"
-#include "IrLowererOnErrorHelpers.h"
+#include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "flow/IrLowererOnErrorHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/Diagnostics.h"

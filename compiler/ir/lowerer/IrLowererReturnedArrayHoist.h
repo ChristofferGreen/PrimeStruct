@@ -6,8 +6,8 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
-#include "IrLowererLowerSetupStage.h"
-#include "IrLowererSharedTypes.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
+#include "core/IrLowererSharedTypes.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

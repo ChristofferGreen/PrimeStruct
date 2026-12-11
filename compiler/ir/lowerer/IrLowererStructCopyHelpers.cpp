@@ -1,4 +1,4 @@
-#include "IrLowererFlowHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
 
 namespace primec::ir_lowerer {
 

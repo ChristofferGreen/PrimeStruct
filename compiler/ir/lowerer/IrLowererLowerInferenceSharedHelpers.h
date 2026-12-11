@@ -1,12 +1,12 @@
 #pragma once
 
 #include "IrLowererLowerInferenceBaseKindHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererResultHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHelpers.h"
+#include "results/IrLowererResultHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include <vector>
 
 namespace primec::ir_lowerer {

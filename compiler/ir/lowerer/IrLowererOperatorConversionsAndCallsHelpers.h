@@ -7,8 +7,8 @@
 #include <string>
 #include <vector>
 
-#include "IrLowererSharedTypes.h"
-#include "IrLowererRuntimeErrorHelpers.h"
+#include "core/IrLowererSharedTypes.h"
+#include "core/IrLowererRuntimeErrorHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/support/CallbackTypes.h"

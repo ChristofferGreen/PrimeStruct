@@ -33,7 +33,7 @@ Checked in the sources on 2026-11-11.
 | Visibility | `docs/spec/transforms.md` | `public` and `private` on definitions control what an import can see; the default for a definition is private |
 | IR module | `compiler/ir/include/primec/ir/Ir.h`, `compiler/ir/include/primec/ir/IrSerializer.h` | Functions, an entry index, a string table, struct layouts, an instruction source map, host imports; serialized with a schema version |
 | Opcode operands | `compiler/ir/include/primec/ir/IrOpcodeTable.h` | The table records which targets accept an opcode; **no table says which operands are function, string or host-import indices** (`Call`, `CallVoid`, `TaskSpawn`, `CallHost`, the string-printing and string-byte opcodes) |
-| Lowering | `compiler/ir/lowerer/IrLowererLower.cpp` | Driven by one `entryPath`; whether it lowers only what the entry reaches was not checked |
+| Lowering | `compiler/ir/lowerer/pipeline/IrLowererLower.cpp` | Driven by one `entryPath`; whether it lowers only what the entry reaches was not checked |
 | Canonical dump | `primec --dump-stage ast` | Looks like a debug rendering, not source that parses back (it prints `return plus(p.x, p.y)` and `Point(block() {  })`); not fed back to the parser, so a library interface needs its own printer or must reuse source slices |
 | Build graph | `docs/BuildSystemPlan.md` | Reserves library and link node kinds |
 

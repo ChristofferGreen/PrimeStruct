@@ -3,7 +3,7 @@
 // Helpers shared by the IrLowererAccessLoadHelpers*.cpp units (split out of
 // IrLowererAccessLoadHelpers.cpp without changes).
 #include "IrLowererCallHelpers.h"
-#include "IrLowererStringPushMarks.h"
+#include "strings/IrLowererStringPushMarks.h"
 #include "IrLowererIndexKindHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"

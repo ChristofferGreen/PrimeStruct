@@ -1,11 +1,11 @@
 #include "IrLowererBindingTypeHelpers.h"
 
 #include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 
 #include <cctype>

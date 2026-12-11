@@ -1,6 +1,6 @@
 #include "IrLowererBuiltinVectorElementHelper.h"
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStatementCallHelpers.h"
 #include "primec/support/CollectionHelperNames.h"

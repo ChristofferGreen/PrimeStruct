@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <optional>
-#include "IrLowererHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/StdlibCollectionPaths.h"

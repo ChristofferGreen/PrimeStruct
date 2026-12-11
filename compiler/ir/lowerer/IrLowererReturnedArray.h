@@ -7,9 +7,9 @@
 
 #include "primec/ir/Ir.h"
 #include "IrLowererInlineStructArgHelpers.h"
-#include "IrLowererLowerReturnEmitStage.h"
+#include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "IrLowererOwnedArrayField.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/support/CallbackTypes.h"
 

@@ -7,11 +7,11 @@
 #include <unordered_set>
 #include <vector>
 
-#include "IrLowererSharedTypes.h"
-#include "IrLowererOnErrorHelpers.h"
+#include "core/IrLowererSharedTypes.h"
+#include "flow/IrLowererOnErrorHelpers.h"
 #include "IrLowererReturnInferenceHelpers.h"
-#include "IrLowererRuntimeErrorHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererRuntimeErrorHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupMathHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"

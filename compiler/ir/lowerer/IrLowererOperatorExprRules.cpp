@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererOperatorArcHyperbolicHelpers.h"
 #include "IrLowererOperatorClampMinMaxTrigHelpers.h"
 #include "IrLowererOperatorPowAbsSignHelpers.h"

@@ -1,11 +1,11 @@
 #include "IrLowererStatementCallHelpers.h"
 
 #include "IrLowererCallHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererLowerEffects.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "effects/IrLowererLowerEffects.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 

@@ -3,11 +3,11 @@
 #include "primec/support/Diagnostics.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererKeyValueConstructorRewrite.h"
 
 namespace primec::ir_lowerer {

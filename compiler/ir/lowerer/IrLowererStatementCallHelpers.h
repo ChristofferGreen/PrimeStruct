@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IrLowererSharedReturnExits.h"
+#include "flow/IrLowererSharedReturnExits.h"
 
 #include <cstdint>
 #include <functional>
@@ -9,8 +9,8 @@
 #include <unordered_set>
 #include <vector>
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/frontend/SemanticProduct.h"

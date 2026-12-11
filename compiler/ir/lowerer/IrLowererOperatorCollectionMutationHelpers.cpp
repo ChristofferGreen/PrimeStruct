@@ -1,17 +1,17 @@
 #include "IrLowererOperatorConversionsAndCallsInternal.h"
-#include "IrLowererStringPushMarks.h"
+#include "strings/IrLowererStringPushMarks.h"
 #include "IrLowererInlineParamHelpers.h"
 #include "IrLowererReferenceCallAddress.h"
 
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererCallHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStructFieldBindingHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "IrLowererVectorRecordLayoutHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 
@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 #include "primec/support/StdlibCollectionPaths.h"
-#include "IrLowererFlowHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererOwnedArrayLocal.h"
 #include "primec/support/CollectionHelperNames.h"

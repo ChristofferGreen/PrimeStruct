@@ -12,7 +12,7 @@
 #include "IrLowererReturnInferenceHelpers.h"
 #include "IrLowererSetupMathHelpers.h"
 #include "IrLowererSetupInferenceHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 
 namespace primec {

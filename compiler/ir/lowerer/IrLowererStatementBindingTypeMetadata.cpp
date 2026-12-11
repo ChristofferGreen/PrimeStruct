@@ -5,13 +5,13 @@
 
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererResultHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererSemanticTypeRef.h"
+#include "core/IrLowererHelpers.h"
+#include "results/IrLowererResultHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticTypeRef.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 

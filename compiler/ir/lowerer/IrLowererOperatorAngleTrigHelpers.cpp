@@ -1,6 +1,6 @@
 #include "IrLowererOperatorAngleTrigHelpers.h"
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererMathEmitter.h"
 
 namespace primec::ir_lowerer {

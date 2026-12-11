@@ -3,10 +3,10 @@
 #include <cstring>
 #include <limits>
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererStringLiteralHelpers.h"
-#include "IrLowererStringPushMarks.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "strings/IrLowererStringLiteralHelpers.h"
+#include "strings/IrLowererStringPushMarks.h"
 
 namespace primec::ir_lowerer {
 

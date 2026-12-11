@@ -1,6 +1,6 @@
 #include "IrLowererSetupInferenceHelpers.h"
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include "primec/support/BitwiseOperatorNames.h"
 

@@ -3,12 +3,12 @@
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererCallHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <optional>
 #include <string_view>

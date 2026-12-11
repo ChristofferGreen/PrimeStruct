@@ -2,8 +2,8 @@
 #include "primec/support/CallNames.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

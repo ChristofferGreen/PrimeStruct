@@ -2,10 +2,10 @@
 
 #include <string>
 
-#include "IrLowererLowerSetupStage.h"
-#include "IrLowererRuntimeErrorHelpers.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
+#include "core/IrLowererRuntimeErrorHelpers.h"
 #include "IrLowererSetupMathHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"
 

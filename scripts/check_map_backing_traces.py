@@ -74,8 +74,8 @@ ALLOWED_MAX_COUNTS: dict[tuple[str, str], int] = {
         "compiler/ir/lowerer/IrLowererLowerEmitExprCollectionHelpers.h",
         "map-backing-type-symbol",
     ): 1,
-    ("compiler/ir/lowerer/IrLowererLowerEmitExprTryHelpers.h", "experimental-map-path"): 1,
-    ("compiler/ir/lowerer/IrLowererLowerEmitExprTryHelpers.h", "map-backing-type-symbol"): 1,
+    ("compiler/ir/lowerer/flow/IrLowererLowerEmitExprTryHelpers.h", "experimental-map-path"): 1,
+    ("compiler/ir/lowerer/flow/IrLowererLowerEmitExprTryHelpers.h", "map-backing-type-symbol"): 1,
     (
         "compiler/ir/lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp",
         "experimental-map-path",
@@ -110,9 +110,9 @@ ALLOWED_MAX_COUNTS: dict[tuple[str, str], int] = {
         "compiler/ir/lowerer/IrLowererOperatorCollectionMutationHelpers.cpp",
         "map-backing-type-symbol",
     ): 1,
-    ("compiler/ir/lowerer/IrLowererPackedResultHelpers.cpp", "experimental-map-path"): 1,
-    ("compiler/ir/lowerer/IrLowererResultMetadataHelpers.cpp", "experimental-map-path"): 2,
-    ("compiler/ir/lowerer/IrLowererResultMetadataHelpers.cpp", "map-backing-type-symbol"): 1,
+    ("compiler/ir/lowerer/results/IrLowererPackedResultHelpers.cpp", "experimental-map-path"): 1,
+    ("compiler/ir/lowerer/results/IrLowererResultMetadataHelpers.cpp", "experimental-map-path"): 2,
+    ("compiler/ir/lowerer/results/IrLowererResultMetadataHelpers.cpp", "map-backing-type-symbol"): 1,
     ("compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp", "experimental-map-path"): 1,
     ("compiler/ir/lowerer/IrLowererSetupTypeCollectionHelpers.cpp", "map-backing-type-symbol"): 1,
     (

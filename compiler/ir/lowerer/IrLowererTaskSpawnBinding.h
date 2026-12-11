@@ -3,12 +3,12 @@
 #include <optional>
 #include <string>
 
-#include "IrLowererLowerReturnEmitStage.h"
-#include "IrLowererLowerSetupStage.h"
+#include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
 #include "IrLowererLowerSumHelpers.h"
-#include "IrLowererRecursionAnalysis.h"
+#include "core/IrLowererRecursionAnalysis.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 

@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <set>
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererOwnedArrayLocal.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

@@ -3,7 +3,7 @@
 #include "IrLowererOperatorConversionsAndCallsInternal.h"
 
 #include "IrLowererCallHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
 
 #include <cstring>

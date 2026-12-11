@@ -1,9 +1,9 @@
 #include "IrLowererVectorElementLocation.h"
 
 #include "IrLowererCallHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 
 #include <algorithm>
 

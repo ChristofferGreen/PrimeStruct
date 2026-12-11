@@ -3,9 +3,9 @@
 #include <string>
 
 #include "IrLowererCallHelpers.h"
-#include "IrLowererLowerReturnEmitStage.h"
-#include "IrLowererLowerSetupStage.h"
-#include "IrLowererScopeCleanup.h"
+#include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
+#include "flow/IrLowererScopeCleanup.h"
 
 namespace primec::ir_lowerer {
 

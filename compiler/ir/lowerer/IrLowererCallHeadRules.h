@@ -4,10 +4,10 @@
 #include <string>
 
 #include "IrLowererCallHelpers.h"
-#include "IrLowererLowerSetupStage.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
 #include "IrLowererLowerSumHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {

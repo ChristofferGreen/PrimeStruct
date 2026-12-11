@@ -952,7 +952,7 @@
   that the target did not reserve; the scalar ABI has rules of its own that the report names only for its parameters, `host`, `struct`, `sum`, `compute` and `on_error` shapes). The report
   follows `--emit`: without it, and in `primevm`, the listing is lowered for the backend-neutral scalar ABI, where
   every struct, `mut` and collection parameter keeps a definition inline. The text of each code is
-  `realCallBlocker` (`compiler/ir/lowerer/IrLowererRecursionAnalysis.cpp`); the counts come from the lowerer's call sites
+  `realCallBlocker` (`compiler/ir/lowerer/core/IrLowererRecursionAnalysis.cpp`); the counts come from the lowerer's call sites
   (`InlineExpansionCounter`). The report changes no decision.
   Measured for the web examples under `--emit=optcpp` in docs/OptimizingBackendsPlan.md (section 9, Real calls for web
   apps): `examples/apps/todo_web` went from 12.7 MB of C++ to under 1.4 MB.
@@ -960,7 +960,7 @@
   syntactically, nested blocks included) shares the destruction of its owning locals between them. A `return` whose
   live scope entries include a drop entry (an owning struct, sum or builtin vector local) stores its value in a local
   of the body (one per return opcode), jumps to a cleanup chain and does not expand the destruction itself. The chains
-  are emitted once, after the body (`SharedReturnExits`, `compiler/ir/lowerer/IrLowererSharedReturnExits.h`): the
+  are emitted once, after the body (`SharedReturnExits`, `compiler/ir/lowerer/flow/IrLowererSharedReturnExits.h`): the
   chain of one exit is its live entries last declared first, so an exit shares the chain of every exit whose live
   entries are a prefix of its own, and each chain node is the destruction of one entry (the same drop-flag check, flag
   clear and destroy helpers that a scope's own exit emits) followed by its parent, ending in the load of the stored value
@@ -978,5 +978,5 @@
 - Struct copies: a struct of fewer than 16 slots is copied by one load/store sequence per slot. A struct of 16 slots
   or more (a `Request` is about 23) is copied by a loop over chunks of 8 slots through advancing copies of the two
   addresses, then the remaining slots in line (`emitStructCopyFromPtrs`, `StructCopyLoopMinSlots` and
-  `StructCopyLoopUnrollSlots` in `compiler/ir/lowerer/IrLowererFlowHelpers.h`); the loop takes three
+  `StructCopyLoopUnrollSlots` in `compiler/ir/lowerer/flow/IrLowererFlowHelpers.h`); the loop takes three
   temporary locals per copy site. Every backend sees ordinary `Jump`/`JumpIfZero` IR.

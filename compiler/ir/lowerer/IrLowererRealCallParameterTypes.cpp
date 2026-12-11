@@ -1,11 +1,11 @@
 #include "IrLowererRealCallParameterTypes.h"
 
 #include "IrLowererCollectionRecordShapes.h"
-#include "IrLowererRecursionAnalysis.h"
+#include "core/IrLowererRecursionAnalysis.h"
 
 #include "IrLowererSetupTypeHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <string_view>

@@ -4,12 +4,12 @@
 #include <utility>
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererReturnShapes.h"
 #include "IrLowererReturnedArray.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

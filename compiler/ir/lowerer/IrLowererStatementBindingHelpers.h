@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IrLowererSharedReturnExits.h"
+#include "flow/IrLowererSharedReturnExits.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererSharedTypes.h"
-#include "IrLowererResultHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererSharedTypes.h"
+#include "results/IrLowererResultHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 #include "primec/support/CallbackTypes.h"

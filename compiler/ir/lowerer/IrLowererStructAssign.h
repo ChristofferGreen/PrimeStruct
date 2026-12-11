@@ -5,9 +5,9 @@
 #include <string>
 #include <unordered_map>
 
-#include "IrLowererLowerSetupStage.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
 #include "IrLowererLowerSumHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 

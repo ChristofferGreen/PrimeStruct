@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererFlowHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 
 namespace primec::ir_lowerer {

@@ -1,16 +1,16 @@
 #include "IrLowererExprStatements.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererOnErrorHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "flow/IrLowererOnErrorHelpers.h"
 #include "IrLowererReturnedArray.h"
-#include "IrLowererScopeCleanup.h"
+#include "flow/IrLowererScopeCleanup.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
 #include "IrLowererStatementCallHelpers.h"
 #include "IrLowererStructLayoutHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {

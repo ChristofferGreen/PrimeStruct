@@ -10,8 +10,8 @@
 #include "IrLowererLowerSumHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
-#include "IrLowererLowerSetupStage.h"
-#include "IrLowererSharedTypes.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStatementBindingHelpers.h"
 
 namespace primec::ir_lowerer {

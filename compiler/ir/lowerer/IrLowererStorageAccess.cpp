@@ -1,6 +1,6 @@
 #include "IrLowererStorageAccess.h"
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir/Ir.h"
 

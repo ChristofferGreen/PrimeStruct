@@ -1,9 +1,9 @@
 #include "IrLowererLowerInferenceSetup.h"
 
-#include "IrLowererResultHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "results/IrLowererResultHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererSetupTypeHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/semantics/SemanticReturnDependencyOrder.h"
 
 #include <algorithm>

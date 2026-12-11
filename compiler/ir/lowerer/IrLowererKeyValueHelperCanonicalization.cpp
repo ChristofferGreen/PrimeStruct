@@ -1,7 +1,7 @@
 #include "IrLowererKeyValueHelperCanonicalization.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/support/CollectionHelperNames.h"

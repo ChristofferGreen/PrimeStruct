@@ -3,8 +3,8 @@
 #include <functional>
 #include <string>
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"

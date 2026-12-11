@@ -3,10 +3,10 @@
 #include <algorithm>
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererDefinitionPathIndex.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererDefinitionPathIndex.h"
+#include "core/IrLowererHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/CollectionSpellingClassifier.h"

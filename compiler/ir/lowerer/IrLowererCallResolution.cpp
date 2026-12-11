@@ -4,7 +4,7 @@
 #include <optional>
 #include <string_view>
 
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"

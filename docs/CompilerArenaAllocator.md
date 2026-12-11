@@ -546,7 +546,7 @@ this order:
    `compatibilityPrefix`/`publicPrefix` in
    `isCanonicalStdlibSoaHelperPath()` - same "derived-from-a-wrapped-base
    but itself unwrapped" pattern as (2).
-4. `compiler/ir/lowerer/IrLowererLegacyCollectionBranchCounters.cpp`'s
+4. `compiler/ir/lowerer/core/IrLowererLegacyCollectionBranchCounters.cpp`'s
    `path` (an opt-in benchmark log-sink path) - unwrapped.
 5. **`third_party/doctest.h`'s own `g_infoContexts`** (a
    `DOCTEST_THREAD_LOCAL std::vector<IContextScope*>` doctest's library

@@ -1,4 +1,4 @@
 #pragma once
 
 // Test seam (TODO-6875): the lowerer header is private to compiler/ir/lowerer/; tests reach it only through tests/support/.
-#include "compiler/ir/lowerer/IrLowererHelpers.h"
+#include "compiler/ir/lowerer/core/IrLowererHelpers.h"

@@ -443,38 +443,38 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
       readTextFile(irLowererCountAccessContractsApiPath);
   const std::string irLowererStageContractsApi = readTextFile(irLowererStageContractsApiPath);
   CHECK(irLowererTestApi.find("namespace primec::ir_lowerer") != std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererSharedTypes.h\"") !=
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/core/IrLowererSharedTypes.h\"") !=
         std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererFlowHelpers.h\"") !=
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/flow/IrLowererFlowHelpers.h\"") !=
         std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererStringCallHelpers.h\"") !=
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/strings/IrLowererStringCallHelpers.h\"") !=
         std::string::npos);
   CHECK(irLowererTestApi.find(
             "#include \"compiler/ir/lowerer/IrLowererUninitializedTypeHelpers.h\"") !=
         std::string::npos);
   CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererLowerInferenceSetup.h\"") ==
         std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererLowerSetupStage.h\"") ==
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/pipeline/IrLowererLowerSetupStage.h\"") ==
         std::string::npos);
-  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/IrLowererLowerReturnEmitStage.h\"") ==
-        std::string::npos);
-  CHECK(irLowererTestApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsCallsStage.h\"") ==
+  CHECK(irLowererTestApi.find("#include \"compiler/ir/lowerer/pipeline/IrLowererLowerReturnEmitStage.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsCallsStep.h\"") ==
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerStatementsCallsStage.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsEntryExecutionStep.h\"") ==
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerStatementsCallsStep.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsEntryStatementStep.h\"") ==
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerStatementsEntryExecutionStep.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsFunctionTableStep.h\"") ==
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerStatementsEntryStatementStep.h\"") ==
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsSourceMapStep.h\"") ==
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerStatementsFunctionTableStep.h\"") ==
+        std::string::npos);
+  CHECK(irLowererTestApi.find(
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerStatementsSourceMapStep.h\"") ==
         std::string::npos);
 
   CHECK(irLowererCountAccessContractsApi.find("IrLowererCountAccessHelpers.h") !=
@@ -494,12 +494,12 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
             "#include \"compiler/ir/lowerer/IrLowererLowerInferenceSetup.h\"") !=
         std::string::npos);
   CHECK(irLowererStageContractsApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerSetupStage.h\"") != std::string::npos);
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerSetupStage.h\"") != std::string::npos);
   CHECK(irLowererStageContractsApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerReturnEmitStage.h\"") !=
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerReturnEmitStage.h\"") !=
         std::string::npos);
   CHECK(irLowererStageContractsApi.find(
-            "#include \"compiler/ir/lowerer/IrLowererLowerStatementsCallsStage.h\"") !=
+            "#include \"compiler/ir/lowerer/pipeline/IrLowererLowerStatementsCallsStage.h\"") !=
         std::string::npos);
   CHECK(irLowererStageContractsApi.find("IrLowererLowerStatementsCallsStep.h") ==
         std::string::npos);

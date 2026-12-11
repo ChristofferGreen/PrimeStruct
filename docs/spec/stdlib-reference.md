@@ -242,10 +242,10 @@
       `Result.and_then`, and `Result.map2` compatibility. Retirement decision: keep them fenced until the same helper
       calls are either implemented as ordinary `/std/result/*` helpers or intentionally rejected with deterministic
       migration diagnostics.
-    - **IR metadata and helper-call inference:** `compiler/ir/lowerer/IrLowererResultHelpers.cpp`,
+    - **IR metadata and helper-call inference:** `compiler/ir/lowerer/results/IrLowererResultHelpers.cpp`,
       `compiler/ir/lowerer/IrLowererLowerInferenceBaseKindHelpers.cpp`,
       `compiler/ir/lowerer/IrLowererLowerInferenceDispatchSetup.cpp`,
-      `compiler/ir/lowerer/IrLowererLowerEmitExprTryHelpers.cpp`,
+      `compiler/ir/lowerer/flow/IrLowererLowerEmitExprTryHelpers.cpp`,
       `compiler/ir/lowerer/IrLowererStatementBindingTypeMetadata.cpp`, and
       `compiler/ir/lowerer/IrLowererUninitializedStructInference.cpp` own helper-result metadata, base-kind inference,
       direct-call `try(...)` operand inference, binding metadata, and direct `Result.ok(...)` payload-struct inference.
@@ -253,7 +253,7 @@
       results and stdlib sum construction covers the payload cases directly.
     - **IR/backend lowering:** `compiler/ir/lowerer/IrLowererLowerSumHelpers.cpp`,
       `compiler/ir/lowerer/IrLowererLowerEmitExprResultHelpers.h`,
-      `compiler/ir/lowerer/IrLowererPackedResultHelpers.cpp`, and
+      `compiler/ir/lowerer/results/IrLowererPackedResultHelpers.cpp`, and
       `compiler/ir/lowerer/IrLowererStatementBindingStatementEmit.cpp` own the remaining VM/native sum lowering and packed
       bridge emission for `Result.ok`, `Result.map`, `Result.and_then`, and `Result.map2` compatibility. Retirement
       decision: keep the stdlib-sum lowering only until ordinary stdlib helper calls can lower without bespoke

@@ -1,9 +1,9 @@
 #include "IrLowererOperatorArithmeticHelpers.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <functional>
 #include <optional>

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"

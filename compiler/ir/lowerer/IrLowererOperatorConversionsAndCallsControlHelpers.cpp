@@ -1,7 +1,7 @@
 #include "IrLowererOperatorConversionsAndCallsHelpers.h"
 #include "IrLowererStatementBindingHelpers.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 
 namespace primec::ir_lowerer {
 

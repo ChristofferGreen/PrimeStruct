@@ -1,9 +1,9 @@
 #include "IrLowererPointeeRecordPaths.h"
 
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <vector>
 

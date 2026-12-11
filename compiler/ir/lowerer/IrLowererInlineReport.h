@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IrLowererRecursionAnalysis.h"
+#include "core/IrLowererRecursionAnalysis.h"
 #include "primec/ir/Ir.h"
 #include "IrLowererInlineExpansionCounter.h"
 

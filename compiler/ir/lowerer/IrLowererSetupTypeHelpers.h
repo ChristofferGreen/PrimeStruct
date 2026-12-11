@@ -9,8 +9,8 @@
 #include "primec/ast/Ast.h"
 #include "primec/support/CanonicalReceiverType.h"
 
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSharedTypes.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {

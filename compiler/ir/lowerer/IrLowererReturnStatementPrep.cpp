@@ -1,8 +1,8 @@
 #include "IrLowererReturnStatementPrep.h"
 
 #include "IrLowererReturnShapes.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererStructTypeHelpers.h"
 
 namespace primec::ir_lowerer {

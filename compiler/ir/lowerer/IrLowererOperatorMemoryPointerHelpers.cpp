@@ -4,14 +4,14 @@
 #include "IrLowererCallHelpers.h"
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererBindingTypeHelpers.h"
-#include "IrLowererHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
 #include "IrLowererInlineParamHelpers.h"
 #include "IrLowererPointeeRecordPaths.h"
 #include "IrLowererReferenceCallAddress.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "IrLowererStructFieldBindingHelpers.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <algorithm>
 #include <optional>

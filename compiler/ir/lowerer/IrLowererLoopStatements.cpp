@@ -5,11 +5,11 @@
 #include <vector>
 
 #include "IrLowererBindingTransformHelpers.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererSemanticTypeRef.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererSemanticTypeRef.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

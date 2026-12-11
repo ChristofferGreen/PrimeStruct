@@ -1,6 +1,6 @@
 #include "IrLowererOwnedArrayLocal.h"
 
-#include "IrLowererFlowHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
 #include "IrLowererOwnedArrayField.h"
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererReturnedArray.h"

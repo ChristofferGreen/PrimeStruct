@@ -7,7 +7,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructFieldBindingHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/support/CallbackTypes.h"

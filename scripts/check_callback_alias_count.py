@@ -2,7 +2,7 @@
 """Ratchet on distinct `using Name = std::function<...>` alias names.
 
 Callback signatures are shared through the canonical aliases in
-compiler/support/include/primec/support/CallbackTypes.h and compiler/ir/lowerer/IrLowererSharedTypes.h.
+compiler/support/include/primec/support/CallbackTypes.h and compiler/ir/lowerer/core/IrLowererSharedTypes.h.
 Adding a new bespoke alias for an already-named signature fails; the baseline
 only ever shrinks.
 """

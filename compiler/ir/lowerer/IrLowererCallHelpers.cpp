@@ -8,8 +8,8 @@
 
 #include "IrLowererBindingTransformHelpers.h"
 #include "IrLowererCountAccessHelpers.h"
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererSetupTypeCollectionHelpers.h"
 #include "IrLowererSetupTypeHelpers.h"
 #include <cstdio>

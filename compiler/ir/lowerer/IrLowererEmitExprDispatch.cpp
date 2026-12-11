@@ -1,6 +1,6 @@
 #include "IrLowererEmitExprDispatch.h"
 
-#include "IrLowererFlowHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {

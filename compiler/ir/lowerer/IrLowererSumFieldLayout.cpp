@@ -4,7 +4,7 @@
 
 #include "IrLowererBindingTypeHelpers.h"
 #include "IrLowererSumFieldLayout.h"
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 

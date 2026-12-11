@@ -1,0 +1,23 @@
+#pragma once
+
+#include <optional>
+#include <string>
+
+#include "IrLowererCallHelpers.h"
+#include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "IrLowererLowerSumHelpers.h"
+#include "primec/ast/Ast.h"
+#include "primec/frontend/SemanticProduct.h"
+
+namespace primec::ir_lowerer {
+
+std::optional<bool> tryLowerEmitExprTryHelper(
+    LowerSetupStageState &setupStage,
+    LowerReturnEmitStageState &stateOut,
+    const CallResolutionAdapters &callResolutionAdapters,
+    SumHelpersContext &sumHelpers,
+    const Expr &expr,
+    const LocalMap &localsIn,
+    std::string &error);
+
+} // namespace primec::ir_lowerer

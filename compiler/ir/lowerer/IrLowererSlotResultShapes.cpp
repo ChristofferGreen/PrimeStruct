@@ -1,9 +1,9 @@
 #include "IrLowererSlotResultShapes.h"
 
-#include "IrLowererPackedErrorTypes.h"
-#include "IrLowererRecursionAnalysis.h"
+#include "results/IrLowererPackedErrorTypes.h"
+#include "core/IrLowererRecursionAnalysis.h"
 
-#include "IrLowererTemplateTypeParseHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/TypeText.h"
 
 #include <string>

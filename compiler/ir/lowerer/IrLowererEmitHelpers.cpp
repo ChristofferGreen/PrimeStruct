@@ -1,12 +1,12 @@
 #include "IrLowererEmitHelpers.h"
 
-#include "IrLowererFlowHelpers.h"
-#include "IrLowererHelpers.h"
+#include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
 #include "IrLowererOwnedArrayLocal.h"
-#include "IrLowererScopeCleanup.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererStringLiteralHelpers.h"
+#include "flow/IrLowererScopeCleanup.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "strings/IrLowererStringLiteralHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {

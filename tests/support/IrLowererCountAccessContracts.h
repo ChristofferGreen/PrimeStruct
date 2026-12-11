@@ -11,10 +11,10 @@
 #include "primec/ir/Ir.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/CallbackTypes.h"
-#include "compiler/ir/lowerer/IrLowererSemanticProductTargetAdapters.h"
+#include "compiler/ir/lowerer/core/IrLowererSemanticProductTargetAdapters.h"
 
 // Focused count/access lowerer contracts for validation tests. Keep this
 // surface narrower than the full IrLowererHelpers umbrella.
-#include "compiler/ir/lowerer/IrLowererSharedTypes.h"
+#include "compiler/ir/lowerer/core/IrLowererSharedTypes.h"
 #include "compiler/ir/lowerer/IrLowererCountAccessHelpers.h"
 #include "compiler/ir/lowerer/IrLowererCallHelpers.h"

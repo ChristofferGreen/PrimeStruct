@@ -2,8 +2,8 @@
 
 #include "IrLowererCountAccessHelpers.h"
 #include "IrLowererIndexKindHelpers.h"
-#include "IrLowererSemanticProductTargetAdapters.h"
-#include "IrLowererStringLiteralHelpers.h"
+#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "strings/IrLowererStringLiteralHelpers.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {

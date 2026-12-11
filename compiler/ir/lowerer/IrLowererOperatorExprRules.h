@@ -5,11 +5,11 @@
 #include <string>
 #include <vector>
 
-#include "IrLowererLowerSetupStage.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
 #include "IrLowererOperatorArithmeticHelpers.h"
 #include "IrLowererOperatorComparisonHelpers.h"
 #include "IrLowererOperatorConversionsAndCallsHelpers.h"
-#include "IrLowererSharedTypes.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructAssign.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/support/CallbackTypes.h"

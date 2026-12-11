@@ -3,9 +3,9 @@
 #include <cstdint>
 #include <string>
 
-#include "IrLowererRecursionAnalysis.h"
+#include "core/IrLowererRecursionAnalysis.h"
 #include "primec/ast/Ast.h"
-#include "IrLowererLowerSetupStage.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
 
 namespace primec::ir_lowerer {
 

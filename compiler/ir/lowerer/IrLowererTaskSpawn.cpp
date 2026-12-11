@@ -1,6 +1,6 @@
 #include "IrLowererTaskSpawn.h"
 
-#include "IrLowererRecursionAnalysis.h"
+#include "core/IrLowererRecursionAnalysis.h"
 #include "IrLowererCallHelpers.h"
 
 namespace primec::ir_lowerer {

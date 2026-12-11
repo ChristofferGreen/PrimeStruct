@@ -5,8 +5,8 @@
 
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
-#include "IrLowererRecursionAnalysis.h"
-#include "IrLowererLowerSetupStage.h"
+#include "core/IrLowererRecursionAnalysis.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"
 

@@ -7,8 +7,8 @@
 #include <unordered_set>
 
 #include "primec/ast/Ast.h"
-#include "IrLowererLowerSetupStage.h"
-#include "IrLowererSharedTypes.h"
+#include "pipeline/IrLowererLowerSetupStage.h"
+#include "core/IrLowererSharedTypes.h"
 #include "IrLowererStructTypeHelpers.h"
 #include "primec/support/CallbackTypes.h"
 
