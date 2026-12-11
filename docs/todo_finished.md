@@ -3290,6 +3290,8 @@ are left unarchived.
 | TODO-7317 | One library per backend (`opt_cpp`, `glsl`, `native`, `wasm`), with `primec_backend_emitters_lib` an umbrella | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7318 | `primec_driver_lib` holds the driver sources and `IrBackendProfiles.cpp` leaves `primec_ir_lib` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7319 | Each target sees only the include directories of its component and its `depends` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
+| TODO-7329 | `BuildRunner.cpp` forks and execs under `PRIMESTRUCT_EMBED_NO_PROCESS`, so the embed library references for... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 
 <!-- INDEX-END -->
 

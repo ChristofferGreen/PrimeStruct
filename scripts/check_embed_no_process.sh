@@ -16,8 +16,11 @@ FORBIDDEN='posix_spawn|posix_spawnp|fork|vfork|execv|execvp|execve|system|popen|
 check_symbols() {
   local build="$1"
   local found=0
-  for lib in primec_support_lib primec_frontend_lib primec_ir_core_lib primec_ir_lib primec_driver_lib primec_backend_registry_lib primec_runtime_lib \
-             primec_embed_runtime_lib primec_embed_lib; do
+  # Every archive primec_embed_lib links, transitively (INTERFACE targets such
+  # as primec_frontend_lib have no archive).
+  for lib in primec_support_lib primec_syntax_lib primec_sema_lib primec_hir_lib primec_ir_core_lib primec_ir_lib \
+             primec_driver_lib primec_backend_registry_lib primec_opt_cpp_lib primec_glsl_lib primec_native_lib \
+             primec_wasm_lib primec_runtime_lib primec_embed_runtime_lib primec_embed_lib; do
     local archive="$build/lib${lib}.a"
     [[ -f "$archive" ]] || { echo "missing $archive" >&2; exit 1; }
     if nm -A "$archive" 2>/dev/null | grep -E " U _?(${FORBIDDEN})\$" ; then

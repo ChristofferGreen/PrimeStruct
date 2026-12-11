@@ -26,7 +26,12 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
 fi
 
 RUNTIME_LIBS=(primec_embed_runtime_lib primec_runtime_lib primec_ir_core_lib primec_support_lib)
-FULL_LIBS=(primec_embed_lib primec_driver_lib primec_backend_registry_lib primec_ir_lib primec_frontend_lib "${RUNTIME_LIBS[@]}")
+# Every archive primec_embed_lib links, transitively (INTERFACE targets such as
+# primec_frontend_lib and primec_backend_emitters_lib have no archive).
+FULL_LIBS=(primec_embed_lib primec_driver_lib primec_backend_registry_lib
+           primec_opt_cpp_lib primec_glsl_lib primec_native_lib primec_wasm_lib
+           primec_ir_lib primec_hir_lib primec_sema_lib primec_syntax_lib
+           "${RUNTIME_LIBS[@]}")
 
 build_slice() {
   local name="$1" sysroot="$2" archs="$3"

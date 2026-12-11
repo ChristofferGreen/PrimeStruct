@@ -159,7 +159,6 @@ of sync with them.
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | ready | repo-architecture |
-| TODO-7324 | `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive | ready | repo-architecture |
 
 ### Ready Now
 
@@ -811,16 +810,3 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
-- [~] TODO-7324: `build_ios_embed.sh` and `check_embed_no_process.sh` list `primec_frontend_lib.a`, an INTERFACE target that has no archive
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a84d6e025be6cd6d4), 2026-12-11
-  - created_at: 2026-12-11
-  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
-  - parallel_track: repo-architecture
-  - scope: `scripts/build_ios_embed.sh` (`FULL_LIBS`) and `scripts/check_embed_no_process.sh` (`check_symbols`) name `primec_frontend_lib`, which is an INTERFACE library since the sema split, so `libprimec_frontend_lib.a` is never built; they also miss `primec_syntax_lib`, `primec_sema_lib` and `primec_hir_lib`, and, after TODO-7318, list the driver and registry archives without the emitter libraries they link. Derive the archive list from the targets the embed library links (or list the real archives) and run `check_embed_no_process.sh` once to see it pass.
-  - repro: `cmake -S . -B build-embed -DPRIMESTRUCT_EMBED_NO_PROCESS=ON && cmake --build build-embed --target primec_embed_lib && ls build-embed/libprimec_frontend_lib.a` fails: no such file.
-  - acceptance:
-    - both scripts name only archives the build produces and cover every archive the embed library links
-    - `scripts/check_embed_no_process.sh` passes
-  - stop_rule: script archive lists only.

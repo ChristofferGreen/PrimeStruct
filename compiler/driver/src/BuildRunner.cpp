@@ -46,6 +46,7 @@ std::string joinList(const std::vector<std::string> &values) {
   return joined;
 }
 
+#if !defined(PRIMESTRUCT_NO_PROCESS)
 // Starting a child and closing the write ends of its pipes happen under one lock, so a child started by another
 // thread never holds the write end of this child's pipe (a reader would wait for it).
 std::mutex &spawnMutex() {
@@ -60,6 +61,7 @@ void drain(int fd, std::string &into) {
     into.append(buffer, static_cast<size_t>(got));
   }
 }
+#endif
 
 std::string absoluteAgainst(const std::string &path, const std::string &base) {
   const std::filesystem::path given(path);
@@ -254,6 +256,11 @@ int runProgramCaptured(const std::vector<std::string> &arguments,
   if (arguments.empty()) {
     return -1;
   }
+#if defined(PRIMESTRUCT_NO_PROCESS)
+  // Embedding builds without process spawning (iOS) cannot run external steps.
+  (void)workingDir;
+  return -1;
+#else
   std::vector<char *> argv;
   argv.reserve(arguments.size() + 1);
   for (const std::string &argument : arguments) {
@@ -343,6 +350,7 @@ int runProgramCaptured(const std::vector<std::string> &arguments,
     }
   }
   return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+#endif
 }
 
 std::string selfExecutablePath(const std::string &argv0) {
