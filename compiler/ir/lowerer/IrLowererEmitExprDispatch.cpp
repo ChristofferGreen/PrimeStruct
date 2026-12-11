@@ -11,12 +11,15 @@ using RuleResult = std::optional<bool>;
 using CallRule = RuleResult (*)(const EmitExprServices &, const Expr &, const LocalMap &);
 
 // A `move` of a name hands its value on and releases the name's drop flag.
-RuleResult tryMovePassthrough(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryMovePassthrough(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   const auto moveResult = runLowerExprEmitMovePassthroughStep(
       expr,
       localsIn,
       s.emitMovePassthroughCall,
-      [&](const Expr &argExpr, const LocalMap &argLocals) { return s.emitExpr(argExpr, argLocals); },
+      [&](const Expr &argExpr, const LocalMap &argLocals) {
+        return s.emitExpr(argExpr, argLocals);
+      },
       s.error);
   if (moveResult == UnaryPassthroughCallResult::NotMatched) {
     return std::nullopt;
@@ -57,7 +60,8 @@ RuleResult tryTry(const EmitExprServices &s, const Expr &expr, const LocalMap &l
   return s.tryHelper(expr, localsIn);
 }
 
-RuleResult tryResultCombinator(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryResultCombinator(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   return tryEmitResultCombinatorCall(s.resultCombinator, expr, localsIn);
 }
 
@@ -65,7 +69,8 @@ RuleResult tryResultFile(const EmitExprServices &s, const Expr &expr, const Loca
   return tryEmitResultFileCall(s.resultFile, expr, localsIn);
 }
 
-RuleResult tryCollectionHelpers(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryCollectionHelpers(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   return s.collectionHelpers(expr, localsIn);
 }
 
@@ -77,7 +82,8 @@ RuleResult tryOperator(const EmitExprServices &s, const Expr &expr, const LocalM
   return tryEmitOperatorExpr(s.operatorExpr, expr, localsIn);
 }
 
-RuleResult tryDirectDefinition(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryDirectDefinition(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   return tryLowerDirectDefinitionCall(s.directDefinition, expr, localsIn);
 }
 
@@ -85,7 +91,8 @@ RuleResult tryCountAccess(const EmitExprServices &s, const Expr &expr, const Loc
   return tryLowerCountAccessCall(s.countAccess, expr, localsIn);
 }
 
-RuleResult tryMethodDefinition(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryMethodDefinition(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
   return tryLowerMethodDefinitionCall(s.methodDefinition, expr, localsIn);
 }
 
@@ -120,7 +127,8 @@ bool emitExprDispatch(const EmitExprServices &s, const Expr &expr, const LocalMa
     s.error = "IR backends do not support lambdas";
     return false;
   }
-  if (const RuleResult temporaryRead = tryEmitStatementTemporaryRead(s.statementTemporary, expr, localsIn);
+  if (const RuleResult temporaryRead =
+          tryEmitStatementTemporaryRead(s.statementTemporary, expr, localsIn);
       temporaryRead.has_value()) {
     return *temporaryRead;
   }

@@ -32,8 +32,7 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
     if (receiverLocal != locals.end() &&
         (receiverLocal->second.kind == LocalInfo::Kind::Value ||
          (receiverLocal->second.kind == LocalInfo::Kind::Reference &&
-          !receiverLocal->second.referenceToArray &&
-          !receiverLocal->second.referenceToVector &&
+          !receiverLocal->second.referenceToArray && !receiverLocal->second.referenceToVector &&
           !receiverLocal->second.referenceToBuffer)) &&
         !receiverLocal->second.structTypeName.empty()) {
       return false;
@@ -69,13 +68,8 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
     }
   }
   const auto receiverInfo = resolveArrayVectorAccessTargetInfo(
-      callExpr.args().front(),
-      locals,
-      {},
-      s.semanticProgram,
-      s.semanticIndex);
-  return receiverInfo.isVectorTarget && !receiverInfo.isSoaVector &&
-         !receiverInfo.isArgsPackTarget;
+      callExpr.args().front(), locals, {}, s.semanticProgram, s.semanticIndex);
+  return receiverInfo.isVectorTarget && !receiverInfo.isSoaVector && !receiverInfo.isArgsPackTarget;
 }
 
 } // namespace primec::ir_lowerer

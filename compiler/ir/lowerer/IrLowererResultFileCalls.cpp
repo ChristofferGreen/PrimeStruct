@@ -17,7 +17,8 @@ namespace {
 using RuleResult = std::optional<bool>;
 
 EmitInstructionFn instructionEmitter(const ResultFileCallServices &s) {
-  return [&s](IrOpcode op, uint64_t imm) { s.setupStage.function.instructions.push_back({op, imm}); };
+  return
+      [&s](IrOpcode op, uint64_t imm) { s.setupStage.function.instructions.push_back({op, imm}); };
 }
 
 ExprLocalsPredicateFn expressionEmitter(const ResultFileCallServices &s) {
@@ -34,8 +35,8 @@ ResolveCallDefinitionFn definitionResolver(const ResultFileCallServices &s) {
   return [&s](const Expr &valueExpr) { return s.resolveDefinitionCall(valueExpr); };
 }
 
-std::function<bool(const std::string &, StructSlotLayoutInfo &)> layoutResolver(
-    const ResultFileCallServices &s) {
+std::function<bool(const std::string &, StructSlotLayoutInfo &)>
+layoutResolver(const ResultFileCallServices &s) {
   return [&s](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
     return s.queries.resolveStructSlotLayout(structPath, layoutOut);
   };
@@ -52,7 +53,8 @@ RuleResult ruleResult(bool emitted, bool failed) {
   return std::nullopt;
 }
 
-RuleResult tryResultOk(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryResultOk(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   const auto result = tryEmitResultOkCall(
       expr,
       localsIn,
@@ -76,9 +78,8 @@ RuleResult tryResultOk(const ResultFileCallServices &s, const Expr &expr, const 
                     result == ResultOkMethodCallEmitResult::Error);
 }
 
-RuleResult tryResultError(const ResultFileCallServices &s,
-                          const Expr &expr,
-                          const LocalMap &localsIn) {
+RuleResult
+tryResultError(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   const auto result = tryEmitResultErrorCall(expr,
                                              localsIn,
                                              s.setupStage.defMap,
@@ -93,7 +94,8 @@ RuleResult tryResultError(const ResultFileCallServices &s,
                     result == ResultErrorMethodCallEmitResult::Error);
 }
 
-RuleResult tryResultWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryResultWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   const auto result = tryEmitResultWhyDispatchCall(
       expr,
       localsIn,
@@ -125,21 +127,27 @@ RuleResult tryResultWhy(const ResultFileCallServices &s, const Expr &expr, const
                     result == ResultWhyDispatchEmitResult::Error);
 }
 
-RuleResult tryFileErrorWhy(const ResultFileCallServices &s,
-                           const Expr &expr,
-                           const LocalMap &localsIn) {
+RuleResult
+tryFileErrorWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   std::function<void(int32_t)> emitFileErrorWhyThunk;
   if (s.emitFileErrorWhy) {
     emitFileErrorWhyThunk = [&](int32_t errorLocal) { (void)s.emitFileErrorWhy(errorLocal); };
   }
-  const auto result = tryEmitFileErrorWhyCall(
-      expr, localsIn, expressionEmitter(s), tempAllocator(s), instructionEmitter(s), emitFileErrorWhyThunk, s.error);
+  const auto result = tryEmitFileErrorWhyCall(expr,
+                                              localsIn,
+                                              expressionEmitter(s),
+                                              tempAllocator(s),
+                                              instructionEmitter(s),
+                                              emitFileErrorWhyThunk,
+                                              s.error);
   return ruleResult(result == FileErrorWhyCallEmitResult::Emitted,
                     result == FileErrorWhyCallEmitResult::Error);
 }
 
 // The slots of the `data` and `fieldLength` fields of the stdlib string view a file path is opened from.
-bool resolveStringViewSlots(const ResultFileCallServices &s, int32_t &dataSlotOut, int32_t &lengthSlotOut) {
+bool resolveStringViewSlots(const ResultFileCallServices &s,
+                            int32_t &dataSlotOut,
+                            int32_t &lengthSlotOut) {
   StructSlotLayoutInfo viewLayout;
   if (!s.queries.resolveStructSlotLayout("/std/text/view/StringView", viewLayout)) {
     return false;
@@ -170,9 +178,8 @@ uint64_t openByViewHostImportIndex(const ResultFileCallServices &s) {
   return static_cast<uint64_t>(imports.size() - 1);
 }
 
-RuleResult tryFileOpenByView(const ResultFileCallServices &s,
-                             const Expr &expr,
-                             const LocalMap &localsIn) {
+RuleResult
+tryFileOpenByView(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   const auto result = tryEmitFileOpenByViewCall(
       expr,
       localsIn,
@@ -191,13 +198,15 @@ RuleResult tryFileOpenByView(const ResultFileCallServices &s,
                     result == FileConstructorCallEmitResult::Error);
 }
 
-RuleResult tryFileConstructor(const ResultFileCallServices &s,
-                              const Expr &expr,
-                              const LocalMap &localsIn) {
+RuleResult
+tryFileConstructor(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   const auto result = tryEmitFileConstructorCall(
       expr,
       localsIn,
-      [&](const Expr &valueExpr, const LocalMap &localMap, int32_t &stringIndexOut, size_t &lengthOut) {
+      [&](const Expr &valueExpr,
+          const LocalMap &localMap,
+          int32_t &stringIndexOut,
+          size_t &lengthOut) {
         return s.resolveStringTableTarget(valueExpr, localMap, stringIndexOut, lengthOut);
       },
       [&](const Expr &valueExpr, const LocalMap &localMap) {
@@ -215,7 +224,9 @@ RuleResult tryFileConstructor(const ResultFileCallServices &s,
 
 // Whether `callExpr` resolves to the `write`, `write_line` or `close` method of a `File` (not a call inside the
 // method itself, where `self` is a local).
-bool isFileHandleMethodCall(const ResultFileCallServices &s, const Expr &callExpr, const LocalMap &localMap) {
+bool isFileHandleMethodCall(const ResultFileCallServices &s,
+                            const Expr &callExpr,
+                            const LocalMap &localMap) {
   if (!callExpr.args().empty() && callExpr.args().front().kind() == Expr::Kind::Name &&
       callExpr.args().front().name() == "self" && localMap.find("self") != localMap.end()) {
     return false;
@@ -229,9 +240,8 @@ bool isFileHandleMethodCall(const ResultFileCallServices &s, const Expr &callExp
          callee->fullPath.rfind("/File/close", 0) == 0;
 }
 
-RuleResult tryFileHandleMethod(const ResultFileCallServices &s,
-                               const Expr &expr,
-                               const LocalMap &localsIn) {
+RuleResult
+tryFileHandleMethod(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   auto &instructions = s.setupStage.function.instructions;
   const auto result = tryEmitFileHandleMethodCall(
       expr,
@@ -239,7 +249,10 @@ RuleResult tryFileHandleMethod(const ResultFileCallServices &s,
       [&](const Expr &callExpr, const LocalMap &localMap) {
         return isFileHandleMethodCall(s, callExpr, localMap);
       },
-      [&](const Expr &valueExpr, const LocalMap &localMap, int32_t &stringIndexOut, size_t &lengthOut) {
+      [&](const Expr &valueExpr,
+          const LocalMap &localMap,
+          int32_t &stringIndexOut,
+          size_t &lengthOut) {
         return s.resolveStringTableTarget(valueExpr, localMap, stringIndexOut, lengthOut);
       },
       [&](const Expr &valueExpr, const LocalMap &localMap) {
@@ -256,7 +269,8 @@ RuleResult tryFileHandleMethod(const ResultFileCallServices &s,
 }
 
 // A gpu builtin (`global_id` and the like) reads the local that holds its value.
-RuleResult tryGpuBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryGpuBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   std::string gpuBuiltin;
   if (!getBuiltinGpuName(expr, gpuBuiltin)) {
     return std::nullopt;
@@ -274,23 +288,22 @@ RuleResult tryGpuBuiltin(const ResultFileCallServices &s, const Expr &expr, cons
       s.error);
 }
 
-RuleResult tryUploadReadback(const ResultFileCallServices &s,
-                             const Expr &expr,
-                             const LocalMap &localsIn) {
-  const auto result = runLowerExprEmitUploadReadbackPassthroughStep(
-      expr,
-      localsIn,
-      s.emitUploadPassthroughCall,
-      s.emitReadbackPassthroughCall,
-      expressionEmitter(s),
-      s.error);
+RuleResult
+tryUploadReadback(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+  const auto result = runLowerExprEmitUploadReadbackPassthroughStep(expr,
+                                                                    localsIn,
+                                                                    s.emitUploadPassthroughCall,
+                                                                    s.emitReadbackPassthroughCall,
+                                                                    expressionEmitter(s),
+                                                                    s.error);
   if (result == UnaryPassthroughCallResult::NotMatched) {
     return std::nullopt;
   }
   return result == UnaryPassthroughCallResult::Emitted;
 }
 
-RuleResult tryBufferBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryBufferBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
   const auto result = tryEmitBufferBuiltinDispatchWithLocals(
       expr,
       localsIn,

@@ -37,7 +37,8 @@ struct ExprStatementServices {
   ExprLocalsPredicateFn isVectorCapacityCall;
   std::function<std::string(const Expr &, const LocalMap &)> discardedTemporaryStructPath;
   std::function<std::string(const Expr &, const LocalMap &)> discardedTemporarySumPath;
-  std::function<bool(const std::string &, const std::string &, std::string &)> resolveStructTypeName;
+  std::function<bool(const std::string &, const std::string &, std::string &)>
+      resolveStructTypeName;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<bool(const LowerSetupStageState::DropEntry &)> emitBuiltinVectorDrop;
 };
@@ -46,8 +47,7 @@ struct ExprStatementServices {
 // a body, a call to a vector backing member, and a call whose result nobody binds (a returned array, an owning
 // struct, a sum, or a fresh builtin vector) which is destroyed at the end of its statement. Returns nothing when
 // `stmt` is none of them, true when emitted, and false with the error set on failure.
-std::optional<bool> tryEmitExprStatement(const ExprStatementServices &services,
-                                         const Expr &stmt,
-                                         LocalMap &localsIn);
+std::optional<bool>
+tryEmitExprStatement(const ExprStatementServices &services, const Expr &stmt, LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

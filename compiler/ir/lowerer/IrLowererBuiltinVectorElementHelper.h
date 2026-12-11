@@ -15,7 +15,8 @@ namespace primec::ir_lowerer {
 // Built once per lowering.
 struct BuiltinVectorElementServices {
   std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
-  std::function<bool(const std::string &, const std::string &, StructSlotFieldInfo &)> resolveStructFieldSlot;
+  std::function<bool(const std::string &, const std::string &, StructSlotFieldInfo &)>
+      resolveStructFieldSlot;
   std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
   const ResolveDefinitionCallFn &resolveDefinitionCall;
   const SemanticProgram *semanticProgram;

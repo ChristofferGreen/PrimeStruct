@@ -22,15 +22,20 @@ void installEmitHelpers(const EmitHelperServices &services) {
   int32_t &nextLocal = setupStage.nextLocal;
   auto &fileScopeStack = setupStage.fileScopeStack;
   const auto &setupLocalsOrchestration = setupStage.setupLocalsOrchestration;
-  const auto &runtimeErrorAndStringLiteralSetup = setupLocalsOrchestration.runtimeErrorAndStringLiteralSetup;
+  const auto &runtimeErrorAndStringLiteralSetup =
+      setupLocalsOrchestration.runtimeErrorAndStringLiteralSetup;
   auto &internString = runtimeErrorAndStringLiteralSetup.stringLiteralHelpers.internString;
-  auto &emitArrayIndexOutOfBounds = runtimeErrorAndStringLiteralSetup.runtimeErrorEmitters.emitArrayIndexOutOfBounds;
-  auto &isEntryArgsName = setupLocalsOrchestration.entryCountAccessSetup.classifiers.isEntryArgsName;
-  auto &resolveStructSlotLayout = setupLocalsOrchestration.structSlotResolutionAdapters.resolveStructSlotLayout;
+  auto &emitArrayIndexOutOfBounds =
+      runtimeErrorAndStringLiteralSetup.runtimeErrorEmitters.emitArrayIndexOutOfBounds;
+  auto &isEntryArgsName =
+      setupLocalsOrchestration.entryCountAccessSetup.classifiers.isEntryArgsName;
+  auto &resolveStructSlotLayout =
+      setupLocalsOrchestration.structSlotResolutionAdapters.resolveStructSlotLayout;
   auto &resolveExprPath = callResolutionAdapters.resolveExprPath;
   auto &getReturnInfo = setupStage.inferenceSetupBootstrap.getReturnInfo;
   auto &inferExprKind = setupStage.inferenceSetupBootstrap.inferExprKind;
-  auto &resolveMethodCallDefinition = setupStage.inferenceSetupBootstrap.resolveMethodCallDefinition;
+  auto &resolveMethodCallDefinition =
+      setupStage.inferenceSetupBootstrap.resolveMethodCallDefinition;
   auto &allocTempLocal = stateOut.allocTempLocal;
   auto &emitStructCopyFromPtrs = stateOut.emitStructCopyFromPtrs;
   auto &emitStructCopySlots = stateOut.emitStructCopySlots;
@@ -48,9 +53,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
   auto &emitExpr = stateOut.emitExpr;
   auto &emitStatement = stateOut.emitStatement;
 
-  allocTempLocal = [&]() -> int32_t {
-    return nextLocal++;
-  };
+  allocTempLocal = [&]() -> int32_t { return nextLocal++; };
   emitStructCopyFromPtrs =
       [&](int32_t destPtrLocal, int32_t srcPtrLocal, int32_t slotCount) -> bool {
     return ir_lowerer::emitStructCopyFromPtrs(
@@ -79,7 +82,9 @@ void installEmitHelpers(const EmitHelperServices &services) {
   };
   emitStructCopySlots = [&](int32_t destBaseLocal, int32_t srcPtrLocal, int32_t slotCount) -> bool {
     return ir_lowerer::emitStructCopySlots(
-        function.instructions, destBaseLocal, srcPtrLocal, slotCount, [&]() { return allocTempLocal(); });
+        function.instructions, destBaseLocal, srcPtrLocal, slotCount, [&]() {
+          return allocTempLocal();
+        });
   };
   emitFileScopeCleanup = [&](const std::vector<int32_t> &scopeRef) {
     ir_lowerer::emitScopeCleanup(scopeRef, scopeCleanupServices);
@@ -158,9 +163,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
   };
 
   resolveDefinitionCall = ir_lowerer::makeResolveDefinitionCall(
-      defMap,
-      resolveExprPath,
-      callResolutionAdapters.semanticProgram);
+      defMap, resolveExprPath, callResolutionAdapters.semanticProgram);
   resolveResultExprInfo = ir_lowerer::makeResolveResultExprInfoFromLocals(
       [&](const Expr &callExpr, const LocalMap &localsForCall) -> const Definition * {
         return resolveMethodCallDefinition(callExpr, localsForCall);
@@ -205,7 +208,8 @@ void installEmitHelpers(const EmitHelperServices &services) {
             const std::string &accessName,
             ir_lowerer::StringIndexOps &ops,
             std::string &helperError) -> bool {
-          LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(indexExpr, callerLocals));
+          LocalInfo::ValueKind indexKind =
+              normalizeIndexKind(inferExprKind(indexExpr, callerLocals));
           if (!isSupportedIndexKind(indexKind)) {
             helperError = "native backend requires integer indices for " + accessName;
             return false;
@@ -213,13 +217,13 @@ void installEmitHelpers(const EmitHelperServices &services) {
           ops.pushZero = pushZeroForIndex(indexKind);
           ops.cmpLt = cmpLtForIndex(indexKind);
           ops.cmpGe = cmpGeForIndex(indexKind);
-          ops.skipNegativeCheck = ((indexKind == LocalInfo::ValueKind::UInt64 || indexKind == LocalInfo::ValueKind::UInt8));
+          ops.skipNegativeCheck = ((indexKind == LocalInfo::ValueKind::UInt64 ||
+                                    indexKind == LocalInfo::ValueKind::UInt8));
           return true;
         },
         [&](const Expr &exprToEmit) { return emitExpr(exprToEmit, callerLocals); },
         [&](const Expr &callExpr) {
-          if (inferExprKind(callExpr, callerLocals) ==
-              LocalInfo::ValueKind::String) {
+          if (inferExprKind(callExpr, callerLocals) == LocalInfo::ValueKind::String) {
             return true;
           }
           if (callResolutionAdapters.semanticProgram == nullptr) {
@@ -232,15 +236,17 @@ void installEmitHelpers(const EmitHelperServices &services) {
           if (queryFact == nullptr) {
             return false;
           }
-          const std::string queryType = resolveSemanticProductTypeText(
-              callResolutionAdapters.semanticProgram, queryFact->queryTypeText,
-              queryFact->queryTypeTextId);
-          const std::string bindingType = resolveSemanticProductTypeText(
-              callResolutionAdapters.semanticProgram,
-              queryFact->bindingTypeText,
-              queryFact->bindingTypeTextId);
+          const std::string queryType =
+              resolveSemanticProductTypeText(callResolutionAdapters.semanticProgram,
+                                             queryFact->queryTypeText,
+                                             queryFact->queryTypeTextId);
+          const std::string bindingType =
+              resolveSemanticProductTypeText(callResolutionAdapters.semanticProgram,
+                                             queryFact->bindingTypeText,
+                                             queryFact->bindingTypeTextId);
           return queryType == "string" || queryType == primec::collection_helpers::kRootedString ||
-                 bindingType == "string" || bindingType == primec::collection_helpers::kRootedString;
+                 bindingType == "string" ||
+                 bindingType == primec::collection_helpers::kRootedString;
         },
         [&](const Expr &valueExpr) { return inferExprKind(valueExpr, callerLocals); },
         [&]() { return allocTempLocal(); },

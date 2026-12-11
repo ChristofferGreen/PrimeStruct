@@ -24,7 +24,9 @@ std::vector<IrInstruction> &instructionsOf(const ExprStatementServices &s) {
 }
 
 // Emits `bodyStmts` in a scope of their own, whose hidden locals are destroyed when it ends.
-bool emitScopedBody(const ExprStatementServices &s, const std::vector<Expr> &bodyStmts, const LocalMap &localsIn) {
+bool emitScopedBody(const ExprStatementServices &s,
+                    const std::vector<Expr> &bodyStmts,
+                    const LocalMap &localsIn) {
   s.pushFileScope();
   LocalMap blockLocals = localsIn;
   for (const auto &bodyStmt : bodyStmts) {
@@ -62,7 +64,8 @@ RuleResult tryBlock(const ExprStatementServices &s, const Expr &stmt, LocalMap &
     return false;
   }
   auto &currentOnError = s.setupStage.currentOnError;
-  OnErrorScope onErrorScope(currentOnError, blockOnError.has_value() ? blockOnError : currentOnError);
+  OnErrorScope onErrorScope(currentOnError,
+                            blockOnError.has_value() ? blockOnError : currentOnError);
   return emitScopedBody(s, stmt.bodyArguments(), localsIn);
 }
 
@@ -102,7 +105,8 @@ RuleResult tryCallWithBody(const ExprStatementServices &s, const Expr &stmt, Loc
 }
 
 // A call to a member of the vector backing record is emitted inline and its result dropped.
-RuleResult tryVectorBackingCall(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult
+tryVectorBackingCall(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call || stmt.isMethodCall ||
       stmt.name().rfind(vectorBackingMemberRoot(), 0) != 0) {
     return std::nullopt;
@@ -123,7 +127,8 @@ RuleResult tryVectorBackingCall(const ExprStatementServices &s, const Expr &stmt
 }
 
 // A discarded returned array is freed at the end of its statement.
-RuleResult tryDiscardedReturnedArray(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult
+tryDiscardedReturnedArray(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
   bool lowered = false;
   if (stmt.kind() == Expr::Kind::Call && !stmt.isMethodCall && !stmt.isFieldAccess &&
       bindDiscardedReturnedArray(s.returnedArrayHoistInput, localsIn, stmt, lowered)) {
@@ -133,7 +138,8 @@ RuleResult tryDiscardedReturnedArray(const ExprStatementServices &s, const Expr 
 }
 
 // A discarded owning struct result (a call whose value nobody binds) is destroyed at the end of its statement.
-RuleResult tryDiscardedStruct(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult
+tryDiscardedStruct(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call) {
     return std::nullopt;
   }
@@ -203,7 +209,8 @@ void discardedVectorElement(const ExprStatementServices &s,
   for (const auto &transform : callee->transforms) {
     std::string base;
     if (transform.name == "return" && transform.templateArgs.size() == 1 &&
-        splitTemplateTypeName(trimTemplateTypeText(transform.templateArgs.front()), base, elementTextOut)) {
+        splitTemplateTypeName(
+            trimTemplateTypeText(transform.templateArgs.front()), base, elementTextOut)) {
       elementTextOut = trimTemplateTypeText(elementTextOut);
       break;
     }
@@ -225,7 +232,9 @@ void discardedVectorElementStruct(const ExprStatementServices &s,
       !resolveBuiltinVectorElementStructPath(
           elementText,
           elementNamespace,
-          [&](const std::string &typeName, const std::string &namespacePrefix, std::string &pathOut) {
+          [&](const std::string &typeName,
+              const std::string &namespacePrefix,
+              std::string &pathOut) {
             return s.resolveStructTypeName(typeName, namespacePrefix, pathOut);
           },
           elementStructPath) ||
@@ -238,7 +247,9 @@ void discardedVectorElementStruct(const ExprStatementServices &s,
   }
   if (!structNeedsDestroyHelpers(
           elementStructPath,
-          [&](const std::string &path) { return findStackDestroyHelper(s.setupStage.defMap, path); },
+          [&](const std::string &path) {
+            return findStackDestroyHelper(s.setupStage.defMap, path);
+          },
           [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
             return s.resolveStructSlotLayout(path, layoutOut);
           })) {
@@ -247,7 +258,8 @@ void discardedVectorElementStruct(const ExprStatementServices &s,
 }
 
 // A discarded fresh builtin vector frees its buffer and destroys its elements at the end of its statement.
-RuleResult tryDiscardedVector(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult
+tryDiscardedVector(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call) {
     return std::nullopt;
   }
@@ -259,12 +271,14 @@ RuleResult tryDiscardedVector(const ExprStatementServices &s, const Expr &stmt, 
     discardedVectorMethod = resolveDiscardedCallee(stmt);
   }
   if (discardedVectorMethod == nullptr &&
-      !isFreshBuiltinVectorExpr(stmt, resolveDiscardedCallee, &s.setupStage.inferredVectorResults)) {
+      !isFreshBuiltinVectorExpr(
+          stmt, resolveDiscardedCallee, &s.setupStage.inferredVectorResults)) {
     return std::nullopt;
   }
   std::string elementText;
   std::string elementNamespace;
-  discardedVectorElement(s, stmt, resolveDiscardedCallee, discardedVectorMethod, elementText, elementNamespace);
+  discardedVectorElement(
+      s, stmt, resolveDiscardedCallee, discardedVectorMethod, elementText, elementNamespace);
   std::string elementStructPath;
   int32_t elementSlots = 1;
   discardedVectorElementStruct(s, elementText, elementNamespace, elementStructPath, elementSlots);
@@ -290,9 +304,8 @@ constexpr Rule Rules[] = {tryBlock,
 
 } // namespace
 
-std::optional<bool> tryEmitExprStatement(const ExprStatementServices &services,
-                                         const Expr &stmt,
-                                         LocalMap &localsIn) {
+std::optional<bool>
+tryEmitExprStatement(const ExprStatementServices &services, const Expr &stmt, LocalMap &localsIn) {
   for (const Rule rule : Rules) {
     if (const RuleResult result = rule(services, stmt, localsIn); result.has_value()) {
       return result;
