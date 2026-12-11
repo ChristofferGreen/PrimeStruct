@@ -277,7 +277,8 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [ ] TODO-6389: Each document window draws its own copy of the box view
+- [~] TODO-6389: Each document window draws its own copy of the box view
+  - claimed_by: lang-a (worktree-agent-a119823d274099038), 2026-12-10
   - owner: ai
   - status: ready
   - created_at: 2026-12-02
