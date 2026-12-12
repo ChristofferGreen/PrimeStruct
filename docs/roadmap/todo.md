@@ -798,9 +798,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter shows none of this class
   - stop_rule: these generic instances.
 
-- [ ] TODO-7465: `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR
+- [~] TODO-7465: `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
   - parallel_track: gemini-audit
