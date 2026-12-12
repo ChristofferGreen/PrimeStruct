@@ -731,9 +731,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: this one disagreement; the other leaves found by TODO-7362 stay their own.
   - repro: build `primec` with the dual-computation counter of TODO-7362 (a `probeFallback` at the field return of `inferExprKind`); `primec --emit=ir` of any program that reads `text.data` logs ast=Unknown, hir=Int64.
 
-- [ ] TODO-7399: The lowerer's kind of a struct value depends on the expression that built it, not on the struct
+- [~] TODO-7399: The lowerer's kind of a struct value depends on the expression that built it, not on the struct
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a4662caad00a3838e), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found by TODO-7362
   - parallel_track: gemini-audit
