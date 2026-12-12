@@ -95,7 +95,10 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
         return resolveCallExpressionReturnKind(
             expr,
             localsIn,
-            [&](const Expr &candidate, const LocalMap &, LocalInfo::ValueKind &candidateKindOut, bool &matchedOut) {
+            [&](const Expr &candidate,
+                const LocalMap &,
+                LocalInfo::ValueKind &candidateKindOut,
+                bool &matchedOut) {
               if (isNamespacedCollectionReceiverProbeCall(candidate)) {
                 matchedOut = false;
                 return false;
@@ -106,6 +109,21 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
                 const LocalMap &candidateLocals,
                 LocalInfo::ValueKind &candidateKindOut,
                 bool &matchedOut) {
+              if (callHasHirExpr(candidate)) {
+                bool hirMatched = false;
+                const bool hirResolved =
+                    resolveCallReturnKindFromHir(candidate, false, candidateKindOut, &hirMatched);
+                if (hirMatched) {
+                  matchedOut = true;
+                  return hirResolved;
+                }
+                if (!isNamespacedCollectionReceiverProbeCall(candidate)) {
+                  matchedOut = false;
+                  return false;
+                }
+                return resolveDefinitionCallReturnKindForCandidate(
+                    candidate, candidateKindOut, matchedOut);
+              }
               bool countMethodResolved = false;
               if (resolveCountMethodCallReturnKind(candidate,
                                                    candidateLocals,
@@ -154,6 +172,10 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
                 const LocalMap &candidateLocals,
                 LocalInfo::ValueKind &candidateKindOut,
                 bool &matchedOut) {
+              if (callHasHirExpr(candidate)) {
+                return resolveCallReturnKindFromHir(
+                    candidate, false, candidateKindOut, &matchedOut);
+              }
               bool methodResolved = false;
               const bool resolved = resolveMethodCallReturnKind(candidate,
                                                                 candidateLocals,

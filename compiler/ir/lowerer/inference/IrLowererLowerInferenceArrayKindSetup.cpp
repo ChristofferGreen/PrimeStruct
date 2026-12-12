@@ -240,6 +240,9 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
               candidate, resolveExprPath(candidate), true, kindOut);
         },
         [&](const Expr &candidate, const LocalMap &candidateLocals, LocalInfo::ValueKind &kindOut) {
+          if (callHasHirExpr(candidate)) {
+            return resolveCallReturnKindFromHir(candidate, true, kindOut);
+          }
           return resolveCountMethodCallReturnKind(candidate,
                                                   candidateLocals,
                                                   isArrayCountCall,
@@ -254,6 +257,9 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
                                                   stateInOut.semanticIndex);
         },
         [&](const Expr &candidate, const LocalMap &candidateLocals, LocalInfo::ValueKind &kindOut) {
+          if (callHasHirExpr(candidate)) {
+            return resolveCallReturnKindFromHir(candidate, true, kindOut);
+          }
           return resolveMethodCallReturnKind(
               candidate,
               candidateLocals,

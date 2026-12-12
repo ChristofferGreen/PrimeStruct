@@ -3331,6 +3331,8 @@ are left unarchived.
 | TODO-7442 | The Wasm emitter takes its `block`/`loop`/`br` nesting from the structure of the SSA CFG | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7447 | HIR return facts of a function and of a call (`IrLowererHirReturnFacts`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7448 | Read definition-call return kinds from HIR and delete `resolveDefinitionCallReturnKind` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7449 | Read method-call return kinds from HIR and delete `resolveMethodCallReturnKind` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7450 | Read count/capacity method-call return kinds from HIR and delete their resolvers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7455 | `IrLowerer::lower` builds its own HIR when none is passed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->

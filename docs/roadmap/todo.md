@@ -150,9 +150,8 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
+| TODO-7470 | Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind resolvers | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
-| TODO-7449 | Read method-call return kinds from HIR and delete `resolveMethodCallReturnKind` | ready | gemini-audit |
-| TODO-7450 | Read count/capacity method-call return kinds from HIR and delete their resolvers | blocked | gemini-audit |
 | TODO-7456 | Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR | ready | gemini-audit |
 | TODO-7457 | A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR | ready | gemini-audit |
 | TODO-7458 | `at(...)` is a builtin in HIR but resolves to a definition in the AST | ready | gemini-audit |
@@ -711,37 +710,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
 
-- [~] TODO-7449: Read method-call return kinds from HIR and delete `resolveMethodCallReturnKind`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a2557442c49192cff), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: `resolveMethodCallReturnKind` and its production callers (`IrLowererLowerInferenceCallReturnSetup.cpp`, `IrLowererLowerInferenceArrayKindSetup.cpp`, `results/IrLowererResultHelpers.cpp`): the return kind of a method call is the return facts of `HirCallExpr::calleeDefId` (TODO-7447), with the `at`/`at_unsafe` element rule read from the HIR type of the call. Hand-built unit tests of the deleted function are replaced as in TODO-7448.
-  - acceptance:
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
-    - the dual-computation counter (temporary, not committed) read zero disagreements over the whole release suite before the AST path was deleted
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the method-call function and its callers.
-
-- [~] TODO-7450: Read count/capacity method-call return kinds from HIR and delete their resolvers
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7449
-  - claimed_by: lang-b (worktree-agent-a2557442c49192cff), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: `resolveCountMethodCallReturnKind` and `resolveCapacityMethodCallReturnKind` and their callers (`IrLowererLowerInferenceCallReturnSetup.cpp`, `IrLowererLowerInferenceArrayKindSetup.cpp`): the kind of `count`/`capacity` is the HIR type of the call. Hand-built unit tests of the deleted functions are replaced as in TODO-7448.
-  - acceptance:
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
-    - the dual-computation counter (temporary, not committed) read zero disagreements over the whole release suite before the AST path was deleted
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the two functions and their callers.
-
 - [~] TODO-7456: Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR
   - owner: ai
   - status: ready
@@ -812,16 +780,30 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter shows none of this class
   - stop_rule: the String-returning definition call.
 
+- [ ] TODO-7470: Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind resolvers
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7449, TODO-7450
+  - scope: `resolveMethodCallReturnKind`, `resolveCountMethodCallReturnKind` and `resolveCapacityMethodCallReturnKind` still answer calls the HIR has no expression for: a call the lowerer rewrites or builds with `semanticNodeId = 0` (`IrLowererCountAccessCalls.cpp`, `IrLowererInlineCallDispatcher.cpp`, `IrLowererCollectionAccessCalls.cpp`, ...) and the expressions of a `require`/`ensure` clause (`require(count(values) > 0)`). Repro: drop the `callHasHirExpr` guards of the two inference setups so they answer from HIR alone; the full release ctest then fails `program_matrix_results_22_22`, `program_matrix_results_24_24` (an `at` the stdlib file code rewrites) and `generic_requirements_8_8`, `generic_requirements_9_9` (`[return<int> require(count(values) > 0) effects(none)] first_value([vector<int>] values)`: "unsupported operand types for greater_than"); about 40 such calls occur in the suite. Either the rewrite keeps the node id of the call it replaces (or records it) so the HIR expression is found, or HIR lowers the contract clauses; then the three resolvers, their `resolveCapacity`/`resolveCount` helpers and the tryAt result site (`results/IrLowererResultHelpers.cpp`) read HIR only and the functions are deleted. Unit tests of the deleted functions are replaced by HIR-path tests, each named in the commit body.
+  - acceptance:
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
+    - no call reaches the stages without a HIR expression over the whole release suite (counter, not committed)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the three resolvers, the node ids of the rewrites, and contract clauses in HIR.
+
 - [~] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7450
+  - blocked_on: TODO-7470
   - claimed_by: lang-b (worktree-agent-a2557442c49192cff), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
   - depends_on: TODO-6859
-  - children: TODO-7447 (return facts of HIR), TODO-7448 (definition calls), TODO-7449 (method calls), TODO-7450 (count and capacity). This leaf is the last: it deletes what is left of the files.
+  - children: TODO-7447 (return facts of HIR), TODO-7448 (definition calls), TODO-7449 (method calls), TODO-7450 (count and capacity), TODO-7470 (calls with no HIR expression, then delete the method/count/capacity resolvers). This leaf is the last: it deletes what is left of the files.
   - scope: `compiler/ir/lowerer/inference/IrLowererSetupTypeReturnKindHelpers.cpp` and `IrLowererSetupTypeReturnKindHelpersFileLocal.h` (resolveMethodCallReturnKind, resolveDefinitionCallReturnKind, resolveCountMethodCallReturnKind, resolveCapacityMethodCallReturnKind): the value kind a call returns is the `typeId` of its `HirExpr`, not a re-derivation from the callee's transforms, the receiver's locals and `SemanticProgram` strings. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
   - acceptance:
     - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)

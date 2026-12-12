@@ -1,6 +1,7 @@
 #include "inference/IrLowererHirReturnFacts.h"
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "core/IrLowererHelpers.h"
@@ -308,6 +309,116 @@ bool resolveDefinitionCallReturnKindFromHir(const Expr &callExpr,
   }
   kindOut = answer.kind;
   return true;
+}
+
+namespace {
+
+// The collection helpers whose builtin form yields one element, a count, a flag or a value of the collection.
+bool isCollectionBuiltinName(std::string_view name) {
+  const size_t slash = name.rfind('/');
+  if (slash != std::string_view::npos) {
+    name.remove_prefix(slash + 1);
+  }
+  for (const char *candidate : {"at",
+                                "at_unsafe",
+                                "count",
+                                "capacity",
+                                "contains",
+                                "tryAt",
+                                "get",
+                                "ref",
+                                "push",
+                                "pop",
+                                "reserve",
+                                "clear",
+                                "remove_at",
+                                "remove_swap"}) {
+    if (name == candidate) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The scalar kind of a value of the type `typeText`, looking through one reference or pointer; Unknown for a struct.
+ValueKind scalarKindOfHirTypeText(const std::string &typeText) {
+  std::string base;
+  std::string arg;
+  if (splitTemplateTypeName(typeText, base, arg) && (base == "Reference" || base == "Pointer")) {
+    return valueKindFromTypeName(trimTemplateTypeText(arg));
+  }
+  return valueKindFromTypeName(typeText);
+}
+
+} // namespace
+
+HirCallReturnKind returnKindOfHirCallExpr(const HirIndex &index,
+                                          uint64_t semanticNodeId,
+                                          bool requireArrayReturn,
+                                          bool methodCall) {
+  const HirExpr *expr = index.findExpr(semanticNodeId);
+  if (expr == nullptr) {
+    return {};
+  }
+  if (const auto *call = std::get_if<HirCallExpr>(&expr->payload)) {
+    // A call of a definition is answered by the definition stage; only a method call is read here.
+    if (!methodCall || !call->isMethodCall) {
+      return {};
+    }
+    const HirFunction *callee = index.module().findFunction(call->calleeDefId);
+    if (callee == nullptr) {
+      return {};
+    }
+    return outcomeOfFacts(returnFactsOfHirFunction(index.module(), *callee), requireArrayReturn);
+  }
+  if (const auto *builtin = std::get_if<HirBuiltinCallExpr>(&expr->payload)) {
+    // A builtin yields one value of the type of the call, never an array in the position of a scalar.
+    if (requireArrayReturn || builtin->isMethodCall != methodCall ||
+        !isCollectionBuiltinName(index.module().resolveSymbol(builtin->builtinNameId)) ||
+        expr->typeId == InvalidTypeId) {
+      return {};
+    }
+    const ValueKind kind =
+        scalarKindOfHirTypeText(std::string(index.module().types.canonicalText(expr->typeId)));
+    if (kind == ValueKind::Unknown) {
+      return {};
+    }
+    return {HirCallReturnKindOutcome::Resolved, kind};
+  }
+  return {};
+}
+
+bool resolveCallReturnKindFromHir(const Expr &callExpr,
+                                  bool requireArrayReturn,
+                                  LocalInfo::ValueKind &kindOut,
+                                  bool *matchedOut) {
+  kindOut = ValueKind::Unknown;
+  if (matchedOut != nullptr) {
+    *matchedOut = false;
+  }
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || callExpr.kind() != Expr::Kind::Call || callExpr.semanticNodeId == 0) {
+    return false;
+  }
+  const HirCallReturnKind answer = returnKindOfHirCallExpr(
+      *index, callExpr.semanticNodeId, requireArrayReturn, callExpr.isMethodCall);
+  if (answer.outcome == HirCallReturnKindOutcome::NotResolved) {
+    return false;
+  }
+  if (matchedOut != nullptr) {
+    *matchedOut = true;
+  }
+  if (answer.outcome == HirCallReturnKindOutcome::MatchedButUnsupported) {
+    return false;
+  }
+  kindOut = answer.kind;
+  return true;
+}
+
+bool callHasHirExpr(const Expr &callExpr) {
+  const HirIndex *index = currentHirIndex();
+  return index != nullptr && callExpr.semanticNodeId != 0 &&
+         index->findExpr(callExpr.semanticNodeId) != nullptr;
 }
 
 } // namespace primec::ir_lowerer

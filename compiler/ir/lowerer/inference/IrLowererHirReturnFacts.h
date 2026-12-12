@@ -71,4 +71,24 @@ bool resolveDefinitionCallReturnKindFromHir(const Expr &callExpr,
                                             LocalInfo::ValueKind &kindOut,
                                             bool *definitionMatchedOut = nullptr);
 
+// The return kind of a method call (`methodCall`), or of a non-method call of a collection builtin, with this semantic node
+// id: the facts of the callee of a method call, else the HIR type of the call when it is a collection builtin (looking
+// through one reference or pointer); a builtin is never an array. A non-method call of a definition is not answered here.
+HirCallReturnKind returnKindOfHirCallExpr(const HirIndex &index,
+                                          uint64_t semanticNodeId,
+                                          bool requireArrayReturn,
+                                          bool methodCall);
+
+// The return kind of the call `callExpr` of the program being lowered, read from the HIR in scope. Returns true with
+// `kindOut` when it yields a scalar (an element kind when `requireArrayReturn`); `matchedOut`, when given, says whether the
+// HIR has the call and a type for it. Both are false when no HIR is in scope or it has no expression for the call.
+bool resolveCallReturnKindFromHir(const Expr &callExpr,
+                                  bool requireArrayReturn,
+                                  LocalInfo::ValueKind &kindOut,
+                                  bool *matchedOut = nullptr);
+
+// Whether the HIR in scope has an expression for `callExpr`. A call the lowerer rewrote or built itself (no semantic node id),
+// and an expression of a contract clause, have none.
+bool callHasHirExpr(const Expr &callExpr);
+
 } // namespace primec::ir_lowerer
