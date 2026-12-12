@@ -1006,9 +1006,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - ARM64 native tests and the six example apps pass (arm64 runs here); output identical, code size and run time measured equal or better
   - stop_rule: ARM64 only.
 
-- [ ] TODO-7389: `optcpp` emits from an `SsaModule`
+- [~] TODO-7389: `optcpp` emits from an `SsaModule`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a1d810e86cb40f0cc), 2026-12-12
   - decision: 2026-12-12, the user allowed re-stating the tests that pin the emitted C++ text (`test_ir_optexe.cpp`, `test_ir_pipeline_to_cpp.cpp`: `s0 = 5u;`, `uint64_t l0 = 0`, `goto L5`, `PS_COPY_FIELDS`) for the SSA-based text; each re-stated assertion still checks the same behavior, and the commit names each one.
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
