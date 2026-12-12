@@ -703,9 +703,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
 
-- [ ] TODO-7398: The lowerer answers Unknown for the `data` pointer field of a `String` and `StringView` but Int64 for every other pointer field
+- [~] TODO-7398: The lowerer answers Unknown for the `data` pointer field of a `String` and `StringView` but Int64 for every other pointer field
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a4662caad00a3838e), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found by TODO-7362
   - parallel_track: gemini-audit
