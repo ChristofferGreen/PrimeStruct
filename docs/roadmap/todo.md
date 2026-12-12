@@ -164,7 +164,7 @@ of sync with them.
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
 | TODO-7388 | Wasm emits from an `SsaModule` | ready | ssa-backends |
-| TODO-7389 | `optcpp` emits from an `SsaModule` | blocked | ssa-backends |
+| TODO-7389 | `optcpp` emits from an `SsaModule` | ready | ssa-backends |
 | TODO-7390 | ARM64 register allocation plans from an `SsaModule` | ready | ssa-backends |
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
@@ -1020,8 +1020,8 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 
 - [ ] TODO-7389: `optcpp` emits from an `SsaModule`
   - owner: ai
-  - status: blocked
-  - blocked_on: a decision on `test_ir_optexe.cpp`, which pins the emitted C++ text (`s0 = 5u;`, `uint64_t l0 = 0`, `goto L5`, `PS_COPY_FIELDS`)
+  - status: ready
+  - decision: 2026-12-12, the user allowed re-stating the tests that pin the emitted C++ text (`test_ir_optexe.cpp`, `test_ir_pipeline_to_cpp.cpp`: `s0 = 5u;`, `uint64_t l0 = 0`, `goto L5`, `PS_COPY_FIELDS`) for the SSA-based text; each re-stated assertion still checks the same behavior, and the commit names each one.
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
