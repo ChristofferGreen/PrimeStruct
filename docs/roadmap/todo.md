@@ -151,12 +151,8 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7470 | Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind resolvers | ready | gemini-audit |
+| TODO-7475 | The AST return info of a generic instance that returns a field of a local struct says array | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
-| TODO-7456 | Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR | ready | gemini-audit |
-| TODO-7457 | A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR | ready | gemini-audit |
-| TODO-7458 | `at(...)` is a builtin in HIR but resolves to a definition in the AST | ready | gemini-audit |
-| TODO-7459 | Array request of a generic instance answers array in the AST and scalar in HIR | ready | gemini-audit |
-| TODO-7465 | `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR | ready | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | ready | gemini-audit |
 | TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | ready | gemini-audit |
@@ -710,76 +706,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
 
-- [~] TODO-7456: Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7447
-  - scope: At the definition-call stage (`resolveDefinitionCallReturnKind`), the construction `__Function0__t...` of a generated closure struct (fields `u64,u64,u64,Pointer<i32>`, has `Destroy`) and of `/std/collections/map/Map__t...` (one field `MapValue`) resolves to kind Int32 from `getReturnInfo`, while `returnFactsOfHirType` answers Int64. Find which rule of the AST return info gives Int32, decide which answer is right, and make the HIR facts (or the AST) agree. Repro: the full release ctest with the TODO-7447 probe prints `ast=2 k=2/1 hir=2/2` for 22 closure and 6 `Map` constructions. Since TODO-7448 the lowerer uses the HIR answer at this stage, so the suite already runs on it; this leaf decides whether the HIR answer is the right one and pins it with a test.
-  - acceptance:
-    - HIR facts and AST return info agree for a closure struct and a `Map` struct construction (unit test of the HIR rule)
-    - the dual-computation counter shows none of this class
-  - stop_rule: these two struct shapes.
-
-- [~] TODO-7457: A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7447
-  - scope: `[struct] Entry() { [String mut] item{String{}}; [vector<i32> mut] values }` (see `tests/unit/backend_host/test_string_conformance.cpp` near line 3009) constructed with call syntax answers matched-but-unsupported (`ast=1 k=1/0`) from `resolveDefinitionCallReturnKind` for a scalar request, while HIR facts answer Int64 (not array). Decide which is right and align. Repro: 6 `Entry` constructions in the probe of the full release ctest. Since TODO-7448 the lowerer uses the HIR answer at this stage, so the suite already runs on it; this leaf decides whether the HIR answer is the right one and pins it with a test.
-  - acceptance:
-    - HIR facts and AST agree for this struct shape (unit test)
-    - the dual-computation counter shows none of this class
-  - stop_rule: this struct shape.
-
-- [~] TODO-7458: `at(...)` is a builtin in HIR but resolves to a definition in the AST
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7447
-  - scope: A non-method `at(x, i)` on a struct/vector of `SyncCode`, `Evidence`, `ChoiceOption` or `/std/text/String` (22 probes: `examples/apps/hsk1_tutor/web_sync.prime`) is a `HirBuiltinCallExpr` while `resolveDefinitionCallReturnKind` finds a definition and resolves a scalar kind (`ast=2 k=2/2 hir=0/0`). Find the definition the AST resolves, and either make HIR carry its callee or make the AST answer NotResolved. Repro: `PS_PROBE_FILE` probe over the hsk1_tutor tests. Since TODO-7448 the lowerer uses the HIR answer at this stage, so the suite already runs on it; this leaf decides whether the HIR answer is the right one and pins it with a test.
-  - acceptance:
-    - the HIR and AST outcomes agree for these calls (unit test)
-    - the dual-computation counter shows none of this class
-  - stop_rule: `at` calls of this shape.
-
-- [~] TODO-7459: Array request of a generic instance answers array in the AST and scalar in HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7447
-  - scope: `remember_first__t...`, `choose_left__t...`, `sum_pair__t...` (from `examples/2.Inference/procedural_generic_box.prime`, 7 probes) are called with an array-return request: the AST return info of the instance says returnsArray (`ast=2 k=2/1`) while its HIR return type is `i32` (`hir=1/0`). The instance returns a field of a local struct; decide which return info is right (the HIR type is the declared return) and fix the wrong side. Repro: probe of `PrimeStruct_compile_run_tests` on the Inference examples. Since TODO-7448 the lowerer uses the HIR answer at this stage, so the suite already runs on it; this leaf decides whether the HIR answer is the right one and pins it with a test.
-  - acceptance:
-    - the AST and HIR agree for these instances, or the AST bug is fixed and a test covers it
-    - the dual-computation counter shows none of this class
-  - stop_rule: these generic instances.
-
-- [~] TODO-7465: `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7447
-  - scope: `/std/collections/vector/at__t31bec3aa591054f6` returns `/std/text/String`: `getReturnInfo` gives kind String (4) for the call (`ast=2 k=2/4`), `returnFactsOfHirType` gives Int64 (a struct that owns a handle). 2 probes in the full release ctest. Decide which the lowerer needs and align the HIR facts. Since TODO-7448 the lowerer uses the HIR answer at this stage, so the suite already runs on it; this leaf decides whether the HIR answer is the right one and pins it with a test.
-  - acceptance:
-    - HIR facts and AST agree for a `String` return (unit test)
-    - the dual-computation counter shows none of this class
-  - stop_rule: the String-returning definition call.
-
 - [ ] TODO-7470: Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind resolvers
   - owner: ai
   - status: ready
@@ -793,6 +719,19 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - no call reaches the stages without a HIR expression over the whole release suite (counter, not committed)
     - `./scripts/compile.sh --release` green
   - stop_rule: the three resolvers, the node ids of the rewrites, and contract clauses in HIR.
+
+- [ ] TODO-7475: The AST return info of a generic instance that returns a field of a local struct says array
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7459
+  - scope: `getReturnInfo` of `remember_first__t...`, `choose_left__t...`, `sum_pair__t...` (`examples/2.Inference/procedural_generic_box.prime`: `[return<T>] remember_first<T>([T] first, [T] second) { ... [BoxT] box{BoxT{first}}  return(box.value) }`) answers `returnsArray` with kind Int32 although the declared return is `i32`; the HIR return type is `i32` and the lowerer reads the HIR at the call stage (TODO-7448). Find the rule of `inferDefinitionReturnType` / `IrLowererLowerInferenceReturnInfoHelpers.cpp` that treats the returned struct field as an array, and fix it so the AST return info (still used to lower the function's own `return`) says scalar. Repro: `primec --emit=vm examples/2.Inference/procedural_generic_box.prime --entry /main` with a probe that prints `getReturnInfo` of the instance.
+  - acceptance:
+    - the AST return info of the three instances is scalar `i32` (unit test of the return-info helper)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: this return-info rule.
 
 - [~] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
   - owner: ai

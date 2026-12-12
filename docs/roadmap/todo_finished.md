@@ -3334,6 +3334,11 @@ are left unarchived.
 | TODO-7449 | Read method-call return kinds from HIR and delete `resolveMethodCallReturnKind` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7450 | Read count/capacity method-call return kinds from HIR and delete their resolvers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7455 | `IrLowerer::lower` builds its own HIR when none is passed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7456 | Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7457 | A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7458 | `at(...)` is a builtin in HIR but resolves to a definition in the AST | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7459 | Array request of a generic instance answers array in the AST and scalar in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7465 | `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 
