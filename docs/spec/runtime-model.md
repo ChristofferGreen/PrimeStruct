@@ -38,31 +38,13 @@
   may treat this as a tail-call hint; no backend currently requires it.
 
 ### Native Allocator & Scheduler (IR Optimization Path)
-> **Status:** the block virtual-register pipeline below (`IrVirtualRegister*`) is implemented and tested but is **not**
-> wired into any backend; the native emitter does not use it. What `--emit=native` does at `-O1` and above on x86_64 is
-> described in `docs/architecture/OptimizingBackendsPlan.md` (Phase 3): the most-used unaddressed locals live in registers, and the
-> top of the operand stack is tracked at compile time so arithmetic and compare-and-branch run on registers and
-> immediates. The arm64 emitter is still pure template expansion.
+> **Status:** the native emitter plans registers from the block virtual-register form of
+> `IrVirtualRegisterLowering` with promoted locals (`NativeEmitterRegAlloc`, `docs/architecture/OptimizingBackendsPlan.md`,
+> Phase 3): the most-used unaddressed locals live in registers, and the top of the operand stack is tracked at compile
+> time so arithmetic and compare-and-branch run on registers and immediates. The earlier stand-alone linear-scan
+> allocator, spill insertion, block scheduler and their verifier were not wired into any backend and are deleted;
+> the typed SSA form (`docs/architecture/TypedSsaIr.md`) is what the native register allocation moves to.
 
-- **Pipeline shape:** stack-form IR is lowered to block-local virtual registers, then processed in deterministic order:
-  liveness intervals, linear-scan allocation, spill/reload insertion, block-local scheduling, and verifier checks.
-- **Linear-scan allocator design:** each virtual register interval uses one `startPosition`/`endPosition` pair derived
-  from liveness ranges; intervals are processed sorted by `(start, end, virtual_register)`.
-- **Register assignment policy:** free physical registers are kept sorted ascending, so allocation picks the lowest
-  available register first.
-- **Spill heuristic:** only `SpillFarthestEnd` is supported. When pressure exceeds available physical registers, the
-  active interval with the farthest end point is the spill candidate; ties spill the higher virtual register ID first.
-- **Spill insertion contract:** spill/reload insertion consumes allocator assignments and emits deterministic edge-safe
-  reloads/spills; verifier passes reject assignment/edge mismatches before lifting back to stack-form IR.
-- **Scheduler design:** scheduling runs per basic block and preserves control-flow edge metadata. A dependency DAG is
-  built from def-use edges plus barrier ordering constraints.
-- **Scheduler barriers:** control flow, calls, returns, prints, file I/O, `StoreLocal`, and indirect loads/stores are
-  treated as barriers to preserve observable behavior and memory ordering.
-- **Scheduler heuristic:** ready instructions are chosen by highest latency score first (division > multiply >
-  add/sub/compare > default), with a +2 penalty for each spilled use/def register; ties pick lower original instruction
-  index.
-- **Verification contract:** the schedule/allocation verifier checks one-to-one instruction mapping, dependency
-  ordering, barrier ordering, register range validity, and branch-edge compatibility.
 - **Debug dump format:** allocator/scheduler outcomes are tracked through the native emitter instrumentation dump format
   `native_emitter_debug_v1`, emitted by `formatNativeEmitterDebugDump(...)`.
   - `[instrumentation]` reports totals and sorted per-function counters (`function[i].*`), ordered by `(functionIndex,

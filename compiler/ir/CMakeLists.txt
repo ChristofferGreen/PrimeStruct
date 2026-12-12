@@ -24,10 +24,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPrinterHelpers.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPreparation.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPrinter.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterAllocator.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterLiveness.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterScheduler.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterSpillInsertion.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterVerifier.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaBuilder.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaDominators.cpp

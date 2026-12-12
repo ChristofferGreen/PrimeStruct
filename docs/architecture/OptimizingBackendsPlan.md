@@ -277,8 +277,8 @@ Pass catalogue:
   register form. Expected low value on out-of-order cores; kept selectable.
 - `native-regalloc`: linear scan over the register form with register
   classes (GPR, XMM/V), fixed-register constraints (`idiv`, syscall clobbers),
-  call-crossing live ranges, spill slots in the frame. Builds on
-  `IrVirtualRegisterAllocator.cpp`.
+  call-crossing live ranges, spill slots in the frame. Implemented in
+  `NativeEmitterRegAlloc.cpp`.
 - `native-isel`: compare-and-branch fusion, immediate operands, `lea`, shifts
   for power-of-two multiply, `test` for compare-with-zero, floats kept in
   XMM/V registers, 32-bit `mov` for small constants, materialize booleans
