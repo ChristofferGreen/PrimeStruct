@@ -3302,6 +3302,15 @@ are left unarchived.
 | TODO-7349 | PSIR to `SsaModule` bridge: operand-stack simulation into block parameters, explicit slot casts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7350 | `SsaModule` to PSIR bridge and the corpus round-trip check (verify, print, convert back, run) as a ctest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7351 | `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7370 | A VM function whose only local is named by `FileReadByte` faults with `invalid local index in IR` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7371 | SSA pass manager: PSIR to SSA to PSIR sessions, compact stack emission, and `peephole` on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7372 | `const-fold` runs on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7373 | `cfg-simplify` runs on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7374 | `dead-store` and `copy-prop` run on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7375 | `local-sroa` runs on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7376 | `loop-rotate` and `if-convert` run on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7377 | `IrInliner` assessment: it stays on PSIR for now | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7378 | The stack-bytecode versions of seven optimizer passes are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 

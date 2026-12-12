@@ -389,6 +389,7 @@ bool BodyConverter::run(std::string &error) {
   }
   for (size_t index = 0; index < cfg_.blocks.size(); ++index) {
     if (!cfg_.blocks[index].reachable) {
+      func_.droppedUnreachableCode = true;
       continue;
     }
     const bool isEntry = index == 0 && !needsEntryBlock_;

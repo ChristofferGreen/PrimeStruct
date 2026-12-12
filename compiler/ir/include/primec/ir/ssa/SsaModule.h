@@ -127,6 +127,9 @@ struct SsaFunction {
   std::string importLibrary;
   std::vector<SsaValue> values;
   std::vector<SsaBlock> blocks;
+  // True when the PSIR the function came from had unreachable instructions that were not converted, so the block
+  // order no longer shows what followed what in the source layout.
+  bool droppedUnreachableCode = false;
 
   // Appends a value of `type` defined as parameter `index` of `block` or as the result of instruction `index`, and
   // returns its id.

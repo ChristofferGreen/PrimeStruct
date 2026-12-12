@@ -11,13 +11,17 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrIndirectCallExpansion.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrOptimizer.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassCfgSimplify.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassLoopRotate.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassIfConvert.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassConstFold.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassCopyProp.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassLocalSroa.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassDeadStore.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrPassPeephole.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/IrSsaSession.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaEditor.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassCfgSimplify.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassConstFold.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassIfConvert.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLoopRotate.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassLocalSroa.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassCopyProp.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassDeadStore.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaLocals.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassPeephole.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPrinterHelpers.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPreparation.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPrinter.cpp
@@ -33,6 +37,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaModule.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaOpSignature.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaPrinter.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaStackPlan.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaToPsir.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaTypeTable.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaVerifier.cpp

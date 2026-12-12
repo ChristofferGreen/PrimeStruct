@@ -1,6 +1,8 @@
 #include "primec/ir/IrOptimizer.h"
 
 #include "optimizer/IrPassUtil.h"
+#include "optimizer/IrSsaSession.h"
+#include "optimizer/ssa/SsaPasses.h"
 #include "primec/ir/IrCfg.h"
 #include "primec/ir/IrOpcodeTable.h"
 
@@ -64,42 +66,52 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
         "code",
         1,
         IrTargetsUnstructured},
-       &ir_opt::runCfgSimplifyPass},
+       &ir_opt::runCfgSimplifyPass,
+       &ir_opt::runCfgSimplifySsa,
+       true},
       {{"const-fold",
         "evaluate pure arithmetic, comparisons and conversions of constants",
         1,
         IrTargetsNoGpu},
-       &ir_opt::runConstFoldPass},
+       nullptr,
+       &ir_opt::runConstFoldSsa},
       {{"peephole",
         "remove dead push/pop pairs, x+0, x*1, x/1 and double negation",
         1,
         IrTargetsNoGpu},
-       &ir_opt::runPeepholePass},
+       nullptr,
+       &ir_opt::runPeepholeSsa,
+       true},
       {{"local-sroa",
         "read and write locals directly instead of through local addresses that never leave the "
         "function, so the function's slots stop being pinned",
         2,
         IrTargetsNoGpu},
-       &ir_opt::runLocalSroaPass},
+       nullptr,
+       &ir_opt::runLocalSroaSsa},
       {{"copy-prop",
         "read the original local instead of a copy of it, so the copy can die",
         2,
         IrTargetsNoGpu},
-       &ir_opt::runCopyPropPass},
+       nullptr,
+       &ir_opt::runCopyPropSsa},
       {{"dead-store", "turn stores to locals that are never read into pops", 1, IrTargetsNoGpu},
-       &ir_opt::runDeadStorePass},
+       nullptr,
+       &ir_opt::runDeadStoreSsa},
       {{"if-convert",
         "turn a local stepped by a constant under a comparison into straight-line code that adds "
         "the comparison times the step (native only, where branches cost more than the multiply)",
         2,
         irValidationTargetBit(IrValidationTarget::Native)},
-       &ir_opt::runIfConvertPass},
+       nullptr,
+       &ir_opt::runIfConvertSsa},
       {{"loop-rotate",
         "move the test of a counting loop to its back edge, removing one jump per iteration (VM "
         "only: the native emitter's jump padding makes it slower there)",
         2,
         irValidationTargetBit(IrValidationTarget::Vm)},
-       &ir_opt::runLoopRotatePass},
+       nullptr,
+       &ir_opt::runLoopRotateSsa},
   };
   return Passes;
 }
@@ -259,6 +271,7 @@ bool optimizeIrModuleWithPasses(IrModule &module,
   }
 
   const IrPassContext context{target};
+  IrSsaSession ssaSession;
   for (uint32_t round = 1; round <= MaxRounds && !selected.empty(); ++round) {
     bool roundChanged = false;
     for (const size_t index : selected) {
@@ -270,7 +283,21 @@ bool optimizeIrModuleWithPasses(IrModule &module,
       const auto started = std::chrono::steady_clock::now();
       bool changed = false;
       std::string passError;
-      const bool ok = pass.run(module, context, changed, passError);
+      bool ok = false;
+      bool ranOnSsa = false;
+      if (pass.runSsa != nullptr) {
+        const IrSsaSession::Outcome outcome =
+            ssaSession.run(module, pass, context, options.verifyEachPass, changed, passError);
+        ranOnSsa = outcome != IrSsaSession::Outcome::Unsupported;
+        ok = outcome == IrSsaSession::Outcome::Ran;
+      }
+      if (!ranOnSsa) {
+        // Only IR that is not valid PSIR does not convert; the optimizer leaves such a module to the validator.
+        ok = pass.run == nullptr || pass.run(module, context, changed, passError);
+        if (changed) {
+          ssaSession.invalidate();
+        }
+      }
       run.microseconds =
           static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                     std::chrono::steady_clock::now() - started)

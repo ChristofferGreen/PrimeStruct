@@ -57,8 +57,10 @@ bool isVmKernelFileOpcode(IrOpcode op) {
 size_t computeVmKernelLocalCount(const IrFunction &function) {
   size_t localCount = 0;
   for (const auto &inst : function.instructions) {
+    // FileReadByte stores into the local its immediate names, so that local needs a slot even when nothing else
+    // touches it.
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
-        inst.op == IrOpcode::AddressOfLocal) {
+        inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::FileReadByte) {
       localCount = std::max(localCount, static_cast<size_t>(inst.imm) + 1);
     }
   }

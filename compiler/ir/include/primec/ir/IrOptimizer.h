@@ -11,6 +11,9 @@
 
 namespace primec {
 
+struct SsaFunction;
+struct SsaModule;
+
 // Target-independent IR optimizer (docs/architecture/OptimizingBackendsPlan.md). Passes
 // rewrite an IrModule in place; every pass must leave a module that validates
 // for the same target and behaves identically: same output, exit code and
@@ -67,6 +70,19 @@ struct IrOptimizationPass {
               const IrPassContext &context,
               bool &changed,
               std::string &error) = nullptr;
+  // The pass written on the typed SSA form (primec/ir/ssa/SsaModule.h), when there is one. It rewrites one function in
+  // place with the whole module for reference, sets `changed`, and returns false with `error` set only for an
+  // internal failure. The pipeline prefers it to `run` and keeps consecutive SSA passes on one SSA copy of the module;
+  // `run` stays as the fallback for a module that cannot be converted.
+  bool (*runSsa)(SsaFunction &function,
+                 const SsaModule &module,
+                 const IrPassContext &context,
+                 bool &changed,
+                 std::string &error) = nullptr;
+  // Set for a pass whose job is to drop redundant instructions, such as the stack shuffles (Dup, Pop) that PSIR has and
+  // the SSA form never did: after `runSsa` the pipeline also writes back every function whose SSA form is smaller as
+  // PSIR than the PSIR it came from.
+  bool ssaCanonicalizes = false;
 };
 
 struct IrOptimizationPassReport {

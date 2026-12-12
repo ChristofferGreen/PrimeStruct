@@ -781,3 +781,16 @@ TEST_CASE("the flat loop faults on a bad function address as the step kernel doe
     CHECK(both.fast == both.step);
   }
 }
+
+TEST_CASE("a local only FileReadByte names still gets a frame slot in both kernels") {
+  using optimizer_test::assemble;
+  // The handle is not a file, so the read reports an error code and leaves the local alone. The local is named by
+  // nothing but the FileReadByte, which must still size the frame.
+  const primec::IrModule module =
+      optimizer_test::moduleOf(assemble({"PushI32 -1", "FileReadByte 3", "ReturnI32"}));
+  const BothKernels both = runBoth(module);
+  INFO(both.step.error);
+  CHECK(both.step.ok);
+  CHECK(both.step.result != 0);
+  CHECK(both.fast == both.step);
+}

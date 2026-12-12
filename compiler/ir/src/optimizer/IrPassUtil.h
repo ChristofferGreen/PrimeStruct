@@ -110,38 +110,11 @@ private:
   bool changed_ = false;
 };
 
-// Pass entry points (one translation unit each).
+// The PSIR form of cfg-simplify. It reads no operand stack depths, so it also handles a module whose paths disagree
+// about them, which the SSA conversion rejects; every other pass runs on the SSA form (see ssa/SsaPasses.h).
 bool runCfgSimplifyPass(IrModule &module,
                         const IrPassContext &context,
                         bool &changed,
                         std::string &error);
-bool runConstFoldPass(IrModule &module,
-                      const IrPassContext &context,
-                      bool &changed,
-                      std::string &error);
-bool runPeepholePass(IrModule &module,
-                     const IrPassContext &context,
-                     bool &changed,
-                     std::string &error);
-bool runLocalSroaPass(IrModule &module,
-                      const IrPassContext &context,
-                      bool &changed,
-                      std::string &error);
-bool runCopyPropPass(IrModule &module,
-                     const IrPassContext &context,
-                     bool &changed,
-                     std::string &error);
-bool runDeadStorePass(IrModule &module,
-                      const IrPassContext &context,
-                      bool &changed,
-                      std::string &error);
-bool runIfConvertPass(IrModule &module,
-                      const IrPassContext &context,
-                      bool &changed,
-                      std::string &error);
-bool runLoopRotatePass(IrModule &module,
-                       const IrPassContext &context,
-                       bool &changed,
-                       std::string &error);
 
 } // namespace primec::ir_opt
