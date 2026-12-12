@@ -1033,9 +1033,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the unit and its tests exist; ARM64 native tests unchanged and passing
   - stop_rule: the plan builder; the emitter walk is TODO-7412.
 
-- [ ] TODO-7412: The ARM64 register-allocating emitter walks SSA instructions
+- [~] TODO-7412: The ARM64 register-allocating emitter walks SSA instructions
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae6ac1f8c9f6f2c8b), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
