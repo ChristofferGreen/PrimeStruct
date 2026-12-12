@@ -151,7 +151,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7470 | Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind resolvers | ready | gemini-audit |
-| TODO-7475 | The AST return info of a generic instance that returns a field of a local struct says array | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
@@ -722,20 +721,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - no call reaches the stages without a HIR expression over the whole release suite (counter, not committed)
     - `./scripts/compile.sh --release` green
   - stop_rule: the three resolvers, the node ids of the rewrites, and contract clauses in HIR.
-
-- [~] TODO-7475: The AST return info of a generic instance that returns a field of a local struct says array
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-af53343ab5e8b0023), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7459
-  - scope: `getReturnInfo` of `remember_first__t...`, `choose_left__t...`, `sum_pair__t...` (`examples/2.Inference/procedural_generic_box.prime`: `[return<T>] remember_first<T>([T] first, [T] second) { ... [BoxT] box{BoxT{first}}  return(box.value) }`) answers `returnsArray` with kind Int32 although the declared return is `i32`; the HIR return type is `i32` and the lowerer reads the HIR at the call stage (TODO-7448). Find the rule of `inferDefinitionReturnType` / `IrLowererLowerInferenceReturnInfoHelpers.cpp` that treats the returned struct field as an array, and fix it so the AST return info (still used to lower the function's own `return`) says scalar. Repro: `primec --emit=vm examples/2.Inference/procedural_generic_box.prime --entry /main` with a probe that prints `getReturnInfo` of the instance.
-  - acceptance:
-    - the AST return info of the three instances is scalar `i32` (unit test of the return-info helper)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: this return-info rule.
 
 - [~] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
   - owner: ai

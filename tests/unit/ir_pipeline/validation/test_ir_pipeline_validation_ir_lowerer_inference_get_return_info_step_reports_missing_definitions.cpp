@@ -1211,4 +1211,58 @@ TEST_CASE("ir lowerer inference expr-kind dispatch rejects stale indexed pointer
   CHECK(state.inferExprKind(tryExpr, locals) == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }
 
+TEST_CASE(
+    "ir lowerer inference get-return-info step reads a generic instance as its declared scalar") {
+  primec::Definition definition;
+  definition.fullPath = "/remember_first__t0123";
+  definition.semanticNodeId = 51;
+
+  std::unordered_map<std::string, const primec::Definition *> defMap = {
+      {definition.fullPath, &definition},
+  };
+  std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
+  std::unordered_set<std::string> returnInferenceStack;
+  const primec::ir_lowerer::LowerInferenceReturnInfoSetupInput returnInfoSetupInput =
+      primec::validation_test_support::defaultReturnInfoSetupInput(
+          primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
+
+  primec::SemanticProgram semanticProgram;
+  semanticProgram.callableSummaries.push_back(primec::SemanticProgramCallableSummary{
+      .returnKind = "i32",
+      .semanticNodeId = 51,
+      .fullPathId =
+          primec::semanticProgramInternCallTargetString(semanticProgram, definition.fullPath),
+  });
+  semanticProgram.publishedRoutingLookups.callableSummaryIndicesByPathId.insert_or_assign(
+      semanticProgram.callableSummaries.back().fullPathId, 0);
+  semanticProgram.returnFacts.push_back(primec::SemanticProgramReturnFact{
+      .returnKind = "i32",
+      .bindingTypeText = "i32",
+      .semanticNodeId = 51,
+      .definitionPathId =
+          primec::semanticProgramInternCallTargetString(semanticProgram, definition.fullPath),
+      .bindingTypeTextId = primec::semanticProgramInternCallTargetString(semanticProgram, "i32"),
+  });
+  semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId.insert_or_assign(51, 0);
+  const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+
+  const primec::ir_lowerer::LowerInferenceGetReturnInfoStepInput input = {
+      .defMap = &defMap,
+      .returnInfoCache = &returnInfoCache,
+      .returnInferenceStack = &returnInferenceStack,
+      .returnInfoSetupInput = &returnInfoSetupInput,
+      .semanticProgram = &semanticProgram,
+      .semanticIndex = &semanticIndex,
+  };
+
+  primec::ir_lowerer::ReturnInfo outInfo;
+  std::string error;
+  CHECK(primec::ir_lowerer::runLowerInferenceGetReturnInfoStep(
+      input, definition.fullPath, outInfo, error));
+  CHECK(error.empty());
+  CHECK_FALSE(outInfo.returnsArray);
+  CHECK_FALSE(outInfo.returnsVoid);
+  CHECK(outInfo.kind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
+}
+
 TEST_SUITE_END();

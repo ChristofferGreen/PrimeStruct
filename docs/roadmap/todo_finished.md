@@ -3342,6 +3342,7 @@ are left unarchived.
 | TODO-7458 | `at(...)` is a builtin in HIR but resolves to a definition in the AST | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7459 | Array request of a generic instance answers array in the AST and scalar in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7465 | `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7475 | The AST return info of a generic instance that returns a field of a local struct says array | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7490 | Differential matrix of the numeric edges (wraps, unsigned, shift counts, NaN compares, int/float conversion... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7491 | arm64 native templates and register-allocated code share one table of pure-opcode encodings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
