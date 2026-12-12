@@ -34,9 +34,8 @@ TEST_CASE("ir to cpp emitter writes numeric stack program") {
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("uint64_t ps_f0(Rt &rt) {") != std::string::npos);
-  // The emitter evaluates an integer operation of two constants itself.
-  CHECK(cpp.find("s0 = 5u;") != std::string::npos);
-  CHECK(cpp.find("return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(s0)));") !=
+  // The emitter evaluates an integer operation of two constants itself: the return reads the constant 5.
+  CHECK(cpp.find("return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(5u)));") !=
         std::string::npos);
   CHECK(cpp.find("int main(int argc, char **argv)") != std::string::npos);
   CHECK(cpp.find("return static_cast<int>(static_cast<int32_t>(ps_f0(rt)));") != std::string::npos);
@@ -63,8 +62,8 @@ TEST_CASE("ir to cpp emitter writes i64 arithmetic and comparisons") {
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   // The operations of a straight-line run are one expression.
-  CHECK(cpp.find("s0 = static_cast<uint64_t>((l0 - 5u) == 6u);") != std::string::npos);
-  CHECK(cpp.find("return s0;") != std::string::npos);
+  CHECK(cpp.find("const uint64_t psResult = static_cast<uint64_t>((l0 - 5u) == 6u);") !=
+        std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes u64 comparisons with canonical bool literals") {
@@ -105,7 +104,7 @@ TEST_CASE("ir to cpp emitter writes u64 comparisons with canonical bool literals
   CHECK(cpp.find("l2 = static_cast<uint64_t>(l0 < l1);") != std::string::npos);
   CHECK(cpp.find("l2 = static_cast<uint64_t>(l0 <= l1);") != std::string::npos);
   CHECK(cpp.find("l2 = static_cast<uint64_t>(l3 > l1);") != std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(l3 >= l1);") != std::string::npos);
+  CHECK(cpp.find("static_cast<int32_t>(static_cast<uint64_t>(l3 >= l1))") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes f64 to i32 conversion") {
@@ -128,10 +127,8 @@ TEST_CASE("ir to cpp emitter writes f64 to i32 conversion") {
   CHECK(cpp.find(
             "template <typename Int, typename Float>\ninline Int ps_float_to_int(Float value)") !=
         std::string::npos);
-  CHECK(cpp.find(
-            "s0 = "
-            "static_cast<uint64_t>(static_cast<int64_t>(ps_float_to_int<int32_t>(ps_f64(0u))));") !=
-        std::string::npos);
+  CHECK(cpp.find("static_cast<int32_t>(static_cast<uint64_t>(static_cast<int64_t>("
+                 "ps_float_to_int<int32_t>(ps_f64(0u)))))") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes f32 to i32 conversion clamp helper") {
@@ -191,7 +188,8 @@ TEST_CASE("ir to cpp emitter writes i64 float conversion clamp helpers") {
   CHECK(error.empty());
   CHECK(cpp.find("l0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f32(0u)));") !=
         std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f64(0u)));") !=
+  CHECK(cpp.find("const uint64_t psResult = "
+                 "static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f64(0u)));") !=
         std::string::npos);
 }
 
@@ -233,7 +231,8 @@ TEST_CASE("ir to cpp emitter writes u64 float conversion clamp helpers") {
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("l0 = ps_float_to_int<uint64_t>(ps_f32(0u));") != std::string::npos);
-  CHECK(cpp.find("s0 = ps_float_to_int<uint64_t>(ps_f64(0u));") != std::string::npos);
+  CHECK(cpp.find("const uint64_t psResult = ps_float_to_int<uint64_t>(ps_f64(0u));") !=
+        std::string::npos);
 }
 
 #include "test_ir_pipeline_to_cpp_file_io.h"
@@ -256,8 +255,11 @@ TEST_CASE("ir to cpp emitter writes jump and conditional jump control flow") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("if (0u == 0) goto L4;") != std::string::npos);
-  CHECK(cpp.find("goto L5;") != std::string::npos);
+  // The condition is the constant 0, so the program takes the jump without testing anything: the block of the
+  // constant 7 is entered by a goto and hands 7 to the join block, and no `if` tests the constant.
+  CHECK(cpp.find("if (0u") == std::string::npos);
+  CHECK(cpp.find("goto L") != std::string::npos);
+  CHECK(cpp.find(" = 7u;") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes call and callvoid dispatch") {
@@ -291,7 +293,7 @@ TEST_CASE("ir to cpp emitter writes call and callvoid dispatch") {
   CHECK(error.empty());
   CHECK(cpp.find("uint64_t ps_f0(Rt &rt);") != std::string::npos);
   CHECK(cpp.find("ps_f1(rt);") != std::string::npos);
-  CHECK(cpp.find("s0 = ps_f2(rt);") != std::string::npos);
+  CHECK(cpp.find(" = ps_f2(rt);") != std::string::npos);
   CHECK(cpp.find("return static_cast<int>(static_cast<int32_t>(ps_f0(rt)));") != std::string::npos);
 }
 
@@ -362,7 +364,7 @@ TEST_CASE("ir to cpp emitter supports large local indices") {
   CHECK(error.empty());
   CHECK(cpp.find("l2048 = 0") != std::string::npos);
   CHECK(cpp.find("l2048 = 1u;") != std::string::npos);
-  CHECK(cpp.find("s0 = l2048;") != std::string::npos);
+  CHECK(cpp.find("static_cast<int32_t>(l2048)") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter supports large address-of-local index") {
@@ -380,7 +382,7 @@ TEST_CASE("ir to cpp emitter supports large address-of-local index") {
   CHECK(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("uint64_t frame[4097] = {};") != std::string::npos);
-  CHECK(cpp.find("s0 = PS_L(4097);") != std::string::npos);
+  CHECK(cpp.find("const uint64_t psResult = PS_L(4097);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter supports large file-read local index") {
@@ -401,7 +403,7 @@ TEST_CASE("ir to cpp emitter supports large file-read local index") {
   CHECK(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("l2048 = 0") != std::string::npos);
-  CHECK(cpp.find("s0 = ps_file_read_byte(s0, l2048);") != std::string::npos);
+  CHECK(cpp.find(" = ps_file_read_byte(0u, l2048);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter rejects out-of-range call targets") {
@@ -541,7 +543,8 @@ TEST_CASE("ir to cpp emitter uses safe INT_MIN negation and wrapping ops") {
             "l2 = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>((uint64_t{0} - "
             "l0))));",
             bodyPos) != std::string::npos);
-  CHECK(cpp.find("s0 = ((uint64_t{0} - l1) + 1u);", bodyPos) != std::string::npos);
+  CHECK(cpp.find("const uint64_t psResult = ((uint64_t{0} - l1) + 1u);", bodyPos) !=
+        std::string::npos);
   CHECK(cpp.find("-static_cast<int32_t>", bodyPos) == std::string::npos);
   CHECK(cpp.find("-static_cast<int64_t>", bodyPos) == std::string::npos);
 }

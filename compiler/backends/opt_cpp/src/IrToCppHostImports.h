@@ -21,6 +21,7 @@ const char *hostCType(IrHostValueKind kind, bool isResult);
 
 // Checks every host import of `module` can be lowered: its name is a C identifier, no
 // import returns a bare string, and two imports of one name agree on their signature.
+bool validateHostImportsForCpp(const std::vector<IrHostImport> &imports, std::string &error);
 bool validateHostImportsForCpp(const IrModule &module, std::string &error);
 
 // `extern "C" { ... }` declaring each distinct import once, in import order; empty when

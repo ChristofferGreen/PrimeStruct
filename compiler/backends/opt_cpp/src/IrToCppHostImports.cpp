@@ -433,8 +433,12 @@ const char *hostCType(IrHostValueKind kind, bool isResult) {
 }
 
 bool validateHostImportsForCpp(const IrModule &module, std::string &error) {
+  return validateHostImportsForCpp(module.hostImports, error);
+}
+
+bool validateHostImportsForCpp(const std::vector<IrHostImport> &imports, std::string &error) {
   std::map<std::string, std::string> seen;
-  for (const IrHostImport &import : module.hostImports) {
+  for (const IrHostImport &import : imports) {
     if (!textHostFunctionName(import.name).empty()) {
       continue;  // answered by the generated program's runtime
     }

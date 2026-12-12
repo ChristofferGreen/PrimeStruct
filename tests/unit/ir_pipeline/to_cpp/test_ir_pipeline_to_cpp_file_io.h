@@ -13,6 +13,9 @@ TEST_CASE("ir to cpp emitter writes print and argv opcodes") {
   fn.instructions.push_back({primec::IrOpcode::PushArgc, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI32, 0});
   fn.instructions.push_back({primec::IrOpcode::PrintArgvUnsafe, primec::PrintFlagStderr});
+  // The argument count is printed, so the value the emitter writes for it is read.
+  fn.instructions.push_back({primec::IrOpcode::PushArgc, 0});
+  fn.instructions.push_back({primec::IrOpcode::PrintI32, 0});
   fn.instructions.push_back({primec::IrOpcode::ReturnVoid, 0});
   module.functions.push_back(fn);
 
@@ -20,14 +23,14 @@ TEST_CASE("ir to cpp emitter writes print and argv opcodes") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("ps_emit(std::to_string(static_cast<int32_t>(s0)), 1);") != std::string::npos);
+  CHECK(cpp.find("ps_emit(std::to_string(static_cast<int32_t>(5u)), 1);") != std::string::npos);
   CHECK(cpp.find("ps_emit(\"hello\", 5, 0);") != std::string::npos);
-  CHECK(cpp.find("const PsString &text = ps_string(ps_strings, PsStringCount, s0);") !=
+  CHECK(cpp.find("const PsString &text = ps_string(ps_strings, PsStringCount, 0u);") !=
         std::string::npos);
   CHECK(cpp.find("ps_emit(text.data, text.size, 1);") != std::string::npos);
   CHECK(cpp.find("static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(rt.argc)))") !=
         std::string::npos);
-  CHECK(cpp.find("ps_print_argv(rt, s1, 2, true);") != std::string::npos);
+  CHECK(cpp.find("ps_print_argv(rt, 0u, 2, true);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes string byte load opcode") {
@@ -48,8 +51,9 @@ TEST_CASE("ir to cpp emitter writes string byte load opcode") {
   CHECK(error.empty());
   CHECK(cpp.find("const PsString &text = ps_string(ps_strings, PsStringCount, 0);") !=
         std::string::npos);
-  CHECK(cpp.find("if (s0 >= text.size) {") != std::string::npos);
-  CHECK(cpp.find("s0 = static_cast<uint64_t>(static_cast<uint8_t>(text.data[s0]));") !=
+  CHECK(cpp.find("const uint64_t position = 1u;") != std::string::npos);
+  CHECK(cpp.find("if (position >= text.size) {") != std::string::npos);
+  CHECK(cpp.find(" = static_cast<uint64_t>(static_cast<uint8_t>(text.data[position]));") !=
         std::string::npos);
 }
 
@@ -77,7 +81,7 @@ TEST_CASE("ir to cpp emitter writes indirect local pointer opcodes") {
   CHECK(cpp.find("#define PS_R(address) ps_resolve(rt, frame, psBase, 1, (address))") !=
         std::string::npos);
   CHECK(cpp.find("*PS_R(PS_L(1)) = 8u;") != std::string::npos);
-  CHECK(cpp.find("s1 = *PS_R(PS_L(1));") != std::string::npos);
+  CHECK(cpp.find("static_cast<int32_t>(*PS_R(PS_L(1)))") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file io opcodes") {
@@ -109,9 +113,9 @@ TEST_CASE("ir to cpp emitter writes file io opcodes") {
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") != std::string::npos);
-  CHECK(cpp.find("ps_write_all(s1, text.data, text.size)") != std::string::npos);
-  CHECK(cpp.find("ps_file_flush(s1)") != std::string::npos);
-  CHECK(cpp.find("ps_file_close(s0)") != std::string::npos);
+  CHECK(cpp.find("ps_write_all(v0, text.data, text.size)") != std::string::npos);
+  CHECK(cpp.find("ps_file_flush(v0)") != std::string::npos);
+  CHECK(cpp.find("ps_file_close(v0)") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write u64 opcode") {
@@ -134,7 +138,7 @@ TEST_CASE("ir to cpp emitter writes file write u64 opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s1 = ps_file_write_text(s1, std::to_string(s2));") != std::string::npos);
+  CHECK(cpp.find("ps_file_write_text(v0, std::to_string(42u))") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write i32 opcode") {
@@ -157,7 +161,8 @@ TEST_CASE("ir to cpp emitter writes file write i32 opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s1 = ps_file_write_text(s1, std::to_string(static_cast<int32_t>(s2)));") !=
+  CHECK(cpp.find("ps_file_write_text(v0, "
+                 "std::to_string(static_cast<int32_t>(UINT64_C(0xffffffffffffffef))))") !=
         std::string::npos);
 }
 
@@ -181,7 +186,8 @@ TEST_CASE("ir to cpp emitter writes file write i64 opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s1 = ps_file_write_text(s1, std::to_string(ps_s64(s2)));") != std::string::npos);
+  CHECK(cpp.find("ps_file_write_text(v0, std::to_string(ps_s64(UINT64_C(0xffffffffffffffed))))") !=
+        std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write byte opcode") {
@@ -204,7 +210,7 @@ TEST_CASE("ir to cpp emitter writes file write byte opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s1 = ps_file_write_byte(s1, s2);") != std::string::npos);
+  CHECK(cpp.find("ps_file_write_byte(v0, 65u)") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write newline opcode") {
@@ -226,7 +232,7 @@ TEST_CASE("ir to cpp emitter writes file write newline opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("s1 = ps_file_write_newline(s1);") != std::string::npos);
+  CHECK(cpp.find("ps_file_write_newline(v0)") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write string opcode") {
@@ -250,7 +256,7 @@ TEST_CASE("ir to cpp emitter writes file write string opcode") {
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
   CHECK(cpp.find("ps_string(ps_strings, PsStringCount, 1)") != std::string::npos);
-  CHECK(cpp.find("s1 = ps_write_all(s1, text.data, text.size);") != std::string::npos);
+  CHECK(cpp.find("ps_write_all(v0, text.data, text.size);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file open read opcode") {

@@ -230,9 +230,19 @@ bool BodyConverter::convertOperation(const IrInstruction &instruction, std::stri
     error =
         std::string("opcode ") + irOpcodeInfo(instruction.op)->name + " has no instruction form";
     return false;
-  case SsaSignatureStatus::BadImmediate:
+  case SsaSignatureStatus::BadImmediate: {
+    const char *what = "an immediate";
+    if (instruction.op == IrOpcode::Call || instruction.op == IrOpcode::CallVoid ||
+        instruction.op == IrOpcode::TaskSpawn) {
+      what = "a call target";
+    } else if (instruction.op == IrOpcode::CallHost) {
+      what = "a host import";
+    } else if (instruction.op == IrOpcode::FunctionAddress) {
+      what = "a function address";
+    }
     error = std::string("opcode ") + irOpcodeInfo(instruction.op)->name + " in " + func_.name +
-            " has an immediate the module does not define";
+            " has " + what + " the module does not define";
+  }
     return false;
   }
   std::vector<SsaValueId> operands;
@@ -330,7 +340,10 @@ bool BodyConverter::convertInstruction(size_t index,
     if (!popOperands(1, operands, error)) {
       return false;
     }
-    const SsaType type = returnTypeOfOpcode(instruction.op);
+    SsaType type = returnTypeOfOpcode(instruction.op);
+    if (type == SsaType::I32 && func_.returnType == SsaType::I64) {
+      type = SsaType::I64;
+    }
     ssaSetRet(func_, current_, coerce(operands[0], ssaMaskOf(type)));
     func_.blocks[current_].terminator.debugId = instruction.debugId;
     terminated = true;
@@ -452,8 +465,25 @@ bool convertPsirFunctionBody(const SsaFunctionConversion &conversion, std::strin
   IrCfg cfg;
   IrCfgError cfgError;
   if (!buildIrCfg(psir, conversion.module, cfg, cfgError)) {
+    const char *reason = "inconsistent or underflowing operand stack";
+    switch (cfgError.kind) {
+    case IrCfgErrorKind::InvalidJumpTarget:
+      reason = "jump target out of range";
+      break;
+    case IrCfgErrorKind::UnsupportedOpcode:
+      reason = "unsupported opcode";
+      break;
+    case IrCfgErrorKind::StackUnderflow:
+      reason = "inconsistent or underflowing operand stack (underflow)";
+      break;
+    case IrCfgErrorKind::InvalidDup:
+      reason = "inconsistent or underflowing operand stack (Dup on an empty stack)";
+      break;
+    default:
+      break;
+    }
     error = "function " + psir.name + ": the control-flow graph is not well formed (instruction " +
-            std::to_string(cfgError.instructionIndex) + ")";
+            std::to_string(cfgError.instructionIndex) + "): " + reason;
     return false;
   }
   BodyConverter converter(conversion, psir, cfg);

@@ -1011,6 +1011,13 @@ than changing `exe`/`cpp` in place:
 
 #### Implementation status and measurements (2026-10-03)
 
+Update (2026-12-12): the emitter now works from the typed SSA form (`SsaModule`), not the stack form described next.
+Each SSA value is a C++ expression folded into its single use, or a variable `v<n>` when it is used twice or across
+blocks; block parameters are assigned on the edges; blocks are labels; locals are `l<n>` or slots of `frame`. The
+`s<d>` slot variables, the depth bookkeeping from `IrCfg.h` and the expression stack are gone. The generated source is
+the same size and the host compile and run times are equal (within noise) or better. The text below describes the
+original stack-form emitter.
+
 `optexe` and `optcpp` are implemented in `compiler/backends/opt_cpp/src/IrToOptCppEmitter.cpp` with its runtime text in
 `IrToOptCppRuntime.h`. Deviation from the plan above: there is no register form. The emitter works on the stack
 form directly, using the shared CFG (`IrCfg.h`) for per-block stack depths: stack depth *d* is the C++ variable

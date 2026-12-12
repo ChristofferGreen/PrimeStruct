@@ -22,11 +22,18 @@ struct FieldCopy {
   uint64_t srcOffset = 0;
 };
 
-// The length of `frame[N]` at the start of `text`, or 0.
+// The length of the address variable at the start of `text`: `frame[N]` or a value variable (`v12`, `a0`); 0 if none.
 size_t frameSlotLength(std::string_view text) {
   constexpr std::string_view prefix = "frame[";
   if (text.substr(0, prefix.size()) != prefix) {
-    return 0;
+    if (text.empty() || (text[0] != 'v' && text[0] != 'a')) {
+      return 0;
+    }
+    size_t at = 1;
+    while (at < text.size() && text[at] >= '0' && text[at] <= '9') {
+      ++at;
+    }
+    return at > 1 ? at : 0;
   }
   size_t at = prefix.size();
   const size_t digits = at;

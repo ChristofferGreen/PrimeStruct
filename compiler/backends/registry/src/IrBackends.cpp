@@ -133,6 +133,91 @@ IrModule pruneIrModuleToReachableFunctions(const IrModule &module) {
   return pruned;
 }
 
+SsaModule pruneSsaModuleToReachableFunctions(const SsaModule &module) {
+  const std::size_t functionCount = module.functions.size();
+  if (functionCount == 0 || module.entryIndex < 0 ||
+      static_cast<std::size_t>(module.entryIndex) >= functionCount) {
+    return module;
+  }
+  const auto callsFunction = [](const SsaInstruction &instruction) {
+    return instruction.kind == SsaInstructionKind::Op &&
+           (instruction.op == IrOpcode::Call || instruction.op == IrOpcode::CallVoid ||
+            instruction.op == IrOpcode::TaskSpawn || instruction.op == IrOpcode::FunctionAddress);
+  };
+  std::vector<bool> reachable(functionCount, false);
+  std::deque<std::size_t> pending;
+  reachable[static_cast<std::size_t>(module.entryIndex)] = true;
+  pending.push_back(static_cast<std::size_t>(module.entryIndex));
+  while (!pending.empty()) {
+    const std::size_t functionIndex = pending.front();
+    pending.pop_front();
+    for (const SsaBlock &block : module.functions[functionIndex].blocks) {
+      for (const SsaInstruction &instruction : block.instructions) {
+        if (!callsFunction(instruction)) {
+          continue;
+        }
+        const std::size_t target = static_cast<std::size_t>(instruction.imm);
+        if (target < functionCount && !reachable[target]) {
+          reachable[target] = true;
+          pending.push_back(target);
+        }
+      }
+    }
+  }
+  std::vector<int32_t> oldToNew(functionCount, -1);
+  SsaModule pruned;
+  pruned.schemaVersion = module.schemaVersion;
+  pruned.stringTable = module.stringTable;
+  pruned.structLayouts = module.structLayouts;
+  pruned.instructionSourceMap = module.instructionSourceMap;
+  pruned.stringPushesMarked = module.stringPushesMarked;
+  for (std::size_t oldIndex = 0; oldIndex < functionCount; ++oldIndex) {
+    if (reachable[oldIndex]) {
+      oldToNew[oldIndex] = static_cast<int32_t>(pruned.functions.size());
+      pruned.functions.push_back(module.functions[oldIndex]);
+    }
+  }
+  pruned.entryIndex = oldToNew[static_cast<std::size_t>(module.entryIndex)];
+  std::vector<int32_t> hostOldToNew(module.hostImports.size(), -1);
+  for (SsaFunction &function : pruned.functions) {
+    for (SsaBlock &block : function.blocks) {
+      for (SsaInstruction &instruction : block.instructions) {
+        if (instruction.kind != SsaInstructionKind::Op) {
+          continue;
+        }
+        if (instruction.op == IrOpcode::CallHost) {
+          const std::size_t oldImport = static_cast<std::size_t>(instruction.imm);
+          if (oldImport < hostOldToNew.size()) {
+            if (hostOldToNew[oldImport] < 0) {
+              hostOldToNew[oldImport] = static_cast<int32_t>(pruned.hostImports.size());
+              pruned.hostImports.push_back(module.hostImports[oldImport]);
+            }
+            instruction.imm = static_cast<uint64_t>(hostOldToNew[oldImport]);
+          }
+        } else if (callsFunction(instruction)) {
+          const std::size_t oldTarget = static_cast<std::size_t>(instruction.imm);
+          if (oldTarget < oldToNew.size() && oldToNew[oldTarget] >= 0) {
+            instruction.imm = static_cast<uint64_t>(oldToNew[oldTarget]);
+          }
+        }
+      }
+    }
+  }
+  return pruned;
+}
+
+// The C++ of the reachable part of a module: from its SSA form when the pipeline has one, else from the PSIR.
+bool emitPrunedCppSource(IrToOptCppEmitter &emitter,
+                         const IrModule *psir,
+                         const SsaModule *ssa,
+                         std::string &cppSource,
+                         std::string &error) {
+  if (ssa != nullptr) {
+    return emitter.emitSsaSource(pruneSsaModuleToReachableFunctions(*ssa), cppSource, error);
+  }
+  return emitter.emitSource(pruneIrModuleToReachableFunctions(*psir), cppSource, error);
+}
+
 class VmIrBackend final : public IrBackend {
 public:
   std::string_view emitKind() const override {
@@ -479,14 +564,34 @@ public:
     return true;
   }
 
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
-            IrBackendEmitResult & /*result*/,
+            IrBackendEmitResult &result,
             std::string &error) const override {
-    const IrModule prunedModule = pruneIrModuleToReachableFunctions(module);
+    return emitFrom(&module, nullptr, options, result, error);
+  }
+
+  bool emitSsa(const SsaModule &module,
+               const IrModule & /*psir*/,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult &result,
+               std::string &error) const override {
+    return emitFrom(nullptr, &module, options, result, error);
+  }
+
+private:
+  bool emitFrom(const IrModule *psir,
+                const SsaModule *ssa,
+                const IrBackendEmitOptions &options,
+                IrBackendEmitResult & /*result*/,
+                std::string &error) const {
     std::string cppSource;
     IrToOptCppEmitter emitter;
-    if (!emitter.emitSource(prunedModule, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-cpp failed without diagnostic";
       }
@@ -531,18 +636,38 @@ public:
     return true;
   }
 
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
-            IrBackendEmitResult & /*result*/,
+            IrBackendEmitResult &result,
             std::string &error) const override {
-    const IrModule prunedModule = pruneIrModuleToReachableFunctions(module);
+    return emitFrom(&module, nullptr, options, result, error);
+  }
+
+  bool emitSsa(const SsaModule &module,
+               const IrModule & /*psir*/,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult &result,
+               std::string &error) const override {
+    return emitFrom(nullptr, &module, options, result, error);
+  }
+
+private:
+  bool emitFrom(const IrModule *psir,
+                const SsaModule *ssa,
+                const IrBackendEmitOptions &options,
+                IrBackendEmitResult & /*result*/,
+                std::string &error) const {
     const std::filesystem::path outputPath(options.outputPath);
     std::filesystem::path cppPath = outputPath;
     cppPath.replace_extension(".cpp");
 
     std::string cppSource;
     IrToOptCppEmitter emitter;
-    if (!emitter.emitSource(prunedModule, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-cpp failed without diagnostic";
       }
@@ -594,14 +719,34 @@ public:
     return true;
   }
 
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
-            IrBackendEmitResult & /*result*/,
+            IrBackendEmitResult &result,
             std::string &error) const override {
-    const IrModule prunedModule = pruneIrModuleToReachableFunctions(module);
+    return emitFrom(&module, nullptr, options, result, error);
+  }
+
+  bool emitSsa(const SsaModule &module,
+               const IrModule & /*psir*/,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult &result,
+               std::string &error) const override {
+    return emitFrom(nullptr, &module, options, result, error);
+  }
+
+private:
+  bool emitFrom(const IrModule *psir,
+                const SsaModule *ssa,
+                const IrBackendEmitOptions &options,
+                IrBackendEmitResult & /*result*/,
+                std::string &error) const {
     IrToOptCppEmitter emitter;
     std::string cppSource;
-    if (!emitter.emitSource(prunedModule, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-optcpp failed without diagnostic";
       }
@@ -646,18 +791,38 @@ public:
     return true;
   }
 
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
-            IrBackendEmitResult & /*result*/,
+            IrBackendEmitResult &result,
             std::string &error) const override {
-    const IrModule prunedModule = pruneIrModuleToReachableFunctions(module);
+    return emitFrom(&module, nullptr, options, result, error);
+  }
+
+  bool emitSsa(const SsaModule &module,
+               const IrModule & /*psir*/,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult &result,
+               std::string &error) const override {
+    return emitFrom(nullptr, &module, options, result, error);
+  }
+
+private:
+  bool emitFrom(const IrModule *psir,
+                const SsaModule *ssa,
+                const IrBackendEmitOptions &options,
+                IrBackendEmitResult & /*result*/,
+                std::string &error) const {
     const std::filesystem::path outputPath(options.outputPath);
     std::filesystem::path cppPath = outputPath;
     cppPath.replace_extension(".cpp");
 
     IrToOptCppEmitter emitter;
     std::string cppSource;
-    if (!emitter.emitSource(prunedModule, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-optcpp failed without diagnostic";
       }

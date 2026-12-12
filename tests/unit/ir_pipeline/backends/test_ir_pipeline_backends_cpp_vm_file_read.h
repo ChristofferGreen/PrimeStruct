@@ -4,7 +4,7 @@
 
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("ps_string(ps_strings, PsStringCount, 1)") != std::string::npos);
-  CHECK(source.find("s1 = ps_write_all(s1, text.data, text.size);") != std::string::npos);
+  CHECK(source.find("ps_write_all(v0, text.data, text.size)") != std::string::npos);
   }
 
 TEST_CASE("cpp-ir backend writes file read path") {
@@ -41,7 +41,7 @@ TEST_CASE("cpp-ir backend writes file read path") {
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 0)") !=
         std::string::npos);
-  CHECK(source.find("ps_file_close(s0)") != std::string::npos);
+  CHECK(source.find("ps_file_close(v0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file write path") {
@@ -78,7 +78,7 @@ TEST_CASE("cpp-ir backend writes file write path") {
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") !=
         std::string::npos);
-  CHECK(source.find("ps_file_close(s0)") != std::string::npos);
+  CHECK(source.find("ps_file_close(v0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file append path") {
@@ -115,7 +115,7 @@ TEST_CASE("cpp-ir backend writes file append path") {
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 2)") !=
         std::string::npos);
-  CHECK(source.find("ps_file_close(s0)") != std::string::npos);
+  CHECK(source.find("ps_file_close(v0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits file io helpers when unused") {

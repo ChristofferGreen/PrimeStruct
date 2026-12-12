@@ -39,7 +39,7 @@ TEST_CASE("cpp-ir backend writes indirect local pointer paths") {
   CHECK(source.find("#define PS_R(address) ps_resolve(rt, frame, psBase, 1, (address))") !=
         std::string::npos);
   CHECK(source.find("*PS_R(PS_L(1)) = 8u;") != std::string::npos);
-  CHECK(source.find("s1 = *PS_R(PS_L(1));") != std::string::npos);
+  CHECK(source.find("static_cast<int32_t>(*PS_R(PS_L(1)))") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend rejects dup and pop stack underflows via cfg verification") {
@@ -142,9 +142,9 @@ TEST_CASE("cpp-ir backend writes file io paths") {
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") !=
         std::string::npos);
-  CHECK(source.find("ps_write_all(s1, text.data, text.size)") != std::string::npos);
-  CHECK(source.find("ps_file_flush(s1)") != std::string::npos);
-  CHECK(source.find("ps_file_close(s0)") != std::string::npos);
+  CHECK(source.find("ps_write_all(v0, text.data, text.size)") != std::string::npos);
+  CHECK(source.find("ps_file_flush(v0)") != std::string::npos);
+  CHECK(source.find("ps_file_close(v0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file write u64 path") {
@@ -183,7 +183,7 @@ TEST_CASE("cpp-ir backend writes file write u64 path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("s1 = ps_file_write_text(s1, std::to_string(s2));") != std::string::npos);
+  CHECK(source.find("ps_file_write_text(v0, std::to_string(123u))") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file write i32 path") {
@@ -222,7 +222,8 @@ TEST_CASE("cpp-ir backend writes file write i32 path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("s1 = ps_file_write_text(s1, std::to_string(static_cast<int32_t>(s2)));") !=
+  CHECK(source.find("ps_file_write_text(v0, "
+                    "std::to_string(static_cast<int32_t>(UINT64_C(0xffffffffffffffef))))") !=
         std::string::npos);
 }
 
@@ -262,8 +263,9 @@ TEST_CASE("cpp-ir backend writes file write i64 path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("s1 = ps_file_write_text(s1, std::to_string(ps_s64(s2)));") !=
-        std::string::npos);
+  CHECK(
+      source.find("ps_file_write_text(v0, std::to_string(ps_s64(UINT64_C(0xffffffffffffffed))))") !=
+      std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file write byte path") {
@@ -302,7 +304,7 @@ TEST_CASE("cpp-ir backend writes file write byte path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("s1 = ps_file_write_byte(s1, s2);") != std::string::npos);
+  CHECK(source.find("ps_file_write_byte(v0, 65u)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file write newline path") {
@@ -340,7 +342,7 @@ TEST_CASE("cpp-ir backend writes file write newline path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("s1 = ps_file_write_newline(s1);") != std::string::npos);
+  CHECK(source.find("ps_file_write_newline(v0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file write string path") {

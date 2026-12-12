@@ -118,7 +118,7 @@ TEST_CASE("cpp-ir backend writes u64 compare source with canonical bool literals
 
   const std::string source = readTextFile(outputPath);
   // A comparison of two constants is evaluated by the emitter.
-  CHECK(source.find("s0 = 1u;") != std::string::npos);
+  CHECK(source.find("static_cast<int32_t>(1u)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend traps on empty non-entry function bodies") {
@@ -447,6 +447,6 @@ TEST_CASE("cpp-ir backend writes string byte load paths") {
 
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("ps_string(ps_strings, PsStringCount, 0)") != std::string::npos);
-  CHECK(source.find("if (s0 >= text.size)") != std::string::npos);
-  CHECK(source.find("text.data[s0]") != std::string::npos);
+  CHECK(source.find("if (position >= text.size)") != std::string::npos);
+  CHECK(source.find("text.data[position]") != std::string::npos);
 }

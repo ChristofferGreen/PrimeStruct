@@ -1404,7 +1404,7 @@ main() {
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
   CHECK(output.find("ps_string(ps_strings, PsStringCount, 0)") != std::string::npos);
-  CHECK(output.find("if (s0 >= text.size)") != std::string::npos);
+  CHECK(output.find("if (position >= text.size)") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for string indexing") {

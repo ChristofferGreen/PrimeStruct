@@ -1,8 +1,6 @@
-#include "IrToOptCppExpressionStack.h"
+#include "IrToOptCppPureExpressions.h"
 
-#include <algorithm>
 #include <sstream>
-#include <utility>
 
 namespace primec::optcpp {
 
@@ -255,137 +253,8 @@ bool pureOpcodeMayFault(IrOpcode op) {
   return op == IrOpcode::DivI32 || op == IrOpcode::DivI64 || op == IrOpcode::DivU64;
 }
 
-namespace {
-
-// A longer expression is written to its slot: the C++ compiler's time grows with the depth of an expression.
-constexpr size_t MaxFoldedExpressionBytes = 2048;
-
-} // namespace
-
-ExpressionStack::ExpressionStack(std::ostream &out, size_t slotCount)
-    : out_(out), pending_(slotCount + 1) {
-}
-
-void ExpressionStack::push(
-    int64_t depth, std::string expr, bool readsMemory, bool mayFault, int64_t maxSlotRef) {
-  Pending &entry = pending_[static_cast<size_t>(depth)];
-  entry.expr = std::move(expr);
-  entry.active = true;
-  entry.readsMemory = readsMemory;
-  entry.mayFault = mayFault;
-  entry.maxSlotRef = maxSlotRef;
-  entry.isLiteral = false;
-}
-
-void ExpressionStack::pushLiteral(int64_t depth, uint64_t value) {
-  push(depth,
-       value < ShortLiteralLimit ? std::to_string(value) + "u" : wideLiteral(value),
-       false,
-       false);
-  Pending &entry = pending_[static_cast<size_t>(depth)];
-  entry.isLiteral = true;
-  entry.literalValue = value;
-}
-
-std::string ExpressionStack::wideOperand(int64_t depth) const {
-  const Pending &entry = pending_[static_cast<size_t>(depth)];
-  return entry.active && entry.isLiteral ? wideLiteral(entry.literalValue) : operand(depth);
-}
-
-bool ExpressionStack::literal(int64_t depth, uint64_t &valueOut) const {
-  const Pending &entry = pending_[static_cast<size_t>(depth)];
-  if (!entry.active || !entry.isLiteral) {
-    return false;
-  }
-  valueOut = entry.literalValue;
-  return true;
-}
-
-std::string ExpressionStack::operand(int64_t depth) const {
-  const Pending &entry = pending_[static_cast<size_t>(depth)];
-  return entry.active ? entry.expr : "s" + std::to_string(depth);
-}
-
-bool ExpressionStack::isConstant(int64_t depth) const {
-  const Pending &entry = pending_[static_cast<size_t>(depth)];
-  return entry.active && !entry.readsMemory && !entry.mayFault && entry.maxSlotRef < 0;
-}
-
-void ExpressionStack::prepareOperands(int64_t depth, int64_t count) {
-  int64_t lastFaulting = -1;
-  for (int64_t at = depth; at < depth + count; ++at) {
-    const Pending &entry = pending_[static_cast<size_t>(at)];
-    if (entry.active && entry.mayFault) {
-      if (lastFaulting >= 0) {
-        materialize(lastFaulting);
-      }
-      lastFaulting = at;
-    }
-  }
-}
-
-void ExpressionStack::combine(
-    int64_t depth, int64_t count, std::string expr, bool readsMemory, bool mayFault) {
-  int64_t maxSlotRef = -1;
-  for (int64_t at = depth; at < depth + count; ++at) {
-    Pending &entry = pending_[static_cast<size_t>(at)];
-    if (entry.active) {
-      readsMemory = readsMemory || entry.readsMemory;
-      mayFault = mayFault || entry.mayFault;
-      maxSlotRef = std::max(maxSlotRef, entry.maxSlotRef);
-      entry.active = false;
-    } else {
-      maxSlotRef = std::max(maxSlotRef, at);
-    }
-  }
-  const bool tooLong = expr.size() > MaxFoldedExpressionBytes;
-  push(depth, std::move(expr), readsMemory, mayFault, maxSlotRef);
-  if (tooLong) {
-    materialize(depth);
-  }
-}
-
-void ExpressionStack::consume(int64_t depth) {
-  pending_[static_cast<size_t>(depth)].active = false;
-}
-
-void ExpressionStack::drop(int64_t depth) {
-  if (pending_[static_cast<size_t>(depth)].active &&
-      pending_[static_cast<size_t>(depth)].mayFault) {
-    materialize(depth);
-  }
-  consume(depth);
-}
-
-void ExpressionStack::materialize(int64_t depth) {
-  Pending &entry = pending_[static_cast<size_t>(depth)];
-  if (!entry.active) {
-    return;
-  }
-  // A value below that names this slot reads it before it changes.
-  for (int64_t below = 0; below < depth; ++below) {
-    const Pending &lower = pending_[static_cast<size_t>(below)];
-    if (lower.active && lower.maxSlotRef >= depth) {
-      materialize(below);
-    }
-  }
-  out_ << "  s" << depth << " = " << entry.expr << ";\n";
-  entry.active = false;
-}
-
-void ExpressionStack::materializeBelow(int64_t depth) {
-  for (int64_t at = 0; at < depth && at < static_cast<int64_t>(pending_.size()); ++at) {
-    materialize(at);
-  }
-}
-
-void ExpressionStack::materializeMemoryReadersBelow(int64_t depth) {
-  for (int64_t at = 0; at < depth; ++at) {
-    const Pending &entry = pending_[static_cast<size_t>(at)];
-    if (entry.active && entry.readsMemory) {
-      materialize(at);
-    }
-  }
+std::string literalText(uint64_t value) {
+  return value < ShortLiteralLimit ? std::to_string(value) + "u" : wideLiteral(value);
 }
 
 } // namespace primec::optcpp

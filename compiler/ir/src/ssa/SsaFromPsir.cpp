@@ -10,10 +10,12 @@ namespace {
 constexpr size_t MaxInferenceRounds = 6;
 
 // The return type of each function from the return opcodes in its body: a PSIR function says what it returns only by
-// returning it. Fails for a function that returns two kinds of value.
-bool collectReturnTypes(const IrModule &module,
+// returning it. Fails for a function that returns two kinds of value (a 32-bit and a 64-bit integer are one kind).
+// A problem found is reported in `deferred`: the bodies are converted first, so a function whose operand stack
+// is broken says so before its return kinds do.
+void collectReturnTypes(const IrModule &module,
                         std::vector<SsaType> &returnTypes,
-                        std::string &error) {
+                        std::string &deferred) {
   returnTypes.assign(module.functions.size(), SsaType::Void);
   std::vector<bool> returnsVoid(module.functions.size(), false);
   std::vector<bool> returnsValue(module.functions.size(), false);
@@ -44,16 +46,28 @@ bool collectReturnTypes(const IrModule &module,
       default:
         continue;
       }
+      const bool integers =
+          (type == SsaType::I32 || type == SsaType::I64) &&
+          (returnTypes[index] == SsaType::I32 || returnTypes[index] == SsaType::I64);
+      if (returnsValue[index] && integers && returnTypes[index] != type) {
+        // A 32-bit and a 64-bit integer return in one function: it returns a 64-bit integer, and a slot already
+        // holds an i32 sign-extended.
+        returnTypes[index] = SsaType::I64;
+        continue;
+      }
       if (returnsValue[index] && returnTypes[index] != type) {
-        error = "function " + function.name + " returns two kinds of value";
-        return false;
+        if (deferred.empty()) {
+          deferred = "function " + function.name + " returns two kinds of value";
+        }
+        continue;
       }
       returnsValue[index] = true;
       returnTypes[index] = type;
     }
     if (returnsValue[index] && returnsVoid[index]) {
-      error = "function " + function.name + " returns a value on one path and nothing on another";
-      return false;
+      if (deferred.empty()) {
+        deferred = "function " + function.name + " returns a value on one path and nothing on another";
+      }
     }
   }
   // A function that never returns can be called as one that returns a value: its result is never read.
@@ -67,13 +81,14 @@ bool collectReturnTypes(const IrModule &module,
         continue;
       }
       if (returnsVoid[callee]) {
-        error = "Call of function " + module.functions[callee].name + ", which returns nothing";
-        return false;
+        if (deferred.empty()) {
+          deferred = "Call of function " + module.functions[callee].name + ", which returns nothing";
+        }
+        continue;
       }
       returnTypes[callee] = SsaType::I64;
     }
   }
-  return true;
 }
 
 // What the type inference may not conclude: parameters that callers the module does not show also fill, and slots
@@ -136,9 +151,8 @@ bool convertPsirToSsa(const IrModule &module,
                       SsaConversionStats *stats,
                       const SsaConversionOptions &options) {
   std::vector<SsaType> returnTypes;
-  if (!collectReturnTypes(module, returnTypes, error)) {
-    return false;
-  }
+  std::string returnTypeError;
+  collectReturnTypes(module, returnTypes, returnTypeError);
   const SsaTypeTable pinned = pinnedTable(module);
 
   SsaTypeTable current = pinned;
@@ -179,6 +193,10 @@ bool convertPsirToSsa(const IrModule &module,
         stats->instructions += block.instructions.size();
       }
     }
+  }
+  if (!returnTypeError.empty()) {
+    error = returnTypeError;
+    return false;
   }
   out = std::move(candidate);
   return true;

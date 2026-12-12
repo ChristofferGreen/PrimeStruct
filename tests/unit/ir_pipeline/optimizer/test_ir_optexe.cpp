@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <set>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -532,7 +533,8 @@ TEST_CASE("optexe writes a field copy as one statement") {
   CHECK(contains(source, "#define PS_R(address) ps_resolve(rt, frame, psBase, 4, (address))\n"));
   CHECK(contains(source, "  *PS_R((PS_L(3) + 8u)) = *PS_R((PS_L(1) + 8u));\n"));
   CHECK(contains(source, "  frame[1] = 7u;\n"));
-  CHECK_FALSE(contains(source, "  s2 = "));
+  // No temporary is written: every value of the copy is part of the statement.
+  CHECK_FALSE(contains(source, "\n  v"));
   expectMatchesVm(module, "folded_field_copy", 1);
 }
 
@@ -602,13 +604,23 @@ TEST_CASE("optexe writes only the labels that a jump names") {
   const primec::IrModule module = optimizer_test::moduleOf(optimizer_test::assemble(
       {"PushI32 1", "JumpIfZero 5", "PushI32 7", "Jump 6", "PushI32 9", "PushI32 3", "ReturnI32"}));
   const std::string source = emitted(module);
-  CHECK(contains(source, "goto L5;"));
-  CHECK(contains(source, "goto L6;"));
-  CHECK(contains(source, "\nL5:;\n"));
-  CHECK(contains(source, "\nL6:;\n"));
+  // Every label is the target of a goto and every goto names a label that is written; a block entered by falling
+  // through (the entry block, the block after a branch) has no label.
+  std::set<std::string> jumped;
+  for (size_t at = source.find("goto L"); at != std::string::npos;
+       at = source.find("goto L", at + 1)) {
+    jumped.insert(source.substr(at + 5, source.find(';', at) - at - 5));
+  }
+  std::set<std::string> labels;
+  for (size_t at = source.find("\nL"); at != std::string::npos; at = source.find("\nL", at + 1)) {
+    const size_t end = source.find(":;\n", at);
+    if (end != std::string::npos && end - at < 12) {
+      labels.insert(source.substr(at + 1, end - at - 1));
+    }
+  }
+  CHECK_FALSE(jumped.empty());
+  CHECK(labels == jumped);
   CHECK_FALSE(contains(source, "\nL0:;\n"));
-  CHECK_FALSE(contains(source, "\nL2:;\n"));
-  CHECK_FALSE(contains(source, "\nL4:;\n"));
   expectMatchesVm(module, "jump_target_labels", 7);
 }
 

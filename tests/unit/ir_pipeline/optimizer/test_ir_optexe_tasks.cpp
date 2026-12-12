@@ -676,10 +676,16 @@ TEST_CASE("only an optexe module with task opcodes gets the task runtime") {
   CHECK(contains(tasks, "= ps_task_wait("));
   CHECK(contains(tasks, "std::_Exit(code)"));
 
-  // A spawn of a function the module does not have faults when it runs, with the VM's message.
-  const std::string missing = emitted(
-      moduleOf({functionOf("/main", 0, {{IrOpcode::TaskSpawn, 9}, {IrOpcode::ReturnI32, 0}})}));
-  CHECK(contains(missing, "ps_fault(\"invalid task function in IR\");"));
+  // A spawn of a function the module does not have is refused when the IR is converted to SSA, with a diagnostic
+  // that names the opcode and the function, where the VM faults when the spawn runs.
+  std::string missingSource;
+  std::string missingError;
+  CHECK_FALSE(primec::IrToOptCppEmitter().emitSource(
+      moduleOf({functionOf("/main", 0, {{IrOpcode::TaskSpawn, 9}, {IrOpcode::ReturnI32, 0}})}),
+      missingSource,
+      missingError));
+  CHECK(contains(missingError, "TaskSpawn"));
+  CHECK(contains(missingError, "/main"));
 }
 
 TEST_CASE("primec lowers a spawned scalar call to a task for optexe") {
@@ -1168,9 +1174,9 @@ TEST_CASE("only an optexe module with atomic opcodes gets the atomic runtime") {
                                                             {IrOpcode::AtomicLoad, 64},
                                                             {IrOpcode::ReturnI32, 0}})}));
   CHECK(contains(atomics, "std::atomic_ref<uint64_t>"));
-  CHECK(contains(atomics, " = ps_atomic_add(ps_resolve_atomic(rt, "));
+  CHECK(contains(atomics, "ps_atomic_add(ps_resolve_atomic(rt, "));
   CHECK(contains(atomics, ", true);"));
-  CHECK(contains(atomics, " = ps_atomic_load(ps_resolve_atomic(rt, "));
+  CHECK(contains(atomics, "ps_atomic_load(ps_resolve_atomic(rt, "));
   // No task opcode, so no task runtime.
   CHECK_FALSE(contains(atomics, "pthread_create"));
 }

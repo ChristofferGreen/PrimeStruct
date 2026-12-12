@@ -4,14 +4,18 @@ set(PRIMESTRUCT_OPT_CPP_SOURCES
   src/ExternalTooling.cpp
   src/CppPrecompiledHeader.cpp
   src/IrToOptCppEmitter.cpp
-  src/IrToOptCppExpressionStack.cpp
   src/IrToOptCppFieldCopies.cpp
+  src/IrToOptCppPureExpressions.cpp
+  src/IrToOptCppSsaFunction.cpp
+  src/IrToOptCppSsaHostCalls.cpp
+  src/IrToOptCppSsaOps.cpp
+  src/IrToOptCppSsaValues.cpp
   src/IrToCppHostImports.cpp
 )
 
 add_library(primec_opt_cpp_lib ${PRIMESTRUCT_OPT_CPP_SOURCES})
 target_include_directories(primec_opt_cpp_lib PUBLIC ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
-target_link_libraries(primec_opt_cpp_lib PUBLIC primec_ir_core_lib primec_frontend_lib primec_support_lib)
+target_link_libraries(primec_opt_cpp_lib PUBLIC primec_ir_lib primec_ir_core_lib primec_frontend_lib primec_support_lib)
 # The optexe and optimized exe compiles keep a precompiled header of the runtime's standard headers here, built on
 # first use (compiler/backends/opt_cpp/include/primec/backend/CppPrecompiledHeader.h); it is inside the build directory, never outside the checkout.
 target_compile_definitions(primec_opt_cpp_lib PRIVATE

@@ -3316,6 +3316,7 @@ are left unarchived.
 | TODO-7380 | `cfg-simplify` has no stack-bytecode version | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7386 | The unused layers of `IrVirtualRegister` are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7387 | The VM backend takes an `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7389 | `optcpp` emits from an `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7398 | The lowerer answers Unknown for the `data` pointer field of a `String` and `StringView` but Int64 for every... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7399 | The lowerer's kind of a struct value depends on the expression that built it, not on the struct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7399 | The lowerer's kind of a struct value depends on the expression that built it, not on the struct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
