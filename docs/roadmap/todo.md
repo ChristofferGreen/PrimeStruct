@@ -766,9 +766,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
-- [ ] TODO-7354: Read binding types from HIR and delete `IrLowererBindingTypeHelpers*`
+- [~] TODO-7354: Read binding types from HIR and delete `IrLowererBindingTypeHelpers*`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a3b25ddc3ed640ad1), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
