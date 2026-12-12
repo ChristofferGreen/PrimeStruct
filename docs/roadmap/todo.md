@@ -742,9 +742,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: the two functions and their callers.
 
-- [ ] TODO-7456: Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR
+- [~] TODO-7456: Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
   - parallel_track: gemini-audit
