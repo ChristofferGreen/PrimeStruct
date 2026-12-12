@@ -720,9 +720,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: the three resolvers, the node ids of the rewrites, and contract clauses in HIR.
 
-- [ ] TODO-7475: The AST return info of a generic instance that returns a field of a local struct says array
+- [~] TODO-7475: The AST return info of a generic instance that returns a field of a local struct says array
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-af53343ab5e8b0023), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
   - parallel_track: gemini-audit
