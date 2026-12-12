@@ -235,6 +235,44 @@ TEST_CASE("hir value kind: a call, construction, block or if of a pointer, refer
   }
 }
 
+TEST_CASE("hir value kind: an element read of a struct is a handle slot for an owning struct, a "
+          "slot group for plain data") {
+  HirKindFixture fixture;
+  fixture.addStruct("/Particle", {"i32", "i32"});
+  fixture.addStruct("/Tile", {"/std/text/String", "i32"});
+  const uint64_t plainAt = fixture.add("/Particle", fixture.builtin("/std/collections/vector/at"));
+  const uint64_t ownedAt =
+      fixture.add("/Tile", fixture.builtin("/std/intrinsics/memory/at_unsafe"));
+
+  CHECK(ask(fixture, plainAt).kind == ValueKind::Unknown);
+  CHECK(ask(fixture, plainAt).rule == HirValueKindRule::StructElement);
+  CHECK(ask(fixture, ownedAt).kind == ValueKind::Int64);
+  CHECK(ask(fixture, ownedAt).rule == HirValueKindRule::StructElement);
+}
+
+TEST_CASE("hir value kind: a struct value has one kind whichever expression built it") {
+  HirKindFixture fixture;
+  fixture.addStruct("/Tile", {"/std/text/String", "i32"});
+  fixture.addStruct("/Function0", {"i32"});
+  fixture.addFunction("/Function0/Destroy");
+  const uint64_t call = fixture.add("/Tile", fixture.call("/make_tile"));
+  const uint64_t construct = fixture.add("/Tile", primec::HirConstructExpr{});
+  const uint64_t element = fixture.add("/Tile", fixture.builtin("/std/collections/vector/at"));
+  const uint64_t closure = fixture.add("/Function0", primec::HirConstructExpr{});
+  const uint64_t pointerCall = fixture.add("Pointer<u8>", fixture.call("/make_pointer"));
+  const uint64_t scalarCall = fixture.add("i32", fixture.call("/plus"));
+  const primec::HirIndex index(fixture.module);
+
+  for (const uint64_t node : {call, construct, element, closure}) {
+    const auto answer = primec::ir_lowerer::structValueKindOfHirExpr(index, node);
+    REQUIRE(answer.has_value());
+    CHECK(answer->kind == ValueKind::Int64);
+  }
+  CHECK_FALSE(primec::ir_lowerer::structValueKindOfHirExpr(index, pointerCall).has_value());
+  CHECK_FALSE(primec::ir_lowerer::structValueKindOfHirExpr(index, scalarCall).has_value());
+  CHECK_FALSE(primec::ir_lowerer::structValueKindOfHirExpr(index, 9999).has_value());
+}
+
 TEST_CASE("hir value kind: an expression with no rule or no HIR node has no answer") {
   HirKindFixture fixture;
   const uint64_t literal = fixture.add("/Item", primec::HirIntLiteralExpr{});

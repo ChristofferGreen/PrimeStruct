@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
-| TODO-7399 | The lowerer's kind of a struct value depends on the expression that built it, not on the struct | ready | gemini-audit |
 | TODO-7400 | The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expression is Unknown | ready | gemini-audit |
 | TODO-7401 | A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | ready | gemini-audit |
@@ -708,21 +707,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - full release gate green
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
-
-- [~] TODO-7399: The lowerer's kind of a struct value depends on the expression that built it, not on the struct
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a4662caad00a3838e), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found by TODO-7362
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: `inferExprKind` answers by syntax: a construction `Map<K, V>{...}` or a `__Function0__T` lambda value answers Int32 (22 + 6 sites), a call that returns `/std/math/Vec2` (`make_vector`, `normalize`, `identity`) answers Unknown (20 sites) where a call returning `/std/text/String` answers Int64, a `vector/at` of a `String`, `SyncCode`, `Evidence` or `ChoiceOption` element answers Int64 (12 sites) where the element is a struct the HIR types by its path, and `vector/at__t...` of `String` answers Int32/UInt8 (2 sites). A struct is one slot group or one handle, whatever expression built it. Define the answer once per struct (the `PlainStructValue`/`HandleValue` rules of `valueKindOfHirExpr`) and make the AST stage follow it.
-  - acceptance:
-    - no expression of struct type answers a scalar kind (Int32, UInt8) and a call, a construction and an element read of the same struct answer the same kind; `valueKindOfHirExpr` and the AST agree on these sites.
-    - `./scripts/compile.sh --release` green
-  - stop_rule: this one disagreement; the other leaves found by TODO-7362 stay their own.
-  - repro: dual-computation counter of TODO-7362: `/__Function0__T` construction ast=Int32 hir=Int64 (22 sites in the suite), `/std/math/Vec2` call ast=Unknown hir=Int64 (20), `vector/at` of `/std/text/String` ast=Int64 hir=Unknown (6).
 
 - [~] TODO-7400: The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expression is Unknown
   - owner: ai

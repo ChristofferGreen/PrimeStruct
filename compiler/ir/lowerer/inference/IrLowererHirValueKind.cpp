@@ -179,11 +179,37 @@ std::optional<HirValueKindAnswer> builtinAggregateRule(const ExprView &view) {
   return HirValueKindAnswer{ValueKind::Unknown, HirValueKindRule::BuiltinAggregate};
 }
 
+// `at`/`at_unsafe` of a vector, array or map whose element is a struct: the element is read as the struct is built or
+// returned, one handle slot for a struct that owns a handle and a slot group with no kind for plain data.
+std::optional<HirValueKindAnswer> structElementRule(const ExprView &view) {
+  const std::string_view leaf = builtinLeaf(view);
+  if (leaf != "at" && leaf != "at_unsafe") {
+    return std::nullopt;
+  }
+  switch (structShapeOf(view)) {
+  case StructShape::NotAStruct:
+    return std::nullopt;
+  case StructShape::PlainScalars:
+    return HirValueKindAnswer{ValueKind::Unknown, HirValueKindRule::StructElement};
+  case StructShape::OwnsHandle:
+    return HirValueKindAnswer{ValueKind::Int64, HirValueKindRule::StructElement};
+  }
+  return std::nullopt;
+}
+
 std::optional<HirValueKindAnswer> collectionReturnRule(const ExprView &view) {
   if (!std::holds_alternative<HirCallExpr>(view.expr.payload) || !isCollectionOrBorrowOfCollection(view.typeText)) {
     return std::nullopt;
   }
   return HirValueKindAnswer{ValueKind::Unknown, HirValueKindRule::CollectionReturn};
+}
+
+bool isCallShaped(const HirExpr::Payload &payload) {
+  return std::holds_alternative<HirCallExpr>(payload) ||
+         std::holds_alternative<HirBuiltinCallExpr>(payload) ||
+         std::holds_alternative<HirConstructExpr>(payload) ||
+         std::holds_alternative<HirBlockExpr>(payload) ||
+         std::holds_alternative<HirIfExpr>(payload);
 }
 
 bool isValueCarrier(const HirExpr::Payload &payload) {
@@ -210,8 +236,15 @@ using RuleFn = std::optional<HirValueKindAnswer> (*)(const ExprView &);
 
 // The stage rules in the order the lowerer's inference reaches them.
 constexpr RuleFn Rules[] = {
-    fileErrorWhyRule, scalarTypeRule,       resultRule,         elementAccessRule,
-    fieldRule,        builtinAggregateRule, collectionReturnRule, plainStructValueRule,
+    fileErrorWhyRule,
+    scalarTypeRule,
+    resultRule,
+    elementAccessRule,
+    fieldRule,
+    structElementRule,
+    builtinAggregateRule,
+    collectionReturnRule,
+    plainStructValueRule,
     handleValueRule,
 };
 
@@ -229,6 +262,8 @@ std::string_view hirValueKindRuleName(HirValueKindRule rule) {
     return "ResultValue";
   case HirValueKindRule::ElementAccess:
     return "ElementAccess";
+  case HirValueKindRule::StructElement:
+    return "StructElement";
   case HirValueKindRule::BuiltinAggregate:
     return "BuiltinAggregate";
   case HirValueKindRule::HandleField:
@@ -253,6 +288,19 @@ std::optional<HirValueKindAnswer> valueKindOfHirExpr(const HirIndex &index, cons
     }
   }
   return std::nullopt;
+}
+
+std::optional<HirValueKindAnswer> structValueKindOfHirExpr(const HirIndex &index,
+                                                           uint64_t semanticNodeId) {
+  const HirExpr *expr = index.findExpr(semanticNodeId);
+  if (expr == nullptr || !isCallShaped(expr->payload)) {
+    return std::nullopt;
+  }
+  const ExprView view{index.module(), *expr, index.module().types.canonicalText(expr->typeId)};
+  if (structShapeOf(view) == StructShape::NotAStruct) {
+    return std::nullopt;
+  }
+  return valueKindOfHirExpr(index, *expr);
 }
 
 std::optional<HirValueKindAnswer> valueKindOfHirExpr(const HirIndex &index, uint64_t semanticNodeId) {

@@ -26,6 +26,8 @@ enum class HirValueKindRule {
   // `at`/`at_unsafe` of a pointer or a reference: the HIR type is the element location `Pointer<T>` or
   // `Reference<T>`, the kind is the scalar `T` and Unknown for any other element.
   ElementAccess,
+  // `at`/`at_unsafe` whose element is a struct: Int64 for a struct that owns a handle, Unknown for plain data.
+  StructElement,
   // A builtin that yields a pointer, a struct or a collection (`alloc`, `reinterpret`, `location`, `borrow`): Unknown.
   BuiltinAggregate,
   // A field of pointer or reference type: Int64.
@@ -54,5 +56,11 @@ std::optional<HirValueKindAnswer> valueKindOfHirExpr(const HirIndex &index, cons
 
 // The same for the HIR node of the AST node with this semantic node id; nullopt when the node has no HIR expression.
 std::optional<HirValueKindAnswer> valueKindOfHirExpr(const HirIndex &index, uint64_t semanticNodeId);
+
+// The same, only for a call-shaped expression whose type is a struct: nullopt for any other type. A struct value is one
+// handle slot or a slot group whichever expression built it, so the lowerer asks the HIR for it instead of answering by the
+// syntax of the expression.
+std::optional<HirValueKindAnswer> structValueKindOfHirExpr(const HirIndex &index,
+                                                           uint64_t semanticNodeId);
 
 } // namespace primec::ir_lowerer

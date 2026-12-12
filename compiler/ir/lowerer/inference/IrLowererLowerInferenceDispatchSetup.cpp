@@ -13,6 +13,8 @@
 #include "primec/support/BuiltinGenericTypes.h"
 
 #include <vector>
+#include "core/IrLowererHirScope.h"
+#include "inference/IrLowererHirValueKind.h"
 #include "inference/IrLowererLowerInferenceDispatchSetupFileLocal.h"
 
 namespace primec::ir_lowerer {
@@ -777,6 +779,21 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
     default:
       return LocalInfo::ValueKind::Unknown;
     }
+  };
+  // A struct value has one kind whatever expression built it; the staged answers above depend on the expression.
+  stateInOut.inferExprKind = [stagedInferExprKind = std::move(stateInOut.inferExprKind)](
+                                 const Expr &expr,
+                                 const LocalMap &localsIn) -> LocalInfo::ValueKind {
+    const LocalInfo::ValueKind stagedKind = stagedInferExprKind(expr, localsIn);
+    if (expr.kind() != Expr::Kind::Call || expr.semanticNodeId == 0) {
+      return stagedKind;
+    }
+    const HirIndex *hirIndex = currentHirIndex();
+    if (hirIndex == nullptr) {
+      return stagedKind;
+    }
+    const auto structAnswer = structValueKindOfHirExpr(*hirIndex, expr.semanticNodeId);
+    return structAnswer ? structAnswer->kind : stagedKind;
   };
   return true;
 }
