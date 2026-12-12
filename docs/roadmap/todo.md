@@ -820,9 +820,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: optimizer pass migration to `SsaModule` only; backend lowering cutover is `TODO-6862`.
   - notes: split 2026-12-12 into TODO-7370 (a VM `FileReadByte` frame slot bug found on the way), TODO-7371 (SSA pass manager, compact emission, `peephole`), TODO-7372 (`const-fold`), TODO-7373 (`cfg-simplify`), TODO-7374 (`dead-store`, `copy-prop`), TODO-7375 (`local-sroa`), TODO-7376 (`loop-rotate`, `if-convert`), TODO-7377 (`IrInliner` assessment), TODO-7378 (seven stack versions deleted) and TODO-7379 (benchmark comparison, in `todo_log.md`); still open: TODO-7380 (`cfg-simplify` has no PSIR version) and TODO-7381 (the optimizer starts from lowered SSA, blocked on TODO-6862). This leaf finishes when TODO-7380 and TODO-7381 do.
 
-- [ ] TODO-7380: `cfg-simplify` has no stack-bytecode version
+- [~] TODO-7380: `cfg-simplify` has no stack-bytecode version
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a5a3472c105d90de0), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-optimizer
