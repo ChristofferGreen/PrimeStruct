@@ -79,7 +79,10 @@ public:
     return false;
   }
   // Emits from SSA; the same module `emit` would get, so the result is the same. Only called when `emitsFromSsa`.
+  // `psir` is the PSIR form of `module` that the optimizer's write-back already holds (it writes every function a pass
+  // changed back from SSA), so a backend whose target is PSIR runs it as it is and converts nothing a second time.
   virtual bool emitSsa(const SsaModule &module,
+                       const IrModule &psir,
                        const IrBackendEmitOptions &options,
                        IrBackendEmitResult &result,
                        std::string &error) const;

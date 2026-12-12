@@ -272,8 +272,7 @@ bool runIrBackend(const primec::IrBackend &backend,
   emitOptions.vmReplaySyncPath = options.vmReplaySyncPath;
   bool emitted = false;
   if (ssa.has_value()) {
-    ir = {};
-    emitted = backend.emitSsa(*ssa, emitOptions, result, error);
+    emitted = backend.emitSsa(*ssa, ir, emitOptions, result, error);
   } else {
     emitted = backend.emit(ir, emitOptions, result, error);
   }
