@@ -740,9 +740,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: this one disagreement; the other leaves found by TODO-7362 stay their own.
   - repro: dual-computation counter of TODO-7362: `/__Function0__T` construction ast=Int32 hir=Int64 (22 sites in the suite), `/std/math/Vec2` call ast=Unknown hir=Int64 (20), `vector/at` of `/std/text/String` ast=Int64 hir=Unknown (6).
 
-- [ ] TODO-7400: The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expression is Unknown
+- [~] TODO-7400: The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expression is Unknown
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a4662caad00a3838e), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found by TODO-7362
   - parallel_track: gemini-audit
