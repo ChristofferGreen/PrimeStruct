@@ -37,6 +37,38 @@ std::vector<size_t> reversePostOrder(const IrCfg &cfg) {
   return std::vector<size_t>(post.rbegin(), post.rend());
 }
 
+// `Push c; JumpIfZero L` where nothing else jumps to the test has a known outcome: this path takes `L` or falls through,
+// and the other arm is never entered. The operand stack of the dead arm may be deeper or shallower than the live one's at
+// a join, which no block of the SSA form could take as parameters, so the pair is rewritten before the blocks are
+// formed: the push becomes a jump to the next instruction (it pushes nothing now) and the test a jump to its outcome.
+// Instruction indices stay the same, so jump targets and debug ids need no translation.
+IrFunction withConstantBranchesFolded(const IrFunction &function) {
+  IrFunction folded = function;
+  const size_t count = folded.instructions.size();
+  std::vector<bool> isTarget(count + 1, false);
+  for (const IrInstruction &instruction : folded.instructions) {
+    if ((instruction.op == IrOpcode::Jump || instruction.op == IrOpcode::JumpIfZero) &&
+        instruction.imm <= count) {
+      isTarget[static_cast<size_t>(instruction.imm)] = true;
+    }
+  }
+  for (size_t index = 0; index + 1 < count; ++index) {
+    IrInstruction &push = folded.instructions[index];
+    IrInstruction &test = folded.instructions[index + 1];
+    if (test.op != IrOpcode::JumpIfZero || isTarget[index + 1] || push.isStringLiteral ||
+        irOpcodeCategory(push.op) != IrOpCategory::ConstInt) {
+      continue;
+    }
+    const bool zero =
+        push.op == IrOpcode::PushI32 ? static_cast<int32_t>(push.imm) == 0 : push.imm == 0;
+    push.op = IrOpcode::Jump;
+    push.imm = index + 1;
+    test.op = IrOpcode::Jump;
+    test.imm = zero ? test.imm : index + 2;
+  }
+  return folded;
+}
+
 SsaType returnTypeOfOpcode(IrOpcode op) {
   switch (op) {
   case IrOpcode::ReturnI32:
@@ -414,7 +446,9 @@ bool BodyConverter::run(std::string &error) {
 } // namespace
 
 bool convertPsirFunctionBody(const SsaFunctionConversion &conversion, std::string &error) {
-  const IrFunction &psir = conversion.module.functions[conversion.functionIndex];
+  const IrFunction &original = conversion.module.functions[conversion.functionIndex];
+  const IrFunction psir =
+      conversion.foldConstantBranches ? withConstantBranchesFolded(original) : original;
   IrCfg cfg;
   IrCfgError cfgError;
   if (!buildIrCfg(psir, conversion.module, cfg, cfgError)) {

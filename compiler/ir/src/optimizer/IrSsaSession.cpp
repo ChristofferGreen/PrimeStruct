@@ -20,7 +20,7 @@ IrSsaSession::Outcome IrSsaSession::run(IrModule &module,
   }
   if (!valid_) {
     std::string conversionError;
-    if (!convertPsirToSsa(module, ssa_, conversionError)) {
+    if (!convertPsirToSsa(module, ssa_, conversionError, nullptr, {true})) {
       unsupported_ = true;
       return Outcome::Unsupported;
     }

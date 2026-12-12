@@ -20,6 +20,13 @@ struct SsaConversionStats {
   size_t rounds = 0;
 };
 
+struct SsaConversionOptions {
+  // A `JumpIfZero` right after a constant push, with no other jump to it, has one outcome: the conversion follows only
+  // that edge, so the arm that is never entered does not have to agree with the live one on the operand stack depth at
+  // a join. The default keeps both edges, as the PSIR shows them.
+  bool foldConstantBranches = false;
+};
+
 // Converts a PSIR module into typed SSA form. The module must be one the IR validator accepts; the conversion reports
 // what it cannot follow (a body whose operand stack depth is not consistent, a function that returns two kinds of value)
 // in `error`.
@@ -37,6 +44,7 @@ struct SsaConversionStats {
 bool convertPsirToSsa(const IrModule &module,
                       SsaModule &out,
                       std::string &error,
-                      SsaConversionStats *stats = nullptr);
+                      SsaConversionStats *stats = nullptr,
+                      const SsaConversionOptions &options = {});
 
 } // namespace primec

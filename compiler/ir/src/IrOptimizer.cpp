@@ -1,6 +1,5 @@
 #include "primec/ir/IrOptimizer.h"
 
-#include "optimizer/IrPassUtil.h"
 #include "optimizer/IrSsaSession.h"
 #include "optimizer/ssa/SsaPasses.h"
 #include "primec/ir/IrCfg.h"
@@ -66,7 +65,7 @@ const std::vector<IrOptimizationPass> &irOptimizationPasses() {
         "code",
         1,
         IrTargetsUnstructured},
-       &ir_opt::runCfgSimplifyPass,
+       nullptr,
        &ir_opt::runCfgSimplifySsa,
        true},
       {{"const-fold",

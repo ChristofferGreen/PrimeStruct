@@ -133,7 +133,8 @@ SsaModule skeleton(const IrModule &module,
 bool convertPsirToSsa(const IrModule &module,
                       SsaModule &out,
                       std::string &error,
-                      SsaConversionStats *stats) {
+                      SsaConversionStats *stats,
+                      const SsaConversionOptions &options) {
   std::vector<SsaType> returnTypes;
   if (!collectReturnTypes(module, returnTypes, error)) {
     return false;
@@ -153,7 +154,8 @@ bool convertPsirToSsa(const IrModule &module,
       if (module.functions[index].isImport) {
         continue;
       }
-      const SsaFunctionConversion conversion{module, index, current, observed, candidate, casts};
+      const SsaFunctionConversion conversion{
+          module, index, current, observed, candidate, casts, options.foldConstantBranches};
       if (!convertPsirFunctionBody(conversion, error)) {
         return false;
       }

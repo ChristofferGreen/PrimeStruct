@@ -32,6 +32,8 @@ struct SsaFunctionConversion {
   SsaModule &ssa;
   // Counts the Cast instructions the conversion inserted.
   size_t &castCount;
+  // See SsaConversionOptions::foldConstantBranches.
+  bool foldConstantBranches = false;
 };
 
 // Fills ssa.functions[functionIndex].blocks. Returns false with `error` for a body the conversion cannot follow (a
