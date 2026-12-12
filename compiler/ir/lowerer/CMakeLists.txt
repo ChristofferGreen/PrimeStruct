@@ -200,7 +200,6 @@ set(_primestruct_ir_lowerer_sources
   inference/IrLowererSetupTypeMethodTargetHelpers.cpp
   inference/IrLowererSetupTypeReceiverTargetHelpers.cpp
   inference/IrLowererSetupTypeHelpers.cpp
-  inference/IrLowererSetupTypeReturnKindHelpers.cpp
   inference/IrLowererSetupTypeStructPathHelpers.cpp
   statements/IrLowererStatementBindingStatementEmit.cpp
   statements/IrLowererStatementBindingHelpers.cpp

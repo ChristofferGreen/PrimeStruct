@@ -11,12 +11,10 @@ namespace primec {
 namespace {
 
 std::string trimContractText(std::string_view text) {
-  while (!text.empty() &&
-         std::isspace(static_cast<unsigned char>(text.front()))) {
+  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) {
     text.remove_prefix(1);
   }
-  while (!text.empty() &&
-         std::isspace(static_cast<unsigned char>(text.back()))) {
+  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) {
     text.remove_suffix(1);
   }
   return std::string(text);
@@ -26,8 +24,7 @@ bool isContractSymbolText(std::string_view text) {
   if (text.empty()) {
     return false;
   }
-  if (!std::isalpha(static_cast<unsigned char>(text.front())) &&
-      text.front() != '_') {
+  if (!std::isalpha(static_cast<unsigned char>(text.front())) && text.front() != '_') {
     return false;
   }
   return std::all_of(text.begin(), text.end(), [](char ch) {
@@ -45,8 +42,7 @@ findTopLevelContractRelation(std::string_view text) {
   int bracketDepth = 0;
   for (std::size_t i = 0; i + 1 < text.size(); ++i) {
     const char ch = text[i];
-    if (angleDepth == 0 && parenDepth == 0 && braceDepth == 0 &&
-        bracketDepth == 0) {
+    if (angleDepth == 0 && parenDepth == 0 && braceDepth == 0 && bracketDepth == 0) {
       const std::string_view op = text.substr(i, 2);
       if (op == "==" || op == "!=" || op == ">=" || op == "<=") {
         return std::make_pair(i, std::string(op));
@@ -177,8 +173,8 @@ std::vector<std::string> splitTopLevelContractArgs(std::string_view text) {
       ++bracketDepth;
     } else if (ch == ']') {
       bracketDepth = std::max(0, bracketDepth - 1);
-    } else if (ch == ',' && angleDepth == 0 && parenDepth == 0 &&
-               braceDepth == 0 && bracketDepth == 0) {
+    } else if (ch == ',' && angleDepth == 0 && parenDepth == 0 && braceDepth == 0 &&
+               bracketDepth == 0) {
       pushSegment(i);
       start = i + 1;
     }
@@ -194,31 +190,28 @@ bool extractContractComparison(const std::string &sourceText,
                                bool valueEquality,
                                std::string &comparisonNameOut,
                                std::vector<std::string> &operandTextsOut) {
-  if (const auto relation = findTopLevelContractRelation(sourceText);
-      relation.has_value()) {
+  if (const auto relation = findTopLevelContractRelation(sourceText); relation.has_value()) {
     comparisonNameOut = comparisonCallNameForRelation(relation->second);
     if (comparisonNameOut.empty()) {
       return false;
     }
     operandTextsOut.push_back(
         trimContractText(std::string_view(sourceText).substr(0, relation->first)));
-    operandTextsOut.push_back(trimContractText(std::string_view(sourceText).substr(
-        relation->first + relation->second.size())));
+    operandTextsOut.push_back(trimContractText(
+        std::string_view(sourceText).substr(relation->first + relation->second.size())));
     return true;
   }
   const auto callParen = findTopLevelContractCallParen(sourceText);
   if (!callParen.has_value() || sourceText.back() != ')') {
     return false;
   }
-  std::string calleeText =
-      trimContractText(std::string_view(sourceText).substr(0, *callParen));
+  std::string calleeText = trimContractText(std::string_view(sourceText).substr(0, *callParen));
   std::string templateArgsText;
   if (!calleeText.empty() && calleeText.back() == '>') {
     const std::size_t templateStart = calleeText.find('<');
     if (templateStart != std::string::npos) {
       templateArgsText =
-          calleeText.substr(templateStart + 1,
-                            calleeText.size() - templateStart - 2);
+          calleeText.substr(templateStart + 1, calleeText.size() - templateStart - 2);
       calleeText = trimContractText(calleeText.substr(0, templateStart));
     }
   }
@@ -231,16 +224,15 @@ bool extractContractComparison(const std::string &sourceText,
       operandTextsOut.push_back(std::move(arg));
     }
   }
-  const std::string callArgsText = sourceText.substr(
-      *callParen + 1, sourceText.size() - *callParen - 2);
+  const std::string callArgsText =
+      sourceText.substr(*callParen + 1, sourceText.size() - *callParen - 2);
   for (std::string &arg : splitTopLevelContractArgs(callArgsText)) {
     operandTextsOut.push_back(std::move(arg));
   }
   return true;
 }
 
-const Expr *findDefinitionParameter(const Definition &definition,
-                                    std::string_view name) {
+const Expr *findDefinitionParameter(const Definition &definition, std::string_view name) {
   for (const Expr &param : definition.parameters) {
     if (param.name() == name) {
       return &param;
@@ -254,8 +246,7 @@ bool parseContractIntegerLiteral(std::string_view text, Expr &exprOut) {
   int intWidth = 32;
   bool isUnsigned = false;
   auto stripSuffix = [&](std::string_view suffix, int width, bool unsignedFlag) {
-    if (digits.size() > suffix.size() &&
-        digits.substr(digits.size() - suffix.size()) == suffix) {
+    if (digits.size() > suffix.size() && digits.substr(digits.size() - suffix.size()) == suffix) {
       digits.remove_suffix(suffix.size());
       intWidth = width;
       isUnsigned = unsignedFlag;
@@ -321,10 +312,8 @@ bool classifyContractOperand(const Definition &definition,
     return true;
   }
   if (text.rfind("count(", 0) == 0 && text.size() > 7 && text.back() == ')') {
-    const std::string inner = trimContractText(
-        std::string_view(text).substr(6, text.size() - 7));
-    if (isContractSymbolText(inner) &&
-        findDefinitionParameter(definition, inner) != nullptr) {
+    const std::string inner = trimContractText(std::string_view(text).substr(6, text.size() - 7));
+    if (isContractSymbolText(inner) && findDefinitionParameter(definition, inner) != nullptr) {
       Expr argExpr;
       argExpr.setKind(Expr::Kind::Name);
       argExpr.setName(inner);
@@ -371,7 +360,6 @@ bool classifyContractOperand(const Definition &definition,
 
 } // namespace
 
-
 namespace {
 
 // The runtime-checkable predicates of the transforms called `transformName` on a definition.
@@ -412,16 +400,15 @@ bool collectContractChecks(const Definition &definition,
       const bool rhsOk =
           classifyContractOperand(definition, operandTexts[1], postcondition, rhsKind, rhs);
       if (!lhsOk || !rhsOk) {
-        error = "unsupported runtime contract predicate operand on " +
-                definition.fullPath + ": " + sourceText;
+        error = "unsupported runtime contract predicate operand on " + definition.fullPath + ": " +
+                sourceText;
         return false;
       }
       if (lhsKind == ContractOperandKind::CompileTimeOnly ||
           rhsKind == ContractOperandKind::CompileTimeOnly) {
         continue;
       }
-      if (lhsKind == ContractOperandKind::Literal &&
-          rhsKind == ContractOperandKind::Literal) {
+      if (lhsKind == ContractOperandKind::Literal && rhsKind == ContractOperandKind::Literal) {
         if (postcondition) {
           error = "ensure predicate on " + definition.fullPath +
                   " must read the result or a parameter: " + sourceText;

@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
-| TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | ready | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7506 | A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR | ready | gemini-audit |
@@ -706,23 +705,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
 
-- [~] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-af53343ab5e8b0023), 2026-12-12
-  - created_at: 2026-12-11
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - children: TODO-7447 (return facts of HIR), TODO-7448 (definition calls), TODO-7449 (method calls), TODO-7450 (count and capacity), TODO-7470 (calls with no HIR expression, then delete the method/count/capacity resolvers). This leaf is the last: it deletes what is left of the files.
-  - scope: `compiler/ir/lowerer/inference/IrLowererSetupTypeReturnKindHelpers.cpp` and `IrLowererSetupTypeReturnKindHelpersFileLocal.h` (resolveMethodCallReturnKind, resolveDefinitionCallReturnKind, resolveCountMethodCallReturnKind, resolveCapacityMethodCallReturnKind): the value kind a call returns is the `typeId` of its `HirExpr`, not a re-derivation from the callee's transforms, the receiver's locals and `SemanticProgram` strings. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
-  - acceptance:
-    - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
-    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
-    - `./scripts/compile.sh --release` green
-  - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
-
 - [ ] TODO-7353: Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*`
   - owner: ai
   - status: ready
@@ -843,7 +825,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7352, TODO-7353, TODO-7354, TODO-7355, TODO-7356
+  - blocked_on: TODO-7353, TODO-7354, TODO-7355, TODO-7356
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit

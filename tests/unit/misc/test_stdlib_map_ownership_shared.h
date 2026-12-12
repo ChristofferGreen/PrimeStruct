@@ -208,7 +208,6 @@ struct MapOwnershipSources {
   std::string setupTypeMethodTargetSource;
   std::string setupTypeMethodCallSource;
   std::string setupTypeReceiverTargetSource;
-  std::string setupTypeReturnKindSource;
   std::string lowererStructReturnPathSource;
   std::string setupTypeCollectionSource;
   std::string countAccessSource;
@@ -617,9 +616,6 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   const std::string setupTypeReceiverTargetSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
                "IrLowererSetupTypeReceiverTargetHelpers.cpp");
-  const std::string setupTypeReturnKindSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
-               "IrLowererSetupTypeReturnKindHelpers.cpp");
   const std::string lowererStructReturnPathSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "structs" /
                "IrLowererStructReturnPathHelpers.cpp");
@@ -743,7 +739,6 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   REQUIRE(!setupTypeMethodTargetSource.empty());
   REQUIRE(!setupTypeMethodCallSource.empty());
   REQUIRE(!setupTypeReceiverTargetSource.empty());
-  REQUIRE(!setupTypeReturnKindSource.empty());
   REQUIRE(!lowererStructReturnPathSource.empty());
   REQUIRE(!setupTypeCollectionSource.empty());
   REQUIRE(!countAccessSource.empty());
@@ -865,7 +860,6 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   result.setupTypeMethodTargetSource = setupTypeMethodTargetSource;
   result.setupTypeMethodCallSource = setupTypeMethodCallSource;
   result.setupTypeReceiverTargetSource = setupTypeReceiverTargetSource;
-  result.setupTypeReturnKindSource = setupTypeReturnKindSource;
   result.lowererStructReturnPathSource = lowererStructReturnPathSource;
   result.setupTypeCollectionSource = setupTypeCollectionSource;
   result.countAccessSource = countAccessSource;

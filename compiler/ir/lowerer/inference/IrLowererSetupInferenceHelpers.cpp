@@ -441,12 +441,8 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
       kindOut = LocalInfo::ValueKind::Int32;
       return ArrayKeyValueAccessElementKindResolution::Resolved;
     }
-    // Bare/graph-fact-inferred String receivers are deliberately left for
-    // the dedicated string-character-access classifier
-    // (`isStringAccessReceiverExpr` in
-    // `IrLowererSetupTypeReturnKindHelpers.cpp`), which additionally
-    // guards against a reordered-receiver false positive; resolving them
-    // here too would race ahead of that guard for the exact same shape.
+    // Bare/graph-fact-inferred String receivers are deliberately not resolved
+    // here: the HIR type of the access call answers them.
     if (isEntryArgsNameFn(target, localsIn)) {
       return ArrayKeyValueAccessElementKindResolution::Resolved;
     }

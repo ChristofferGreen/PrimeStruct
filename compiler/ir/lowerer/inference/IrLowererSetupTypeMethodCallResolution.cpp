@@ -20,6 +20,32 @@
 namespace primec::ir_lowerer {
 using namespace ir_lowerer_setup_type_method_call_resolution_file_local;
 
+bool resolveReturnInfoKindForPath(const std::string &path,
+                                  const GetReturnInfoForPathFn &getReturnInfo,
+                                  bool requireArrayReturn,
+                                  LocalInfo::ValueKind &kindOut) {
+  kindOut = LocalInfo::ValueKind::Unknown;
+  if (!getReturnInfo) {
+    return false;
+  }
+
+  ReturnInfo info;
+  if (!getReturnInfo(path, info) || info.returnsVoid) {
+    return false;
+  }
+
+  if (requireArrayReturn) {
+    if (!info.returnsArray) {
+      return false;
+    }
+  } else if (info.returnsArray) {
+    return false;
+  }
+
+  kindOut = info.kind;
+  return true;
+}
+
 const Definition *resolveMethodCallDefinitionFromExpr(
     const Expr &callExpr,
     const LocalMap &localsIn,
