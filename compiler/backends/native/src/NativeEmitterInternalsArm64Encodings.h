@@ -164,8 +164,6 @@ constexpr uint64_t SleepersOffset = 112;
 constexpr uint64_t LiveOffset = 120;
 constexpr uint64_t BlockedOffset = 128;
 constexpr uint64_t RoundOffset = 136;
-constexpr uint64_t MutexSignature = 0x32AAABA7ull; // _PTHREAD_MUTEX_SIG_init
-constexpr uint64_t CondSignature = 0x3CB0B1BBull;  // _PTHREAD_COND_SIG_init
 constexpr uint32_t MrsThreadPointer = 0xD53BD060u; // MRS x0, TPIDRRO_EL0
 constexpr uint32_t AndClearLowBits = 0x927DF000u;  // AND x0, x0, #~7 (rn and rd in bits 5 and 0)
 

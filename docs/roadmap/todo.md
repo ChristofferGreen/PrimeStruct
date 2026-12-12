@@ -171,7 +171,6 @@ of sync with them.
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
-| TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin static-initializer signatures | ready | gemini-audit |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | ready | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -1007,17 +1006,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - both x86_64 paths take the encodings from one unit; the numeric matrix passes on x86_64 native
   - stop_rule: x86_64 pure opcodes only.
-
-- [ ] TODO-7493: arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin static-initializer signatures
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - scope: Part of TODO-6867. `emitSyncInit` stores `0x32AAABA7` and `0x3CB0B1BB` (Darwin's `_PTHREAD_MUTEX_SIG_init` and `_PTHREAD_COND_SIG_init`) into the data segment, so the program depends on the layout of Darwin's `pthread_mutex_t` and `pthread_cond_t`. Call the two init functions through `callImport` (as `pthread_mutex_lock` already is) at the same place.
-  - acceptance:
-    - `NativeEmitterInternalsArm64Encodings.h` has no `MutexSignature` or `CondSignature`; mutex, condition and task suites pass on arm64 native; the thread benchmark does not move beyond noise
-  - stop_rule: the two initializers only.
 
 - [ ] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
   - owner: ai

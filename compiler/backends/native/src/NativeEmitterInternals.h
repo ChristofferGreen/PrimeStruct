@@ -656,6 +656,7 @@ class Arm64Emitter {
     size_t taskWaitCalls = 0;
     size_t threadHeapInitCalls = 0;
     size_t syncCalls[4] = {0, 0, 0, 0};
+    size_t syncInitCalls = 0;
     Arm64InstrumentationCounters counters;
   };
   Checkpoint checkpoint() const {
@@ -672,6 +673,7 @@ class Arm64Emitter {
              mutexUnlockCalls_.size(),
              conditionWaitCalls_.size(),
              conditionNotifyCalls_.size()},
+            syncInitCalls_.size(),
             counters_};
   }
   void rollBack(const Checkpoint &point) {
@@ -688,6 +690,7 @@ class Arm64Emitter {
     mutexUnlockCalls_.resize(point.syncCalls[1]);
     conditionWaitCalls_.resize(point.syncCalls[2]);
     conditionNotifyCalls_.resize(point.syncCalls[3]);
+    syncInitCalls_.resize(point.syncInitCalls);
     counters_ = point.counters;
   }
 
@@ -908,6 +911,7 @@ class Arm64Emitter {
   std::vector<size_t> mutexUnlockCalls_;
   std::vector<size_t> conditionWaitCalls_;
   std::vector<size_t> conditionNotifyCalls_;
+  std::vector<size_t> syncInitCalls_;
   bool sync_ = false;
   size_t syncGateLock_ = 0;
   size_t syncGateUnlock_ = 0;

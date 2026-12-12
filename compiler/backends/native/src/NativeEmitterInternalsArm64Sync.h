@@ -8,8 +8,8 @@
 // The lock is its heap slot: 0 while free, the holder's token otherwise (the thread pointer, TPIDRRO_EL0 without its
 // low bits, which every thread has and no two share). Taking a free lock and freeing one nobody sleeps for is one
 // atomic operation. A thread that finds the lock held, or waits for a condition or for a task that still runs, sleeps
-// on one program-wide pthread condition variable behind one pthread mutex (the gate), both in the data segment (their
-// static initializers are written by the entry function). `live` counts the threads that run program code, `blocked`
+// on one program-wide pthread condition variable behind one pthread mutex (the gate), both in the data segment (the
+// entry function has the C library initialize them). `live` counts the threads that run program code, `blocked`
 // the ones that found what they wait for unchanged since the last signal, `round` the signals. A signal (an unlock
 // with sleepers, a notify with sleepers, the end of a task, a condition wait freeing its lock) clears `blocked` and
 // wakes everyone, who count themselves again if they still have to wait; when the last running thread joins the
@@ -24,18 +24,11 @@ inline void Arm64Emitter::emitSyncAddress() {
   emitAddRegImm(9, 9, static_cast<uint16_t>(HeapStateBytes + arm64_theap::RuntimeBytes));
 }
 
-// The entry function's first instructions in a synchronized module: the gate and the condition variable as their
-// static initializers write them, and the main thread as the one thread that runs.
+// The entry function's first instructions in a synchronized module: the gate and the condition variable initialized
+// by the C library (a call of the init routine below), and the main thread as the one thread that runs.
 inline void Arm64Emitter::emitSyncInit() {
-  using namespace arm64_sync;
-  emitSyncAddress();
-  emitMovImm64(10, MutexSignature);
-  emit(encodeStrRegBase(10, 9, GateOffset));
-  emitMovImm64(10, CondSignature);
-  emit(encodeStrRegBase(10, 9, ChangedOffset));
-  emitMovImm64(10, 1);
-  emit(encodeStrRegBase(10, 9, LiveOffset));
-  emit(encodeStrRegBase(10, 9, RoundOffset)); // round 0 means a sleeper has not counted itself yet
+  syncInitCalls_.push_back(currentWordIndex());
+  emit(encodeBl(0));
 }
 
 inline void Arm64Emitter::emitMutexLock() {
@@ -135,6 +128,26 @@ inline void Arm64Emitter::emitSyncRuntime(std::vector<std::pair<size_t, std::str
   const auto fieldAddress = [&](uint64_t offset) {
     emitAddRegImm(10, 9, static_cast<uint16_t>(offset));
   };
+
+  // ---- init: the gate and the condition variable, then the main thread as the one that runs ----
+  const size_t initIndex = here();
+  saveLink(16);
+  emitSyncAddress();
+  emitMovReg(0, 9);
+  emitMovImm64(1, 0);
+  callImport("pthread_mutex_init");
+  emitSyncAddress();
+  emitAddRegImm(0, 9, static_cast<uint16_t>(ChangedOffset));
+  emitMovImm64(1, 0);
+  callImport("pthread_cond_init");
+  emitSyncAddress();
+  emitMovImm64(10, 1);
+  emit(encodeStrRegBase(10, 9, LiveOffset));
+  emit(encodeStrRegBase(10, 9, RoundOffset)); // round 0 means a sleeper has not counted itself yet
+  restoreReturn(16);
+  for (const size_t site : syncInitCalls_) {
+    patchWord(site, encodeBl(static_cast<int32_t>(initIndex) - static_cast<int32_t>(site)));
+  }
 
   // ---- gate lock and unlock ----
   syncGateLock_ = here();
