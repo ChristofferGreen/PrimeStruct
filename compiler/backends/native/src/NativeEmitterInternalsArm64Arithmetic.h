@@ -56,7 +56,7 @@ inline void Arm64Emitter::emitNeg() {
 
 inline void Arm64Emitter::emitSextI32() {
   emitPopReg(0);
-  emit(0x93407C00u); // SXTW x0, w0 (SBFM x0, x0, #0, #31)
+  emit(arm64_pure::sextWord(0, 0));
   emitPushReg(0);
 }
 
@@ -98,43 +98,43 @@ inline void Arm64Emitter::emitBitwise(IrOpcode op) {
 }
 
 inline void Arm64Emitter::emitAddF32() {
-  emitFloatBinaryOp(false, kFaddD0D0D1, kFaddS0S0S1);
+  emitFloatBinaryOp(IrOpcode::AddF32);
 }
 
 inline void Arm64Emitter::emitSubF32() {
-  emitFloatBinaryOp(false, kFsubD0D0D1, kFsubS0S0S1);
+  emitFloatBinaryOp(IrOpcode::SubF32);
 }
 
 inline void Arm64Emitter::emitMulF32() {
-  emitFloatBinaryOp(false, kFmulD0D0D1, kFmulS0S0S1);
+  emitFloatBinaryOp(IrOpcode::MulF32);
 }
 
 inline void Arm64Emitter::emitDivF32() {
-  emitFloatBinaryOp(false, kFdivD0D0D1, kFdivS0S0S1);
+  emitFloatBinaryOp(IrOpcode::DivF32);
 }
 
 inline void Arm64Emitter::emitNegF32() {
-  emitFloatUnaryOp(false, kFnegD0, kFnegS0);
+  emitFloatUnaryOp(false);
 }
 
 inline void Arm64Emitter::emitAddF64() {
-  emitFloatBinaryOp(true, kFaddD0D0D1, kFaddS0S0S1);
+  emitFloatBinaryOp(IrOpcode::AddF64);
 }
 
 inline void Arm64Emitter::emitSubF64() {
-  emitFloatBinaryOp(true, kFsubD0D0D1, kFsubS0S0S1);
+  emitFloatBinaryOp(IrOpcode::SubF64);
 }
 
 inline void Arm64Emitter::emitMulF64() {
-  emitFloatBinaryOp(true, kFmulD0D0D1, kFmulS0S0S1);
+  emitFloatBinaryOp(IrOpcode::MulF64);
 }
 
 inline void Arm64Emitter::emitDivF64() {
-  emitFloatBinaryOp(true, kFdivD0D0D1, kFdivS0S0S1);
+  emitFloatBinaryOp(IrOpcode::DivF64);
 }
 
 inline void Arm64Emitter::emitNegF64() {
-  emitFloatUnaryOp(true, kFnegD0, kFnegS0);
+  emitFloatUnaryOp(true);
 }
 
 // The hardware fused multiply-add, so the result has the bits of std::fma (the VM's evaluation). Operands: a is
@@ -160,147 +160,147 @@ inline void Arm64Emitter::emitFma(bool isF64) {
 }
 
 inline void Arm64Emitter::emitCmpEq() {
-  emitCompareAndPush(CondCode::Eq);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpEqI64));
 }
 
 inline void Arm64Emitter::emitCmpNe() {
-  emitCompareAndPush(CondCode::Ne);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpNeI64));
 }
 
 inline void Arm64Emitter::emitCmpLt() {
-  emitCompareAndPush(CondCode::Lt);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpLtI64));
 }
 
 inline void Arm64Emitter::emitCmpLe() {
-  emitCompareAndPush(CondCode::Le);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpLeI64));
 }
 
 inline void Arm64Emitter::emitCmpGt() {
-  emitCompareAndPush(CondCode::Gt);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpGtI64));
 }
 
 inline void Arm64Emitter::emitCmpGe() {
-  emitCompareAndPush(CondCode::Ge);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpGeI64));
 }
 
 inline void Arm64Emitter::emitCmpLtU() {
-  emitCompareAndPush(CondCode::Lo);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpLtU64));
 }
 
 inline void Arm64Emitter::emitCmpLeU() {
-  emitCompareAndPush(CondCode::Ls);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpLeU64));
 }
 
 inline void Arm64Emitter::emitCmpGtU() {
-  emitCompareAndPush(CondCode::Hi);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpGtU64));
 }
 
 inline void Arm64Emitter::emitCmpGeU() {
-  emitCompareAndPush(CondCode::Hs);
+  emitCompareAndPush(conditionOf(IrOpcode::CmpGeU64));
 }
 
 inline void Arm64Emitter::emitCmpEqF32() {
-  emitCompareAndPushFloat(false, CondCode::Eq);
+  emitCompareAndPushFloat(IrOpcode::CmpEqF32);
 }
 
 inline void Arm64Emitter::emitCmpNeF32() {
-  emitCompareAndPushFloat(false, CondCode::Ne);
+  emitCompareAndPushFloat(IrOpcode::CmpNeF32);
 }
 
 inline void Arm64Emitter::emitCmpLtF32() {
-  emitCompareAndPushFloat(false, CondCode::Mi);
+  emitCompareAndPushFloat(IrOpcode::CmpLtF32);
 }
 
 inline void Arm64Emitter::emitCmpLeF32() {
-  emitCompareAndPushFloat(false, CondCode::Ls);
+  emitCompareAndPushFloat(IrOpcode::CmpLeF32);
 }
 
 inline void Arm64Emitter::emitCmpGtF32() {
-  emitCompareAndPushFloat(false, CondCode::Gt);
+  emitCompareAndPushFloat(IrOpcode::CmpGtF32);
 }
 
 inline void Arm64Emitter::emitCmpGeF32() {
-  emitCompareAndPushFloat(false, CondCode::Ge);
+  emitCompareAndPushFloat(IrOpcode::CmpGeF32);
 }
 
 inline void Arm64Emitter::emitCmpEqF64() {
-  emitCompareAndPushFloat(true, CondCode::Eq);
+  emitCompareAndPushFloat(IrOpcode::CmpEqF64);
 }
 
 inline void Arm64Emitter::emitCmpNeF64() {
-  emitCompareAndPushFloat(true, CondCode::Ne);
+  emitCompareAndPushFloat(IrOpcode::CmpNeF64);
 }
 
 inline void Arm64Emitter::emitCmpLtF64() {
-  emitCompareAndPushFloat(true, CondCode::Mi);
+  emitCompareAndPushFloat(IrOpcode::CmpLtF64);
 }
 
 inline void Arm64Emitter::emitCmpLeF64() {
-  emitCompareAndPushFloat(true, CondCode::Ls);
+  emitCompareAndPushFloat(IrOpcode::CmpLeF64);
 }
 
 inline void Arm64Emitter::emitCmpGtF64() {
-  emitCompareAndPushFloat(true, CondCode::Gt);
+  emitCompareAndPushFloat(IrOpcode::CmpGtF64);
 }
 
 inline void Arm64Emitter::emitCmpGeF64() {
-  emitCompareAndPushFloat(true, CondCode::Ge);
+  emitCompareAndPushFloat(IrOpcode::CmpGeF64);
 }
 
 inline void Arm64Emitter::emitConvertI32ToF32() {
-  emitConvertIntToFloat(false, false);
+  emitConvertIntToFloat(IrOpcode::ConvertI32ToF32);
 }
 
 inline void Arm64Emitter::emitConvertI32ToF64() {
-  emitConvertIntToFloat(true, false);
+  emitConvertIntToFloat(IrOpcode::ConvertI32ToF64);
 }
 
 inline void Arm64Emitter::emitConvertI64ToF32() {
-  emitConvertIntToFloat(false, false);
+  emitConvertIntToFloat(IrOpcode::ConvertI64ToF32);
 }
 
 inline void Arm64Emitter::emitConvertI64ToF64() {
-  emitConvertIntToFloat(true, false);
+  emitConvertIntToFloat(IrOpcode::ConvertI64ToF64);
 }
 
 inline void Arm64Emitter::emitConvertU64ToF32() {
-  emitConvertIntToFloat(false, true);
+  emitConvertIntToFloat(IrOpcode::ConvertU64ToF32);
 }
 
 inline void Arm64Emitter::emitConvertU64ToF64() {
-  emitConvertIntToFloat(true, true);
+  emitConvertIntToFloat(IrOpcode::ConvertU64ToF64);
 }
 
 inline void Arm64Emitter::emitConvertF32ToI32() {
-  emitConvertFloatToInt(false, false, true);
+  emitConvertFloatToInt(IrOpcode::ConvertF32ToI32);
 }
 
 inline void Arm64Emitter::emitConvertF32ToI64() {
-  emitConvertFloatToInt(false, false);
+  emitConvertFloatToInt(IrOpcode::ConvertF32ToI64);
 }
 
 inline void Arm64Emitter::emitConvertF32ToU64() {
-  emitConvertFloatToInt(false, true);
+  emitConvertFloatToInt(IrOpcode::ConvertF32ToU64);
 }
 
 inline void Arm64Emitter::emitConvertF64ToI32() {
-  emitConvertFloatToInt(true, false, true);
+  emitConvertFloatToInt(IrOpcode::ConvertF64ToI32);
 }
 
 inline void Arm64Emitter::emitConvertF64ToI64() {
-  emitConvertFloatToInt(true, false);
+  emitConvertFloatToInt(IrOpcode::ConvertF64ToI64);
 }
 
 inline void Arm64Emitter::emitConvertF64ToU64() {
-  emitConvertFloatToInt(true, true);
+  emitConvertFloatToInt(IrOpcode::ConvertF64ToU64);
 }
 
 inline void Arm64Emitter::emitConvertF32ToF64() {
-  emitConvertFloatToFloat(false);
+  emitConvertFloatToFloat(IrOpcode::ConvertF32ToF64);
 }
 
 inline void Arm64Emitter::emitConvertF64ToF32() {
-  emitConvertFloatToFloat(true);
+  emitConvertFloatToFloat(IrOpcode::ConvertF64ToF32);
 }
 
 inline size_t Arm64Emitter::emitJumpPlaceholder() {
@@ -346,62 +346,67 @@ inline void Arm64Emitter::emitBinaryOp(uint32_t opWord) {
   emitPushReg(0);
 }
 
-inline void Arm64Emitter::emitFloatBinaryOp(bool isF64, uint32_t opD, uint32_t opS) {
+inline void Arm64Emitter::emitFloatBinaryOp(IrOpcode op) {
+  const bool isF64 = arm64_pure::isF64Opcode(op);
   emitPopReg(0);
   emitPopReg(1);
   if (isF64) {
     emit(encodeFmovDX(0, 1));
     emit(encodeFmovDX(1, 0));
-    emit(opD);
+    emit(arm64_pure::floatBinaryWord(op, 0, 0, 1));
     emit(encodeFmovXD(0, 0));
   } else {
     emit(encodeFmovSW(0, 1));
     emit(encodeFmovSW(1, 0));
-    emit(opS);
+    emit(arm64_pure::floatBinaryWord(op, 0, 0, 1));
     emit(encodeFmovWS(0, 0));
   }
   emitPushReg(0);
 }
 
-inline void Arm64Emitter::emitFloatUnaryOp(bool isF64, uint32_t opD, uint32_t opS) {
+inline void Arm64Emitter::emitFloatUnaryOp(bool isF64) {
   emitPopReg(0);
   if (isF64) {
     emit(encodeFmovDX(0, 0));
-    emit(opD);
+    emit(arm64_pure::floatNegWord(true, 0, 0));
     emit(encodeFmovXD(0, 0));
   } else {
     emit(encodeFmovSW(0, 0));
-    emit(opS);
+    emit(arm64_pure::floatNegWord(false, 0, 0));
     emit(encodeFmovWS(0, 0));
   }
   emitPushReg(0);
 }
 
-// fcmp sets NZCV to 0011 for an unordered pair (a NaN operand), which the signed LT and LE
-// conditions would read as true; float less-than uses MI and less-or-equal LS instead, so every
-// comparison but != is false on NaN, as on the VM.
-inline void Arm64Emitter::emitCompareAndPushFloat(bool isF64, CondCode cond) {
+inline Arm64Emitter::CondCode Arm64Emitter::conditionOf(IrOpcode op) {
+  arm64_pure::CompareKind kind;
+  arm64_pure::compareKind(op, kind);
+  return static_cast<CondCode>(kind.cond);
+}
+
+// The condition codes of a float comparison (MI for less-than, LS for less-or-equal) make every comparison but != false
+// on a NaN, as on the VM (arm64_pure::CompareKind).
+inline void Arm64Emitter::emitCompareAndPushFloat(IrOpcode op) {
+  arm64_pure::CompareKind kind;
+  arm64_pure::compareKind(op, kind);
   emitPopReg(0);
   emitPopReg(1);
-  if (isF64) {
+  if (kind.isF64) {
     emit(encodeFmovDX(0, 1));
     emit(encodeFmovDX(1, 0));
-    emit(kFcmpD0D1);
   } else {
     emit(encodeFmovSW(0, 1));
     emit(encodeFmovSW(1, 0));
-    emit(kFcmpS0S1);
   }
-  emitCompareFlagsAndPush(cond);
+  emit(arm64_pure::floatCompareWord(kind.isF64, 0, 1, false));
+  emitCompareFlagsAndPush(static_cast<CondCode>(kind.cond));
 }
 
-inline void Arm64Emitter::emitConvertIntToFloat(bool toF64, bool isUnsigned) {
+inline void Arm64Emitter::emitConvertIntToFloat(IrOpcode op) {
+  const bool toF64 = op == IrOpcode::ConvertI32ToF64 || op == IrOpcode::ConvertI64ToF64 ||
+                     op == IrOpcode::ConvertU64ToF64;
   emitPopReg(0);
-  if (isUnsigned) {
-    emit(toF64 ? kUcvtfD0X0 : kUcvtfS0X0);
-  } else {
-    emit(toF64 ? kScvtfD0X0 : kScvtfS0X0);
-  }
+  emit(arm64_pure::intToFloatWord(op, 0, 0));
   if (toF64) {
     emit(encodeFmovXD(0, 0));
   } else {
@@ -410,35 +415,31 @@ inline void Arm64Emitter::emitConvertIntToFloat(bool toF64, bool isUnsigned) {
   emitPushReg(0);
 }
 
-// FCVTZS and FCVTZU truncate toward zero, saturate at the destination's limits and map NaN to 0, which is the
-// conversion rule of every backend (docs/spec/type-system.md, Numeric Conversions). An i32 result uses the 32-bit
-// destination so it saturates at the i32 limits, then sign-extends into the slot form of an i32.
-inline void Arm64Emitter::emitConvertFloatToInt(bool fromF64, bool isUnsigned, bool toI32) {
+// The conversion rule is arm64_pure::floatToIntWord's. An f32 widens to f64 first (exact), so one word serves both.
+inline void Arm64Emitter::emitConvertFloatToInt(IrOpcode op) {
   emitPopReg(0);
-  if (fromF64) {
+  if (arm64_pure::floatToIntIsF64(op)) {
     emit(encodeFmovDX(0, 0));
   } else {
     emit(encodeFmovSW(0, 0));
-    emit(kFcvtD0S0);
+    emit(arm64_pure::floatToFloatWord(IrOpcode::ConvertF32ToF64, 0, 0));
   }
-  if (toI32) {
-    emit(kFcvtzsW0D0);
-    emit(0x93407C00u); // SXTW x0, w0
-  } else {
-    emit(isUnsigned ? kFcvtzuX0D0 : kFcvtzsX0D0);
+  emit(arm64_pure::floatToIntWord(op, true, 0, 0));
+  if (arm64_pure::floatToIntIsI32(op)) {
+    emit(arm64_pure::sextWord(0, 0));
   }
   emitPushReg(0);
 }
 
-inline void Arm64Emitter::emitConvertFloatToFloat(bool fromF64) {
+inline void Arm64Emitter::emitConvertFloatToFloat(IrOpcode op) {
   emitPopReg(0);
-  if (fromF64) {
+  if (op == IrOpcode::ConvertF64ToF32) {
     emit(encodeFmovDX(0, 0));
-    emit(kFcvtS0D0);
+    emit(arm64_pure::floatToFloatWord(op, 0, 0));
     emit(encodeFmovWS(0, 0));
   } else {
     emit(encodeFmovSW(0, 0));
-    emit(kFcvtD0S0);
+    emit(arm64_pure::floatToFloatWord(op, 0, 0));
     emit(encodeFmovXD(0, 0));
   }
   emitPushReg(0);
@@ -508,56 +509,15 @@ inline void Arm64Emitter::emitCompareFlagsAndPush(CondCode cond) {
 }
 
 inline bool Arm64Emitter::tryEmitImmediateOperand(IrOpcode op, uint64_t constant) {
-  bool isAdd = false;
-  bool isSub = false;
+  const bool isAdd = op == IrOpcode::AddI32 || op == IrOpcode::AddI64;
+  const bool isSub = op == IrOpcode::SubI32 || op == IrOpcode::SubI64;
   CondCode cond = CondCode::Eq;
-  switch (op) {
-  case IrOpcode::AddI32:
-  case IrOpcode::AddI64:
-    isAdd = true;
-    break;
-  case IrOpcode::SubI32:
-  case IrOpcode::SubI64:
-    isSub = true;
-    break;
-  case IrOpcode::CmpEqI32:
-  case IrOpcode::CmpEqI64:
-    cond = CondCode::Eq;
-    break;
-  case IrOpcode::CmpNeI32:
-  case IrOpcode::CmpNeI64:
-    cond = CondCode::Ne;
-    break;
-  case IrOpcode::CmpLtI32:
-  case IrOpcode::CmpLtI64:
-    cond = CondCode::Lt;
-    break;
-  case IrOpcode::CmpLeI32:
-  case IrOpcode::CmpLeI64:
-    cond = CondCode::Le;
-    break;
-  case IrOpcode::CmpGtI32:
-  case IrOpcode::CmpGtI64:
-    cond = CondCode::Gt;
-    break;
-  case IrOpcode::CmpGeI32:
-  case IrOpcode::CmpGeI64:
-    cond = CondCode::Ge;
-    break;
-  case IrOpcode::CmpLtU64:
-    cond = CondCode::Lo;
-    break;
-  case IrOpcode::CmpLeU64:
-    cond = CondCode::Ls;
-    break;
-  case IrOpcode::CmpGtU64:
-    cond = CondCode::Hi;
-    break;
-  case IrOpcode::CmpGeU64:
-    cond = CondCode::Hs;
-    break;
-  default:
-    return false;
+  if (!isAdd && !isSub) {
+    arm64_pure::CompareKind kind;
+    if (!arm64_pure::compareKind(op, kind) || kind.isFloat) {
+      return false;
+    }
+    cond = static_cast<CondCode>(kind.cond);
   }
   uint16_t imm = 0;
   bool shifted = false;

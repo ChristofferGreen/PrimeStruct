@@ -68,7 +68,6 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
   constexpr uint8_t Frame = 27;
   constexpr uint8_t D0 = 0;
   constexpr uint8_t D1 = 1;
-  constexpr uint32_t DoubleType = 1u << 22; // the ftype bit of a float instruction on d registers
   // The templates must see a plain memory value stack.
   flushValueStackCache();
   const bool savedCache = valueStackCacheEnabled_;
@@ -474,114 +473,24 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
     fixups.push_back(fixup);
   };
 
-  // The condition under which an integer comparison is true.
-  const auto compareCondition = [](IrOpcode op, CondCode &cond) {
-    switch (op) {
-    case IrOpcode::CmpEqI32:
-    case IrOpcode::CmpEqI64:
-      cond = CondCode::Eq;
-      return true;
-    case IrOpcode::CmpNeI32:
-    case IrOpcode::CmpNeI64:
-      cond = CondCode::Ne;
-      return true;
-    case IrOpcode::CmpLtI32:
-    case IrOpcode::CmpLtI64:
-      cond = CondCode::Lt;
-      return true;
-    case IrOpcode::CmpLeI32:
-    case IrOpcode::CmpLeI64:
-      cond = CondCode::Le;
-      return true;
-    case IrOpcode::CmpGtI32:
-    case IrOpcode::CmpGtI64:
-      cond = CondCode::Gt;
-      return true;
-    case IrOpcode::CmpGeI32:
-    case IrOpcode::CmpGeI64:
-      cond = CondCode::Ge;
-      return true;
-    case IrOpcode::CmpLtU64:
-      cond = CondCode::Lo;
-      return true;
-    case IrOpcode::CmpLeU64:
-      cond = CondCode::Ls;
-      return true;
-    case IrOpcode::CmpGtU64:
-      cond = CondCode::Hi;
-      return true;
-    case IrOpcode::CmpGeU64:
-      cond = CondCode::Hs;
-      return true;
-    default:
-      return false;
-    }
-  };
-  // The condition under which a float comparison is true. fcmp sets NZCV to 0011 for an unordered
-  // pair, so less-than is MI and less-or-equal LS (false on NaN, as the templates and the VM).
-  const auto floatCompareCondition = [](IrOpcode op, CondCode &cond, bool &isF64) {
-    isF64 = true;
-    switch (op) {
-    case IrOpcode::CmpEqF32:
-      isF64 = false;
-      [[fallthrough]];
-    case IrOpcode::CmpEqF64:
-      cond = CondCode::Eq;
-      return true;
-    case IrOpcode::CmpNeF32:
-      isF64 = false;
-      [[fallthrough]];
-    case IrOpcode::CmpNeF64:
-      cond = CondCode::Ne;
-      return true;
-    case IrOpcode::CmpLtF32:
-      isF64 = false;
-      [[fallthrough]];
-    case IrOpcode::CmpLtF64:
-      cond = CondCode::Mi;
-      return true;
-    case IrOpcode::CmpLeF32:
-      isF64 = false;
-      [[fallthrough]];
-    case IrOpcode::CmpLeF64:
-      cond = CondCode::Ls;
-      return true;
-    case IrOpcode::CmpGtF32:
-      isF64 = false;
-      [[fallthrough]];
-    case IrOpcode::CmpGtF64:
-      cond = CondCode::Gt;
-      return true;
-    case IrOpcode::CmpGeF32:
-      isF64 = false;
-      [[fallthrough]];
-    case IrOpcode::CmpGeF64:
-      cond = CondCode::Ge;
-      return true;
-    default:
-      return false;
-    }
-  };
   // Sets the flags from `compare`'s operands (64-bit, as the templates compare); returns the
   // condition under which it is true. A constant right operand is a `cmp`/`cmn` immediate: x - c
   // and x + (-c) set the same flags for every c but 0 and the most negative value. A float
   // comparison is `fcmp` of the operands' d (or s) registers, `fcmp dN, #0.0` against +0.0.
   const auto emitCompareFlags = [&](const RegAllocInstruction &compare, CondCode &cond) {
-    bool isF64 = false;
-    if (floatCompareCondition(fn.instructions[compare.irIndex].op, cond, isF64)) {
-      const uint32_t type = isF64 ? DoubleType : 0u;
+    arm64_pure::CompareKind kind;
+    arm64_pure::compareKind(fn.instructions[compare.irIndex].op, kind);
+    cond = static_cast<CondCode>(kind.cond);
+    if (kind.isFloat) {
       const uint8_t left = floatReg(compare.uses[0], D0);
       const RegAllocLocation &right = location(compare.uses[1]);
       if (right.kind == RegAllocLocationKind::Imm && right.imm == 0) {
-        emit(0x1E202008u | type | (static_cast<uint32_t>(left) << 5)); // FCMP left, #0.0
+        emit(arm64_pure::floatCompareWord(kind.isF64, left, 0, true));
         return;
       }
-      const uint8_t rightReg = floatReg(compare.uses[1], D1);
-      emit(0x1E202000u | type | (static_cast<uint32_t>(rightReg) << 16) |
-           (static_cast<uint32_t>(left) << 5)); // FCMP left, right
+      emit(arm64_pure::floatCompareWord(kind.isF64, left, floatReg(compare.uses[1], D1), false));
       return;
     }
-    compareCondition(fn.instructions[compare.irIndex].op, cond);
     const uint8_t left = valueReg(compare.uses[0], X0);
     const RegAllocLocation &right = location(compare.uses[1]);
     if (right.kind == RegAllocLocationKind::Imm) {
@@ -783,7 +692,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         const uint32_t d = instruction.defs[0];
         const uint8_t target = targetReg(d);
         const uint8_t source = valueReg(instruction.uses[0], X0);
-        emit(0x93407C00u | (static_cast<uint32_t>(source) << 5) | target); // SXTW
+        emit(arm64_pure::sextWord(target, source));
         storeValue(d, target);
         break;
       }
@@ -791,7 +700,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         const uint32_t d = instruction.defs[0];
         const uint8_t target = targetReg(d);
         const uint8_t source = valueReg(instruction.uses[0], X0);
-        emit(0x53001C00u | (static_cast<uint32_t>(source) << 5) | target); // UXTB
+        emit(arm64_pure::zextByteWord(target, source));
         storeValue(d, target);
         break;
       }
@@ -841,22 +750,11 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       case IrOpcode::MulF64:
       case IrOpcode::DivF64: {
         // Three-address on d (or s) registers; d0 and d1 hold operands that live elsewhere.
-        uint32_t base = 0x1E201800u; // FDIV
-        if (ir.op == IrOpcode::AddF32 || ir.op == IrOpcode::AddF64) {
-          base = 0x1E202800u;
-        } else if (ir.op == IrOpcode::SubF32 || ir.op == IrOpcode::SubF64) {
-          base = 0x1E203800u;
-        } else if (ir.op == IrOpcode::MulF32 || ir.op == IrOpcode::MulF64) {
-          base = 0x1E200800u;
-        }
-        const bool isF64 = ir.op == IrOpcode::AddF64 || ir.op == IrOpcode::SubF64 ||
-                           ir.op == IrOpcode::MulF64 || ir.op == IrOpcode::DivF64;
         const uint32_t d = instruction.defs[0];
         const uint8_t left = floatReg(instruction.uses[0], D0);
         const uint8_t right = floatReg(instruction.uses[1], D1);
         const uint8_t target = floatTarget(d);
-        emit(base | (isF64 ? DoubleType : 0u) | (static_cast<uint32_t>(right) << 16) |
-             (static_cast<uint32_t>(left) << 5) | target);
+        emit(arm64_pure::floatBinaryWord(ir.op, target, left, right));
         storeFloat(d, target);
         break;
       }
@@ -865,8 +763,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         const uint32_t d = instruction.defs[0];
         const uint8_t source = floatReg(instruction.uses[0], D0);
         const uint8_t target = floatTarget(d);
-        emit(0x1E214000u | (ir.op == IrOpcode::NegF64 ? DoubleType : 0u) |
-             (static_cast<uint32_t>(source) << 5) | target); // FNEG
+        emit(arm64_pure::floatNegWord(ir.op == IrOpcode::NegF64, target, source));
         storeFloat(d, target);
         break;
       }
@@ -878,15 +775,10 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       case IrOpcode::ConvertU64ToF64: {
         // SCVTF/UCVTF from the whole 64-bit register, as the templates convert (an i32 is
         // sign-extended there).
-        const bool isUnsigned =
-            ir.op == IrOpcode::ConvertU64ToF32 || ir.op == IrOpcode::ConvertU64ToF64;
-        const bool toF64 = ir.op == IrOpcode::ConvertI32ToF64 ||
-                           ir.op == IrOpcode::ConvertI64ToF64 || ir.op == IrOpcode::ConvertU64ToF64;
         const uint32_t d = instruction.defs[0];
         const uint8_t source = valueReg(instruction.uses[0], X0);
         const uint8_t target = floatTarget(d);
-        emit((isUnsigned ? 0x9E230000u : 0x9E220000u) | (toF64 ? DoubleType : 0u) |
-             (static_cast<uint32_t>(source) << 5) | target);
+        emit(arm64_pure::intToFloatWord(ir.op, target, source));
         storeFloat(d, target);
         break;
       }
@@ -900,19 +792,12 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         // exact, so converting the f32 directly gives the same result. Both truncate toward zero and
         // saturate at the destination's limits with NaN as 0; an i32 result uses the 32-bit destination
         // (saturating at the i32 limits) and is sign-extended into the slot form of an i32.
-        const bool toI32 = ir.op == IrOpcode::ConvertF32ToI32 || ir.op == IrOpcode::ConvertF64ToI32;
-        const bool isUnsigned =
-            ir.op == IrOpcode::ConvertF32ToU64 || ir.op == IrOpcode::ConvertF64ToU64;
-        const bool fromF64 = ir.op == IrOpcode::ConvertF64ToI32 ||
-                             ir.op == IrOpcode::ConvertF64ToI64 ||
-                             ir.op == IrOpcode::ConvertF64ToU64;
         const uint32_t d = instruction.defs[0];
         const uint8_t source = floatReg(instruction.uses[0], D0);
         const uint8_t target = targetReg(d);
-        const uint32_t base = toI32 ? 0x1E380000u : (isUnsigned ? 0x9E390000u : 0x9E380000u);
-        emit(base | (fromF64 ? DoubleType : 0u) | (static_cast<uint32_t>(source) << 5) | target);
-        if (toI32) {
-          emit(0x93407C00u | (static_cast<uint32_t>(target) << 5) | target); // SXTW
+        emit(arm64_pure::floatToIntWord(ir.op, arm64_pure::floatToIntIsF64(ir.op), target, source));
+        if (arm64_pure::floatToIntIsI32(ir.op)) {
+          emit(arm64_pure::sextWord(target, target));
         }
         storeValue(d, target);
         break;
@@ -922,8 +807,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
         const uint32_t d = instruction.defs[0];
         const uint8_t source = floatReg(instruction.uses[0], D0);
         const uint8_t target = floatTarget(d);
-        emit((ir.op == IrOpcode::ConvertF32ToF64 ? 0x1E22C000u : 0x1E624000u) |
-             (static_cast<uint32_t>(source) << 5) | target); // FCVT
+        emit(arm64_pure::floatToFloatWord(ir.op, target, source));
         storeFloat(d, target);
         break;
       }

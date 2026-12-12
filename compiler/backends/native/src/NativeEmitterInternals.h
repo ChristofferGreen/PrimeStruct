@@ -10,6 +10,7 @@
 
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrNativeTextHost.h"
+#include "NativeEmitterArm64PureOps.h"
 #include "NativeEmitterRegAlloc.h"
 
 #if defined(__APPLE__)
@@ -740,12 +741,14 @@ class Arm64Emitter {
   void patchWord(size_t index, uint32_t word);
 
   void emitBinaryOp(uint32_t opWord);
-  void emitFloatBinaryOp(bool isF64, uint32_t opD, uint32_t opS);
-  void emitFloatUnaryOp(bool isF64, uint32_t opD, uint32_t opS);
-  void emitCompareAndPushFloat(bool isF64, CondCode cond);
-  void emitConvertIntToFloat(bool toF64, bool isUnsigned);
-  void emitConvertFloatToInt(bool fromF64, bool isUnsigned, bool toI32 = false);
-  void emitConvertFloatToFloat(bool fromF64);
+  void emitFloatBinaryOp(IrOpcode op);
+  void emitFloatUnaryOp(bool isF64);
+  // The condition code of a comparison opcode, from arm64_pure::compareKind.
+  static CondCode conditionOf(IrOpcode op);
+  void emitCompareAndPushFloat(IrOpcode op);
+  void emitConvertIntToFloat(IrOpcode op);
+  void emitConvertFloatToInt(IrOpcode op);
+  void emitConvertFloatToFloat(IrOpcode op);
   void emitCompareRegZero(uint8_t reg);
   void emitCompareReg(uint8_t left, uint8_t right);
   // A template's own conditional branch: one `b.cond` word, patched to a target inside the same
@@ -804,30 +807,9 @@ class Arm64Emitter {
                                     bool newline,
                                     uint8_t fdReg);
 
-  static constexpr uint32_t kFaddD0D0D1 = 0x1e612800;
-  static constexpr uint32_t kFsubD0D0D1 = 0x1e613800;
-  static constexpr uint32_t kFmulD0D0D1 = 0x1e610800;
-  static constexpr uint32_t kFdivD0D0D1 = 0x1e611800;
-  static constexpr uint32_t kFnegD0 = 0x1e614000;
-  static constexpr uint32_t kFcmpD0D1 = 0x1e612000;
-  static constexpr uint32_t kFaddS0S0S1 = 0x1e212800;
-  static constexpr uint32_t kFsubS0S0S1 = 0x1e213800;
-  static constexpr uint32_t kFmulS0S0S1 = 0x1e210800;
-  static constexpr uint32_t kFdivS0S0S1 = 0x1e211800;
-  static constexpr uint32_t kFnegS0 = 0x1e214000;
-  static constexpr uint32_t kFcmpS0S1 = 0x1e212000;
   // FMADD d0, d0, d1, d2 and s0, s0, s1, s2: d0 = d0 * d1 + d2 with one rounding.
   static constexpr uint32_t kFmaddD0D0D1D2 = 0x1f410800;
   static constexpr uint32_t kFmaddS0S0S1S2 = 0x1f010800;
-  static constexpr uint32_t kScvtfD0X0 = 0x9e620000;
-  static constexpr uint32_t kScvtfS0X0 = 0x9e220000;
-  static constexpr uint32_t kUcvtfD0X0 = 0x9e630000;
-  static constexpr uint32_t kUcvtfS0X0 = 0x9e230000;
-  static constexpr uint32_t kFcvtzsX0D0 = 0x9e780000;
-  static constexpr uint32_t kFcvtzsW0D0 = 0x1e780000;
-  static constexpr uint32_t kFcvtzuX0D0 = 0x9e790000;
-  static constexpr uint32_t kFcvtD0S0 = 0x1e22c000;
-  static constexpr uint32_t kFcvtS0D0 = 0x1e624000;
 
   static uint32_t encodeAddSpImm(uint16_t imm);
   static uint32_t encodeSubSpImm(uint16_t imm);

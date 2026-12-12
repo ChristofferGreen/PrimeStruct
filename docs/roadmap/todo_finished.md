@@ -3343,6 +3343,7 @@ are left unarchived.
 | TODO-7459 | Array request of a generic instance answers array in the AST and scalar in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7465 | `vector/at` returning `/std/text/String` is kind String in the AST and Int64 in HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7490 | Differential matrix of the numeric edges (wraps, unsigned, shift counts, NaN compares, int/float conversion... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7491 | arm64 native templates and register-allocated code share one table of pure-opcode encodings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 

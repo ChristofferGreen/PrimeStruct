@@ -170,7 +170,6 @@ of sync with them.
 | TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | blocked | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
-| TODO-7491 | arm64 native templates and register-allocated code share one table of pure-opcode encodings | ready | gemini-audit |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin static-initializer signatures | ready | gemini-audit |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | ready | gemini-audit |
@@ -995,20 +994,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - the serialization and `ir-optimized` paths take the `SsaModule` when the optimizer produced one; the tests that pin their text are re-stated or kept by the decision
   - stop_rule: serialization and the `ir-optimized` dump only.
-
-- [ ] TODO-7491: arm64 native templates and register-allocated code share one table of pure-opcode encodings
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7490
-  - scope: Part of TODO-6866. On arm64 each pure numeric opcode is encoded twice: by the stack templates (`NativeEmitterInternalsArm64Arithmetic.h`: one method per opcode, with the operands popped to x0/x1) and by the register-allocated emitter (`NativeEmitterInternalsArm64RegAlloc.h`: its own switch over the same opcodes, with its own condition-code choice for the float and unsigned comparisons, its own FCVT/FCVTZ/SCVTF words and the same SXTW). Put the opcode to encoding decisions (integer binary words, the condition code of every comparison, the float arithmetic words, the conversions and the SXTW/UXTB words) in one unit with explicit register arguments, and have both paths call it; a future semantic fix is then made once. The emitted bytes do not change.
-  - acceptance:
-    - both arm64 paths take every encoding and condition code of the pure opcodes from the one unit
-    - `--emit=native` output of `benchmarks/*.prime` and of the program matrix corpus is byte identical before and after, at -O0 and -O2
-    - `program_matrix.arithmetic_edges`, `conversions`, `bitwise` and `runtime_faults` pass; no benchmark moves beyond noise
-  - stop_rule: arm64 pure opcodes only; x86_64 is TODO-7492.
 
 - [ ] TODO-7492: x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix
   - owner: ai
