@@ -328,6 +328,7 @@ bool buildNativeImage(const IrModule &module,
                            instOffsets,
                            hostImports,
                            instrumentation,
+                           options.ssa,
                            error)) {
     return false;
   }

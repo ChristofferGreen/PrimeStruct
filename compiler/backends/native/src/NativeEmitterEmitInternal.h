@@ -86,6 +86,7 @@ bool emitNativeFunctions(const IrModule &module,
                          std::vector<std::vector<size_t>> &instOffsets,
                          NativeEmitterHostImports &hostImports,
                          NativeEmitterInstrumentation *instrumentation,
+                         const SsaModule *ssa,
                          std::string &error);
 
 } // namespace primec::native_emitter

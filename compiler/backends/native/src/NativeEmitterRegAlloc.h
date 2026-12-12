@@ -73,6 +73,9 @@ struct RegAllocBlock {
   std::vector<uint32_t> zeroValues;
   std::vector<RegAllocInstruction> instructions;
   std::vector<RegAllocEdge> edges;
+  // Where the block's JumpIfZero continues when it does not jump: the plan block that follows, or the true target of
+  // the conditional branch the SSA front end built the block from.
+  size_t fallthroughBlock = 0;
   // Every value written in this block (its entry values included), the only ones that can be
   // live inside it.
   std::vector<uint32_t> values;
@@ -143,6 +146,14 @@ bool planNativeRegisterAllocation(
     std::string &error,
     bool promoteLocals = true,
     const RegAllocFloatRegisters &floatRegisters = X64RegAllocFloatRegisters);
+
+// Which functions take their first arguments in registers (x86_64: rax, rcx and rdx; arm64: x0-x7; the others still on
+// the operand stack): the register-allocated ones but the entry, when every caller is register-allocated too (the
+// template callers pass arguments on the operand stack) and no task is spawned from or address taken of them.
+std::vector<bool> planRegisterArguments(const IrModule &module,
+                                        const std::vector<RegAllocFunctionPlan> &plans,
+                                        const std::vector<bool> &registerAllocated,
+                                        size_t entryIndex);
 
 // The machine registers holding a value that must survive instruction `index` of block
 // `blockIndex` (live before and after it, and not written by it): general registers by number,

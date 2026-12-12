@@ -1015,7 +1015,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
       case IrOpcode::JumpIfZero: {
         endsWithBranch = true;
         const size_t taken = blockStartingAt(static_cast<size_t>(ir.imm));
-        const size_t fallthrough = blockIndex + 1;
+        const size_t fallthrough = block.fallthroughBlock;
         const RegAllocEdge *takenEdge = taken == SIZE_MAX ? nullptr : findEdge(block, taken);
         const RegAllocEdge *fallthroughEdge = findEdge(block, fallthrough);
         if (takenEdge == nullptr) {
@@ -1023,12 +1023,15 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
           valueStackCacheEnabled_ = savedCache;
           return false;
         }
+        const auto continueAt = [&](const RegAllocEdge &edge) {
+          emitEdgeMoves(edge);
+          if (edge.successorBlock != blockIndex + 1) {
+            emitEdgeJump(blockIndex, edge, JumpFixup{});
+          }
+        };
         if (fallthroughEdge == nullptr || taken == fallthrough) {
           // Both outcomes continue at the same place.
-          emitEdgeMoves(*takenEdge);
-          if (taken != fallthrough) {
-            emitEdgeJump(blockIndex, *takenEdge, JumpFixup{});
-          }
+          continueAt(*takenEdge);
           break;
         }
         JumpFixup branch;
@@ -1049,7 +1052,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
               emitEdgeMoves(*takenEdge);
               emitEdgeJump(blockIndex, *takenEdge, JumpFixup{});
             } else {
-              emitEdgeMoves(*fallthroughEdge);
+              continueAt(*fallthroughEdge);
             }
             break;
           }
@@ -1057,7 +1060,7 @@ inline bool Arm64Emitter::emitRegisterAllocatedFunction(const IrFunction &fn,
           branch.reg = valueReg(instruction.uses[0], X0);
         }
         emitEdgeJump(blockIndex, *takenEdge, branch);
-        emitEdgeMoves(*fallthroughEdge);
+        continueAt(*fallthroughEdge);
         break;
       }
       case IrOpcode::Jump: {

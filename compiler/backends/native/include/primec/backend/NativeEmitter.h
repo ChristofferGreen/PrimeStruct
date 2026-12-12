@@ -8,6 +8,8 @@
 
 namespace primec {
 
+struct SsaModule;
+
 struct NativeEmitterFunctionInstrumentation {
   uint64_t functionIndex = 0;
   std::string functionName;
@@ -64,6 +66,10 @@ struct NativeEmitterOptions {
   // arm64 macOS only: libraries the executable loads (LC_LOAD_DYLIB install paths, for example
   // "@executable_path/libps_ui_appkit.dylib") and takes the program's host functions from, besides libSystem.
   std::vector<std::string> dylibs;
+  // arm64 only: the SSA form of the module passed to the emitter, the same program. A function it register-allocates
+  // is planned from the SSA function of the same index and emitted by walking it; the others are emitted from the
+  // module as before. Null plans every function from the module.
+  const SsaModule *ssa = nullptr;
 };
 
 // Code to run inside this process (Linux x86_64; compiler/backends/native/include/primec/backend/NativeJit.h runs it):

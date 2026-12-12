@@ -1,8 +1,10 @@
 #include "NativeEmitterEmitInternal.h"
 #include "NativeEmitterFunctionQueries.h"
 #include "NativeEmitterPromotion.h"
+#include "NativeEmitterRegAllocSsa.h"
 #include "primec/ir/IrNativeTextHost.h"
 #include "primec/ir/IrOpcodeTable.h"
+#include "primec/ir/ssa/SsaModule.h"
 
 #include <algorithm>
 #include <fcntl.h>
@@ -26,6 +28,7 @@ bool emitNativeFunctions(const IrModule &module,
                          std::vector<std::vector<size_t>> &instOffsets,
                          NativeEmitterHostImports &hostImports,
                          NativeEmitterInstrumentation *instrumentation,
+                         const SsaModule *ssa,
                          std::string &error) {
   constexpr bool kIsArm64 = std::is_same_v<EmitterT, Arm64Emitter>;
   const bool moduleAllocatesHeap = allocatesHeap(module);
@@ -41,6 +44,9 @@ bool emitNativeFunctions(const IrModule &module,
   // Register allocation (x86_64, NativeEmitterRegAlloc.h) plans every function before any is
   // emitted, so calls know how their callee takes its arguments.
   std::vector<RegAllocFunctionPlan> regAllocPlans(module.functions.size());
+  // arm64 with the SSA form of the module: the flat view of each function planned from SSA, which is empty for the
+  // others. The plan of such a function names positions of it.
+  std::vector<IrFunction> opStreams(module.functions.size());
   std::vector<bool> registerAllocated(module.functions.size(), false);
   // Functions whose first arguments arrive in registers (x86_64: rax, rcx and rdx; arm64: x0-x7;
   // the others still on the operand stack): not the entry, and every caller register-allocated
@@ -63,14 +69,15 @@ bool emitNativeFunctions(const IrModule &module,
           }
         }
         registerAllocated[functionIndex] =
-            planError.empty() && planNativeRegisterAllocation(
-                                     module,
-                                     functionIndex,
-                                     argRegsFree ? Arm64RegAllocPoolWithArgRegs : Arm64RegAllocPool,
-                                     regAllocPlans[functionIndex],
-                                     planError,
-                                     true,
-                                     Arm64RegAllocFloatRegisters);
+            planError.empty() &&
+            planNativeFunction(module,
+                               ssa,
+                               functionIndex,
+                               argRegsFree ? Arm64RegAllocPoolWithArgRegs : Arm64RegAllocPool,
+                               regAllocPlans[functionIndex],
+                               opStreams[functionIndex],
+                               planError,
+                               Arm64RegAllocFloatRegisters);
         if (instrumentation != nullptr) {
           auto &functionInstrumentation = instrumentation->perFunction[functionIndex];
           functionInstrumentation.registerAllocated = registerAllocated[functionIndex];
@@ -112,36 +119,14 @@ bool emitNativeFunctions(const IrModule &module,
     }
   }
   if (emitter.registerAllocationEnabled()) {
-    for (size_t functionIndex = 0; functionIndex < module.functions.size(); ++functionIndex) {
-      const RegAllocFunctionPlan &plan = regAllocPlans[functionIndex];
-      registerArguments[functionIndex] =
-          registerAllocated[functionIndex] && functionIndex != entryIndex && !plan.blocks.empty();
-    }
-    for (size_t caller = 0; caller < module.functions.size(); ++caller) {
-      if (registerAllocated[caller]) {
-        continue;
-      }
-      for (const IrInstruction &inst : module.functions[caller].instructions) {
-        if ((inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid) &&
-            inst.imm < module.functions.size()) {
-          registerArguments[static_cast<size_t>(inst.imm)] = false;
-        }
-      }
-    }
-    // A spawned function takes its parameters from the value stack: its thread entry pushes them there, and a
-    // function whose address is taken is called by a call through an address, which passes them there too.
-    for (size_t caller = 0; caller < module.functions.size(); ++caller) {
-      for (const IrInstruction &inst : module.functions[caller].instructions) {
-        if ((inst.op == IrOpcode::TaskSpawn || inst.op == IrOpcode::FunctionAddress) &&
-            inst.imm < module.functions.size()) {
-          registerArguments[static_cast<size_t>(inst.imm)] = false;
-        }
-      }
-    }
+    registerArguments = planRegisterArguments(module, regAllocPlans, registerAllocated, entryIndex);
   }
   for (size_t functionIndex : emitOrder) {
     const auto countersBefore = emitter.instrumentationCounters();
-    const IrFunction &fn = module.functions[functionIndex];
+    // A function planned from SSA is walked as its flat view: the plan's entries name positions of it.
+    const IrFunction &fn = opStreams[functionIndex].instructions.empty()
+                               ? module.functions[functionIndex]
+                               : opStreams[functionIndex];
     const NativeEmitterFunctionLayout &layout = layouts[functionIndex];
     const bool isEntryFunction = functionIndex == entryIndex;
     // The register allocator's spill slots and the save slots of the 16 general and 16 xmm
@@ -1176,6 +1161,7 @@ template bool emitNativeFunctions<Arm64Emitter>(const IrModule &,
                                                 std::vector<std::vector<size_t>> &,
                                                 NativeEmitterHostImports &,
                                                 NativeEmitterInstrumentation *,
+                                                const SsaModule *,
                                                 std::string &);
 #elif defined(__linux__) && defined(__x86_64__)
 template bool emitNativeFunctions<X64Emitter>(const IrModule &,
@@ -1193,6 +1179,7 @@ template bool emitNativeFunctions<X64Emitter>(const IrModule &,
                                               std::vector<std::vector<size_t>> &,
                                               NativeEmitterHostImports &,
                                               NativeEmitterInstrumentation *,
+                                              const SsaModule *,
                                               std::string &);
 #endif
 

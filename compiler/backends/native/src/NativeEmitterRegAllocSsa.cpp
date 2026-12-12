@@ -457,6 +457,7 @@ void SsaRegisterForm::foldBlock(size_t block) {
   RegAllocBlock &planBlock = out_.plan.blocks[block];
   planBlock.start = blockStart_[block];
   planBlock.reachable = true;
+  planBlock.fallthroughBlock = block + 1;
   if (block == 0) {
     planBlock.entryValues = entryParams_[0];
     for (const LocalValue &entry : entryLocals_[0]) {
@@ -515,6 +516,7 @@ bool SsaRegisterForm::buildEdges(size_t block, std::string &error) {
   case SsaTerminatorKind::Br:
     return edgeTo(block, target(terminator.onTrue), terminator.onTrue.args, error);
   case SsaTerminatorKind::CondBr:
+    out_.plan.blocks[block].fallthroughBlock = target(terminator.onTrue);
     if (terminator.onTrue.block == terminator.onFalse.block) {
       // One place either way: a branch, when both edges pass the same values.
       if (terminator.onTrue.args != terminator.onFalse.args) {
@@ -537,6 +539,13 @@ bool SsaRegisterForm::build(const std::vector<uint8_t> &pool,
   if (function_.isImport || function_.blocks.empty()) {
     error = "the function has no body";
     return false;
+  }
+  for (const SsaBlock &block : function_.blocks) {
+    if (block.terminator.kind == SsaTerminatorKind::End ||
+        block.terminator.kind == SsaTerminatorKind::None) {
+      error = "control runs off the end of the function";
+      return false;
+    }
   }
   out_.valueOf.assign(function_.values.size(), SsaNoValue);
   findReachableBlocks();
@@ -591,6 +600,31 @@ bool planNativeRegisterAllocationFromSsa(const SsaFunction &function,
     out = {};
     return false;
   }
+  return true;
+}
+
+bool planNativeFunction(const IrModule &module,
+                        const SsaModule *ssa,
+                        size_t functionIndex,
+                        const std::vector<uint8_t> &pool,
+                        RegAllocFunctionPlan &plan,
+                        IrFunction &opStream,
+                        std::string &error,
+                        const RegAllocFloatRegisters &floatRegisters) {
+  const SsaFunction *function = ssa != nullptr && ssa->functions.size() == module.functions.size()
+                                    ? &ssa->functions[functionIndex]
+                                    : nullptr;
+  if (function == nullptr || function->isImport || function->blocks.empty() ||
+      function->parameterTypes.size() != module.functions[functionIndex].parameterCount) {
+    return planNativeRegisterAllocation(
+        module, functionIndex, pool, plan, error, true, floatRegisters);
+  }
+  RegAllocSsaPlan planned;
+  if (!planNativeRegisterAllocationFromSsa(*function, pool, planned, error, true, floatRegisters)) {
+    return false;
+  }
+  plan = std::move(planned.plan);
+  opStream = std::move(planned.opStream);
   return true;
 }
 

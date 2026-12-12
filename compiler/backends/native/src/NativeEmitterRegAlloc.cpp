@@ -44,6 +44,7 @@ bool planNativeRegisterAllocation(const IrModule &module,
     block.start = in.startInstructionIndex;
     block.end = in.endInstructionIndex;
     block.reachable = in.reachable;
+    block.fallthroughBlock = blockIndex + 1;
     if (!in.reachable) {
       continue;
     }
@@ -142,6 +143,40 @@ std::vector<uint8_t> regAllocRegistersLiveAcross(const RegAllocFunctionPlan &pla
   std::sort(registers.begin(), registers.end());
   registers.erase(std::unique(registers.begin(), registers.end()), registers.end());
   return registers;
+}
+
+std::vector<bool> planRegisterArguments(const IrModule &module,
+                                        const std::vector<RegAllocFunctionPlan> &plans,
+                                        const std::vector<bool> &registerAllocated,
+                                        size_t entryIndex) {
+  std::vector<bool> registerArguments(module.functions.size(), false);
+  for (size_t functionIndex = 0; functionIndex < module.functions.size(); ++functionIndex) {
+    registerArguments[functionIndex] = registerAllocated[functionIndex] &&
+                                       functionIndex != entryIndex &&
+                                       !plans[functionIndex].blocks.empty();
+  }
+  for (size_t caller = 0; caller < module.functions.size(); ++caller) {
+    if (registerAllocated[caller]) {
+      continue;
+    }
+    for (const IrInstruction &inst : module.functions[caller].instructions) {
+      if ((inst.op == IrOpcode::Call || inst.op == IrOpcode::CallVoid) &&
+          inst.imm < module.functions.size()) {
+        registerArguments[static_cast<size_t>(inst.imm)] = false;
+      }
+    }
+  }
+  // A spawned function takes its parameters from the value stack: its thread entry pushes them there, and a
+  // function whose address is taken is called by a call through an address, which passes them there too.
+  for (size_t caller = 0; caller < module.functions.size(); ++caller) {
+    for (const IrInstruction &inst : module.functions[caller].instructions) {
+      if ((inst.op == IrOpcode::TaskSpawn || inst.op == IrOpcode::FunctionAddress) &&
+          inst.imm < module.functions.size()) {
+        registerArguments[static_cast<size_t>(inst.imm)] = false;
+      }
+    }
+  }
+  return registerArguments;
 }
 
 } // namespace primec::native_emitter

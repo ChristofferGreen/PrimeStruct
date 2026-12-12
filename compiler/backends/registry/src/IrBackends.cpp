@@ -294,12 +294,36 @@ public:
     return true;
   }
 
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
   bool emit(const IrModule &module,
             const IrBackendEmitOptions &options,
             IrBackendEmitResult &result,
             std::string &error) const override {
+    return emitFrom(module, nullptr, options, result, error);
+  }
+
+  // The functions the register allocator plans are planned and walked as SSA; the module is what the others, the
+  // frame layouts and the call targets are read from.
+  bool emitSsa(const SsaModule &ssa,
+               const IrModule &psir,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult &result,
+               std::string &error) const override {
+    return emitFrom(psir, &ssa, options, result, error);
+  }
+
+private:
+  bool emitFrom(const IrModule &module,
+                const SsaModule *ssa,
+                const IrBackendEmitOptions &options,
+                IrBackendEmitResult &result,
+                std::string &error) const {
     NativeEmitter nativeEmitter;
     NativeEmitterOptions emitterOptions;
+    emitterOptions.ssa = ssa;
     emitterOptions.promoteLocals = options.optimizationLevel >= 1;
     emitterOptions.deferOperands = options.optimizationLevel >= 1;
     emitterOptions.registerAllocation = options.optimizationLevel >= 2;
