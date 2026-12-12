@@ -922,9 +922,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: Wasm only.
   - notes: split 2026-12-12 into TODO-7408 (control flow from the SSA CFG), TODO-7409 (scalar, memory and call instructions) and TODO-7410 (helper opcodes, PSIR walk deleted); the emitter is about 15,000 lines of PSIR-opcode translation, so one commit cannot move it. `buildIrCfg` is already absent from `compiler/backends/wasm`. This leaf finishes when they do.
 
-- [ ] TODO-7407: `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0`
+- [~] TODO-7407: `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-afa6bca9e73ffb186), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
