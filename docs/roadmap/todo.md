@@ -154,7 +154,11 @@ of sync with them.
 | TODO-7475 | The AST return info of a generic instance that returns a field of a local struct says array | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | ready | gemini-audit |
-| TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | ready | gemini-audit |
+| TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
+| TODO-7506 | A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR | ready | gemini-audit |
+| TODO-7507 | A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR | ready | gemini-audit |
+| TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
+| TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
@@ -768,11 +772,13 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 
 - [~] TODO-7354: Read binding types from HIR and delete `IrLowererBindingTypeHelpers*`
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7509
   - claimed_by: lang-a (worktree-agent-a3b25ddc3ed640ad1), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
+  - children: TODO-7505 (done: HIR binding facts, the adapters read the HIR local), TODO-7506..TODO-7508 (disagreement classes of the counter), TODO-7509 (the AST fallbacks and the rest of the files)
   - depends_on: TODO-6859
   - scope: `compiler/ir/lowerer/bindings/IrLowererBindingTypeHelpers.cpp`, `IrLowererBindingTypeHelpers.h` and `IrLowererBindingTypeHelpersFileLocal.h`: the type of a binding is `HirLocalDecl::typeId`, not the text of its transforms parsed again. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
   - acceptance:
@@ -781,6 +787,59 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+- [ ] TODO-7506: A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: In the full release suite eight binding probes of `makeBindingTypeAdapters().bindingKind` answer Buffer from the AST and Value from `bindingKindOfHirType` for a HIR local whose type text is `/Buffer` (the type with its template arguments gone). Find which bindings these are (probe: print the binding name and scope when the HIR type is `/Buffer`), decide which answer is right and make the HIR type or `bindingKindOfHirType` give it. Since TODO-7505 the lowerer uses the HIR answer.
+  - acceptance:
+    - a unit test pins the decided kind of a binding whose HIR type is `/Buffer`
+    - the probe shows none of this class
+  - stop_rule: these bindings only.
+
+- [ ] TODO-7507: A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: Six binding probes of `bindingKind` in the full release suite answer Value from the AST and Vector from the HIR local of type `vector<i32>`: the AST finds no binding fact and falls back to Value. Find the bindings, decide whether the missing fact or the HIR is right, and fix the one that is wrong. Since TODO-7505 the lowerer uses the HIR answer.
+  - acceptance:
+    - a unit test or a compile-run test covers the binding
+    - the probe shows none of this class
+  - stop_rule: these bindings only.
+
+- [ ] TODO-7508: The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: One probe of `setReferenceArrayInfo` in the full release suite gives `/std/collections/soa/SoaVector__tfc1e251518ef318d` from the collection specialization fact and `/std/collections/soa/SoaVector__tdd6edf08e597bb3d` from `setReferenceTargetInfoOfHirType` for the HIR type `Pointer<uninitialized<soa</Particle>>>`: the element spelling the published path is built from differs from the HIR type text. Find the test (probe: print the scope path), find the spelling the published path uses, and make the HIR rule build the same specialized path. Since TODO-7505 the lowerer uses the HIR answer.
+  - acceptance:
+    - a unit test pins the struct path of a pointer to an uninitialized `soa` slot
+    - the probe shows none of this class
+  - stop_rule: this binding shape only.
+
+- [ ] TODO-7509: Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7505
+  - scope: What TODO-7354 leaves after TODO-7505: `bindingKindFromTransforms`, `bindingValueKindFromTransforms`, `setReferenceArrayInfoFromTransforms`, `isStringBindingType`, `isFileErrorBindingType` (the AST answer of a binding the HIR has no local for: 126 probes of the release suite have a semantic node id but no HIR local, about 500,000 are built by the lowerer and carry none), the `validateSemanticProduct*Coverage` functions, `builtinMapReturnTypeText` and `hasExplicitBindingTypeTransform` (the source spelling of a binding, which the HIR does not record: add a flag to `HirLocalDecl` or keep it). Give the lowerer-built bindings an HIR local or a type, then delete the transform fallbacks and move what is left to the family that uses it.
+  - acceptance:
+    - no binding fallback reads `Expr::transforms()` for a type
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
 
 - [ ] TODO-7355: Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp`
   - owner: ai

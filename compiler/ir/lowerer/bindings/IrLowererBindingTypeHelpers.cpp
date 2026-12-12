@@ -18,6 +18,9 @@
 #include "primec/support/CollectionHelperNames.h"
 #include "bindings/IrLowererBindingTypeHelpersFileLocal.h"
 
+#include "bindings/IrLowererHirBindingFacts.h"
+#include "core/IrLowererHirScope.h"
+
 namespace primec::ir_lowerer {
 using namespace binding_type_helpers_file_local;
 
@@ -742,21 +745,12 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   adapters.isBindingMutable = [](const Expr &expr) {
     return ir_lowerer::isBindingMutable(expr);
   };
-  adapters.bindingKind = [semanticProgram, semanticIndex](const Expr &expr) {
-    if (const SemanticProgramCollectionSpecialization *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndex, expr);
-        collectionFact != nullptr) {
-      return bindingKindFromCollectionSpecialization(semanticProgram, *collectionFact);
-    }
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return bindingKindFromTypeText(
-            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
-      }
+  // A binding with a local in the HIR in scope is classified by the HIR type of that local. A binding the HIR has no local for
+  // (the lowerer built it, or it carries no semantic node id) keeps the answer of its type transforms, and is a plain value
+  // when the semantic analysis saw it but the HIR has no local.
+  adapters.bindingKind = [semanticProgram](const Expr &expr) {
+    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
+      return bindingKindOfHirType(*currentHirModule(), local->typeId);
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
       return LocalInfo::Kind::Value;
@@ -780,75 +774,36 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     }
     return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
   };
-  adapters.isStringBinding = [semanticProgram, semanticIndex](const Expr &expr) {
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return isStringBindingTypeText(
-            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
-      }
+  adapters.isStringBinding = [semanticProgram](const Expr &expr) {
+    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
+      return isStringHirType(*currentHirModule(), local->typeId);
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
       return false;
     }
     return isStringBindingType(expr);
   };
-  adapters.isFileErrorBinding = [semanticProgram, semanticIndex](const Expr &expr) {
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return isFileErrorBindingTypeText(
-            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
-      }
+  adapters.isFileErrorBinding = [semanticProgram](const Expr &expr) {
+    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
+      return isFileErrorHirType(*currentHirModule(), local->typeId);
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
       return false;
     }
     return isFileErrorBindingType(expr);
   };
-  adapters.bindingValueKind = [semanticProgram, semanticIndex](const Expr &expr, LocalInfo::Kind kind) {
-    if (const SemanticProgramCollectionSpecialization *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndex, expr);
-        collectionFact != nullptr) {
-      return bindingValueKindFromCollectionSpecialization(semanticProgram, *collectionFact);
-    }
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return bindingValueKindFromTypeText(
-            bindingTypeText, kind, semanticProgram, bindingFact->bindingTypeId);
-      }
+  adapters.bindingValueKind = [semanticProgram](const Expr &expr, LocalInfo::Kind kind) {
+    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
+      return bindingValueKindOfHirType(*currentHirModule(), local->typeId, kind);
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {
       return LocalInfo::ValueKind::Unknown;
     }
     return bindingValueKindFromTransforms(expr, kind);
   };
-  adapters.setReferenceArrayInfo = [semanticProgram, semanticIndex](const Expr &expr, LocalInfo &info) {
-    if (const SemanticProgramCollectionSpecialization *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndex, expr);
-        collectionFact != nullptr) {
-      setReferenceCollectionInfoFromSpecialization(semanticProgram, *collectionFact, info);
-      return;
-    }
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        setReferenceArrayInfoFromTypeText(
-            bindingTypeText, info, semanticProgram, bindingFact->bindingTypeId);
-      }
+  adapters.setReferenceArrayInfo = [semanticProgram](const Expr &expr, LocalInfo &info) {
+    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
+      setReferenceTargetInfoOfHirType(*currentHirModule(), local->typeId, info);
       return;
     }
     if (requiresSemanticBindingFact(semanticProgram, expr)) {

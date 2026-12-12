@@ -3345,6 +3345,7 @@ are left unarchived.
 | TODO-7490 | Differential matrix of the numeric edges (wraps, unsigned, shift counts, NaN compares, int/float conversion... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7491 | arm64 native templates and register-allocated code share one table of pure-opcode encodings | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7505 | Read binding kinds from HIR (`IrLowererHirBindingFacts`) and delete the semantic-product type-text classifiers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 

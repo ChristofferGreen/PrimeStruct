@@ -1,0 +1,167 @@
+#include "primec/hir/Hir.h"
+#include "test_ir_pipeline_validation_helpers.h"
+#include "tests/support/ir_lowerer/IrLowererHirBindingFacts.h"
+
+#include <string>
+
+namespace {
+
+using primec::ir_lowerer::LocalInfo;
+using Kind = LocalInfo::Kind;
+using ValueKind = LocalInfo::ValueKind;
+
+struct BindingFactsFixture {
+  primec::HirModule module;
+
+  primec::TypeId type(const std::string &text) {
+    return module.types.internFromText(text, module.symbols);
+  }
+
+  Kind kind(const std::string &text) {
+    return primec::ir_lowerer::bindingKindOfHirType(module, type(text));
+  }
+
+  ValueKind valueKind(const std::string &text) {
+    const primec::TypeId id = type(text);
+    return primec::ir_lowerer::bindingValueKindOfHirType(
+        module, id, primec::ir_lowerer::bindingKindOfHirType(module, id));
+  }
+
+  LocalInfo target(const std::string &text) {
+    LocalInfo info;
+    const primec::TypeId id = type(text);
+    info.kind = primec::ir_lowerer::bindingKindOfHirType(module, id);
+    info.valueKind = primec::ir_lowerer::bindingValueKindOfHirType(module, id, info.kind);
+    primec::ir_lowerer::setReferenceTargetInfoOfHirType(module, id, info);
+    return info;
+  }
+};
+
+} // namespace
+
+TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
+
+TEST_CASE("hir binding facts: the storage kind follows the outer type") {
+  BindingFactsFixture fixture;
+  CHECK(fixture.kind("i32") == Kind::Value);
+  CHECK(fixture.kind("Reference<i32>") == Kind::Reference);
+  CHECK(fixture.kind("Pointer<i32>") == Kind::Pointer);
+  CHECK(fixture.kind("array<i32>") == Kind::Array);
+  CHECK(fixture.kind("vector<i32>") == Kind::Vector);
+  CHECK(fixture.kind("soa<i32>") == Kind::Vector);
+  CHECK(fixture.kind("Buffer<f32>") == Kind::Buffer);
+  CHECK(fixture.kind("map<string, i32>") == Kind::Value);
+  CHECK(fixture.kind("/pkg/Point") == Kind::Value);
+}
+
+TEST_CASE("hir binding facts: the scalar kind is the element, target or value kind") {
+  BindingFactsFixture fixture;
+  CHECK(fixture.valueKind("i32") == ValueKind::Int32);
+  CHECK(fixture.valueKind("f64") == ValueKind::Float64);
+  CHECK(fixture.valueKind("Reference<i64>") == ValueKind::Int64);
+  CHECK(fixture.valueKind("Pointer<uninitialized<u8>>") == ValueKind::UInt8);
+  CHECK(fixture.valueKind("array<f32>") == ValueKind::Float32);
+  CHECK(fixture.valueKind("vector<bool>") == ValueKind::Bool);
+  CHECK(fixture.valueKind("map<i32, string>") == ValueKind::String);
+  CHECK(fixture.valueKind("Result<FileError>") == ValueKind::Int32);
+  CHECK(fixture.valueKind("Result<i32, FileError>") == ValueKind::Int64);
+  CHECK(fixture.valueKind("File<Read>") == ValueKind::Int64);
+}
+
+TEST_CASE("hir binding facts: a struct binding or an unnamed type has no scalar kind") {
+  BindingFactsFixture fixture;
+  CHECK(fixture.valueKind("/pkg/Point") == ValueKind::Unknown);
+  CHECK(fixture.valueKind("vector</pkg/Point>") == ValueKind::Unknown);
+  const primec::HirModule empty;
+  CHECK(primec::ir_lowerer::bindingValueKindOfHirType(empty, primec::InvalidTypeId, Kind::Value) ==
+        ValueKind::Int32);
+  CHECK(primec::ir_lowerer::bindingValueKindOfHirType(empty, primec::InvalidTypeId, Kind::Array) ==
+        ValueKind::Unknown);
+}
+
+TEST_CASE("hir binding facts: string and FileError bindings, also through a reference or pointer") {
+  BindingFactsFixture fixture;
+  const auto isString = [&](const std::string &text) {
+    return primec::ir_lowerer::isStringHirType(fixture.module, fixture.type(text));
+  };
+  const auto isFileError = [&](const std::string &text) {
+    return primec::ir_lowerer::isFileErrorHirType(fixture.module, fixture.type(text));
+  };
+  CHECK(isString("string"));
+  CHECK(isString("Reference<string>"));
+  CHECK(isString("Pointer<string>"));
+  CHECK_FALSE(isString("i32"));
+  CHECK_FALSE(isString("vector<string>"));
+  CHECK(isFileError("FileError"));
+  CHECK(isFileError("Reference<FileError>"));
+  CHECK(isFileError("Pointer<uninitialized<FileError>>"));
+  CHECK_FALSE(isFileError("Result<FileError>"));
+}
+
+TEST_CASE("hir binding facts: a reference to an array, a buffer or a file marks its target") {
+  BindingFactsFixture fixture;
+  const LocalInfo arrayRef = fixture.target("Reference<array<i64>>");
+  CHECK(arrayRef.referenceToArray);
+  CHECK_FALSE(arrayRef.pointerToArray);
+  CHECK(arrayRef.valueKind == ValueKind::Int64);
+
+  const LocalInfo bufferPtr = fixture.target("Pointer<Buffer<f32>>");
+  CHECK(bufferPtr.pointerToBuffer);
+  CHECK_FALSE(bufferPtr.referenceToBuffer);
+  CHECK(bufferPtr.valueKind == ValueKind::Float32);
+
+  const LocalInfo fileRef = fixture.target("Reference<File<Read>>");
+  CHECK(fileRef.isFileHandle);
+  CHECK(fileRef.valueKind == ValueKind::Int64);
+}
+
+TEST_CASE(
+    "hir binding facts: a reference to a vector or a map marks its element kinds and struct path") {
+  BindingFactsFixture fixture;
+  const LocalInfo scalarVector = fixture.target("Reference<vector<i32>>");
+  CHECK(scalarVector.referenceToVector);
+  CHECK_FALSE(scalarVector.isSoaVector);
+  CHECK(scalarVector.valueKind == ValueKind::Int32);
+  CHECK(scalarVector.structTypeName.empty());
+
+  const LocalInfo structVector = fixture.target("Pointer<vector<Point>>");
+  CHECK(structVector.pointerToVector);
+  CHECK(structVector.valueKind == ValueKind::Unknown);
+  CHECK_FALSE(structVector.structTypeName.empty());
+
+  const LocalInfo soa = fixture.target("Reference<soa<Point>>");
+  CHECK(soa.referenceToVector);
+  CHECK(soa.isSoaVector);
+  CHECK_FALSE(soa.structTypeName.empty());
+
+  const LocalInfo map = fixture.target("Reference<map<string, f64>>");
+  CHECK(map.keyValueKeyKind == ValueKind::String);
+  CHECK(map.keyValueValueKind == ValueKind::Float64);
+  CHECK(map.valueKind == ValueKind::Float64);
+}
+
+TEST_CASE(
+    "hir binding facts: a value binding or a reference to a scalar leaves the target flags alone") {
+  BindingFactsFixture fixture;
+  const LocalInfo plain = fixture.target("vector<i32>");
+  CHECK_FALSE(plain.referenceToVector);
+  CHECK_FALSE(plain.pointerToVector);
+
+  const LocalInfo scalarRef = fixture.target("Reference<i32>");
+  CHECK_FALSE(scalarRef.referenceToArray);
+  CHECK_FALSE(scalarRef.referenceToVector);
+  CHECK_FALSE(scalarRef.referenceToBuffer);
+  CHECK_FALSE(scalarRef.isFileHandle);
+}
+
+TEST_CASE("hir binding facts: a reference or pointer to a collection carries the element kind") {
+  BindingFactsFixture fixture;
+  CHECK(fixture.valueKind("Reference<vector<i64>>") == ValueKind::Int64);
+  CHECK(fixture.valueKind("Pointer<uninitialized<vector<i32>>>") == ValueKind::Int32);
+  CHECK(fixture.valueKind("Reference<map<i32, string>>") == ValueKind::String);
+  CHECK(fixture.valueKind("uninitialized<vector<i64>>") == ValueKind::Int64);
+  CHECK(fixture.kind("uninitialized<vector<i64>>") == Kind::Vector);
+  CHECK(fixture.valueKind("Reference<vector<Point>>") == ValueKind::Unknown);
+}
+
+TEST_SUITE_END();
