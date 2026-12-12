@@ -192,16 +192,20 @@ def check_wasm(label: str, build_dir: Path, source_path: Path, levels: list[int]
                root: Path) -> tuple[str, str, str] | None:
     """The wasm differential of one program; a DIFF result, or None when every level agrees (or -O0 is unsupported)."""
     reference = run_wasm(build_dir, source_path, 0, root)
-    # A node that dies of a signal (a fault in its WASI host on a bad guest pointer) says nothing about the module.
-    if isinstance(reference, str) or reference[0] < 0:
+    if isinstance(reference, str) or reference[0] == -999:
         return None
+    if reference[0] < 0:
+        return (label, "DIFF", f"wasm -O0 ends by signal {-reference[0]} under node (source kept as {source_path.name})")
     for level in levels:
         result = run_wasm(build_dir, source_path, level, root)
         if result == "emit":
             return (label, "DIFF", f"wasm -O{level} refuses a control-flow pattern that -O0 emits "
                                    f"(source kept as {source_path.name})")
-        if isinstance(result, str) or result[0] < 0:
+        if isinstance(result, str) or result[0] == -999:
             continue
+        if result[0] < 0:
+            return (label, "DIFF", f"wasm -O{level} ends by signal {-result[0]} under node "
+                                   f"(source kept as {source_path.name})")
         if result != reference:
             return (label, "DIFF", f"wasm -O{level} differs from wasm -O0: {reference[:2]!r} -> {result[:2]!r} "
                                    f"(source kept as {source_path.name})")

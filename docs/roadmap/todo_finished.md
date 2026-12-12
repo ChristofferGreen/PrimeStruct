@@ -3324,6 +3324,7 @@ are left unarchived.
 | TODO-7401 | A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7407 | `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7420 | The VM backend's whole-module SSA-to-PSIR conversion costs about 0.5 ms of start-up at -O1/-O2 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7430 | A wasm module of the `std/image` file-read programs kills node's WASI host with a signal about one run in t... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7440 | A structured-control-flow unit over an `SsaFunction`: nested `block`/`loop`/`if` with branch depths | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7441 | `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 

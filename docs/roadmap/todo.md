@@ -176,7 +176,6 @@ of sync with them.
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7411 | A `RegAllocFunctionPlan` builder over an `SsaFunction` | ready | ssa-backends |
 | TODO-7412 | The ARM64 register-allocating emitter walks SSA instructions | blocked | ssa-backends |
-| TODO-7430 | A wasm module of the `std/image` file-read programs kills node's WASI host with a signal about one run in three | ready | ssa-backends |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
@@ -1004,19 +1003,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - ARM64 native tests and the six example apps pass (arm64 runs here); output identical, code size and run time measured equal or better
   - stop_rule: ARM64 only.
-
-- [~] TODO-7430: A wasm module of the `std/image` file-read programs kills node's WASI host with a signal about one run in three
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6ec72bdcbc45e291), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - scope: Found while adding `--wasm` to the differential check (`scripts/checks/differential_opt_check.py`, run under `scripts/checks/run_wasm_node.js`). A `--emit=wasm` module of a program that reads an image file with `/std/image/ppm/read` (the corpus programs of `test_compile_run_vm_outputs.cpp` #5, #6, #7, #11, #15, #21 and `test_compile_run_vm_outputs_part2.cpp` #1) ends node with SIGTRAP (exit 133, -5 or -11 under Python) in about one run in three, at -O0 as well; the other runs print `image_invalid_operation` and exit 1. Find out whether the guest (a `memory.grow` or a pointer handed to `path_open`/`fd_read`) or node is at fault, and fix the module or the runner. The differential skips programs whose run ends by a signal until then.
-  - repro: `build-release/primec --emit=wasm -O0 <program> -o x.wasm --entry /main` for a program that calls `/std/image/ppm/read` on a missing file, then `node scripts/checks/run_wasm_node.js x.wasm` eight times.
-  - acceptance:
-    - eight runs of such a module give the same exit code and output; the differential no longer skips signal exits
-  - stop_rule: this crash only.
 
 - [ ] TODO-7389: `optcpp` emits from an `SsaModule`
   - owner: ai
