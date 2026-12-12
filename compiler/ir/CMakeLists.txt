@@ -28,6 +28,7 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterVerifier.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaBuilder.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaDominators.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaStructure.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaFromPsir.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaFunctionConverter.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/ssa/SsaModule.cpp

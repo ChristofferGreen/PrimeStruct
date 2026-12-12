@@ -62,6 +62,7 @@ add_executable(PrimeStruct_ir_ssa_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_printer.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_verifier.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_from_psir.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/ssa/test_ssa_structure.cpp
 )
 target_include_directories(PrimeStruct_ir_ssa_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_link_libraries(PrimeStruct_ir_ssa_tests PRIVATE primec_ir_lib primec_runtime_lib)

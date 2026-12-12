@@ -4,6 +4,7 @@
 #include "primec/ir/IrValidation.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
 #include "primec/ir/ssa/SsaPrinter.h"
+#include "primec/ir/ssa/SsaStructure.h"
 #include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/ir/ssa/SsaVerifier.h"
 
@@ -37,12 +38,14 @@ struct Totals {
   size_t casts = 0;
   size_t runs = 0;
   size_t skipped = 0;
+  size_t structured = 0;
+  size_t irreducible = 0;
 
   void report(const char *label) const {
     std::fprintf(stderr,
                  "ssa corpus %s: %zu modules, %zu functions, %zu blocks, %zu values, %zu "
                  "instructions, %zu casts, "
-                 "%zu compared runs, %zu skipped\n",
+                 "%zu compared runs, %zu skipped, %zu functions structured, %zu irreducible\n",
                  label,
                  modules,
                  functions,
@@ -51,7 +54,9 @@ struct Totals {
                  instructions,
                  casts,
                  runs,
-                 skipped);
+                 skipped,
+                 structured,
+                 irreducible);
   }
 };
 
@@ -72,6 +77,25 @@ std::string roundTrip(const primec::IrModule &module, bool compareRuns, Totals &
   }
   if (!primec::verifySsaModule(ssa, error)) {
     return "verifier: " + error;
+  }
+  // Every function the structure unit takes is written once, with branches that name the frames they leave.
+  for (const primec::SsaFunction &function : ssa.functions) {
+    if (function.isImport || function.blocks.empty()) {
+      continue;
+    }
+    primec::SsaStructure structure;
+    std::string structureError;
+    if (!primec::buildSsaStructure(function, structure, structureError)) {
+      if (structureError.find("irreducible") == std::string::npos) {
+        return "structure of " + function.name + ": " + structureError;
+      }
+      ++totals.irreducible;
+      continue;
+    }
+    if (!primec::verifySsaStructure(function, structure, structureError)) {
+      return "structure of " + function.name + " does not verify: " + structureError;
+    }
+    ++totals.structured;
   }
   const std::string text = primec::formatSsaModule(ssa);
   primec::SsaModule again;

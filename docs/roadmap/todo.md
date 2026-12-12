@@ -171,8 +171,7 @@ of sync with them.
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
 | TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | ready | ssa-backends |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
-| TODO-7440 | A structured-control-flow unit over an `SsaFunction`: nested `block`/`loop`/`if` with branch depths | ready | ssa-backends |
-| TODO-7441 | `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts | blocked | ssa-backends |
+| TODO-7441 | `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts | ready | ssa-backends |
 | TODO-7442 | The Wasm emitter takes its `block`/`loop`/`br` nesting from the structure of the SSA CFG | blocked | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
@@ -188,14 +187,14 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7440 (ssa-backends): A structured-control-flow unit over an `SsaFunction`: nested `block`/`loop`/`if` with branch depths
+- TODO-7441 (ssa-backends): `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts
 - TODO-7411 (ssa-backends): A `RegAllocFunctionPlan` builder over an `SsaFunction`
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7440
+3. TODO-7441
 4. TODO-7411
 
 ### Priority Lanes
@@ -937,7 +936,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: control-flow nesting; the instructions inside the blocks are TODO-7409.
   - notes: split 2026-12-12 into TODO-7440 (the structure unit), TODO-7441 (`SsaToPsir` keeps the operand stack empty between blocks and reports block starts) and TODO-7442 (the emitter takes its nesting from the structure). The emitter works on PSIR instruction ranges with values on the operand stack across jumps, and a wasm `block` hides that stack, so the nesting cannot come from the SSA CFG until the blocks hand values over in locals (TODO-7441). This leaf finishes when they do.
 
-- [~] TODO-7440: A structured-control-flow unit over an `SsaFunction`: nested `block`/`loop`/`if` with branch depths
+- [~] TODO-7441: `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts
   - owner: ai
   - status: ready
   - claimed_by: lang-a (worktree-agent-afa6bca9e73ffb186), 2026-12-12
@@ -945,20 +944,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
   - depends_on: TODO-7387
-  - scope: First part of TODO-7408. Add `primec/ir/ssa/SsaStructure.h` and `compiler/ir/src/ssa/SsaStructure.cpp`: from an `SsaFunction` and its dominators (`SsaDominators.h`) build the structured form of Ramsey's "Beyond Relooper" (dominator-tree children that are merge nodes become `block`s ending where they start, a loop header becomes a `loop`, a `CondBr` becomes an `if`, a branch to a merge node or to a loop header becomes a branch of a computed depth, an edge carries the block arguments). Report an irreducible function (a back edge whose target does not dominate its source) as not structurable. No emitter uses it yet.
-  - acceptance:
-    - a test per shape (straight line, if, if-else, nested if, while loop, loop with break and continue, a short-circuit join, return in a loop, an irreducible function that is refused) checks the structure and the branch depths; a corpus test structures every function of the optimized corpus and checks that each block appears once and each depth names the right enclosing label
-  - stop_rule: the unit and its tests; no emitter change.
-
-- [~] TODO-7441: `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-afa6bca9e73ffb186), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - blocked_on: TODO-7440
-  - depends_on: TODO-7440
   - scope: Second part of TODO-7408. `convertSsaFunctionToPsir` gets options: with `emptyStackBetweenBlocks` every value that crosses a block edge (a block parameter, a value read in another block) lives in a local slot, and a branch stores its arguments into the parameter slots (as a parallel copy) instead of pushing them; the result lists the PSIR index at which each block starts and where its terminator's jumps are. The default output is unchanged.
   - acceptance:
     - with the option every block starts and ends with an empty operand stack (checked for the corpus); the module runs with the same output on the VM at -O0..3 (differential check, 0 differences); default output byte-identical
