@@ -14,12 +14,15 @@ namespace {
 using ValueKind = LocalInfo::ValueKind;
 
 bool isStructPath(const HirModule &module, const std::string &typeText) {
-  return !typeText.empty() && typeText.front() == '/' && module.findStruct(module.lookupDef(typeText)) != nullptr;
+  return !typeText.empty() && typeText.front() == '/' &&
+         module.findStruct(module.lookupDef(typeText)) != nullptr;
 }
 
 // A struct whose non-static fields are all of one scalar kind other than `string`, with no templated field, is laid out as
 // an array of that kind.
-bool structArrayElementKind(const HirModule &module, const std::string &structPath, ValueKind &kindOut) {
+bool structArrayElementKind(const HirModule &module,
+                            const std::string &structPath,
+                            ValueKind &kindOut) {
   const HirStruct *structDef = module.findStruct(module.lookupDef(structPath));
   if (structDef == nullptr) {
     return false;
@@ -67,7 +70,9 @@ bool isFileHandleType(const std::string &typeText) {
 }
 
 // An `array`, `vector`, `map` or `soa` return, or a reference or pointer to one; false for any other text.
-bool collectionReturnFacts(const HirModule &module, std::string typeText, HirReturnFacts &factsOut) {
+bool collectionReturnFacts(const HirModule &module,
+                           std::string typeText,
+                           HirReturnFacts &factsOut) {
   while (true) {
     std::string base;
     std::string arg;
@@ -132,7 +137,8 @@ bool collectionReturnFacts(const HirModule &module, std::string typeText, HirRet
       std::string innerArg;
       if (splitTemplateTypeName(innerType, innerBase, innerArg)) {
         innerBase = normalizeDeclaredCollectionTypeBase(innerBase);
-        if (innerBase == "array" || innerBase == "vector" || innerBase == "map" || innerBase == "soa") {
+        if (innerBase == "array" || innerBase == "vector" || innerBase == "map" ||
+            innerBase == "soa") {
           typeText = innerType;
           continue;
         }
@@ -153,7 +159,8 @@ std::optional<HirReturnFacts> returnFactsOfHirType(const HirModule &module, Type
   return returnFactsOfHirTypeText(module, std::string(module.types.canonicalText(returnTypeId)));
 }
 
-std::optional<HirReturnFacts> returnFactsOfHirTypeText(const HirModule &module, const std::string &typeText) {
+std::optional<HirReturnFacts> returnFactsOfHirTypeText(const HirModule &module,
+                                                       const std::string &typeText) {
   HirReturnFacts facts;
   if (typeText.empty()) {
     return std::nullopt;
@@ -183,7 +190,8 @@ std::optional<HirReturnFacts> returnFactsOfHirTypeText(const HirModule &module, 
   return facts;
 }
 
-std::optional<HirReturnFacts> returnFactsOfHirFunction(const HirModule &module, const HirFunction &function) {
+std::optional<HirReturnFacts> returnFactsOfHirFunction(const HirModule &module,
+                                                       const HirFunction &function) {
   if (function.hasResultType && function.returnTypeId != InvalidTypeId) {
     HirReturnFacts facts;
     facts.kind = function.resultTypeHasValue ? ValueKind::Int64 : ValueKind::Int32;
@@ -204,14 +212,16 @@ const HirFunction *calleeOfHirCall(const HirIndex &index, uint64_t semanticNodeI
   return index.module().findFunction(call->calleeDefId);
 }
 
-HirCallReturnKind returnKindOfHirCall(const HirIndex &index, uint64_t semanticNodeId, bool requireArrayReturn) {
+HirCallReturnKind
+returnKindOfHirCall(const HirIndex &index, uint64_t semanticNodeId, bool requireArrayReturn) {
   const HirExpr *expr = index.findExpr(semanticNodeId);
   if (expr == nullptr) {
     return {};
   }
   std::optional<HirReturnFacts> facts;
   if (const auto *call = std::get_if<HirCallExpr>(&expr->payload)) {
-    const HirFunction *callee = call->isMethodCall ? nullptr : index.module().findFunction(call->calleeDefId);
+    const HirFunction *callee =
+        call->isMethodCall ? nullptr : index.module().findFunction(call->calleeDefId);
     if (callee == nullptr) {
       return {};
     }

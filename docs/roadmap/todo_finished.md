@@ -3329,6 +3329,7 @@ are left unarchived.
 | TODO-7441 | `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7442 | The Wasm emitter takes its `block`/`loop`/`br` nesting from the structure of the SSA CFG | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7447 | HIR return facts of a function and of a call (`IrLowererHirReturnFacts`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7455 | `IrLowerer::lower` builds its own HIR when none is passed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 

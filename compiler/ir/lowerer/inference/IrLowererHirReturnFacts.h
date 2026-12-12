@@ -21,11 +21,13 @@ struct HirReturnFacts {
 };
 
 // The return facts of `function`; nullopt when its HIR carries no return type.
-std::optional<HirReturnFacts> returnFactsOfHirFunction(const HirModule &module, const HirFunction &function);
+std::optional<HirReturnFacts> returnFactsOfHirFunction(const HirModule &module,
+                                                       const HirFunction &function);
 
 // The same for a value of the HIR type `returnTypeId` (a function's return type, or the type of a struct construction).
 std::optional<HirReturnFacts> returnFactsOfHirType(const HirModule &module, TypeId returnTypeId);
-std::optional<HirReturnFacts> returnFactsOfHirTypeText(const HirModule &module, const std::string &typeText);
+std::optional<HirReturnFacts> returnFactsOfHirTypeText(const HirModule &module,
+                                                       const std::string &typeText);
 
 // The function the non-method call with this semantic node id calls (`HirCallExpr::calleeDefId`); nullptr when the node
 // has no HIR expression, is not a call of a function, or is a method call.
@@ -49,6 +51,7 @@ struct HirCallReturnKind {
 
 // The return kind of the non-method call with this semantic node id: the scalar kind when `requireArrayReturn` is false and
 // the function does not return an array, the element kind when it is true and the function does.
-HirCallReturnKind returnKindOfHirCall(const HirIndex &index, uint64_t semanticNodeId, bool requireArrayReturn);
+HirCallReturnKind
+returnKindOfHirCall(const HirIndex &index, uint64_t semanticNodeId, bool requireArrayReturn);
 
 } // namespace primec::ir_lowerer

@@ -1,6 +1,9 @@
 #include "core/IrLowererHirScope.h"
 
 #include <optional>
+#include <string>
+
+#include "primec/hir/HirLowerer.h"
 
 namespace primec::ir_lowerer {
 
@@ -20,6 +23,24 @@ HirLoweringScope::HirLoweringScope(const HirModule *module) {
     activeHir = new ActiveHir{module, std::nullopt};
     installed_ = true;
   }
+}
+
+HirLoweringScope::HirLoweringScope(const HirModule *module,
+                                   const Program &program,
+                                   const SemanticProgram *semanticProgram) {
+  if (activeHir != nullptr) {
+    return;
+  }
+  if (module == nullptr && semanticProgram != nullptr) {
+    auto lowered = std::make_unique<HirModule>();
+    std::string error;
+    if (lowerAstToHir(program, *semanticProgram, *lowered, error)) {
+      owned_ = std::move(lowered);
+      module = owned_.get();
+    }
+  }
+  activeHir = new ActiveHir{module, std::nullopt};
+  installed_ = true;
 }
 
 HirLoweringScope::~HirLoweringScope() {

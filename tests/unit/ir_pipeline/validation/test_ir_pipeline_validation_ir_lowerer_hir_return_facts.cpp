@@ -17,7 +17,9 @@ struct ReturnFactsFixture {
   primec::HirModule module;
   uint64_t nextNodeId = 1;
 
-  primec::DefId addFunction(const std::string &path, const std::string &returnType, bool isResult = false,
+  primec::DefId addFunction(const std::string &path,
+                            const std::string &returnType,
+                            bool isResult = false,
                             bool resultHasValue = false) {
     primec::HirFunction function;
     function.id = static_cast<primec::DefId>(module.defTable.size() + 1);
@@ -25,7 +27,8 @@ struct ReturnFactsFixture {
     function.returnTypeId = module.types.internFromText(returnType, module.symbols);
     function.hasResultType = isResult;
     function.resultTypeHasValue = resultHasValue;
-    module.defTable.push_back({primec::HirDefKind::Function, static_cast<uint32_t>(module.functions.size())});
+    module.defTable.push_back(
+        {primec::HirDefKind::Function, static_cast<uint32_t>(module.functions.size())});
     module.defByPath[function.fullPathId] = function.id;
     module.functions.push_back(std::move(function));
     return module.functions.back().id;
@@ -40,7 +43,8 @@ struct ReturnFactsFixture {
       field.typeId = module.types.internFromText(fieldType, module.symbols);
       structDef.fields.push_back(field);
     }
-    module.defTable.push_back({primec::HirDefKind::Struct, static_cast<uint32_t>(module.structs.size())});
+    module.defTable.push_back(
+        {primec::HirDefKind::Struct, static_cast<uint32_t>(module.structs.size())});
     module.defByPath[structDef.fullPathId] = structDef.id;
     module.structs.push_back(std::move(structDef));
   }
@@ -174,7 +178,9 @@ TEST_CASE("hir return facts: a function without a return type has no facts") {
   fixture.module.defTable.push_back({primec::HirDefKind::Function, 0});
   fixture.module.functions.push_back(std::move(function));
 
-  CHECK_FALSE(primec::ir_lowerer::returnFactsOfHirFunction(fixture.module, fixture.module.functions.front()).has_value());
+  CHECK_FALSE(
+      primec::ir_lowerer::returnFactsOfHirFunction(fixture.module, fixture.module.functions.front())
+          .has_value());
 }
 
 TEST_CASE("hir return kind of a call: the three outcomes of the stage") {
@@ -188,15 +194,20 @@ TEST_CASE("hir return kind of a call: the three outcomes of the stage") {
 
   CHECK(askKind(fixture, scalarCall, false).outcome == HirCallReturnKindOutcome::Resolved);
   CHECK(askKind(fixture, scalarCall, false).kind == ValueKind::Int32);
-  CHECK(askKind(fixture, scalarCall, true).outcome == HirCallReturnKindOutcome::MatchedButUnsupported);
+  CHECK(askKind(fixture, scalarCall, true).outcome ==
+        HirCallReturnKindOutcome::MatchedButUnsupported);
   CHECK(askKind(fixture, arrayCall, true).outcome == HirCallReturnKindOutcome::Resolved);
   CHECK(askKind(fixture, arrayCall, true).kind == ValueKind::Int64);
-  CHECK(askKind(fixture, arrayCall, false).outcome == HirCallReturnKindOutcome::MatchedButUnsupported);
-  CHECK(askKind(fixture, voidCall, false).outcome == HirCallReturnKindOutcome::MatchedButUnsupported);
-  CHECK(askKind(fixture, voidCall, true).outcome == HirCallReturnKindOutcome::MatchedButUnsupported);
+  CHECK(askKind(fixture, arrayCall, false).outcome ==
+        HirCallReturnKindOutcome::MatchedButUnsupported);
+  CHECK(askKind(fixture, voidCall, false).outcome ==
+        HirCallReturnKindOutcome::MatchedButUnsupported);
+  CHECK(askKind(fixture, voidCall, true).outcome ==
+        HirCallReturnKindOutcome::MatchedButUnsupported);
 }
 
-TEST_CASE("hir return kind of a call: a method call, an unknown node or a missing callee is not resolved") {
+TEST_CASE("hir return kind of a call: a method call, an unknown node or a missing callee is not "
+          "resolved") {
   ReturnFactsFixture fixture;
   const auto scalar = fixture.addFunction("/one", "i32");
   const uint64_t methodCall = fixture.addCall(scalar, true);

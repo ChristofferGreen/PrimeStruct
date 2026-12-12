@@ -154,7 +154,6 @@ of sync with them.
 | TODO-7448 | Read definition-call return kinds from HIR and delete `resolveDefinitionCallReturnKind` | blocked | gemini-audit |
 | TODO-7449 | Read method-call return kinds from HIR and delete `resolveMethodCallReturnKind` | blocked | gemini-audit |
 | TODO-7450 | Read count/capacity method-call return kinds from HIR and delete their resolvers | blocked | gemini-audit |
-| TODO-7455 | `IrLowerer::lower` builds its own HIR when none is passed | ready | gemini-audit |
 | TODO-7456 | Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR | ready | gemini-audit |
 | TODO-7457 | A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR | ready | gemini-audit |
 | TODO-7458 | `at(...)` is a builtin in HIR but resolves to a definition in the AST | ready | gemini-audit |
@@ -761,21 +760,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter (temporary, not committed) read zero disagreements over the whole release suite before the AST path was deleted
     - `./scripts/compile.sh --release` green
   - stop_rule: the two functions and their callers.
-
-- [~] TODO-7455: `IrLowerer::lower` builds its own HIR when none is passed
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a2557442c49192cff), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7447
-  - scope: `IrLowerer::lower` in `compiler/ir/lowerer/pipeline/IrLowererLower.cpp` takes `const HirModule *hirModule = nullptr`; production passes one, but 29 test files call `prepareIrModule` or `lower` without one, so `currentHirIndex()` is null there (3,633 of ~100k probes of the return-kind counter) and any read that replaces an AST answer would answer nothing. When `hirModule` is null and a `SemanticProgram` is given, lower the AST to a local `HirModule` (`lowerAstToHir`) and install it in the `HirLoweringScope`; with no `SemanticProgram` the lowering keeps its AST-only behaviour. Repro: a probe at the definition-call stage over `build-release` ctest printed `noh` with a null index for `__pstext_alloc` and `bufferOffsetUnsafe__t...` calls.
-  - acceptance:
-    - a lowering with no passed `HirModule` and a `SemanticProgram` sees a non-null `currentHirIndex()` (unit test)
-    - the six `examples/apps` emit byte-identical output
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the null-module case of `IrLowerer::lower`; no reader changes.
 
 - [ ] TODO-7456: Struct constructions of a closure and of a `Map` return Int32 in the AST and Int64 in HIR
   - owner: ai

@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "primec/ast/Ast.h"
+#include "primec/frontend/SemanticProduct.h"
 #include "primec/hir/HirIndex.h"
 
 namespace primec::ir_lowerer {
@@ -13,12 +15,18 @@ namespace primec::ir_lowerer {
 class HirLoweringScope {
  public:
   explicit HirLoweringScope(const HirModule *module);
+  // The scope of a lowering that may have been given no module: with `module` null and a `semanticProgram`, the program is
+  // lowered to a module the scope owns (a lowering that fails leaves the scope without one). A module that is passed wins.
+  HirLoweringScope(const HirModule *module,
+                   const Program &program,
+                   const SemanticProgram *semanticProgram);
   ~HirLoweringScope();
   HirLoweringScope(const HirLoweringScope &) = delete;
   HirLoweringScope &operator=(const HirLoweringScope &) = delete;
 
  private:
-  bool installed_ = false;
+   std::unique_ptr<HirModule> owned_;
+   bool installed_ = false;
 };
 
 const HirIndex *currentHirIndex();

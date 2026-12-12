@@ -129,7 +129,7 @@ bool IrLowerer::lower(const Program &program,
                       const HirModule *hirModule) const {
   out = IrModule{};
   error.clear();
-  const ir_lowerer::HirLoweringScope hirScope(hirModule);
+  const ir_lowerer::HirLoweringScope hirScope(hirModule, program, semanticProgram);
   const SemanticProductIndexCacheScope semanticIndexCacheScope;
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);
   DiagnosticSink diagnosticSink(diagnosticInfo);
