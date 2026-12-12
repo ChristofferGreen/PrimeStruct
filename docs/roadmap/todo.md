@@ -870,8 +870,9 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `scripts/checks/differential_opt_check.py` and the VM tests pass; start-up time of a VM run does not regress
   - stop_rule: the VM backend; other backends are their own leaves.
 
-- [ ] TODO-7388: Wasm emits from an `SsaModule`
+- [~] TODO-7388: Wasm emits from an `SsaModule`
   - owner: ai
+  - claimed_by: lang-a (worktree-agent-a5828e33e2987d117), 2026-12-12
   - status: blocked
   - blocked_on: TODO-7387
   - created_at: 2026-12-12
