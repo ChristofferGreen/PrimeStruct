@@ -293,10 +293,13 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
                                               hasSemanticFieldReceiver)) {
       return true;
     }
-    if (hasSemanticFieldReceiver) {
-      return true;
+    // A semantic receiver type that is a scalar has no fields. One that names a struct only by its bare name
+    // (`StringView`) matches no layout key, so the receiver expression resolves the struct path instead.
+    std::string structPath;
+    if (!hasSemanticFieldReceiver ||
+        semanticReceiverNamesStruct(receiver, semanticProgram, semanticIndex)) {
+      structPath = inferStructExprPath(receiver, localsIn);
     }
-    std::string structPath = inferStructExprPath(receiver, localsIn);
     if (structPath.empty()) {
       return true;
     }

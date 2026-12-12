@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
-| TODO-7398 | The lowerer answers Unknown for the `data` pointer field of a `String` and `StringView` but Int64 for every other pointer field | ready | gemini-audit |
 | TODO-7399 | The lowerer's kind of a struct value depends on the expression that built it, not on the struct | ready | gemini-audit |
 | TODO-7400 | The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expression is Unknown | ready | gemini-audit |
 | TODO-7401 | A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another | ready | gemini-audit |
@@ -709,21 +708,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - full release gate green
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
-
-- [~] TODO-7398: The lowerer answers Unknown for the `data` pointer field of a `String` and `StringView` but Int64 for every other pointer field
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a4662caad00a3838e), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found by TODO-7362
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: The field-read stage of `inferExprKind` answers Unknown for `.data` of `String`/`StringView` (592 sites over the release suite) while a field of type `Pointer<...>` elsewhere answers Int64. The typed HIR gives both the same type text `Pointer<u8>`, so a HIR read cannot tell them apart and `valueKindOfHirExpr` answers Int64 (rule `HandleField`). Decide one kind for a pointer field, make the AST stage answer it and delete the exception.
-  - acceptance:
-    - `valueKindOfHirExpr` and `inferExprKind` agree on `.data` of `String`/`StringView`; the byte-identical emit check of the six `examples/apps` still holds or the change is explained.
-    - `./scripts/compile.sh --release` green
-  - stop_rule: this one disagreement; the other leaves found by TODO-7362 stay their own.
-  - repro: build `primec` with the dual-computation counter of TODO-7362 (a `probeFallback` at the field return of `inferExprKind`); `primec --emit=ir` of any program that reads `text.data` logs ast=Unknown, hir=Int64.
 
 - [~] TODO-7399: The lowerer's kind of a struct value depends on the expression that built it, not on the struct
   - owner: ai

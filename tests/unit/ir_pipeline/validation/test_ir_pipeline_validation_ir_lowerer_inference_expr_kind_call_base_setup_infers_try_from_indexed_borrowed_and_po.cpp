@@ -1490,4 +1490,105 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic FileErro
   CHECK(kindOut == ValueKind::String);
 }
 
+TEST_CASE("ir lowerer inference expr-kind call-base setup reads a field of a struct typed by its "
+          "bare name") {
+  using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
+
+  // `view` is typed `StringView`, a bare name that no struct layout is keyed by; `count` is typed `i32`.
+  primec::SemanticProgram semanticProgram;
+  uint64_t nextNodeId = 1;
+  auto addBindingFact = [&](const std::string &bindingName, const std::string &bindingTypeText) {
+    const uint64_t semanticNodeId = nextNodeId++;
+    const size_t index = semanticProgram.bindingFacts.size();
+    semanticProgram.bindingFacts.push_back(primec::SemanticProgramBindingFact{
+        .scopePath = "/main",
+        .siteKind = "local",
+        .name = bindingName,
+        .bindingTypeText = bindingTypeText,
+        .isMutable = false,
+        .isEntryArgString = false,
+        .isUnsafeReference = false,
+        .referenceRoot = "",
+        .sourceLine = 0,
+        .sourceColumn = 0,
+        .semanticNodeId = semanticNodeId,
+        .provenanceHandle = 0,
+        .scopePathId = primec::semanticProgramInternCallTargetString(semanticProgram, "/main"),
+        .siteKindId = primec::semanticProgramInternCallTargetString(semanticProgram, "local"),
+        .nameId = primec::semanticProgramInternCallTargetString(semanticProgram, bindingName),
+        .resolvedPathId = primec::InvalidSymbolId,
+        .bindingTypeTextId =
+            primec::semanticProgramInternCallTargetString(semanticProgram, bindingTypeText),
+    });
+    semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
+        semanticNodeId, index);
+    return semanticNodeId;
+  };
+  const uint64_t viewNode = addBindingFact("view", "StringView");
+  const uint64_t countNode = addBindingFact("count", "i32");
+  const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+
+  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
+  state.semanticProgram = &semanticProgram;
+  state.semanticIndex = &semanticIndex;
+  std::string error;
+  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
+      {
+          .inferStructExprPath =
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                return std::string("/std/text/view/StringView");
+              },
+          .resolveStructFieldSlot =
+              [](const std::string &structPath,
+                 const std::string &fieldName,
+                 primec::ir_lowerer::StructSlotFieldInfo &fieldOut) {
+                if (structPath != "/std/text/view/StringView" || fieldName != "data") {
+                  return false;
+                }
+                fieldOut.name = "data";
+                fieldOut.slotOffset = 1;
+                fieldOut.slotCount = 1;
+                fieldOut.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
+                return true;
+              },
+          .resolveUninitializedStorage =
+              [](const primec::Expr &,
+                 const primec::ir_lowerer::LocalMap &,
+                 primec::ir_lowerer::UninitializedStorageAccessInfo &,
+                 bool &resolved) {
+                resolved = false;
+                return true;
+              },
+      },
+      state,
+      error));
+  CHECK(error.empty());
+  REQUIRE(static_cast<bool>(state.inferCallExprBaseKind));
+
+  auto makeFieldOf = [](const std::string &receiverName, uint64_t receiverNode) {
+    primec::Expr receiver;
+    receiver.setKind(primec::Expr::Kind::Name);
+    receiver.setName(receiverName);
+    receiver.semanticNodeId = receiverNode;
+    primec::Expr field;
+    field.setKind(primec::Expr::Kind::Call);
+    field.isFieldAccess = true;
+    field.setName("data");
+    field.mutableArgs() = {receiver};
+    return field;
+  };
+
+  // A pointer field of a struct typed by its bare name is one 64-bit slot, as it is for any other struct.
+  ValueKind kindOut = ValueKind::Unknown;
+  CHECK(state.inferCallExprBaseKind(
+      makeFieldOf("view", viewNode), primec::ir_lowerer::LocalMap{}, kindOut));
+  CHECK(kindOut == ValueKind::Int64);
+
+  // A scalar has no fields: the receiver expression's struct path is not consulted.
+  kindOut = ValueKind::Int64;
+  CHECK(state.inferCallExprBaseKind(
+      makeFieldOf("count", countNode), primec::ir_lowerer::LocalMap{}, kindOut));
+  CHECK(kindOut == ValueKind::Unknown);
+}
+
 TEST_SUITE_END();

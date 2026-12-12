@@ -263,6 +263,19 @@ inline bool inferBaseSetupSemanticMapTryAtReceiverKind(
   return true;
 }
 
+// True when the semantic type of `receiver` is not a scalar: the receiver is a struct, a pointer or a reference.
+inline bool semanticReceiverNamesStruct(const Expr &receiver,
+                                        const SemanticProgram *semanticProgram,
+                                        const SemanticProductIndex *semanticIndex) {
+  std::string receiverType;
+  if (!resolveInferenceSemanticReceiverTypeText(
+          receiver, semanticProgram, semanticIndex, receiverType)) {
+    return false;
+  }
+  const std::string trimmed = trimTemplateTypeText(receiverType);
+  return !trimmed.empty() && valueKindFromTypeName(trimmed) == LocalInfo::ValueKind::Unknown;
+}
+
 inline bool inferBaseSetupSemanticFieldAccessKind(const Expr &receiver,
                                            const std::string &fieldName,
                                            const ResolveStructFieldSlotFn &resolveStructFieldSlot,
