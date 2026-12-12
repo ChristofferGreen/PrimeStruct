@@ -651,7 +651,12 @@ bool runLowerInferenceExprKindCallPointerFallbackSetup(const LowerInferenceExprK
               return stateInOut.inferPointerTargetKind(candidateExpr, candidateLocals);
             },
             pointerBuiltinKind) == PointerBuiltinCallReturnKindResolution::Resolved) {
-      kindOut = pointerBuiltinKind;
+      // `alloc` and `realloc` yield the pointer, an expression of pointer type that has no scalar kind like every
+      // other one; the pointee kind is what `inferPointerTargetKind` answers for it.
+      std::string memoryBuiltinName;
+      const bool yieldsPointer = getBuiltinMemoryName(expr, memoryBuiltinName) &&
+                                 (memoryBuiltinName == "alloc" || memoryBuiltinName == "realloc");
+      kindOut = yieldsPointer ? LocalInfo::ValueKind::Unknown : pointerBuiltinKind;
       return true;
     }
     return false;

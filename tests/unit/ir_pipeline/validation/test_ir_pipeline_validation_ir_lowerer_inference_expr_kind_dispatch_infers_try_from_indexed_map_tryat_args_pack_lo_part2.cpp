@@ -733,6 +733,58 @@ TEST_CASE("ir lowerer inference expr-kind call-pointer fallback setup wires call
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }
 
+TEST_CASE("ir lowerer inference expr-kind call-pointer fallback answers no scalar kind for alloc "
+          "and realloc") {
+  using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
+  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
+  state.inferPointerTargetKind = [](const primec::Expr &expr,
+                                    const primec::ir_lowerer::LocalMap &) {
+    if (expr.kind() == primec::Expr::Kind::Name && expr.name() == "ptr") {
+      return ValueKind::Int32;
+    }
+    return ValueKind::Unknown;
+  };
+  std::string error;
+  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallPointerFallbackSetup({}, state, error));
+  REQUIRE(static_cast<bool>(state.inferCallExprPointerFallbackKind));
+
+  primec::Expr pointerExpr;
+  pointerExpr.setKind(primec::Expr::Kind::Name);
+  pointerExpr.setName("ptr");
+  primec::Expr count;
+  count.setKind(primec::Expr::Kind::Literal);
+  count.setLiteralValue(4);
+
+  // The pointer an allocation yields has no scalar kind, as no other expression of pointer type has.
+  primec::Expr allocExpr;
+  allocExpr.setKind(primec::Expr::Kind::Call);
+  allocExpr.setName("/std/intrinsics/memory/alloc");
+  allocExpr.mutableTemplateArgs() = {"i32"};
+  allocExpr.mutableArgs() = {count};
+  ValueKind kindOut = ValueKind::Int32;
+  CHECK(state.inferCallExprPointerFallbackKind(allocExpr, primec::ir_lowerer::LocalMap{}, kindOut));
+  CHECK(kindOut == ValueKind::Unknown);
+
+  primec::Expr reallocExpr;
+  reallocExpr.setKind(primec::Expr::Kind::Call);
+  reallocExpr.setName("/std/intrinsics/memory/realloc");
+  reallocExpr.mutableArgs() = {pointerExpr, count};
+  kindOut = ValueKind::Int32;
+  CHECK(
+      state.inferCallExprPointerFallbackKind(reallocExpr, primec::ir_lowerer::LocalMap{}, kindOut));
+  CHECK(kindOut == ValueKind::Unknown);
+
+  // Reading an element through a pointer is still the pointee kind.
+  primec::Expr atUnsafeExpr;
+  atUnsafeExpr.setKind(primec::Expr::Kind::Call);
+  atUnsafeExpr.setName("/std/intrinsics/memory/at_unsafe");
+  atUnsafeExpr.mutableArgs() = {pointerExpr, count};
+  kindOut = ValueKind::Unknown;
+  CHECK(state.inferCallExprPointerFallbackKind(
+      atUnsafeExpr, primec::ir_lowerer::LocalMap{}, kindOut));
+  CHECK(kindOut == ValueKind::Int32);
+}
+
 TEST_CASE("ir lowerer inference expr-kind call-pointer fallback setup validates state dependencies") {
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
 

@@ -3319,6 +3319,8 @@ are left unarchived.
 | TODO-7398 | The lowerer answers Unknown for the `data` pointer field of a `String` and `StringView` but Int64 for every... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7399 | The lowerer's kind of a struct value depends on the expression that built it, not on the struct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7399 | The lowerer's kind of a struct value depends on the expression that built it, not on the struct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7400 | The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expre... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7400 | The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expre... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7401 | A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7407 | `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7420 | The VM backend's whole-module SSA-to-PSIR conversion costs about 0.5 ms of start-up at -O1/-O2 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
