@@ -770,9 +770,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter shows none of this class
   - stop_rule: this struct shape.
 
-- [ ] TODO-7458: `at(...)` is a builtin in HIR but resolves to a definition in the AST
+- [~] TODO-7458: `at(...)` is a builtin in HIR but resolves to a definition in the AST
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
   - parallel_track: gemini-audit
