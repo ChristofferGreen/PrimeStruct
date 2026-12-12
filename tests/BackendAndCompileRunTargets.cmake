@@ -141,6 +141,7 @@ set(PrimeStructBackendAllTestSources
   tests/unit/ir_pipeline/to_glsl/test_ir_pipeline_to_glsl.cpp
   tests/unit/ir_pipeline/to_glsl/test_ir_pipeline_to_glsl_runtime.cpp
   tests/unit/ir_pipeline/wasm/test_ir_pipeline_wasm.cpp
+  tests/unit/ir_pipeline/wasm/test_ir_pipeline_wasm_control_flow.cpp
   tests/unit/ir_pipeline/wasm/test_ir_pipeline_wasm_fma.cpp
   tests/unit/ir_pipeline/wasm/test_ir_pipeline_wasm_wasi.cpp
   tests/unit/compile_run/test_compile_run_benchmark_harness.cpp

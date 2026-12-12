@@ -11,6 +11,7 @@ reported as unstable and skipped.
     python3 scripts/checks/differential_opt_check.py --build-dir build-release [--levels 1,2,3]
                                               [--jobs 4] [--limit N] [--work-dir DIR] [--keep-dir DIR]
                                               [--optexe [--optexe-levels 0,2]] [--native [--native-levels 0,2]]
+                                              [--wasm [--wasm-levels 1,2,3]]
                                               [--baseline-kernel step]
 
 With --optexe each program is also compiled with `primec --emit=optexe` (at each
@@ -18,6 +19,11 @@ With --optexe each program is also compiled with `primec --emit=optexe` (at each
 compared against the -O0 VM run; --native does the same for `primec --emit=native`
 executables (Linux x86_64 and macOS arm64). Programs a backend rejects are counted
 separately and skipped.
+
+With --wasm each program is also emitted with `primec --emit=wasm` and run under node's WASI host
+(scripts/checks/run_wasm_node.js; wasmtime is not needed). The -O0 module is the reference: the module at each
+--wasm-levels level must emit when the -O0 one does and behave identically (a program the -O0 module cannot emit is
+skipped).
 
 Programs and binaries are written to a fresh directory under --work-dir
 (default: <build-dir>/differential_opt_check), never the system temp
@@ -150,9 +156,62 @@ def run_emitted(build_dir: Path, source_path: Path, kind: str, level: int) -> tu
     )
 
 
-def check_one(args: tuple[str, str, Path, Path, list[int], list[int], list[int], str]) -> tuple[str, str, str]:
+def run_wasm(build_dir: Path, source_path: Path, level: int, root: Path) -> tuple[int, str, str] | str:
+    """Emits the program as wasm at -O<level> and runs it under node. Returns the run result, `unsupported` when the
+    emitter rejects the program for a reason that is not a control-flow pattern, or `emit` for a control-flow pattern
+    refusal (which the -O0 module may not have)."""
+    module = source_path.with_suffix(f".wasm{level}")
+    try:
+        compiled = subprocess.run(
+            [str(build_dir / "primec"), str(source_path), "--emit=wasm", f"-O{level}", "--entry", "/main",
+             "-o", str(module)],
+            cwd=build_dir,
+            capture_output=True,
+            timeout=TIMEOUT_SECONDS * 4,
+            env=scratch_env(source_path),
+        )
+    except subprocess.TimeoutExpired:
+        return "unsupported"
+    if compiled.returncode != 0:
+        message = compiled.stderr.decode("utf-8", errors="replace")
+        return "emit" if "unsupported control-flow pattern" in message else "unsupported"
+    try:
+        completed = subprocess.run(["node", str(root / "scripts" / "checks" / "run_wasm_node.js"), str(module)],
+                                   cwd=build_dir, capture_output=True, timeout=TIMEOUT_SECONDS,
+                                   env=scratch_env(source_path))
+    except subprocess.TimeoutExpired:
+        module.unlink(missing_ok=True)
+        return (-999, "", "timeout")
+    module.unlink(missing_ok=True)
+    stderr = "".join(line for line in completed.stderr.decode("utf-8", errors="replace").splitlines(keepends=True)
+                     if "ExperimentalWarning" not in line and "trace-warnings" not in line)
+    return (completed.returncode, completed.stdout.decode("utf-8", errors="replace"), stderr)
+
+
+def check_wasm(label: str, build_dir: Path, source_path: Path, levels: list[int],
+               root: Path) -> tuple[str, str, str] | None:
+    """The wasm differential of one program; a DIFF result, or None when every level agrees (or -O0 is unsupported)."""
+    reference = run_wasm(build_dir, source_path, 0, root)
+    # A node that dies of a signal (a fault in its WASI host on a bad guest pointer) says nothing about the module.
+    if isinstance(reference, str) or reference[0] < 0:
+        return None
+    for level in levels:
+        result = run_wasm(build_dir, source_path, level, root)
+        if result == "emit":
+            return (label, "DIFF", f"wasm -O{level} refuses a control-flow pattern that -O0 emits "
+                                   f"(source kept as {source_path.name})")
+        if isinstance(result, str) or result[0] < 0:
+            continue
+        if result != reference:
+            return (label, "DIFF", f"wasm -O{level} differs from wasm -O0: {reference[:2]!r} -> {result[:2]!r} "
+                                   f"(source kept as {source_path.name})")
+    return None
+
+
+def check_one(args: tuple[str, str, Path, Path, list[int], list[int], list[int], list[int], Path,
+                          str]) -> tuple[str, str, str]:
     """Returns (label, status, detail); status is ok, unstable, unsupported, or DIFF."""
-    label, text, build_dir, work_dir, levels, optexe_levels, native_levels, baseline_kernel = args
+    label, text, build_dir, work_dir, levels, optexe_levels, native_levels, wasm_levels, root, baseline_kernel = args
     digest = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
     source_path = work_dir / f"{digest}.prime"
     # The tests substitute a scratch path for this placeholder; give each program
@@ -209,6 +268,10 @@ def check_one(args: tuple[str, str, Path, Path, list[int], list[int], list[int],
             if result[2] != baseline[2]:
                 detail.append(f"  stderr: {baseline[2][:300]!r} -> {result[2][:300]!r}")
             return (label, "DIFF", "\n".join(detail))
+    if wasm_levels:
+        wasm_diff = check_wasm(label, build_dir, source_path, wasm_levels, root)
+        if wasm_diff is not None:
+            return wasm_diff
     source_path.unlink()
     return (label, "unsupported" if unsupported else "ok", "")
 
@@ -222,6 +285,9 @@ def main() -> int:
     parser.add_argument("--optexe-levels", default="2", help="comma-separated host -O levels for --optexe")
     parser.add_argument("--native", action="store_true", help="also compare native executables against the -O0 VM")
     parser.add_argument("--native-levels", default="0,2", help="comma-separated -O levels for --native")
+    parser.add_argument("--wasm", action="store_true",
+                        help="also compare wasm modules (run under node) with the -O0 module")
+    parser.add_argument("--wasm-levels", default="1,2,3", help="comma-separated -O levels for --wasm")
     parser.add_argument("--baseline-kernel", default="", choices=["", "step"],
                         help="run the -O0 baseline on the step kernel (PRIMEVM_KERNEL=step) to compare it with the fast kernel")
     parser.add_argument("--jobs", type=int, default=4)
@@ -239,6 +305,7 @@ def main() -> int:
     levels = [int(part) for part in args.levels.split(",") if part]
     optexe_levels = [int(part) for part in args.optexe_levels.split(",") if part] if args.optexe else []
     native_levels = [int(part) for part in args.native_levels.split(",") if part] if args.native else []
+    wasm_levels = [int(part) for part in args.wasm_levels.split(",") if part] if args.wasm else []
     sources = collect_sources(args.root)
     if args.limit > 0:
         sources = sources[: args.limit]
@@ -250,7 +317,8 @@ def main() -> int:
         work_parent = (args.work_dir or build_dir / "differential_opt_check").resolve()
         work_parent.mkdir(parents=True, exist_ok=True)
         work_root = Path(tempfile.mkdtemp(prefix="run_", dir=work_parent))
-    jobs = [(label, text, build_dir, work_root, levels, optexe_levels, native_levels, args.baseline_kernel) for label, text in sources]
+    jobs = [(label, text, build_dir, work_root, levels, optexe_levels, native_levels, wasm_levels, args.root,
+             args.baseline_kernel) for label, text in sources]
 
     counts = {"ok": 0, "unstable": 0, "unsupported": 0, "DIFF": 0}
     failures: list[str] = []

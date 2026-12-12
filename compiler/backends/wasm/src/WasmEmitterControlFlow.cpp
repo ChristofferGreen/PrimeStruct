@@ -28,6 +28,10 @@ struct LoopRegion {
   // no `block` of its own.
   bool exitsToLabel = false;
   size_t exitTarget = 0;
+  // Set when the loop has no guard: it ends by jumps to `endIndex` from inside (a `break`; `leaves`) or by a return,
+  // and `continue`s are jumps to its head. `guardIndex` is not used then.
+  bool unguarded = false;
+  bool leaves = false;
 };
 
 constexpr size_t NoExitTarget = static_cast<size_t>(-1);
@@ -120,7 +124,38 @@ bool detectCanonicalLoopRegion(const IrFunction &function,
   }
 
   if (!found) {
-    return false;
+    // A loop without a guard (its test folded away, `while (true)`): the last back edge ends it.
+    size_t tail = static_cast<size_t>(-1);
+    for (size_t i = loopHead + 1; i < end; ++i) {
+      const IrInstruction &inst = function.instructions[i];
+      if (inst.op == IrOpcode::Jump && inst.imm == loopHead) {
+        tail = i;
+      }
+    }
+    if (tail == static_cast<size_t>(-1)) {
+      return false;
+    }
+    // It ends by a jump to just after it or by a return; a loop that does neither is not one the emitter takes.
+    bool leaves = false;
+    bool returns = false;
+    for (size_t j = loopHead; j < tail; ++j) {
+      const IrInstruction &exit = function.instructions[j];
+      leaves = leaves || ((exit.op == IrOpcode::Jump || exit.op == IrOpcode::JumpIfZero) &&
+                          exit.imm == tail + 1);
+      returns = returns || exit.op == IrOpcode::ReturnVoid || exit.op == IrOpcode::ReturnI32 ||
+                exit.op == IrOpcode::ReturnI64 || exit.op == IrOpcode::ReturnF32 ||
+                exit.op == IrOpcode::ReturnF64;
+    }
+    if (!leaves && !returns) {
+      return false;
+    }
+    candidate = {};
+    candidate.leaves = leaves;
+    candidate.tailJumpIndex = tail;
+    candidate.endIndex = tail + 1;
+    candidate.unguarded = true;
+    outRegion = candidate;
+    return true;
   }
   outRegion = candidate;
   return true;
@@ -156,6 +191,12 @@ bool hasEscapingJump(const IrFunction &function, size_t start, size_t end, size_
     for (size_t q = start; q < p && !closesNestedIf; ++q) {
       const IrInstruction &guard = function.instructions[q];
       closesNestedIf = guard.op == IrOpcode::JumpIfZero && guard.imm == p + 1;
+      // A back edge that follows the jump and returns to or before the guard ends a loop the guard is in, so the `if`
+      // would reach out of the loop: the jump leaves the loop instead.
+      for (size_t t = p + 1; t < target && closesNestedIf; ++t) {
+        const IrInstruction &edge = function.instructions[t];
+        closesNestedIf = !(edge.op == IrOpcode::Jump && edge.imm <= q);
+      }
     }
     if (!closesNestedIf) {
       return true;
@@ -220,13 +261,11 @@ std::vector<size_t> findEscapeJoins(const IrFunction &function,
         findJumpLabel(localLayout, static_cast<size_t>(inst.imm)) != nullptr) {
       return false;
     }
-    for (size_t q = index; q < p; ++q) {
-      const IrInstruction &guard = function.instructions[q];
-      if (guard.op == IrOpcode::JumpIfZero && guard.imm == p + 1) {
-        return false;
-      }
-    }
-    return true;
+    // The jump that closes the then arm of the construct's own `if` is not an escape. A nested `if` whose then arm
+    // ends in a jump past the construct is: that jump leaves the construct (a `break` out of a loop, past the code the
+    // loop's exit runs), whatever the `if` before it is.
+    const IrInstruction &own = function.instructions[index];
+    return !(own.op == IrOpcode::JumpIfZero && own.imm == p + 1);
   };
   std::vector<size_t> joins;
   // The code between the construct and its farthest join sits in the blocks too, so its own jumps past that join need
@@ -334,11 +373,12 @@ bool emitJoinBlocks(const IrFunction &function,
 }
 
 // `JumpIfZero` at `conditionIndex` whose body [conditionIndex + 1, bodyEnd) ends in a jump out of the enclosing
-// construct (to `label`): wasm `if` of the body followed by `br`; the code from the jump-over target on follows it.
+// construct (a label of the layout): wasm `if` of the body, whose last jump is the `br`; the code from the jump-over
+// target on follows it. The jump is part of the body, so an `if` that ends the body and jumps over it to the same
+// target as this one has the range end as its join.
 bool emitIfThenBranch(const IrFunction &function,
                       size_t bodyStart,
                       size_t bodyEnd,
-                      const WasmJumpLabel &label,
                       WasmLocalLayout &localLayout,
                       const std::vector<WasmFunctionType> &functionTypes,
                       const WasmRuntimeContext &runtime,
@@ -358,7 +398,6 @@ bool emitIfThenBranch(const IrFunction &function,
     error = unsupportedControlFlow(function, bodyStart);
     return false;
   }
-  appendBranchToLabel(localLayout, label, body);
   --localLayout.controlDepth;
   out.push_back(WasmOpIf);
   out.push_back(WasmBlockTypeVoid);
@@ -385,16 +424,33 @@ bool emitIfArm(const IrFunction &function,
   const bool wrap = exitTarget != NoExitTarget &&
                     (forceWrap || hasEscapingJump(function, start, end, exitTarget));
   if (!wrap) {
-    return emitInstructionRange(
-        function, start, end, localLayout, functionTypes, runtime, out, error, outDiverges);
+    const uint32_t outerPops = localLayout.outerPops;
+    localLayout.outerPops = 0;
+    bool diverges = false;
+    if (!emitInstructionRange(
+            function, start, end, localLayout, functionTypes, runtime, out, error, &diverges)) {
+      return false;
+    }
+    // An arm that pops what lies below it and then falls out has no wasm form.
+    if (localLayout.outerPops > 0 && !diverges) {
+      error = unsupportedControlFlow(function, start);
+      return false;
+    }
+    localLayout.outerPops = outerPops;
+    if (outDiverges != nullptr) {
+      *outDiverges = diverges;
+    }
+    return true;
   }
   ++localLayout.controlDepth;
   localLayout.jumpLabels.push_back({exitTarget, localLayout.controlDepth});
   std::vector<uint8_t> body;
+  const uint32_t outerPops = localLayout.outerPops;
   if (!emitInstructionRange(
           function, start, end, localLayout, functionTypes, runtime, body, error, nullptr)) {
     return false;
   }
+  localLayout.outerPops = outerPops;
   localLayout.jumpLabels.pop_back();
   --localLayout.controlDepth;
   if (!localLayout.typeState.stack.empty()) {
@@ -548,6 +604,55 @@ bool emitIfRegion(const IrFunction &function,
   return true;
 }
 
+// A loop without a guard: `block { loop { body; br 0 } }`, where a jump to the end of the loop leaves by `br` of the
+// `block` and a jump to its head (a `continue`) is a `br` of the `loop`.
+bool emitUnguardedLoop(const IrFunction &function,
+                       size_t head,
+                       const LoopRegion &region,
+                       WasmLocalLayout &localLayout,
+                       const std::vector<WasmFunctionType> &functionTypes,
+                       const WasmRuntimeContext &runtime,
+                       std::vector<uint8_t> &out,
+                       std::string &error) {
+  if (region.leaves) {
+    out.push_back(WasmOpBlock);
+    out.push_back(WasmBlockTypeVoid);
+  }
+  out.push_back(WasmOpLoop);
+  out.push_back(WasmBlockTypeVoid);
+  std::vector<uint8_t> outerStack = enterWasmBlock(localLayout);
+  const size_t labelBase = localLayout.jumpLabels.size();
+  const size_t outerHead = localLayout.unguardedLoopHead;
+  const uint32_t frames = region.leaves ? 2 : 1;
+  if (region.leaves) {
+    ++localLayout.controlDepth;
+    localLayout.jumpLabels.push_back({region.endIndex, localLayout.controlDepth});
+  }
+  ++localLayout.controlDepth;
+  localLayout.jumpLabels.push_back({head, localLayout.controlDepth});
+  localLayout.unguardedLoopHead = head;
+  const bool ok = emitInstructionRange(
+      function, head, region.tailJumpIndex, localLayout, functionTypes, runtime, out, error);
+  localLayout.unguardedLoopHead = outerHead;
+  localLayout.jumpLabels.resize(labelBase);
+  localLayout.controlDepth -= frames;
+  if (!ok) {
+    return false;
+  }
+  out.push_back(WasmOpBr);
+  appendU32Leb(0, out);
+  out.push_back(WasmOpEnd);
+  if (region.leaves) {
+    out.push_back(WasmOpEnd);
+  }
+  leaveWasmBlock(localLayout, std::move(outerStack));
+  if (!region.leaves) {
+    // Only a return leaves the loop: what follows it never runs.
+    out.push_back(WasmOpUnreachable);
+  }
+  return true;
+}
+
 } // namespace
 
 bool emitInstructionRange(const IrFunction &function,
@@ -567,6 +672,7 @@ bool emitInstructionRange(const IrFunction &function,
     boundaries.push_back({index, out.size(), localLayout.typeState.stack.size()});
     LoopRegion loopRegion;
     const bool isLoop =
+        index != localLayout.unguardedLoopHead &&
         detectCanonicalLoopRegion(function, localLayout, index, end, loopRegion, error);
     const IrOpcode firstOp = function.instructions[index].op;
     if (isLoop || firstOp == IrOpcode::JumpIfZero || firstOp == IrOpcode::Jump) {
@@ -600,6 +706,14 @@ bool emitInstructionRange(const IrFunction &function,
         index = joins.front();
         continue;
       }
+    }
+    if (isLoop && loopRegion.unguarded) {
+      if (!emitUnguardedLoop(
+              function, index, loopRegion, localLayout, functionTypes, runtime, out, error)) {
+        return false;
+      }
+      index = loopRegion.endIndex;
+      continue;
     }
     if (isLoop) {
       const uint32_t loopDepth = loopRegion.exitsToLabel ? 1 : 2;
@@ -689,7 +803,9 @@ bool emitInstructionRange(const IrFunction &function,
 
       if (target > 0 && target - 1 >= thenStart) {
         const IrInstruction &tail = function.instructions[target - 1];
-        if (tail.op == IrOpcode::Jump) {
+        // A back edge to a head inside the then part ends a loop the part holds, not the part itself.
+        const bool endsInnerLoop = tail.imm >= thenStart && tail.imm <= target - 1;
+        if (tail.op == IrOpcode::Jump && !endsInnerLoop) {
           const size_t jumpTarget = static_cast<size_t>(tail.imm);
           if (jumpTarget <= target - 1) {
             // The then arm ends in a loop's back edge: it never falls through, and its exits go to the join past the
@@ -726,15 +842,8 @@ bool emitInstructionRange(const IrFunction &function,
               error = unsupportedControlFlow(function, index);
               return false;
             }
-            if (!emitIfThenBranch(function,
-                                  thenStart,
-                                  target - 1,
-                                  *label,
-                                  localLayout,
-                                  functionTypes,
-                                  runtime,
-                                  out,
-                                  error)) {
+            if (!emitIfThenBranch(
+                    function, thenStart, target, localLayout, functionTypes, runtime, out, error)) {
               return false;
             }
             diverges = false;

@@ -764,6 +764,10 @@ bool emitTypedInstruction(const IrInstruction &inst,
     return true;
   }
   case IrOpcode::Pop:
+    if (localLayout.typeState.stack.empty() && localLayout.controlDepth > 0) {
+      ++localLayout.outerPops;
+      return true;
+    }
     out.push_back(0x1a);
     popTypes(localLayout, 1);
     return true;

@@ -170,7 +170,6 @@ of sync with them.
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
 | TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | ready | ssa-backends |
-| TODO-7407 | `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0` | ready | ssa-backends |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
 | TODO-7440 | A structured-control-flow unit over an `SsaFunction`: nested `block`/`loop`/`if` with branch depths | ready | ssa-backends |
 | TODO-7441 | `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts | blocked | ssa-backends |
@@ -179,6 +178,7 @@ of sync with them.
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7411 | A `RegAllocFunctionPlan` builder over an `SsaFunction` | ready | ssa-backends |
 | TODO-7412 | The ARM64 register-allocating emitter walks SSA instructions | blocked | ssa-backends |
+| TODO-7430 | A wasm module of the `std/image` file-read programs kills node's WASI host with a signal about one run in three | ready | ssa-backends |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
@@ -188,7 +188,6 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7407 (ssa-backends): `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0`
 - TODO-7440 (ssa-backends): A structured-control-flow unit over an `SsaFunction`: nested `block`/`loop`/`if` with branch depths
 - TODO-7411 (ssa-backends): A `RegAllocFunctionPlan` builder over an `SsaFunction`
 
@@ -196,9 +195,8 @@ of sync with them.
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7407
-4. TODO-7440
-5. TODO-7411
+3. TODO-7440
+4. TODO-7411
 
 ### Priority Lanes
 
@@ -924,19 +922,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: Wasm only.
   - notes: split 2026-12-12 into TODO-7408 (control flow from the SSA CFG), TODO-7409 (scalar, memory and call instructions) and TODO-7410 (helper opcodes, PSIR walk deleted); the emitter is about 15,000 lines of PSIR-opcode translation, so one commit cannot move it. `buildIrCfg` is already absent from `compiler/backends/wasm`. This leaf finishes when they do.
 
-- [~] TODO-7407: `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-afa6bca9e73ffb186), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - scope: Found while checking TODO-7388. `build-release/primec --emit=wasm -O1 examples/3.Surface/collections.prime -o out.wasm --entry /main` fails with `wasm emitter unsupported control-flow pattern in function: /main (IR instruction 862)`; `examples/3.Surface/collections_brackets.prime` (instruction 868) and `benchmarks/startup/png.prime` (instruction 1636) fail the same way, and all three emit at `-O0`. The optimizer's SSA passes write back code whose jump shape the Wasm emitter's structured-control-flow patterns (`WasmEmitterControlFlow.cpp`, `WasmEmitterShortCircuit.cpp`) do not recognise. Find the shape with `--dump-stage=ir-optimized` and either keep the pass from producing it for the Wasm target or teach the emitter the shape.
-  - acceptance:
-    - the three programs emit at -O1, -O2 and -O3 and run under a WASI host with the output of their -O0 builds
-    - a test pins the shape that failed
-  - stop_rule: the shape(s) found for these programs; the SSA-based control flow is TODO-7408.
-
 - [ ] TODO-7408: Wasm derives its structured control flow from the `SsaFunction` CFG
   - owner: ai
   - status: blocked
@@ -1042,6 +1027,18 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - ARM64 native tests and the six example apps pass (arm64 runs here); output identical, code size and run time measured equal or better
   - stop_rule: ARM64 only.
+
+- [ ] TODO-7430: A wasm module of the `std/image` file-read programs kills node's WASI host with a signal about one run in three
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-backends
+  - scope: Found while adding `--wasm` to the differential check (`scripts/checks/differential_opt_check.py`, run under `scripts/checks/run_wasm_node.js`). A `--emit=wasm` module of a program that reads an image file with `/std/image/ppm/read` (the corpus programs of `test_compile_run_vm_outputs.cpp` #5, #6, #7, #11, #15, #21 and `test_compile_run_vm_outputs_part2.cpp` #1) ends node with SIGTRAP (exit 133, -5 or -11 under Python) in about one run in three, at -O0 as well; the other runs print `image_invalid_operation` and exit 1. Find out whether the guest (a `memory.grow` or a pointer handed to `path_open`/`fd_read`) or node is at fault, and fix the module or the runner. The differential skips programs whose run ends by a signal until then.
+  - repro: `build-release/primec --emit=wasm -O0 <program> -o x.wasm --entry /main` for a program that calls `/std/image/ppm/read` on a missing file, then `node scripts/checks/run_wasm_node.js x.wasm` eight times.
+  - acceptance:
+    - eight runs of such a module give the same exit code and output; the differential no longer skips signal exits
+  - stop_rule: this crash only.
 
 - [ ] TODO-7389: `optcpp` emits from an `SsaModule`
   - owner: ai

@@ -103,6 +103,13 @@ struct WasmLocalLayout {
   // enclosing structured constructs a jump may leave (WasmEmitterControlFlow.cpp).
   uint32_t controlDepth = 0;
   std::vector<WasmJumpLabel> jumpLabels;
+  // The IR index of the head of the loop whose body is being emitted without a guard (the instruction there is the
+  // first of the body, not the start of another loop), or -1.
+  size_t unguardedLoopHead = static_cast<size_t>(-1);
+  // How many values the code of the `if` arm being emitted popped from below the arm, where a wasm arm cannot reach: a
+  // value the operand stack held across the branch, which an arm that never falls out (it traps) drops before it does.
+  // The pop emits nothing; an arm that does fall out with such a pop is not wasm-expressible.
+  uint32_t outerPops = 0;
   uint32_t irLocalCount = 0;
   uint32_t parameterCount = 0;
   // The function takes the address of a local: all its IR locals live in a frame of the shadow stack
