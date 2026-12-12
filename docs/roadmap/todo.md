@@ -170,7 +170,6 @@ of sync with them.
 | TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | blocked | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
-| TODO-7490 | Differential matrix of the numeric edges (wraps, unsigned, shift counts, NaN compares, int/float conversions) on every backend | ready | gemini-audit |
 | TODO-7491 | arm64 native templates and register-allocated code share one table of pure-opcode encodings | ready | gemini-audit |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin static-initializer signatures | ready | gemini-audit |
@@ -996,17 +995,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - the serialization and `ir-optimized` paths take the `SsaModule` when the optimizer produced one; the tests that pin their text are re-stated or kept by the decision
   - stop_rule: serialization and the `ir-optimized` dump only.
-
-- [ ] TODO-7490: Differential matrix of the numeric edges (wraps, unsigned, shift counts, NaN compares, int/float conversions) on every backend
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - scope: Part of TODO-6866. `program_matrix.conversions`, `runtime_faults` and `bitwise` cover float-to-int saturation, division by zero, `INT_MIN / -1` and the bitwise operators. Add `program_matrix.arithmetic_edges`: i32/i64/u64/u8 add, subtract, multiply and negate wraps, signed division toward zero, u64 values above the sign bit in division and comparison, shift counts at and beyond the width and negative, the six comparisons of f32 and f64 with a NaN and with signed zeros, float overflow to infinity and `inf - inf`, integer to float rounding to nearest even (i32, i64, u64) and f32/f64 conversions with overflow, underflow and NaN. Each program runs on the VM configs, native, optexe, exe and Wasm.
-  - acceptance:
-    - the suite is registered and passes on every config; a difference between configs found by it is filed as its own leaf
-  - stop_rule: the test suite and its registration only.
 
 - [ ] TODO-7491: arm64 native templates and register-allocated code share one table of pure-opcode encodings
   - owner: ai
