@@ -171,7 +171,7 @@ of sync with them.
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
-| TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | ready | gemini-audit |
+| TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
@@ -1009,7 +1009,8 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 
 - [ ] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7495
   - created_at: 2026-12-12
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
@@ -1018,6 +1019,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - `MrsThreadPointer` and `AndClearLowBits` are gone; mutex and rwlock suites pass; the lock benchmark is not slower beyond noise (numbers in the commit)
   - stop_rule: the lock token only.
+  - notes: held back 2026-12-12: the thread pointer is also the thread identity of the pooled heap's hot path (`emitHeapResolveState`, `ThreadHeap.h`), so replacing it in the lock routines alone removes no dependency and adds a library call to the uncontended lock. It is decided together with TODO-7495 (what the native heap becomes); then both go at once.
 
 - [ ] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
   - owner: ai
@@ -1026,7 +1028,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-12-12
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
-  - depends_on: TODO-7493, TODO-7494
+  - depends_on: TODO-7493
   - scope: Part of TODO-6867. The pooled allocator, text heap and the lock routines of arm64 native are machine code written by hand (`NativeEmitterInternalsArm64Heap.h`, `ThreadHeap.h`, `Sync.h`). Replacing them with calls into the C++ `VmHeapCore`/`VmHeapArenas` needs a library the executable can call, and `--emit=native` writes a Mach-O/ELF itself with dyld imports of system libraries only; there is no link step. The options are a dylib installed next to the executable (breaks the single-file output), a static archive linked into the emitted file by a new linker step, or the runtime embedded in the executable as precompiled machine code the emitter copies in. Which one is wanted decides the work.
   - acceptance:
     - decided by the user; then arm64 native calls the shared heap for allocation, free, realloc and text, and the hand-assembled allocator is deleted; heap, text and thread benchmarks within budget
@@ -1045,7 +1047,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - exhaustive numeric edge-case matrix (`INT64_MIN / -1`, `x / 0`, `NaN`/`Inf`/negative/overflow float-to-int, `i32`/`u8` wrap) runs across VM, `optcpp`, Wasm, and native backends
     - duplicated stack-template emission code in `compiler/backends/native/src/` is reduced cleanly; full release gate green
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
-  - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine). The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
+  - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
 - [~] TODO-6867: Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
   - owner: ai
@@ -1060,7 +1062,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - native threading, heap, and benchmark suites pass with no regression beyond budget
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
-  - notes: split 2026-12-12 into TODO-7493 (pthread init calls), TODO-7494 (`pthread_self` lock token) and TODO-7495 (the shared runtime library, blocked on a decision on how the executable reaches it).
+  - notes: split 2026-12-12 into TODO-7493 (pthread init calls), TODO-7494 (`pthread_self` lock token, held with TODO-7495) and TODO-7495 (the shared runtime library, blocked on a decision on how the executable reaches it). TODO-7493 landed.
 
 - [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai
