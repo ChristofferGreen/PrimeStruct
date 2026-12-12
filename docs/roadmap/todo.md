@@ -967,9 +967,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - a test per shape (straight line, if, if-else, nested if, while loop, loop with break and continue, a short-circuit join, return in a loop, an irreducible function that is refused) checks the structure and the branch depths; a corpus test structures every function of the optimized corpus and checks that each block appears once and each depth names the right enclosing label
   - stop_rule: the unit and its tests; no emitter change.
 
-- [ ] TODO-7441: `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts
+- [~] TODO-7441: `SsaToPsir` can keep the operand stack empty between blocks and report where each block starts
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-afa6bca9e73ffb186), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
