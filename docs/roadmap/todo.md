@@ -151,7 +151,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7400 | The lowerer answers the pointee kind for `alloc` and `realloc` of a pointer where every other pointer expression is Unknown | ready | gemini-audit |
-| TODO-7401 | A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | ready | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | ready | gemini-audit |
@@ -722,21 +721,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: this one disagreement; the other leaves found by TODO-7362 stay their own.
   - repro: dual-computation counter of TODO-7362: `alloc` with type `Pointer<...>` logs ast=Int32, hir=Unknown (15 sites); `realloc` 6; one with ast=UInt8.
-
-- [~] TODO-7401: A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a4662caad00a3838e), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found by TODO-7362
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: A block or `if` expression of `Pointer<...>` type reaches the fallback stage and answers Unknown (18 sites over the suite), while a call returning the same type answers Int64 at the `directReturn` stage and a block of struct type answers Int64. Pick one answer for an expression of pointer type, whatever its syntax, and make the AST stage give it.
-  - acceptance:
-    - a call, a block and an `if` of pointer type answer the same kind in the AST and in `valueKindOfHirExpr`.
-    - `./scripts/compile.sh --release` green
-  - stop_rule: this one disagreement; the other leaves found by TODO-7362 stay their own.
-  - repro: dual-computation counter of TODO-7362: block of type `Pointer<...>` ast=Unknown hir=Int64 (18 sites); `/Entry` construction at the `directReturn` stage ast=Unknown hir=Int64 (6 sites).
 
 - [ ] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
   - owner: ai

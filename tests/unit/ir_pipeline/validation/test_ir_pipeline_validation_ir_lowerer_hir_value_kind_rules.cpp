@@ -273,6 +273,27 @@ TEST_CASE("hir value kind: a struct value has one kind whichever expression buil
   CHECK_FALSE(primec::ir_lowerer::structValueKindOfHirExpr(index, 9999).has_value());
 }
 
+TEST_CASE("hir value kind: a block or if of pointer type answers as a call of that type") {
+  HirKindFixture fixture;
+  const uint64_t call = fixture.add("Pointer<i64>", fixture.call("/make_pointer"));
+  const uint64_t block = fixture.add("Pointer<i64>", primec::HirBlockExpr{});
+  const uint64_t branch = fixture.add("Reference<i32>", primec::HirIfExpr{});
+  const uint64_t scalarBlock = fixture.add("i32", primec::HirBlockExpr{});
+  const uint64_t alloc =
+      fixture.add("Pointer<uninitialized<i32>>", fixture.builtin("/std/intrinsics/memory/alloc"));
+  const primec::HirIndex index(fixture.module);
+
+  CHECK(ask(fixture, call).kind == ValueKind::Int64);
+  for (const uint64_t node : {block, branch}) {
+    const auto answer = primec::ir_lowerer::pointerBlockKindOfHirExpr(index, node);
+    REQUIRE(answer.has_value());
+    CHECK(answer->kind == ValueKind::Int64);
+  }
+  CHECK_FALSE(primec::ir_lowerer::pointerBlockKindOfHirExpr(index, call).has_value());
+  CHECK_FALSE(primec::ir_lowerer::pointerBlockKindOfHirExpr(index, scalarBlock).has_value());
+  CHECK_FALSE(primec::ir_lowerer::pointerBlockKindOfHirExpr(index, alloc).has_value());
+}
+
 TEST_CASE("hir value kind: an expression with no rule or no HIR node has no answer") {
   HirKindFixture fixture;
   const uint64_t literal = fixture.add("/Item", primec::HirIntLiteralExpr{});

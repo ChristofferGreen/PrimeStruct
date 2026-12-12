@@ -303,6 +303,20 @@ std::optional<HirValueKindAnswer> structValueKindOfHirExpr(const HirIndex &index
   return valueKindOfHirExpr(index, *expr);
 }
 
+std::optional<HirValueKindAnswer> pointerBlockKindOfHirExpr(const HirIndex &index,
+                                                            uint64_t semanticNodeId) {
+  const HirExpr *expr = index.findExpr(semanticNodeId);
+  if (expr == nullptr || (!std::holds_alternative<HirBlockExpr>(expr->payload) &&
+                          !std::holds_alternative<HirIfExpr>(expr->payload))) {
+    return std::nullopt;
+  }
+  const std::string_view typeText = index.module().types.canonicalText(expr->typeId);
+  if (!isPointerType(typeText) && !isReferenceType(typeText)) {
+    return std::nullopt;
+  }
+  return valueKindOfHirExpr(index, *expr);
+}
+
 std::optional<HirValueKindAnswer> valueKindOfHirExpr(const HirIndex &index, uint64_t semanticNodeId) {
   const HirExpr *expr = index.findExpr(semanticNodeId);
   if (expr == nullptr) {

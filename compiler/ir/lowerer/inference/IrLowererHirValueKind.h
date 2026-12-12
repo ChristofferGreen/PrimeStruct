@@ -63,4 +63,9 @@ std::optional<HirValueKindAnswer> valueKindOfHirExpr(const HirIndex &index, uint
 std::optional<HirValueKindAnswer> structValueKindOfHirExpr(const HirIndex &index,
                                                            uint64_t semanticNodeId);
 
+// The same, only for a block or `if` expression of pointer or reference type: a pointer is one 64-bit slot (Int64) whether a
+// call, a block or an `if` yields it. nullopt for any other expression.
+std::optional<HirValueKindAnswer> pointerBlockKindOfHirExpr(const HirIndex &index,
+                                                            uint64_t semanticNodeId);
+
 } // namespace primec::ir_lowerer

@@ -780,7 +780,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       return LocalInfo::ValueKind::Unknown;
     }
   };
-  // A struct value has one kind whatever expression built it; the staged answers above depend on the expression.
+  // A struct value has one kind whatever expression built it, and a block or `if` of pointer type answers as a call of
+  // that type does; the staged answers above depend on the expression.
   stateInOut.inferExprKind = [stagedInferExprKind = std::move(stateInOut.inferExprKind)](
                                  const Expr &expr,
                                  const LocalMap &localsIn) -> LocalInfo::ValueKind {
@@ -792,8 +793,13 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
     if (hirIndex == nullptr) {
       return stagedKind;
     }
-    const auto structAnswer = structValueKindOfHirExpr(*hirIndex, expr.semanticNodeId);
-    return structAnswer ? structAnswer->kind : stagedKind;
+    if (const auto structAnswer = structValueKindOfHirExpr(*hirIndex, expr.semanticNodeId)) {
+      return structAnswer->kind;
+    }
+    if (const auto pointerAnswer = pointerBlockKindOfHirExpr(*hirIndex, expr.semanticNodeId)) {
+      return pointerAnswer->kind;
+    }
+    return stagedKind;
   };
   return true;
 }
