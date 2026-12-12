@@ -756,9 +756,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter shows none of this class
   - stop_rule: these two struct shapes.
 
-- [ ] TODO-7457: A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR
+- [~] TODO-7457: A struct of a `String` and a `vector` field is array-like in the AST and a plain handle in HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-acd22096976ecae2d), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
   - parallel_track: gemini-audit
