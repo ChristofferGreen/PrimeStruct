@@ -997,9 +997,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - ARM64 native tests and the six example apps pass (arm64 runs here); output identical, code size and run time measured equal or better
   - stop_rule: ARM64 only.
 
-- [ ] TODO-7430: A wasm module of the `std/image` file-read programs kills node's WASI host with a signal about one run in three
+- [~] TODO-7430: A wasm module of the `std/image` file-read programs kills node's WASI host with a signal about one run in three
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a6ec72bdcbc45e291), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
