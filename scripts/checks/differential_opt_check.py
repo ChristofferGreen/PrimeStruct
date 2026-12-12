@@ -11,7 +11,7 @@ reported as unstable and skipped.
     python3 scripts/checks/differential_opt_check.py --build-dir build-release [--levels 1,2,3]
                                               [--jobs 4] [--limit N] [--work-dir DIR] [--keep-dir DIR]
                                               [--optexe [--optexe-levels 0,2]] [--native [--native-levels 0,2]]
-                                              [--wasm [--wasm-levels 1,2,3]]
+                                              [--wasm [--wasm-levels 1,2,3] [--wasm-structured]]
                                               [--baseline-kernel step]
 
 With --optexe each program is also compiled with `primec --emit=optexe` (at each
@@ -156,11 +156,15 @@ def run_emitted(build_dir: Path, source_path: Path, kind: str, level: int) -> tu
     )
 
 
-def run_wasm(build_dir: Path, source_path: Path, level: int, root: Path) -> tuple[int, str, str] | str:
+def run_wasm(build_dir: Path, source_path: Path, level: int, root: Path,
+             structured: bool = False) -> tuple[int, str, str] | str:
     """Emits the program as wasm at -O<level> and runs it under node. Returns the run result, `unsupported` when the
     emitter rejects the program for a reason that is not a control-flow pattern, or `emit` for a control-flow pattern
     refusal (which the -O0 module may not have)."""
     module = source_path.with_suffix(f".wasm{level}")
+    compile_env = scratch_env(source_path)
+    if structured:
+        compile_env["PRIMEC_WASM_STRUCTURED"] = "1"
     try:
         compiled = subprocess.run(
             [str(build_dir / "primec"), str(source_path), "--emit=wasm", f"-O{level}", "--entry", "/main",
@@ -168,7 +172,7 @@ def run_wasm(build_dir: Path, source_path: Path, level: int, root: Path) -> tupl
             cwd=build_dir,
             capture_output=True,
             timeout=TIMEOUT_SECONDS * 4,
-            env=scratch_env(source_path),
+            env=compile_env,
         )
     except subprocess.TimeoutExpired:
         return "unsupported"
@@ -192,14 +196,22 @@ def check_wasm(label: str, build_dir: Path, source_path: Path, levels: list[int]
                root: Path) -> tuple[str, str, str] | None:
     """The wasm differential of one program; a DIFF result, or None when every level agrees (or -O0 is unsupported)."""
     reference = run_wasm(build_dir, source_path, 0, root)
+    # With --wasm-structured every function of the levels' modules takes its control flow from the SSA structure, and
+    # the unstructured -O0 module is what they are compared with.
+    structured = os.environ.get("PS_DIFFERENTIAL_WASM_STRUCTURED") == "1"
+    if structured:
+        levels = [0] + levels
     if isinstance(reference, str) or reference[0] == -999:
         return None
     if reference[0] < 0:
         return (label, "DIFF", f"wasm -O0 ends by signal {-reference[0]} under node (source kept as {source_path.name})")
     for level in levels:
-        result = run_wasm(build_dir, source_path, level, root)
+        result = run_wasm(build_dir, source_path, level, root, structured)
         if result == "emit":
             return (label, "DIFF", f"wasm -O{level} refuses a control-flow pattern that -O0 emits "
+                                   f"(source kept as {source_path.name})")
+        if structured and isinstance(result, str):
+            return (label, "DIFF", f"wasm -O{level} from the structure fails ({result}) where the patterns emit "
                                    f"(source kept as {source_path.name})")
         if isinstance(result, str) or result[0] == -999:
             continue
@@ -291,6 +303,9 @@ def main() -> int:
     parser.add_argument("--native-levels", default="0,2", help="comma-separated -O levels for --native")
     parser.add_argument("--wasm", action="store_true",
                         help="also compare wasm modules (run under node) with the -O0 module")
+    parser.add_argument("--wasm-structured", action="store_true",
+                        help="with --wasm: emit the -O0 reference from the jump patterns and every level from the SSA "
+                             "structure of the functions (PRIMEC_WASM_STRUCTURED)")
     parser.add_argument("--wasm-levels", default="1,2,3", help="comma-separated -O levels for --wasm")
     parser.add_argument("--baseline-kernel", default="", choices=["", "step"],
                         help="run the -O0 baseline on the step kernel (PRIMEVM_KERNEL=step) to compare it with the fast kernel")
@@ -310,6 +325,8 @@ def main() -> int:
     optexe_levels = [int(part) for part in args.optexe_levels.split(",") if part] if args.optexe else []
     native_levels = [int(part) for part in args.native_levels.split(",") if part] if args.native else []
     wasm_levels = [int(part) for part in args.wasm_levels.split(",") if part] if args.wasm else []
+    if args.wasm_structured:
+        os.environ["PS_DIFFERENTIAL_WASM_STRUCTURED"] = "1"
     sources = collect_sources(args.root)
     if args.limit > 0:
         sources = sources[: args.limit]

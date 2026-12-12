@@ -42,27 +42,30 @@ struct Totals {
   size_t structured = 0;
   size_t emptyStack = 0;
   size_t emptyStackSkipped = 0;
+  size_t argumentsBound = 0;
   size_t irreducible = 0;
 
   void report(const char *label) const {
-    std::fprintf(stderr,
-                 "ssa corpus %s: %zu modules, %zu functions, %zu blocks, %zu values, %zu "
-                 "instructions, %zu casts, "
-                 "%zu compared runs, %zu skipped, %zu functions structured, %zu irreducible, "
-                 "%zu with an empty stack between blocks, %zu skipped there\n",
-                 label,
-                 modules,
-                 functions,
-                 blocks,
-                 values,
-                 instructions,
-                 casts,
-                 runs,
-                 skipped,
-                 structured,
-                 irreducible,
-                 emptyStack,
-                 emptyStackSkipped);
+    std::fprintf(
+        stderr,
+        "ssa corpus %s: %zu modules, %zu functions, %zu blocks, %zu values, %zu "
+        "instructions, %zu casts, "
+        "%zu compared runs, %zu skipped, %zu functions structured, %zu irreducible, "
+        "%zu with an empty stack between blocks, %zu skipped there, %zu with the arguments bound\n",
+        label,
+        modules,
+        functions,
+        blocks,
+        values,
+        instructions,
+        casts,
+        runs,
+        skipped,
+        structured,
+        irreducible,
+        emptyStack,
+        emptyStackSkipped,
+        argumentsBound);
   }
 };
 
@@ -163,8 +166,61 @@ std::string roundTrip(const primec::IrModule &module, bool compareRuns, Totals &
     }
     ++totals.emptyStack;
   }
+  // The arguments in the locals 0 to n-1, as wasm has them: the function begins with the stores that bind them, the
+  // edges of every block are ranges after its code, and the module still behaves as the original does. A function whose
+  // parameters are read by more than the prologue is reported, and the module is not run then.
+  primec::IrModule bound = back;
+  bool boundAll = true;
+  for (size_t index = 0; index < ssa.functions.size() && boundAll; ++index) {
+    primec::SsaPsirLayout layout;
+    primec::SsaToPsirOptions options;
+    options.emptyStackBetweenBlocks = true;
+    options.argumentsInLocals = true;
+    std::string boundError;
+    if (!primec::convertSsaFunctionToPsir(
+            ssa.functions[index], bound.functions[index], boundError, options, &layout)) {
+      if (boundError.find("entry block has a predecessor") == std::string::npos &&
+          boundError.find("read by something other than the store of the prologue") ==
+              std::string::npos) {
+        return "argument-binding conversion failed: " + boundError;
+      }
+      boundAll = false;
+      break;
+    }
+    const primec::IrFunction &function = bound.functions[index];
+    for (uint32_t position = 0; position < function.parameterCount; ++position) {
+      const primec::IrInstruction &store = function.instructions[position];
+      if (store.op != primec::IrOpcode::StoreLocal ||
+          store.imm != function.parameterCount - 1 - position) {
+        return "the prologue of " + function.name +
+               " does not store the arguments to the locals 0 to n-1";
+      }
+    }
+    for (size_t block = 0; block < layout.blockStart.size(); ++block) {
+      if (layout.blockStart[block] == primec::SsaPsirLayout::Absent) {
+        continue;
+      }
+      for (const auto &range :
+           {std::make_pair(layout.trueEdgeBegin[block], layout.trueEdgeEnd[block]),
+            std::make_pair(layout.falseEdgeBegin[block], layout.falseEdgeEnd[block])}) {
+        if (range.first > range.second || range.second > function.instructions.size() ||
+            (range.first != range.second && range.first < layout.codeEnd[block])) {
+          return "the edge ranges of " + function.name + " are not after the code of a block";
+        }
+      }
+    }
+  }
+  if (boundAll) {
+    if (!primec::validateIrModule(bound, primec::IrValidationTarget::Vm, error)) {
+      return "the module with bound arguments is invalid: " + error;
+    }
+    ++totals.argumentsBound;
+  }
   if (compareRuns) {
     const Outcome before = optimizer_test::run(module);
+    if (boundAll && !sameBehavior(before, optimizer_test::run(bound))) {
+      return "behavior differs with the arguments bound to locals";
+    }
     if (emptiedAll && !sameBehavior(before, optimizer_test::run(emptied))) {
       return "behavior differs with an empty stack between blocks";
     }

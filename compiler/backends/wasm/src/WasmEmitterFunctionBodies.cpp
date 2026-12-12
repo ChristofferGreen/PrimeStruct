@@ -1,4 +1,5 @@
 #include "WasmEmitterInternal.h"
+#include "WasmEmitterStructured.h"
 
 #include <limits>
 #include <utility>
@@ -156,12 +157,38 @@ void appendLocalDecls(const WasmLocalLayout &layout, std::vector<uint8_t> &out) 
   }
 }
 
+// The body of a function from index `start` on: the structure of its control flow when it has one, else the jump pattern.
+bool emitFunctionBody(const IrFunction &function,
+                      size_t start,
+                      const WasmStructuredFunction *structured,
+                      WasmLocalLayout &localLayout,
+                      const std::vector<WasmFunctionType> &functionTypes,
+                      const WasmRuntimeContext &runtime,
+                      std::vector<uint8_t> &out,
+                      std::string &error,
+                      bool *endsInReturn) {
+  if (structured != nullptr && structured->structured) {
+    return emitStructuredBody(
+        function, *structured, localLayout, functionTypes, runtime, out, error, endsInReturn);
+  }
+  return emitInstructionRange(function,
+                              start,
+                              function.instructions.size(),
+                              localLayout,
+                              functionTypes,
+                              runtime,
+                              out,
+                              error,
+                              endsInReturn);
+}
+
 } // namespace
 
 bool lowerFunctionCode(const IrFunction &function,
                        const std::vector<WasmFunctionType> &functionTypes,
                        const WasmRuntimeContext &runtime,
                        const std::vector<uint8_t> &irLocalTypes,
+                       const WasmStructuredFunction *structured,
                        WasmCodeBody &outBody,
                        std::string &error) {
   WasmLocalLayout localLayout = computeLocalLayout(function, irLocalTypes, error);
@@ -216,15 +243,15 @@ bool lowerFunctionCode(const IrFunction &function,
     emitWasmFramePrologue(localLayout, runtime, outBody.instructions);
   }
   bool endsInReturn = false;
-  if (!emitInstructionRange(function,
-                            startIndex,
-                            function.instructions.size(),
-                            localLayout,
-                            functionTypes,
-                            runtime,
-                            outBody.instructions,
-                            error,
-                            &endsInReturn)) {
+  if (!emitFunctionBody(function,
+                        startIndex,
+                        structured,
+                        localLayout,
+                        functionTypes,
+                        runtime,
+                        outBody.instructions,
+                        error,
+                        &endsInReturn)) {
     return false;
   }
   if (!endsInReturn && wasmFunctionReturnsValue(function)) {
@@ -241,6 +268,7 @@ bool lowerFunctionCode(const IrFunction &function,
 bool inferWasmLocalTypes(const IrModule &module,
                          std::vector<WasmFunctionType> &functionTypes,
                          const WasmRuntimeContext &runtime,
+                         const std::vector<WasmStructuredFunction> &structured,
                          std::vector<std::vector<uint8_t>> &irLocalTypes,
                          std::string &error) {
   const size_t functionCount = module.functions.size();
@@ -279,14 +307,15 @@ bool inferWasmLocalTypes(const IrModule &module,
                 " has too few instructions for its parameters";
         return false;
       }
-      if (!emitInstructionRange(function,
-                                start,
-                                function.instructions.size(),
-                                layout,
-                                functionTypes,
-                                runtime,
-                                discarded,
-                                error)) {
+      if (!emitFunctionBody(function,
+                            start,
+                            structured[f].structured ? &structured[f] : nullptr,
+                            layout,
+                            functionTypes,
+                            runtime,
+                            discarded,
+                            error,
+                            nullptr)) {
         return false;
       }
       std::vector<uint8_t> next(layout.localTypes.begin(),

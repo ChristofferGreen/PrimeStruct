@@ -818,11 +818,15 @@ bool wasmFunctionNeedsParameterShift(const IrFunction &function);
 // which an address into its frame can walk, is kept.
 bool shiftWasmParameterLocals(IrFunction &function, std::string &error);
 
-// `irLocalTypes` are the inferred types of the function's IR locals (inferWasmLocalTypes).
+struct WasmStructuredFunction;
+
+// `irLocalTypes` are the inferred types of the function's IR locals (inferWasmLocalTypes). `structured`, when it is set,
+// gives the control flow of the function (WasmEmitterStructured.h); otherwise it is read from the jump pattern.
 bool lowerFunctionCode(const IrFunction &function,
                        const std::vector<WasmFunctionType> &functionTypes,
                        const WasmRuntimeContext &runtime,
                        const std::vector<uint8_t> &irLocalTypes,
+                       const WasmStructuredFunction *structured,
                        WasmCodeBody &outBody,
                        std::string &error);
 
@@ -831,6 +835,7 @@ bool lowerFunctionCode(const IrFunction &function,
 bool inferWasmLocalTypes(const IrModule &module,
                          std::vector<WasmFunctionType> &functionTypes,
                          const WasmRuntimeContext &runtime,
+                         const std::vector<WasmStructuredFunction> &structured,
                          std::vector<std::vector<uint8_t>> &irLocalTypes,
                          std::string &error);
 

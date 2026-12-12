@@ -40,6 +40,12 @@ struct SsaStructureNode {
   SsaBlockId target = SsaNoBlock;
   bool trueEdge = true;
   uint32_t depth = 0;
+  // Set on the first node of a block's tree that is written where the edge of `edgeFrom` (the true edge when
+  // `edgeIsTrue`) falls into it, because `edgeFrom` is the block's only forward predecessor. What the edge passes
+  // (the arguments of the target's parameters) is to be done before the node, the way a `Branch` node does it for
+  // the edges that leave a frame. SsaNoBlock on every other node.
+  SsaBlockId edgeFrom = SsaNoBlock;
+  bool edgeIsTrue = true;
   std::vector<SsaStructureNode> body;
   std::vector<SsaStructureNode> elseBody;
 };

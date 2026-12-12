@@ -38,6 +38,12 @@ struct SsaToPsirOptions {
   // what changes is that every block is a straight run of instructions that begins and ends with an empty stack, which
   // is what a structured target needs to emit a block without knowing its neighbours.
   bool emptyStackBetweenBlocks = false;
+  // The function's arguments are the locals 0 to n-1, as a target that binds them (wasm) has them: the function begins
+  // with the stores `StoreLocal n-1` to `StoreLocal 0` that pop them off the operand stack, a parameter of the entry
+  // block is the local of its position, and the stores that copy a parameter to the local of its own position are
+  // dropped. This needs the parameters to be read only by those stores (what the lowering emits as the prologue); a
+  // function whose parameters are read otherwise is reported in `error`. Only with `emptyStackBetweenBlocks`.
+  bool argumentsInLocals = false;
 };
 
 // Where the blocks of a function landed in its PSIR, filled by the conversion with options.
@@ -49,6 +55,13 @@ struct SsaPsirLayout {
   // `emptyStackBetweenBlocks` the stack there holds nothing, except the condition of a `CondBr` and the value of a
   // `Ret`, which sit on top for the terminator's `JumpIfZero` or `Return`.
   std::vector<size_t> codeEnd;
+  // Indexed by block id: the instructions [begin, end) that pass the arguments of the block's true edge (a `Br`, or the
+  // true edge of a `CondBr`) and of its false edge, which is all they do. Empty for an edge without arguments, and
+  // `Absent` for a block no path reaches. Only with `emptyStackBetweenBlocks`.
+  std::vector<size_t> trueEdgeBegin;
+  std::vector<size_t> trueEdgeEnd;
+  std::vector<size_t> falseEdgeBegin;
+  std::vector<size_t> falseEdgeEnd;
   // Indexed by value id: the PSIR local slot of a value that lives in one, -1 for a value that stays on the operand
   // stack or has no reader.
   std::vector<int64_t> valueSlot;

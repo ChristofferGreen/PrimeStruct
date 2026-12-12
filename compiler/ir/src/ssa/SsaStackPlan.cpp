@@ -373,8 +373,14 @@ void Planner::assignSlots() {
   }
   const auto blockLocal = [&](SsaValueId value) { return !crossBlock_[value]; };
 
-  std::vector<uint32_t> free;
+  // With `emptyBetweenBlocks` a slot only ever holds one type, which a target that types its locals from what is stored
+  // in them (wasm) needs.
+  std::vector<std::vector<uint32_t>> freeByType(empty_ ? SsaTypeCount : 1);
+  const auto freeFor = [&](SsaValueId value) -> std::vector<uint32_t> & {
+    return freeByType[empty_ ? static_cast<size_t>(function_.values[value].type) : 0];
+  };
   const auto allocate = [&](SsaValueId value) {
+    std::vector<uint32_t> &free = freeFor(value);
     if (blockLocal(value) && !free.empty()) {
       plan_.slot[value] = free.back();
       free.pop_back();
@@ -400,7 +406,7 @@ void Planner::assignSlots() {
             instruction.operands.begin() + static_cast<std::ptrdiff_t>(position);
         if (!repeated && plan_.home[operand] == SsaValueHome::Slot && blockLocal(operand) &&
             lastUse[operand] == step + 1) {
-          free.push_back(plan_.slot[operand]);
+          freeFor(operand).push_back(plan_.slot[operand]);
         }
       }
       if (instruction.result != SsaNoValue &&

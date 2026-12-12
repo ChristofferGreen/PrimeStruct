@@ -1,0 +1,43 @@
+#pragma once
+
+#include "WasmEmitterInternal.h"
+
+#include "primec/ir/ssa/SsaStructure.h"
+#include "primec/ir/ssa/SsaToPsir.h"
+
+#include <string>
+#include <vector>
+
+namespace primec {
+
+// The control flow of one function as the SSA CFG structures it (primec/ir/ssa/SsaStructure.h), together with the PSIR
+// the structure indexes: every block is a straight run of instructions that begins and ends with an empty operand
+// stack, and the edges pass their arguments through local slots.
+struct WasmStructuredFunction {
+  bool structured = false;
+  SsaStructure structure;
+  SsaPsirLayout layout;
+};
+
+// Converts the module to SSA, structures the functions named in `names`, and replaces each of them that can be
+// structured by the PSIR of its blocks. `out[i]` describes function i; a function that cannot be structured (an import, a function that
+// takes the address of a local, a CFG the structure unit refuses) keeps its PSIR and `structured` stays false, and
+// the emitter reads its control flow from the jump pattern as before. A module that cannot be converted keeps all of
+// its functions.
+void structureWasmModule(IrModule &module,
+                         const std::vector<std::string> &names,
+                         std::vector<WasmStructuredFunction> &out);
+
+// Emits the body of a structured function (everything after the prologue that binds the parameters): a block's code
+// through the instruction emission, `block`/`loop`/`if`/`br` from the nesting of the structure. `endsInReturn` is set
+// when the last thing the body does is end the function.
+bool emitStructuredBody(const IrFunction &function,
+                        const WasmStructuredFunction &structured,
+                        WasmLocalLayout &localLayout,
+                        const std::vector<WasmFunctionType> &functionTypes,
+                        const WasmRuntimeContext &runtime,
+                        std::vector<uint8_t> &out,
+                        std::string &error,
+                        bool *endsInReturn);
+
+} // namespace primec

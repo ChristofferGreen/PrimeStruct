@@ -3,8 +3,10 @@
 #include "WasmEmitterByteHeap.h"
 #include "WasmEmitterHeap.h"
 #include "WasmEmitterInternal.h"
+#include "WasmEmitterStructured.h"
 #include "WasmEmitterTextHeap.h"
 
+#include <algorithm>
 #include <cctype>
 #include <iterator>
 #include <string>
@@ -96,6 +98,40 @@ bool inferFunctionType(const IrFunction &function, WasmFunctionType &outType, st
 bool WasmEmitter::emitModule(const IrModule &input,
                              std::vector<uint8_t> &out,
                              std::string &error) const {
+  // The pattern matching of the emitter refuses a function with the name of the function in the error; that function is
+  // emitted from its structure on the next attempt, until an attempt succeeds or fails otherwise.
+  const std::string refusal = "unsupported control-flow pattern in function: ";
+  std::vector<std::string> structured;
+  if (structureAllFunctions) {
+    for (const IrFunction &function : input.functions) {
+      structured.push_back(function.name);
+    }
+  }
+  for (;;) {
+    if (emitModuleWith(input, structured, out, error)) {
+      return true;
+    }
+    const size_t at = error.find(refusal);
+    if (at == std::string::npos) {
+      return false;
+    }
+    const size_t nameStart = at + refusal.size();
+    const size_t nameEnd = error.find(" (IR instruction", nameStart);
+    if (nameEnd == std::string::npos) {
+      return false;
+    }
+    const std::string name = error.substr(nameStart, nameEnd - nameStart);
+    if (std::find(structured.begin(), structured.end(), name) != structured.end()) {
+      return false;
+    }
+    structured.push_back(name);
+  }
+}
+
+bool WasmEmitter::emitModuleWith(const IrModule &input,
+                                 const std::vector<std::string> &structured,
+                                 std::vector<uint8_t> &out,
+                                 std::string &error) const {
   error.clear();
   out.clear();
 
@@ -113,7 +149,16 @@ bool WasmEmitter::emitModule(const IrModule &input,
       }
     }
   }
-  const IrModule &module = needsShift ? shifted : input;
+  const IrModule *current = needsShift ? &shifted : &input;
+  // The functions whose control flow the SSA CFG structures are rewritten to the PSIR of that structure.
+  IrModule structuredModule;
+  std::vector<WasmStructuredFunction> structuredFunctions;
+  {
+    structuredModule = *current;
+    structureWasmModule(structuredModule, structured, structuredFunctions);
+    current = &structuredModule;
+  }
+  const IrModule &module = *current;
 
   if (!module.functions.empty() &&
       (module.entryIndex < 0 || static_cast<size_t>(module.entryIndex) >= module.functions.size())) {
@@ -223,7 +268,8 @@ bool WasmEmitter::emitModule(const IrModule &input,
 
   // The parameter types come from what the calls pass, the IR local types from what the functions store.
   std::vector<std::vector<uint8_t>> irLocalTypes;
-  if (!inferWasmLocalTypes(module, functionTypes, runtime, irLocalTypes, error)) {
+  if (!inferWasmLocalTypes(
+          module, functionTypes, runtime, structuredFunctions, irLocalTypes, error)) {
     return false;
   }
 
@@ -244,6 +290,9 @@ bool WasmEmitter::emitModule(const IrModule &input,
                            functionTypes,
                            runtime,
                            irLocalTypes[functionIndex],
+                           structuredFunctions[functionIndex].structured
+                               ? &structuredFunctions[functionIndex]
+                               : nullptr,
                            codeBody,
                            error)) {
       return false;

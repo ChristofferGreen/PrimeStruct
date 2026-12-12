@@ -157,7 +157,12 @@ private:
   void doBranch(SsaBlockId from, SsaBlockId to, bool trueEdge, Nodes &out) {
     const bool back = isBackEdge(from, to);
     if (!back && !isMerge(to)) {
+      const size_t first = out.size();
       doTree(to, out);
+      if (first < out.size()) {
+        out[first].edgeFrom = from;
+        out[first].edgeIsTrue = trueEdge;
+      }
       return;
     }
     const Kind wanted = back ? Kind::Loop : Kind::Block;

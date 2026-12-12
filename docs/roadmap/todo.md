@@ -171,7 +171,7 @@ of sync with them.
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
 | TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | ready | ssa-backends |
 | TODO-7408 | Wasm derives its structured control flow from the `SsaFunction` CFG | blocked | ssa-backends |
-| TODO-7442 | The Wasm emitter takes its `block`/`loop`/`br` nesting from the structure of the SSA CFG | ready | ssa-backends |
+| TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | blocked | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7411 | A `RegAllocFunctionPlan` builder over an `SsaFunction` | ready | ssa-backends |
@@ -928,7 +928,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [ ] TODO-7408: Wasm derives its structured control flow from the `SsaFunction` CFG
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7442
+  - blocked_on: TODO-7460
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -939,19 +939,21 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - no `buildIrCfg` in `compiler/backends/wasm`
   - stop_rule: control-flow nesting; the instructions inside the blocks are TODO-7409.
   - notes: split 2026-12-12 into TODO-7440 (the structure unit), TODO-7441 (`SsaToPsir` keeps the operand stack empty between blocks and reports block starts) and TODO-7442 (the emitter takes its nesting from the structure). The emitter works on PSIR instruction ranges with values on the operand stack across jumps, and a wasm `block` hides that stack, so the nesting cannot come from the SSA CFG until the blocks hand values over in locals (TODO-7441). This leaf finishes when they do.
+  - notes_2026_12_12: TODO-7442 landed the structured emission as the path for the shapes the patterns refuse and behind PRIMEC_WASM_STRUCTURED; the nesting of every function comes from the structure only after TODO-7460.
 
-- [~] TODO-7442: The Wasm emitter takes its `block`/`loop`/`br` nesting from the structure of the SSA CFG
+- [ ] TODO-7460: Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse
   - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-a6ec72bdcbc45e291), 2026-12-12
+  - status: blocked
+  - blocked_on: a decision on eight Wasm tests that pin the exact bytes of the pattern emission
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
-  - depends_on: TODO-7441
-  - scope: Third part of TODO-7408. For each function, convert PSIR to SSA, structure it (TODO-7440), write it back with `emptyStackBetweenBlocks` (TODO-7441) and emit the structure: a block's instructions through the existing PSIR instruction emission, `block`/`loop`/`if`/`br` from the tree. A function the unit cannot structure falls back to the PSIR pattern matching of `WasmEmitterControlFlow.cpp`. No `buildIrCfg` in `compiler/backends/wasm`.
+  - depends_on: TODO-7442
+  - scope: `WasmEmitter::emitModule` structures a function (WasmEmitterStructured.cpp) only after the jump patterns refuse it, or for all functions with `structureAllFunctions` (`PRIMEC_WASM_STRUCTURED`). Make the structure the first choice and keep `WasmEmitterControlFlow.cpp` only for what `structureWasmModule` rejects (an import, a function that takes a local's address, an `End` terminator, an irreducible CFG). Eight tests in `test_ir_pipeline_wasm.cpp` and `test_ir_pipeline_wasm_control_flow.cpp` pin the bytes of the pattern emission and fail then: `lowers canonical backward-branch loops`, `duplicates a float through a scratch local of its own type`, `gives an if that yields a value the type of its arms`, `widens the i32 arm of an if whose other arm is an i64`, `keeps nested value ifs typed`, `rejects an if whose arms yield an integer and a float`, `lowers a loop without a guard that a jump leaves` and `that only a return leaves`. Each is re-stated to check the same behavior on the structured bytes (a typed `if`, a `loop`/`br`, a scratch local of its own type), which needs the user's decision because assertions do not change otherwise. Measure the size of the modules of the corpus first: the structured form stores block parameters to locals and was larger on `json_scan` (810 against 757 bytes at -O2) and `vector_sum`.
   - acceptance:
-    - the Wasm tests, the six example apps and the wasm differential (`differential_opt_check.py --wasm`, 0 differences) pass with the nesting taken from the structure; the emitted modules are not larger on the corpus
-  - stop_rule: control-flow nesting; the instructions inside the blocks are TODO-7409.
+    - the Wasm tests (re-stated ones named in the commit), the six example apps and `differential_opt_check.py --wasm` pass with every structurable function emitted from the structure; the modules of the benchmark corpus are not larger in sum
+  - stop_rule: the choice between structure and patterns; the instruction translation is TODO-7409.
+  - repro: `PRIMEC_WASM_STRUCTURED=1 build-release/primec benchmarks/json_scan.prime --emit=wasm -O2 --entry /main -o x.wasm` against the same without the variable.
 
 - [ ] TODO-7409: Wasm translates the scalar, memory and call instructions of an `SsaFunction`
   - owner: ai

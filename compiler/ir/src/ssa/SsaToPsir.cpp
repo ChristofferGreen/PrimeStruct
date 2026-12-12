@@ -33,7 +33,9 @@ public:
                  IrFunction &out,
                  const SsaToPsirOptions &options,
                  SsaPsirLayout *layout)
-      : ssa_(ssa), out_(out), empty_(options.emptyStackBetweenBlocks), layout_(layout) {
+      : ssa_(ssa), out_(out), empty_(options.emptyStackBetweenBlocks),
+        argumentsInLocals_(options.emptyStackBetweenBlocks && options.argumentsInLocals),
+        layout_(layout) {
   }
 
   bool write(std::string &error);
@@ -45,8 +47,12 @@ private:
   };
 
   uint64_t slotOf(SsaValueId value) const {
-    return slotBase_ + plan_.slot[value];
+    return fixedSlot_[value] >= 0 ? static_cast<uint64_t>(fixedSlot_[value])
+                                  : slotBase_ + plan_.slot[value];
   }
+  // Checks that the parameters of the entry block are read only by the stores of the prologue and gives them the
+  // slots of their positions.
+  bool bindArguments(std::string &error);
   void emit(IrOpcode op, uint64_t imm, uint32_t debugId, bool isStringLiteral = false);
   // Loads `operands` from index `kept` on: the leading ones are already on the operand stack.
   bool emitLoads(const std::vector<SsaValueId> &operands,
@@ -71,8 +77,15 @@ private:
   SsaStackPlan plan_;
   uint64_t slotBase_ = 0;
   bool empty_ = false;
+  bool argumentsInLocals_ = false;
   SsaPsirLayout *layout_ = nullptr;
+  // Indexed by value id: the slot a value is bound to, -1 for the slots of the plan.
+  std::vector<int64_t> fixedSlot_;
   std::vector<size_t> codeEnd_;
+  std::vector<size_t> trueEdgeBegin_;
+  std::vector<size_t> trueEdgeEnd_;
+  std::vector<size_t> falseEdgeBegin_;
+  std::vector<size_t> falseEdgeEnd_;
   std::vector<size_t> blockStart_;
   std::vector<Fixup> fixups_;
 };
@@ -160,9 +173,11 @@ bool FunctionWriter::emitTerminator(size_t orderIndex, std::string &error) {
       return false;
     }
     codeEnd_[blockId] = out_.instructions.size();
+    trueEdgeBegin_[blockId] = out_.instructions.size();
     if (empty_ && !emitEdgeCopy(terminator.onTrue, debugId, error)) {
       return false;
     }
+    trueEdgeEnd_[blockId] = out_.instructions.size();
     if (terminator.onTrue.block != next) {
       emitJump(terminator.onTrue.block, debugId);
     }
@@ -192,9 +207,11 @@ bool FunctionWriter::emitTerminator(size_t orderIndex, std::string &error) {
       break;
     }
     const bool falseHasEdge = !terminator.onFalse.args.empty();
+    trueEdgeBegin_[blockId] = out_.instructions.size();
     if (!emitEdgeArguments(terminator.onTrue, debugId, error)) {
       return false;
     }
+    trueEdgeEnd_[blockId] = out_.instructions.size();
     if (terminator.onTrue.block != next || falseHasEdge) {
       emitJump(terminator.onTrue.block, debugId);
     }
@@ -203,9 +220,11 @@ bool FunctionWriter::emitTerminator(size_t orderIndex, std::string &error) {
       break;
     }
     out_.instructions[zeroJump].imm = out_.instructions.size();
+    falseEdgeBegin_[blockId] = out_.instructions.size();
     if (!emitEdgeArguments(terminator.onFalse, debugId, error)) {
       return false;
     }
+    falseEdgeEnd_[blockId] = out_.instructions.size();
     if (terminator.onFalse.block != next) {
       emitJump(terminator.onFalse.block, debugId);
     }
@@ -248,10 +267,19 @@ bool FunctionWriter::emitBlock(size_t orderIndex, std::string &error) {
   for (size_t index = block.params.size();
        (!empty_ || blockId == 0) && index > plan_.keptParams[blockId];
        --index) {
-    emitResult(block.params[index - 1], 0);
+    if (argumentsInLocals_) {
+      emit(IrOpcode::StoreLocal, index - 1, 0);
+    } else {
+      emitResult(block.params[index - 1], 0);
+    }
   }
   for (const uint32_t index : plan_.instructionOrder[blockId]) {
     const SsaInstruction &instruction = block.instructions[index];
+    if (argumentsInLocals_ && blockId == 0 && instruction.kind == SsaInstructionKind::Op &&
+        instruction.op == IrOpcode::StoreLocal && instruction.operands.size() == 1 &&
+        fixedSlot_[instruction.operands[0]] == static_cast<int64_t>(instruction.imm)) {
+      continue; // a parameter copied to the local it already is
+    }
     if (plan_.duplicateOperand[blockId][index] != 0) {
       emit(IrOpcode::Dup, 0, instruction.debugId);
     }
@@ -267,6 +295,52 @@ bool FunctionWriter::emitBlock(size_t orderIndex, std::string &error) {
     }
   }
   return emitTerminator(orderIndex, error);
+}
+
+bool FunctionWriter::bindArguments(std::string &error) {
+  const SsaBlock &entry = ssa_.blocks[0];
+  if (entry.params.size() != ssa_.parameterTypes.size()) {
+    error = "function " + ssa_.name + ": the entry block does not take the function's parameters";
+    return false;
+  }
+  for (size_t position = 0; position < entry.params.size(); ++position) {
+    fixedSlot_[entry.params[position]] = static_cast<int64_t>(position);
+  }
+  const auto bound = [&](SsaValueId value) {
+    return value != SsaNoValue && fixedSlot_[value] >= 0;
+  };
+  const auto fail = [&]() {
+    error = "function " + ssa_.name +
+            ": a parameter is read by something other than the store of the prologue";
+    return false;
+  };
+  for (size_t blockId = 0; blockId < ssa_.blocks.size(); ++blockId) {
+    const SsaBlock &block = ssa_.blocks[blockId];
+    for (const SsaInstruction &instruction : block.instructions) {
+      for (const SsaValueId operand : instruction.operands) {
+        if (!bound(operand)) {
+          continue;
+        }
+        if (blockId != 0 || instruction.kind != SsaInstructionKind::Op ||
+            instruction.op != IrOpcode::StoreLocal || instruction.operands.size() != 1 ||
+            instruction.imm != static_cast<uint64_t>(fixedSlot_[operand])) {
+          return fail();
+        }
+      }
+    }
+    const SsaTerminator &terminator = block.terminator;
+    if (bound(terminator.value)) {
+      return fail();
+    }
+    for (const SsaBranchTarget *edge : {&terminator.onTrue, &terminator.onFalse}) {
+      for (const SsaValueId argument : edge->args) {
+        if (bound(argument)) {
+          return fail();
+        }
+      }
+    }
+  }
+  return true;
 }
 
 bool FunctionWriter::write(std::string &error) {
@@ -292,8 +366,15 @@ bool FunctionWriter::write(std::string &error) {
   for (const IrLocalDebugSlot &slot : ssa_.localDebugSlots) {
     usedSlots = std::max<uint64_t>(usedSlots, uint64_t{slot.slotIndex} + 1);
   }
+  if (argumentsInLocals_) {
+    usedSlots = std::max<uint64_t>(usedSlots, ssa_.parameterTypes.size());
+  }
   slotBase_ = usedSlots;
   plan_ = planSsaStack(ssa_, empty_);
+  fixedSlot_.assign(ssa_.values.size(), -1);
+  if (argumentsInLocals_ && !bindArguments(error)) {
+    return false;
+  }
   if (empty_) {
     // A branch to the entry block would write the parameters that the entry takes off the stack.
     for (const SsaBlockId blockId : plan_.order) {
@@ -312,6 +393,10 @@ bool FunctionWriter::write(std::string &error) {
 
   blockStart_.assign(ssa_.blocks.size(), 0);
   codeEnd_.assign(ssa_.blocks.size(), 0);
+  trueEdgeBegin_.assign(ssa_.blocks.size(), 0);
+  trueEdgeEnd_.assign(ssa_.blocks.size(), 0);
+  falseEdgeBegin_.assign(ssa_.blocks.size(), 0);
+  falseEdgeEnd_.assign(ssa_.blocks.size(), 0);
   for (size_t orderIndex = 0; orderIndex < plan_.order.size(); ++orderIndex) {
     if (!emitBlock(orderIndex, error)) {
       return false;
@@ -324,9 +409,17 @@ bool FunctionWriter::write(std::string &error) {
   if (layout_ != nullptr) {
     layout_->blockStart.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
     layout_->codeEnd.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
+    layout_->trueEdgeBegin.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
+    layout_->trueEdgeEnd.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
+    layout_->falseEdgeBegin.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
+    layout_->falseEdgeEnd.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
     for (const SsaBlockId block : plan_.order) {
       layout_->blockStart[block] = blockStart_[block];
       layout_->codeEnd[block] = codeEnd_[block];
+      layout_->trueEdgeBegin[block] = trueEdgeBegin_[block];
+      layout_->trueEdgeEnd[block] = trueEdgeEnd_[block];
+      layout_->falseEdgeBegin[block] = falseEdgeBegin_[block];
+      layout_->falseEdgeEnd[block] = falseEdgeEnd_[block];
     }
     layout_->valueSlot.assign(ssa_.values.size(), -1);
     for (size_t value = 0; value < ssa_.values.size(); ++value) {
