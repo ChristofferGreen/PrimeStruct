@@ -1,18 +1,17 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrValidation.h"
+#include "primec/ir/ssa/SsaModule.h"
 #include "primec/support/Options.h"
 
 namespace primec {
-
-struct SsaFunction;
-struct SsaModule;
 
 // Target-independent IR optimizer (docs/architecture/OptimizingBackendsPlan.md). Passes
 // rewrite an IrModule in place; every pass must leave a module that validates
@@ -127,12 +126,15 @@ bool selectIrOptimizationPasses(const std::vector<IrOptimizationPass> &registry,
                                 std::vector<size_t> &selected,
                                 std::string &error);
 
-// Runs the selected built-in passes. `report` is filled even on failure.
+// Runs the selected built-in passes. `report` is filled even on failure. When `ssa` is given and the passes ran on the
+// typed SSA form, the run hands that form over (`*ssa` holds the module exactly as `module` now reads) instead of
+// dropping it; it stays empty when no pass ran on SSA or the module cannot be converted.
 bool optimizeIrModule(IrModule &module,
                       const OptimizationOptions &options,
                       IrValidationTarget target,
                       IrOptimizationReport &report,
-                      std::string &error);
+                      std::string &error,
+                      std::optional<SsaModule> *ssa = nullptr);
 
 // Same with an explicit registry; the seam tests use to run fake passes.
 bool optimizeIrModuleWithPasses(IrModule &module,
@@ -140,7 +142,8 @@ bool optimizeIrModuleWithPasses(IrModule &module,
                                 const OptimizationOptions &options,
                                 IrValidationTarget target,
                                 IrOptimizationReport &report,
-                                std::string &error);
+                                std::string &error,
+                                std::optional<SsaModule> *ssa = nullptr);
 
 // True when no pass would run for these options and target (so a caller can
 // skip the phase, and its re-validation, entirely).

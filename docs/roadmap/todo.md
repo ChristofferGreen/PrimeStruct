@@ -163,13 +163,13 @@ of sync with them.
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
-| TODO-7387 | The VM backend takes an `SsaModule` | ready | ssa-backends |
-| TODO-7388 | Wasm emits from an `SsaModule` | blocked | ssa-backends |
+| TODO-7388 | Wasm emits from an `SsaModule` | ready | ssa-backends |
 | TODO-7389 | `optcpp` emits from an `SsaModule` | blocked | ssa-backends |
-| TODO-7390 | ARM64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
+| TODO-7390 | ARM64 register allocation plans from an `SsaModule` | ready | ssa-backends |
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
+| TODO-7406 | The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule` | ready | ssa-backends |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
@@ -179,13 +179,13 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7387 (ssa-backends): The VM backend takes an `SsaModule`
+- TODO-7388 (ssa-backends): Wasm emits from an `SsaModule`
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7387
+3. TODO-7388
 
 ### Priority Lanes
 
@@ -205,7 +205,7 @@ of sync with them.
 - Optimizing backends (docs/architecture/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
 - Multithreading (docs/architecture/MultithreadingPrototype.md, Threads For Real; docs/architecture/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); TODO-6400 (a cap on the store) is done
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (..6862 typed SSA/CFG IR;  is taken over by `lang-a` and split into  (types, printer) (verifier) (PSIR to SSA) and  (SSA to PSIR, corpus round trip), ready outside Ready Now; TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). TODO-6861 (the optimizer on typed SSA): its sub-leaves .. landed (benchmark comparison) and TODO-7380 (`cfg-simplify` without a PSIR version) landed; TODO-7381 is blocked on TODO-6862; TODO-6862 (backends from SSA) is split into TODO-7386..TODO-7393, of which TODO-7386 landed and TODO-7387 is ready. Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (..6862 typed SSA/CFG IR;  is taken over by `lang-a` and split into  (types, printer) (verifier) (PSIR to SSA) and  (SSA to PSIR, corpus round trip), ready outside Ready Now; TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). TODO-6861 (the optimizer on typed SSA): its sub-leaves .. landed (benchmark comparison) and TODO-7380 (`cfg-simplify` without a PSIR version) landed; TODO-7381 is blocked on TODO-6862; TODO-6862 (backends from SSA) is split into TODO-7386..TODO-7393 and TODO-7406, of which TODO-7386 and TODO-7387 landed and TODO-7388 and TODO-7390 are ready. Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872` landed; `TODO-6873` landed; `TODO-7334` moves `failing_tests.md`, deferred), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` made every target match its component through its children `TODO-7314`..`TODO-7319`, landed), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` landed).
 - IDE slices 5 to 12 of docs/architecture/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
@@ -894,25 +894,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: backend cutover to `SsaModule` and deletion of `IrVirtualRegister` only.
   - notes: split 2026-12-12 into TODO-7386 (the unused `IrVirtualRegister` layers are deleted), TODO-7387 (VM), TODO-7388 (Wasm), TODO-7389 (`optcpp`), TODO-7390 (ARM64 regalloc), TODO-7391 (x86_64 regalloc), TODO-7392 (`IrVirtualRegisterLowering` deleted) and TODO-7393 (wrap opcodes). This leaf finishes when they do.
 
-- [~] TODO-7387: The VM backend takes an `SsaModule`
+- [~] TODO-7388: Wasm emits from an `SsaModule`
   - owner: ai
   - status: ready
   - claimed_by: lang-a (worktree-agent-a5828e33e2987d117), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
-  - parallel_track: ssa-backends
-  - depends_on: TODO-7386
-  - scope: Add the thin SSA-to-VM-bytecode emitter as the VM backend's entry (`SsaToPsir` keeps the VM's stack format as a backend target) and make the VM, serialization and `--dump-stage` paths of `IrBackends.cpp` take an `SsaModule` from one conversion at the pipeline boundary instead of the optimizer session's private copy. A module that does not convert keeps the PSIR path until the lowerer emits SSA (TODO-7381).
-  - acceptance:
-    - the VM runs the six example apps with output identical to the PSIR path
-    - `scripts/checks/differential_opt_check.py` and the VM tests pass; start-up time of a VM run does not regress
-  - stop_rule: the VM backend; other backends are their own leaves.
-
-- [~] TODO-7388: Wasm emits from an `SsaModule`
-  - owner: ai
-  - claimed_by: lang-a (worktree-agent-a5828e33e2987d117), 2026-12-12
-  - status: blocked
-  - blocked_on: TODO-7387
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -939,8 +924,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 
 - [ ] TODO-7390: ARM64 register allocation plans from an `SsaModule`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7387
+  - status: ready
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -990,6 +974,18 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `rg 'SextI32|ZextU8' compiler runtime` prints nothing
     - backend parity and program matrix suites pass
   - stop_rule: the two opcodes.
+
+- [ ] TODO-7406: The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-backends
+  - depends_on: TODO-7387
+  - scope: The `ir` emit kind (serialization) and the `ir-optimized` dump print the PSIR the optimizer wrote back, which keeps the lowerer's own code for the functions no pass changed. Making them print `convertSsaToPsir` of the whole `SsaModule` changes the text of those functions (a multi-use value gets a local slot instead of a Dup), and tests pin that text. Decide whether the dump should show the SSA form itself (`formatSsaModule`) or the converted stack form, and move both paths to the one `SsaModule` handed over by `prepareIrModule`; the pinned text moves with the decision (a test change the user has to allow).
+  - acceptance:
+    - the serialization and `ir-optimized` paths take the `SsaModule` when the optimizer produced one; the tests that pin their text are re-stated or kept by the decision
+  - stop_rule: serialization and the `ir-optimized` dump only.
 
 - [~] TODO-6866: Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
   - owner: ai

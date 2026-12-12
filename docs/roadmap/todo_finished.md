@@ -3315,6 +3315,7 @@ are left unarchived.
 | TODO-7379 | The SSA optimizer pipeline's code quality and compile time are compared with the stack pipeline's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7380 | `cfg-simplify` has no stack-bytecode version | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7386 | The unused layers of `IrVirtualRegister` are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7387 | The VM backend takes an `SsaModule` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 

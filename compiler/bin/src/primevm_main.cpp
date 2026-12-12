@@ -6,6 +6,7 @@
 #include "primec/backend/NativeJit.h"
 #include "primec/ir/IrLinkFiles.h"
 #include "primec/ir/IrPreparation.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/pipeline/LibraryLink.h"
 #include "primec/pipeline/CliUsage.h"
 #include "primec/support/Options.h"
@@ -659,6 +660,8 @@ static std::optional<int> compileToVmIr(const primec::Options &options,
 
   primec::IrPreparationFailure irFailure;
   primec::IrOptimizationReport optimizationReport;
+  // The optimizer's typed SSA form of the module, when it ran on one: it is what the VM bytecode is made from.
+  std::optional<primec::SsaModule> ssa;
   const bool irPrepared = primec::prepareIrModule(program,
                                                   semanticProgram,
                                                   options,
@@ -668,7 +671,8 @@ static std::optional<int> compileToVmIr(const primec::Options &options,
                                                   &pipelineOutput.expandedSource,
                                                   &optimizationReport,
                                                   &primec::linkProgramLibraries,
-                                                  hirModule);
+                                                  hirModule,
+                                                  &ssa);
   if (options.optimization.report) {
     std::cerr << optimizationReport.format(true);
   }
@@ -677,6 +681,9 @@ static std::optional<int> compileToVmIr(const primec::Options &options,
         std::cerr,
         options,
         primec::describeIrPreparationFailure(irFailure, vmDiagnostics, &primec::normalizeVmLoweringError));
+  }
+  if (ssa.has_value() && !primec::convertSsaToPsir(*ssa, ir, error)) {
+    return emitVmRuntimeFailure(options, vmDiagnostics, error, "emit");
   }
   // IR preparation already released body-heavy AST storage. VM execution only
   // needs lowered IR plus the remaining envelope cleanup at this point.

@@ -1,6 +1,8 @@
 #pragma once
 
+#include <optional>
 #include <string>
+#include <utility>
 
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/ssa/SsaModule.h"
@@ -31,6 +33,15 @@ public:
               bool verify,
               bool &changed,
               std::string &error);
+
+  // Moves the SSA copy out when it is current (the PSIR module reads exactly as it does); `out` stays empty otherwise.
+  // The session needs no further use after this.
+  void release(std::optional<SsaModule> &out) {
+    if (valid_ && !unsupported_) {
+      out = std::move(ssa_);
+      valid_ = false;
+    }
+  }
 
   void invalidate() {
     valid_ = false;

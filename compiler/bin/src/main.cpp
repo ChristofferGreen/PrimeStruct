@@ -222,6 +222,8 @@ bool runIrBackend(const primec::IrBackend &backend,
   primec::IrModule ir;
   primec::IrPreparationFailure prepFailure;
   primec::IrOptimizationReport optimizationReport;
+  // A backend that reads the SSA form gets the one the optimizer ran on, when it ran on one.
+  std::optional<primec::SsaModule> ssa;
   const bool prepared = primec::prepareIrModule(program,
                                                 semanticProgram,
                                                 options,
@@ -231,7 +233,8 @@ bool runIrBackend(const primec::IrBackend &backend,
                                                 expandedSource,
                                                 &optimizationReport,
                                                 &primec::linkProgramLibraries,
-                                                hirModule);
+                                                hirModule,
+                                                backend.emitsFromSsa() ? &ssa : nullptr);
   if (options.optimization.report) {
     std::cerr << optimizationReport.format(true);
   }
@@ -267,7 +270,13 @@ bool runIrBackend(const primec::IrBackend &backend,
   emitOptions.vmThreads = options.vmThreads;
   emitOptions.vmRecordSyncPath = options.vmRecordSyncPath;
   emitOptions.vmReplaySyncPath = options.vmReplaySyncPath;
-  const bool emitted = backend.emit(ir, emitOptions, result, error);
+  bool emitted = false;
+  if (ssa.has_value()) {
+    ir = {};
+    emitted = backend.emitSsa(*ssa, emitOptions, result, error);
+  } else {
+    emitted = backend.emit(ir, emitOptions, result, error);
+  }
   if (options.optimization.report && !result.report.empty()) {
     std::cerr << result.report;
   }

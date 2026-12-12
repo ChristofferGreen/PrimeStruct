@@ -149,8 +149,12 @@ bool prepareIrModule(Program &program,
                      const ExpandedSource *expandedSource,
                      IrOptimizationReport *optimizationReport,
                      IrLibraryLinkFn linkLibraries,
-                     const HirModule *hirModule) {
+                     const HirModule *hirModule,
+                     std::optional<SsaModule> *ssa) {
   failure = {};
+  if (ssa != nullptr) {
+    ssa->reset();
+  }
   std::string error;
   DiagnosticSink diagnosticSink(&failure.diagnosticInfo);
   diagnosticSink.reset();
@@ -237,7 +241,7 @@ bool prepareIrModule(Program &program,
     IrOptimizationReport localReport;
     IrOptimizationReport &report =
         optimizationReport != nullptr ? *optimizationReport : localReport;
-    if (!optimizeIrModule(ir, options.optimization, validationTarget, report, error)) {
+    if (!optimizeIrModule(ir, options.optimization, validationTarget, report, error, ssa)) {
       failure.stage = IrPreparationFailureStage::Optimization;
       failure.message = std::move(error);
       diagnosticSink.setSummary(failure.message);

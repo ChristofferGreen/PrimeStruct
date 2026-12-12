@@ -252,7 +252,11 @@ bool optimizeIrModuleWithPasses(IrModule &module,
                                 const OptimizationOptions &options,
                                 IrValidationTarget target,
                                 IrOptimizationReport &report,
-                                std::string &error) {
+                                std::string &error,
+                                std::optional<SsaModule> *ssa) {
+  if (ssa != nullptr) {
+    ssa->reset();
+  }
   // The lowering's notes come before the passes run; keep them.
   std::vector<std::string> loweringNotes = std::move(report.loweringNotes);
   report = {};
@@ -324,6 +328,9 @@ bool optimizeIrModuleWithPasses(IrModule &module,
       break;
     }
   }
+  if (ssa != nullptr) {
+    ssaSession.release(*ssa);
+  }
   return true;
 }
 
@@ -331,8 +338,10 @@ bool optimizeIrModule(IrModule &module,
                       const OptimizationOptions &options,
                       IrValidationTarget target,
                       IrOptimizationReport &report,
-                      std::string &error) {
-  return optimizeIrModuleWithPasses(module, irOptimizationPasses(), options, target, report, error);
+                      std::string &error,
+                      std::optional<SsaModule> *ssa) {
+  return optimizeIrModuleWithPasses(
+      module, irOptimizationPasses(), options, target, report, error, ssa);
 }
 
 } // namespace primec

@@ -8,6 +8,7 @@
 #include "primec/ir/IrValidation.h"
 #include "primec/support/Options.h"
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -70,6 +71,8 @@ using IrLibraryLinkFn = bool (*)(IrModule &module,
                                  const ExpandedSource *source,
                                  std::string &error);
 
+// Prepares `ir` (lowered, linked, validated, inlined, optimized). When `ssa` is given it is filled with the typed SSA
+// form the optimizer ran on, which describes the same module as `ir`, or left empty when no pass ran on SSA.
 bool prepareIrModule(Program &program,
                      const SemanticProgram *semanticProgram,
                      const Options &options,
@@ -79,6 +82,7 @@ bool prepareIrModule(Program &program,
                      const ExpandedSource *expandedSource = nullptr,
                      IrOptimizationReport *optimizationReport = nullptr,
                      IrLibraryLinkFn linkLibraries = nullptr,
-                     const HirModule *hirModule = nullptr);
+                     const HirModule *hirModule = nullptr,
+                     std::optional<SsaModule> *ssa = nullptr);
 
 } // namespace primec

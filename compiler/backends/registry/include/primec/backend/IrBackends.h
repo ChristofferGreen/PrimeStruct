@@ -4,6 +4,7 @@
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrBackendCapabilities.h"
 #include "primec/ir/IrValidation.h"
+#include "primec/ir/ssa/SsaModule.h"
 #include "primec/support/Options.h"
 
 #include <cstdint>
@@ -71,6 +72,17 @@ public:
                     const IrBackendEmitOptions &options,
                     IrBackendEmitResult &result,
                     std::string &error) const = 0;
+  // True for a backend that runs from the typed SSA form of the optimized module (primec/ir/ssa/SsaModule.h): the
+  // pipeline then asks the preparation for it and calls `emitSsa` when it has one (the optimizer ran on SSA and the
+  // module converts), and `emit` with the PSIR module otherwise. The other backends read PSIR only.
+  virtual bool emitsFromSsa() const {
+    return false;
+  }
+  // Emits from SSA; the same module `emit` would get, so the result is the same. Only called when `emitsFromSsa`.
+  virtual bool emitSsa(const SsaModule &module,
+                       const IrBackendEmitOptions &options,
+                       IrBackendEmitResult &result,
+                       std::string &error) const;
 };
 
 const IrBackend *findIrBackend(std::string_view emitKind);

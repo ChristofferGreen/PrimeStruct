@@ -3,6 +3,7 @@
 #include "primec/backend/ExternalTooling.h"
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrSerializer.h"
+#include "primec/ir/ssa/SsaToPsir.h"
 #include "primec/backend/IrToOptCppEmitter.h"
 #include "primec/backend/IrToGlslEmitter.h"
 #include "primec/backend/NativeEmitter.h"
@@ -175,6 +176,23 @@ public:
     }
     result.exitCode = static_cast<int>(static_cast<int32_t>(vmResult));
     return true;
+  }
+
+  bool emitsFromSsa() const override {
+    return true;
+  }
+
+  // The VM's bytecode is PSIR (an operand stack and numbered local slots), so the SSA-to-VM emitter is the conversion
+  // of SSA back to that stack form, run once for the whole module just before it executes.
+  bool emitSsa(const SsaModule &module,
+               const IrBackendEmitOptions &options,
+               IrBackendEmitResult &result,
+               std::string &error) const override {
+    IrModule bytecode;
+    if (!convertSsaToPsir(module, bytecode, error)) {
+      return false;
+    }
+    return emit(bytecode, options, result, error);
   }
 };
 
@@ -707,6 +725,14 @@ const std::array<const IrBackend *, 10> &registeredBackends() {
 
 void IrBackend::normalizeLoweringError(std::string &error) const {
   normalizeLoweringBackendName(error, diagnostics());
+}
+
+bool IrBackend::emitSsa(const SsaModule &module,
+                        const IrBackendEmitOptions &options,
+                        IrBackendEmitResult &result,
+                        std::string &error) const {
+  IrModule psir;
+  return convertSsaToPsir(module, psir, error) && emit(psir, options, result, error);
 }
 
 const IrBackend *findIrBackend(std::string_view emitKind) {

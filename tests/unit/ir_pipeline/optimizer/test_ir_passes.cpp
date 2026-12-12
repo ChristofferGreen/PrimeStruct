@@ -2,11 +2,15 @@
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/IrPreparation.h"
 #include "primec/ir/IrValidation.h"
+#include "primec/ir/ssa/SsaToPsir.h"
+#include "primec/ir/ssa/SsaVerifier.h"
 
 #include "test_ir_optimizer_helpers.h"
+#include "test_ir_vm_run.h"
 
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -1678,4 +1682,67 @@ TEST_CASE("expandFusedMultiplyAdd rewrites the opcodes and renumbers jumps") {
   CHECK(listing(f32Module).find("FmaF32") == std::string::npos);
   CHECK(listing(f32Module).find("MulF32") != std::string::npos);
   CHECK(listing(f32Module).find("AddF32") != std::string::npos);
+}
+
+namespace {
+
+// The sum 5 + 4 + 3 + 2 + 1 as a counting loop over two locals.
+primec::IrModule countingLoopModule() {
+  return moduleOf(assemble({"PushI32 0",
+                            "StoreLocal 0",
+                            "PushI32 5",
+                            "StoreLocal 1",
+                            "LoadLocal 1",
+                            "JumpIfZero 15",
+                            "LoadLocal 0",
+                            "LoadLocal 1",
+                            "AddI32",
+                            "StoreLocal 0",
+                            "LoadLocal 1",
+                            "PushI32 1",
+                            "SubI32",
+                            "StoreLocal 1",
+                            "Jump 4",
+                            "LoadLocal 0",
+                            "ReturnI32"}));
+}
+
+} // namespace
+
+TEST_CASE("the optimizer hands over the SSA form it ran on") {
+  primec::IrModule module = countingLoopModule();
+  const optimizer_test::Outcome expected = optimizer_test::run(module);
+  REQUIRE(expected.ok);
+  CHECK(expected.result == 15);
+
+  primec::OptimizationOptions options;
+  options.level = 2;
+  options.verifyEachPass = true;
+  primec::IrOptimizationReport report;
+  std::string error;
+  std::optional<primec::SsaModule> ssa;
+  const bool optimized = primec::optimizeIrModule(
+      module, options, primec::IrValidationTarget::Vm, report, error, &ssa);
+  REQUIRE_MESSAGE(optimized, error);
+  REQUIRE(ssa.has_value());
+  CHECK_MESSAGE(primec::verifySsaModule(*ssa, error), error);
+  CHECK(ssa->functions.size() == module.functions.size());
+
+  // The bytecode made from the SSA form runs like the module the passes wrote back.
+  primec::IrModule bytecode;
+  REQUIRE_MESSAGE(primec::convertSsaToPsir(*ssa, bytecode, error), error);
+  CHECK(optimizer_test::run(bytecode) == expected);
+  CHECK(optimizer_test::run(module) == expected);
+}
+
+TEST_CASE("the optimizer hands over no SSA form when no pass ran") {
+  primec::IrModule module = countingLoopModule();
+  primec::OptimizationOptions options;
+  primec::IrOptimizationReport report;
+  std::string error;
+  std::optional<primec::SsaModule> ssa = primec::SsaModule{};
+  const bool optimized = primec::optimizeIrModule(
+      module, options, primec::IrValidationTarget::Vm, report, error, &ssa);
+  REQUIRE_MESSAGE(optimized, error);
+  CHECK_FALSE(ssa.has_value());
 }
