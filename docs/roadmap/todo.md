@@ -170,6 +170,12 @@ of sync with them.
 | TODO-7460 | Wasm emits every structurable function from the SSA structure, not only the ones the jump patterns refuse | blocked | ssa-backends |
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
+| TODO-7490 | Differential matrix of the numeric edges (wraps, unsigned, shift counts, NaN compares, int/float conversions) on every backend | ready | gemini-audit |
+| TODO-7491 | arm64 native templates and register-allocated code share one table of pure-opcode encodings | ready | gemini-audit |
+| TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
+| TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin static-initializer signatures | ready | gemini-audit |
+| TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | ready | gemini-audit |
+| TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
@@ -991,6 +997,80 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the serialization and `ir-optimized` paths take the `SsaModule` when the optimizer produced one; the tests that pin their text are re-stated or kept by the decision
   - stop_rule: serialization and the `ir-optimized` dump only.
 
+- [ ] TODO-7490: Differential matrix of the numeric edges (wraps, unsigned, shift counts, NaN compares, int/float conversions) on every backend
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Part of TODO-6866. `program_matrix.conversions`, `runtime_faults` and `bitwise` cover float-to-int saturation, division by zero, `INT_MIN / -1` and the bitwise operators. Add `program_matrix.arithmetic_edges`: i32/i64/u64/u8 add, subtract, multiply and negate wraps, signed division toward zero, u64 values above the sign bit in division and comparison, shift counts at and beyond the width and negative, the six comparisons of f32 and f64 with a NaN and with signed zeros, float overflow to infinity and `inf - inf`, integer to float rounding to nearest even (i32, i64, u64) and f32/f64 conversions with overflow, underflow and NaN. Each program runs on the VM configs, native, optexe, exe and Wasm.
+  - acceptance:
+    - the suite is registered and passes on every config; a difference between configs found by it is filed as its own leaf
+  - stop_rule: the test suite and its registration only.
+
+- [ ] TODO-7491: arm64 native templates and register-allocated code share one table of pure-opcode encodings
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7490
+  - scope: Part of TODO-6866. On arm64 each pure numeric opcode is encoded twice: by the stack templates (`NativeEmitterInternalsArm64Arithmetic.h`: one method per opcode, with the operands popped to x0/x1) and by the register-allocated emitter (`NativeEmitterInternalsArm64RegAlloc.h`: its own switch over the same opcodes, with its own condition-code choice for the float and unsigned comparisons, its own FCVT/FCVTZ/SCVTF words and the same SXTW). Put the opcode to encoding decisions (integer binary words, the condition code of every comparison, the float arithmetic words, the conversions and the SXTW/UXTB words) in one unit with explicit register arguments, and have both paths call it; a future semantic fix is then made once. The emitted bytes do not change.
+  - acceptance:
+    - both arm64 paths take every encoding and condition code of the pure opcodes from the one unit
+    - `--emit=native` output of `benchmarks/*.prime` and of the program matrix corpus is byte identical before and after, at -O0 and -O2
+    - `program_matrix.arithmetic_edges`, `conversions`, `bitwise` and `runtime_faults` pass; no benchmark moves beyond noise
+  - stop_rule: arm64 pure opcodes only; x86_64 is TODO-7492.
+
+- [ ] TODO-7492: x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix
+  - owner: ai
+  - status: blocked
+  - blocked_on: a Linux x86_64 machine (the worker of 2026-12-12 had arm64 macOS only; an untested encoding is not landed, as TODO-6051 and TODO-6059)
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7491
+  - scope: Part of TODO-6866. The x86_64 templates (`NativeEmitterInternalsX64Arithmetic.h`) and its register-allocated emitter (`NativeEmitterInternalsX64RegAlloc.h`) encode the pure opcodes separately, as arm64 did before TODO-7491. Do the same unit there, and run `program_matrix.arithmetic_edges` on x86_64 (its float to integer saturation is TODO-6059, its division fault TODO-6051).
+  - acceptance:
+    - both x86_64 paths take the encodings from one unit; the numeric matrix passes on x86_64 native
+  - stop_rule: x86_64 pure opcodes only.
+
+- [ ] TODO-7493: arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin static-initializer signatures
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Part of TODO-6867. `emitSyncInit` stores `0x32AAABA7` and `0x3CB0B1BB` (Darwin's `_PTHREAD_MUTEX_SIG_init` and `_PTHREAD_COND_SIG_init`) into the data segment, so the program depends on the layout of Darwin's `pthread_mutex_t` and `pthread_cond_t`. Call the two init functions through `callImport` (as `pthread_mutex_lock` already is) at the same place.
+  - acceptance:
+    - `NativeEmitterInternalsArm64Encodings.h` has no `MutexSignature` or `CondSignature`; mutex, condition and task suites pass on arm64 native; the thread benchmark does not move beyond noise
+  - stop_rule: the two initializers only.
+
+- [ ] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7493
+  - scope: Part of TODO-6867. The lock token is the thread pointer read with `MRS x0, TPIDRRO_EL0` and the low bits cleared (Darwin's user thread pointer register). Take it from the `pthread_self` import (an opaque non-null value, unique per live thread) so no machine code reads a Darwin register convention. Measure the lock fast path.
+  - acceptance:
+    - `MrsThreadPointer` and `AndClearLowBits` are gone; mutex and rwlock suites pass; the lock benchmark is not slower beyond noise (numbers in the commit)
+  - stop_rule: the lock token only.
+
+- [ ] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
+  - owner: ai
+  - status: blocked
+  - blocked_on: a user decision on how a native executable reaches the runtime
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7493, TODO-7494
+  - scope: Part of TODO-6867. The pooled allocator, text heap and the lock routines of arm64 native are machine code written by hand (`NativeEmitterInternalsArm64Heap.h`, `ThreadHeap.h`, `Sync.h`). Replacing them with calls into the C++ `VmHeapCore`/`VmHeapArenas` needs a library the executable can call, and `--emit=native` writes a Mach-O/ELF itself with dyld imports of system libraries only; there is no link step. The options are a dylib installed next to the executable (breaks the single-file output), a static archive linked into the emitted file by a new linker step, or the runtime embedded in the executable as precompiled machine code the emitter copies in. Which one is wanted decides the work.
+  - acceptance:
+    - decided by the user; then arm64 native calls the shared heap for allocation, free, realloc and text, and the hand-assembled allocator is deleted; heap, text and thread benchmarks within budget
+  - stop_rule: the shared runtime and the arm64 cutover; x86_64 is a follow-up leaf after this.
+
 - [~] TODO-6866: Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
   - owner: ai
   - status: ready
@@ -1004,6 +1084,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - exhaustive numeric edge-case matrix (`INT64_MIN / -1`, `x / 0`, `NaN`/`Inf`/negative/overflow float-to-int, `i32`/`u8` wrap) runs across VM, `optcpp`, Wasm, and native backends
     - duplicated stack-template emission code in `compiler/backends/native/src/` is reduced cleanly; full release gate green
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
+  - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine). The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
 - [~] TODO-6867: Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
   - owner: ai
@@ -1018,6 +1099,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - native threading, heap, and benchmark suites pass with no regression beyond budget
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
+  - notes: split 2026-12-12 into TODO-7493 (pthread init calls), TODO-7494 (`pthread_self` lock token) and TODO-7495 (the shared runtime library, blocked on a decision on how the executable reaches it).
 
 - [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai
