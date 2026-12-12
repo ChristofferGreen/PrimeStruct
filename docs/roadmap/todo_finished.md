@@ -3311,6 +3311,7 @@ are left unarchived.
 | TODO-7376 | `loop-rotate` and `if-convert` run on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7377 | `IrInliner` assessment: it stays on PSIR for now | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7378 | The stack-bytecode versions of seven optimizer passes are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7379 | The SSA optimizer pipeline's code quality and compile time are compared with the stack pipeline's | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 
 <!-- INDEX-END -->
 

@@ -866,3 +866,12 @@ lowerer part waits for the header move in `src/ir_lowerer`.
   `valueKindFromTypeName(typeText)`, and a HIR read must reproduce it (including the deliberate Unknown answers) to leave the IR unchanged.
 - 2026-12-12 (lang-b): TODO-7351 landed (the module and `HirIndex` reach the lowerer, byte-identical outputs of the six apps). The
   AST rewrites in `compiler/ir/lowerer` that clear `semanticNodeId` (31 sites in 18 files) did not reach a fallback stage in the corpus above.
+
+## TODO-7379
+
+- 2026-12-12 (lang-a): the SSA optimizer pipeline against the stack pipeline. `./scripts/dev/benchmark.sh --build-dir build-release --report-json ... --baseline-json benchmarks/benchmark_baseline.json` on macOS arm64
+  after the clean release build: baseline check passed (30 entries); bytecode_small 9.1 ms, bytecode_medium 10.9 ms, bytecode_large 68 ms, bytecode_png 13.0 ms, `primec` C++ compile of the 100,000-line program 4.19 s and native 4.09 s.
+  `differential_opt_check.py --build-dir build-release`: 901 programs, 901 ok, 0 differing. All 288 optimizer unit tests, whose goldens compare the exact PSIR listing of every pass, pass
+  unchanged, so the emitted code of those cases is byte-identical to the stack versions'. Full release gate: 3626 of 3626 tests, 1003 s of test time; the clean build took 8.6 min.
+  Not measured: a side-by-side compile time of the old pipeline (the stack versions are deleted and no second build tree is allowed in this task); the benchmark thresholds are the check.
+
