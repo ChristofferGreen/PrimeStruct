@@ -349,7 +349,12 @@ TEST_CASE("optexe and optcpp emit kinds produce a fast executable and C++ source
   // Folding happened before emission: the constant 10 is in the source, the
   // multiplication is not.
   CHECK(contains(generated, "10u"));
-  CHECK_FALSE(contains(generated, "s0 * s1"));
+  // The emitter writes values as expressions, so an unfolded product would show as `(2u * 3u)` in the body of /main.
+  const size_t bodyStart = generated.find("uint64_t ps_f0(Rt &rt) {");
+  REQUIRE(bodyStart != std::string::npos);
+  const std::string body =
+      generated.substr(bodyStart, generated.find("\n}\n", bodyStart) - bodyStart);
+  CHECK_FALSE(contains(body, " * "));
 }
 
 #if (defined(__x86_64__) && (defined(__linux__) || defined(__APPLE__))) ||                         \
