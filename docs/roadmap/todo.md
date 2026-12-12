@@ -763,9 +763,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: this one disagreement; the other leaves found by TODO-7362 stay their own.
   - repro: dual-computation counter of TODO-7362: `alloc` with type `Pointer<...>` logs ast=Int32, hir=Unknown (15 sites); `realloc` 6; one with ast=UInt8.
 
-- [ ] TODO-7401: A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another
+- [~] TODO-7401: A block or `if` of pointer type answers Unknown from the lowerer in one stage and Int64 in another
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a4662caad00a3838e), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found by TODO-7362
   - parallel_track: gemini-audit
