@@ -1,0 +1,54 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+
+#include "primec/hir/HirIndex.h"
+
+#include "core/IrLowererSharedTypes.h"
+
+namespace primec::ir_lowerer {
+
+// What a call of a function yields to the lowerer's value-kind inference, read from the function's HIR return type:
+// whether it returns nothing, whether it returns an array-like aggregate (an `array`, `vector`, `map` or `soa`, a
+// reference or pointer to one, or a struct of fields of one scalar kind, which the lowerer lays out as an array), and
+// the scalar kind of the value (the element kind for an aggregate).
+struct HirReturnFacts {
+  bool returnsVoid = false;
+  bool returnsArray = false;
+  LocalInfo::ValueKind kind = LocalInfo::ValueKind::Unknown;
+};
+
+// The return facts of `function`; nullopt when its HIR carries no return type.
+std::optional<HirReturnFacts> returnFactsOfHirFunction(const HirModule &module, const HirFunction &function);
+
+// The same for a value of the HIR type `returnTypeId` (a function's return type, or the type of a struct construction).
+std::optional<HirReturnFacts> returnFactsOfHirType(const HirModule &module, TypeId returnTypeId);
+std::optional<HirReturnFacts> returnFactsOfHirTypeText(const HirModule &module, const std::string &typeText);
+
+// The function the non-method call with this semantic node id calls (`HirCallExpr::calleeDefId`); nullptr when the node
+// has no HIR expression, is not a call of a function, or is a method call.
+const HirFunction *calleeOfHirCall(const HirIndex &index, uint64_t semanticNodeId);
+
+// The result of reading the return kind of a call from HIR, in the three outcomes of a call-return-kind stage.
+enum class HirCallReturnKindOutcome {
+  // No HIR function answers for the call: the stage does not apply.
+  NotResolved,
+  // The call is of a function but its return does not give a scalar kind of the requested shape (void, or an array when
+  // a scalar was asked for and the other way round).
+  MatchedButUnsupported,
+  // The call returns the scalar kind in `kind` (the element kind when an array was asked for).
+  Resolved,
+};
+
+struct HirCallReturnKind {
+  HirCallReturnKindOutcome outcome = HirCallReturnKindOutcome::NotResolved;
+  LocalInfo::ValueKind kind = LocalInfo::ValueKind::Unknown;
+};
+
+// The return kind of the non-method call with this semantic node id: the scalar kind when `requireArrayReturn` is false and
+// the function does not return an array, the element kind when it is true and the function does.
+HirCallReturnKind returnKindOfHirCall(const HirIndex &index, uint64_t semanticNodeId, bool requireArrayReturn);
+
+} // namespace primec::ir_lowerer

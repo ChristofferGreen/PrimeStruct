@@ -151,7 +151,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
-| TODO-7447 | HIR return facts of a function and of a call (`IrLowererHirReturnFacts`) | ready | gemini-audit |
 | TODO-7448 | Read definition-call return kinds from HIR and delete `resolveDefinitionCallReturnKind` | blocked | gemini-audit |
 | TODO-7449 | Read method-call return kinds from HIR and delete `resolveMethodCallReturnKind` | blocked | gemini-audit |
 | TODO-7450 | Read count/capacity method-call return kinds from HIR and delete their resolvers | blocked | gemini-audit |
@@ -715,26 +714,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
 
-- [~] TODO-7447: HIR return facts of a function and of a call (`IrLowererHirReturnFacts`)
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a2557442c49192cff), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: New `compiler/ir/lowerer/inference/IrLowererHirReturnFacts.{h,cpp}`: `returnFactsOfHirFunction` (void, array-like, scalar or element kind of a `HirFunction`, from `returnTypeId` and the result flags; a struct of fields of one scalar kind returns as an array of that kind, as `ReturnInfo::returnsArray` says) and `returnKindOfHirCall` (the three outcomes Resolved / MatchedButUnsupported / NotResolved of a non-method call, for a scalar and for an array request). The fact a struct return needs (`returnsArray`) is derived from the `HirStruct` fields, so `Hir.h` does not change. No production caller yet; the dual-computation counter compares `returnKindOfHirCall` with `resolveDefinitionCallReturnKind` at the two production call sites over the whole suite.
-  - acceptance:
-    - one unit test per rule (scalar, void/never, Result, array/vector/map/soa, reference/pointer, struct, no return type, the three outcomes of a call)
-    - the dual-computation counter over the whole release suite is zero for the scalar request and for the array request, or each disagreement class is filed as a leaf and fixed first
-    - the six `examples/apps` emit byte-identical output (no behaviour change: nothing calls the new code)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the new unit and its tests; no caller and no deletion in this leaf.
-
 - [~] TODO-7448: Read definition-call return kinds from HIR and delete `resolveDefinitionCallReturnKind`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7447, TODO-7455, TODO-7456, TODO-7457, TODO-7458, TODO-7459, TODO-7465
+  - blocked_on: TODO-7455, TODO-7456, TODO-7457, TODO-7458, TODO-7459, TODO-7465
   - claimed_by: lang-b (worktree-agent-a2557442c49192cff), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
