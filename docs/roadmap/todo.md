@@ -158,6 +158,18 @@ of sync with them.
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
+| TODO-7370 | A VM function whose only local is named by `FileReadByte` faults with `invalid local index in IR` | ready | lang-a |
+| TODO-7371 | SSA pass manager: PSIR to SSA to PSIR sessions, compact stack emission, and `peephole` on SSA | ready | lang-a |
+| TODO-7372 | `const-fold` runs on SSA | ready | lang-a |
+| TODO-7373 | `cfg-simplify` runs on SSA | ready | lang-a |
+| TODO-7374 | `dead-store` and `copy-prop` run on SSA | ready | lang-a |
+| TODO-7375 | `local-sroa` runs on SSA | ready | lang-a |
+| TODO-7376 | `loop-rotate` and `if-convert` run on SSA | ready | lang-a |
+| TODO-7377 | `IrInliner` assessment: it stays on PSIR for now | ready | lang-a |
+| TODO-7378 | The stack-bytecode versions of seven optimizer passes are deleted | ready | lang-a |
+| TODO-7379 | The SSA optimizer pipeline's code quality and compile time are compared with the stack pipeline's | ready | benchmark-ssa |
+| TODO-7380 | `cfg-simplify` has no stack-bytecode version | ready | ssa-optimizer |
+| TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
@@ -194,7 +206,7 @@ of sync with them.
 - Optimizing backends (docs/architecture/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
 - Multithreading (docs/architecture/MultithreadingPrototype.md, Threads For Real; docs/architecture/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); TODO-6400 (a cap on the store) is done
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (..6862 typed SSA/CFG IR;  is taken over by `lang-a` and split into  (types, printer) (verifier) (PSIR to SSA) and  (SSA to PSIR, corpus round trip), ready outside Ready Now; TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (..6862 typed SSA/CFG IR;  is taken over by `lang-a` and split into  (types, printer) (verifier) (PSIR to SSA) and  (SSA to PSIR, corpus round trip), ready outside Ready Now; TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). TODO-6861 (the optimizer on typed SSA): its sub-leaves TODO-7370..TODO-7378 landed, TODO-7379 (benchmark comparison) and TODO-7380 (`cfg-simplify` without a PSIR version) are ready outside Ready Now, TODO-7381 is blocked on TODO-6862. Overlapping pre-existing items remain on their original tracks (TODO-6411 landed): TODO-6051, TODO-6059, TODO-5976.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` landed), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871` in Ready Now; `TODO-6872` landed; `TODO-6873` landed; `TODO-7334` moves `failing_tests.md`, deferred), Phase 2 automated test-shard registration (`TODO-6874` landed), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` landed, `TODO-6876` landed, `TODO-6877` full-DAG `architecture.toml` firewall landed; its exceptions are removed by `TODO-7301`..`TODO-7308` and `TODO-7309` made every target match its component through its children `TODO-7314`..`TODO-7319`, landed), and Phase 4 megadir decomposition (`TODO-6878` `sema` landed; `TODO-6879` `ir_lowerer` landed).
 - IDE slices 5 to 12 of docs/architecture/AiWorkflowPlan.md, section 9 (filed 2026-12-09; each leaf is `blocked` on its predecessor, in slice order): slice 5 TODO-7120 (canonical hashes, in Ready Now), TODO-7121 (lens selector and structure lens), TODO-7122 (project metadata), TODO-7123 (Reviewed mark, stale summaries); slice 6 TODO-7124 (purity in the outline), TODO-7125 (purity lens), TODO-7126 (`[pure]`); slice 7 TODO-7127 (change classes), TODO-7128 (change lens); slice 8 TODO-7129 (`--dump-definition`), TODO-7130 (lowered pane); slice 9 TODO-7131 and TODO-7132 (raise lint), TODO-7133 (level lens, fix all); slice 10 TODO-7134 (`[test]`), TODO-7135 (coverage counts), TODO-7136 (coverage lens); slice 11 TODO-7137 (`ensure`), TODO-7138 (trust lens), TODO-7139 (review queue); slice 12 TODO-7140 (formatter), TODO-7141 (format diagnostics, editor action). Slice 13 has no leaves. Decisions needed: TODO-7123 (who computes `stale`), TODO-7126 (namespace transforms), TODO-7128 (the base besides the last commit), TODO-7137 (a contract change is breaking), TODO-7140 (comments)
 - HSK 1 tutor — text/non-audio quality first (`parallel_track: hsk1-tutor`, before AI audio and video): content & curriculum depth (`TODO-6950`, `TODO-6951` multi-turn roleplay for 15 tasks; `TODO-6952` imageFillers/templates/difficulty-4/item leaks; `TODO-6953` pragmatics & confusables; `TODO-6964` real-world reading artifacts; `TODO-6965` 246 recognition characters & component drills; `TODO-6966` assessment SC3/SC4, early-group bands & Level 5 rubric check), interactive text UX (`TODO-6954` stroke tracing; `TODO-6955` interactive pinyin chart; `TODO-6956` first-visit onboarding; `TODO-6957` tutor rhythm/Close/shortcuts/IME; `TODO-6958` story reader popover & multi-question feedback; `TODO-6959` `/words` & `/progress` redesign; `TODO-6967` passwordless cross-device sync code). Deferred until text is nailed / native review: `TODO-6438`, `TODO-6446`, `TODO-6563`, `TODO-6716`, `TODO-6888`, `TODO-6612`.
@@ -816,6 +828,156 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - on-demand `IrCfg` stack-depth reconstruction is removed from the optimizer pipeline
     - benchmark suite shows equal or better code quality and compile time; full release gate green
   - stop_rule: optimizer pass migration to `SsaModule` only; backend lowering cutover is `TODO-6862`.
+  - notes: split 2026-12-12 into TODO-7370 (a VM `FileReadByte` frame slot bug found on the way), TODO-7371 (SSA pass manager, compact emission, `peephole`), TODO-7372 (`const-fold`), TODO-7373 (`cfg-simplify`), TODO-7374 (`dead-store`, `copy-prop`), TODO-7375 (`local-sroa`), TODO-7376 (`loop-rotate`, `if-convert`), TODO-7377 (`IrInliner` assessment), TODO-7378 (seven stack versions deleted) and TODO-7379 (benchmark comparison); still open: TODO-7380 (`cfg-simplify` has no PSIR version) and TODO-7381 (the optimizer starts from lowered SSA, blocked on TODO-6862). This leaf finishes when TODO-7379, TODO-7380 and TODO-7381 do.
+
+- [~] TODO-7370: A VM function whose only local is named by `FileReadByte` faults with `invalid local index in IR`
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: vm-fileread-local
+  - scope: `computeVmKernelLocalCount` in `runtime/vm/src/VmExecutionKernel.cpp` ignored the `FileReadByte` immediate, so a function that names a local only there got no frame slot. Found while checking the SSA locals. Fix: count it, as `IrLocalEscape` and the native emitters do.
+  - acceptance:
+    - the repro `PushI32 -1; FileReadByte 3; ReturnI32` returns the same result on the fast kernel and the generic loop
+    - `tests/unit/ir_pipeline/optimizer/test_ir_vm_fast_kernel.cpp` has the case
+  - stop_rule: the VM frame slot count only.
+
+- [~] TODO-7371: SSA pass manager: PSIR to SSA to PSIR sessions, compact stack emission, and `peephole` on SSA
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: `IrOptimizationPass` gains `runSsa`; `IrSsaSession` converts a module once per run of SSA passes, keeps the SSA copy across consecutive passes and writes changed functions back. `SsaToPsir` emits compact PSIR (`SsaStackPlan`: single-read values stay on the operand stack, a value read twice is `Dup`ed, the rest share block-local slots). `peephole` runs on SSA (`SsaEditor`, dead-code sweep, identity rules).
+  - acceptance:
+    - the SSA corpus round trip and the optimizer unit tests pass
+    - the emitted PSIR of the optimizer goldens is byte-identical to the stack versions' output
+  - stop_rule: the SSA session, the compact emitter and `peephole`; the other passes are their own leaves.
+
+- [~] TODO-7372: `const-fold` runs on SSA
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: `SsaPassConstFold.cpp` folds pure integer and float operations of constants, reading constants through Casts; `IrFoldedPush.h` is the shared push selection.
+  - acceptance:
+    - `primestruct.ir.passes` goldens and `differential_opt_check.py` pass
+  - stop_rule: const-fold only.
+
+- [~] TODO-7373: `cfg-simplify` runs on SSA
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: `SsaPassCfgSimplify.cpp` folds constant branches, merges equal edges, threads jumps through empty blocks and drops unreachable blocks. The PSIR version stays for IR whose paths disagree about the operand stack depth (the SSA conversion rejects it); it reads no depths.
+  - acceptance:
+    - optimizer unit tests and the differential check pass
+  - stop_rule: the SSA version; deleting the PSIR one is TODO-7380.
+
+- [~] TODO-7374: `dead-store` and `copy-prop` run on SSA
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: `SsaPassDeadStore.cpp` (liveness over slots) and `SsaPassCopyProp.cpp` (forward must-analysis of copies); the local escape analysis is read off the SSA locals (`SsaLocals.cpp`).
+  - acceptance:
+    - optimizer unit tests and the differential check pass
+  - stop_rule: these two passes.
+
+- [~] TODO-7375: `local-sroa` runs on SSA
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: `SsaPassLocalSroa.cpp` tracks frame addresses over SSA values and locals; an address carried by a block parameter leaves the function alone (the stack version tracked it on the operand stack).
+  - acceptance:
+    - optimizer unit tests and the differential check pass
+  - stop_rule: local-sroa only.
+
+- [~] TODO-7376: `loop-rotate` and `if-convert` run on SSA
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: `SsaPassLoopRotate.cpp` and `SsaPassIfConvert.cpp` rewrite the CFG shapes of the stack versions. `SsaFunction::droppedUnreachableCode` tells layout-based rules that the source layout is not intact.
+  - acceptance:
+    - optimizer unit tests and the differential check pass
+  - stop_rule: these two passes.
+
+- [~] TODO-7377: `IrInliner` assessment: it stays on PSIR for now
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: `inlineIrModuleCalls` splices straight-line leaf callees on PSIR in `IrPreparation`, before the optimizer. It reads no operand stack depths and is not an optimizer pass, so it takes no part in the IrCfg reconstruction this work removes. An SSA inliner belongs with the lowerer emitting SSA (TODO-6862).
+  - acceptance:
+    - the finding is written down; no code change
+  - stop_rule: assessment only.
+
+- [~] TODO-7378: The stack-bytecode versions of seven optimizer passes are deleted
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - scope: Delete `IrPassConstFold`, `IrPassCopyProp`, `IrPassDeadStore`, `IrPassIfConvert`, `IrPassLocalSroa`, `IrPassLoopRotate` and `IrPassPeephole`. The four that called `buildIrCfg` (const-fold, copy-prop, dead-store, local-sroa) were the optimizer's on-demand stack-depth reconstruction.
+  - acceptance:
+    - `rg buildIrCfg compiler/ir/src/optimizer` prints nothing
+    - optimizer tests, the differential check and the release gate pass
+  - stop_rule: the seven passes.
+
+- [ ] TODO-7379: The SSA optimizer pipeline's code quality and compile time are compared with the stack pipeline's
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: benchmark-ssa
+  - depends_on: TODO-6861
+  - scope: Run `./scripts/benchmark.sh --build-dir build-release` with the baseline in `benchmarks/` and `differential_opt_check.py`, and record the instruction counts and the optimizer's time per pass.
+  - acceptance:
+    - no benchmark regression against `benchmarks/benchmark_baseline.json`; the numbers are in `docs/roadmap/todo_log.md` under `## TODO-7379`
+  - stop_rule: measurement only; a regression is its own leaf.
+
+- [ ] TODO-7380: `cfg-simplify` has no stack-bytecode version
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - depends_on: TODO-6861
+  - scope: Delete `IrPassCfgSimplify.cpp` and `IrPassUtil.h`. The golden `cfg-simplify folds constant branches` feeds paths with different operand stack depths, which the SSA conversion rejects; the SSA conversion needs a way to take such input (for example by treating the mismatched join as unreachable after the constant branch folds) without changing the golden.
+  - acceptance:
+    - `primestruct.ir.passes` passes with no PSIR optimizer pass left
+    - `rg 'runCfgSimplifyPass' compiler` prints nothing
+  - stop_rule: cfg-simplify only.
+
+- [ ] TODO-7381: The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6862
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-optimizer
+  - depends_on: TODO-6861
+  - scope: Today `convertPsirToSsa` calls `buildIrCfg` once per function and `verifyIrModuleForOptimization` calls it once more per verified pass. When the lowerer emits `SsaModule` (TODO-6862) the optimizer starts from SSA and verifies it with `verifySsaModule`; delete both uses.
+  - acceptance:
+    - `rg buildIrCfg compiler/ir/src/optimizer compiler/ir/src/IrOptimizer.cpp` prints nothing
+  - stop_rule: the optimizer's two uses; the validator's own use is not part of this leaf.
 
 - [~] TODO-6862: Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
   - owner: ai
