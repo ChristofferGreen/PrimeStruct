@@ -107,6 +107,30 @@ inline uint32_t regAllocDefPosition(size_t index) {
   return static_cast<uint32_t>(index * 4 + 2);
 }
 
+// A function in register form before its values get homes: the blocks with their folded
+// instructions and edge moves, and what the folding learned about each value. Two front ends
+// build it, from PSIR (planNativeRegisterAllocation) and from SSA
+// (planNativeRegisterAllocationFromSsa), and allocateRegisters finishes the plan from either.
+struct RegAllocFolded {
+  RegAllocFunctionPlan plan; // blocks filled in; ranges, locations and slots are not
+  size_t valueCount = 0;
+  // A value that copies another (Dup, a promoted local's load or store, a Cast) names the one it
+  // copies, so only canonical values get homes.
+  std::vector<uint32_t> canonical;
+  std::vector<bool> isConstant;
+  std::vector<uint64_t> constant;
+};
+
+// Finishes `folded.plan`: fuses compares into their branches, computes the live ranges, joins the
+// values of edge moves and two-address operations into classes and gives each class a register
+// of `pool` (or of the float pool), or a spill slot. `opStream` is a function whose instruction
+// `irIndex` is the opcode of every plan entry and whose jumps shape the execution estimate: the
+// PSIR function itself, or the flat view of an SSA function.
+void allocateRegisters(const IrFunction &opStream,
+                       RegAllocFolded &folded,
+                       const std::vector<uint8_t> &pool,
+                       const RegAllocFloatRegisters &floatRegisters);
+
 // Plans `functionIndex` of `module` over the registers in `pool`. Returns false (with a reason in
 // `error`) when the function's register form cannot be built, in which case the caller emits the
 // function the template way. With `promoteLocals` false every local stays in its frame slot.

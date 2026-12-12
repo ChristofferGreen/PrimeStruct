@@ -761,6 +761,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.vm_fast_kernel
   primestruct.ir.native_codegen
   primestruct.ir.register_locals
+  primestruct.ir.native_regalloc_ssa
 )
 # The x86-64 native JIT tests are compiled only on Linux/x86_64 (see the
 # source-level guard in test_ir_native_jit.cpp).

@@ -8,6 +8,8 @@ set(PRIMESTRUCT_NATIVE_SOURCES
   src/NativeEmitterTestingEncodings.cpp
   src/NativeEmitterFunctionEmit.cpp
   src/NativeEmitterRegAlloc.cpp
+  src/NativeEmitterRegAllocColor.cpp
+  src/NativeEmitterRegAllocSsa.cpp
 )
 
 add_library(primec_native_lib ${PRIMESTRUCT_NATIVE_SOURCES})
