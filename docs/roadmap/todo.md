@@ -993,7 +993,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [~] TODO-6866: Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
   - owner: ai
   - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-06
+  - claimed_by: lang-a (worktree-agent-a95a55d7e5ca0f1d1), 2026-12-12
   - created_at: 2026-12-06
   - phase: Gemini independent audit — backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
