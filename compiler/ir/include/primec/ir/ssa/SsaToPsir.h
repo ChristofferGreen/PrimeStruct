@@ -1,6 +1,9 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <string>
+#include <vector>
 
 #include "primec/ir/Ir.h"
 #include "primec/ir/ssa/SsaModule.h"
@@ -26,5 +29,36 @@ bool convertSsaToPsir(const SsaModule &ssa, IrModule &out, std::string &error);
 // The same for one function, which is how an optimizer writes back the functions it changed. The function needs nothing
 // of the module around it.
 bool convertSsaFunctionToPsir(const SsaFunction &ssa, IrFunction &out, std::string &error);
+
+struct SsaToPsirOptions {
+  // No value stays on the operand stack across a block boundary: a block parameter lives in a local slot of its own,
+  // a branch writes the parameters of its target (it loads every argument first and then stores them, so a parameter
+  // that is an argument of the same edge is read before it is overwritten) and only the condition of a conditional
+  // branch or the value of a return reaches the end of a block on the stack. The module still runs the same program;
+  // what changes is that every block is a straight run of instructions that begins and ends with an empty stack, which
+  // is what a structured target needs to emit a block without knowing its neighbours.
+  bool emptyStackBetweenBlocks = false;
+};
+
+// Where the blocks of a function landed in its PSIR, filled by the conversion with options.
+struct SsaPsirLayout {
+  static constexpr size_t Absent = static_cast<size_t>(-1);
+  // Indexed by block id: the index of the block's first PSIR instruction, `Absent` for a block no path reaches.
+  std::vector<size_t> blockStart;
+  // Indexed by block id: the index where the block's own code ends and its terminator's code begins. With
+  // `emptyStackBetweenBlocks` the stack there holds nothing, except the condition of a `CondBr` and the value of a
+  // `Ret`, which sit on top for the terminator's `JumpIfZero` or `Return`.
+  std::vector<size_t> codeEnd;
+  // Indexed by value id: the PSIR local slot of a value that lives in one, -1 for a value that stays on the operand
+  // stack or has no reader.
+  std::vector<int64_t> valueSlot;
+};
+
+// The conversion of one function with options; `layout` may be null.
+bool convertSsaFunctionToPsir(const SsaFunction &ssa,
+                              IrFunction &out,
+                              std::string &error,
+                              const SsaToPsirOptions &options,
+                              SsaPsirLayout *layout);
 
 } // namespace primec

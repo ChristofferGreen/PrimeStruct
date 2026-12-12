@@ -29,7 +29,11 @@ IrOpcode returnOpcode(SsaType type) {
 
 class FunctionWriter {
 public:
-  FunctionWriter(const SsaFunction &ssa, IrFunction &out) : ssa_(ssa), out_(out) {
+  FunctionWriter(const SsaFunction &ssa,
+                 IrFunction &out,
+                 const SsaToPsirOptions &options,
+                 SsaPsirLayout *layout)
+      : ssa_(ssa), out_(out), empty_(options.emptyStackBetweenBlocks), layout_(layout) {
   }
 
   bool write(std::string &error);
@@ -55,6 +59,8 @@ private:
   bool emitBlock(size_t orderIndex, std::string &error);
   bool emitTerminator(size_t orderIndex, std::string &error);
   bool emitEdgeArguments(const SsaBranchTarget &edge, uint32_t debugId, std::string &error);
+  // Writes the parameter slots of the edge's target from its arguments (with `emptyStackBetweenBlocks`).
+  bool emitEdgeCopy(const SsaBranchTarget &edge, uint32_t debugId, std::string &error);
 
   SsaBlockId nextBlock(size_t orderIndex) const {
     return orderIndex + 1 < plan_.order.size() ? plan_.order[orderIndex + 1] : SsaNoBlock;
@@ -64,6 +70,9 @@ private:
   IrFunction &out_;
   SsaStackPlan plan_;
   uint64_t slotBase_ = 0;
+  bool empty_ = false;
+  SsaPsirLayout *layout_ = nullptr;
+  std::vector<size_t> codeEnd_;
   std::vector<size_t> blockStart_;
   std::vector<Fixup> fixups_;
 };
@@ -112,7 +121,30 @@ void FunctionWriter::emitJump(SsaBlockId target, uint32_t debugId) {
 bool FunctionWriter::emitEdgeArguments(const SsaBranchTarget &edge,
                                        uint32_t debugId,
                                        std::string &error) {
-  return emitLoads(edge.args, 0, debugId, error);
+  return empty_ ? emitEdgeCopy(edge, debugId, error) : emitLoads(edge.args, 0, debugId, error);
+}
+
+bool FunctionWriter::emitEdgeCopy(const SsaBranchTarget &edge,
+                                  uint32_t debugId,
+                                  std::string &error) {
+  const SsaBlock &target = ssa_.blocks[edge.block];
+  std::vector<size_t> written;
+  for (size_t index = 0; index < target.params.size() && index < edge.args.size(); ++index) {
+    if (plan_.home[target.params[index]] == SsaValueHome::Slot) {
+      written.push_back(index);
+    }
+  }
+  for (const size_t index : written) {
+    if (plan_.home[edge.args[index]] != SsaValueHome::Slot) {
+      error = "function " + ssa_.name + ": an edge argument is not in a slot";
+      return false;
+    }
+    emit(IrOpcode::LoadLocal, slotOf(edge.args[index]), debugId);
+  }
+  for (size_t position = written.size(); position > 0; --position) {
+    emit(IrOpcode::StoreLocal, slotOf(target.params[written[position - 1]]), debugId);
+  }
+  return true;
 }
 
 bool FunctionWriter::emitTerminator(size_t orderIndex, std::string &error) {
@@ -120,11 +152,15 @@ bool FunctionWriter::emitTerminator(size_t orderIndex, std::string &error) {
   const SsaTerminator &terminator = ssa_.blocks[blockId].terminator;
   const uint32_t debugId = terminator.debugId;
   const SsaBlockId next = nextBlock(orderIndex);
-  const std::vector<SsaValueId> operands = ssaTerminatorOperands(terminator);
+  const std::vector<SsaValueId> operands = ssaPlannedTerminatorOperands(terminator, empty_);
   const size_t kept = plan_.keptTerminator[blockId];
   switch (terminator.kind) {
   case SsaTerminatorKind::Br:
     if (!emitLoads(operands, kept, debugId, error)) {
+      return false;
+    }
+    codeEnd_[blockId] = out_.instructions.size();
+    if (empty_ && !emitEdgeCopy(terminator.onTrue, debugId, error)) {
       return false;
     }
     if (terminator.onTrue.block != next) {
@@ -132,10 +168,11 @@ bool FunctionWriter::emitTerminator(size_t orderIndex, std::string &error) {
     }
     break;
   case SsaTerminatorKind::CondBr: {
-    const bool shared = ssaSharesEdgeArguments(terminator);
+    const bool shared = !empty_ && ssaSharesEdgeArguments(terminator);
     if (!emitLoads(operands, kept, debugId, error)) {
       return false;
     }
+    codeEnd_[blockId] = out_.instructions.size();
     if (shared && terminator.onTrue.block == terminator.onFalse.block) {
       // Both edges go to one place: the condition is only discarded.
       emit(IrOpcode::Pop, 0, debugId);
@@ -178,15 +215,19 @@ bool FunctionWriter::emitTerminator(size_t orderIndex, std::string &error) {
     if (!emitLoads(operands, kept, debugId, error)) {
       return false;
     }
+    codeEnd_[blockId] = out_.instructions.size();
     emit(returnOpcode(ssa_.returnType), 0, debugId);
     break;
   case SsaTerminatorKind::RetVoid:
+    codeEnd_[blockId] = out_.instructions.size();
     emit(IrOpcode::ReturnVoid, 0, debugId);
     break;
   case SsaTerminatorKind::Trap:
+    codeEnd_[blockId] = out_.instructions.size();
     emit(IrOpcode::Trap, terminator.imm, debugId);
     break;
   case SsaTerminatorKind::End:
+    codeEnd_[blockId] = out_.instructions.size();
     if (next != SsaNoBlock) {
       emitJump(SsaNoBlock, debugId);
     }
@@ -203,7 +244,10 @@ bool FunctionWriter::emitBlock(size_t orderIndex, std::string &error) {
   blockStart_[blockId] = out_.instructions.size();
 
   // The parameters are on the stack, the first one deepest; the ones that do not stay are taken off from the top.
-  for (size_t index = block.params.size(); index > plan_.keptParams[blockId]; --index) {
+  // The entry block's parameters are the function's arguments, which the caller left on the stack.
+  for (size_t index = block.params.size();
+       (!empty_ || blockId == 0) && index > plan_.keptParams[blockId];
+       --index) {
     emitResult(block.params[index - 1], 0);
   }
   for (const uint32_t index : plan_.instructionOrder[blockId]) {
@@ -249,13 +293,25 @@ bool FunctionWriter::write(std::string &error) {
     usedSlots = std::max<uint64_t>(usedSlots, uint64_t{slot.slotIndex} + 1);
   }
   slotBase_ = usedSlots;
-  plan_ = planSsaStack(ssa_);
+  plan_ = planSsaStack(ssa_, empty_);
+  if (empty_) {
+    // A branch to the entry block would write the parameters that the entry takes off the stack.
+    for (const SsaBlockId blockId : plan_.order) {
+      for (const SsaBlockId successor : ssaSuccessors(ssa_.blocks[blockId])) {
+        if (successor == 0) {
+          error = "function " + ssa_.name + ": the entry block has a predecessor";
+          return false;
+        }
+      }
+    }
+  }
   if (slotBase_ + plan_.slotCount >= std::numeric_limits<uint32_t>::max()) {
     error = "function " + ssa_.name + " has too many values for local slots";
     return false;
   }
 
   blockStart_.assign(ssa_.blocks.size(), 0);
+  codeEnd_.assign(ssa_.blocks.size(), 0);
   for (size_t orderIndex = 0; orderIndex < plan_.order.size(); ++orderIndex) {
     if (!emitBlock(orderIndex, error)) {
       return false;
@@ -265,15 +321,37 @@ bool FunctionWriter::write(std::string &error) {
     out_.instructions[fixup.instruction].imm =
         fixup.block == SsaNoBlock ? out_.instructions.size() : blockStart_[fixup.block];
   }
+  if (layout_ != nullptr) {
+    layout_->blockStart.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
+    layout_->codeEnd.assign(ssa_.blocks.size(), SsaPsirLayout::Absent);
+    for (const SsaBlockId block : plan_.order) {
+      layout_->blockStart[block] = blockStart_[block];
+      layout_->codeEnd[block] = codeEnd_[block];
+    }
+    layout_->valueSlot.assign(ssa_.values.size(), -1);
+    for (size_t value = 0; value < ssa_.values.size(); ++value) {
+      if (value < plan_.home.size() && plan_.home[value] == SsaValueHome::Slot) {
+        layout_->valueSlot[value] = static_cast<int64_t>(slotOf(static_cast<SsaValueId>(value)));
+      }
+    }
+  }
   return true;
 }
 
 } // namespace
 
-bool convertSsaFunctionToPsir(const SsaFunction &ssa, IrFunction &out, std::string &error) {
+bool convertSsaFunctionToPsir(const SsaFunction &ssa,
+                              IrFunction &out,
+                              std::string &error,
+                              const SsaToPsirOptions &options,
+                              SsaPsirLayout *layout) {
   out = {};
-  FunctionWriter writer(ssa, out);
+  FunctionWriter writer(ssa, out, options, layout);
   return writer.write(error);
+}
+
+bool convertSsaFunctionToPsir(const SsaFunction &ssa, IrFunction &out, std::string &error) {
+  return convertSsaFunctionToPsir(ssa, out, error, SsaToPsirOptions{}, nullptr);
 }
 
 bool convertSsaToPsir(const SsaModule &ssa, IrModule &out, std::string &error) {

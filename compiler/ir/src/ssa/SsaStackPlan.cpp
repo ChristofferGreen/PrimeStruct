@@ -11,7 +11,8 @@ constexpr int MaxSimulationRounds = 8;
 
 class Planner {
 public:
-  explicit Planner(const SsaFunction &function) : function_(function) {
+  Planner(const SsaFunction &function, bool emptyBetweenBlocks)
+      : function_(function), empty_(emptyBetweenBlocks) {
   }
 
   SsaStackPlan run();
@@ -51,6 +52,7 @@ private:
   std::vector<uint32_t> remaining_;
   std::vector<bool> demoted_;
   bool demoteAll_ = false;
+  bool empty_ = false;
 
   // The simulated operand stack of the block being planned, and where each value sits on it (-1: not on it).
   std::vector<SsaValueId> stack_;
@@ -162,11 +164,25 @@ void Planner::countUses() {
         addUse(operand, blockId, static_cast<int64_t>(index));
       }
     }
-    for (const SsaValueId operand : ssaTerminatorOperands(block.terminator)) {
+    for (const SsaValueId operand : ssaPlannedTerminatorOperands(block.terminator, empty_)) {
       addUse(operand, blockId, -2);
     }
-    if (block.terminator.kind == SsaTerminatorKind::CondBr &&
-        !ssaSharesEdgeArguments(block.terminator)) {
+    if (empty_) {
+      // The parameters outlive the block that reads them: the edge into the block writes them.
+      for (const SsaValueId param : block.params) {
+        crossBlock_[param] = true;
+      }
+      for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
+        if (edge->block == SsaNoBlock) {
+          continue;
+        }
+        for (const SsaValueId argument : edge->args) {
+          addUse(argument, blockId, -2);
+          forceSlot_[argument] = true;
+        }
+      }
+    } else if (block.terminator.kind == SsaTerminatorKind::CondBr &&
+               !ssaSharesEdgeArguments(block.terminator)) {
       // Each edge loads its own arguments from their slots.
       for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
         for (const SsaValueId argument : edge->args) {
@@ -275,7 +291,7 @@ bool Planner::simulate(SsaBlockId blockId) {
   // The parameters arrive on the stack, the first one deepest. The ones that cannot stay there are stored as the block
   // begins, top first, so the stack-resident ones are a prefix.
   uint32_t kept = 0;
-  while (kept < block.params.size() && isCandidate(block.params[kept])) {
+  while (!empty_ && kept < block.params.size() && isCandidate(block.params[kept])) {
     ++kept;
   }
   plan_.keptParams[blockId] = kept;
@@ -296,7 +312,7 @@ bool Planner::simulate(SsaBlockId blockId) {
     }
   }
   plan_.keptTerminator[blockId] =
-      takePrefix(ssaTerminatorOperands(block.terminator), demotedAny, nullptr);
+      takePrefix(ssaPlannedTerminatorOperands(block.terminator, empty_), demotedAny, nullptr);
   // Nothing may stay behind: whatever did has no reader that took it.
   while (!stack_.empty()) {
     demote(stack_.back(), demotedAny);
@@ -344,8 +360,15 @@ void Planner::assignSlots() {
         lastUse[operand] = static_cast<uint32_t>(step + 1);
       }
     }
-    for (const SsaValueId operand : ssaTerminatorOperands(block.terminator)) {
+    for (const SsaValueId operand : ssaPlannedTerminatorOperands(block.terminator, empty_)) {
       lastUse[operand] = static_cast<uint32_t>(block.instructions.size() + 1);
+    }
+    if (empty_) {
+      for (const SsaBranchTarget *edge : {&block.terminator.onTrue, &block.terminator.onFalse}) {
+        for (const SsaValueId argument : edge->args) {
+          lastUse[argument] = static_cast<uint32_t>(block.instructions.size() + 1);
+        }
+      }
     }
   }
   const auto blockLocal = [&](SsaValueId value) { return !crossBlock_[value]; };
@@ -390,6 +413,7 @@ void Planner::assignSlots() {
 }
 
 SsaStackPlan Planner::run() {
+  plan_.emptyBetweenBlocks = empty_;
   plan_.keptParams.assign(function_.blocks.size(), 0);
   plan_.keptOperands.assign(function_.blocks.size(), {});
   plan_.duplicateOperand.assign(function_.blocks.size(), {});
@@ -448,8 +472,19 @@ std::vector<SsaValueId> ssaTerminatorOperands(const SsaTerminator &terminator) {
   return {};
 }
 
-SsaStackPlan planSsaStack(const SsaFunction &function) {
-  Planner planner(function);
+std::vector<SsaValueId> ssaPlannedTerminatorOperands(const SsaTerminator &terminator,
+                                                     bool emptyBetweenBlocks) {
+  if (!emptyBetweenBlocks) {
+    return ssaTerminatorOperands(terminator);
+  }
+  if (terminator.kind == SsaTerminatorKind::CondBr || terminator.kind == SsaTerminatorKind::Ret) {
+    return {terminator.value};
+  }
+  return {};
+}
+
+SsaStackPlan planSsaStack(const SsaFunction &function, bool emptyBetweenBlocks) {
+  Planner planner(function, emptyBetweenBlocks);
   return planner.run();
 }
 

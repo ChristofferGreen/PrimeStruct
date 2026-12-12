@@ -47,7 +47,14 @@ struct SsaStackPlan {
   std::vector<std::vector<uint8_t>> duplicateOperand;
   // Per block: the same for the terminator's operands, see ssaTerminatorOperands.
   std::vector<uint32_t> keptTerminator;
+  // True for a plan made with `emptyBetweenBlocks`.
+  bool emptyBetweenBlocks = false;
 };
+
+// The values the terminator reads from the operand stack under a plan: all of ssaTerminatorOperands, or with
+// `emptyBetweenBlocks` only the condition of a conditional branch and the value of a return.
+std::vector<SsaValueId> ssaPlannedTerminatorOperands(const SsaTerminator &terminator,
+                                                     bool emptyBetweenBlocks);
 
 // The values a terminator reads from the operand stack, in stack order. A branch passes its arguments on the stack, so
 // they come first; a conditional branch whose two edges pass the same arguments pushes them once and the condition
@@ -57,6 +64,10 @@ std::vector<SsaValueId> ssaTerminatorOperands(const SsaTerminator &terminator);
 // True for a conditional branch whose edges pass the same arguments.
 bool ssaSharesEdgeArguments(const SsaTerminator &terminator);
 
-SsaStackPlan planSsaStack(const SsaFunction &function);
+// With `emptyBetweenBlocks` no value is on the operand stack where a block starts or where its terminator's branch is
+// taken: every block parameter lives in a slot of its own (no slot is shared with another value), a branch passes its
+// arguments through those slots, which the edge's code writes, and only a conditional branch's condition (or a return
+// value) may stay on the stack up to the terminator.
+SsaStackPlan planSsaStack(const SsaFunction &function, bool emptyBetweenBlocks = false);
 
 } // namespace primec

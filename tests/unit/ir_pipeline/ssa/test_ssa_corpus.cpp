@@ -1,5 +1,6 @@
 // The round trip over the IR test corpus: every module is converted to SSA, verified, printed twice (the text must be
 // the same), converted back to PSIR, validated, and where the module terminates, run on the VM next to the original.
+#include "primec/ir/IrCfg.h"
 #include "primec/ir/IrOptimizer.h"
 #include "primec/ir/IrValidation.h"
 #include "primec/ir/ssa/SsaFromPsir.h"
@@ -39,13 +40,16 @@ struct Totals {
   size_t runs = 0;
   size_t skipped = 0;
   size_t structured = 0;
+  size_t emptyStack = 0;
+  size_t emptyStackSkipped = 0;
   size_t irreducible = 0;
 
   void report(const char *label) const {
     std::fprintf(stderr,
                  "ssa corpus %s: %zu modules, %zu functions, %zu blocks, %zu values, %zu "
                  "instructions, %zu casts, "
-                 "%zu compared runs, %zu skipped, %zu functions structured, %zu irreducible\n",
+                 "%zu compared runs, %zu skipped, %zu functions structured, %zu irreducible, "
+                 "%zu with an empty stack between blocks, %zu skipped there\n",
                  label,
                  modules,
                  functions,
@@ -56,7 +60,9 @@ struct Totals {
                  runs,
                  skipped,
                  structured,
-                 irreducible);
+                 irreducible,
+                 emptyStack,
+                 emptyStackSkipped);
   }
 };
 
@@ -109,8 +115,59 @@ std::string roundTrip(const primec::IrModule &module, bool compareRuns, Totals &
   if (!primec::validateIrModule(back, primec::IrValidationTarget::Vm, error)) {
     return "the module converted back is invalid: " + error;
   }
+  // The same functions with the operand stack empty between blocks: every block of the PSIR starts with an empty stack
+  // (the entry with the arguments), the layout describes the blocks, and the module behaves as the original does.
+  primec::IrModule emptied = back;
+  bool emptiedAll = true;
+  for (size_t index = 0; index < ssa.functions.size() && emptiedAll; ++index) {
+    primec::SsaPsirLayout layout;
+    primec::SsaToPsirOptions options;
+    options.emptyStackBetweenBlocks = true;
+    std::string emptyError;
+    if (!primec::convertSsaFunctionToPsir(
+            ssa.functions[index], emptied.functions[index], emptyError, options, &layout)) {
+      if (emptyError.find("entry block has a predecessor") == std::string::npos) {
+        return "empty-stack conversion failed: " + emptyError;
+      }
+      emptiedAll = false;
+      ++totals.emptyStackSkipped;
+      break;
+    }
+    const primec::IrFunction &function = emptied.functions[index];
+    for (size_t block = 0; block < layout.blockStart.size(); ++block) {
+      if (layout.blockStart[block] == primec::SsaPsirLayout::Absent) {
+        continue;
+      }
+      if (layout.codeEnd[block] < layout.blockStart[block] ||
+          layout.codeEnd[block] > function.instructions.size()) {
+        return "the layout of " + function.name + " has a block whose code ends before it starts";
+      }
+    }
+    if (!function.isImport && !function.instructions.empty()) {
+      primec::IrCfg cfg;
+      primec::IrCfgError cfgError;
+      if (!primec::buildIrCfg(function, emptied, cfg, cfgError)) {
+        return "the CFG of " + function.name + " with an empty stack does not build";
+      }
+      for (size_t block = 1; block < cfg.blocks.size(); ++block) {
+        if (cfg.blocks[block].reachable && cfg.blocks[block].entryDepth != 0) {
+          return "a block of " + function.name + " starts with a stack of depth " +
+                 std::to_string(cfg.blocks[block].entryDepth);
+        }
+      }
+    }
+  }
+  if (emptiedAll) {
+    if (!primec::validateIrModule(emptied, primec::IrValidationTarget::Vm, error)) {
+      return "the module with an empty stack is invalid: " + error;
+    }
+    ++totals.emptyStack;
+  }
   if (compareRuns) {
     const Outcome before = optimizer_test::run(module);
+    if (emptiedAll && !sameBehavior(before, optimizer_test::run(emptied))) {
+      return "behavior differs with an empty stack between blocks";
+    }
     const Outcome after = optimizer_test::run(back);
     ++totals.runs;
     if (!sameBehavior(before, after)) {
