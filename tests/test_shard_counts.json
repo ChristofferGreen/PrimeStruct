@@ -17,7 +17,7 @@
     "PrimeStruct_backend_ir_tests|--test-suite=primestruct.ir.pipeline.conversions|--source-file=*test_ir_pipeline_conversions_variadic_results.cpp": 9,
     "PrimeStruct_backend_ir_tests|--test-suite=primestruct.ir.pipeline.pointers": 30,
     "PrimeStruct_backend_ir_tests|--test-suite=primestruct.ir.pipeline.serialization": 103,
-    "PrimeStruct_backend_ir_tests|--test-suite=primestruct.ir.pipeline.validation": 1351,
+    "PrimeStruct_backend_ir_tests|--test-suite=primestruct.ir.pipeline.validation": 1346,
     "PrimeStruct_backend_runtime_tests|--test-suite=primestruct.ir.pipeline.to_cpp": 39,
     "PrimeStruct_backend_runtime_tests|--test-suite=primestruct.ir.pipeline.to_glsl": 53,
     "PrimeStruct_backend_runtime_tests|--test-suite=primestruct.vm.debug.session": 61,

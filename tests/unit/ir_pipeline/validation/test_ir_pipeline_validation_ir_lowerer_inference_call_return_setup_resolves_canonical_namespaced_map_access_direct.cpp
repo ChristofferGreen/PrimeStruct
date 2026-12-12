@@ -1,4 +1,4 @@
-#include "test_ir_pipeline_validation_helpers.h"
+#include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
@@ -41,6 +41,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -121,6 +122,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -201,6 +203,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced push defin
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -281,6 +284,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced pop defini
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {

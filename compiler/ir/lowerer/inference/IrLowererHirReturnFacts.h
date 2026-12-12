@@ -7,6 +7,7 @@
 #include "primec/hir/HirIndex.h"
 
 #include "core/IrLowererSharedTypes.h"
+#include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {
 
@@ -53,5 +54,21 @@ struct HirCallReturnKind {
 // the function does not return an array, the element kind when it is true and the function does.
 HirCallReturnKind
 returnKindOfHirCall(const HirIndex &index, uint64_t semanticNodeId, bool requireArrayReturn);
+
+// The return kind of the function or struct at `path`, or of the generated instance `path__...` of a template, in module
+// order: for a call the HIR has no expression for (a call a lowering rewrote or generated). NotResolved when no definition has
+// the path.
+HirCallReturnKind
+returnKindOfHirPath(const HirIndex &index, const std::string &path, bool requireArrayReturn);
+
+// The return kind of the non-method call `callExpr` of the program being lowered, read from the HIR in scope: its own HIR
+// expression when it has one, else the definition at `resolvedPath`. Returns true with `kindOut` when the call yields a
+// scalar (an element kind when `requireArrayReturn`); `definitionMatchedOut`, when given, says whether a definition was
+// found at all. Both are false when no HIR is in scope.
+bool resolveDefinitionCallReturnKindFromHir(const Expr &callExpr,
+                                            const std::string &resolvedPath,
+                                            bool requireArrayReturn,
+                                            LocalInfo::ValueKind &kindOut,
+                                            bool *definitionMatchedOut = nullptr);
 
 } // namespace primec::ir_lowerer

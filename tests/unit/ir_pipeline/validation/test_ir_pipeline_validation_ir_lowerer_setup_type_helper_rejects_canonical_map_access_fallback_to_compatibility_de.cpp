@@ -2,67 +2,6 @@
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
-TEST_CASE("ir lowerer setup type helper rejects canonical map access fallback to compatibility defs") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
-  primec::Definition aliasAtDef;
-  aliasAtDef.fullPath = "/map/at";
-  primec::Definition aliasAtUnsafeDef;
-  aliasAtUnsafeDef.fullPath = "/map/at_unsafe";
-  defMap.emplace("/map/at", &aliasAtDef);
-  defMap.emplace("/map/at_unsafe", &aliasAtUnsafeDef);
-
-  std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> infoByPath;
-  primec::ir_lowerer::ReturnInfo accessInfo;
-  accessInfo.returnsVoid = false;
-  accessInfo.returnsArray = false;
-  accessInfo.kind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-  infoByPath.emplace("/map/at", accessInfo);
-  infoByPath.emplace("/map/at_unsafe", accessInfo);
-
-  auto getReturnInfo = [&infoByPath](const std::string &path, primec::ir_lowerer::ReturnInfo &out) {
-    auto it = infoByPath.find(path);
-    if (it == infoByPath.end()) {
-      return false;
-    }
-    out = it->second;
-    return true;
-  };
-
-  primec::Expr atCall;
-  atCall.setKind(primec::Expr::Kind::Call);
-  atCall.setName("/std/collections/map/at");
-
-  primec::ir_lowerer::LocalInfo::ValueKind kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  bool definitionMatched = false;
-  CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
-      atCall,
-      defMap,
-      [](const primec::Expr &expr) { return expr.name(); },
-      getReturnInfo,
-      false,
-      kindOut,
-      &definitionMatched));
-  CHECK_FALSE(definitionMatched);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-
-  primec::Expr atUnsafeCall;
-  atUnsafeCall.setKind(primec::Expr::Kind::Call);
-  atUnsafeCall.setName("/std/collections/map/at_unsafe");
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  definitionMatched = false;
-  CHECK_FALSE(primec::ir_lowerer::resolveDefinitionCallReturnKind(
-      atUnsafeCall,
-      defMap,
-      [](const primec::Expr &expr) { return expr.name(); },
-      getReturnInfo,
-      false,
-      kindOut,
-      &definitionMatched));
-  CHECK_FALSE(definitionMatched);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-}
-
 TEST_CASE("ir lowerer setup type helper rejects explicit map access aliases through canonical defs") {
   primec::Definition canonicalCountDef;
   canonicalCountDef.fullPath = "/std/collections/map/count";

@@ -1,6 +1,7 @@
 #include "inference/IrLowererLowerInferenceSetup.h"
 
 #include "inference/IrLowererSetupTypeHelpers.h"
+#include "inference/IrLowererHirReturnFacts.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::ir_lowerer {
@@ -72,12 +73,11 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
     return false;
   };
   auto resolveDefinitionCallReturnKindForCandidate =
-      [defMap, resolveExprPath, &stateInOut](const Expr &candidate,
-                                             LocalInfo::ValueKind &candidateKindOut,
-                                             bool &matchedOut) {
+      [resolveExprPath](
+          const Expr &candidate, LocalInfo::ValueKind &candidateKindOut, bool &matchedOut) {
         bool definitionMatched = false;
-        const bool resolved = resolveDefinitionCallReturnKind(
-            candidate, *defMap, resolveExprPath, stateInOut.getReturnInfo, false, candidateKindOut, &definitionMatched);
+        const bool resolved = resolveDefinitionCallReturnKindFromHir(
+            candidate, resolveExprPath(candidate), false, candidateKindOut, &definitionMatched);
         matchedOut = definitionMatched;
         return resolved;
       };

@@ -114,13 +114,6 @@ bool resolveMethodCallReturnKind(const Expr &methodCallExpr,
                                  const SemanticProgram *semanticProgram = nullptr,
                                  const SemanticProductIndex *semanticIndex = nullptr);
 bool getNamespacedCollectionHelperName(const Expr &expr, std::string &collectionOut, std::string &helperOut);
-bool resolveDefinitionCallReturnKind(const Expr &callExpr,
-                                     const std::unordered_map<std::string, const Definition *> &defMap,
-                                     const ExprStringFn &resolveExprPath,
-                                     const GetReturnInfoForPathFn &getReturnInfo,
-                                     bool requireArrayReturn,
-                                     LocalInfo::ValueKind &kindOut,
-                                     bool *definitionMatchedOut = nullptr);
 bool resolveCountMethodCallReturnKind(const Expr &callExpr,
                                       const LocalMap &localsIn,
                                       const ExprLocalsPredicateFn &isArrayCountCall,

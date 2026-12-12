@@ -915,6 +915,7 @@ TEST_CASE("ir lowerer inference expr-kind call-return setup wires callback") {
     return static_cast<const primec::Definition *>(nullptr);
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -972,6 +973,7 @@ TEST_CASE("ir lowerer inference expr-kind call-return setup supports deferred re
     return true;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   primec::Expr callExpr;
   callExpr.setKind(primec::Expr::Kind::Call);
   callExpr.setName("callee");
@@ -1020,6 +1022,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced count defi
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -1190,6 +1193,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects canonical return-info 
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -1243,6 +1247,7 @@ TEST_CASE("ir lowerer inference call-return setup treats removed array count ali
         return nullptr;
       };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -1336,6 +1341,7 @@ TEST_CASE("ir lowerer inference call-return setup treats removed array capacity 
         return nullptr;
       };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {

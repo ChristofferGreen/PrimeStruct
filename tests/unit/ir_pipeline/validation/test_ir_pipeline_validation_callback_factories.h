@@ -4,6 +4,11 @@
 // Each factory returns the "do nothing" configuration that many tests repeated
 // inline; a test that needs a different callback overrides just that field.
 #include "test_ir_pipeline_validation_helpers.h"
+#include "primec/hir/Hir.h"
+#include "tests/support/ir_lowerer/IrLowererHirScope.h"
+
+#include <algorithm>
+#include <memory>
 
 // Diagnostic-text expectation that prints the full text when it fails, so a
 // mismatch shows what was reported instead of "false == true".
@@ -34,6 +39,73 @@ inline primec::ir_lowerer::LowerInferenceExprKindCallBaseSetupInput defaultCallB
           },
   };
 }
+
+// The HIR of a hand-built `defMap`: one function per definition, its return type read from `getReturnInfo`. A lowering
+// reads the return kind of a call from the HIR in scope, so a test that builds definitions by hand keeps a scope of this
+// kind alive while it asks the inference. The scope is the thread's scope until the object is destroyed.
+class DefMapHirScope {
+public:
+  DefMapHirScope(const std::unordered_map<std::string, const primec::Definition *> &defMap,
+                 const primec::ir_lowerer::GetReturnInfoForPathFn &getReturnInfo) {
+    std::vector<std::string> paths;
+    for (const auto &entry : defMap) {
+      paths.push_back(entry.first);
+    }
+    std::sort(paths.begin(), paths.end());
+    for (const std::string &path : paths) {
+      primec::ir_lowerer::ReturnInfo info;
+      primec::HirFunction function;
+      function.id = static_cast<primec::DefId>(module_.defTable.size() + 1);
+      function.fullPathId = module_.symbols.intern(path);
+      if (getReturnInfo && getReturnInfo(path, info)) {
+        function.returnTypeId = module_.types.internFromText(typeText(info), module_.symbols);
+      }
+      module_.defTable.push_back(
+          {primec::HirDefKind::Function, static_cast<uint32_t>(module_.functions.size())});
+      module_.defByPath[function.fullPathId] = function.id;
+      module_.functions.push_back(std::move(function));
+    }
+    scope_ = std::make_unique<primec::ir_lowerer::HirLoweringScope>(&module_);
+  }
+
+private:
+  static std::string typeText(const primec::ir_lowerer::ReturnInfo &info) {
+    using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
+    if (info.returnsVoid) {
+      return "void";
+    }
+    std::string name = "i32";
+    switch (info.kind) {
+    case Kind::Int64:
+      name = "i64";
+      break;
+    case Kind::UInt64:
+      name = "u64";
+      break;
+    case Kind::UInt8:
+      name = "u8";
+      break;
+    case Kind::Bool:
+      name = "bool";
+      break;
+    case Kind::Float32:
+      name = "f32";
+      break;
+    case Kind::Float64:
+      name = "f64";
+      break;
+    case Kind::String:
+      name = "string";
+      break;
+    default:
+      break;
+    }
+    return info.returnsArray ? "array<" + name + ">" : name;
+  }
+
+  primec::HirModule module_;
+  std::unique_ptr<primec::ir_lowerer::HirLoweringScope> scope_;
+};
 
 // Call-return setup input over `defMap`: resolves paths to the expression name
 // and reports no array or string count calls.

@@ -41,6 +41,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced capacity d
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       primec::validation_test_support::defaultCallReturnSetupInput(defMap),
@@ -110,6 +111,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced access def
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       primec::validation_test_support::defaultCallReturnSetupInput(defMap),
@@ -1091,6 +1093,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects vector compatibility a
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       primec::validation_test_support::defaultCallReturnSetupInput(defMap),
@@ -1164,6 +1167,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced at unsafe 
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       primec::validation_test_support::defaultCallReturnSetupInput(defMap),
@@ -1237,6 +1241,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       primec::validation_test_support::defaultCallReturnSetupInput(defMap),
@@ -1306,6 +1311,7 @@ TEST_CASE("ir lowerer inference call-return setup keeps explicit compatibility m
     return nullptr;
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       {
@@ -1429,6 +1435,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects explicit map aliases a
         error);
   };
 
+  const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
       primec::validation_test_support::defaultCallReturnSetupInput(defMap),

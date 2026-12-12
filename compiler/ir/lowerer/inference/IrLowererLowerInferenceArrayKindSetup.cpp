@@ -7,6 +7,8 @@
 
 #include <vector>
 
+#include "inference/IrLowererHirReturnFacts.h"
+
 namespace primec::ir_lowerer {
 
 namespace {
@@ -234,8 +236,8 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
           return false;
         },
         [&](const Expr &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
-          return resolveDefinitionCallReturnKind(
-              candidate, *defMap, resolveExprPath, stateInOut.getReturnInfo, true, kindOut);
+          return resolveDefinitionCallReturnKindFromHir(
+              candidate, resolveExprPath(candidate), true, kindOut);
         },
         [&](const Expr &candidate, const LocalMap &candidateLocals, LocalInfo::ValueKind &kindOut) {
           return resolveCountMethodCallReturnKind(candidate,

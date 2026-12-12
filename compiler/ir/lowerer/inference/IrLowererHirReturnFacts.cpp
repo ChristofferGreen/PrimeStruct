@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererHirScope.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 
@@ -239,6 +240,74 @@ returnKindOfHirCall(const HirIndex &index, uint64_t semanticNodeId, bool require
     return {HirCallReturnKindOutcome::MatchedButUnsupported, ValueKind::Unknown};
   }
   return {HirCallReturnKindOutcome::Resolved, facts->kind};
+}
+
+namespace {
+
+HirCallReturnKind outcomeOfFacts(const std::optional<HirReturnFacts> &facts,
+                                 bool requireArrayReturn) {
+  if (!facts || facts->returnsVoid || facts->returnsArray != requireArrayReturn) {
+    return {HirCallReturnKindOutcome::MatchedButUnsupported, ValueKind::Unknown};
+  }
+  return {HirCallReturnKindOutcome::Resolved, facts->kind};
+}
+
+} // namespace
+
+HirCallReturnKind
+returnKindOfHirPath(const HirIndex &index, const std::string &path, bool requireArrayReturn) {
+  const HirModule &module = index.module();
+  if (path.empty()) {
+    return {};
+  }
+  const DefId id = module.lookupDef(path);
+  if (const HirFunction *function = module.findFunction(id)) {
+    return outcomeOfFacts(returnFactsOfHirFunction(module, *function), requireArrayReturn);
+  }
+  if (module.findStruct(id) != nullptr) {
+    return outcomeOfFacts(returnFactsOfHirTypeText(module, path), requireArrayReturn);
+  }
+  for (const HirFunction &function : module.functions) {
+    const std::string_view functionPath = module.resolveSymbol(function.fullPathId);
+    if (functionPath.size() > path.size() + 2 && functionPath.compare(0, path.size(), path) == 0 &&
+        functionPath.compare(path.size(), 2, "__") == 0) {
+      return outcomeOfFacts(returnFactsOfHirFunction(module, function), requireArrayReturn);
+    }
+  }
+  return {};
+}
+
+bool resolveDefinitionCallReturnKindFromHir(const Expr &callExpr,
+                                            const std::string &resolvedPath,
+                                            bool requireArrayReturn,
+                                            LocalInfo::ValueKind &kindOut,
+                                            bool *definitionMatchedOut) {
+  kindOut = ValueKind::Unknown;
+  if (definitionMatchedOut != nullptr) {
+    *definitionMatchedOut = false;
+  }
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
+    return false;
+  }
+  HirCallReturnKind answer;
+  if (callExpr.semanticNodeId != 0) {
+    answer = returnKindOfHirCall(*index, callExpr.semanticNodeId, requireArrayReturn);
+  }
+  if (answer.outcome == HirCallReturnKindOutcome::NotResolved) {
+    answer = returnKindOfHirPath(*index, resolvedPath, requireArrayReturn);
+  }
+  if (answer.outcome == HirCallReturnKindOutcome::NotResolved) {
+    return false;
+  }
+  if (definitionMatchedOut != nullptr) {
+    *definitionMatchedOut = true;
+  }
+  if (answer.outcome == HirCallReturnKindOutcome::MatchedButUnsupported) {
+    return false;
+  }
+  kindOut = answer.kind;
+  return true;
 }
 
 } // namespace primec::ir_lowerer
