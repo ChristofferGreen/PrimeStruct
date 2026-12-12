@@ -866,6 +866,7 @@ lowerer part waits for the header move in `src/ir_lowerer`.
   `valueKindFromTypeName(typeText)`, and a HIR read must reproduce it (including the deliberate Unknown answers) to leave the IR unchanged.
 - 2026-12-12 (lang-b): TODO-7351 landed (the module and `HirIndex` reach the lowerer, byte-identical outputs of the six apps). The
   AST rewrites in `compiler/ir/lowerer` that clear `semanticNodeId` (31 sites in 18 files) did not reach a fallback stage in the corpus above.
+- 2026-12-12 (lang-b): landed. Counter over the whole release suite (ctest with the temporary probe): 2,238,988 probes, 2,163,567 agree, 74,719 have no HIR answer, 702 disagree (0.03 percent); the disagreements are AST answers that depend on the expression's syntax, filed as TODO-7398..TODO-7401. TODO-7352..TODO-7356 are ready.
 
 ## TODO-7379
 
