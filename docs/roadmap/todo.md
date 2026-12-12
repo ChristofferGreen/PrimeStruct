@@ -176,6 +176,7 @@ of sync with them.
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7411 | A `RegAllocFunctionPlan` builder over an `SsaFunction` | ready | ssa-backends |
 | TODO-7412 | The ARM64 register-allocating emitter walks SSA instructions | blocked | ssa-backends |
+| TODO-7420 | The VM backend's whole-module SSA-to-PSIR conversion costs about 0.5 ms of start-up at -O1/-O2 | ready | ssa-backends |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
@@ -188,6 +189,7 @@ of sync with them.
 - TODO-7407 (ssa-backends): `--emit=wasm -O1` fails with `unsupported control-flow pattern` for programs that emit at `-O0`
 - TODO-7408 (ssa-backends): Wasm derives its structured control flow from the `SsaFunction` CFG
 - TODO-7411 (ssa-backends): A `RegAllocFunctionPlan` builder over an `SsaFunction`
+- TODO-7420 (ssa-backends): The VM backend's whole-module SSA-to-PSIR conversion costs about 0.5 ms of start-up at -O1/-O2
 
 ### Immediate Next 10
 
@@ -196,6 +198,7 @@ of sync with them.
 4. TODO-7407
 5. TODO-7408
 6. TODO-7411
+7. TODO-7420
 
 ### Priority Lanes
 
@@ -994,6 +997,20 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - ARM64 native tests and the six example apps pass (arm64 runs here); output identical, code size and run time measured equal or better
   - stop_rule: ARM64 only.
+
+- [~] TODO-7420: The VM backend's whole-module SSA-to-PSIR conversion costs about 0.5 ms of start-up at -O1/-O2
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-afa6bca9e73ffb186), 2026-12-12
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: ssa-backends
+  - scope: Found while landing TODO-7387. `primevm -O1` and `-O2` on a small program (`benchmarks/startup/small.prime`) start about 0.5 ms (about 5%) slower than before the VM backend took an `SsaModule`: the optimizer's SSA session already writes each changed function back to PSIR, and `emitSsa` then converts the whole module again with `convertSsaToPsir`. Convert only once (for example reuse the PSIR the session wrote back for the functions no later pass changed, or let the backend skip the session's own write-back).
+  - repro: `build-release/primevm -O1 benchmarks/startup/small.prime` at least 15 times each at -O0, -O1 and -O2; compare with the module taken straight from the PSIR path.
+  - acceptance:
+    - -O1 and -O2 start-up (at least 15 runs each) is within noise of the PSIR-only path; -O0 unchanged
+    - the VM tests and the differential check (0 differences) pass
+  - stop_rule: the VM start-up cost of the conversion only.
 
 - [ ] TODO-7389: `optcpp` emits from an `SsaModule`
   - owner: ai
