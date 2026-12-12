@@ -1015,9 +1015,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `rg 'IrFunction' compiler/backends/wasm` prints nothing; the Wasm tests, the runtime checks and the six example apps pass
   - stop_rule: Wasm only.
 
-- [ ] TODO-7411: A `RegAllocFunctionPlan` builder over an `SsaFunction`
+- [~] TODO-7411: A `RegAllocFunctionPlan` builder over an `SsaFunction`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae6ac1f8c9f6f2c8b), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
