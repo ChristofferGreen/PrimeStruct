@@ -1,6 +1,7 @@
 #include "primec/hir/HirLowerer.h"
 
 #include "HirLowererInternal.h"
+#include "primec/hir/HirContractClauses.h"
 #include "primec/semantics/ImportedDefinitions.h"
 #include "primec/support/CallNames.h"
 #include "primec/support/TypeText.h"
@@ -417,6 +418,28 @@ bool lowerStructFieldInitializers(HirLowerContext &ctx, const Definition &def, H
   return true;
 }
 
+// The call operands of the runtime-checkable contracts of `def` (`count(values)` of `require(count(values) > 0)`)
+// are lowered with the node ids the contract collector gives them, so the lowerer finds their types in the module. A
+// contract the collector cannot read is left to its own diagnostics.
+void lowerContractOperandsToHir(HirLowerContext &ctx, const Definition &def) {
+  std::vector<ContractCheck> checks;
+  std::string collectError;
+  (void)collectRequirementContractChecks(def, checks, collectError);
+  (void)collectEnsureContractChecks(def, checks, collectError);
+  for (const ContractCheck &check : checks) {
+    for (const Expr &operand : check.predicate.args()) {
+      if (operand.kind() != Expr::Kind::Call || operand.semanticNodeId == 0) {
+        continue;
+      }
+      const std::string savedError = ctx.error;
+      HirExprId operandId = InvalidHirExprId;
+      if (!lowerExprToHir(ctx, operand, operandId)) {
+        ctx.error = savedError;
+      }
+    }
+  }
+}
+
 bool lowerFunctionDefinition(HirLowerContext &ctx, const Definition &def, HirFunction &fn) {
   fn.isPublic = hasTransformNamed(def.transforms, "public");
   fn.isCompute = hasTransformNamed(def.transforms, "compute");
@@ -605,6 +628,7 @@ bool lowerFunctionDefinition(HirLowerContext &ctx, const Definition &def, HirFun
     }
   }
 
+  lowerContractOperandsToHir(ctx, def);
   return true;
 }
 

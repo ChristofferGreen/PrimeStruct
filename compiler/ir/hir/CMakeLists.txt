@@ -1,4 +1,5 @@
 set(PRIMESTRUCT_HIR_SOURCES
+  HirContractClauses.cpp
   HirIndex.cpp
   HirLowerer.cpp
   HirLowererCalls.cpp

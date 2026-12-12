@@ -415,10 +415,30 @@ bool resolveCallReturnKindFromHir(const Expr &callExpr,
   return true;
 }
 
-bool callHasHirExpr(const Expr &callExpr) {
+bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &kindOut) {
+  kindOut = ValueKind::Unknown;
   const HirIndex *index = currentHirIndex();
-  return index != nullptr && callExpr.semanticNodeId != 0 &&
-         index->findExpr(callExpr.semanticNodeId) != nullptr;
+  if (index == nullptr || callExpr.semanticNodeId == 0) {
+    return false;
+  }
+  const HirExpr *expr = index->findExpr(callExpr.semanticNodeId);
+  if (expr == nullptr || expr->typeId == InvalidTypeId) {
+    return false;
+  }
+  const std::string typeText(index->module().types.canonicalText(expr->typeId));
+  std::string base;
+  std::string argList;
+  std::vector<std::string> args;
+  if (!splitTemplateTypeName(typeText, base, argList) || !splitTemplateArgs(argList, args) ||
+      args.size() != 2) {
+    return false;
+  }
+  const std::string::size_type slash = base.rfind('/');
+  if ((slash == std::string::npos ? base : base.substr(slash + 1)) != "Result") {
+    return false;
+  }
+  kindOut = valueKindFromTypeName(trimTemplateTypeText(args.front()));
+  return kindOut != ValueKind::Unknown;
 }
 
 } // namespace primec::ir_lowerer

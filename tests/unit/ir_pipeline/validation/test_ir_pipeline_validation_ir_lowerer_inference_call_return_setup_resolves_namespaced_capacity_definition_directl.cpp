@@ -399,245 +399,6 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access s
   CHECK(staleMapResolutions == 0);
 }
 
-TEST_CASE("ir lowerer inference call-return setup uses semantic contains receiver facts before local metadata") {
-  primec::Definition staleContainsDef;
-  staleContainsDef.fullPath = "/map/contains";
-  std::unordered_map<std::string, const primec::Definition *> defMap;
-
-  primec::SemanticProgram semanticProgram;
-  const primec::SymbolId scalarTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "i32");
-  primec::SemanticProgramBindingFact scalarFact;
-  scalarFact.semanticNodeId = 9801;
-  scalarFact.bindingTypeText = "map<i32,i64>";
-  scalarFact.bindingTypeTextId = scalarTypeId;
-  semanticProgram.bindingFacts.push_back(scalarFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      scalarFact.semanticNodeId, 0);
-
-  const primec::SymbolId mapTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "map<i32,f32>");
-  primec::SemanticProgramBindingFact mapFact;
-  mapFact.semanticNodeId = 9802;
-  mapFact.bindingTypeText = "i32";
-  mapFact.bindingTypeTextId = mapTypeId;
-  semanticProgram.bindingFacts.push_back(mapFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      mapFact.semanticNodeId, 1);
-
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
-
-  int staleMapResolutions = 0;
-  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
-  state.getReturnInfo = [](const std::string &path, primec::ir_lowerer::ReturnInfo &out) {
-    if (path != "/map/contains") {
-      return false;
-    }
-    out.returnsVoid = false;
-    out.returnsArray = false;
-    out.kind = primec::ir_lowerer::LocalInfo::ValueKind::Bool;
-    return true;
-  };
-  state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr,
-          const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
-    if (!methodExpr.isMethodCall || methodExpr.name() != "contains" || methodExpr.args().empty() ||
-        methodExpr.args().front().kind() != primec::Expr::Kind::Name) {
-      return nullptr;
-    }
-    const auto localIt = localsIn.find(methodExpr.args().front().name());
-    if (localIt == localsIn.end() ||
-        localIt->second.kind != primec::ir_lowerer::LocalInfo::Kind::Value) {
-      return nullptr;
-    }
-    ++staleMapResolutions;
-    return &staleContainsDef;
-  };
-
-  std::string error;
-  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
-      primec::validation_test_support::defaultCallReturnSetupInput(defMap),
-      state,
-      error));
-  CHECK(error.empty());
-
-  primec::Expr keyExpr;
-  keyExpr.setKind(primec::Expr::Kind::Literal);
-  keyExpr.intWidth = 32;
-  keyExpr.setLiteralValue(1);
-
-  primec::ir_lowerer::LocalMap locals;
-  primec::ir_lowerer::LocalInfo staleMapLocal;
-  staleMapLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
-  staleMapLocal.keyValueKeyKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-  staleMapLocal.keyValueValueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-  locals.emplace("candidate", staleMapLocal);
-  locals.emplace("values", staleMapLocal);
-
-  primec::Expr candidateExpr;
-  candidateExpr.setKind(primec::Expr::Kind::Name);
-  candidateExpr.setName("candidate");
-  candidateExpr.semanticNodeId = scalarFact.semanticNodeId;
-  primec::Expr containsExpr;
-  containsExpr.setKind(primec::Expr::Kind::Call);
-  containsExpr.setName("contains");
-  containsExpr.mutableArgs() = {candidateExpr, keyExpr};
-
-  primec::ir_lowerer::LocalInfo::ValueKind kindOut =
-      primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(containsExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-
-  primec::Expr valuesExpr;
-  valuesExpr.setKind(primec::Expr::Kind::Name);
-  valuesExpr.setName("values");
-  valuesExpr.semanticNodeId = mapFact.semanticNodeId;
-  containsExpr.mutableArgs() = {valuesExpr, keyExpr};
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(containsExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Bool);
-  CHECK(staleMapResolutions == 0);
-}
-
-TEST_CASE("ir lowerer inference call-return setup uses semantic count receiver facts before local metadata") {
-  primec::Definition staleCountDef;
-  staleCountDef.fullPath = "/map/count";
-  std::unordered_map<std::string, const primec::Definition *> defMap;
-
-  primec::SemanticProgram semanticProgram;
-  const primec::SymbolId scalarTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "i32");
-  primec::SemanticProgramBindingFact scalarFact;
-  scalarFact.semanticNodeId = 9901;
-  scalarFact.bindingTypeText = "map<i32,i64>";
-  scalarFact.bindingTypeTextId = scalarTypeId;
-  semanticProgram.bindingFacts.push_back(scalarFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      scalarFact.semanticNodeId, 0);
-
-  const primec::SymbolId stringTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "string");
-  primec::SemanticProgramBindingFact stringFact;
-  stringFact.semanticNodeId = 9902;
-  stringFact.bindingTypeText = "map<i32,i64>";
-  stringFact.bindingTypeTextId = stringTypeId;
-  semanticProgram.bindingFacts.push_back(stringFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      stringFact.semanticNodeId, 1);
-
-  const primec::SymbolId mapTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "map<i32,f32>");
-  primec::SemanticProgramBindingFact mapFact;
-  mapFact.semanticNodeId = 9903;
-  mapFact.bindingTypeText = "i32";
-  mapFact.bindingTypeTextId = mapTypeId;
-  semanticProgram.bindingFacts.push_back(mapFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      mapFact.semanticNodeId, 2);
-
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
-
-  int staleMapResolutions = 0;
-  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
-  state.getReturnInfo = [](const std::string &path, primec::ir_lowerer::ReturnInfo &out) {
-    if (path != "/map/count") {
-      return false;
-    }
-    out.returnsVoid = false;
-    out.returnsArray = false;
-    out.kind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-    return true;
-  };
-  state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr,
-          const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
-    if (!methodExpr.isMethodCall || methodExpr.name() != "count" || methodExpr.args().empty() ||
-        methodExpr.args().front().kind() != primec::Expr::Kind::Name) {
-      return nullptr;
-    }
-    const auto localIt = localsIn.find(methodExpr.args().front().name());
-    if (localIt == localsIn.end() ||
-        localIt->second.kind != primec::ir_lowerer::LocalInfo::Kind::Value) {
-      return nullptr;
-    }
-    ++staleMapResolutions;
-    return &staleCountDef;
-  };
-
-  std::string error;
-  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
-      primec::validation_test_support::defaultCallReturnSetupInput(defMap),
-      state,
-      error));
-  CHECK(error.empty());
-
-  primec::ir_lowerer::LocalMap locals;
-  primec::ir_lowerer::LocalInfo staleMapLocal;
-  staleMapLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
-  staleMapLocal.keyValueKeyKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-  staleMapLocal.keyValueValueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-  locals.emplace("candidate", staleMapLocal);
-  locals.emplace("text", staleMapLocal);
-  locals.emplace("values", staleMapLocal);
-
-  primec::Expr candidateExpr;
-  candidateExpr.setKind(primec::Expr::Kind::Name);
-  candidateExpr.setName("candidate");
-  candidateExpr.semanticNodeId = scalarFact.semanticNodeId;
-  primec::Expr countExpr;
-  countExpr.setKind(primec::Expr::Kind::Call);
-  countExpr.setName("count");
-  countExpr.mutableArgs() = {candidateExpr};
-
-  primec::ir_lowerer::LocalInfo::ValueKind kindOut =
-      primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(countExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-
-  primec::ir_lowerer::LocalInfo staleStringLocal;
-  staleStringLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
-  staleStringLocal.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::String;
-  locals.insert_or_assign("candidate", staleStringLocal);
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(countExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-
-  primec::Expr textExpr;
-  textExpr.setKind(primec::Expr::Kind::Name);
-  textExpr.setName("text");
-  textExpr.semanticNodeId = stringFact.semanticNodeId;
-  countExpr.mutableArgs() = {textExpr};
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(countExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
-
-  primec::Expr valuesExpr;
-  valuesExpr.setKind(primec::Expr::Kind::Name);
-  valuesExpr.setName("values");
-  valuesExpr.semanticNodeId = mapFact.semanticNodeId;
-  countExpr.mutableArgs() = {valuesExpr};
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(countExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
-  CHECK(staleMapResolutions == 0);
-}
-
 TEST_CASE("ir lowerer inference call-return setup uses semantic count tail facts before stale strings") {
   std::unordered_map<std::string, const primec::Definition *> defMap;
 
@@ -691,365 +452,6 @@ TEST_CASE("ir lowerer inference call-return setup uses semantic count tail facts
   primec::ir_lowerer::LocalInfo::ValueKind kindOut =
       primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferCallExprDirectReturnKind(countExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-}
-
-TEST_CASE("ir lowerer inference call-return setup uses semantic method access receiver facts before stale locals") {
-  primec::Definition receiverAtDef;
-  receiverAtDef.fullPath = "/std/collections/vector/at";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
-      {receiverAtDef.fullPath, &receiverAtDef},
-  };
-
-  primec::SemanticProgram semanticProgram;
-  const primec::SymbolId vectorTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "vector<f32>");
-  primec::SemanticProgramBindingFact bindingFact;
-  bindingFact.semanticNodeId = 9201;
-  bindingFact.bindingTypeText = "map<i32,i64>";
-  bindingFact.bindingTypeTextId = vectorTypeId;
-  semanticProgram.bindingFacts.push_back(bindingFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      bindingFact.semanticNodeId, 0);
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
-
-  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
-  state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &out) {
-    out.returnsVoid = false;
-    out.returnsArray = false;
-    out.kind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-    return true;
-  };
-  state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    if (!methodExpr.isMethodCall || methodExpr.name() != "at" || methodExpr.args().empty()) {
-      return nullptr;
-    }
-    if (methodExpr.args().front().kind() == primec::Expr::Kind::Name &&
-        methodExpr.args().front().name() == "values") {
-      return &receiverAtDef;
-    }
-    return nullptr;
-  };
-
-  std::string error;
-  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
-      primec::validation_test_support::defaultCallReturnSetupInput(defMap),
-      state,
-      error));
-  CHECK(error.empty());
-
-  primec::Expr receiverExpr;
-  receiverExpr.setKind(primec::Expr::Kind::Name);
-  receiverExpr.setName("values");
-  receiverExpr.semanticNodeId = bindingFact.semanticNodeId;
-  primec::Expr indexExpr;
-  indexExpr.setKind(primec::Expr::Kind::Literal);
-  indexExpr.intWidth = 32;
-  indexExpr.setLiteralValue(1);
-  primec::Expr callExpr;
-  callExpr.setKind(primec::Expr::Kind::Call);
-  callExpr.setName("at");
-  callExpr.isMethodCall = true;
-  callExpr.mutableArgs() = {receiverExpr, indexExpr};
-
-  primec::ir_lowerer::LocalMap locals;
-  primec::ir_lowerer::LocalInfo staleLocal;
-  staleLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Vector;
-  staleLocal.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-  locals.emplace("values", staleLocal);
-
-  primec::ir_lowerer::LocalInfo::ValueKind kindOut =
-      primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(callExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
-}
-
-TEST_CASE("ir lowerer inference call-return setup uses semantic unresolved builtin receiver facts before stale locals") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
-
-  primec::SemanticProgram semanticProgram;
-  const primec::SymbolId mapTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "map<i32,f32>");
-  primec::SemanticProgramBindingFact mapFact;
-  mapFact.semanticNodeId = 9301;
-  mapFact.bindingTypeText = "map<i32,i64>";
-  mapFact.bindingTypeTextId = mapTypeId;
-  semanticProgram.bindingFacts.push_back(mapFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      mapFact.semanticNodeId, 0);
-
-  const primec::SymbolId scalarTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "i32");
-  primec::SemanticProgramBindingFact scalarFact;
-  scalarFact.semanticNodeId = 9302;
-  scalarFact.bindingTypeText = "map<i32,i64>";
-  scalarFact.bindingTypeTextId = scalarTypeId;
-  semanticProgram.bindingFacts.push_back(scalarFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      scalarFact.semanticNodeId, 1);
-
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
-
-  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
-  state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
-    return false;
-  };
-  state.resolveMethodCallDefinition =
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    return nullptr;
-  };
-
-  std::string error;
-  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
-      primec::validation_test_support::defaultCallReturnSetupInput(defMap),
-      state,
-      error));
-  CHECK(error.empty());
-
-  primec::Expr receiverExpr;
-  receiverExpr.setKind(primec::Expr::Kind::Name);
-  receiverExpr.setName("values");
-  receiverExpr.semanticNodeId = mapFact.semanticNodeId;
-  primec::Expr keyExpr;
-  keyExpr.setKind(primec::Expr::Kind::Literal);
-  keyExpr.intWidth = 32;
-  keyExpr.setLiteralValue(1);
-  primec::Expr tryAtExpr;
-  tryAtExpr.setKind(primec::Expr::Kind::Call);
-  tryAtExpr.setName("tryAt");
-  tryAtExpr.isMethodCall = true;
-  tryAtExpr.mutableArgs() = {receiverExpr, keyExpr};
-
-  primec::ir_lowerer::LocalMap locals;
-  primec::ir_lowerer::LocalInfo staleMapLocal;
-  staleMapLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
-  staleMapLocal.keyValueValueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-  locals.emplace("values", staleMapLocal);
-
-  primec::ir_lowerer::LocalInfo::ValueKind kindOut =
-      primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(tryAtExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Float32);
-
-  receiverExpr.semanticNodeId = scalarFact.semanticNodeId;
-  primec::Expr containsExpr;
-  containsExpr.setKind(primec::Expr::Kind::Call);
-  containsExpr.setName("contains");
-  containsExpr.isMethodCall = true;
-  containsExpr.mutableArgs() = {receiverExpr, keyExpr};
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(containsExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-}
-
-TEST_CASE("ir lowerer inference call-return setup uses semantic vector mutator receiver facts before stale locals") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
-  primec::Definition stalePushDef;
-  stalePushDef.fullPath = "/vector/push";
-  primec::Definition canonicalPushDef;
-  canonicalPushDef.fullPath = "/std/collections/vector/push";
-
-  primec::SemanticProgram semanticProgram;
-  const primec::SymbolId scalarTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "i32");
-  primec::SemanticProgramBindingFact scalarFact;
-  scalarFact.semanticNodeId = 9401;
-  scalarFact.bindingTypeText = "vector<i64>";
-  scalarFact.bindingTypeTextId = scalarTypeId;
-  semanticProgram.bindingFacts.push_back(scalarFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      scalarFact.semanticNodeId, 0);
-
-  const primec::SymbolId vectorTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "vector<f32>");
-  primec::SemanticProgramBindingFact vectorFact;
-  vectorFact.semanticNodeId = 9402;
-  vectorFact.bindingTypeText = "i32";
-  vectorFact.bindingTypeTextId = vectorTypeId;
-  semanticProgram.bindingFacts.push_back(vectorFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      vectorFact.semanticNodeId, 1);
-
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
-
-  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
-  state.getReturnInfo = [](const std::string &path, primec::ir_lowerer::ReturnInfo &out) {
-    out.returnsVoid = false;
-    out.returnsArray = false;
-    if (path == "/vector/push") {
-      out.kind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-      return true;
-    }
-    if (path == "/std/collections/vector/push") {
-      out.kind = primec::ir_lowerer::LocalInfo::ValueKind::UInt64;
-      return true;
-    }
-    return false;
-  };
-  state.resolveMethodCallDefinition =
-      [&](const primec::Expr &methodExpr,
-          const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
-    if (!methodExpr.isMethodCall || methodExpr.name() != "push" || methodExpr.args().empty()) {
-      return nullptr;
-    }
-    const primec::Expr &receiverExpr = methodExpr.args().front();
-    if (receiverExpr.semanticNodeId == vectorFact.semanticNodeId) {
-      return &canonicalPushDef;
-    }
-    if (receiverExpr.kind() == primec::Expr::Kind::Name) {
-      const auto localIt = localsIn.find(receiverExpr.name());
-      if (localIt != localsIn.end() &&
-          localIt->second.kind == primec::ir_lowerer::LocalInfo::Kind::Vector) {
-        return &stalePushDef;
-      }
-    }
-    return nullptr;
-  };
-
-  std::string error;
-  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
-      primec::validation_test_support::defaultCallReturnSetupInput(defMap),
-      state,
-      error));
-  CHECK(error.empty());
-
-  primec::Expr staleCandidateExpr;
-  staleCandidateExpr.setKind(primec::Expr::Kind::Name);
-  staleCandidateExpr.setName("candidate");
-  staleCandidateExpr.semanticNodeId = scalarFact.semanticNodeId;
-  primec::Expr valuesExpr;
-  valuesExpr.setKind(primec::Expr::Kind::Name);
-  valuesExpr.setName("values");
-  valuesExpr.semanticNodeId = vectorFact.semanticNodeId;
-  primec::Expr valueExpr;
-  valueExpr.setKind(primec::Expr::Kind::Literal);
-  valueExpr.intWidth = 32;
-  valueExpr.setLiteralValue(1);
-
-  primec::ir_lowerer::LocalMap locals;
-  primec::ir_lowerer::LocalInfo staleVectorLocal;
-  staleVectorLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Vector;
-  staleVectorLocal.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-  locals.emplace("candidate", staleVectorLocal);
-
-  primec::Expr reorderedPushExpr;
-  reorderedPushExpr.setKind(primec::Expr::Kind::Call);
-  reorderedPushExpr.setName("push");
-  reorderedPushExpr.mutableArgs() = {staleCandidateExpr, valuesExpr};
-
-  primec::ir_lowerer::LocalInfo::ValueKind kindOut =
-      primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(reorderedPushExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::UInt64);
-
-  primec::ir_lowerer::LocalMap noLocalLocals;
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(reorderedPushExpr, noLocalLocals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::UInt64);
-
-  primec::Expr staleOnlyPushExpr;
-  staleOnlyPushExpr.setKind(primec::Expr::Kind::Call);
-  staleOnlyPushExpr.setName("push");
-  staleOnlyPushExpr.mutableArgs() = {staleCandidateExpr, valueExpr};
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(staleOnlyPushExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
-}
-
-TEST_CASE("ir lowerer inference call-return setup uses semantic capacity receiver facts before stale locals") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
-
-  primec::SemanticProgram semanticProgram;
-  const primec::SymbolId vectorTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "vector<f32>");
-  primec::SemanticProgramBindingFact vectorFact;
-  vectorFact.semanticNodeId = 9501;
-  vectorFact.bindingTypeText = "i32";
-  vectorFact.bindingTypeTextId = vectorTypeId;
-  semanticProgram.bindingFacts.push_back(vectorFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      vectorFact.semanticNodeId, 0);
-
-  const primec::SymbolId scalarTypeId =
-      primec::semanticProgramInternCallTargetString(semanticProgram, "i32");
-  primec::SemanticProgramBindingFact scalarFact;
-  scalarFact.semanticNodeId = 9502;
-  scalarFact.bindingTypeText = "vector<i64>";
-  scalarFact.bindingTypeTextId = scalarTypeId;
-  semanticProgram.bindingFacts.push_back(scalarFact);
-  semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
-      scalarFact.semanticNodeId, 1);
-
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
-
-  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
-  state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
-    return false;
-  };
-  state.resolveMethodCallDefinition =
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
-    return nullptr;
-  };
-
-  std::string error;
-  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
-      primec::validation_test_support::defaultCallReturnSetupInput(defMap),
-      state,
-      error));
-  CHECK(error.empty());
-
-  primec::Expr receiverExpr;
-  receiverExpr.setKind(primec::Expr::Kind::Name);
-  receiverExpr.setName("values");
-  receiverExpr.semanticNodeId = vectorFact.semanticNodeId;
-  primec::Expr capacityExpr;
-  capacityExpr.setKind(primec::Expr::Kind::Call);
-  capacityExpr.setName("capacity");
-  capacityExpr.mutableArgs() = {receiverExpr};
-
-  primec::ir_lowerer::LocalMap locals;
-  primec::ir_lowerer::LocalInfo staleScalarLocal;
-  staleScalarLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
-  staleScalarLocal.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
-  locals.emplace("values", staleScalarLocal);
-
-  primec::ir_lowerer::LocalInfo::ValueKind kindOut =
-      primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(capacityExpr, locals, kindOut) ==
-        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
-  CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
-
-  primec::ir_lowerer::LocalInfo staleVectorLocal;
-  staleVectorLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Vector;
-  locals.insert_or_assign("values", staleVectorLocal);
-  receiverExpr.semanticNodeId = scalarFact.semanticNodeId;
-  capacityExpr.mutableArgs() = {receiverExpr};
-
-  kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK(state.inferCallExprDirectReturnKind(capacityExpr, locals, kindOut) ==
         primec::ir_lowerer::CallExpressionReturnKindResolution::NotResolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }
@@ -1516,6 +918,77 @@ TEST_CASE("ir lowerer inference call-return setup rejects explicit map aliases a
   CHECK(state.inferCallExprDirectReturnKind(canonicalAtUnsafeCall, locals, kindOut) ==
         primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
+}
+
+TEST_CASE("ir lowerer inference call-return setup answers collection calls from the HIR in scope") {
+  std::unordered_map<std::string, const primec::Definition *> defMap;
+  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
+  state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; };
+  state.resolveMethodCallDefinition =
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+    return nullptr;
+  };
+
+  struct Entry {
+    const char *name;
+    const char *typeText;
+    bool isMethod;
+    bool resolves;
+    primec::ir_lowerer::LocalInfo::ValueKind kind;
+  };
+  using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
+  const std::vector<Entry> entries = {
+      {"contains", "bool", true, true, Kind::Bool},
+      {"count", "i32", false, true, Kind::Int32},
+      {"count", "i32", true, true, Kind::Int32},
+      {"at", "Reference<f32>", true, true, Kind::Float32},
+      {"capacity", "i32", true, true, Kind::Int32},
+      {"tryAt", "Result<f32, ContainerError>", true, false, Kind::Unknown},
+  };
+  primec::HirModule module;
+  std::vector<primec::Expr> calls;
+  for (const Entry &entry : entries) {
+    primec::HirBuiltinCallExpr builtin;
+    builtin.builtinNameId = module.symbols.intern(entry.name);
+    builtin.isMethodCall = entry.isMethod;
+    primec::HirExpr expr;
+    expr.semanticNodeId = calls.size() + 1;
+    expr.typeId = module.types.internFromText(entry.typeText, module.symbols);
+    expr.payload = std::move(builtin);
+    module.exprs.push_back(expr);
+    primec::Expr call;
+    call.setKind(primec::Expr::Kind::Call);
+    call.setName(entry.name);
+    call.isMethodCall = entry.isMethod;
+    call.semanticNodeId = expr.semanticNodeId;
+    primec::Expr receiver;
+    receiver.setKind(primec::Expr::Kind::Name);
+    receiver.setName("values");
+    call.mutableArgs() = {receiver};
+    calls.push_back(std::move(call));
+  }
+  const primec::ir_lowerer::HirLoweringScope hirScope(&module);
+
+  std::string error;
+  CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
+      primec::validation_test_support::defaultCallReturnSetupInput(defMap), state, error));
+  CHECK(error.empty());
+  for (size_t i = 0; i < entries.size(); ++i) {
+    Kind kindOut = Kind::Unknown;
+    const auto resolution = state.inferCallExprDirectReturnKind(calls[i], {}, kindOut);
+    CHECK((resolution == primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved) ==
+          entries[i].resolves);
+    if (entries[i].resolves) {
+      CHECK(kindOut == entries[i].kind);
+    }
+  }
+
+  // A call the lowerer built itself has no HIR expression and is not answered.
+  primec::Expr rewritten = calls[1];
+  rewritten.semanticNodeId = 0;
+  Kind kindOut = Kind::Unknown;
+  CHECK(state.inferCallExprDirectReturnKind(rewritten, {}, kindOut) !=
+        primec::ir_lowerer::CallExpressionReturnKindResolution::Resolved);
 }
 
 TEST_SUITE_END();

@@ -117,15 +117,13 @@ bool emitStringEqualityComparison(const Expr &expr,
     return atExpr;
   };
 
-  Expr byteNotEqualExpr;
-  byteNotEqualExpr.setKind(Expr::Kind::Call);
-  byteNotEqualExpr.setName("not_equal");
-  byteNotEqualExpr.mutableArgs().push_back(makeAtExpr(selfNameExpr, indexNameExpr));
-  byteNotEqualExpr.mutableArgs().push_back(makeAtExpr(otherNameExpr, indexNameExpr));
-  byteNotEqualExpr.mutableArgNames().resize(2);
-  if (!emitExpr(byteNotEqualExpr, locals)) {
+  // A byte of a string is an i32, so the two bytes compare with the i32 inequality directly; no expression kind of
+  // the synthetic at() calls is inferred.
+  if (!emitExpr(makeAtExpr(selfNameExpr, indexNameExpr), locals) ||
+      !emitExpr(makeAtExpr(otherNameExpr, indexNameExpr), locals)) {
     return false;
   }
+  instructions.push_back({IrOpcode::CmpNeI32, 0});
   const size_t jumpToContinue = instructions.size();
   instructions.push_back({IrOpcode::JumpIfZero, 0});
 

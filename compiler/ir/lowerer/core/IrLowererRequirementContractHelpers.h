@@ -6,25 +6,15 @@
 
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "primec/ast/Ast.h"
+#include "primec/hir/HirContractClauses.h"
 #include "primec/ir/Ir.h"
 #include "core/IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 
-// One runtime-checkable require(...) contract on a definition, rebuilt as the
-// comparison expression the normal expression emitter can lower.
-struct RequirementContractCheck {
-  Expr predicate;
-  std::string sourceText;
-};
-
-// Collects the runtime-checkable require(...) contracts on a definition.
-// Compile-time predicates (already discharged by semantic validation) are
-// skipped. Returns false when a contract names a runtime operand this
-// lowering slice cannot emit, so contracts never silently lose their check.
-bool collectRequirementContractChecks(const Definition &definition,
-                                      std::vector<RequirementContractCheck> &checksOut,
-                                      std::string &error);
+using RequirementContractCheck = ContractCheck;
+using primec::collectEnsureContractChecks;
+using primec::collectRequirementContractChecks;
 
 // Emits the function-entry precondition checks for the runtime contracts on a
 // definition. On contract failure the lowered code prints a deterministic
@@ -35,12 +25,6 @@ bool emitRequirementContractChecks(
     const std::function<bool(const Expr &)> &emitPredicateExpr,
     const InternRuntimeErrorStringFn &internString,
     std::string &error);
-
-// The runtime-checkable ensure(...) postconditions of a definition. A predicate over a name that is neither a
-// parameter nor `result`, or one that is not a comparison, is an error: a postcondition has no compile-time discharge.
-bool collectEnsureContractChecks(const Definition &definition,
-                                 std::vector<RequirementContractCheck> &checksOut,
-                                 std::string &error);
 
 // Emits the postcondition checks of a definition after its body, with the returned value in the local named
 // `result` of the caller's locals. A failed check prints `ensure contract failed on <definition>: <predicate>` to

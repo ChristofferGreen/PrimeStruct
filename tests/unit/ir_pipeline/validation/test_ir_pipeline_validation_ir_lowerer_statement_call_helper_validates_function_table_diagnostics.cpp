@@ -1003,11 +1003,10 @@ TEST_CASE("ir lowerer comparison helper lowers string equality byte-by-byte") {
   CHECK(result == primec::ir_lowerer::OperatorComparisonEmitResult::Handled);
   CHECK(error.empty());
   // self, other, count(self), count(other), and the byte-compare's
-  // not_equal(at(self,i), at(other,i)) (one call - the mock emitExpr
-  // doesn't itself recurse into that node's own args, matching how emitExpr
-  // is only invoked once per top-level synthetic sub-expression here) each
-  // go through the real emitExpr callback (5 total).
-  CHECK(emitCount == 5);
+  // at(self,i) and at(other,i) (the bytes compare with the i32 inequality
+  // the helper pushes itself) each go through the real emitExpr callback
+  // (6 total).
+  CHECK(emitCount == 6);
   CHECK_FALSE(instructions.empty());
   // Ends by leaving the boolean result on the stack via a LoadLocal of the
   // result local this helper allocates last in its four-temp-local sequence

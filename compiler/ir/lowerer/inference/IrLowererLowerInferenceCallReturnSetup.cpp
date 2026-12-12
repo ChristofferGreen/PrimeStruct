@@ -30,17 +30,9 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
     return false;
   }
 
-  const auto *defMap = input.defMap;
   const auto resolveExprPath = input.resolveExprPath;
   const auto isArrayCountCall = input.isArrayCountCall;
   const auto isStringCountCall = input.isStringCountCall;
-  const auto resolveMethodCallDefinitionNoProbeError =
-      [&stateInOut, &errorOut](const Expr &candidate, const LocalMap &candidateLocals) -> const Definition * {
-    const std::string priorError = errorOut;
-    const Definition *resolved = stateInOut.resolveMethodCallDefinition(candidate, candidateLocals);
-    errorOut = priorError;
-    return resolved;
-  };
   auto isNamespacedCollectionReceiverProbeCall = [](const Expr &candidate) {
     if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
         candidate.name().empty()) {
@@ -85,11 +77,7 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
   stateInOut.inferCallExprDirectReturnKind =
       [isArrayCountCall,
        isStringCountCall,
-       defMap,
-       resolveExprPath,
-       &stateInOut,
        isNamespacedCollectionReceiverProbeCall,
-       resolveMethodCallDefinitionNoProbeError,
        resolveDefinitionCallReturnKindForCandidate](
           const Expr &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
         return resolveCallExpressionReturnKind(
@@ -106,61 +94,15 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
               return resolveDefinitionCallReturnKindForCandidate(candidate, candidateKindOut, matchedOut);
             },
             [&](const Expr &candidate,
-                const LocalMap &candidateLocals,
+                const LocalMap &,
                 LocalInfo::ValueKind &candidateKindOut,
                 bool &matchedOut) {
-              if (callHasHirExpr(candidate)) {
-                bool hirMatched = false;
-                const bool hirResolved =
-                    resolveCallReturnKindFromHir(candidate, false, candidateKindOut, &hirMatched);
-                if (hirMatched) {
-                  matchedOut = true;
-                  return hirResolved;
-                }
-                if (!isNamespacedCollectionReceiverProbeCall(candidate)) {
-                  matchedOut = false;
-                  return false;
-                }
-                return resolveDefinitionCallReturnKindForCandidate(
-                    candidate, candidateKindOut, matchedOut);
-              }
-              bool countMethodResolved = false;
-              if (resolveCountMethodCallReturnKind(candidate,
-                                                   candidateLocals,
-                                                   isArrayCountCall,
-                                                   isStringCountCall,
-                                                   resolveMethodCallDefinitionNoProbeError,
-                                                   stateInOut.getReturnInfo,
-                                                   false,
-                                                   candidateKindOut,
-                                                   &countMethodResolved,
-                                                   stateInOut.inferExprKind,
-                                                   stateInOut.semanticProgram,
-                                                   stateInOut.semanticIndex)) {
-                matchedOut = countMethodResolved;
-                return true;
-              }
-              if (countMethodResolved) {
+              bool hirMatched = false;
+              const bool hirResolved =
+                  resolveCallReturnKindFromHir(candidate, false, candidateKindOut, &hirMatched);
+              if (hirMatched) {
                 matchedOut = true;
-                return false;
-              }
-              bool capacityMethodResolved = false;
-              const bool capacityResolved = resolveCapacityMethodCallReturnKind(candidate,
-                                                                                candidateLocals,
-                                                                                resolveMethodCallDefinitionNoProbeError,
-                                                                                stateInOut.getReturnInfo,
-                                                                                false,
-                                                                                candidateKindOut,
-                                                                                &capacityMethodResolved,
-                                                                                stateInOut.semanticProgram,
-                                                                                stateInOut.semanticIndex);
-              if (capacityResolved) {
-                matchedOut = true;
-                return true;
-              }
-              if (capacityMethodResolved) {
-                matchedOut = true;
-                return false;
+                return hirResolved;
               }
               if (!isNamespacedCollectionReceiverProbeCall(candidate)) {
                 matchedOut = false;
@@ -169,29 +111,10 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
               return resolveDefinitionCallReturnKindForCandidate(candidate, candidateKindOut, matchedOut);
             },
             [&](const Expr &candidate,
-                const LocalMap &candidateLocals,
+                const LocalMap &,
                 LocalInfo::ValueKind &candidateKindOut,
                 bool &matchedOut) {
-              if (callHasHirExpr(candidate)) {
-                return resolveCallReturnKindFromHir(
-                    candidate, false, candidateKindOut, &matchedOut);
-              }
-              bool methodResolved = false;
-              const bool resolved = resolveMethodCallReturnKind(candidate,
-                                                                candidateLocals,
-                                                                resolveMethodCallDefinitionNoProbeError,
-                                                                [&](const Expr &callExpr) {
-                                                                  return ir_lowerer::resolveDefinitionCall(
-                                                                      callExpr, *defMap, resolveExprPath);
-                                                                },
-                                                                stateInOut.getReturnInfo,
-                                                                false,
-                                                                candidateKindOut,
-                                                                &methodResolved,
-                                                                stateInOut.semanticProgram,
-                                                                stateInOut.semanticIndex);
-              matchedOut = methodResolved;
-              return resolved;
+              return resolveCallReturnKindFromHir(candidate, false, candidateKindOut, &matchedOut);
             },
             kindOut);
       };

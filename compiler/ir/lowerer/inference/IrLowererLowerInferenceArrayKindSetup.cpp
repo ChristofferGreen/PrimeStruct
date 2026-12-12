@@ -155,13 +155,6 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
   const auto isStringCountCall = input.isStringCountCall;
   const auto *semanticProgram = stateInOut.semanticProgram;
   const auto *semanticIndex = stateInOut.semanticIndex;
-  const auto resolveMethodCallDefinitionNoProbeError =
-      [&stateInOut, &errorOut](const Expr &candidate, const LocalMap &candidateLocals) -> const Definition * {
-    const std::string priorError = errorOut;
-    const Definition *resolved = stateInOut.resolveMethodCallDefinition(candidate, candidateLocals);
-    errorOut = priorError;
-    return resolved;
-  };
   auto isZeroFieldStructDef = [](const Definition &def) -> bool {
     if (!isStructDefinition(def)) {
       return false;
@@ -205,7 +198,6 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
                                       isArrayCountCall,
                                       isStringCountCall,
                                       isZeroFieldStructDef,
-                                      resolveMethodCallDefinitionNoProbeError,
                                       semanticProgram,
                                       semanticIndex,
                                       &stateInOut](const Expr &expr,
@@ -239,40 +231,11 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
           return resolveDefinitionCallReturnKindFromHir(
               candidate, resolveExprPath(candidate), true, kindOut);
         },
-        [&](const Expr &candidate, const LocalMap &candidateLocals, LocalInfo::ValueKind &kindOut) {
-          if (callHasHirExpr(candidate)) {
-            return resolveCallReturnKindFromHir(candidate, true, kindOut);
-          }
-          return resolveCountMethodCallReturnKind(candidate,
-                                                  candidateLocals,
-                                                  isArrayCountCall,
-                                                  isStringCountCall,
-                                                  resolveMethodCallDefinitionNoProbeError,
-                                                  stateInOut.getReturnInfo,
-                                                  true,
-                                                  kindOut,
-                                                  nullptr,
-                                                  stateInOut.inferExprKind,
-                                                  stateInOut.semanticProgram,
-                                                  stateInOut.semanticIndex);
+        [&](const Expr &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+          return resolveCallReturnKindFromHir(candidate, true, kindOut);
         },
-        [&](const Expr &candidate, const LocalMap &candidateLocals, LocalInfo::ValueKind &kindOut) {
-          if (callHasHirExpr(candidate)) {
-            return resolveCallReturnKindFromHir(candidate, true, kindOut);
-          }
-          return resolveMethodCallReturnKind(
-              candidate,
-              candidateLocals,
-              resolveMethodCallDefinitionNoProbeError,
-              [&](const Expr &callExpr) {
-                return ir_lowerer::resolveDefinitionCall(callExpr, *defMap, resolveExprPath);
-              },
-              stateInOut.getReturnInfo,
-              true,
-              kindOut,
-              nullptr,
-              stateInOut.semanticProgram,
-              stateInOut.semanticIndex);
+        [&](const Expr &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+          return resolveCallReturnKindFromHir(candidate, true, kindOut);
         });
   };
   return true;

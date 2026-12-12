@@ -87,8 +87,9 @@ bool resolveCallReturnKindFromHir(const Expr &callExpr,
                                   LocalInfo::ValueKind &kindOut,
                                   bool *matchedOut = nullptr);
 
-// Whether the HIR in scope has an expression for `callExpr`. A call the lowerer rewrote or built itself (no semantic node id),
-// and an expression of a contract clause, have none.
-bool callHasHirExpr(const Expr &callExpr);
+// The scalar kind of the value a `Result` call yields (`tryAt` of a map), read from the HIR type of the call `callExpr` in
+// scope: `Result<V, E>` gives the kind of `V`. Returns false when no HIR is in scope, it has no expression for the call, or
+// the value is not a scalar.
+bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &kindOut);
 
 } // namespace primec::ir_lowerer

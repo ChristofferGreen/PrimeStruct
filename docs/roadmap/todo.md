@@ -150,8 +150,7 @@ of sync with them.
 | TODO-6318 | x86_64 native and the JIT emit `CallIndirect` | ready | lib-shapes-backends |
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
-| TODO-7470 | Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind resolvers | ready | gemini-audit |
-| TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | blocked | gemini-audit |
+| TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | ready | gemini-audit |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7506 | A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR | ready | gemini-audit |
@@ -707,26 +706,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
   - children: TODO-7351 (done: the module and its index reach `IrLowerer`), TODO-7362 (the lowerer's value-kind policy as a function of the HIR type), TODO-7352..TODO-7356 (one helper family each), TODO-7357 (the signature). This block closes when TODO-7357 does.
 
-- [~] TODO-7470: Give lowerer-rewritten and contract calls a HIR answer and delete the method/count/capacity return-kind resolvers
+- [~] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
   - owner: ai
   - status: ready
   - claimed_by: lang-b (worktree-agent-af53343ab5e8b0023), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7352
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7449, TODO-7450
-  - scope: `resolveMethodCallReturnKind`, `resolveCountMethodCallReturnKind` and `resolveCapacityMethodCallReturnKind` still answer calls the HIR has no expression for: a call the lowerer rewrites or builds with `semanticNodeId = 0` (`IrLowererCountAccessCalls.cpp`, `IrLowererInlineCallDispatcher.cpp`, `IrLowererCollectionAccessCalls.cpp`, ...) and the expressions of a `require`/`ensure` clause (`require(count(values) > 0)`). Repro: drop the `callHasHirExpr` guards of the two inference setups so they answer from HIR alone; the full release ctest then fails `program_matrix_results_22_22`, `program_matrix_results_24_24` (an `at` the stdlib file code rewrites) and `generic_requirements_8_8`, `generic_requirements_9_9` (`[return<int> require(count(values) > 0) effects(none)] first_value([vector<int>] values)`: "unsupported operand types for greater_than"); about 40 such calls occur in the suite. Either the rewrite keeps the node id of the call it replaces (or records it) so the HIR expression is found, or HIR lowers the contract clauses; then the three resolvers, their `resolveCapacity`/`resolveCount` helpers and the tryAt result site (`results/IrLowererResultHelpers.cpp`) read HIR only and the functions are deleted. Unit tests of the deleted functions are replaced by HIR-path tests, each named in the commit body.
-  - acceptance:
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
-    - no call reaches the stages without a HIR expression over the whole release suite (counter, not committed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the three resolvers, the node ids of the rewrites, and contract clauses in HIR.
-
-- [~] TODO-7352: Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*`
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7470
-  - claimed_by: lang-b (worktree-agent-a2557442c49192cff), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit

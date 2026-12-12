@@ -8,8 +8,8 @@
 
 namespace {
 
-using primec::ir_lowerer::callHasHirExpr;
 using primec::ir_lowerer::resolveCallReturnKindFromHir;
+using primec::ir_lowerer::resolveResultValueKindFromHir;
 using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
 
 // A module of functions with method calls and builtin calls named by their semantic node id.
@@ -159,6 +159,43 @@ TEST_CASE("hir method call: a non-method call of a builtin helper reads its type
   CHECK_FALSE(call.matched);
 }
 
+TEST_CASE(
+    "hir method call: capacity, get and ref builtins read the type of the call, qualified or not") {
+  MethodCallFixture fixture;
+  const primec::Expr capacity = fixture.addBuiltin("capacity", "i32", true);
+  const primec::Expr qualifiedCount =
+      fixture.addBuiltin("/std/collections/vector/count", "i32", false);
+  const primec::Expr get = fixture.addBuiltin("get", "f64", true);
+  const primec::Expr ref = fixture.addBuiltin("ref", "Reference<u64>", true);
+  const primec::Expr push = fixture.addBuiltin("push", "void", true);
+  const primec::ir_lowerer::HirLoweringScope scope(&fixture.module);
+
+  CHECK(resolve(capacity, false).kind == ValueKind::Int32);
+  CHECK(resolve(qualifiedCount, false).kind == ValueKind::Int32);
+  CHECK(resolve(get, false).kind == ValueKind::Float64);
+  CHECK(resolve(ref, false).kind == ValueKind::UInt64);
+  CHECK_FALSE(resolve(push, false).resolved);
+}
+
+TEST_CASE("hir method call: the value kind of a Result call is read from its HIR type") {
+  MethodCallFixture fixture;
+  const primec::Expr scalar = fixture.addBuiltin("tryAt", "Result<i64, ContainerError>", true);
+  const primec::Expr row = fixture.addBuiltin("tryAt", "Result<Row, ContainerError>", true);
+  const primec::Expr notResult = fixture.addBuiltin("tryAt", "i32", true);
+  primec::Expr noExpression = scalar;
+  noExpression.semanticNodeId = 0;
+  ValueKind kind = ValueKind::Unknown;
+  {
+    const primec::ir_lowerer::HirLoweringScope scope(&fixture.module);
+    CHECK(resolveResultValueKindFromHir(scalar, kind));
+    CHECK(kind == ValueKind::Int64);
+    CHECK_FALSE(resolveResultValueKindFromHir(row, kind));
+    CHECK_FALSE(resolveResultValueKindFromHir(notResult, kind));
+    CHECK_FALSE(resolveResultValueKindFromHir(noExpression, kind));
+  }
+  CHECK_FALSE(resolveResultValueKindFromHir(scalar, kind));
+}
+
 TEST_CASE("hir method call: a call with no HIR expression is not answered") {
   MethodCallFixture fixture;
   const primec::Expr known = fixture.addBuiltin("count", "i32", true);
@@ -168,13 +205,10 @@ TEST_CASE("hir method call: a call with no HIR expression is not answered") {
   unknown.semanticNodeId = 999;
   {
     const primec::ir_lowerer::HirLoweringScope scope(&fixture.module);
-    CHECK(callHasHirExpr(known));
-    CHECK_FALSE(callHasHirExpr(rewritten));
-    CHECK_FALSE(callHasHirExpr(unknown));
+    CHECK(resolve(known, false).matched);
     CHECK_FALSE(resolve(rewritten, false).matched);
     CHECK_FALSE(resolve(unknown, false).matched);
   }
-  CHECK_FALSE(callHasHirExpr(known));
   CHECK_FALSE(resolve(known, false).matched);
 }
 

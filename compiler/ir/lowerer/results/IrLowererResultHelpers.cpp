@@ -2,6 +2,7 @@
 
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -987,16 +988,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     }
 
     LocalInfo::ValueKind builtinTryAtKind = LocalInfo::ValueKind::Unknown;
-    bool methodResolved = false;
-    if (resolveMethodCallReturnKind(expr,
-                                    localsIn,
-                                    resolveMethodCallFn,
-                                    resolveDefinitionCallFn,
-                                    lookupReturnInfoFn,
-                                    false,
-                                    builtinTryAtKind,
-                                    &methodResolved) &&
-        methodResolved && assignTryAtMapResultInfo(builtinTryAtKind)) {
+    if (resolveResultValueKindFromHir(expr, builtinTryAtKind) &&
+        assignTryAtMapResultInfo(builtinTryAtKind)) {
       return true;
     }
   }

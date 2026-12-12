@@ -1,6 +1,7 @@
 #include "third_party/doctest.h"
 
 #include "primec/hir/Hir.h"
+#include "primec/hir/HirContractClauses.h"
 #include "primec/hir/HirIndex.h"
 #include "primec/hir/HirLowerer.h"
 #include "primec/hir/HirPrinter.h"
@@ -685,6 +686,37 @@ main() {
   CHECK(index.findExpr(0) == nullptr);
   CHECK(index.findStmt(0xFFFFFFFFFFFFull) == nullptr);
   CHECK(index.findLocal(0xFFFFFFFFFFFFull) == nullptr);
+}
+
+TEST_CASE("hir lowers the call operands of a runtime contract under their contract node ids") {
+  const std::string source = R"(
+import /std/collections/vector
+
+[return<int> require(count(values) > 0) effects(none)]
+first_value([vector<int>] values) {
+  return(at(values, 0))
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [vector<int> mut] values{}
+  push(values, 41)
+  return(first_value(values))
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const primec::HirFunction *function = findHirFunctionByPath(module, "/first_value");
+  REQUIRE(function != nullptr);
+  REQUIRE(function->semanticNodeId != 0);
+  const primec::HirIndex index(module);
+  const primec::HirExpr *count =
+      index.findExpr(primec::contractOperandNodeId(function->semanticNodeId, "require", 1, 1, 0));
+  REQUIRE(count != nullptr);
+  CHECK(module.types.canonicalText(count->typeId) == "i32");
+  CHECK(index.findExpr(primec::contractOperandNodeId(
+            function->semanticNodeId, "require", 1, 1, 1)) == nullptr);
 }
 
 TEST_SUITE_END();
