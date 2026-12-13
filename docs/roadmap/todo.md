@@ -1247,10 +1247,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - both x86_64 paths take the encodings from one unit; the numeric matrix passes on x86_64 native
   - stop_rule: x86_64 pure opcodes only.
 
-- [~] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
+- [ ] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
   - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-13
+  - status: blocked
+  - blocked_on: a user decision: the measured cost of the uncontended lock
   - created_at: 2026-12-12
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
@@ -1260,6 +1260,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `MrsThreadPointer` and `AndClearLowBits` are gone; mutex and rwlock suites pass; the lock benchmark is not slower beyond noise (numbers in the commit)
   - stop_rule: the lock token only.
   - notes: held back 2026-12-12: the thread pointer is also the thread identity of the pooled heap's hot path (`emitHeapResolveState`, `ThreadHeap.h`), so replacing it in the lock routines alone removes no dependency and adds a library call to the uncontended lock. It is decided together with TODO-7495 (what the native heap becomes); then both go at once.
+  - notes_2026_12_13: the change is ready on the local branch `hold-todo-7494` (d2945a32f, gate 3641/3641 green), not landed. It makes the uncontended lock slower: 25 interleaved runs, median/min ms before -> after, lock_main 30.4/22.2 -> 35.2/28.9 (about 1 ns per lock or unlock for the `pthread_self` stub call), lock_tasks 39.1/34.0 -> 47.7/33.9; size +16 bytes. That fails the acceptance "not slower beyond noise"; land it only if the user accepts the cost for dropping the `TPIDRRO_EL0` read.
 
 - [~] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
   - owner: ai
