@@ -162,7 +162,6 @@ of sync with them.
 | TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | blocked | gemini-audit |
 | TODO-7524 | The inline, emit, pipeline, result and struct lowering read method-call targets from HIR | blocked | gemini-audit |
 | TODO-7525 | Delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
-| TODO-7526 | The call fallback of the expression-kind inference reads collection access kinds from HIR | ready | gemini-audit |
 | TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
@@ -172,6 +171,7 @@ of sync with them.
 | TODO-7556 | The range-for desugar gives its `at` and `count` calls node ids | ready | gemini-audit |
 | TODO-7557 | A `pushByte` call of a `String` has a node id and no HIR expression | ready | gemini-audit |
 | TODO-7558 | The HIR callee of a vector method call is the stdlib definition the lowerer routes it to | ready | gemini-audit |
+| TODO-7559 | An `if` call the control-flow fallback resolves has no HIR expression | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -202,8 +202,8 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7526 (gemini-audit): The call fallback of the expression-kind inference reads collection access kinds from HIR
 - TODO-7558 (gemini-audit): The HIR callee of a vector method call is the stdlib definition the lowerer routes it to
+- TODO-7559 (gemini-audit): An `if` call the control-flow fallback resolves has no HIR expression
 
 ### Immediate Next 10
 
@@ -907,29 +907,14 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: the family files only.
 
-- [~] TODO-7526: The call fallback of the expression-kind inference reads collection access kinds from HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a9dcefd418ced9f54), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: `compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp` `runLowerInferenceExprKindCallFallbackSetup` (about 390 lines: collection access value kinds, field-access collection info) reads `HirExpr::typeId` and `HirFieldAccessExpr` of the call or field access; the dual counter compares the HIR kind with the AST kind per access shape first.
-  - acceptance:
-    - `runLowerInferenceExprKindCallFallbackSetup` holds no AST access-kind derivation
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
-    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted (counter, not committed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the call fallback function only.
-
 - [ ] TODO-7527: Delete `IrLowererLowerInferenceFallbackSetup.cpp`
   - owner: ai
   - status: blocked
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7526
+  - blocked_on: TODO-7559
+  - depends_on: TODO-7559
   - scope: The operator, control-flow and pointer fallbacks (`runLowerInferenceExprKindCallOperatorFallbackSetup`, `...ControlFlowFallbackSetup`, `...PointerFallbackSetup`, about 270 lines) read the type of the operator, `if`/`match` and pointer expressions from `HirExpr::typeId`; with TODO-7526 done the file is empty and deleted.
   - acceptance:
     - `compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp` does not exist
@@ -967,6 +952,19 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
     - `./scripts/compile.sh --release` green
   - stop_rule: `pushByte` calls with an id and no HIR expression only; the ~34 `plus` calls with the same symptom are separate until the same cause is shown.
+
+- [ ] TODO-7559: An `if` call the control-flow fallback resolves has no HIR expression
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-13
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - scope: A stage dual counter in `IrLowererLowerInferenceDispatchSetup.cpp` (the stages after the call kind: operator, control-flow, pointer fallback), over the whole release suite (3639 tests), saw 4 three-argument `if` calls for which the control-flow fallback answers Int32 from the AST and `HirIndex::findExpr(expr.hirNodeId())` finds no expression (the node id is zero or names no HIR expression). TODO-7527 cannot read the kind from the HIR while these exist. Find which test program makes them (the counter log has no test name; bisect with `ctest -R` over the compile-run shards under a counter build) and give the producing rewrite a node id, or the HIR lowering an expression for it.
+  - acceptance:
+    - the stage counter reads no control-flow call with an AST answer and no HIR expression over the release suite
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the producing site of those `if` calls only.
 
 - [ ] TODO-7558: The HIR callee of a vector method call is the stdlib definition the lowerer routes it to
   - owner: ai

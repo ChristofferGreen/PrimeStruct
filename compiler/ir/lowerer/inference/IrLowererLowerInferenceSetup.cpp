@@ -227,19 +227,7 @@ bool runLowerInferenceSetup(const LowerInferenceSetupInput &input,
           errorOut)) {
     return false;
   }
-  if (!runLowerInferenceExprKindCallFallbackSetup(
-          {
-              .defMap = input.defMap,
-              .resolveExprPath = input.resolveExprPath,
-              .isArrayCountCall = input.isArrayCountCall,
-              .isStringCountCall = input.isStringCountCall,
-              .isVectorCapacityCall = input.isVectorCapacityCall,
-              .isEntryArgsName = input.isEntryArgsName,
-              .inferStructExprPath = input.inferStructExprPath,
-              .resolveStructFieldSlot = input.resolveStructFieldSlot,
-          },
-          stateOut,
-          errorOut)) {
+  if (!runLowerInferenceExprKindCallFallbackSetup(stateOut, errorOut)) {
     return false;
   }
   if (!runLowerInferenceExprKindCallOperatorFallbackSetup(

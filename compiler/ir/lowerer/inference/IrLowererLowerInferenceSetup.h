@@ -92,17 +92,6 @@ struct LowerInferenceExprKindCallReturnSetupInput {
   ExprLocalsPredicateFn isArrayCountCall = {};
   ExprLocalsPredicateFn isStringCountCall = {};
 };
-struct LowerInferenceExprKindCallFallbackSetupInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
-
-  ExprStringFn resolveExprPath = {};
-  ExprLocalsPredicateFn isArrayCountCall = {};
-  ExprLocalsPredicateFn isStringCountCall = {};
-  ExprLocalsPredicateFn isVectorCapacityCall = {};
-  ExprLocalsPredicateFn isEntryArgsName = {};
-  InferSetupInferenceStructExprPathFn inferStructExprPath = {};
-  ResolveStructFieldSlotFn resolveStructFieldSlot = {};
-};
 struct LowerInferenceExprKindCallOperatorFallbackSetupInput {
   bool hasMathImport = false;
   SetupInferenceCombineNumericKindsFn combineNumericKinds = {};
@@ -241,8 +230,7 @@ bool runLowerInferenceExprKindCallBaseSetup(const LowerInferenceExprKindCallBase
 bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallReturnSetupInput &input,
                                               LowerInferenceSetupBootstrapState &stateInOut,
                                               std::string &errorOut);
-bool runLowerInferenceExprKindCallFallbackSetup(const LowerInferenceExprKindCallFallbackSetupInput &input,
-                                                LowerInferenceSetupBootstrapState &stateInOut,
+bool runLowerInferenceExprKindCallFallbackSetup(LowerInferenceSetupBootstrapState &stateInOut,
                                                 std::string &errorOut);
 bool runLowerInferenceExprKindCallOperatorFallbackSetup(
     const LowerInferenceExprKindCallOperatorFallbackSetupInput &input,
