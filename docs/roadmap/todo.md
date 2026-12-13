@@ -788,9 +788,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the probe shows none of this class
   - stop_rule: these bindings only.
 
-- [ ] TODO-7507: A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR
+- [~] TODO-7507: A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
