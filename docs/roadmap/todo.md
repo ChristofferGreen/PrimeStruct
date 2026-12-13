@@ -758,9 +758,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
-- [ ] TODO-7506: A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR
+- [~] TODO-7506: A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
