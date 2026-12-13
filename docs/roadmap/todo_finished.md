@@ -3360,6 +3360,7 @@ are left unarchived.
 | TODO-7556 | The range-for desugar gives its `at` and `count` calls node ids | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7557 | A `pushByte` call of a `String` has a node id and no HIR expression | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7558 | The HIR callee of a vector method call is the stdlib definition the lowerer routes it to | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7559 | An `if` call the control-flow fallback resolves has no HIR expression | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7570 | The heap, thread-state and lock encodings the runtime blob left unused are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7571 | The arm64 string arena routines run in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 

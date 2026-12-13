@@ -498,6 +498,8 @@ bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error) {
     ifCall.mutableTransforms() = expr.transforms();
     ifCall.mutableArgs() = {expr.args()[0], expr.args()[1], expr.args()[2]};
     ifCall.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
+    // The `if` answers for the match it replaces: the HIR knows the match under its node id.
+    ifCall.rewrittenFromNodeId = expr.hirNodeId();
     out = std::move(ifCall);
     return true;
   }
@@ -537,6 +539,7 @@ bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error) {
     }
     ifCall.mutableArgs() = {std::move(cond), std::move(branch), std::move(elseBranch)};
     ifCall.mutableArgNames() = {std::nullopt, std::nullopt, std::nullopt};
+    ifCall.rewrittenFromNodeId = expr.hirNodeId();
     currentElse = std::move(ifCall);
   }
   currentElse.mutableTransforms() = expr.transforms();

@@ -163,7 +163,7 @@ of sync with them.
 | TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | ready | gemini-audit |
 | TODO-7524 | The inline, emit, pipeline, result and struct lowering read method-call targets from HIR | ready | gemini-audit |
 | TODO-7525 | Delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
-| TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
+| TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
@@ -924,13 +924,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [~] TODO-7527: Delete `IrLowererLowerInferenceFallbackSetup.cpp`
   - owner: ai
-  - status: blocked
+  - status: ready
   - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - blocked_on: TODO-7559
-  - depends_on: TODO-7559
+  - depends_on: TODO-6859
   - scope: The operator, control-flow and pointer fallbacks (`runLowerInferenceExprKindCallOperatorFallbackSetup`, `...ControlFlowFallbackSetup`, `...PointerFallbackSetup`, about 270 lines) read the type of the operator, `if`/`match` and pointer expressions from `HirExpr::typeId`; with TODO-7526 done the file is empty and deleted.
   - acceptance:
     - `compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp` does not exist
@@ -938,20 +937,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted (counter, not committed)
     - `./scripts/compile.sh --release` green
   - stop_rule: the file named only.
-
-- [~] TODO-7559: An `if` call the control-flow fallback resolves has no HIR expression
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - scope: A stage dual counter in `IrLowererLowerInferenceDispatchSetup.cpp` (the stages after the call kind: operator, control-flow, pointer fallback), over the whole release suite (3639 tests), saw 4 three-argument `if` calls for which the control-flow fallback answers Int32 from the AST and `HirIndex::findExpr(expr.hirNodeId())` finds no expression (the node id is zero or names no HIR expression). TODO-7527 cannot read the kind from the HIR while these exist. Find which test program makes them (the counter log has no test name; bisect with `ctest -R` over the compile-run shards under a counter build) and give the producing rewrite a node id, or the HIR lowering an expression for it.
-  - acceptance:
-    - the stage counter reads no control-flow call with an AST answer and no HIR expression over the release suite
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the producing site of those `if` calls only.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai
