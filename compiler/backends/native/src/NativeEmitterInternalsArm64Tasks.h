@@ -97,10 +97,8 @@ inline void Arm64Emitter::emitTaskRuntime(std::vector<std::pair<size_t, size_t>>
   if (sync_) {
     // The new thread runs program code from now on (the spawner is one of the live threads, so a waiter that counts
     // before this add cannot see everyone blocked).
-    emitSyncAddress();
-    emitAddRegImm(10, 9, static_cast<uint16_t>(arm64_sync::LiveOffset));
-    emitMovImm64(11, 1);
-    emit(arm64_atomics::ldaddal(11, 12, 10));
+    emit(encodeBl(static_cast<int32_t>(syncEntry(native_runtime::SyncEntry::TaskSpawned)) -
+                  static_cast<int32_t>(currentWordIndex())));
   }
   emit(movSpToReg(0));
   callImport("pthread_attr_init");
@@ -173,18 +171,9 @@ inline void Arm64Emitter::emitTaskRuntime(std::vector<std::pair<size_t, size_t>>
     emit(encodeLdrRegBase(1, 31, 96));
     emit(encodeStrRegBase(0, 1, static_cast<uint16_t>(BlockResult)));
     if (sync_) {
-      // With the gate held: the task is done, one thread fewer runs, everyone who sleeps looks again.
-      emit(
-          encodeBl(static_cast<int32_t>(syncGateLock_) - static_cast<int32_t>(currentWordIndex())));
-      emit(encodeLdrRegBase(1, 31, 96));
-      emitMovImm64(2, 1);
-      emit(encodeStrRegBase(2, 1, static_cast<uint16_t>(BlockDone)));
-      emitSyncAddress();
-      emitAddRegImm(10, 9, static_cast<uint16_t>(arm64_sync::LiveOffset));
-      emitMovImm64(11, ~0ull);
-      emit(arm64_atomics::ldaddal(11, 12, 10));
-      emit(encodeBl(static_cast<int32_t>(syncSignal_) - static_cast<int32_t>(currentWordIndex())));
-      emit(encodeBl(static_cast<int32_t>(syncGateUnlock_) -
+      // The task is done: one thread fewer runs, everyone who sleeps looks again.
+      emit(encodeLdrRegBase(0, 31, 96));
+      emit(encodeBl(static_cast<int32_t>(syncEntry(native_runtime::SyncEntry::TaskFinished)) -
                     static_cast<int32_t>(currentWordIndex())));
     }
     emit(encodeLdrRegBase(0, 31, 104));
@@ -244,20 +233,8 @@ inline void Arm64Emitter::emitTaskRuntime(std::vector<std::pair<size_t, size_t>>
     }
     if (sync_) {
       // Sleep until the thread's function has returned (a wait that can never finish is the deadlock fault), then
-      // join it. [24] holds the round this thread was counted in.
-      emit(encodeStrRegBase(31, 31, 24));
-      emit(
-          encodeBl(static_cast<int32_t>(syncGateLock_) - static_cast<int32_t>(currentWordIndex())));
-      const size_t doneLoop = currentWordIndex();
-      emit(encodeLdrRegBase(1, 31, 8));
-      emit(encodeLdrRegBase(2, 1, static_cast<uint16_t>(BlockDone)));
-      const size_t isDone = currentWordIndex();
-      emit(cbnzW(2, 0));
-      emit(0x910003E0u | (24u << 10)); // ADD x0, sp, #24
-      emit(encodeBl(static_cast<int32_t>(syncSleep_) - static_cast<int32_t>(currentWordIndex())));
-      emit(encodeB(static_cast<int32_t>(doneLoop) - static_cast<int32_t>(currentWordIndex())));
-      patchWord(isDone, cbnzW(2, static_cast<int32_t>(currentWordIndex() - isDone)));
-      emit(encodeBl(static_cast<int32_t>(syncGateUnlock_) -
+      // join it.
+      emit(encodeBl(static_cast<int32_t>(syncEntry(native_runtime::SyncEntry::TaskWaitDone)) -
                     static_cast<int32_t>(currentWordIndex())));
       emit(encodeLdrRegBase(0, 31, 8));
     }

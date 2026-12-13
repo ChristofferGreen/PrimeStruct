@@ -2,7 +2,7 @@
 
 // Instruction encodings and layout constants of the concurrency support of the arm64 emitter: the task block and
 // the thread entry (arm64_tasks), the atomic instructions (arm64_atomics), the per-thread allocator states
-// (arm64_theap) and the wait state of locks and conditions (arm64_sync). Included before the heap routines, which use
+// (arm64_theap). Included before the heap routines, which use
 // them.
 
 namespace arm64_tasks {
@@ -156,15 +156,3 @@ inline uint32_t sxtw(uint8_t rd, uint8_t rn) {
 
 } // namespace arm64_atomics
 
-namespace arm64_sync {
-
-constexpr uint64_t GateOffset = 0;
-constexpr uint64_t ChangedOffset = 64;
-constexpr uint64_t SleepersOffset = 112;
-constexpr uint64_t LiveOffset = 120;
-constexpr uint64_t BlockedOffset = 128;
-constexpr uint64_t RoundOffset = 136;
-constexpr uint32_t MrsThreadPointer = 0xD53BD060u; // MRS x0, TPIDRRO_EL0
-constexpr uint32_t AndClearLowBits = 0x927DF000u;  // AND x0, x0, #~7 (rn and rd in bits 5 and 0)
-
-} // namespace arm64_sync

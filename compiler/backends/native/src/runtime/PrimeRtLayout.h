@@ -27,6 +27,13 @@
 #define PRT_KEY_OFFSET (PRT_STATE_BYTES + 24)
 #define PRT_POOL_HEAD_OFFSET (PRT_STATE_BYTES + 40)
 #define PRT_RUNTIME_WORDS_END (PRT_STATE_BYTES + 48)
+/* The wait state of locks and conditions follows: the sizes of a pthread_mutex_t and a pthread_cond_t of the system
+   (the C library initializes them) and the words after them. */
+#define PRT_SYNC_GATE_BYTES 64
+#define PRT_SYNC_CONDITION_BYTES 48
+#define PRT_SYNC_BYTES 144
+/* The word of a task block (NativeEmitterInternalsArm64Encodings.h) a finished thread sets. */
+#define PRT_TASK_DONE_OFFSET 32
 /* A state of a spawned thread is a zeroed page; a chunk of a threaded module is aligned to its size and starts with
    the word that names the state that owns it. */
 #define PRT_STATE_PAGE_BYTES 4096

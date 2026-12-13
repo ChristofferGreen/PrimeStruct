@@ -31,20 +31,24 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_DIR = ROOT / "compiler" / "backends" / "native" / "src" / "runtime"
 OUTPUT = ROOT / "compiler" / "backends" / "native" / "src" / "NativeRuntimeBlobData.h"
 
-# The variants of the runtime: the definitions each is compiled with.
-VARIANTS = [
-    ("Plain", ["-DPRT_STATS=0", "-DPRT_THREADED=0"]),
-    ("Stats", ["-DPRT_STATS=1", "-DPRT_THREADED=0"]),
-    ("PlainThreaded", ["-DPRT_STATS=0", "-DPRT_THREADED=1"]),
-    ("StatsThreaded", ["-DPRT_STATS=1", "-DPRT_THREADED=1"]),
-]
-
-# The exported entry points of the runtime, in the order of the generated enum, and those only the variants with
-# threads define.
-ENTRIES = ["rt_heap_alloc", "rt_heap_free", "rt_heap_realloc",
-           "rt_thread_init", "rt_cur_state", "rt_thread_start", "rt_thread_end"]
+# The exported entry points of each translation unit, in the order of the generated enums, and those only the variants
+# with threads define.
+HEAP_ENTRIES = ["rt_heap_alloc", "rt_heap_free", "rt_heap_realloc",
+                "rt_thread_init", "rt_cur_state", "rt_thread_start", "rt_thread_end"]
 THREAD_ENTRIES = {"rt_thread_init", "rt_cur_state", "rt_thread_start", "rt_thread_end"}
+SYNC_ENTRIES = ["rt_sync_init", "rt_task_spawned", "rt_task_finished", "rt_task_wait_done", "rt_mutex_lock",
+                "rt_mutex_unlock", "rt_condition_wait", "rt_condition_notify"]
 ABSENT_ENTRY = "0xFFFFFFFFu"
+
+# The variants of the runtime: (name, source file, definitions, entry enum name, entry points).
+VARIANTS = [
+    ("Plain", "PrimeRt.c", ["-DPRT_STATS=0", "-DPRT_THREADED=0"], "Entry", HEAP_ENTRIES),
+    ("Stats", "PrimeRt.c", ["-DPRT_STATS=1", "-DPRT_THREADED=0"], "Entry", HEAP_ENTRIES),
+    ("PlainThreaded", "PrimeRt.c", ["-DPRT_STATS=0", "-DPRT_THREADED=1"], "Entry", HEAP_ENTRIES),
+    ("StatsThreaded", "PrimeRt.c", ["-DPRT_STATS=1", "-DPRT_THREADED=1"], "Entry", HEAP_ENTRIES),
+    ("Sync", "PrimeRtSync.c", [], "SyncEntry", SYNC_ENTRIES),
+]
+MAX_ENTRIES = max(len(v[4]) for v in VARIANTS)
 
 # The symbol of the allocator state in the data segment; every other undefined symbol is an imported function.
 STATE_SYMBOL = "rt_state"
@@ -99,8 +103,8 @@ def fail(message: str) -> None:
     sys.exit(1)
 
 
-def compile_variant(defines: list[str]) -> bytes:
-    command = ["clang", *CLANG_FLAGS, *defines, "-c", str(RUNTIME_DIR / "PrimeRt.c"), "-o", "-"]
+def compile_variant(source: str, defines: list[str]) -> bytes:
+    command = ["clang", *CLANG_FLAGS, *defines, "-c", str(RUNTIME_DIR / source), "-o", "-"]
     result = subprocess.run(command, capture_output=True)
     if result.returncode != 0:
         fail("clang failed:\n" + result.stderr.decode())
@@ -146,7 +150,7 @@ def parse_object(data: bytes):
     return sections, symbols
 
 
-def build_blob(data: bytes, threaded: bool):
+def build_blob(data: bytes, entry_names: list[str], threaded: bool):
     sections, symbols = parse_object(data)
     content = [s for s in sections if not s.zerofill]
     if any(s.zerofill and s.size for s in sections):
@@ -164,10 +168,10 @@ def build_blob(data: bytes, threaded: bool):
     for symbol in symbols:
         if symbol["defined"] and symbol["external"]:
             name = symbol["name"][1:]
-            if name in ENTRIES:
+            if name in entry_names:
                 entries[name] = symbol["value"]
-    for name in ENTRIES:
-        if (name in THREAD_ENTRIES) == threaded and name not in entries:
+    for name in entry_names:
+        if (name not in THREAD_ENTRIES or threaded) and name not in entries:
             fail(f"missing entry point {name}")
 
     imports: list[str] = []
@@ -246,11 +250,12 @@ def render(variants) -> str:
     out.append("// clang-format off")
     out.append(f'inline constexpr char SourceDigest[] = "{digest()}";')
     out.append("")
-    out.append("enum class Entry : uint8_t {")
-    for name in ENTRIES:
-        out.append("  " + "".join(part.capitalize() for part in name.split("_")[1:]) + ",")
-    out.append("};")
-    out.append(f"inline constexpr size_t EntryCount = {len(ENTRIES)};")
+    for enum, names in (("Entry", HEAP_ENTRIES), ("SyncEntry", SYNC_ENTRIES)):
+        out.append(f"enum class {enum} : uint8_t {{")
+        for name in names:
+            out.append("  " + "".join(part.capitalize() for part in name.split("_")[1:]) + ",")
+        out.append("};")
+    out.append(f"inline constexpr size_t EntryCount = {MAX_ENTRIES}; // the most entry points of a variant")
     out.append(f"inline constexpr uint32_t AbsentEntry = {ABSENT_ENTRY};")
     out.append("")
     out.append("enum class RelocKind : uint8_t { Branch26, Page21, PageOff12 };")
@@ -275,7 +280,7 @@ def render(variants) -> str:
     out.append("  const char *const *imports;")
     out.append("  size_t importCount;")
     out.append("};")
-    for name, blob, entries, imports, relocs in variants:
+    for name, blob, entries, imports, relocs, entry_names in variants:
         out.append("")
         out.append(f"inline constexpr uint32_t {name}Words[] = {{")
         out.extend(words_text(blob))
@@ -294,7 +299,8 @@ def render(variants) -> str:
         if not imports:
             out.append("    nullptr,")
         out.append("};")
-        entry_words = ", ".join(str(entries[e] // 4) if e in entries else ABSENT_ENTRY for e in ENTRIES)
+        words = [str(entries[e] // 4) if e in entries else ABSENT_ENTRY for e in entry_names]
+        entry_words = ", ".join(words + [ABSENT_ENTRY] * (MAX_ENTRIES - len(words)))
         out.append(f"inline constexpr Variant {name}Variant = {{{name}Words, {len(blob) // 4}, {{{entry_words}}}, "
                    f"{name}Relocs, {len(relocs)}, {name}Imports, {len(imports)}}};")
     out.append("// clang-format on")
@@ -309,9 +315,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     results = []
-    for name, defines in VARIANTS:
-        blob, entries, imports, relocs = build_blob(compile_variant(defines), "-DPRT_THREADED=1" in defines)
-        results.append((name, blob, entries, imports, relocs))
+    for name, source, defines, _enum, entry_names in VARIANTS:
+        blob, entries, imports, relocs = build_blob(compile_variant(source, defines), entry_names,
+                                                    "-DPRT_THREADED=1" in defines)
+        results.append((name, blob, entries, imports, relocs, entry_names))
     args.output.write_text(render(results))
 
 

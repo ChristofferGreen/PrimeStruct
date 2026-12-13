@@ -30,14 +30,25 @@ static_assert(arm64_theap::RuntimeBytes == PRT_RUNTIME_WORDS_END - PRT_STATE_BYT
               "runtime blob words");
 static_assert(arm64_theap::StatePageBytes == PRT_STATE_PAGE_BYTES, "runtime blob state page");
 static_assert(arm64_theap::ChunkShift == PRT_CHUNK_SHIFT, "runtime blob chunk alignment");
+static_assert(arm64_tasks::BlockDone == PRT_TASK_DONE_OFFSET, "runtime blob task block");
+static_assert(arm64_theap::RuntimeBytes + PRT_SYNC_BYTES == PRT_STAT_OFFSET - PRT_STATE_BYTES,
+              "runtime blob wait state");
 
-// The routines of the module's blob variant, emitted once after the functions (the heap routines of a module
+// The routines of the module's heap blob variant, emitted once after the functions (the heap routines of a module
 // without threads; a threaded module's are emitted with its task routines, which call them).
 inline void Arm64Emitter::emitHeapRuntimeFromBlob() {
   using namespace native_runtime;
-  const Variant &variant = threaded_ ? (textStats_ ? StatsThreadedVariant : PlainThreadedVariant)
-                                     : (textStats_ ? StatsVariant : PlainVariant);
+  embedRuntimeBlob(threaded_ ? (textStats_ ? StatsThreadedVariant : PlainThreadedVariant)
+                             : (textStats_ ? StatsVariant : PlainVariant),
+                   blobEntries_);
+}
 
+// Copies the code of `variant` after the code emitted so far, binds its imports and relocations, and records the word
+// index of each of its entry points in `entries`.
+inline void
+Arm64Emitter::embedRuntimeBlob(const native_runtime::Variant &variant,
+                               std::array<size_t, native_runtime::EntryCount> &entries) {
+  using namespace native_runtime;
   // One stub per imported function: save x12-x15 and the link register, call through the dyld-bound slot, restore.
   std::vector<size_t> stubs;
   for (size_t index = 0; index < variant.importCount; ++index) {
@@ -76,8 +87,7 @@ inline void Arm64Emitter::emitHeapRuntimeFromBlob() {
   }
 
   for (size_t which = 0; which < EntryCount; ++which) {
-    blobEntries_[which] =
-        variant.entries[which] == AbsentEntry ? 0 : start + variant.entries[which];
+    entries[which] = variant.entries[which] == AbsentEntry ? 0 : start + variant.entries[which];
   }
 }
 

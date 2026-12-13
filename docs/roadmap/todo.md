@@ -188,8 +188,7 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7543 | The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob | blocked | gemini-audit |
-| TODO-7544 | The arm64 lock and condition routines run in the runtime blob | ready | gemini-audit |
+| TODO-7543 | The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob | ready | gemini-audit |
 | TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -830,7 +829,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
-
 - [ ] TODO-7521: The inference setups read method-call targets from HIR
   - owner: ai
   - status: blocked
@@ -1280,8 +1278,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 
 - [~] TODO-7543: The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7542 (landing)
+  - status: ready
   - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-13
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
@@ -1291,19 +1288,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - string, arena and text-statistics suites pass; text benchmarks inside the budget
   - stop_rule: text allocation, size classes, limit, statistics and arenas.
-
-- [~] TODO-7544: The arm64 lock and condition routines run in the runtime blob
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-13
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7542
-  - scope: Part of TODO-7495. The mutex, rwlock and condition routines of `NativeEmitterInternalsArm64Sync.h` (a futex-free wait state over `pthread_mutex_t` and `pthread_cond_t` calls) become C in the blob, which creates and uses the pthread objects through imports with no hardcoded Darwin struct signatures in machine code. Budget: the run time of each `benchmarks/*.prime` program built with `--emit=native` stays within 5% of the value before the commit (or inside the run-to-run noise measured the same way), the binary size grows by at most the embedded blob minus the hand-written code the commit deletes, and the native compile time of the bench programs stays within 3%; the numbers go in the commit message.
-  - acceptance:
-    - the mutex, rwlock, condition and channel suites pass; the lock benchmark is inside the budget
-  - stop_rule: the sync routines only.
 
 - [ ] TODO-7545: The hand-assembled arm64 allocator and its encodings are deleted
   - owner: ai

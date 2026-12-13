@@ -351,6 +351,8 @@ class Arm64Emitter {
   // segment's address (heapStateFixups).
   void emitHeapRuntime();
   void emitHeapRuntimeFromBlob();
+  void embedRuntimeBlob(const native_runtime::Variant &variant,
+                        std::array<size_t, native_runtime::EntryCount> &entries);
   bool usesHeapRuntime() const {
     return !heapAllocCalls_.empty() || !heapFreeCalls_.empty() || !heapReallocCalls_.empty() ||
            !arenaCalls_.empty();
@@ -397,7 +399,7 @@ class Arm64Emitter {
   void emitMutexUnlock();
   void emitConditionWait();
   void emitConditionNotify();
-  void emitSyncRuntime(std::vector<std::pair<size_t, std::string>> &slotLoads);
+  void emitSyncRuntime();
   // The bytes of runtime state in the data segment: the allocator state, then the heap lock of a threaded or
   // synchronized module, then the wait state of a synchronized one.
   uint64_t runtimeStateBytes() const {
@@ -407,7 +409,7 @@ class Arm64Emitter {
     if (textStats_ || arenas_) {
       return HeapStateBytes + 192 + 96; // the counters (arm64_text::StatBytes)
     }
-    return HeapStateBytes + ((threaded_ || sync_) ? 48 : 0) + (sync_ ? 144 : 0);
+    return HeapStateBytes + ((threaded_ || sync_) ? 48 : 0) + (sync_ ? PRT_SYNC_BYTES : 0);
   }
   // A module that asks for the string heap's statistics or limit: text blocks count themselves in the data segment
   // (set before any code is emitted).
@@ -821,7 +823,6 @@ class Arm64Emitter {
   void emitMulReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitUdivReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitHeapStateAddress(uint8_t reg = 9);
-  void emitSyncAddress();
   void emitHeapResolveState();
 
   void emitStrbRegBase(uint8_t rt, uint8_t rn, uint16_t offsetBytes);
@@ -953,10 +954,10 @@ class Arm64Emitter {
   std::vector<size_t> conditionNotifyCalls_;
   std::vector<size_t> syncInitCalls_;
   bool sync_ = false;
-  size_t syncGateLock_ = 0;
-  size_t syncGateUnlock_ = 0;
-  size_t syncSignal_ = 0;
-  size_t syncSleep_ = 0;
+  std::array<size_t, native_runtime::EntryCount> syncEntries_{};
+  size_t syncEntry(native_runtime::SyncEntry which) const {
+    return syncEntries_[static_cast<size_t>(which)];
+  }
   bool registerAllocationEnabled_ = false;
   bool registerAllocationFarBranches_ = false;
 };

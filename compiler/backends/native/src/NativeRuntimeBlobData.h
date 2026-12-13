@@ -10,7 +10,7 @@
 namespace primec::native_runtime {
 
 // clang-format off
-inline constexpr char SourceDigest[] = "33d01767786f49e00304a1ba0312b59c84bbda599f4108bd3f6b30fdbae16008";
+inline constexpr char SourceDigest[] = "228f06b46db54178a0021e0d6d96d9a4b4c8b5f513c953c1668c8bcab28343f7";
 
 enum class Entry : uint8_t {
   HeapAlloc,
@@ -21,7 +21,17 @@ enum class Entry : uint8_t {
   ThreadStart,
   ThreadEnd,
 };
-inline constexpr size_t EntryCount = 7;
+enum class SyncEntry : uint8_t {
+  SyncInit,
+  TaskSpawned,
+  TaskFinished,
+  TaskWaitDone,
+  MutexLock,
+  MutexUnlock,
+  ConditionWait,
+  ConditionNotify,
+};
+inline constexpr size_t EntryCount = 8; // the most entry points of a variant
 inline constexpr uint32_t AbsentEntry = 0xFFFFFFFFu;
 
 enum class RelocKind : uint8_t { Branch26, Page21, PageOff12 };
@@ -127,7 +137,7 @@ inline constexpr const char *PlainImports[] = {
     "munmap",
     "mmap",
 };
-inline constexpr Variant PlainVariant = {PlainWords, 305, {0, 107, 170, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu}, PlainRelocs, 19, PlainImports, 4};
+inline constexpr Variant PlainVariant = {PlainWords, 305, {0, 107, 170, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu}, PlainRelocs, 19, PlainImports, 4};
 
 inline constexpr uint32_t StatsWords[] = {
     0xAA0103E0u, 0xAA0203E1u, 0x14000001u, 0xB4001040u, 0xA9BD57F6u, 0xA9014FF4u,
@@ -223,7 +233,7 @@ inline constexpr const char *StatsImports[] = {
     "munmap",
     "mmap",
 };
-inline constexpr Variant StatsVariant = {StatsWords, 352, {0, 134, 217, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu}, StatsRelocs, 25, StatsImports, 4};
+inline constexpr Variant StatsVariant = {StatsWords, 352, {0, 134, 217, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu}, StatsRelocs, 25, StatsImports, 4};
 
 inline constexpr uint32_t PlainThreadedWords[] = {
     0xAA0103E0u, 0xAA0203E1u, 0x14000001u, 0xB4000F80u, 0xA9BC5FF8u, 0xA90157F6u,
@@ -375,7 +385,7 @@ inline constexpr const char *PlainThreadedImports[] = {
     "pthread_key_create",
     "munmap",
 };
-inline constexpr Variant PlainThreadedVariant = {PlainThreadedWords, 509, {0, 168, 262, 371, 384, 403, 448}, PlainThreadedRelocs, 52, PlainThreadedImports, 7};
+inline constexpr Variant PlainThreadedVariant = {PlainThreadedWords, 509, {0, 168, 262, 371, 384, 403, 448, 0xFFFFFFFFu}, PlainThreadedRelocs, 52, PlainThreadedImports, 7};
 
 inline constexpr uint32_t StatsThreadedWords[] = {
     0xAA0103E0u, 0xAA0203E1u, 0x14000001u, 0xB4001280u, 0xA9BC5FF8u, 0xA90157F6u,
@@ -548,7 +558,162 @@ inline constexpr const char *StatsThreadedImports[] = {
     "pthread_key_create",
     "munmap",
 };
-inline constexpr Variant StatsThreadedVariant = {StatsThreadedWords, 559, {0, 197, 312, 421, 434, 453, 498}, StatsThreadedRelocs, 64, StatsThreadedImports, 7};
+inline constexpr Variant StatsThreadedVariant = {StatsThreadedWords, 559, {0, 197, 312, 421, 434, 453, 498, 0xFFFFFFFFu}, StatsThreadedRelocs, 64, StatsThreadedImports, 7};
+
+inline constexpr uint32_t SyncWords[] = {
+    0xA9BE4FF4u, 0xA9017BFDu, 0x910043FDu, 0x90000013u, 0x91000273u, 0xAA1303E0u,
+    0xD2800001u, 0x94000000u, 0x91010260u, 0xD2800001u, 0x94000000u, 0x52800028u,
+    0xF9003E68u, 0xF9004668u, 0xA9417BFDu, 0xA8C24FF4u, 0xD65F03C0u, 0x90000008u,
+    0x91000108u, 0x52800029u, 0xF8E90108u, 0xD65F03C0u, 0xA9BE4FF4u, 0xA9017BFDu,
+    0x910043FDu, 0xAA0003F3u, 0x90000014u, 0x91000294u, 0xAA1403E0u, 0x94000000u,
+    0x52800028u, 0xF9001268u, 0x9101E288u, 0x92800009u, 0xF8E90108u, 0xF9404688u,
+    0x91000508u, 0xA908229Fu, 0x91010280u, 0x94000000u, 0xAA1403E0u, 0xA9417BFDu,
+    0xA8C24FF4u, 0x14000000u, 0xA9BB67FAu, 0xA9015FF8u, 0xA90257F6u, 0xA9034FF4u,
+    0xA9047BFDu, 0x910103FDu, 0xAA0003F3u, 0x90000014u, 0x91000294u, 0xAA1403E0u,
+    0x94000000u, 0xB9402268u, 0x34000128u, 0x90000000u, 0x91000000u, 0xA9447BFDu,
+    0xA9434FF4u, 0xA94257F6u, 0xA9415FF8u, 0xA8C567FAu, 0x14000000u, 0xD2800018u,
+    0x90000016u, 0x90000017u, 0x910002F7u, 0x90000015u, 0x910002B5u, 0x14000007u,
+    0xAA1903F8u, 0x91010280u, 0xAA1403E1u, 0x94000000u, 0xB9402268u, 0x35FFFD88u,
+    0xF94002D9u, 0xEB19031Fu, 0x54FFFF20u, 0xA94022E9u, 0x91000508u, 0xF90006E8u,
+    0xEB09011Fu, 0x54FFFE61u, 0x52800040u, 0xAA1503E1u, 0x52800402u, 0x94000000u,
+    0x52800060u, 0x94000000u, 0x17FFFFECu, 0xA9BA6FFCu, 0xA90167FAu, 0xA9025FF8u,
+    0xA90357F6u, 0xA9044FF4u, 0xA9057BFDu, 0x910143FDu, 0xD2800008u, 0xD53BD069u,
+    0x927DF136u, 0xC8E8FC16u, 0xF100011Fu, 0x54000101u, 0xA9457BFDu, 0xA9444FF4u,
+    0xA94357F6u, 0xA9425FF8u, 0xA94167FAu, 0xA8C66FFCu, 0xD65F03C0u, 0xAA0003F3u,
+    0xEB16011Fu, 0x54000101u, 0x90000001u, 0x91000021u, 0x52800040u, 0x528005A2u,
+    0x94000000u, 0x52800060u, 0x94000000u, 0x90000014u, 0x91000294u, 0xAA1403E0u,
+    0x94000000u, 0xD2800008u, 0x9101C297u, 0x52800029u, 0xF8E902E9u, 0xC8E8FE76u,
+    0xF100011Fu, 0x54000161u, 0x92800008u, 0xF8E802E8u, 0xAA1403E0u, 0xA9457BFDu,
+    0xA9444FF4u, 0xA94357F6u, 0xA9425FF8u, 0xA94167FAu, 0xA8C66FFCu, 0x14000000u,
+    0xD280001Au, 0x90000018u, 0x90000019u, 0x91000339u, 0x90000015u, 0x910002B5u,
+    0x14000008u, 0xAA1B03FAu, 0x91010280u, 0xAA1403E1u, 0x94000000u, 0xD2800008u,
+    0xC8E8FE76u, 0xB4FFFD28u, 0xF940031Bu, 0xEB1B035Fu, 0x54FFFF00u, 0xA9402329u,
+    0x91000508u, 0xF9000728u, 0xEB09011Fu, 0x54FFFE41u, 0x52800040u, 0xAA1503E1u,
+    0x52800402u, 0x94000000u, 0x52800060u, 0x94000000u, 0x17FFFFEBu, 0xA9BE4FF4u,
+    0xA9017BFDu, 0x910043FDu, 0xAA0003F3u, 0xC8DFFC08u, 0xD53BD069u, 0x927DF129u,
+    0xEB09011Fu, 0x54000100u, 0x90000001u, 0x91000021u, 0x52800040u, 0x528005E2u,
+    0x94000000u, 0x52800060u, 0x94000000u, 0xC89FFE7Fu, 0x90000008u, 0x91000108u,
+    0xC8DFFD08u, 0xB40001C8u, 0x90000013u, 0x91000273u, 0xAA1303E0u, 0x94000000u,
+    0xF9404668u, 0x91000508u, 0xA908227Fu, 0x91010260u, 0x94000000u, 0xAA1303E0u,
+    0xA9417BFDu, 0xA8C24FF4u, 0x14000000u, 0xA9417BFDu, 0xA8C24FF4u, 0xD65F03C0u,
+    0xA9BA6FFCu, 0xA90167FAu, 0xA9025FF8u, 0xA90357F6u, 0xA9044FF4u, 0xA9057BFDu,
+    0x910143FDu, 0xAA0103F3u, 0xAA0003F5u, 0xC8DFFC08u, 0xD53BD069u, 0x927DF129u,
+    0xEB09011Fu, 0x54000100u, 0x90000001u, 0x91000021u, 0x52800040u, 0x528006A2u,
+    0x94000000u, 0x52800060u, 0x94000000u, 0x90000014u, 0x91000294u, 0xAA1403E0u,
+    0x94000000u, 0x9101C296u, 0x52800028u, 0xF8E802C8u, 0xC8DFFE77u, 0xC89FFEBFu,
+    0xF9404688u, 0x91000508u, 0xA908229Fu, 0x91010280u, 0x94000000u, 0xC8DFFE68u,
+    0xEB17011Fu, 0x540003C1u, 0xD280001Au, 0x90000018u, 0x90000019u, 0x91000339u,
+    0x90000015u, 0x910002B5u, 0x14000008u, 0xAA1B03FAu, 0x91010280u, 0xAA1403E1u,
+    0x94000000u, 0xC8DFFE68u, 0xEB17011Fu, 0x54000201u, 0xF940031Bu, 0xEB1B035Fu,
+    0x54FFFF00u, 0xA9402329u, 0x91000508u, 0xF9000728u, 0xEB09011Fu, 0x54FFFE41u,
+    0x52800040u, 0xAA1503E1u, 0x52800402u, 0x94000000u, 0x52800060u, 0x94000000u,
+    0x17FFFFEBu, 0x92800008u, 0xF8E802C8u, 0xAA1403E0u, 0xA9457BFDu, 0xA9444FF4u,
+    0xA94357F6u, 0xA9425FF8u, 0xA94167FAu, 0xA8C66FFCu, 0x14000000u, 0x52800028u,
+    0xF8E80008u, 0x90000008u, 0x91000108u, 0xC8DFFD08u, 0xB4000228u, 0xA9BE4FF4u,
+    0xA9017BFDu, 0x910043FDu, 0x90000013u, 0x91000273u, 0xAA1303E0u, 0x94000000u,
+    0xF9404668u, 0x91000508u, 0xA908227Fu, 0x91010260u, 0x94000000u, 0xAA1303E0u,
+    0xA9417BFDu, 0xA8C24FF4u, 0x14000000u, 0xD65F03C0u, 0x6574756Du, 0x6F6C2078u,
+    0x64656B63u, 0x61676120u, 0x62206E69u, 0x68742079u, 0x61742065u, 0x74206B73u,
+    0x20746168u, 0x646C6F68u, 0x74692073u, 0x756D000Au, 0x20786574u, 0x6F6C6E75u,
+    0x64656B63u, 0x20796220u, 0x61742061u, 0x74206B73u, 0x20746168u, 0x73656F64u,
+    0x746F6E20u, 0x6C6F6820u, 0x74692064u, 0x6F63000Au, 0x7469646Eu, 0x206E6F69u,
+    0x74696177u, 0x20796220u, 0x61742061u, 0x74206B73u, 0x20746168u, 0x73656F64u,
+    0x746F6E20u, 0x6C6F6820u, 0x68742064u, 0x6F6C2065u, 0x000A6B63u, 0x64616564u,
+    0x6B636F6Cu, 0x7665203Au, 0x20797265u, 0x6B736174u, 0x20736920u, 0x74696177u,
+    0x0A676E69u, 0x00000000u,
+};
+inline constexpr Reloc SyncRelocs[] = {
+    {3, RelocKind::Page21, RelocTarget::State, 376},
+    {4, RelocKind::PageOff12, RelocTarget::State, 376},
+    {7, RelocKind::Branch26, RelocTarget::Import, 7},
+    {10, RelocKind::Branch26, RelocTarget::Import, 6},
+    {17, RelocKind::Page21, RelocTarget::State, 496},
+    {18, RelocKind::PageOff12, RelocTarget::State, 496},
+    {26, RelocKind::Page21, RelocTarget::State, 376},
+    {27, RelocKind::PageOff12, RelocTarget::State, 376},
+    {29, RelocKind::Branch26, RelocTarget::Import, 2},
+    {39, RelocKind::Branch26, RelocTarget::Import, 1},
+    {43, RelocKind::Branch26, RelocTarget::Import, 0},
+    {51, RelocKind::Page21, RelocTarget::State, 376},
+    {52, RelocKind::PageOff12, RelocTarget::State, 376},
+    {54, RelocKind::Branch26, RelocTarget::Import, 2},
+    {57, RelocKind::Page21, RelocTarget::State, 376},
+    {58, RelocKind::PageOff12, RelocTarget::State, 376},
+    {64, RelocKind::Branch26, RelocTarget::Import, 0},
+    {66, RelocKind::Page21, RelocTarget::State, 512},
+    {67, RelocKind::Page21, RelocTarget::State, 496},
+    {68, RelocKind::PageOff12, RelocTarget::State, 496},
+    {69, RelocKind::Page21, RelocTarget::Blob, 1388},
+    {70, RelocKind::PageOff12, RelocTarget::Blob, 1388},
+    {75, RelocKind::Branch26, RelocTarget::Import, 5},
+    {78, RelocKind::PageOff12, RelocTarget::State, 512},
+    {89, RelocKind::Branch26, RelocTarget::Import, 4},
+    {91, RelocKind::Branch26, RelocTarget::Import, 3},
+    {116, RelocKind::Page21, RelocTarget::Blob, 1240},
+    {117, RelocKind::PageOff12, RelocTarget::Blob, 1240},
+    {120, RelocKind::Branch26, RelocTarget::Import, 4},
+    {122, RelocKind::Branch26, RelocTarget::Import, 3},
+    {123, RelocKind::Page21, RelocTarget::State, 376},
+    {124, RelocKind::PageOff12, RelocTarget::State, 376},
+    {126, RelocKind::Branch26, RelocTarget::Import, 2},
+    {143, RelocKind::Branch26, RelocTarget::Import, 0},
+    {145, RelocKind::Page21, RelocTarget::State, 512},
+    {146, RelocKind::Page21, RelocTarget::State, 496},
+    {147, RelocKind::PageOff12, RelocTarget::State, 496},
+    {148, RelocKind::Page21, RelocTarget::Blob, 1388},
+    {149, RelocKind::PageOff12, RelocTarget::Blob, 1388},
+    {154, RelocKind::Branch26, RelocTarget::Import, 5},
+    {158, RelocKind::PageOff12, RelocTarget::State, 512},
+    {169, RelocKind::Branch26, RelocTarget::Import, 4},
+    {171, RelocKind::Branch26, RelocTarget::Import, 3},
+    {182, RelocKind::Page21, RelocTarget::Blob, 1286},
+    {183, RelocKind::PageOff12, RelocTarget::Blob, 1286},
+    {186, RelocKind::Branch26, RelocTarget::Import, 4},
+    {188, RelocKind::Branch26, RelocTarget::Import, 3},
+    {190, RelocKind::Page21, RelocTarget::State, 488},
+    {191, RelocKind::PageOff12, RelocTarget::State, 488},
+    {194, RelocKind::Page21, RelocTarget::State, 376},
+    {195, RelocKind::PageOff12, RelocTarget::State, 376},
+    {197, RelocKind::Branch26, RelocTarget::Import, 2},
+    {202, RelocKind::Branch26, RelocTarget::Import, 1},
+    {206, RelocKind::Branch26, RelocTarget::Import, 0},
+    {224, RelocKind::Page21, RelocTarget::Blob, 1334},
+    {225, RelocKind::PageOff12, RelocTarget::Blob, 1334},
+    {228, RelocKind::Branch26, RelocTarget::Import, 4},
+    {230, RelocKind::Branch26, RelocTarget::Import, 3},
+    {231, RelocKind::Page21, RelocTarget::State, 376},
+    {232, RelocKind::PageOff12, RelocTarget::State, 376},
+    {234, RelocKind::Branch26, RelocTarget::Import, 2},
+    {244, RelocKind::Branch26, RelocTarget::Import, 1},
+    {249, RelocKind::Page21, RelocTarget::State, 512},
+    {250, RelocKind::Page21, RelocTarget::State, 496},
+    {251, RelocKind::PageOff12, RelocTarget::State, 496},
+    {252, RelocKind::Page21, RelocTarget::Blob, 1388},
+    {253, RelocKind::PageOff12, RelocTarget::Blob, 1388},
+    {258, RelocKind::Branch26, RelocTarget::Import, 5},
+    {262, RelocKind::PageOff12, RelocTarget::State, 512},
+    {273, RelocKind::Branch26, RelocTarget::Import, 4},
+    {275, RelocKind::Branch26, RelocTarget::Import, 3},
+    {286, RelocKind::Branch26, RelocTarget::Import, 0},
+    {289, RelocKind::Page21, RelocTarget::State, 488},
+    {290, RelocKind::PageOff12, RelocTarget::State, 488},
+    {296, RelocKind::Page21, RelocTarget::State, 376},
+    {297, RelocKind::PageOff12, RelocTarget::State, 376},
+    {299, RelocKind::Branch26, RelocTarget::Import, 2},
+    {304, RelocKind::Branch26, RelocTarget::Import, 1},
+    {308, RelocKind::Branch26, RelocTarget::Import, 0},
+};
+inline constexpr const char *SyncImports[] = {
+    "pthread_mutex_unlock",
+    "pthread_cond_broadcast",
+    "pthread_mutex_lock",
+    "_exit",
+    "write",
+    "pthread_cond_wait",
+    "pthread_cond_init",
+    "pthread_mutex_init",
+};
+inline constexpr Variant SyncVariant = {SyncWords, 356, {0, 17, 22, 44, 93, 173, 210, 287}, SyncRelocs, 79, SyncImports, 8};
 // clang-format on
 
 } // namespace primec::native_runtime

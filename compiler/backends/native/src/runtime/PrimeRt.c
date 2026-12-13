@@ -17,13 +17,7 @@
    another thread is pushed onto its owner's remote list (compare-and-swap) and the owner sorts it into its size
    classes when its free list of a class is empty. */
 
-#include "PrimeRtLayout.h"
-
-typedef unsigned long long u64;
-typedef unsigned char u8;
-
-#define EXPORT __attribute__((visibility("default")))
-#define IMPORT extern __attribute__((visibility("hidden")))
+#include "PrimeRtState.h"
 
 #define PROT_READ_WRITE 3
 #define MAP_PRIVATE_ANON 0x1002
@@ -37,61 +31,6 @@ IMPORT int pthread_key_create(u64 *key, void *destructor);
 IMPORT int pthread_setspecific(u64 key, const void *value);
 IMPORT void *pthread_getspecific(u64 key);
 #endif
-IMPORT long write(int descriptor, const void *bytes, u64 length);
-IMPORT void _exit(int code);
-
-/* An allocator state: the chunk cursor and end, one free-list head per size class, and what a threaded module adds. */
-typedef struct HeapState {
-  u64 cursor;
-  u64 end;
-  u64 freeHeads[PRT_POOL_CLASS_COUNT];
-  u64 remoteHead;
-  u64 poolLink;
-} HeapState;
-
-typedef struct RtState {
-  HeapState heap;
-  u64 lock;
-  u64 key;
-  u64 reserved;
-  u64 poolHead;
-  u8 other[PRT_STAT_OFFSET - PRT_RUNTIME_WORDS_END];
-  u64 limit;
-  u64 held;
-  u64 allocations;
-  u64 largeBlocks;
-  u64 largeBytes;
-  u64 chunks;
-  u64 slotBlocks;
-  u64 freeBytes;
-} RtState;
-
-_Static_assert(__builtin_offsetof(HeapState, remoteHead) == PRT_REMOTE_HEAD_OFFSET, "remote head offset");
-_Static_assert(__builtin_offsetof(HeapState, poolLink) == PRT_POOL_LINK_OFFSET, "pool link offset");
-_Static_assert(sizeof(HeapState) == PRT_STATE_BYTES + 16, "a state ends with the remote head and the pool link");
-_Static_assert(__builtin_offsetof(RtState, lock) == PRT_LOCK_OFFSET, "pool lock offset");
-_Static_assert(__builtin_offsetof(RtState, key) == PRT_KEY_OFFSET, "pthread key offset");
-_Static_assert(__builtin_offsetof(RtState, poolHead) == PRT_POOL_HEAD_OFFSET, "pool head offset");
-_Static_assert(__builtin_offsetof(RtState, other) == PRT_RUNTIME_WORDS_END, "the other state follows");
-_Static_assert(__builtin_offsetof(RtState, chunks) == PRT_STAT_CHUNKS_OFFSET,
-               "chunk counter offset");
-_Static_assert(__builtin_offsetof(RtState, slotBlocks) == PRT_STAT_SLOT_BLOCKS_OFFSET,
-               "slot block counter offset");
-_Static_assert(__builtin_offsetof(RtState, freeBytes) == PRT_STAT_FREE_BYTES_OFFSET,
-               "free byte counter offset");
-
-IMPORT RtState rt_state;
-
-#if PRT_STATS
-#define COUNT(field, delta) __atomic_fetch_add(&rt_state.field, (u64)(delta), __ATOMIC_SEQ_CST)
-#else
-#define COUNT(field, delta) ((void)0)
-#endif
-
-static void fault(const char *message, u64 length) {
-  write(2, message, length);
-  _exit(PRT_FAULT_EXIT_CODE);
-}
 
 /* The size class of a block of `total` slots (2 to PRT_POOL_MAX_SLOTS, header included): the slot count itself up to
    8, then four classes per doubling. Returns the class's slot count and sets *index to its number. */
