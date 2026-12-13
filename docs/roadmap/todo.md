@@ -165,7 +165,6 @@ of sync with them.
 | TODO-7525 | Delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
 | TODO-7526 | The call fallback of the expression-kind inference reads collection access kinds from HIR | ready | gemini-audit |
 | TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
-| TODO-7530 | Two binding-adapter tests fail on master: they pass a semantic product and no HIR local | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
@@ -824,19 +823,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
-
-- [ ] TODO-7530: Two binding-adapter tests fail on master: they pass a semantic product and no HIR local
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - typed HIR boundary (2026-12-06), follow-up of TODO-7354
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7505
-  - scope: After the binding adapters read the HIR local, `ir lowerer setup math helpers keep semantic product FileError bindings` (`isFileErrorBinding` is false) and `ir lowerer binding type helpers prefer semantic product temporary facts` / `ir lowerer binding type adapters resolve interned binding type ids before copied text` (0 == 4, 0 == 2) fail in ctest `ir_pipeline_validation_cases_711_720` and `_1171_1180`. Repro: `build-release/PrimeStruct_backend_ir_tests --test-suite=primestruct.ir.pipeline.validation --test-case="ir lowerer setup math helpers keep semantic product FileError bindings"`. Seen on a rebase onto ce5bc74ed with no change to the binding adapters.
-  - acceptance:
-    - both tests pass, by a HIR local in the test or by the adapter still answering from the semantic product
-    - `./scripts/compile.sh --release` green
-  - stop_rule: these tests and the adapter path they use.
 
 - [~] TODO-7520: Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted
   - owner: ai
