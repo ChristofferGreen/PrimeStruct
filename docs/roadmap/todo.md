@@ -872,9 +872,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: statements/, flow/ and the bindings readers outside `IrLowererBindingTypeHelpers*`.
 
-- [ ] TODO-7524: The inline, emit, pipeline, result and struct lowering read method-call targets from HIR
+- [~] TODO-7524: The inline, emit, pipeline, result and struct lowering read method-call targets from HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
