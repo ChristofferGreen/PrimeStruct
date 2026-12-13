@@ -1227,9 +1227,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - stop_rule: the lock token only.
   - notes: held back 2026-12-12: the thread pointer is also the thread identity of the pooled heap's hot path (`emitHeapResolveState`, `ThreadHeap.h`), so replacing it in the lock routines alone removes no dependency and adds a library call to the uncontended lock. It is decided together with TODO-7495 (what the native heap becomes); then both go at once.
 
-- [ ] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
+- [~] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-a044ae195c6ff6018), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
