@@ -3352,6 +3352,7 @@ are left unarchived.
 | TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7505 | Read binding kinds from HIR (`IrLowererHirBindingFacts`) (the HIR answer is used first) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7507 | A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7520 | Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7521 | The inference setups read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7522 | The access and call helpers read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |

@@ -912,4 +912,45 @@ main() {
   CHECK(foundPushByte);
 }
 
+TEST_CASE("hir types the index of a range for over a call as i32 and its hidden range as the call result") {
+  const std::string source = R"(
+import /std/collections/vector
+
+[return<vector<int>> effects(heap_alloc)]
+squares([i32] n) {
+  [vector<int> mut] out{}
+  push(out, n)
+  return(out)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [i32 mut] sum{0}
+  for([i32] square : squares(4)) {
+    sum = sum + square
+  }
+  return(sum)
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const primec::HirFunction *function = findHirFunctionByPath(module, "/main");
+  REQUIRE(function != nullptr);
+  bool sawIndex = false;
+  bool sawItems = false;
+  for (const primec::HirLocalDecl &local : function->locals) {
+    const std::string_view name = module.resolveSymbol(local.nameId);
+    if (name == "__range_for_index_0") {
+      sawIndex = true;
+      CHECK(module.typeText(local.typeId) == "i32");
+    } else if (name == "__range_for_items_0") {
+      sawItems = true;
+      CHECK(module.typeText(local.typeId) == "vector<i32>");
+    }
+  }
+  CHECK(sawIndex);
+  CHECK(sawItems);
+}
+
 TEST_SUITE_END();

@@ -283,6 +283,72 @@ main() {
         "i32");
 }
 
+TEST_CASE("range for over a call publishes the local-auto fact of the hidden range, not of the index") {
+  const std::string source = R"(
+import /std/collections/*
+
+[effects(heap_alloc)]
+squares([i32] n) {
+  [vector<i32> mut] out{vector<i32>()}
+  for([i32 mut] i{0}; i < n; ++i) {
+    out.push(i * i)
+  }
+  return(out)
+}
+
+[effects(heap_alloc)]
+main() {
+  [i32 mut] sum{0}
+  for([i32] square : squares(4)) {
+    sum = sum + square
+  }
+  return(sum)
+}
+)";
+  const std::filesystem::path tempPath = makeTempSemanticSourcePath();
+  {
+    std::ofstream file(tempPath);
+    REQUIRE(file.good());
+    file << source;
+  }
+
+  primec::Options options;
+  options.inputPath = tempPath.string();
+  options.entryPath = "/main";
+  options.dumpStage = "semantic-product";
+  primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+
+  primec::CompilePipelineOutput output;
+  primec::CompilePipelineErrorStage errorStage = primec::CompilePipelineErrorStage::None;
+  std::string error;
+  const bool ok = primec::runCompilePipeline(options, output, errorStage, error);
+  std::error_code ec;
+  std::filesystem::remove(tempPath, ec);
+  REQUIRE(ok);
+  REQUIRE(output.hasSemanticProgram);
+
+  const auto &program = output.semanticProgram;
+  bool sawHiddenRange = false;
+  for (const auto &fact : program.localAutoFacts) {
+    const std::string name(primec::semanticProgramResolveCallTargetString(program, fact.bindingNameId));
+    CHECK(name != "__range_for_index_0");
+    if (name == "__range_for_items_0") {
+      sawHiddenRange = true;
+      CHECK(primec::semanticProgramResolveTypeText(program, fact.bindingTypeId) == "vector<i32>");
+    }
+  }
+  CHECK(sawHiddenRange);
+  bool sawIndex = false;
+  for (const auto &fact : program.bindingFacts) {
+    const std::string name(primec::semanticProgramResolveCallTargetString(program, fact.nameId));
+    if (name == "__range_for_index_0") {
+      sawIndex = true;
+      CHECK(primec::semanticProgramResolveTypeText(program, fact.bindingTypeId) == "i32");
+    }
+  }
+  CHECK(sawIndex);
+}
+
 TEST_CASE("canonical type split matches splitTemplateTypeName on its text") {
   primec::SymbolInterner symbols;
   primec::TypeTable table;

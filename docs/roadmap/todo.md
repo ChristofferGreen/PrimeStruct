@@ -153,7 +153,6 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7506 | A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR | ready | gemini-audit |
-| TODO-7507 | A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR | ready | gemini-audit |
 | TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7596 | A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form | ready | gemini-audit |
@@ -768,20 +767,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - scope: In the full release suite eight binding probes of `makeBindingTypeAdapters().bindingKind` answer Buffer from the AST and Value from `bindingKindOfHirType` for a HIR local whose type text is `/Buffer` (the type with its template arguments gone). Find which bindings these are (probe: print the binding name and scope when the HIR type is `/Buffer`), decide which answer is right and make the HIR type or `bindingKindOfHirType` give it. Since TODO-7505 the lowerer uses the HIR answer.
   - acceptance:
     - a unit test pins the decided kind of a binding whose HIR type is `/Buffer`
-    - the probe shows none of this class
-  - stop_rule: these bindings only.
-
-- [~] TODO-7507: A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: Six binding probes of `bindingKind` in the full release suite answer Value from the AST and Vector from the HIR local of type `vector<i32>`: the AST finds no binding fact and falls back to Value. Find the bindings, decide whether the missing fact or the HIR is right, and fix the one that is wrong. Since TODO-7505 the lowerer uses the HIR answer.
-  - acceptance:
-    - a unit test or a compile-run test covers the binding
     - the probe shows none of this class
   - stop_rule: these bindings only.
 
