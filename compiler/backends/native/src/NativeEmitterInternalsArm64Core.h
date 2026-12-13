@@ -85,15 +85,21 @@ inline void Arm64Emitter::emitTextAlloc(bool faultOnLimit) {
   }
   const size_t sizeFitsIndex = currentWordIndex();
   patchCondBranch(jumpSizeFits, static_cast<int32_t>(sizeFitsIndex - jumpSizeFits), CondCode::Lo);
+  // While a string arena is open the block comes from its region (a null innermost arena means none is open). The
+  // lookup comes first: in a threaded module it is a call that changes x1 and x2.
+  const bool useArenas = arenas_ && !arenaCountOnly();
+  if (useArenas) {
+    emitInnermostArena();
+  }
   emitAddRegImm(1, 12, static_cast<uint16_t>(IrSlotBytes - 1));
   emit(0xD344FC21u); // LSR x1, x1, #4: the slots that hold the block size
   emitMovImm64(2, HeapHeaderMagicBytes);
-  if (arenas_ && !arenaCountOnly()) {
-    // While a string arena is open the block comes from its region (a null innermost arena means none is open).
-    emitArenaStateAddress();
-    emit(encodeLdrRegBase(3, 9, static_cast<uint16_t>(arm64_text::ArenaCurrentOffset)));
+  if (useArenas) {
     const size_t jumpPool = currentWordIndex();
     emit(encodeCbz(3, 0));
+    if (textStats_) {
+      emitMovReg(2, 12); // the text size, which the arena's statistics count
+    }
     arenaCalls_.emplace_back(currentWordIndex(), ArenaRoutine::Alloc);
     emit(encodeBl(0));
     const size_t jumpJoin = emitJumpPlaceholder();

@@ -187,7 +187,6 @@ of sync with them.
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7571 | The arm64 string arena routines run in the runtime blob | ready | gemini-audit |
 | TODO-7543 | The arm64 text routines (block sizes, limit, statistics) run in the runtime blob | blocked | gemini-audit |
 | TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
@@ -1264,19 +1263,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
   - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
 
-- [~] TODO-7571: The arm64 string arena routines run in the runtime blob
-  - claimed_by: lang-a (worktree-agent-a85a333c50173ee42), 2026-12-12
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7542
-  - scope: Part of TODO-7495, split from TODO-7543. The arena begin, end and allocation routines of `NativeEmitterInternalsArm64Arena.h` (bump regions mapped from the system, the free region list, the `mprotect` of ended regions, the fault handler that reports text used after its arena ended, the counters of the statistics variant, per-thread arena fields in the allocator state) become C in the runtime blob (a variant of `PrimeRt.c`, or a third source if the variants multiply), reached through the same BL sites and registers (`x1` slots in, `x0` block out, `x12` the text size). `emitTextAlloc` stays as it is (its words are pinned by a test; see TODO-7543) and still reads the innermost arena through the state lookup shim. The signal handler is installed with `sigaction` through an import, so no `struct __sigaction` is built in machine code. Budget: the run time of each `benchmarks/*.prime` program built with `--emit=native` stays within 5% of the value before the commit (or inside the run-to-run noise measured the same way), the binary size grows by at most the embedded blob minus the hand-written code the commit deletes, and the native compile time of the bench programs stays within 3%; the numbers go in the commit message.
-  - acceptance:
-    - the string arena, shared string, text statistics and task suites pass; `benchmarks/strings/request_arena.prime` is inside the budget
-  - stop_rule: the arena routines only; text allocation is TODO-7543.
-
 - [ ] TODO-7543: The arm64 text routines (block sizes, limit, statistics) run in the runtime blob
   - owner: ai
   - status: blocked
@@ -1294,16 +1280,16 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 - [ ] TODO-7545: The hand-assembled arm64 allocator and its encodings are deleted
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7543, TODO-7571
+  - blocked_on: TODO-7543
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
-  - depends_on: TODO-7543, TODO-7571
+  - depends_on: TODO-7543
   - scope: Part of TODO-7495. What the cutover leaves unused is removed: `NativeEmitterInternalsArm64Heap.h` bodies, `ThreadHeap.h`, the hand-written parts of `Sync.h`, the heap encodings (`arm64_heap`, the Darwin pthread signatures of `NativeEmitterInternalsArm64Encodings.h`) and the emitter members only they used.
   - acceptance:
     - no hand-written allocator, thread-state or lock machine code remains in `compiler/backends/native/src/`; full release gate green
   - stop_rule: deletion of the unused hand-written runtime only.
-  - notes: narrowed 2026-12-13: the encodings and emitter members the heap, thread-state and lock cutovers left unused are deleted by TODO-7570. What remains hand-written is the text allocation (TODO-7543) and the string arenas (TODO-7571); this leaf deletes the encodings they leave.
+  - notes: narrowed 2026-12-13: the encodings and emitter members the heap, thread-state and lock cutovers left unused are deleted by TODO-7570. What remains hand-written is the text allocation (TODO-7543); the string arenas run from the blob (TODO-7571 finished, which also deleted the `arm64_arena` and `arm64_heap` encodings); this leaf deletes the encodings the text allocation leaves.
 
 - [ ] TODO-7546: x86_64 native calls an embedded runtime blob for heap, text and sync
   - owner: ai

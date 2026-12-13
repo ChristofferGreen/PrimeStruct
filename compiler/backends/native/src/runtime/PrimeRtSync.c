@@ -22,12 +22,6 @@ IMPORT int pthread_cond_init(void *condition, const void *attributes);
 IMPORT int pthread_cond_wait(void *condition, void *mutex);
 IMPORT int pthread_cond_broadcast(void *condition);
 
-#define FAULT(text)                                                                                          \
-  do {                                                                                                       \
-    static const char message[] = text;                                                                      \
-    fault(message, sizeof message - 1);                                                                      \
-  } while (0)
-
 /* The caller's token: the pthread handle, non-null and unique among live threads. */
 static u64 holderToken(void) { return pthread_self(); }
 

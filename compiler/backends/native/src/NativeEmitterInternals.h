@@ -42,40 +42,14 @@ constexpr uint64_t SysWrite = SYS_write;
 constexpr uint64_t SysOpen = SYS_open;
 constexpr uint64_t SysClose = SYS_close;
 constexpr uint64_t SysFsync = SYS_fsync;
-#if defined(SYS_mmap)
-constexpr uint64_t SysMmap = SYS_mmap;
-#else
-constexpr uint64_t SysMmap = 197;
-#endif
-constexpr uint64_t SysMunmap = SYS_munmap;
-constexpr uint64_t SysMprotect = SYS_mprotect;
-constexpr uint64_t SysSigaction = SYS_sigaction;
 constexpr uint64_t SysExit = SYS_exit;
-constexpr uint64_t MmapProtReadWrite = static_cast<uint64_t>(PROT_READ | PROT_WRITE);
-constexpr uint64_t MmapProtNone = static_cast<uint64_t>(PROT_NONE);
-constexpr uint64_t SignalBus = static_cast<uint64_t>(SIGBUS);
-constexpr uint64_t SignalSegv = static_cast<uint64_t>(SIGSEGV);
-#if defined(MAP_ANON)
-constexpr uint64_t MmapFlagsPrivateAnon = static_cast<uint64_t>(MAP_PRIVATE | MAP_ANON);
-#else
-constexpr uint64_t MmapFlagsPrivateAnon = static_cast<uint64_t>(MAP_PRIVATE | MAP_ANONYMOUS);
-#endif
 #else
 constexpr uint64_t SysRead = 0;
 constexpr uint64_t SysWrite = 0;
 constexpr uint64_t SysOpen = 0;
 constexpr uint64_t SysClose = 0;
 constexpr uint64_t SysFsync = 0;
-constexpr uint64_t SysMmap = 0;
-constexpr uint64_t SysMunmap = 0;
-constexpr uint64_t SysMprotect = 0;
-constexpr uint64_t SysSigaction = 0;
 constexpr uint64_t SysExit = 0;
-constexpr uint64_t MmapProtReadWrite = 0;
-constexpr uint64_t MmapProtNone = 0;
-constexpr uint64_t SignalBus = 0;
-constexpr uint64_t SignalSegv = 0;
-constexpr uint64_t MmapFlagsPrivateAnon = 0;
 #endif
 constexpr uint64_t HeapHeaderMagic = 0x5053484541503031ull;
 // The header magic of a byte region (HeapAllocBytes): the same block layout as a slot allocation, but
@@ -421,7 +395,7 @@ class Arm64Emitter {
   bool arenaCountOnly() const {
     return threaded_ && sharedText_;
   }
-  void emitArenaStateAddress();
+  void emitInnermostArena();
   void emitArenaBegin();
   void emitArenaEnd();
   void emitArenaRuntime();
@@ -816,7 +790,6 @@ class Arm64Emitter {
   void emitMulReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitUdivReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitHeapStateAddress(uint8_t reg = 9);
-  void emitHeapResolveState();
 
   void emitStrbRegBase(uint8_t rt, uint8_t rn, uint16_t offsetBytes);
   void emitWriteSyscall(uint64_t fd, uint8_t bufferReg, uint8_t lengthReg);
@@ -928,15 +901,15 @@ class Arm64Emitter {
   bool sharedText_ = false;
   bool textStats_ = false;
   bool arenas_ = false;
-  // The BL sites of the arena routines (begin, end and a text block's allocation), patched by emitArenaRuntime.
-  enum class ArenaRoutine { Begin, End, Alloc };
+  // The BL sites of the arena routines (begin, end, a text block's allocation and the lookup of the innermost arena of
+  // a threaded module), patched by emitArenaRuntime to the entry points of the embedded arena blob.
+  enum class ArenaRoutine { Begin, End, Alloc, Current };
   std::vector<std::pair<size_t, ArenaRoutine>> arenaCalls_;
-  // Per-thread allocator states: the BL sites of the state lookup the arena routines use and of the entry's init,
-  // the lookup shim, and the word index of each entry point of the embedded runtime blob.
-  std::vector<size_t> heapCurStateCalls_;
+  // Per-thread allocator states: the BL sites of the entry's init, and the word index of each entry point of the
+  // embedded runtime blobs.
   std::vector<size_t> threadHeapInitCalls_;
-  size_t heapCurState_ = 0;
   std::array<size_t, native_runtime::EntryCount> blobEntries_{};
+  std::array<size_t, native_runtime::EntryCount> arenaEntries_{};
   size_t blobEntry(native_runtime::Entry which) const {
     return blobEntries_[static_cast<size_t>(which)];
   }

@@ -19,17 +19,9 @@
 
 #include "PrimeRtState.h"
 
-#define PROT_READ_WRITE 3
-#define MAP_PRIVATE_ANON 0x1002
-#define MAP_FAILED_ADDRESS (~0ull)
-
-IMPORT void *
-mmap(void *address, u64 length, int protection, int flags, int descriptor, long offset);
-IMPORT int munmap(void *address, u64 length);
 #if PRT_THREADED
 IMPORT int pthread_key_create(u64 *key, void *destructor);
 IMPORT int pthread_setspecific(u64 key, const void *value);
-IMPORT void *pthread_getspecific(u64 key);
 #endif
 
 /* The size class of a block of `total` slots (2 to PRT_POOL_MAX_SLOTS, header included): the slot count itself up to
@@ -47,25 +39,9 @@ static u64 poolClass(u64 total, u64 *index) {
   return base + q * step;
 }
 
-static u64 *mapBytes(u64 bytes) {
-  void *address = mmap(0, bytes, PROT_READ_WRITE, MAP_PRIVATE_ANON, -1, 0);
-  return (u64)address == MAP_FAILED_ADDRESS ? 0 : (u64 *)address;
-}
-
 #if PRT_THREADED
 
 #define CHUNK_MASK (~((1ull << PRT_CHUNK_SHIFT) - 1))
-
-/* The allocator state of the running thread: the one its pthread key names (rt_thread_init gives the main thread the
-   data segment's state, rt_thread_start every spawned thread a state of its own). */
-static HeapState *currentState(void) {
-  HeapState *state = (HeapState *)pthread_getspecific(rt_state.key);
-  if (state == 0) {
-    static const char message[] = "heap used on a thread the program did not start\n";
-    fault(message, sizeof message - 1);
-  }
-  return state;
-}
 
 /* A chunk aligned to its size, its first word naming the state that owns it: map twice the size and give back the
    unaligned head and tail. Returns the chunk, or 0 when no memory can be mapped. */
@@ -102,10 +78,6 @@ static void drainRemote(HeapState *state) {
     block = next;
   }
 }
-
-#else
-
-static HeapState *currentState(void) { return &rt_state.heap; }
 
 #endif
 
@@ -281,9 +253,6 @@ EXPORT void rt_thread_init(void) {
   pthread_key_create(&rt_state.key, 0);
   pthread_setspecific(rt_state.key, &rt_state.heap);
 }
-
-/* The allocator state of the running thread, for the arena routines of the emitter (they keep their fields in it). */
-EXPORT u64 rt_cur_state(void) { return (u64)currentState(); }
 
 static void lockPool(void) {
   u64 expected = 0;

@@ -16,6 +16,14 @@ typedef unsigned char u8;
 IMPORT long write(int descriptor, const void *bytes, u64 length);
 IMPORT void _exit(int code);
 
+#define PROT_READ_WRITE 3
+#define MAP_PRIVATE_ANON 0x1002
+#define MAP_FAILED_ADDRESS (~0ull)
+
+IMPORT void *
+mmap(void *address, u64 length, int protection, int flags, int descriptor, long offset);
+IMPORT int munmap(void *address, u64 length);
+
 /* The wait state of locks and conditions of a module that has them: the gate (a pthread_mutex_t), the condition
    variable (a pthread_cond_t), the sleeper count, the threads that run program code, those that found what they wait
    for unchanged since the last signal, and the signal count. */
@@ -54,6 +62,10 @@ typedef struct RtState {
   u64 chunks;
   u64 slotBlocks;
   u64 freeBytes;
+  u64 arenaDepth;
+  u64 arenaBytes;
+  u64 arenaCurrent;
+  u64 arenaFree;
 } RtState;
 
 _Static_assert(__builtin_offsetof(HeapState, remoteHead) == PRT_REMOTE_HEAD_OFFSET,
@@ -73,7 +85,23 @@ _Static_assert(__builtin_offsetof(RtState, slotBlocks) == PRT_STAT_SLOT_BLOCKS_O
 _Static_assert(__builtin_offsetof(RtState, freeBytes) == PRT_STAT_FREE_BYTES_OFFSET,
                "free byte counter offset");
 
+_Static_assert(__builtin_offsetof(RtState, arenaDepth) == PRT_STAT_ARENA_DEPTH_OFFSET,
+               "arena depth counter offset");
+_Static_assert(__builtin_offsetof(RtState, arenaBytes) == PRT_STAT_ARENA_BYTES_OFFSET,
+               "arena byte counter offset");
+_Static_assert(__builtin_offsetof(RtState, arenaCurrent) == PRT_STAT_ARENA_CURRENT_OFFSET,
+               "innermost arena offset");
+_Static_assert(__builtin_offsetof(RtState, arenaFree) == PRT_STAT_ARENA_FREE_OFFSET,
+               "free arena region list offset");
+
 IMPORT RtState rt_state;
+
+/* The two words of an allocator state that belong to the string arenas of its thread: the data segment's state keeps
+   them among the counters, the state of a spawned thread (a zeroed page) at the same offset. */
+typedef struct __attribute__((may_alias)) ArenaFields {
+  u64 current;
+  u64 freeRegions;
+} ArenaFields;
 
 #if PRT_STATS
 #define COUNT(field, delta) __atomic_fetch_add(&rt_state.field, (u64)(delta), __ATOMIC_SEQ_CST)
@@ -84,6 +112,41 @@ IMPORT RtState rt_state;
 static inline void fault(const char *message, u64 length) {
   write(2, message, length);
   _exit(PRT_FAULT_EXIT_CODE);
+}
+
+#define FAULT(text)                                                                                \
+  do {                                                                                             \
+    static const char message[] = text;                                                            \
+    fault(message, sizeof message - 1);                                                            \
+  } while (0)
+
+/* `bytes` of zeroed memory mapped from the system, or 0. */
+static inline u64 *mapBytes(u64 bytes) {
+  void *address = mmap(0, bytes, PROT_READ_WRITE, MAP_PRIVATE_ANON, -1, 0);
+  return (u64)address == MAP_FAILED_ADDRESS ? 0 : (u64 *)address;
+}
+
+#if PRT_THREADED
+IMPORT void *pthread_getspecific(u64 key);
+
+/* The allocator state of the running thread: the one its pthread key names (rt_thread_init gives the main thread the
+   data segment's state, rt_thread_start every spawned thread a state of its own). */
+static inline HeapState *currentState(void) {
+  HeapState *state = (HeapState *)pthread_getspecific(rt_state.key);
+  if (state == 0) {
+    FAULT("heap used on a thread the program did not start\n");
+  }
+  return state;
+}
+#else
+static inline HeapState *currentState(void) {
+  return &rt_state.heap;
+}
+#endif
+
+/* The string arena fields of the running thread. */
+static inline ArenaFields *arenaFields(void) {
+  return (ArenaFields *)((u8 *)currentState() + PRT_STAT_ARENA_CURRENT_OFFSET);
 }
 
 #endif

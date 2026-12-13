@@ -114,16 +114,6 @@ inline void Arm64Emitter::emitRestoreVolatileRegisters() {
   emit(addSpImm(144));
 }
 
-// x9 = the allocator state of the running thread. Entered with BL; the caller keeps its link register in x16 (the
-// arena routines have no other free register for it). Clobbers x9 and x11; every other register survives. A
-// shim around rt_cur_state.
-inline void Arm64Emitter::emitHeapResolveState() {
-  heapCurStateCalls_.push_back(currentWordIndex() + 1);
-  emitMovReg(16, 30);
-  emit(encodeBl(0));
-  emitMovReg(30, 16);
-}
-
 // The entry function of a threaded module: the main thread's key and state (rt_thread_init), with every register the
 // entry's prologue holds kept.
 inline void Arm64Emitter::emitThreadHeapInit() {
@@ -133,22 +123,13 @@ inline void Arm64Emitter::emitThreadHeapInit() {
   emitRestoreVolatileRegisters();
 }
 
-// A threaded module's blob, the lookup shim the arena routines call, and the patches of the init sites.
+// A threaded module's blob and the patches of the init sites.
 inline void Arm64Emitter::emitThreadHeapRuntime() {
   if (!threaded_) {
     return;
   }
   emitHeapRuntimeFromBlob();
   using native_runtime::Entry;
-  const auto toEntry = [&](Entry which) {
-    return static_cast<int32_t>(blobEntry(which)) - static_cast<int32_t>(currentWordIndex());
-  };
-  heapCurState_ = currentWordIndex();
-  emitSaveVolatileRegisters();
-  emit(encodeBl(toEntry(Entry::CurState)));
-  emit(encodeStrRegBase(0, 31, 72)); // the result replaces the saved x9
-  emitRestoreVolatileRegisters();
-  emit(encodeRet());
   for (const size_t site : threadHeapInitCalls_) {
     patchWord(
         site,

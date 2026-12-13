@@ -10,6 +10,8 @@
 #define PRT_HEAP_HEADER_MAGIC_POOLED 0x5053484541503033ull
 #define PRT_HEAP_HEADER_MAGIC_POOLED_BYTES 0x5053484541503034ull
 #define PRT_HEAP_HEADER_MAGIC_FREE 0x5053484541503046ull
+/* A block of a string arena: freeing it does nothing, the arena's end gives it back. */
+#define PRT_HEAP_HEADER_MAGIC_ARENA (PRT_HEAP_HEADER_MAGIC_BYTES + 4)
 
 #define PRT_SLOT_BYTES 16
 #define PRT_POOL_MAX_SLOTS 2048
@@ -45,6 +47,18 @@
 #define PRT_STAT_CHUNKS_OFFSET (PRT_STAT_OFFSET + 40)
 #define PRT_STAT_SLOT_BLOCKS_OFFSET (PRT_STAT_OFFSET + 48)
 #define PRT_STAT_FREE_BYTES_OFFSET (PRT_STAT_OFFSET + 56)
+/* Then the string arenas that are open, the text bytes their blocks hold, the innermost arena (0 for none) and the list
+   of arena regions that are free to reuse; the last two are in the state of every thread at the same offsets. */
+#define PRT_STAT_ARENA_DEPTH_OFFSET (PRT_STAT_OFFSET + 64)
+#define PRT_STAT_ARENA_BYTES_OFFSET (PRT_STAT_OFFSET + 72)
+#define PRT_STAT_ARENA_CURRENT_OFFSET (PRT_STAT_OFFSET + 80)
+#define PRT_STAT_ARENA_FREE_OFFSET (PRT_STAT_OFFSET + 88)
+
+/* The regions of a string arena: the standard size, and the header every region starts with. A text block above the
+   large threshold counts as a large block in the statistics. */
+#define PRT_ARENA_REGION_BYTES (256 * 1024)
+#define PRT_ARENA_HEADER_BYTES 64
+#define PRT_LARGE_THRESHOLD (64 * 1024)
 
 /* The exit code of a heap fault (a double free, a realloc of a freed block), as the VM's heap faults. */
 #define PRT_FAULT_EXIT_CODE 3

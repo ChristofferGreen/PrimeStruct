@@ -53,25 +53,6 @@ inline void Arm64Emitter::emitHeapRealloc() {
   emitPushReg(0);
 }
 
-namespace arm64_heap {
-
-inline uint32_t
-lslImm(uint8_t rd, uint8_t rn, uint8_t shift) { // UBFM Xd, Xn, #(64 - shift), #(63 - shift)
-  return 0xD3400000u | (static_cast<uint32_t>((64 - shift) & 63) << 16) |
-         (static_cast<uint32_t>(63 - shift) << 10) | (static_cast<uint32_t>(rn) << 5) | rd;
-}
-inline uint32_t lsrImm(uint8_t rd, uint8_t rn, uint8_t shift) { // UBFM Xd, Xn, #shift, #63
-  return 0xD340FC00u | (static_cast<uint32_t>(shift) << 16) | (static_cast<uint32_t>(rn) << 5) | rd;
-}
-inline uint32_t cbnz(uint8_t rt, int32_t imm19) {
-  return 0xB5000000u | ((static_cast<uint32_t>(imm19) & 0x7FFFFu) << 5) | rt;
-}
-inline uint32_t stpZeroPostIndex16(uint8_t rn) { // STP XZR, XZR, [Xn], #16
-  return 0xA8817C1Fu | (static_cast<uint32_t>(rn) << 5);
-}
-
-} // namespace arm64_heap
-
 // `reg` (x9 by default) = the address of the data segment's allocator state (patched once the data segment's address
 // is known).
 inline void Arm64Emitter::emitHeapStateAddress(uint8_t reg) {
@@ -99,7 +80,4 @@ inline void Arm64Emitter::emitHeapRuntime() {
   patchCalls(heapAllocCalls_, native_runtime::Entry::HeapAlloc);
   patchCalls(heapFreeCalls_, native_runtime::Entry::HeapFree);
   patchCalls(heapReallocCalls_, native_runtime::Entry::HeapRealloc);
-  for (const size_t site : heapCurStateCalls_) {
-    patchWord(site, encodeBl(static_cast<int32_t>(heapCurState_) - static_cast<int32_t>(site)));
-  }
 }
