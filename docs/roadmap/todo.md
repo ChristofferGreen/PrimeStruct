@@ -118,6 +118,7 @@ of sync with them.
 | --- | --- | --- | --- |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
+| TODO-7581 | A person runs the hand checks the IDE and inspector leaves left pending | ready | ide-hand-checks |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -197,7 +198,7 @@ of sync with them.
 
 ### Ready Now
 
-Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18).
+Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here.
 
 - TODO-7507 (gemini-audit): A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR
 - TODO-7508 (gemini-audit): The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR
@@ -205,8 +206,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7515 (gemini-audit): The lowerer derives a specialized vector struct path with another hash than the semantic product publishes
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
-- TODO-7406 (ssa-backends): The serialized module and `--dump-stage=ir-optimized` come from the `SsaModule`
-- TODO-6318 (lib-shapes-backends): x86_64 native and the JIT emit `CallIndirect`
 
 ### Immediate Next 10
 
@@ -216,10 +215,8 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 4. TODO-7515
 5. TODO-7516
 6. TODO-7517
-7. TODO-7406
-8. TODO-6318
-9. TODO-6365
-10. TODO-6396
+7. TODO-6365
+8. TODO-6396
 
 ### Priority Lanes
 
@@ -229,7 +226,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
-- Editor and UI (ready, AI): TODO-6365 (`ps_ui_open_panel` in snapshot runs), TODO-6390 (snapshot picture memory), TODO-6396 (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12)
+- Editor and UI (ready, AI): TODO-6365 (`ps_ui_open_panel` in snapshot runs), TODO-6390 (snapshot picture memory), TODO-6396 (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
 - Startup (wait on a person): TODO-5603 (real-launch baseline, a person measures), TODO-6019 (`make.prime` build starts as fast as the script's, a person measures); deferred TODO-5821 (first toolbar, a person)
 - macOS manual check (needs macOS and a person): TODO-5545 (AppKit smoke checklist)
 - HTTPS: ready TODO-6359 (benchmark on an idle machine), TODO-6367 (real Let's Encrypt staging certificate, a person on a public machine)
@@ -275,6 +272,17 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - a note in docs/roadmap/todo_log.md under TODO-6347 with the result
   - stop_rule: one staging certificate; no production certificate, no load test.
+
+- [ ] TODO-7581: A person runs the hand checks the IDE and inspector leaves left pending
+  - owner: person
+  - status: ready
+  - created_at: 2026-12-13
+  - phase: IDE slices 5 to 12 and the dev-box view (docs/architecture/AiWorkflowPlan.md, section 9)
+  - parallel_track: ide-hand-checks
+  - scope: Fourteen finished leaves landed with a `log:` line "hand check pending (a person, real window)" that names what to click and what should show: TODO-6340, TODO-7121, TODO-7123, TODO-7125, TODO-7128, TODO-7130, TODO-7136, TODO-7138, TODO-7139, TODO-7141, TODO-7152, TODO-7180, TODO-7181, TODO-7198 (their blocks are in `docs/roadmap/todo_archive/2026-12.md`). Their automated tests pass; the checks need a real window, which the agents may not open.
+  - acceptance:
+    - each of the fourteen checks is run in a real window and its result written on this leaf; each one that fails gets its own leaf with a repro
+  - stop_rule: running and recording the fourteen checks; fixes are their own leaves.
 
 - [ ] TODO-6365: `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer
   - owner: ai
