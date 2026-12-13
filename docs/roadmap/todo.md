@@ -921,9 +921,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: the family files only.
 
-- [ ] TODO-7526: The call fallback of the expression-kind inference reads collection access kinds from HIR
+- [~] TODO-7526: The call fallback of the expression-kind inference reads collection access kinds from HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a9dcefd418ced9f54), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
