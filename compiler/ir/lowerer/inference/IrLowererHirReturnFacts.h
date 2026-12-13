@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <unordered_map>
 
 #include "primec/hir/HirIndex.h"
 
@@ -91,5 +92,14 @@ bool resolveCallReturnKindFromHir(const Expr &callExpr,
 // scope: `Result<V, E>` gives the kind of `V`. Returns false when no HIR is in scope, it has no expression for the call, or
 // the value is not a scalar.
 bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &kindOut);
+
+// The definition a call of the program being lowered calls: a non-method call is the definition at its resolved path; a
+// method call is the function its HIR expression calls (`HirCallExpr::calleeDefId`). nullptr for a method call the HIR has
+// no expression for, one it lowered to a builtin (`HirBuiltinCallExpr`, which has no definition), or a callee outside
+// `defMap`; nullptr too when no HIR is in scope.
+const Definition *
+resolveCallDefinitionFromHir(const Expr &callExpr,
+                             const std::unordered_map<std::string, const Definition *> &defMap,
+                             const ExprStringFn &resolveExprPath);
 
 } // namespace primec::ir_lowerer

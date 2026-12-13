@@ -1,3 +1,4 @@
+#include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
 #include "bindings/IrLowererBindingTypeHelpers.h"
@@ -109,8 +110,6 @@ bool runLowerInferenceSetupBootstrap(const LowerInferenceSetupBootstrapInput &in
   }
 
   const auto *defMap = input.defMap;
-  const auto *importAliases = input.importAliases;
-  const auto *structNames = input.structNames;
   const auto *semanticProgram = input.semanticProgram;
   const auto *semanticIndex = input.semanticIndex;
   const auto isArrayCountCall = input.isArrayCountCall;
@@ -122,35 +121,13 @@ bool runLowerInferenceSetupBootstrap(const LowerInferenceSetupBootstrapInput &in
   stateOut.semanticProgram = semanticProgram;
   stateOut.semanticIndex = semanticIndex;
 
-  stateOut.resolveMethodCallDefinition = [defMap,
-                                          importAliases,
-                                          structNames,
-                                          isArrayCountCall,
-                                          isVectorCapacityCall,
-                                          isEntryArgsName,
-                                          resolveExprPath,
-                                          semanticProgram,
-                                          &stateOut](const Expr &callExpr,
-                                                     const LocalMap &localsIn) -> const Definition * {
-    // Use a local temporary error string to avoid capturing the outer
-    // `errorOut` reference which would dangle after this function returns.
-    std::string localError;
-    (void)localError;
-    return resolveMethodCallDefinitionFromExpr(callExpr,
-                                               localsIn,
-                                               isArrayCountCall,
-                                               isVectorCapacityCall,
-                                               isEntryArgsName,
-                                               *importAliases,
-                                               *structNames,
-                                               stateOut.inferExprKind,
-                                               resolveExprPath,
-                                               semanticProgram,
-                                               stateOut.getReturnInfo,
-                                               *defMap,
-                                               localError);
+  // The definition a method call calls is the one its HIR expression names; the HIR also says when the call is a builtin.
+  stateOut.resolveMethodCallDefinition =
+      [defMap, resolveExprPath](const Expr &callExpr, const LocalMap &) -> const Definition * {
+    return resolveCallDefinitionFromHir(callExpr, *defMap, resolveExprPath);
   };
-  stateOut.resolveDefinitionCall = [defMap, resolveExprPath](const Expr &callExpr) -> const Definition * {
+  stateOut.resolveDefinitionCall = [defMap,
+                                    resolveExprPath](const Expr &callExpr) -> const Definition * {
     return primec::ir_lowerer::resolveDefinitionCall(callExpr, *defMap, resolveExprPath);
   };
 

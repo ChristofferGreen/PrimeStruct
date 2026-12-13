@@ -4,10 +4,12 @@
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
 
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 namespace {
 
+using primec::ir_lowerer::resolveCallDefinitionFromHir;
 using primec::ir_lowerer::resolveCallReturnKindFromHir;
 using primec::ir_lowerer::resolveResultValueKindFromHir;
 using ValueKind = primec::ir_lowerer::LocalInfo::ValueKind;
@@ -210,6 +212,86 @@ TEST_CASE("hir method call: a call with no HIR expression is not answered") {
     CHECK_FALSE(resolve(unknown, false).matched);
   }
   CHECK_FALSE(resolve(known, false).matched);
+}
+
+namespace {
+
+using DefinitionMap = std::unordered_map<std::string, const primec::Definition *>;
+
+primec::Definition makeDefinition(const std::string &path) {
+  primec::Definition definition;
+  definition.fullPath = path;
+  return definition;
+}
+
+const primec::Definition *resolveDefinition(const primec::Expr &call, const DefinitionMap &defMap) {
+  return resolveCallDefinitionFromHir(
+      call, defMap, [](const primec::Expr &expr) { return "/" + expr.name(); });
+}
+
+} // namespace
+
+TEST_CASE("hir method call: a method call resolves to the definition its HIR expression names") {
+  MethodCallFixture fixture;
+  const auto callee = fixture.addFunction("/Counter/total", "u64");
+  const primec::Expr total = fixture.addMethodCall("total", callee);
+  const primec::ir_lowerer::HirLoweringScope scope(&fixture.module);
+  const primec::Definition definition = makeDefinition("/Counter/total");
+  const DefinitionMap defMap = {{"/Counter/total", &definition}};
+
+  CHECK(resolveDefinition(total, defMap) == &definition);
+  CHECK(resolveDefinition(total, {}) == nullptr);
+}
+
+TEST_CASE(
+    "hir method call: a method call of a builtin or without a HIR expression has no definition") {
+  MethodCallFixture fixture;
+  const primec::Expr push = fixture.addBuiltin("/std/collections/vector/push", "void", true);
+  const auto callee = fixture.addFunction("/Counter/total", "u64");
+  primec::Expr noExpression = fixture.addMethodCall("total", callee);
+  noExpression.semanticNodeId = 0;
+  const primec::Definition definition = makeDefinition("/Counter/total");
+  const DefinitionMap defMap = {{"/Counter/total", &definition},
+                                {"/std/collections/vector/push", &definition}};
+
+  {
+    const primec::ir_lowerer::HirLoweringScope scope(&fixture.module);
+    CHECK(resolveDefinition(push, defMap) == nullptr);
+    CHECK(resolveDefinition(noExpression, defMap) == nullptr);
+  }
+  primec::Expr withExpression = noExpression;
+  withExpression.semanticNodeId = 2;
+  CHECK(resolveDefinition(withExpression, defMap) == nullptr);
+}
+
+TEST_CASE("hir method call: a method form of a call of a function names a definition only for a "
+          "standard-library helper") {
+  MethodCallFixture fixture;
+  const auto userFunction = fixture.addFunction("/at_unsafe", "i32");
+  const auto helper = fixture.addFunction("/std/collections/map/at", "i32");
+  primec::Expr user = fixture.addDefinitionCall("at_unsafe", userFunction);
+  primec::Expr stdlib = fixture.addDefinitionCall("at", helper);
+  user.isMethodCall = true;
+  stdlib.isMethodCall = true;
+  const primec::ir_lowerer::HirLoweringScope scope(&fixture.module);
+  const primec::Definition userDefinition = makeDefinition("/at_unsafe");
+  const primec::Definition helperDefinition = makeDefinition("/std/collections/map/at");
+  const DefinitionMap defMap = {{"/at_unsafe", &userDefinition},
+                                {"/std/collections/map/at", &helperDefinition}};
+
+  CHECK(resolveDefinition(user, defMap) == nullptr);
+  CHECK(resolveDefinition(stdlib, defMap) == &helperDefinition);
+}
+
+TEST_CASE("hir method call: a non-method call resolves by its path") {
+  MethodCallFixture fixture;
+  const auto callee = fixture.addFunction("/take", "i32");
+  const primec::Expr call = fixture.addDefinitionCall("take", callee);
+  const primec::Definition definition = makeDefinition("/take");
+  const DefinitionMap defMap = {{"/take", &definition}};
+
+  CHECK(resolveDefinition(call, defMap) == &definition);
+  CHECK(resolveDefinition(call, {}) == nullptr);
 }
 
 TEST_SUITE_END();

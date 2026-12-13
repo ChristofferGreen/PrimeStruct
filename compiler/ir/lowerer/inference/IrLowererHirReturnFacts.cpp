@@ -441,4 +441,39 @@ bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &k
   return kindOut != ValueKind::Unknown;
 }
 
+const Definition *
+resolveCallDefinitionFromHir(const Expr &callExpr,
+                             const std::unordered_map<std::string, const Definition *> &defMap,
+                             const ExprStringFn &resolveExprPath) {
+  if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding) {
+    return nullptr;
+  }
+  if (!callExpr.isMethodCall) {
+    const auto defIt = defMap.find(resolveExprPath(callExpr));
+    return defIt != defMap.end() ? defIt->second : nullptr;
+  }
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || callExpr.hirNodeId() == 0) {
+    return nullptr;
+  }
+  const HirExpr *expr = index->findExpr(callExpr.hirNodeId());
+  const auto *call = expr != nullptr ? std::get_if<HirCallExpr>(&expr->payload) : nullptr;
+  if (call == nullptr) {
+    return nullptr;
+  }
+  const HirFunction *callee = index->module().findFunction(call->calleeDefId);
+  if (callee == nullptr) {
+    return nullptr;
+  }
+  // A method form the lowerer builds from a call of a function (the HIR expression is that call, not a method call)
+  // names a method only when the function is a standard-library helper the method form forwards to; a function of the
+  // program is called as the function it is.
+  const std::string_view calleePath = index->module().resolveSymbol(callee->fullPathId);
+  if (!call->isMethodCall && calleePath.rfind("/std/", 0) != 0) {
+    return nullptr;
+  }
+  const auto defIt = defMap.find(std::string(index->module().resolveSymbol(callee->fullPathId)));
+  return defIt != defMap.end() ? defIt->second : nullptr;
+}
+
 } // namespace primec::ir_lowerer
