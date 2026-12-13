@@ -1,7 +1,10 @@
 #include "primec/hir/Hir.h"
+#include "primec/support/Hash.h"
+#include "tests/support/ir_lowerer/IrLowererHelpers.h"
 #include "test_ir_pipeline_validation_helpers.h"
 #include "tests/support/ir_lowerer/IrLowererHirBindingFacts.h"
 
+#include <sstream>
 #include <string>
 
 namespace {
@@ -162,6 +165,48 @@ TEST_CASE("hir binding facts: a reference or pointer to a collection carries the
   CHECK(fixture.valueKind("uninitialized<vector<i64>>") == ValueKind::Int64);
   CHECK(fixture.kind("uninitialized<vector<i64>>") == Kind::Vector);
   CHECK(fixture.valueKind("Reference<vector<Point>>") == ValueKind::Unknown);
+}
+
+TEST_CASE("hir binding facts: a user struct named Buffer is a value, not the builtin Buffer") {
+  BindingFactsFixture fixture;
+  // The HIR spells a user struct by its path (`/Buffer`); only the bare name `Buffer<T>` is the builtin.
+  CHECK(fixture.kind("/Buffer") == Kind::Value);
+  CHECK(fixture.valueKind("/Buffer") == ValueKind::Unknown);
+  CHECK(fixture.kind("Buffer<i32>") == Kind::Buffer);
+  const LocalInfo ref = fixture.target("Reference</Buffer>");
+  CHECK_FALSE(ref.referenceToBuffer);
+  CHECK_FALSE(ref.pointerToBuffer);
+  const LocalInfo builtinRef = fixture.target("Reference<Buffer<i32>>");
+  CHECK(builtinRef.referenceToBuffer);
+}
+
+TEST_CASE("hir binding facts: a pointer to an uninitialized soa slot names the published specialization") {
+  BindingFactsFixture fixture;
+  // With no instance of `soa<T>` in the program, the specialization is named as the semantic analysis publishes it: the
+  // hash of the element as a `type:` template argument.
+  std::ostringstream expected;
+  expected << "/std/collections/soa/SoaVector__t" << std::hex << primec::nameHash("type:Particle");
+  const LocalInfo slot = fixture.target("Pointer<uninitialized<soa</Particle>>>");
+  CHECK(slot.pointerToVector);
+  CHECK(slot.isSoaVector);
+  CHECK(slot.structTypeName == expected.str());
+  CHECK(fixture.target("Reference<soa<Particle>>").structTypeName == expected.str());
+}
+
+TEST_CASE("hir binding facts: a specialized vector path ignores the element's leading slash and spacing") {
+  using primec::ir_lowerer::specializedCollectionVectorRecordPathForElementType;
+  const std::string path = specializedCollectionVectorRecordPathForElementType("/pkg/Item");
+  CHECK(path == specializedCollectionVectorRecordPathForElementType("pkg/Item"));
+  CHECK(path == specializedCollectionVectorRecordPathForElementType(" /pkg/Item "));
+  CHECK(path.rfind("/std/collections/vector/Vector__t", 0) == 0);
+  // A nested vector hashes its whole element spelling, so it names another specialization than its element.
+  const std::string nested = specializedCollectionVectorRecordPathForElementType("vector</pkg/Item>");
+  CHECK(nested != path);
+  CHECK(nested == specializedCollectionVectorRecordPathForElementType("vector< /pkg/Item >"));
+  BindingFactsFixture fixture;
+  CHECK(fixture.target("Reference<vector</pkg/Item>>").structTypeName == path);
+  CHECK(fixture.target("Reference<vector<vector</pkg/Item>>>").structTypeName ==
+        specializedCollectionVectorRecordPathForElementType("vector</pkg/Item>"));
 }
 
 TEST_SUITE_END();

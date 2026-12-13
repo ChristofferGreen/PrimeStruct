@@ -182,7 +182,7 @@ TEST_CASE("ir lowerer uninitialized type helpers infer wrapped experimental soa 
   // element type path - verified current behavior below.
   CHECK(primec::ir_lowerer::inferStructReturnPathFromDefinition(
             helperDef, resolveStructTypeName, inferStructExprPath) ==
-        "/std/collections/soa/SoaVector__t222f8941cec00ee6");
+        "/std/collections/soa/SoaVector__t2470fa4b48592496");
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers infer definition return paths by call target field index") {
@@ -690,7 +690,7 @@ TEST_CASE(
             resolveExprPath,
             fieldIndex,
             resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tdd6edf08e597bb3d");  // TODO-4900: verified current hash-based specialization name
+        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
 
   primec::Expr pickBorrowedExpr;
   pickBorrowedExpr.setKind(primec::Expr::Kind::Call);
@@ -703,7 +703,7 @@ TEST_CASE(
             resolveExprPath,
             fieldIndex,
             resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tdd6edf08e597bb3d");  // TODO-4900: verified current hash-based specialization name
+        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
 
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             cloneValuesExpr,
@@ -713,7 +713,7 @@ TEST_CASE(
             resolveExprPathWithoutSlash,
             fieldIndex,
             resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tdd6edf08e597bb3d");  // TODO-4900: verified current hash-based specialization name
+        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
 
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             pickBorrowedExpr,
@@ -723,7 +723,7 @@ TEST_CASE(
             resolveExprPathWithoutSlash,
             fieldIndex,
             resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tdd6edf08e597bb3d");  // TODO-4900: verified current hash-based specialization name
+        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers find field template args") {

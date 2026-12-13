@@ -374,12 +374,12 @@ TEST_CASE("ir lowerer struct return path helpers infer from definitions") {
   // "SoaVector__Particle" name never appears in production, so
   // structNames.count(...) never matched and the whole lookup silently
   // fell through to "". Replaced with the actual FNV-1a-64 hash of
-  // "Particle", computed independently (not copied from any single call
+  // "type:Particle" (the mangled template argument of every specialization), computed independently (not copied from any single call
   // site) to cross-check the algorithm.
   const std::unordered_set<std::string> structNames = {
       "/pkg/A",
       "/pkg/B",
-      "/std/collections/soa/SoaVector__tdd6edf08e597bb3d",
+      "/std/collections/soa/SoaVector__tfc1e251518ef318d",
   };
   const std::unordered_map<std::string, std::string> importAliases;
   const auto resolveStructTypePath = [&](const std::string &typeName, const std::string &namespacePrefix) {
@@ -457,7 +457,7 @@ TEST_CASE("ir lowerer struct return path helpers infer from definitions") {
 
   CHECK(primec::ir_lowerer::inferStructReturnPathFromDefinition(
             "/pkg/makeSoa", structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap) ==
-        "/std/collections/soa/SoaVector__tdd6edf08e597bb3d");
+        "/std/collections/soa/SoaVector__tfc1e251518ef318d");
 }
 
 TEST_CASE("ir lowerer struct return path helpers infer from expressions") {

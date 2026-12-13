@@ -2,6 +2,7 @@
 #include "primec/support/CompileContext.h"
 #include "primec/support/Hash.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <algorithm>
 #include <cctype>
@@ -239,11 +240,10 @@ specializedExperimentalSoaVectorStructPathForElementType(const std::string &elem
   if (const std::string *specialization = findSoaVectorSpecialization(normalized)) {
     return *specialization;
   }
-  const uint64_t hash = nameHashSkippingWhitespace(normalized);
-  std::ostringstream specializedPath;
-  specializedPath << collection_paths::templateSpecializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName)
-                  << std::hex << hash;
-  return specializedPath.str();
+  // No instance of the program names the element: the path the semantic analysis publishes for it, which hashes the
+  // element as a `type:` template argument like every instantiated specialization.
+  return collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) +
+         mangleTemplateTypeArgsSuffix({normalized});
 }
 
 static bool isInternalSoaStorageBareBuiltin(const std::string &name) {

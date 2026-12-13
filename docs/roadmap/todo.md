@@ -152,12 +152,9 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
-| TODO-7506 | A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR | ready | gemini-audit |
-| TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7596 | A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
-| TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
@@ -756,34 +753,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
-- [~] TODO-7506: A binding typed `/Buffer` is a Buffer in the AST and a plain value in the HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: In the full release suite eight binding probes of `makeBindingTypeAdapters().bindingKind` answer Buffer from the AST and Value from `bindingKindOfHirType` for a HIR local whose type text is `/Buffer` (the type with its template arguments gone). Find which bindings these are (probe: print the binding name and scope when the HIR type is `/Buffer`), decide which answer is right and make the HIR type or `bindingKindOfHirType` give it. Since TODO-7505 the lowerer uses the HIR answer.
-  - acceptance:
-    - a unit test pins the decided kind of a binding whose HIR type is `/Buffer`
-    - the probe shows none of this class
-  - stop_rule: these bindings only.
-
-- [~] TODO-7508: The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: One probe of `setReferenceArrayInfo` in the full release suite gives `/std/collections/soa/SoaVector__tfc1e251518ef318d` from the collection specialization fact and `/std/collections/soa/SoaVector__tdd6edf08e597bb3d` from `setReferenceTargetInfoOfHirType` for the HIR type `Pointer<uninitialized<soa</Particle>>>`: the element spelling the published path is built from differs from the HIR type text. Find the test (probe: print the scope path), find the spelling the published path uses, and make the HIR rule build the same specialized path. Since TODO-7505 the lowerer uses the HIR answer.
-  - acceptance:
-    - a unit test pins the struct path of a pointer to an uninitialized `soa` slot
-    - the probe shows none of this class
-  - stop_rule: this binding shape only.
-
 - [ ] TODO-7509: Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
   - owner: ai
   - status: ready
@@ -815,20 +784,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
-
-- [~] TODO-7515: The lowerer derives a specialized vector struct path with another hash than the semantic product publishes
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: In the full release suite 8,055 probes of `resolveSemanticExprStructPath` (IrLowererUninitializedStructInference.cpp) for a binding of type `vector</std/text/String>` get `/std/collections/vector/Vector__t4fe73f4b02468ba6` from the collection specialization fact and `/std/collections/vector/Vector__te9b2aed715171fb6` from `inferUninitializedTargetStructPath` of the HIR type text; 2,566 more for `vector</std/json/DocumentNode>`, 2,270 for `vector</std/build/Node>` and about 3,000 for other element types (the same for `map` and `soa` paths, and for `Reference` and `Pointer` of them). The lowerer's `specializedCollectionVectorRecordPathForElementType` and the semantic analysis disagree on the spelling of the element the hash is taken of (probably the leading slash of a struct path). Decide which spelling is the contract, make both agree and pin it with a test. Repro: a probe at `resolveSemanticExprStructPath` comparing the fact path with `inferUninitializedTargetStructPath(typeText of the HIR expr)`, run over `build-release` ctest.
-  - acceptance:
-    - one spelling of the element for the hash, used by the semantic analysis and the lowerer (unit test of a struct element and of a nested `vector<vector<T>>`)
-    - the probe shows none of this class
-  - stop_rule: the hash input of the specialized `vector`, `map` and `soa` paths.
 
 - [~] TODO-7516: A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
   - owner: ai
