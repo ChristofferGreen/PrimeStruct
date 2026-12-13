@@ -952,9 +952,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: `pushByte` calls with an id and no HIR expression only; the ~34 `plus` calls with the same symptom are separate until the same cause is shown.
 
-- [ ] TODO-7559: An `if` call the control-flow fallback resolves has no HIR expression
+- [~] TODO-7559: An `if` call the control-flow fallback resolves has no HIR expression
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-13
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
