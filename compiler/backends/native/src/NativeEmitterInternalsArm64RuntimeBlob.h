@@ -21,15 +21,6 @@ static_assert(arm64_text::FreeBytesOffset == PRT_STAT_FREE_BYTES_OFFSET, "runtim
 // (rt_thread_start and rt_thread_end, which the thread entries call). The running thread's state is found through a
 // pthread key that every thread sets, so no machine code reads the thread pointer register of the system.
 
-static_assert(arm64_theap::RemoteHeadOffset == PRT_REMOTE_HEAD_OFFSET, "runtime blob remote head");
-static_assert(arm64_theap::PoolLinkOffset == PRT_POOL_LINK_OFFSET, "runtime blob pool link");
-static_assert(arm64_theap::LockOffset == PRT_LOCK_OFFSET, "runtime blob pool lock");
-static_assert(arm64_theap::KeyOffset == PRT_KEY_OFFSET, "runtime blob pthread key");
-static_assert(arm64_theap::PoolHeadOffset == PRT_POOL_HEAD_OFFSET, "runtime blob state pool");
-static_assert(arm64_theap::RuntimeBytes == PRT_RUNTIME_WORDS_END - PRT_STATE_BYTES,
-              "runtime blob words");
-static_assert(arm64_theap::StatePageBytes == PRT_STATE_PAGE_BYTES, "runtime blob state page");
-static_assert(arm64_theap::ChunkShift == PRT_CHUNK_SHIFT, "runtime blob chunk alignment");
 static_assert(arm64_tasks::BlockDone == PRT_TASK_DONE_OFFSET, "runtime blob task block");
 static_assert(arm64_theap::RuntimeBytes + PRT_SYNC_BYTES == PRT_STAT_OFFSET - PRT_STATE_BYTES,
               "runtime blob wait state");

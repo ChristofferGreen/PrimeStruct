@@ -2,8 +2,7 @@
 
 // Instruction encodings and layout constants of the concurrency support of the arm64 emitter: the task block and
 // the thread entry (arm64_tasks), the atomic instructions (arm64_atomics), the per-thread allocator states
-// (arm64_theap). Included before the heap routines, which use
-// them.
+// (arm64_theap). Included before the routines that use them.
 
 namespace arm64_tasks {
 
@@ -46,13 +45,6 @@ inline uint32_t
 ldpPostIndexSp(uint8_t rt, uint8_t rt2, uint32_t bytes) { // LDP rt, rt2, [sp], #bytes
   return 0xA8C00000u | (((bytes / 8) & 0x7Fu) << 15) | (static_cast<uint32_t>(rt2) << 10) |
          (31u << 5) | rt;
-}
-inline uint32_t casalW(uint8_t compare, uint8_t desired, uint8_t address) {
-  return 0x88E0FC00u | (static_cast<uint32_t>(compare) << 16) |
-         (static_cast<uint32_t>(address) << 5) | desired;
-}
-inline uint32_t stlrXzr(uint8_t address) { // STLR xzr, [Xn]
-  return 0xC89FFC1Fu | (static_cast<uint32_t>(address) << 5);
 }
 inline uint32_t movSpToReg(uint8_t rd) { // ADD Xd, sp, #0
   return 0x910003E0u | rd;
@@ -116,17 +108,9 @@ constexpr uint64_t DirtyOffset = 56;  // a used-before region: its blocks are ze
 
 namespace arm64_theap {
 
-constexpr uint64_t RemoteHeadOffset = HeapStateBytes;     // in every allocator state
-constexpr uint64_t PoolLinkOffset = HeapStateBytes + 8;   // in every allocator state
-constexpr uint64_t LockOffset = HeapStateBytes + 16;      // in the data segment's state only
-constexpr uint64_t KeyOffset =
-    HeapStateBytes + 24; // the pthread key (a 64-bit word); the word after it is reserved
-constexpr uint64_t PoolHeadOffset = HeapStateBytes + 40;
-constexpr uint64_t RuntimeBytes = 48; // what a threaded or synchronized module adds
-constexpr uint64_t StatePageBytes = 4096;
-constexpr uint8_t ChunkShift = 18; // HeapPoolChunkBytes = 1 << ChunkShift
-
-static_assert(HeapPoolChunkBytes == (1ull << ChunkShift), "chunks are aligned to their size");
+// What a threaded or synchronized module adds after the allocator state: the remote-free head and pool link of every
+// state, the pool lock, the pthread key, a reserved word and the pool head (runtime/PrimeRtLayout.h).
+constexpr uint64_t RuntimeBytes = PRT_RUNTIME_WORDS_END - PRT_STATE_BYTES;
 
 } // namespace arm64_theap
 

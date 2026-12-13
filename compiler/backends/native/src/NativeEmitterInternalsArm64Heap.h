@@ -55,19 +55,6 @@ inline void Arm64Emitter::emitHeapRealloc() {
 
 namespace arm64_heap {
 
-inline uint32_t cmpImm(uint8_t rn, uint16_t imm) { // CMP Xn, #imm
-  return 0xF100001Fu | ((static_cast<uint32_t>(imm) & 0xFFFu) << 10) |
-         (static_cast<uint32_t>(rn) << 5);
-}
-inline uint32_t clz(uint8_t rd, uint8_t rn) {
-  return 0xDAC01000u | (static_cast<uint32_t>(rn) << 5) | rd;
-}
-inline uint32_t lslv(uint8_t rd, uint8_t rn, uint8_t rm) {
-  return 0x9AC02000u | (static_cast<uint32_t>(rm) << 16) | (static_cast<uint32_t>(rn) << 5) | rd;
-}
-inline uint32_t lsrv(uint8_t rd, uint8_t rn, uint8_t rm) {
-  return 0x9AC02400u | (static_cast<uint32_t>(rm) << 16) | (static_cast<uint32_t>(rn) << 5) | rd;
-}
 inline uint32_t
 lslImm(uint8_t rd, uint8_t rn, uint8_t shift) { // UBFM Xd, Xn, #(64 - shift), #(63 - shift)
   return 0xD3400000u | (static_cast<uint32_t>((64 - shift) & 63) << 16) |

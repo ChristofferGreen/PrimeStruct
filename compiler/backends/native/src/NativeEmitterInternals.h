@@ -90,10 +90,7 @@ constexpr uint64_t HeapHeaderMagicPooledBytes = HeapHeaderMagicBytes + 2;
 constexpr uint64_t HeapHeaderMagicFree = 0x5053484541503046ull;
 // The magic of a text block in a string arena: it is never freed one by one, and its arena's end makes it free.
 constexpr uint64_t HeapHeaderMagicArena = HeapHeaderMagicBytes + 4;
-constexpr uint64_t HeapPoolMaxSlots = 2048;
-constexpr uint64_t HeapPoolChunkBytes = 256 * 1024;
-constexpr uint64_t HeapPoolClassCount = 39;
-constexpr uint64_t HeapStateBytes = 16 + 8 * HeapPoolClassCount;
+constexpr uint64_t HeapStateBytes = PRT_STATE_BYTES;
 
 // The runtime blob (runtime/PrimeRt.c) is written against the same layout (runtime/PrimeRtLayout.h).
 static_assert(HeapHeaderMagic == PRT_HEAP_HEADER_MAGIC, "runtime blob heap magic");
@@ -104,10 +101,6 @@ static_assert(HeapHeaderMagicPooled == PRT_HEAP_HEADER_MAGIC_POOLED,
 static_assert(HeapHeaderMagicPooledBytes == PRT_HEAP_HEADER_MAGIC_POOLED_BYTES,
               "runtime blob pooled byte magic");
 static_assert(HeapHeaderMagicFree == PRT_HEAP_HEADER_MAGIC_FREE, "runtime blob free magic");
-static_assert(HeapPoolMaxSlots == PRT_POOL_MAX_SLOTS, "runtime blob largest pooled block");
-static_assert(HeapPoolChunkBytes == PRT_POOL_CHUNK_BYTES, "runtime blob chunk size");
-static_assert(HeapPoolClassCount == PRT_POOL_CLASS_COUNT, "runtime blob class count");
-static_assert(HeapStateBytes == PRT_STATE_BYTES, "runtime blob allocator state size");
 static_assert(IrSlotBytes == PRT_SLOT_BYTES, "runtime blob slot size");
 
 // A word of the embedded runtime blob that needs the final address of the data segment or of the code: the page or
