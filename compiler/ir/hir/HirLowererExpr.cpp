@@ -480,8 +480,14 @@ bool lowerPickArmsToHir(HirLowerContext &ctx,
     }
     HirBlockExpr armBlockPayload;
     TypeId armTypeId = ctx.builtins.voidId;
+    // An arm of a variant without a payload carries its statements as one block envelope argument.
+    const Expr &armBody =
+        (!variant.hasPayload && armExpr.bodyArguments().empty() && armExpr.args().size() == 1 &&
+         isBlockEnvelopeExpr(armExpr.args().front()))
+            ? armExpr.args().front()
+            : armExpr;
     if (!lowerBlockBodyStatementsAndValue(ctx,
-                                          armExpr.bodyArguments(),
+                                          armBody.bodyArguments(),
                                           armBlockPayload.stmts,
                                           armBlockPayload.valueExpr,
                                           armTypeId,

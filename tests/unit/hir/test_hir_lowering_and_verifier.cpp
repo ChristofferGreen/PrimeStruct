@@ -850,4 +850,66 @@ main() {
   CHECK(found == 2);
 }
 
+TEST_CASE("hir lowers the statements of a pick arm of a variant without a payload") {
+  const std::string source = R"(
+import /std/collections/*
+import /std/text/*
+import /std/maybe/*
+
+[effects(heap_alloc), return<i32>]
+text_arms([Maybe<i32>] m) {
+  [String] r{pick(m) {
+    none {
+      [String mut] built{String{}}
+      built.pushByte(convert<u8>(53i32))
+      built
+    }
+    some(v) {
+      [String mut] other{String{}}
+      other
+    }
+  }}
+  return(convert<i32>(r.byteAt(0i32)))
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Maybe<i32>] e{}
+  return(text_arms(e))
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const primec::HirPickExpr *pick = nullptr;
+  for (const primec::HirExpr &expr : module.exprs) {
+    if (const auto *candidate = std::get_if<primec::HirPickExpr>(&expr.payload)) {
+      pick = candidate;
+    }
+  }
+  REQUIRE(pick != nullptr);
+  REQUIRE(pick->arms.size() == 2);
+  const primec::HirExpr *noneBody = module.findExpr(pick->arms[0].body);
+  REQUIRE(noneBody != nullptr);
+  const auto *block = std::get_if<primec::HirBlockExpr>(&noneBody->payload);
+  REQUIRE(block != nullptr);
+  // The binding and the pushByte call, then the value `built`.
+  CHECK(block->stmts.size() == 2);
+  CHECK(block->valueExpr != primec::InvalidHirExprId);
+  CHECK(module.types.canonicalText(noneBody->typeId) == "/std/text/String");
+  const primec::HirIndex index(module);
+  bool foundPushByte = false;
+  for (const primec::HirExpr &expr : module.exprs) {
+    const auto *call = std::get_if<primec::HirCallExpr>(&expr.payload);
+    const primec::HirFunction *callee =
+        call != nullptr ? module.findFunction(call->calleeDefId) : nullptr;
+    if (callee != nullptr &&
+        module.resolveSymbol(callee->fullPathId) == "/std/text/String/pushByte" &&
+        expr.semanticNodeId != 0 && index.findExpr(expr.semanticNodeId) == &expr) {
+      foundPushByte = true;
+    }
+  }
+  CHECK(foundPushByte);
+}
+
 TEST_SUITE_END();
