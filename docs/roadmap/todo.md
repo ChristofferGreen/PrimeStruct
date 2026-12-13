@@ -156,6 +156,7 @@ of sync with them.
 | TODO-7507 | A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR | ready | gemini-audit |
 | TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
+| TODO-7596 | A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form | ready | gemini-audit |
 | TODO-7595 | The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
@@ -192,20 +193,24 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7509 (gemini-audit): Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
+- TODO-7595 (gemini-audit): The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did
+- TODO-7596 (gemini-audit): A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form
 
 ### Immediate Next 10
 
 1. TODO-7509
 2. TODO-7516
 3. TODO-7517
-4. TODO-6365
-5. TODO-6396
+4. TODO-7595
+5. TODO-7596
+6. TODO-6365
+7. TODO-6396
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7506, TODO-7507, TODO-7508, TODO-7515, TODO-7354, TODO-7356; unclaimed ready TODO-7509, TODO-7516, TODO-7517, TODO-7518 (after TODO-7517);  (claimed) to  (method-call readers by directory, unblocked by TODO-7558) (after 7521 to 7524); blocked:  and TODO-7357 (after TODO-6859)
+- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7506, TODO-7507, TODO-7508, TODO-7515, TODO-7354, TODO-7356; unclaimed ready TODO-7509, TODO-7516, TODO-7517, TODO-7518 (after TODO-7517), TODO-7595 (control-flow fallback diagnostics), TODO-7596 (method/free distinction of the definition reader); TODO-7357 last (after TODO-6859's other children)
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
@@ -266,6 +271,19 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - each of the fourteen checks is run in a real window and its result written on this leaf; each one that fails gets its own leaf with a repro
   - stop_rule: running and recording the fourteen checks; fixes are their own leaves.
+
+- [ ] TODO-7596: A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found while closing TODO-7521..7524
+  - parallel_track: gemini-audit
+  - scope: `resolveCallDefinitionFromHir` (`compiler/ir/lowerer/inference/IrLowererHirReturnFacts.cpp`) returns the definition of a method form the lowerer builds from a non-method call only when the callee is under `/std/`. The callers treat a returned definition as a method whose first argument is an implicit `this`, so a user `at_unsafe(maker, 3)` with a by-value struct first parameter faulted with "unaligned indirect address" when its definition was returned; the `/std/` rule is a heuristic that hides this. Repro: drop the `/std/` condition and run the release suite (user_at_sources and wrapper_temporaries_user_shadow fail).
+  - acceptance:
+    - the callers of the definition reader tell a method call from a free call by the HIR call kind, not by whether a definition came back, and the `/std/` condition is deleted
+    - a test with a user free function taking a by-value struct first parameter, called in the lowered method form, runs on the VM and `optexe`
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the method/free distinction of the definition reader and its callers only.
 
 - [ ] TODO-7595: The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did
   - owner: ai
