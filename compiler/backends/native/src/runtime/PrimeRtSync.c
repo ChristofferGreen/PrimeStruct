@@ -15,6 +15,7 @@
 #include "PrimeRtState.h"
 
 IMPORT int pthread_mutex_init(void *mutex, const void *attributes);
+IMPORT u64 pthread_self(void);
 IMPORT int pthread_mutex_lock(void *mutex);
 IMPORT int pthread_mutex_unlock(void *mutex);
 IMPORT int pthread_cond_init(void *condition, const void *attributes);
@@ -27,12 +28,8 @@ IMPORT int pthread_cond_broadcast(void *condition);
     fault(message, sizeof message - 1);                                                                      \
   } while (0)
 
-/* The caller's token: the thread pointer without its low bits, which every thread has and no two share. */
-static u64 holderToken(void) {
-  u64 thread;
-  __asm__ volatile("mrs %0, tpidrro_el0" : "=r"(thread));
-  return thread & ~7ull;
-}
+/* The caller's token: the pthread handle, non-null and unique among live threads. */
+static u64 holderToken(void) { return pthread_self(); }
 
 static void gateLock(void) { pthread_mutex_lock(rt_state.sync.gate); }
 static void gateUnlock(void) { pthread_mutex_unlock(rt_state.sync.gate); }

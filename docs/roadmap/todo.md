@@ -186,7 +186,6 @@ of sync with them.
 | TODO-7409 | Wasm translates the scalar, memory and call instructions of an `SsaFunction` | blocked | ssa-backends |
 | TODO-7410 | Wasm helper opcodes (print, file, heap, text, host) come from SSA and the PSIR walk is deleted | blocked | ssa-backends |
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
-| TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | ready | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
 | TODO-7571 | The arm64 string arena routines run in the runtime blob | ready | gemini-audit |
 | TODO-7543 | The arm64 text routines (block sizes, limit, statistics) run in the runtime blob | blocked | gemini-audit |
@@ -1248,21 +1247,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - acceptance:
     - both x86_64 paths take the encodings from one unit; the numeric matrix passes on x86_64 native
   - stop_rule: x86_64 pure opcodes only.
-
-- [ ] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
-  - owner: ai
-  - status: blocked
-  - blocked_on: a user decision: the measured cost of the uncontended lock
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7493
-  - scope: Part of TODO-6867. The lock token is the thread pointer read with `MRS x0, TPIDRRO_EL0` and the low bits cleared (Darwin's user thread pointer register). Take it from the `pthread_self` import (an opaque non-null value, unique per live thread) so no machine code reads a Darwin register convention. Measure the lock fast path.
-  - acceptance:
-    - `MrsThreadPointer` and `AndClearLowBits` are gone; mutex and rwlock suites pass; the lock benchmark is not slower beyond noise (numbers in the commit)
-  - stop_rule: the lock token only.
-  - notes: held back 2026-12-12: the thread pointer is also the thread identity of the pooled heap's hot path (`emitHeapResolveState`, `ThreadHeap.h`), so replacing it in the lock routines alone removes no dependency and adds a library call to the uncontended lock. It is decided together with TODO-7495 (what the native heap becomes); then both go at once.
-  - notes_2026_12_13: the change is ready on the local branch `hold-todo-7494` (d2945a32f, gate 3641/3641 green), not landed. It makes the uncontended lock slower: 25 interleaved runs, median/min ms before -> after, lock_main 30.4/22.2 -> 35.2/28.9 (about 1 ns per lock or unlock for the `pthread_self` stub call), lock_tasks 39.1/34.0 -> 47.7/33.9; size +16 bytes. That fails the acceptance "not slower beyond noise"; land it only if the user accepts the cost for dropping the `TPIDRRO_EL0` read.
 
 - [~] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
   - owner: ai
