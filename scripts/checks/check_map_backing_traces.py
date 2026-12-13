@@ -115,15 +115,6 @@ ALLOWED_MAX_COUNTS: dict[tuple[str, str], int] = {
         "compiler/ir/lowerer/inference/IrLowererSetupTypeDeclaredCollectionInference.cpp",
         "map-backing-type-symbol",
     ): 2,
-    (
-        "compiler/ir/lowerer/inference/IrLowererSetupTypeMethodCallResolution.cpp",
-        "experimental-map-path",
-    ): 1,
-    (
-        "compiler/ir/lowerer/inference/IrLowererSetupTypeMethodTargetHelpers.cpp",
-        "experimental-map-path",
-    ): 2,
-    ("compiler/ir/lowerer/inference/IrLowererSetupTypeMethodTargetHelpers.cpp", "map-type-text"): 2,
     ("compiler/ir/lowerer/statements/IrLowererStatementBindingHelpers.cpp", "experimental-map-path"): 3,
     ("compiler/ir/lowerer/statements/IrLowererStatementBindingHelpers.cpp", "map-backing-type-symbol"): 3,
     (

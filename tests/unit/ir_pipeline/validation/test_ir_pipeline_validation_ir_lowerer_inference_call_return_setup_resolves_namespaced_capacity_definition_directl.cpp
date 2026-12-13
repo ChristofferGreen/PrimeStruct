@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "tests/support/ir_lowerer/IrLowererHirReturnFacts.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
@@ -818,23 +819,11 @@ TEST_CASE("ir lowerer inference call-return setup rejects explicit map aliases a
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&defMap](const primec::Expr &methodExpr, const primec::ir_lowerer::LocalMap &localsIn)
-      -> const primec::Definition * {
-    std::string error;
-    return primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
-        methodExpr,
-        localsIn,
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-        {},
-        {},
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-        },
-        [](const primec::Expr &expr) { return expr.name(); },
-        defMap,
-        error);
+      [&defMap](const primec::Expr &methodExpr,
+                const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
+    (void)localsIn;
+    return primec::ir_lowerer::resolveCallDefinitionFromHir(
+        methodExpr, defMap, [](const primec::Expr &expr) { return expr.name(); });
   };
 
   const primec::validation_test_support::DefMapHirScope hirScope(defMap, state.getReturnInfo);

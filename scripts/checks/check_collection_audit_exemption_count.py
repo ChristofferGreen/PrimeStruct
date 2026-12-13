@@ -73,7 +73,9 @@ SCANNED_SUFFIXES = {".h", ".hpp", ".cpp", ".cc", ".cxx"}
 # TODO-5403: splitting IrLowererCountAccessHelpers.cpp added one unit that spells both literals: 98 -> 99.
 # TODO-5403: the file-local helper header split out of IrLowererSetupTypeMethodCallResolution.cpp: 99 -> 100;
 # the size-guard splits of InlineNativeCallDispatch, LowerStatementsExpr, AccessLoadHelpers and StdlibSurfaceRegistry add five more units: 100 -> 105.
-BASELINE_EXEMPT_FILE_COUNT = 105
+# The deletion of the method-call resolver family (its resolver, file-local header and target helpers) removes three exempt
+# units; the ratchet reads the count of the exempt files left: 98.
+BASELINE_EXEMPT_FILE_COUNT = 98
 
 
 def _is_exempt(root: Path, rel_path: str, text: str) -> bool:

@@ -3303,6 +3303,7 @@ are left unarchived.
 | TODO-7350 | `SsaModule` to PSIR bridge and the corpus round-trip check (verify, print, convert back, run) as a ctest | [2026-12.md](todo_archive/2026-12.md) | 2026-12-11 |
 | TODO-7351 | `IrLowerer::lower` takes the `HirModule` and indexes it by semantic node id | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
+| TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7362 | State the lowerer's value-kind policy as a function of the HIR type and prove it equals the AST inference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7370 | A VM function whose only local is named by `FileReadByte` faults with `invalid local index in IR` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
@@ -3356,6 +3357,7 @@ are left unarchived.
 | TODO-7522 | The access and call helpers read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7524 | The inline, emit, pipeline, result and struct lowering read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7525 | Delete `IrLowererSetupTypeMethodCallResolution*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7526 | The call fallback of the expression-kind inference reads collection access kinds from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7530 | Two binding-adapter tests fail on master: they pass a semantic product and no HIR local | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |

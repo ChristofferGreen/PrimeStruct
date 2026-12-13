@@ -19,7 +19,7 @@
 namespace primec::ir_lowerer {
 
 struct LegacyCollectionBranchCounters {
-  // IrLowererSetupTypeMethodCallResolution.cpp: isCollectionVectorOwnerPath /
+  // The method-call resolution: isCollectionVectorOwnerPath /
   // isCollectionVectorMetadataMethodPath causing the caller to take the
   // legacy receiver-resolved-vector-metadata path instead of falling through
   // to the generic method-call target resolution below it.

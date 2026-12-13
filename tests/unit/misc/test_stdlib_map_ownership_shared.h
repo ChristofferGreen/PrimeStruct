@@ -66,7 +66,6 @@ inline bool isAllowedMapBackingFile(const std::string &relativePath) {
       "compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h",
       "compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp",
       "compiler/ir/lowerer/inference/IrLowererSetupTypeDeclaredCollectionInference.cpp",
-      "compiler/ir/lowerer/inference/IrLowererSetupTypeMethodTargetHelpers.cpp",
       "compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp",
   };
   return std::find(files.begin(), files.end(), relativePath) != files.end();
@@ -205,9 +204,6 @@ struct MapOwnershipSources {
   std::string bindingTypeHelpersSource;
   std::string inferenceDispatchSetupSource;
   std::string inferenceBaseKindSource;
-  std::string setupTypeMethodTargetSource;
-  std::string setupTypeMethodCallSource;
-  std::string setupTypeReceiverTargetSource;
   std::string lowererStructReturnPathSource;
   std::string setupTypeCollectionSource;
   std::string countAccessSource;
@@ -607,15 +603,6 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   const std::string inferenceBaseKindSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
                "IrLowererLowerInferenceBaseKindHelpers.cpp");
-  const std::string setupTypeMethodTargetSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
-               "IrLowererSetupTypeMethodTargetHelpers.cpp");
-  const std::string setupTypeMethodCallSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
-               "IrLowererSetupTypeMethodCallResolution.cpp");
-  const std::string setupTypeReceiverTargetSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
-               "IrLowererSetupTypeReceiverTargetHelpers.cpp");
   const std::string lowererStructReturnPathSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "structs" /
                "IrLowererStructReturnPathHelpers.cpp");
@@ -736,9 +723,6 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   REQUIRE(!bindingTypeHelpersSource.empty());
   REQUIRE(!inferenceDispatchSetupSource.empty());
   REQUIRE(!inferenceBaseKindSource.empty());
-  REQUIRE(!setupTypeMethodTargetSource.empty());
-  REQUIRE(!setupTypeMethodCallSource.empty());
-  REQUIRE(!setupTypeReceiverTargetSource.empty());
   REQUIRE(!lowererStructReturnPathSource.empty());
   REQUIRE(!setupTypeCollectionSource.empty());
   REQUIRE(!countAccessSource.empty());
@@ -857,9 +841,6 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   result.bindingTypeHelpersSource = bindingTypeHelpersSource;
   result.inferenceDispatchSetupSource = inferenceDispatchSetupSource;
   result.inferenceBaseKindSource = inferenceBaseKindSource;
-  result.setupTypeMethodTargetSource = setupTypeMethodTargetSource;
-  result.setupTypeMethodCallSource = setupTypeMethodCallSource;
-  result.setupTypeReceiverTargetSource = setupTypeReceiverTargetSource;
   result.lowererStructReturnPathSource = lowererStructReturnPathSource;
   result.setupTypeCollectionSource = setupTypeCollectionSource;
   result.countAccessSource = countAccessSource;

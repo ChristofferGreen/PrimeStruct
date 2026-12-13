@@ -194,10 +194,6 @@ set(_primestruct_ir_lowerer_sources
   operators/IrLowererSetupMathHelpers.cpp
   inference/IrLowererSetupTypeDeclaredCollectionInference.cpp
   inference/IrLowererSetupTypeCollectionHelpers.cpp
-  calls/IrLowererMethodFamilyResolution.cpp
-  inference/IrLowererSetupTypeMethodCallResolution.cpp
-  inference/IrLowererSetupTypeMethodTargetHelpers.cpp
-  inference/IrLowererSetupTypeReceiverTargetHelpers.cpp
   inference/IrLowererSetupTypeHelpers.cpp
   inference/IrLowererSetupTypeStructPathHelpers.cpp
   statements/IrLowererStatementBindingStatementEmit.cpp
