@@ -166,7 +166,11 @@ of sync with them.
 | TODO-7526 | The call fallback of the expression-kind inference reads collection access kinds from HIR | ready | gemini-audit |
 | TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
 | TODO-7530 | Two binding-adapter tests fail on master: they pass a semantic product and no HIR local | ready | gemini-audit |
-| TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
+| TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
+| TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
+| TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
+| TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
+| TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | blocked | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -797,7 +801,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
   - depends_on: TODO-7505
-  - scope: What TODO-7354 leaves after TODO-7505: `bindingKindFromTransforms`, `bindingValueKindFromTransforms`, `setReferenceArrayInfoFromTransforms`, `isStringBindingType`, `isFileErrorBindingType` (the AST answer of a binding the HIR has no local for: 126 probes of the release suite have a semantic node id but no HIR local, about 500,000 are built by the lowerer and carry none), the `validateSemanticProduct*Coverage` functions, `builtinMapReturnTypeText` and `hasExplicitBindingTypeTransform` (the source spelling of a binding, which the HIR does not record: add a flag to `HirLocalDecl` or keep it). Give the lowerer-built bindings an HIR local or a type, then delete the transform fallbacks and move what is left to the family that uses it.
+  - scope: What TODO-7354 leaves after TODO-7505: `bindingKindFromTransforms`, `bindingValueKindFromTransforms`, `setReferenceArrayInfoFromTransforms`, `isStringBindingType`, `isFileErrorBindingType` (the AST answer of a binding the HIR has no local for: 126 probes of the release suite have a semantic node id but no HIR local, about 500,000 are built by the lowerer and carry none), the `validateSemanticProduct*Coverage` functions, `builtinMapReturnTypeText` and `hasExplicitBindingTypeTransform` (the source spelling of a binding, which the HIR does not record: add a flag to `HirLocalDecl` or keep it). Give the temporaries and the lowerer-built bindings an HIR local or a type, then delete the semantic-product binding-fact and collection-specialization classifiers that TODO-7505 left as the fallback of a binding with no HIR local (`bindingKindFromTypeText`, `bindingValueKindFromTypeText`, `isStringBindingTypeText`, `isFileErrorBindingTypeText`, `setReferenceArrayInfoFromTypeText` and the three `...FromCollectionSpecialization` functions in `IrLowererBindingTypeHelpersFileLocal.h`), together with the unit tests that build bindings from hand-made facts and no HIR (in `test_ir_pipeline_validation_ir_lowerer_uninitialized_type_helpers_build_storage_resolver_from_definition_field_ind.cpp` and `..._runtime_error_helpers_emit_fileerror_why_call_paths.cpp`), each replaced by a test of the HIR path first. Then delete the transform fallbacks and move what is left to the family that uses it.
   - acceptance:
     - no binding fallback reads `Expr::transforms()` for a type
     - the six `examples/apps` are byte-identical before and after
@@ -958,11 +962,13 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7518
   - claimed_by: lang-a (worktree-agent-a3b25ddc3ed640ad1), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
+  - children: TODO-7515..TODO-7517 (disagreement classes of the counter), TODO-7518 (the fact-text path of the expression struct path). The call-target and definition-map inference of the same file stays for a later leaf once TODO-7518 lands.
   - depends_on: TODO-6859
   - scope: `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp`, `compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.{h,cpp}` and the setup builders they feed: the struct path of an expression is its HIR type (`HirStruct` by `DefId`), not `SemanticProgram` fact text trimmed and parsed again. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
   - acceptance:
@@ -971,6 +977,59 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+- [ ] TODO-7515: The lowerer derives a specialized vector struct path with another hash than the semantic product publishes
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: In the full release suite 8,055 probes of `resolveSemanticExprStructPath` (IrLowererUninitializedStructInference.cpp) for a binding of type `vector</std/text/String>` get `/std/collections/vector/Vector__t4fe73f4b02468ba6` from the collection specialization fact and `/std/collections/vector/Vector__te9b2aed715171fb6` from `inferUninitializedTargetStructPath` of the HIR type text; 2,566 more for `vector</std/json/DocumentNode>`, 2,270 for `vector</std/build/Node>` and about 3,000 for other element types (the same for `map` and `soa` paths, and for `Reference` and `Pointer` of them). The lowerer's `specializedCollectionVectorRecordPathForElementType` and the semantic analysis disagree on the spelling of the element the hash is taken of (probably the leading slash of a struct path). Decide which spelling is the contract, make both agree and pin it with a test. Repro: a probe at `resolveSemanticExprStructPath` comparing the fact path with `inferUninitializedTargetStructPath(typeText of the HIR expr)`, run over `build-release` ctest.
+  - acceptance:
+    - one spelling of the element for the hash, used by the semantic analysis and the lowerer (unit test of a struct element and of a nested `vector<vector<T>>`)
+    - the probe shows none of this class
+  - stop_rule: the hash input of the specialized `vector`, `map` and `soa` paths.
+
+- [ ] TODO-7516: A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: 220 probes of `resolveSemanticExprStructPath` (140 `Task</std/text/String>`, 80 `Task</Reply>`) get the struct path of the task's result from the semantic-product fact (the code unwraps `Task<...>` for a name read by a multi-wait) and an empty path from the HIR type text. Give the HIR rule the same unwrapping, with a test.
+  - acceptance:
+    - a unit test of the HIR rule for a `Task<Struct>` name
+    - the probe shows none of this class
+  - stop_rule: the `Task<T>` wait case.
+
+- [ ] TODO-7517: A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: About 1,400 probes (961 `/std/collections/map/MapValue__t...`, 372 `/std/collections/soa/SoaVector__t...`, 20 `/std/collections/vector/Vector__t...`, 16 `/File`, 13 `/Particle`) have a semantic fact with a struct-path type text for which the AST path returns the empty string and the HIR rule the path; and 715+400+311+126+33 probes of `map<i32, i32>`, `Reference<map<..>>` and `Pointer<uninitialized<map<..>>>` have the published `MapValue__t...` path from the fact and none from the HIR text. Decide the right answer for each and make the HIR rule agree. Repro: the probe of TODO-7515 over `build-release` ctest.
+  - acceptance:
+    - unit tests of the decided answers
+    - the probe shows none of this class
+  - stop_rule: these binding types.
+
+- [ ] TODO-7518: Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-12
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7517
+  - scope: After TODO-7515, TODO-7516 and TODO-7517: `resolveSemanticExprStructPath` and `resolveSemanticTryValueStructPath` in `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp` read the type of the expression's HIR node (`HirExpr::typeId`, or the `HirLocalDecl` of a binding) instead of the binding, local-auto, query and try fact text, with the AST path for an expression with no HIR node. The counter at this stage of the work: 2,163,208 probes agree, 19,093 disagree in the classes above, 337,060 expressions with no fact have an empty HIR path, 228 have a HIR path where the AST finds none, 1,035 have no HIR node.
+  - acceptance:
+    - the dual counter over the whole release suite is zero
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the two functions named here; the call-target and definition-map inference stay for the rest of TODO-7356.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
