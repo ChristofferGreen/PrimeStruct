@@ -936,9 +936,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the probe shows none of this class
   - stop_rule: the hash input of the specialized `vector`, `map` and `soa` paths.
 
-- [ ] TODO-7516: A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
+- [~] TODO-7516: A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
   - parallel_track: gemini-audit
