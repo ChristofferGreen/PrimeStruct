@@ -158,10 +158,10 @@ of sync with them.
 | TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
-| TODO-7521 | The inference setups read method-call targets from HIR | blocked | gemini-audit |
-| TODO-7522 | The access and call helpers read method-call targets from HIR | blocked | gemini-audit |
-| TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | blocked | gemini-audit |
-| TODO-7524 | The inline, emit, pipeline, result and struct lowering read method-call targets from HIR | blocked | gemini-audit |
+| TODO-7521 | The inference setups read method-call targets from HIR | ready | gemini-audit |
+| TODO-7522 | The access and call helpers read method-call targets from HIR | ready | gemini-audit |
+| TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | ready | gemini-audit |
+| TODO-7524 | The inline, emit, pipeline, result and struct lowering read method-call targets from HIR | ready | gemini-audit |
 | TODO-7525 | Delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
 | TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
@@ -171,7 +171,6 @@ of sync with them.
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
 | TODO-7556 | The range-for desugar gives its `at` and `count` calls node ids | ready | gemini-audit |
 | TODO-7557 | A `pushByte` call of a `String` has a node id and no HIR expression | ready | gemini-audit |
-| TODO-7558 | The HIR callee of a vector method call is the stdlib definition the lowerer routes it to | ready | gemini-audit |
 | TODO-7559 | An `if` call the control-flow fallback resolves has no HIR expression | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
@@ -849,13 +848,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [~] TODO-7521: The inference setups read method-call targets from HIR
   - owner: ai
-  - status: blocked
+  - status: ready
   - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7558
-  - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/inference/` (`IrLowererLowerInference*Setup.cpp`, `IrLowererSetupInferenceHelpers.cpp`, `IrLowererReturnInferenceHelpers.cpp`: `rg -l resolveMethodCallDefinition compiler/ir/lowerer/inference`, 9 files) read the callee of a method call from `HirCallExpr::calleeDefId` through `HirIndex`, mapped back to the `Definition` by path, instead of the receiver-type string search.
+  - depends_on: TODO-6859
+  - scope: Read the answer of a method call as TODO-7558 settled it: a `HirBuiltinCallExpr` is the builtin (no definition), also where the AST resolver finds a generic instance that another call of the program instantiated; a `HirCallExpr` names the callee. The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/inference/` (`IrLowererLowerInference*Setup.cpp`, `IrLowererSetupInferenceHelpers.cpp`, `IrLowererReturnInferenceHelpers.cpp`: `rg -l resolveMethodCallDefinition compiler/ir/lowerer/inference`, 9 files) read the callee of a method call from `HirCallExpr::calleeDefId` through `HirIndex`, mapped back to the `Definition` by path, instead of the receiver-type string search.
   - acceptance:
     - no file of `compiler/ir/lowerer/inference/` calls `resolveMethodCallDefinition` or `resolveMethodCallDefinitionFromExpr`
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
@@ -865,12 +864,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7522: The access and call helpers read method-call targets from HIR
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7558
-  - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/access/` and `compiler/ir/lowerer/calls/` (12 files) read `HirCallExpr::calleeDefId`.
+  - depends_on: TODO-6859
+  - scope: Read the answer of a method call as TODO-7558 settled it: a `HirBuiltinCallExpr` is the builtin (no definition), also where the AST resolver finds a generic instance that another call of the program instantiated; a `HirCallExpr` names the callee. The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/access/` and `compiler/ir/lowerer/calls/` (12 files) read `HirCallExpr::calleeDefId`.
   - acceptance:
     - no file of `compiler/ir/lowerer/access/` or `compiler/ir/lowerer/calls/` calls `resolveMethodCallDefinition`
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
@@ -880,12 +879,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7523: The statement, flow and binding emitters read method-call targets from HIR
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7558
-  - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/statements/`, `compiler/ir/lowerer/flow/` and `compiler/ir/lowerer/bindings/` (25 files) read `HirCallExpr::calleeDefId`. `bindings/IrLowererBindingTypeHelpers*` belongs to TODO-7354 (lang-a): leave those two files to it.
+  - depends_on: TODO-6859
+  - scope: Read the answer of a method call as TODO-7558 settled it: a `HirBuiltinCallExpr` is the builtin (no definition), also where the AST resolver finds a generic instance that another call of the program instantiated; a `HirCallExpr` names the callee. The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/statements/`, `compiler/ir/lowerer/flow/` and `compiler/ir/lowerer/bindings/` (25 files) read `HirCallExpr::calleeDefId`. `bindings/IrLowererBindingTypeHelpers*` belongs to TODO-7354 (lang-a): leave those two files to it.
   - acceptance:
     - no file of `compiler/ir/lowerer/statements/` or `compiler/ir/lowerer/flow/` calls `resolveMethodCallDefinition`
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
@@ -895,12 +894,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7524: The inline, emit, pipeline, result and struct lowering read method-call targets from HIR
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7558
-  - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/inline/`, `compiler/ir/lowerer/emit/`, `compiler/ir/lowerer/pipeline/`, `compiler/ir/lowerer/results/` and `compiler/ir/lowerer/structs/` (29 files) read `HirCallExpr::calleeDefId`; the callback that the pipeline hands to the stages (`LowerInferenceSetupBootstrapState::resolveMethodCallDefinition`) is then unused and removed.
+  - depends_on: TODO-6859
+  - scope: Read the answer of a method call as TODO-7558 settled it: a `HirBuiltinCallExpr` is the builtin (no definition), also where the AST resolver finds a generic instance that another call of the program instantiated; a `HirCallExpr` names the callee. The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/inline/`, `compiler/ir/lowerer/emit/`, `compiler/ir/lowerer/pipeline/`, `compiler/ir/lowerer/results/` and `compiler/ir/lowerer/structs/` (29 files) read `HirCallExpr::calleeDefId`; the callback that the pipeline hands to the stages (`LowerInferenceSetupBootstrapState::resolveMethodCallDefinition`) is then unused and removed.
   - acceptance:
     - `rg resolveMethodCallDefinition compiler/ir/lowerer/` prints nothing outside `inference/IrLowererSetupTypeMethodCallResolution*`
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
@@ -985,22 +984,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the producing site of those `if` calls only.
-
-- [~] TODO-7558: The HIR callee of a vector method call is the stdlib definition the lowerer routes it to
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: TODO-7521..TODO-7524 read the callee of a method call from `HirCallExpr::calleeDefId`. A dual counter at `resolveMethodCallDefinitionFromExpr` (the HIR callee path against `Definition::fullPath` of the AST answer; temporary, not committed) over the release suite, after the rewrites of TODO-7520 kept their node ids, read 1,855,108 agreeing calls and 2,025 disagreeing: about 1,900 are `push`, `pop`, `clear`, `reserve`, `remove_at`, `remove_swap`, `count` and `capacity` of a `vector` that the HIR lowers as `HirBuiltinCallExpr` (callee `-`) while the lowerer resolves them to the specialised stdlib definitions (`/std/collections/vector/push__t...`); the others are calls the AST resolver answers with no definition and the HIR with a function (`/push`, `/at_unsafe`, `/release`, `/string/count`, `/soa/get`, `/soa/ref`, `/demo/Bag/at`). The HIR lowerer's `matchFunctionCandidate` finds a function by exact path or by the `__ov` overload family; a generic specialisation `path__t<hash>` is in neither. Make the HIR answer the lowerer's: resolve a specialised instance of the called generic from the receiver's type, and decide for each disagreeing family (which side is right, the builtin or the definition) with the owner of the vector routing in the commit.
-  - acceptance:
-    - the dual counter reads zero disagreements over the whole release suite for the calls that have a HIR expression, or each remaining family is named with the reason the AST answer is the right one
-    - a HIR lowering test per family (`push`, `pop`, `clear`, `reserve`, `remove_at`, `remove_swap`, `count`, `capacity` of a vector) pins `calleeDefId`
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the callee of method calls of vectors in `HirLowerer`; no reader of the lowerer changes in this leaf.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai

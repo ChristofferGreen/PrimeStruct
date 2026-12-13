@@ -12,6 +12,9 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
 
 namespace {
 
@@ -72,6 +75,35 @@ const primec::HirStruct *findHirStructByPath(const primec::HirModule &module,
     return nullptr;
   }
   return module.findStruct(defIt->second);
+}
+
+// The callee of each expression statement of `path`, in order: "builtin <name>" for a builtin call and
+// "call <path>" for a call of a definition.
+std::vector<std::string> describeCallStatements(const primec::HirModule &module,
+                                                std::string_view path) {
+  std::vector<std::string> out;
+  const primec::HirFunction *function = findHirFunctionByPath(module, path);
+  if (function == nullptr) {
+    return out;
+  }
+  for (const primec::HirStmtId stmtId : function->bodyStmts) {
+    const primec::HirStmt *stmt = module.findStmt(stmtId);
+    const auto *exprStmt =
+        stmt != nullptr ? std::get_if<primec::HirExprStmt>(&stmt->payload) : nullptr;
+    const primec::HirExpr *expr = exprStmt != nullptr ? module.findExpr(exprStmt->expr) : nullptr;
+    if (expr == nullptr) {
+      continue;
+    }
+    if (const auto *builtin = std::get_if<primec::HirBuiltinCallExpr>(&expr->payload)) {
+      out.push_back("builtin " + std::string(module.resolveSymbol(builtin->builtinNameId)));
+    } else if (const auto *call = std::get_if<primec::HirCallExpr>(&expr->payload)) {
+      const primec::HirFunction *callee = module.findFunction(call->calleeDefId);
+      out.push_back("call " + (callee != nullptr
+                                   ? std::string(module.resolveSymbol(callee->fullPathId))
+                                   : std::string("?")));
+    }
+  }
+  return out;
 }
 
 } // namespace
@@ -717,6 +749,61 @@ main() {
   CHECK(module.types.canonicalText(count->typeId) == "i32");
   CHECK(index.findExpr(primec::contractOperandNodeId(
             function->semanticNodeId, "require", 1, 1, 1)) == nullptr);
+}
+
+TEST_CASE(
+    "hir keeps a vector method call builtin and resolves call syntax to the generic instance") {
+  // The method form of a vector helper is the builtin of the semantic product even when the call form of the same helper
+  // makes the program instantiate the stdlib generic; the lowering of a method call is not routed to that instance.
+  const std::string source = R"(
+import /std/collections/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [vector<i32> mut] viaCall{vector<i32>(10i32, 20i32, 30i32)}
+  [vector<i32> mut] viaMethod{vector<i32>(10i32, 20i32, 30i32)}
+  pop(viaCall)
+  viaMethod.pop()
+  reserve(viaCall, 8i32)
+  viaMethod.reserve(8i32)
+  push(viaCall, 40i32)
+  viaMethod.push(40i32)
+  remove_at(viaCall, 0i32)
+  viaMethod.remove_at(0i32)
+  remove_swap(viaCall, 0i32)
+  viaMethod.remove_swap(0i32)
+  count(viaCall)
+  viaMethod.count()
+  capacity(viaCall)
+  viaMethod.capacity()
+  clear(viaCall)
+  viaMethod.clear()
+  return(0i32)
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const std::string vec = "/std/collections/vector/";
+  const std::vector<std::string> expected = {
+      "call " + vec + "pop__tead9077f04525e0f",
+      "builtin " + vec + "pop",
+      "call " + vec + "reserve__tead9077f04525e0f",
+      "builtin " + vec + "reserve",
+      "call " + vec + "push__tead9077f04525e0f",
+      "builtin " + vec + "push",
+      "call " + vec + "remove_at__tead9077f04525e0f",
+      "call " + vec + "remove_at__tead9077f04525e0f",
+      "call " + vec + "remove_swap__tead9077f04525e0f",
+      "call " + vec + "remove_swap__tead9077f04525e0f",
+      "builtin " + vec + "count",
+      "builtin " + vec + "count",
+      "builtin " + vec + "capacity",
+      "builtin " + vec + "capacity",
+      "call " + vec + "clear__tead9077f04525e0f",
+      "builtin " + vec + "clear",
+  };
+  CHECK(describeCallStatements(module, "/main") == expected);
 }
 
 TEST_SUITE_END();
