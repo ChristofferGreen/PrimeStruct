@@ -1247,9 +1247,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
   - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
 
-- [ ] TODO-7542: The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob
+- [~] TODO-7542: The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-12
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
