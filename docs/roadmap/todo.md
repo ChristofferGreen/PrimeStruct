@@ -834,9 +834,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: these tests and the adapter path they use.
 
-- [ ] TODO-7520: Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted
+- [~] TODO-7520: Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-a9dcefd418ced9f54), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
