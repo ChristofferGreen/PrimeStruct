@@ -180,7 +180,8 @@ TEST_CASE("hir binding facts: a user struct named Buffer is a value, not the bui
   CHECK(builtinRef.referenceToBuffer);
 }
 
-TEST_CASE("hir binding facts: a pointer to an uninitialized soa slot names the published specialization") {
+TEST_CASE("hir binding facts: a pointer to an uninitialized soa slot names the published "
+          "specialization") {
   BindingFactsFixture fixture;
   // With no instance of `soa<T>` in the program, the specialization is named as the semantic analysis publishes it: the
   // hash of the element as a `type:` template argument.
@@ -193,14 +194,16 @@ TEST_CASE("hir binding facts: a pointer to an uninitialized soa slot names the p
   CHECK(fixture.target("Reference<soa<Particle>>").structTypeName == expected.str());
 }
 
-TEST_CASE("hir binding facts: a specialized vector path ignores the element's leading slash and spacing") {
+TEST_CASE("hir binding facts: a specialized vector path ignores the element's leading slash and "
+          "spacing") {
   using primec::ir_lowerer::specializedCollectionVectorRecordPathForElementType;
   const std::string path = specializedCollectionVectorRecordPathForElementType("/pkg/Item");
   CHECK(path == specializedCollectionVectorRecordPathForElementType("pkg/Item"));
   CHECK(path == specializedCollectionVectorRecordPathForElementType(" /pkg/Item "));
   CHECK(path.rfind("/std/collections/vector/Vector__t", 0) == 0);
   // A nested vector hashes its whole element spelling, so it names another specialization than its element.
-  const std::string nested = specializedCollectionVectorRecordPathForElementType("vector</pkg/Item>");
+  const std::string nested =
+      specializedCollectionVectorRecordPathForElementType("vector</pkg/Item>");
   CHECK(nested != path);
   CHECK(nested == specializedCollectionVectorRecordPathForElementType("vector< /pkg/Item >"));
   BindingFactsFixture fixture;

@@ -1,4 +1,5 @@
 #include "HirLowererInternal.h"
+#include "primec/support/StdlibCollectionPaths.h"
 
 #include "primec/support/MathNames.h"
 #include "primec/support/TypeText.h"
@@ -977,6 +978,21 @@ TypeId inferBuiltinCallTypeId(HirLowerContext &ctx,
               TypeKind::Array, arrBase, {ct->typeArgs.front()}, {}, ctx.module.symbols);
         }
         return ct->typeArgs.front();
+      }
+      if ((ct->kind == TypeKind::Struct || ct->kind == TypeKind::Named) && ct->typeArgs.empty()) {
+        // The instance of the stdlib vector struct (the wait result of a vector task, say): its element is the
+        // instance's template argument.
+        if (const auto structIt =
+                ctx.structDefIdByPath.find(extractStructPathFromTypeId(ctx, unwrapped));
+            structIt != ctx.structDefIdByPath.end()) {
+          const HirStruct *instance = ctx.module.findStruct(structIt->second);
+          if (instance != nullptr && instance->specializationTypeArgs.size() == 1 &&
+              ctx.module.resolveSymbol(instance->templateOriginPathId) ==
+                  collection_paths::memberPath(collection_paths::kVectorFolder,
+                                               collection_paths::kVectorTypeName)) {
+            return instance->specializationTypeArgs.front();
+          }
+        }
       }
       if (ct->kind == TypeKind::Named && !ct->typeArgs.empty()) {
         const std::string_view baseName = ctx.module.resolveSymbol(ct->baseNameId);

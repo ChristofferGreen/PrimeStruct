@@ -292,7 +292,8 @@ private:
       // position of the loop: the hidden range takes the position of the expression it holds.
       const bool collectionHasPosition = collection.sourceLine > 0 && collection.sourceColumn > 0;
       rangeBinding.sourceLine = collectionHasPosition ? collection.sourceLine : loop.sourceLine;
-      rangeBinding.sourceColumn = collectionHasPosition ? collection.sourceColumn : loop.sourceColumn;
+      rangeBinding.sourceColumn =
+          collectionHasPosition ? collection.sourceColumn : loop.sourceColumn;
       rangeBinding.mutableArgs().push_back(std::move(collection));
       rangeBinding.mutableArgNames().push_back(std::nullopt);
       hiddenRange = std::move(rangeBinding);

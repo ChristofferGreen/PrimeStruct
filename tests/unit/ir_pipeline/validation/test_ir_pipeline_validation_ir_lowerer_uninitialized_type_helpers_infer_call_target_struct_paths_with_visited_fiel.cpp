@@ -682,48 +682,52 @@ TEST_CASE(
   primec::Expr cloneValuesExpr;
   cloneValuesExpr.setKind(primec::Expr::Kind::Call);
   cloneValuesExpr.setName("cloneValues");
-  CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-            cloneValuesExpr,
-            locals,
-            defMap,
-            resolveStructTypeName,
-            resolveExprPath,
-            fieldIndex,
-            resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
+  CHECK(
+      primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
+          cloneValuesExpr,
+          locals,
+          defMap,
+          resolveStructTypeName,
+          resolveExprPath,
+          fieldIndex,
+          resolveStructFieldSlot) ==
+      "/std/collections/soa/SoaVector__tfc1e251518ef318d"); // TODO-4900: verified current hash-based specialization name
 
   primec::Expr pickBorrowedExpr;
   pickBorrowedExpr.setKind(primec::Expr::Kind::Call);
   pickBorrowedExpr.setName("pickBorrowed");
-  CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-            pickBorrowedExpr,
-            locals,
-            defMap,
-            resolveStructTypeName,
-            resolveExprPath,
-            fieldIndex,
-            resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
+  CHECK(
+      primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
+          pickBorrowedExpr,
+          locals,
+          defMap,
+          resolveStructTypeName,
+          resolveExprPath,
+          fieldIndex,
+          resolveStructFieldSlot) ==
+      "/std/collections/soa/SoaVector__tfc1e251518ef318d"); // TODO-4900: verified current hash-based specialization name
 
-  CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-            cloneValuesExpr,
-            locals,
-            defMap,
-            resolveStructTypeName,
-            resolveExprPathWithoutSlash,
-            fieldIndex,
-            resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
+  CHECK(
+      primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
+          cloneValuesExpr,
+          locals,
+          defMap,
+          resolveStructTypeName,
+          resolveExprPathWithoutSlash,
+          fieldIndex,
+          resolveStructFieldSlot) ==
+      "/std/collections/soa/SoaVector__tfc1e251518ef318d"); // TODO-4900: verified current hash-based specialization name
 
-  CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-            pickBorrowedExpr,
-            locals,
-            defMap,
-            resolveStructTypeName,
-            resolveExprPathWithoutSlash,
-            fieldIndex,
-            resolveStructFieldSlot) ==
-        "/std/collections/soa/SoaVector__tfc1e251518ef318d");  // TODO-4900: verified current hash-based specialization name
+  CHECK(
+      primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
+          pickBorrowedExpr,
+          locals,
+          defMap,
+          resolveStructTypeName,
+          resolveExprPathWithoutSlash,
+          fieldIndex,
+          resolveStructFieldSlot) ==
+      "/std/collections/soa/SoaVector__tfc1e251518ef318d"); // TODO-4900: verified current hash-based specialization name
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers find field template args") {

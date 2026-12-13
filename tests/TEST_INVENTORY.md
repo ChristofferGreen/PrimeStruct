@@ -5238,7 +5238,7 @@ Total: 12545 test cases across 741 files.
 - two engines compile and run concurrently
 - one compiled script is shared by several threads
 
-## hir (17 tests, 1 files)
+## hir (19 tests, 1 files)
 
 ### test_hir_lowering_and_verifier.cpp
 
@@ -5259,6 +5259,8 @@ Total: 12545 test cases across 741 files.
 - hir keeps a vector method call builtin and resolves call syntax to the generic instance
 - hir indexes the at and count calls of a range for by their node ids
 - hir lowers the statements of a pick arm of a variant without a payload
+- hir types the index of a range for over a call as i32 and its hidden range as the call 
+- hir types an index into the wait result of a Task<Vector<T>> as the element
 
 ## import_resolver (89 tests, 4 files)
 
@@ -6662,7 +6664,7 @@ Total: 12545 test cases across 741 files.
 - ir to glsl emitter rejects pushi64 literals outside i32 range
 - ir to glsl emitter rejects out-of-range call targets
 
-## ir_pipeline/validation (1144 tests, 95 files)
+## ir_pipeline/validation (1147 tests, 95 files)
 
 ### test_ir_pipeline_validation_emitter_expr_control_if_branch_emit_step_composes_value_and_handlers.cpp
 
@@ -7005,6 +7007,9 @@ Total: 12545 test cases across 741 files.
 - hir binding facts: a reference to a vector or a map marks its element kinds and struct path
 - hir binding facts: a value binding or a reference to a scalar leaves the target flags alone
 - hir binding facts: a reference or pointer to a collection carries the element kind
+- hir binding facts: a user struct named Buffer is a value, not the builtin Buffer
+- hir binding facts: a pointer to an uninitialized soa slot names the published 
+- hir binding facts: a specialized vector path ignores the element's leading slash and 
 
 ### test_ir_pipeline_validation_ir_lowerer_hir_call_fallback_kind.cpp
 
@@ -13143,7 +13148,7 @@ Total: 12545 test cases across 741 files.
 - canonical stdlib gfx Buffer readback helper rejects unsupported element type
 - canonical stdlib gfx Buffer upload helper rejects unsupported element type
 
-## semantics/root (536 tests, 41 files)
+## semantics/root (537 tests, 41 files)
 
 ### test_semantics_borrow_checker.cpp
 
@@ -13783,6 +13788,7 @@ Total: 12545 test cases across 741 files.
 - type table interns builtins and compound types structurally and deterministically
 - type table copy and move preserve lookups after source destruction
 - semantic program publishes interned TypeIds alongside facts
+- range for over a call publishes the local-auto fact of the hidden range, not of the index
 - canonical type split matches splitTemplateTypeName on its text
 
 ### test_semantics_type_text.cpp

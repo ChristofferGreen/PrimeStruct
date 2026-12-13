@@ -283,7 +283,8 @@ main() {
         "i32");
 }
 
-TEST_CASE("range for over a call publishes the local-auto fact of the hidden range, not of the index") {
+TEST_CASE(
+    "range for over a call publishes the local-auto fact of the hidden range, not of the index") {
   const std::string source = R"(
 import /std/collections/*
 
@@ -330,7 +331,8 @@ main() {
   const auto &program = output.semanticProgram;
   bool sawHiddenRange = false;
   for (const auto &fact : program.localAutoFacts) {
-    const std::string name(primec::semanticProgramResolveCallTargetString(program, fact.bindingNameId));
+    const std::string name(
+        primec::semanticProgramResolveCallTargetString(program, fact.bindingNameId));
     CHECK(name != "__range_for_index_0");
     if (name == "__range_for_items_0") {
       sawHiddenRange = true;

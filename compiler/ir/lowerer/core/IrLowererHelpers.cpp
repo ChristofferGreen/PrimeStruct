@@ -242,7 +242,8 @@ specializedExperimentalSoaVectorStructPathForElementType(const std::string &elem
   }
   // No instance of the program names the element: the path the semantic analysis publishes for it, which hashes the
   // element as a `type:` template argument like every instantiated specialization.
-  return collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) +
+  return collection_paths::memberPath(collection_paths::kSoaFolder,
+                                      collection_paths::kSoaVectorTypeName) +
          mangleTemplateTypeArgsSuffix({normalized});
 }
 

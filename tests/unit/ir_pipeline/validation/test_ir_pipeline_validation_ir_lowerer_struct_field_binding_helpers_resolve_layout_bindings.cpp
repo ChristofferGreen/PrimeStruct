@@ -455,8 +455,11 @@ TEST_CASE("ir lowerer struct return path helpers infer from definitions") {
   makeSoa.transforms = {soaReturn};
   defMap.emplace(makeSoa.fullPath, &makeSoa);
 
-  CHECK(primec::ir_lowerer::inferStructReturnPathFromDefinition(
-            "/pkg/makeSoa", structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap) ==
+  CHECK(primec::ir_lowerer::inferStructReturnPathFromDefinition("/pkg/makeSoa",
+                                                                structNames,
+                                                                resolveStructTypePath,
+                                                                resolveStructLayoutExprPath,
+                                                                defMap) ==
         "/std/collections/soa/SoaVector__tfc1e251518ef318d");
 }
 

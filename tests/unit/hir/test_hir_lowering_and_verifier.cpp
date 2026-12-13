@@ -912,7 +912,8 @@ main() {
   CHECK(foundPushByte);
 }
 
-TEST_CASE("hir types the index of a range for over a call as i32 and its hidden range as the call result") {
+TEST_CASE("hir types the index of a range for over a call as i32 and its hidden range as the call "
+          "result") {
   const std::string source = R"(
 import /std/collections/vector
 
@@ -951,6 +952,51 @@ main() {
   }
   CHECK(sawIndex);
   CHECK(sawItems);
+}
+
+TEST_CASE("hir types an index into the wait result of a Task<Vector<T>> as the element") {
+  const std::string source = R"(
+import /std/collections/*
+
+[return<Vector<i32>> effects(heap_alloc)]
+make_numbers([i32] count) {
+  [Vector<i32> mut] out{/std/collections/vector/vector<i32>()}
+  [i32 mut] i{0i32}
+  while(i < count) {
+    out.push(i * 3i32)
+    i = i + 1i32
+  }
+  return(out)
+}
+
+[return<int> effects(task, heap_alloc)]
+main() {
+  [Task<Vector<i32>>] b{[spawn] make_numbers(6i32)}
+  [i32] nb{wait(b)[2i32]}
+  return(nb)
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const primec::HirFunction *function = findHirFunctionByPath(module, "/main");
+  REQUIRE(function != nullptr);
+  bool sawIndex = false;
+  for (const primec::HirExpr &expr : module.exprs) {
+    const auto *call = std::get_if<primec::HirBuiltinCallExpr>(&expr.payload);
+    if (call == nullptr || call->args.size() != 2 ||
+        module.resolveSymbol(call->builtinNameId).find("/at") == std::string_view::npos) {
+      continue;
+    }
+    const primec::HirExpr *receiver = module.findExpr(call->args.front());
+    if (receiver == nullptr ||
+        module.typeText(receiver->typeId).find("/Vector__t") == std::string_view::npos) {
+      continue;
+    }
+    sawIndex = true;
+    CHECK(module.typeText(expr.typeId) == "i32");
+  }
+  CHECK(sawIndex);
 }
 
 TEST_SUITE_END();
