@@ -966,9 +966,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: the producing site of those `if` calls only.
 
-- [ ] TODO-7558: The HIR callee of a vector method call is the stdlib definition the lowerer routes it to
+- [~] TODO-7558: The HIR callee of a vector method call is the stdlib definition the lowerer routes it to
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-13
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
