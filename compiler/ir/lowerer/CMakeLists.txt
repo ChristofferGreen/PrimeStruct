@@ -126,7 +126,6 @@ set(_primestruct_ir_lowerer_sources
   inference/IrLowererLowerInferenceBaseKindHelpers.cpp
   inference/IrLowererLowerInferenceCallReturnSetup.cpp
   inference/IrLowererLowerInferenceDispatchSetup.cpp
-  inference/IrLowererLowerInferenceFallbackSetup.cpp
   inference/IrLowererLowerInferenceReturnInfoHelpers.cpp
   inference/IrLowererLowerInferenceSetup.cpp
   inline/IrLowererLowerInlineCallActiveContextStep.cpp

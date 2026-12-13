@@ -92,26 +92,6 @@ struct LowerInferenceExprKindCallReturnSetupInput {
   ExprLocalsPredicateFn isArrayCountCall = {};
   ExprLocalsPredicateFn isStringCountCall = {};
 };
-struct LowerInferenceExprKindCallOperatorFallbackSetupInput {
-  bool hasMathImport = false;
-  SetupInferenceCombineNumericKindsFn combineNumericKinds = {};
-};
-struct LowerInferenceExprKindCallControlFlowFallbackSetupInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
-  ExprStringFn resolveExprPath = {};
-  LowerSetupInferenceMatchToIfFn lowerMatchToIf = {};
-  SetupInferenceCombineNumericKindsFn combineNumericKinds = {};
-  ExprPredicateFn isBindingMutable = {};
-  SetupInferenceBindingKindFn bindingKind = {};
-  ExprPredicateFn hasExplicitBindingTypeTransform = {};
-  SetupInferenceBindingValueKindFn bindingValueKind = {};
-  ExprLocalInfoVisitorFn applyStructArrayInfo = {};
-  ExprLocalInfoVisitorFn applyStructValueInfo = {};
-  InferSetupInferenceStructExprPathFn inferStructExprPath = {};
-};
-struct LowerInferenceExprKindCallPointerFallbackSetupInput {};
 struct LowerInferenceExprKindDispatchSetupInput {
   const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
   ExprStringFn resolveExprPath = {};
@@ -232,18 +212,6 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
                                               std::string &errorOut);
 bool runLowerInferenceExprKindCallFallbackSetup(LowerInferenceSetupBootstrapState &stateInOut,
                                                 std::string &errorOut);
-bool runLowerInferenceExprKindCallOperatorFallbackSetup(
-    const LowerInferenceExprKindCallOperatorFallbackSetupInput &input,
-    LowerInferenceSetupBootstrapState &stateInOut,
-    std::string &errorOut);
-bool runLowerInferenceExprKindCallControlFlowFallbackSetup(
-    const LowerInferenceExprKindCallControlFlowFallbackSetupInput &input,
-    LowerInferenceSetupBootstrapState &stateInOut,
-    std::string &errorOut);
-bool runLowerInferenceExprKindCallPointerFallbackSetup(
-    const LowerInferenceExprKindCallPointerFallbackSetupInput &input,
-    LowerInferenceSetupBootstrapState &stateInOut,
-    std::string &errorOut);
 bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatchSetupInput &input,
                                             LowerInferenceSetupBootstrapState &stateInOut,
                                             std::string &errorOut);

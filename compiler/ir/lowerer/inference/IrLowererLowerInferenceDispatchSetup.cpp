@@ -20,6 +20,52 @@
 namespace primec::ir_lowerer {
 using namespace ir_lowerer_lower_inference_dispatch_setup_file_local;
 
+// The value kind of a call the earlier stages left open: the kind of its HIR type, through the lowerer's value-kind
+// policy (collection element reads, counts, field reads, buffer loads, operators, control flow). An expression the HIR
+// has no scalar kind for is not resolved here and falls through to the next stage.
+static bool hirCallKind(const Expr &expr, LocalInfo::ValueKind &kindOut) {
+  kindOut = LocalInfo::ValueKind::Unknown;
+  const HirIndex *hirIndex = currentHirIndex();
+  if (hirIndex == nullptr || expr.kind() != Expr::Kind::Call || expr.hirNodeId() == 0) {
+    return false;
+  }
+  const auto answer = valueKindOfHirExpr(*hirIndex, expr.hirNodeId());
+  if (!answer || answer->kind == LocalInfo::ValueKind::Unknown) {
+    return false;
+  }
+  kindOut = answer->kind;
+  return true;
+}
+
+bool runLowerInferenceExprKindCallFallbackSetup(LowerInferenceSetupBootstrapState &stateInOut,
+                                                std::string &errorOut) {
+  (void)errorOut;
+  stateInOut.inferCallExprCountAccessGpuFallbackKind =
+      [](const Expr &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+        return hirCallKind(expr, kindOut);
+      };
+  stateInOut.inferCallExprOperatorFallbackKind =
+      [](const Expr &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+        return hirCallKind(expr, kindOut);
+      };
+  stateInOut.inferCallExprControlFlowFallbackKind =
+      [](const Expr &expr, const LocalMap &, std::string &, LocalInfo::ValueKind &kindOut) {
+        return hirCallKind(expr, kindOut);
+      };
+  stateInOut.inferCallExprPointerFallbackKind =
+      [](const Expr &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+        if (hirCallKind(expr, kindOut)) {
+          return true;
+        }
+        // `alloc` and `realloc` yield the pointer, an expression of pointer type that has no scalar kind like every
+        // other one; the pointee kind is what `inferPointerTargetKind` answers for it.
+        std::string memoryBuiltinName;
+        return getBuiltinMemoryName(expr, memoryBuiltinName) &&
+               (memoryBuiltinName == "alloc" || memoryBuiltinName == "realloc");
+      };
+  return true;
+}
+
 bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatchSetupInput &input,
                                             LowerInferenceSetupBootstrapState &stateInOut,
                                             std::string &errorOut) {

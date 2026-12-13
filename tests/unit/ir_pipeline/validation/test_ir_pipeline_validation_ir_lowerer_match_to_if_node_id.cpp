@@ -59,7 +59,8 @@ TEST_CASE("ir lowerer match-to-if keeps the node id of the match on every if it 
 }
 
 TEST_CASE("ir lowerer match-to-if of one case keeps the node id of the match") {
-  primec::Expr matchCall = matchExpr({nameExpr("flag"), envelope("then", {}), envelope("else", {})});
+  primec::Expr matchCall =
+      matchExpr({nameExpr("flag"), envelope("then", {}), envelope("else", {})});
   primec::Expr lowered;
   std::string error;
   REQUIRE(primec::ir_lowerer::lowerMatchToIf(matchCall, lowered, error));

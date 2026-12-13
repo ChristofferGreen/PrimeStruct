@@ -163,7 +163,6 @@ of sync with them.
 | TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | ready | gemini-audit |
 | TODO-7524 | The inline, emit, pipeline, result and struct lowering read method-call targets from HIR | ready | gemini-audit |
 | TODO-7525 | Delete `IrLowererSetupTypeMethodCallResolution*` | blocked | gemini-audit |
-| TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
@@ -921,22 +920,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted (counter, not committed)
     - `./scripts/compile.sh --release` green
   - stop_rule: the family files only.
-
-- [~] TODO-7527: Delete `IrLowererLowerInferenceFallbackSetup.cpp`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: The operator, control-flow and pointer fallbacks (`runLowerInferenceExprKindCallOperatorFallbackSetup`, `...ControlFlowFallbackSetup`, `...PointerFallbackSetup`, about 270 lines) read the type of the operator, `if`/`match` and pointer expressions from `HirExpr::typeId`; with TODO-7526 done the file is empty and deleted.
-  - acceptance:
-    - `compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp` does not exist
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
-    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted (counter, not committed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the file named only.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai

@@ -3352,6 +3352,7 @@ are left unarchived.
 | TODO-7505 | Read binding kinds from HIR (`IrLowererHirBindingFacts`) (the HIR answer is used first) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7520 | Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7526 | The call fallback of the expression-kind inference reads collection access kinds from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7527 | Delete `IrLowererLowerInferenceFallbackSetup.cpp` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7530 | Two binding-adapter tests fail on master: they pass a semantic product and no HIR local | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7540 | The native runtime sources and the arm64 blob generated from them are checked in | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7541 | arm64 native embeds the runtime blob, and non-threaded heap calls go into it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |

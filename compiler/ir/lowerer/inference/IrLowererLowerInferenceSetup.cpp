@@ -230,38 +230,6 @@ bool runLowerInferenceSetup(const LowerInferenceSetupInput &input,
   if (!runLowerInferenceExprKindCallFallbackSetup(stateOut, errorOut)) {
     return false;
   }
-  if (!runLowerInferenceExprKindCallOperatorFallbackSetup(
-          {
-              .hasMathImport = input.hasMathImport,
-              .combineNumericKinds = input.combineNumericKinds,
-          },
-          stateOut,
-          errorOut)) {
-    return false;
-  }
-  if (!runLowerInferenceExprKindCallControlFlowFallbackSetup(
-          {
-              .defMap = input.defMap,
-              .semanticProgram = input.semanticProgram,
-              .semanticIndex = input.semanticIndex,
-              .resolveExprPath = input.resolveExprPath,
-              .lowerMatchToIf = input.lowerMatchToIf,
-              .combineNumericKinds = input.combineNumericKinds,
-              .isBindingMutable = input.isBindingMutable,
-              .bindingKind = input.bindingKind,
-              .hasExplicitBindingTypeTransform = input.hasExplicitBindingTypeTransform,
-              .bindingValueKind = input.bindingValueKind,
-              .applyStructArrayInfo = input.applyStructArrayInfo,
-              .applyStructValueInfo = input.applyStructValueInfo,
-              .inferStructExprPath = input.inferStructExprPath,
-          },
-          stateOut,
-          errorOut)) {
-    return false;
-  }
-  if (!runLowerInferenceExprKindCallPointerFallbackSetup({}, stateOut, errorOut)) {
-    return false;
-  }
   if (!runLowerInferenceExprKindBaseSetup(
           {
               .getMathConstantName = input.getMathConstantName,

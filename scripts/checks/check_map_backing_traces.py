@@ -92,14 +92,6 @@ ALLOWED_MAX_COUNTS: dict[tuple[str, str], int] = {
         "compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp",
         "map-backing-type-symbol",
     ): 1,
-    (
-        "compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp",
-        "experimental-map-path",
-    ): 2,
-    (
-        "compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp",
-        "map-backing-type-symbol",
-    ): 1,
     ("compiler/ir/lowerer/inline/IrLowererLowerInlineCalls.h", "experimental-map-path"): 4,
     ("compiler/ir/lowerer/inline/IrLowererLowerInlineCalls.h", "map-backing-type-symbol"): 1,
     (

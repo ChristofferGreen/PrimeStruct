@@ -117,4 +117,71 @@ TEST_CASE("ir lowerer call-fallback setup answers nothing without a HIR in scope
   CHECK(kind == ValueKind::Unknown);
 }
 
+TEST_CASE("ir lowerer call-fallback setup answers the operator, control-flow and pointer stages "
+          "from the HIR") {
+  BuiltinCallFixture fixture;
+  const primec::Expr lessThanExpr = fixture.addBuiltin("less_than", "bool");
+  const primec::Expr absExpr = fixture.addBuiltin("std/math/abs", "f64");
+  const primec::Expr convertExpr = fixture.addBuiltin("convert", "u64");
+  const primec::Expr ifExpr = fixture.addBuiltin("if", "i32");
+  const primec::Expr atUnsafeExpr = fixture.addBuiltin("/std/intrinsics/memory/at_unsafe", "i32");
+  const primec::ir_lowerer::HirLoweringScope scope(&fixture.module);
+
+  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
+  std::string error;
+  REQUIRE(primec::ir_lowerer::runLowerInferenceExprKindCallFallbackSetup(state, error));
+  REQUIRE(static_cast<bool>(state.inferCallExprOperatorFallbackKind));
+  REQUIRE(static_cast<bool>(state.inferCallExprControlFlowFallbackKind));
+  REQUIRE(static_cast<bool>(state.inferCallExprPointerFallbackKind));
+
+  const primec::ir_lowerer::LocalMap locals;
+  ValueKind kind = ValueKind::Unknown;
+  CHECK(state.inferCallExprOperatorFallbackKind(lessThanExpr, locals, kind));
+  CHECK(kind == ValueKind::Bool);
+  CHECK(state.inferCallExprOperatorFallbackKind(absExpr, locals, kind));
+  CHECK(kind == ValueKind::Float64);
+  CHECK(state.inferCallExprOperatorFallbackKind(convertExpr, locals, kind));
+  CHECK(kind == ValueKind::UInt64);
+  std::string stageError;
+  CHECK(state.inferCallExprControlFlowFallbackKind(ifExpr, locals, stageError, kind));
+  CHECK(kind == ValueKind::Int32);
+  CHECK(stageError.empty());
+  CHECK(state.inferCallExprPointerFallbackKind(atUnsafeExpr, locals, kind));
+  CHECK(kind == ValueKind::Int32);
+
+  primec::Expr noopExpr;
+  noopExpr.setKind(primec::Expr::Kind::Call);
+  noopExpr.setName("noop");
+  kind = ValueKind::Int64;
+  CHECK_FALSE(state.inferCallExprOperatorFallbackKind(noopExpr, locals, kind));
+  CHECK(kind == ValueKind::Unknown);
+}
+
+TEST_CASE("ir lowerer call-fallback setup answers no scalar kind for the pointer alloc and realloc "
+          "yield") {
+  primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
+  std::string error;
+  REQUIRE(primec::ir_lowerer::runLowerInferenceExprKindCallFallbackSetup(state, error));
+
+  primec::Expr count;
+  count.setKind(primec::Expr::Kind::Literal);
+  count.setLiteralValue(4);
+  primec::Expr allocExpr;
+  allocExpr.setKind(primec::Expr::Kind::Call);
+  allocExpr.setName("/std/intrinsics/memory/alloc");
+  allocExpr.mutableTemplateArgs() = {"i32"};
+  allocExpr.mutableArgs() = {count};
+  ValueKind kind = ValueKind::Int32;
+  CHECK(state.inferCallExprPointerFallbackKind(allocExpr, primec::ir_lowerer::LocalMap{}, kind));
+  CHECK(kind == ValueKind::Unknown);
+
+  primec::Expr reallocExpr;
+  reallocExpr.setKind(primec::Expr::Kind::Call);
+  reallocExpr.setName("/std/intrinsics/memory/realloc");
+  reallocExpr.mutableArgs() = {count, count};
+  kind = ValueKind::Int32;
+  CHECK(state.inferCallExprPointerFallbackKind(reallocExpr, primec::ir_lowerer::LocalMap{}, kind));
+  CHECK(kind == ValueKind::Unknown);
+}
+
 TEST_SUITE_END();
