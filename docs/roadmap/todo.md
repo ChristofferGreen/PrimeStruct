@@ -802,9 +802,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the probe shows none of this class
   - stop_rule: these bindings only.
 
-- [ ] TODO-7508: The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR
+- [~] TODO-7508: The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
