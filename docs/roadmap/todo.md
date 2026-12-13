@@ -188,9 +188,8 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7542 | The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob | ready | gemini-audit |
 | TODO-7543 | The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob | blocked | gemini-audit |
-| TODO-7544 | The arm64 lock and condition routines run in the runtime blob | blocked | gemini-audit |
+| TODO-7544 | The arm64 lock and condition routines run in the runtime blob | ready | gemini-audit |
 | TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | blocked | gemini-audit |
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
@@ -1279,19 +1278,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
   - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
 
-- [~] TODO-7542: The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-12
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7541
-  - scope: Part of TODO-7495. The runtime blob gets the threaded variants: the per-thread allocator state lookup (the thread's identity through the `pthread_self` import and the `pthread_getspecific` key, so no Darwin thread pointer register is read), the chunk alignment and owner word, the remote-free list (compare-and-swap push, exchange and drain), the state pool with its lock, and the thread start and end hooks the task routines call. Deletes `NativeEmitterInternalsArm64ThreadHeap.h` and the threaded branches of the heap routines. Budget: the run time of each `benchmarks/*.prime` program built with `--emit=native` stays within 5% of the value before the commit (or inside the run-to-run noise measured the same way), the binary size grows by at most the embedded blob minus the hand-written code the commit deletes, and the native compile time of the bench programs stays within 3%; the numbers go in the commit message.
-  - acceptance:
-    - the thread, task, channel and heap-on-threads suites pass; the thread benchmarks are inside the budget (the thread identity is a library call now: measure it)
-  - stop_rule: the threaded heap states only; text and sync are separate leaves.
-
 - [~] TODO-7543: The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob
   - owner: ai
   - status: blocked
@@ -1308,8 +1294,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
 
 - [~] TODO-7544: The arm64 lock and condition routines run in the runtime blob
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7542 (landing)
+  - status: ready
   - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-13
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)

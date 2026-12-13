@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <array>
 #include <string_view>
 #include <vector>
 
@@ -373,9 +374,11 @@ class Arm64Emitter {
                                const std::vector<uint32_t> &parameterCounts,
                                const std::vector<bool> &emitted);
   void emitTaskWait();
-  // Per-thread allocator states (NativeEmitterInternalsArm64ThreadHeap.h).
+  // Per-thread allocator states (NativeEmitterInternalsArm64RuntimeBlob.h).
   void emitThreadHeapInit();
-  void emitThreadHeapRuntime(std::vector<std::pair<size_t, std::string>> &slotLoads);
+  void emitThreadHeapRuntime();
+  void emitSaveVolatileRegisters();
+  void emitRestoreVolatileRegisters();
   // One atomic, lock, condition or task opcode; `imm` is the opcode's immediate and `spawnedParameters` the parameter
   // count of the function a TaskSpawn starts.
   bool
@@ -817,9 +820,7 @@ class Arm64Emitter {
   void emitSubReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitMulReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitUdivReg(uint8_t rd, uint8_t rn, uint8_t rm);
-  void emitHeapPoolClass();
   void emitHeapStateAddress(uint8_t reg = 9);
-  void emitHeapLockAddress();
   void emitSyncAddress();
   void emitHeapResolveState();
 
@@ -936,15 +937,15 @@ class Arm64Emitter {
   // The BL sites of the arena routines (begin, end and a text block's allocation), patched by emitArenaRuntime.
   enum class ArenaRoutine { Begin, End, Alloc };
   std::vector<std::pair<size_t, ArenaRoutine>> arenaCalls_;
-  // Per-thread allocator states: the BL sites of the state lookup, of the remote-free drain and of the entry's
-  // init, and the entries of the routines.
+  // Per-thread allocator states: the BL sites of the state lookup the arena routines use and of the entry's init,
+  // the lookup shim, and the word index of each entry point of the embedded runtime blob.
   std::vector<size_t> heapCurStateCalls_;
-  std::vector<size_t> heapDrainCalls_;
   std::vector<size_t> threadHeapInitCalls_;
   size_t heapCurState_ = 0;
-  size_t heapDrain_ = 0;
-  size_t heapAcquire_ = 0;
-  size_t heapRelease_ = 0;
+  std::array<size_t, native_runtime::EntryCount> blobEntries_{};
+  size_t blobEntry(native_runtime::Entry which) const {
+    return blobEntries_[static_cast<size_t>(which)];
+  }
   // Locks and conditions: the BL sites of the four opcodes and the entries of the routines the task routines share.
   std::vector<size_t> mutexLockCalls_;
   std::vector<size_t> mutexUnlockCalls_;
@@ -972,7 +973,6 @@ class Arm64Emitter {
 #include "NativeEmitterInternalsArm64Tasks.h"
 #include "NativeEmitterInternalsArm64Indirect.h"
 #include "NativeEmitterInternalsArm64Sync.h"
-#include "NativeEmitterInternalsArm64ThreadHeap.h"
 #include "NativeEmitterInternalsArm64FloatRegisters.h"
 #include "NativeEmitterInternalsArm64RegAlloc.h"
 

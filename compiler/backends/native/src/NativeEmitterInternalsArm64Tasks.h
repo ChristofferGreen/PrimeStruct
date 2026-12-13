@@ -2,7 +2,7 @@
 
 // Tasks on pthreads (TaskSpawn, TaskWait; docs/spec/vm-design.md, Tasks on threads, docs/architecture/MultithreadingPrototype.md,
 // Threads For Real). A module with TaskSpawn is `threaded`: its heap routines allocate from a per-thread state
-// (NativeEmitterInternalsArm64ThreadHeap.h), and the routines below are emitted once after the functions. A module without TaskSpawn emits none of this, byte for byte as before.
+// (NativeEmitterInternalsArm64RuntimeBlob.h), and the routines below are emitted once after the functions. A module without TaskSpawn emits none of this, byte for byte as before.
 //
 // A task block is a heap block of 8-byte words: the result, the pthread_t, the spawner's argc and argv (x19 and x20,
 // which every function reads its entry arguments from), then the callee's parameters in order. The task handle is the
@@ -16,12 +16,6 @@
 //
 // The routines use x0-x17 only and keep x19-x28, like the heap routines. A fault leaves through the exit system call,
 // which ends every thread.
-
-// x9 = the address of the pool lock word (the word after the data segment state's remote head and pool link).
-inline void Arm64Emitter::emitHeapLockAddress() {
-  emitHeapStateAddress();
-  emitAddRegImm(9, 9, static_cast<uint16_t>(arm64_theap::LockOffset));
-}
 
 // A TaskSpawn: the callee's `parameterCount` parameters are on the value stack (the last on top). The task block is
 // allocated, filled and handed to the spawn routine of `targetFunction`; the handle (the block address) is pushed.
@@ -160,12 +154,9 @@ inline void Arm64Emitter::emitTaskRuntime(std::vector<std::pair<size_t, size_t>>
     emit(stpDOffset(14, 15, 31, 160));
     emit(encodeStrRegBase(0, 31, 96));
     // The thread allocates from a state of its own, which it gives back when it ends.
-    emit(encodeBl(static_cast<int32_t>(heapAcquire_) - static_cast<int32_t>(currentWordIndex())));
+    emit(encodeBl(static_cast<int32_t>(blobEntry(native_runtime::Entry::ThreadStart)) -
+                  static_cast<int32_t>(currentWordIndex())));
     emit(encodeStrRegBase(0, 31, 104));
-    emitMovReg(1, 0);
-    emitHeapStateAddress();
-    emit(encodeLdrRegBase(0, 9, arm64_theap::KeyOffset));
-    callImport("pthread_setspecific");
     emit(encodeLdrRegBase(0, 31, 96));
     emit(movSpToReg(28));
     emit(SubSpValueStack);
@@ -197,7 +188,8 @@ inline void Arm64Emitter::emitTaskRuntime(std::vector<std::pair<size_t, size_t>>
                     static_cast<int32_t>(currentWordIndex())));
     }
     emit(encodeLdrRegBase(0, 31, 104));
-    emit(encodeBl(static_cast<int32_t>(heapRelease_) - static_cast<int32_t>(currentWordIndex())));
+    emit(encodeBl(static_cast<int32_t>(blobEntry(native_runtime::Entry::ThreadEnd)) -
+                  static_cast<int32_t>(currentWordIndex())));
     emit(ldpOffset(21, 22, 31, 16));
     emit(ldpOffset(23, 24, 31, 32));
     emit(ldpOffset(25, 26, 31, 48));

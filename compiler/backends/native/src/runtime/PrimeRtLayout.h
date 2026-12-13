@@ -18,6 +18,21 @@
 
 /* The allocator state: the chunk cursor and end, then one free-list head per size class. */
 #define PRT_STATE_BYTES (16 + 8 * PRT_POOL_CLASS_COUNT)
+/* A threaded module adds to every allocator state the head of the blocks other threads freed to it (a list linked
+   through the first slot of each block) and the link of the state pool; the data segment's state then keeps the pool
+   lock, the pthread key of the thread states, a reserved word and the head of the pool of states that ended. */
+#define PRT_REMOTE_HEAD_OFFSET PRT_STATE_BYTES
+#define PRT_POOL_LINK_OFFSET (PRT_STATE_BYTES + 8)
+#define PRT_LOCK_OFFSET (PRT_STATE_BYTES + 16)
+#define PRT_KEY_OFFSET (PRT_STATE_BYTES + 24)
+#define PRT_POOL_HEAD_OFFSET (PRT_STATE_BYTES + 40)
+#define PRT_RUNTIME_WORDS_END (PRT_STATE_BYTES + 48)
+/* A state of a spawned thread is a zeroed page; a chunk of a threaded module is aligned to its size and starts with
+   the word that names the state that owns it. */
+#define PRT_STATE_PAGE_BYTES 4096
+#define PRT_CHUNK_SHIFT 18
+#define PRT_CHUNK_HEADER_BYTES 16
+
 /* The string heap's counters follow the state, the lock and the wait state (NativeEmitterInternalsArm64Encodings.h). */
 #define PRT_STAT_OFFSET (PRT_STATE_BYTES + 192)
 #define PRT_STAT_CHUNKS_OFFSET (PRT_STAT_OFFSET + 40)

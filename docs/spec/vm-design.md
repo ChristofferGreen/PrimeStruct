@@ -668,12 +668,13 @@
   one free-list head per size class, a remote-free head and a pool link). The main thread keeps the data segment's;
   a spawned thread takes one from a pool (mmap'd pages that are never unmapped, since a block can outlive its
   thread) when it starts, records it in a pthread key and gives it back when it ends, so a later thread continues
-  with the chunks and free lists of an earlier one. The running thread's state is the data segment's when
-  TPIDRRO_EL0 equals the main thread's (recorded by the entry function, which also creates the key) and the key's
-  value otherwise. A pooled chunk is mapped aligned to its 256 KiB (twice the size is mapped and the excess unmapped)
+  with the chunks and free lists of an earlier one. The routines are C in the runtime blob (`compiler/backends/native/src/runtime/PrimeRt.c`); the running thread's
+  state is the value of the pthread key (`pthread_getspecific`), which the entry function creates and sets to the
+  data segment's state for the main thread and every spawned thread sets to its own, so no machine code reads the
+  thread pointer register. A pooled chunk is mapped aligned to its 256 KiB (twice the size is mapped and the excess unmapped)
   and starts with its owner's state, so the owner of a block is found by masking its address; `HeapFree` of a block
-  of another thread's chunk marks it free and pushes it onto the owner's remote-free list with `casal`, which the
-  owner takes back with one `swpal` and sorts into its size classes when the free list of the class it needs is
+  of another thread's chunk marks it free and pushes it onto the owner's remote-free list with a compare-and-swap, which the
+  owner takes back with one exchange and sorts into its size classes when the free list of the class it needs is
   empty, so a double free across threads is `invalid heap free address: the block is already free` as on one thread.
   Only taking a state from the pool and giving it back take the lock word. Large blocks (their own mapping) are
   unmapped by whoever frees them. Four tasks that allocate and free 2,000,000 small blocks each ran 70 times faster

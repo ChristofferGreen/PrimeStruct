@@ -119,8 +119,8 @@ namespace arm64_theap {
 constexpr uint64_t RemoteHeadOffset = HeapStateBytes;     // in every allocator state
 constexpr uint64_t PoolLinkOffset = HeapStateBytes + 8;   // in every allocator state
 constexpr uint64_t LockOffset = HeapStateBytes + 16;      // in the data segment's state only
-constexpr uint64_t KeyOffset = HeapStateBytes + 24;       // the pthread key (a 64-bit word)
-constexpr uint64_t MainTokenOffset = HeapStateBytes + 32; // TPIDRRO_EL0 of the main thread
+constexpr uint64_t KeyOffset =
+    HeapStateBytes + 24; // the pthread key (a 64-bit word); the word after it is reserved
 constexpr uint64_t PoolHeadOffset = HeapStateBytes + 40;
 constexpr uint64_t RuntimeBytes = 48; // what a threaded or synchronized module adds
 constexpr uint64_t StatePageBytes = 4096;

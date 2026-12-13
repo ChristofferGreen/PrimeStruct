@@ -33,12 +33,18 @@ OUTPUT = ROOT / "compiler" / "backends" / "native" / "src" / "NativeRuntimeBlobD
 
 # The variants of the runtime: the definitions each is compiled with.
 VARIANTS = [
-    ("Plain", ["-DPRT_STATS=0"]),
-    ("Stats", ["-DPRT_STATS=1"]),
+    ("Plain", ["-DPRT_STATS=0", "-DPRT_THREADED=0"]),
+    ("Stats", ["-DPRT_STATS=1", "-DPRT_THREADED=0"]),
+    ("PlainThreaded", ["-DPRT_STATS=0", "-DPRT_THREADED=1"]),
+    ("StatsThreaded", ["-DPRT_STATS=1", "-DPRT_THREADED=1"]),
 ]
 
-# The exported entry points of the runtime, in the order of the generated enum.
-ENTRIES = ["rt_heap_alloc", "rt_heap_free", "rt_heap_realloc"]
+# The exported entry points of the runtime, in the order of the generated enum, and those only the variants with
+# threads define.
+ENTRIES = ["rt_heap_alloc", "rt_heap_free", "rt_heap_realloc",
+           "rt_thread_init", "rt_cur_state", "rt_thread_start", "rt_thread_end"]
+THREAD_ENTRIES = {"rt_thread_init", "rt_cur_state", "rt_thread_start", "rt_thread_end"}
+ABSENT_ENTRY = "0xFFFFFFFFu"
 
 # The symbol of the allocator state in the data segment; every other undefined symbol is an imported function.
 STATE_SYMBOL = "rt_state"
@@ -140,7 +146,7 @@ def parse_object(data: bytes):
     return sections, symbols
 
 
-def build_blob(data: bytes):
+def build_blob(data: bytes, threaded: bool):
     sections, symbols = parse_object(data)
     content = [s for s in sections if not s.zerofill]
     if any(s.zerofill and s.size for s in sections):
@@ -161,7 +167,7 @@ def build_blob(data: bytes):
             if name in ENTRIES:
                 entries[name] = symbol["value"]
     for name in ENTRIES:
-        if name not in entries:
+        if (name in THREAD_ENTRIES) == threaded and name not in entries:
             fail(f"missing entry point {name}")
 
     imports: list[str] = []
@@ -245,6 +251,7 @@ def render(variants) -> str:
         out.append("  " + "".join(part.capitalize() for part in name.split("_")[1:]) + ",")
     out.append("};")
     out.append(f"inline constexpr size_t EntryCount = {len(ENTRIES)};")
+    out.append(f"inline constexpr uint32_t AbsentEntry = {ABSENT_ENTRY};")
     out.append("")
     out.append("enum class RelocKind : uint8_t { Branch26, Page21, PageOff12 };")
     out.append("enum class RelocTarget : uint8_t { Import, State, Blob };")
@@ -262,7 +269,7 @@ def render(variants) -> str:
     out.append("struct Variant {")
     out.append("  const uint32_t *words;")
     out.append("  size_t wordCount;")
-    out.append("  std::array<uint32_t, EntryCount> entries; // word index of each entry point")
+    out.append("  std::array<uint32_t, EntryCount> entries; // word index of each entry point (AbsentEntry: the variant has none)")
     out.append("  const Reloc *relocs;")
     out.append("  size_t relocCount;")
     out.append("  const char *const *imports;")
@@ -287,7 +294,7 @@ def render(variants) -> str:
         if not imports:
             out.append("    nullptr,")
         out.append("};")
-        entry_words = ", ".join(str(entries[e] // 4) for e in ENTRIES)
+        entry_words = ", ".join(str(entries[e] // 4) if e in entries else ABSENT_ENTRY for e in ENTRIES)
         out.append(f"inline constexpr Variant {name}Variant = {{{name}Words, {len(blob) // 4}, {{{entry_words}}}, "
                    f"{name}Relocs, {len(relocs)}, {name}Imports, {len(imports)}}};")
     out.append("// clang-format on")
@@ -303,7 +310,7 @@ def main() -> None:
     args = parser.parse_args()
     results = []
     for name, defines in VARIANTS:
-        blob, entries, imports, relocs = build_blob(compile_variant(defines))
+        blob, entries, imports, relocs = build_blob(compile_variant(defines), "-DPRT_THREADED=1" in defines)
         results.append((name, blob, entries, imports, relocs))
     args.output.write_text(render(results))
 
