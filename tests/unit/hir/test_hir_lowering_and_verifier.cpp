@@ -9,6 +9,7 @@
 #include "primec/pipeline/CompilePipeline.h"
 #include "../semantics/test_semantics_helpers.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -804,6 +805,49 @@ main() {
       "builtin " + vec + "clear",
   };
   CHECK(describeCallStatements(module, "/main") == expected);
+}
+
+TEST_CASE("hir indexes the at and count calls of a range for by their node ids") {
+  const std::string source = R"(
+import /std/collections/*
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32> mut] items{vector<i32>(1i32, 2i32, 3i32)}
+  [i32 mut] total{0i32}
+  for([i32] item : items) {
+    total = total + item
+  }
+  return(total)
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  // The desugar builds `count(items)` at the position of the `for` and `at(items, index)` where the body reads the element.
+  const size_t forOffset = source.find("for([i32]");
+  REQUIRE(forOffset != std::string::npos);
+  const auto forLine =
+      static_cast<int32_t>(1 + std::count(source.begin(), source.begin() + forOffset, '\n'));
+  const primec::HirIndex index(module);
+  int found = 0;
+  for (const primec::HirExpr &expr : module.exprs) {
+    const auto *builtin = std::get_if<primec::HirBuiltinCallExpr>(&expr.payload);
+    if (builtin == nullptr || (expr.span.line != forLine && expr.span.line != forLine + 1)) {
+      continue;
+    }
+    const std::string_view name = module.resolveSymbol(builtin->builtinNameId);
+    const auto endsWith = [&](std::string_view suffix) {
+      return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
+    };
+    if (!endsWith("/at") && !endsWith("/count")) {
+      continue;
+    }
+    ++found;
+    CHECK(expr.semanticNodeId != 0);
+    CHECK(index.findExpr(expr.semanticNodeId) == &expr);
+  }
+  CHECK(found == 2);
 }
 
 TEST_SUITE_END();
