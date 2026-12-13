@@ -1291,10 +1291,11 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the thread, task, channel and heap-on-threads suites pass; the thread benchmarks are inside the budget (the thread identity is a library call now: measure it)
   - stop_rule: the threaded heap states only; text and sync are separate leaves.
 
-- [ ] TODO-7543: The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob
+- [~] TODO-7543: The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7542
+  - blocked_on: TODO-7542 (landing)
+  - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-13
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
