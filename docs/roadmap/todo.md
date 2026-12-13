@@ -186,8 +186,7 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7540 | The native runtime sources and the arm64 blob generated from them are checked in | ready | gemini-audit |
-| TODO-7541 | arm64 native embeds the runtime blob, and non-threaded heap calls go into it | blocked | gemini-audit |
+| TODO-7541 | arm64 native embeds the runtime blob, and non-threaded heap calls go into it | ready | gemini-audit |
 | TODO-7542 | The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob | blocked | gemini-audit |
 | TODO-7543 | The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob | blocked | gemini-audit |
 | TODO-7544 | The arm64 lock and condition routines run in the runtime blob | blocked | gemini-audit |
@@ -204,13 +203,13 @@ of sync with them.
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7520 (gemini-audit): Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted
 - TODO-7526 (gemini-audit): The call fallback of the expression-kind inference reads collection access kinds from HIR
-- TODO-7540 (gemini-audit): The native runtime sources and the arm64 blob generated from them are checked in
+- TODO-7541 (gemini-audit): arm64 native embeds the runtime blob, and non-threaded heap calls go into it
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7540
+3. TODO-7541
 
 ### Priority Lanes
 
@@ -1251,23 +1250,9 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
   - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
 
-- [ ] TODO-7540: The native runtime sources and the arm64 blob generated from them are checked in
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7493
-  - scope: Part of TODO-7495 (decided 2026-12-13: the runtime is precompiled machine code the emitter copies into the executable). `compiler/backends/native/src/runtime/PrimeRt.c` (C with a C ABI, freestanding, no floating point registers) holds the heap routines of the arm64 slot allocator (alloc, free, realloc) over the allocator state of the data segment (`rt_state`, laid out by `PrimeRtLayout.h`, which the emitter checks its own constants against). `scripts/codegen/generate_native_runtime_blob.py` compiles it with clang for arm64 (position independent, `-ffixed-x12` to `-ffixed-x15` so a heap call keeps the registers the text templates hold across it) and writes `compiler/backends/native/src/NativeRuntimeBlobData.h`: the code words, the entry points and the relocations (branches to imported libSystem functions, the page of `rt_state`, strings of the blob). The generated header is checked in, not built by CMake: the build then needs no arm64 clang (an ELF or non-Apple host builds the same sources) and the bytes are reproducible; `scripts/checks/check_native_runtime_blob.py` (ctest `PrimeStruct_native_runtime_blob`) compares a digest of the sources and generator with the one the header records, so a stale blob fails. Nothing uses the blob yet.
-  - acceptance:
-    - the generator runs on an arm64 macOS host and rewrites the header byte for byte; the check fails after an edit of PrimeRt.c that is not regenerated
-    - the generator rejects writable data, unknown relocations and data accesses other than `rt_state`
-  - stop_rule: the sources, the generator, the generated header and the check; the emitter does not use it yet.
-
 - [ ] TODO-7541: arm64 native embeds the runtime blob, and non-threaded heap calls go into it
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7540
+  - status: ready
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit

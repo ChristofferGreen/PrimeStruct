@@ -519,6 +519,21 @@ add_test(
 )
 set_tests_properties(PrimeStruct_source_file_sizes_self_test PROPERTIES TIMEOUT 60)
 
+# The machine code of the native runtime (compiler/backends/native/src/NativeRuntimeBlobData.h) matches the C sources
+# it is generated from.
+add_test(
+  NAME PrimeStruct_native_runtime_blob
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_native_runtime_blob.py
+          --root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_native_runtime_blob PROPERTIES TIMEOUT 60)
+add_test(
+  NAME PrimeStruct_native_runtime_blob_self_test
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_check_native_runtime_blob.py
+          --repo-root ${CMAKE_SOURCE_DIR}
+)
+set_tests_properties(PrimeStruct_native_runtime_blob_self_test PROPERTIES TIMEOUT 60)
+
 # TODO-6469: the StepByStep word pictures (examples/apps/hsk1_tutor/course/images/*.svg) are small inert SVG files that
 # the vocabulary names, and their contact sheet is current.
 add_test(

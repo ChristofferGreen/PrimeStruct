@@ -3350,6 +3350,7 @@ are left unarchived.
 | TODO-7493 | arm64 native initializes its sync gate with `pthread_mutex_init` and `pthread_cond_init`, not the Darwin st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7505 | Read binding kinds from HIR (`IrLowererHirBindingFacts`) (the HIR answer is used first) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7530 | Two binding-adapter tests fail on master: they pass a semantic product and no HIR local | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7540 | The native runtime sources and the arm64 blob generated from them are checked in | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 
 <!-- INDEX-END -->
 
