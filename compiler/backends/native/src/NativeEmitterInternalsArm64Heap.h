@@ -15,6 +15,9 @@
 // x19-x28 or sp), so the template code's state (frame, operand stack and value-stack cache registers) survives, and
 // the caller's link register is already saved in its frame. A double free, or a realloc of a freed block, writes a
 // message to stderr and exits with code 3, as the VM's heap faults do.
+//
+// A module without threads calls the same routines as C in the runtime blob (NativeEmitterInternalsArm64RuntimeBlob.h);
+// the routines written here are a threaded module's, whose allocator states are per thread.
 
 inline void Arm64Emitter::emitHeapAlloc() {
   emitPopReg(1);
@@ -130,6 +133,11 @@ inline void Arm64Emitter::emitHeapRuntime() {
   if (heapAllocCalls_.empty() && heapFreeCalls_.empty() && heapReallocCalls_.empty()) {
     return;
   }
+  if (!threaded_) {
+    emitHeapRuntimeFromBlob();
+    return;
+  }
+  // A threaded module keeps the hand-written routines below until its heap moves into the blob too.
   // Forward branches inside the routines: emitted with a zero offset and bound to the current word later.
   const auto branch = [&](CondCode cond) {
     const size_t at = currentWordIndex();
@@ -154,14 +162,8 @@ inline void Arm64Emitter::emitHeapRuntime() {
   const auto bindCbnz = [&](size_t at, uint8_t reg) {
     patchWord(at, cbnz(reg, static_cast<int32_t>(currentWordIndex() - at)));
   };
-  // The allocator state of the running thread: the data segment's, or in a threaded module the thread's own.
-  const auto resolveState = [&]() {
-    if (threaded_) {
-      emitHeapResolveState();
-    } else {
-      emitHeapStateAddress();
-    }
-  };
+  // The allocator state of the running thread: the thread's own.
+  const auto resolveState = [&]() { emitHeapResolveState(); };
   const auto offsetTo = [&](size_t target) {
     return static_cast<int32_t>(target) - static_cast<int32_t>(currentWordIndex());
   };
@@ -243,7 +245,7 @@ inline void Arm64Emitter::emitHeapRuntime() {
   const size_t allocReused = jump();
   // Carve the block from the current chunk, mapping a new chunk when it does not fit (and the first time).
   bindCbz(allocBump, 7);
-  if (threaded_) {
+  {
     // The blocks other threads freed to this state go onto its free lists first.
     emit(0xF81F0FFEu); // str x30, [sp, #-16]!
     heapDrainCalls_.push_back(currentWordIndex());
@@ -260,11 +262,11 @@ inline void Arm64Emitter::emitHeapRuntime() {
   const size_t allocFits = branch(CondCode::Ls);
   emitMovReg(10, 2);
   emitMovReg(11, 5);
-  emitMovImm64(7, threaded_ ? 2 * HeapPoolChunkBytes : HeapPoolChunkBytes);
+  emitMovImm64(7, 2 * HeapPoolChunkBytes);
   emitMmap(7);
   const size_t chunkFailed = branch(CondCode::Hs);
   emitMovReg(7, 0);
-  if (threaded_) {
+  {
     // A chunk is aligned to its size and starts with its owner's state: map twice the size, keep the aligned half.
     emitMovImm64(3, HeapPoolChunkBytes - 1);
     emitAddReg(8, 7, 3);
@@ -290,10 +292,6 @@ inline void Arm64Emitter::emitHeapRuntime() {
     emitMovImm64(3, HeapPoolChunkBytes);
     emitAddRegImm(7, 8, 16);
     emitAddReg(8, 8, 3);
-    emit(encodeStrRegBase(8, 9, 8));
-  } else {
-    emitMovImm64(8, HeapPoolChunkBytes);
-    emitAddReg(8, 7, 8);
     emit(encodeStrRegBase(8, 9, 8));
   }
   if (textStats_) {
@@ -385,7 +383,7 @@ inline void Arm64Emitter::emitHeapRuntime() {
   }
   size_t freeRemoteDone = SIZE_MAX;
   resolveState();
-  if (threaded_) {
+  {
     // A block of another thread's chunk goes onto its owner's remote-free list (compare-and-swap push).
     emit(lsrImm(11, 10, arm64_theap::ChunkShift));
     emit(lslImm(11, 11, arm64_theap::ChunkShift));

@@ -11,6 +11,8 @@
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrNativeTextHost.h"
 #include "NativeEmitterArm64PureOps.h"
+#include "NativeRuntimeBlobData.h"
+#include "runtime/PrimeRtLayout.h"
 #include "NativeEmitterRegAlloc.h"
 
 #if defined(__APPLE__)
@@ -91,6 +93,31 @@ constexpr uint64_t HeapPoolMaxSlots = 2048;
 constexpr uint64_t HeapPoolChunkBytes = 256 * 1024;
 constexpr uint64_t HeapPoolClassCount = 39;
 constexpr uint64_t HeapStateBytes = 16 + 8 * HeapPoolClassCount;
+
+// The runtime blob (runtime/PrimeRt.c) is written against the same layout (runtime/PrimeRtLayout.h).
+static_assert(HeapHeaderMagic == PRT_HEAP_HEADER_MAGIC, "runtime blob heap magic");
+static_assert(HeapHeaderMagicBytes == PRT_HEAP_HEADER_MAGIC_BYTES,
+              "runtime blob heap magic of byte regions");
+static_assert(HeapHeaderMagicPooled == PRT_HEAP_HEADER_MAGIC_POOLED,
+              "runtime blob pooled heap magic");
+static_assert(HeapHeaderMagicPooledBytes == PRT_HEAP_HEADER_MAGIC_POOLED_BYTES,
+              "runtime blob pooled byte magic");
+static_assert(HeapHeaderMagicFree == PRT_HEAP_HEADER_MAGIC_FREE, "runtime blob free magic");
+static_assert(HeapPoolMaxSlots == PRT_POOL_MAX_SLOTS, "runtime blob largest pooled block");
+static_assert(HeapPoolChunkBytes == PRT_POOL_CHUNK_BYTES, "runtime blob chunk size");
+static_assert(HeapPoolClassCount == PRT_POOL_CLASS_COUNT, "runtime blob class count");
+static_assert(HeapStateBytes == PRT_STATE_BYTES, "runtime blob allocator state size");
+static_assert(IrSlotBytes == PRT_SLOT_BYTES, "runtime blob slot size");
+
+// A word of the embedded runtime blob that needs the final address of the data segment or of the code: the page or
+// page offset of the allocator state (`value` is the byte offset into it) or of a byte of the code (`value` is
+// that byte's offset from the start of the code).
+struct RuntimeReloc {
+  size_t word = 0; // the word index in the emitted code
+  native_runtime::RelocKind kind = native_runtime::RelocKind::Page21;
+  native_runtime::RelocTarget target = native_runtime::RelocTarget::State;
+  int64_t value = 0;
+};
 
 inline uint64_t alignTo(uint64_t value, uint64_t alignment) {
   if (alignment == 0) {
@@ -322,6 +349,7 @@ class Arm64Emitter {
   // functions when any heap instruction was; the ADRP/ADD pairs that address the allocator state need the data
   // segment's address (heapStateFixups).
   void emitHeapRuntime();
+  void emitHeapRuntimeFromBlob();
   bool usesHeapRuntime() const {
     return !heapAllocCalls_.empty() || !heapFreeCalls_.empty() || !heapReallocCalls_.empty() ||
            !arenaCalls_.empty();
@@ -403,6 +431,12 @@ class Arm64Emitter {
                        std::vector<std::pair<size_t, std::string>> &slotLoads);
   const std::vector<size_t> &heapStateFixups() const {
     return heapStateFixups_;
+  }
+  const std::vector<RuntimeReloc> &runtimeRelocs() const {
+    return runtimeRelocs_;
+  }
+  const std::vector<std::pair<size_t, std::string>> &runtimeSlotLoads() const {
+    return runtimeSlotLoads_;
   }
   // An imported C function (CallHost): see NativeEmitterInternalsArm64Host.h.
   struct HostCallSite {
@@ -880,6 +914,11 @@ class Arm64Emitter {
   std::vector<size_t> heapFreeCalls_;
   std::vector<size_t> heapReallocCalls_;
   std::vector<size_t> heapStateFixups_;
+  // The runtime blob a module without threads embeds (NativeEmitterInternalsArm64RuntimeBlob.h): the words it
+  // patches once the data segment's address is known, and the slot loads of the stubs for the library functions
+  // it imports.
+  std::vector<RuntimeReloc> runtimeRelocs_;
+  std::vector<std::pair<size_t, std::string>> runtimeSlotLoads_;
   // The BL sites of TaskSpawn (with the spawned function and its parameter count) and TaskWait.
   struct TaskSpawnCall {
     size_t site = 0;
@@ -927,6 +966,7 @@ class Arm64Emitter {
 #include "NativeEmitterInternalsArm64Io.h"
 #include "NativeEmitterInternalsArm64Host.h"
 #include "NativeEmitterInternalsArm64FileHost.h"
+#include "NativeEmitterInternalsArm64RuntimeBlob.h"
 #include "NativeEmitterInternalsArm64Heap.h"
 #include "NativeEmitterInternalsArm64Arena.h"
 #include "NativeEmitterInternalsArm64Tasks.h"

@@ -186,8 +186,7 @@ of sync with them.
 | TODO-7492 | x86_64 native shares one table of pure-opcode encodings and is checked against the numeric matrix | blocked | gemini-audit |
 | TODO-7494 | arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0` | blocked | gemini-audit |
 | TODO-7495 | A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines | ready | gemini-audit |
-| TODO-7541 | arm64 native embeds the runtime blob, and non-threaded heap calls go into it | ready | gemini-audit |
-| TODO-7542 | The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob | blocked | gemini-audit |
+| TODO-7542 | The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob | ready | gemini-audit |
 | TODO-7543 | The arm64 text routines (block sizes, limit, statistics, arenas) run in the runtime blob | blocked | gemini-audit |
 | TODO-7544 | The arm64 lock and condition routines run in the runtime blob | blocked | gemini-audit |
 | TODO-7545 | The hand-assembled arm64 allocator and its encodings are deleted | blocked | gemini-audit |
@@ -203,13 +202,11 @@ of sync with them.
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7520 (gemini-audit): Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted
 - TODO-7526 (gemini-audit): The call fallback of the expression-kind inference reads collection access kinds from HIR
-- TODO-7541 (gemini-audit): arm64 native embeds the runtime blob, and non-threaded heap calls go into it
 
 ### Immediate Next 10
 
 1. TODO-5603
 2. TODO-6871
-3. TODO-7541
 
 ### Priority Lanes
 
@@ -1250,23 +1247,9 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - decision: 2026-12-13, the user chose to embed precompiled runtime code: the emitter puts the shared runtime's compiled machine code into the executable it writes, so `--emit=native` stays one file with no link step and no dylib beside it.
   - notes: split 2026-12-13 into TODO-7540 (sources, generator, checked-in blob; checked in rather than built by CMake so the build needs no arm64 clang and the bytes are reproducible), TODO-7541 (embed and the non-threaded heap), TODO-7542 (threaded heap), TODO-7543 (text), TODO-7544 (sync), TODO-7545 (delete the hand-written runtime) and TODO-7546 (x86_64, blocked). TODO-7494 follows TODO-7544.
 
-- [ ] TODO-7541: arm64 native embeds the runtime blob, and non-threaded heap calls go into it
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7540
-  - scope: Part of TODO-7495. `emitHeapRuntime` copies the blob variant of the module (plain, or with the string heap counters when `textStats_`) into the code after the functions when the module is not threaded, resolves its relocations when the data segment's address is known (ADRP page and page offset of `rt_state`, of a string of the blob) and binds its imports (`mmap`, `munmap`, `write`, `_exit`) through stubs that save x12 to x15 and the link register around the libSystem call, and patches the BL sites of `HeapAlloc`, `HeapAllocBytes`, `HeapRealloc`, `HeapFree` and the text allocation to the blob's entry points (the register convention of the call sites is unchanged: x1 and x2 in for alloc, x0 for free, x0 and x1 for realloc; nothing else of the templates changes, so the pinned text-allocation words stay). The hand-written alloc, free and realloc bodies of `NativeEmitterInternalsArm64Heap.h` that only a non-threaded module used are deleted; a threaded module keeps them until TODO-7542. Separate from a commit that only adds the mechanism because a blob nothing calls is untested code. Budget: the run time of each `benchmarks/*.prime` program built with `--emit=native` stays within 5% of the value before the commit (or inside the run-to-run noise measured the same way), the binary size grows by at most the embedded blob minus the hand-written code the commit deletes, and the native compile time of the bench programs stays within 3%; the numbers go in the commit message.
-  - acceptance:
-    - the heap, text, arena and thread suites and the native compile-run suites pass; a double free and a realloc of a free block still print their text and exit 3; `--emit=native` still writes one file with no link step
-    - benchmark run time, binary size and compile time before and after, with numbers, inside the budget
-  - stop_rule: non-threaded modules, plain and textStats variants; threaded modules are TODO-7542.
-
 - [ ] TODO-7542: The threaded arm64 heap (per-thread states, remote frees, the state pool) runs in the runtime blob
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7541
+  - status: ready
   - created_at: 2026-12-13
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit

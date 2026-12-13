@@ -338,17 +338,10 @@ bool buildNativeImage(const IrModule &module,
   }
 #else
   // The task routines (spawn, thread entries, wait) call libSystem's pthread functions and the heap routines; the
-  // heap routines follow them, and their allocator state takes the data segment's runtime state.
-  {
-    std::vector<std::pair<size_t, size_t>> taskCallFixups;
-    std::vector<std::pair<size_t, std::string>> taskSlotLoads;
-    emitter.emitSyncRuntime(taskSlotLoads);
-    emitter.emitThreadHeapRuntime(taskSlotLoads);
-    emitter.emitTaskRuntime(taskCallFixups, taskSlotLoads);
-    for (const auto &[codeIndex, function] : taskCallFixups) {
-      callFixups.push_back({codeIndex, function});
-    }
-    for (const auto &[codeIndex, symbol] : taskSlotLoads) {
+  // heap routines follow them, and their allocator state takes the data segment's runtime state. The imported
+  // functions of the routines (the slot loads of their stubs) take a slot of the data segment each.
+  const auto registerSlotLoads = [&](const std::vector<std::pair<size_t, std::string>> &slotLoads) {
+    for (const auto &[codeIndex, symbol] : slotLoads) {
       size_t slot = 0;
       while (slot < hostImports.symbols.size() && hostImports.symbols[slot] != symbol) {
         ++slot;
@@ -358,6 +351,17 @@ bool buildNativeImage(const IrModule &module,
       }
       hostImports.fixups.push_back({codeIndex, slot});
     }
+  };
+  {
+    std::vector<std::pair<size_t, size_t>> taskCallFixups;
+    std::vector<std::pair<size_t, std::string>> taskSlotLoads;
+    emitter.emitSyncRuntime(taskSlotLoads);
+    emitter.emitThreadHeapRuntime(taskSlotLoads);
+    emitter.emitTaskRuntime(taskCallFixups, taskSlotLoads);
+    for (const auto &[codeIndex, function] : taskCallFixups) {
+      callFixups.push_back({codeIndex, function});
+    }
+    registerSlotLoads(taskSlotLoads);
   }
   if (emitter.hasIndirectCalls()) {
     std::vector<uint32_t> parameterCounts;
@@ -369,6 +373,7 @@ bool buildNativeImage(const IrModule &module,
   }
   emitter.emitHeapRuntime();
   emitter.emitArenaRuntime();
+  registerSlotLoads(emitter.runtimeSlotLoads());
 #endif
   if (instrumentation != nullptr) {
     for (const auto &functionInstrumentation : instrumentation->perFunction) {
@@ -557,7 +562,8 @@ bool buildNativeImage(const IrModule &module,
 #endif
   std::vector<uint8_t> image;
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
-  if (!hostImports.fixups.empty() || !emitter.heapStateFixups().empty()) {
+  if (!hostImports.fixups.empty() || !emitter.heapStateFixups().empty() ||
+      !emitter.runtimeRelocs().empty()) {
     // The pointer slots sit at the start of the data segment, which follows the code (all of it, string
     // table included, so the address is known only now). Point each slot load at its slot, and each
     // ADRP/ADD of the heap routines at the allocator state after the slots.
@@ -611,6 +617,40 @@ bool buildNativeImage(const IrModule &module,
       const uint32_t add = readWord(codeIndex + 1);
       writeWord(codeIndex + 1,
                 (add & ~(0xFFFu << 10)) | (static_cast<uint32_t>(stateAddr & 0xFFFull) << 10));
+    }
+    for (const RuntimeReloc &reloc : emitter.runtimeRelocs()) {
+      const uint64_t target = reloc.target == native_runtime::RelocTarget::State
+                                  ? stateAddr + static_cast<uint64_t>(reloc.value)
+                                  : TextVmAddr + codeOffset + static_cast<uint64_t>(reloc.value);
+      const uint32_t word = readWord(reloc.word);
+      if (reloc.kind == native_runtime::RelocKind::Page21) {
+        const uint64_t pc = TextVmAddr + codeOffset + reloc.word * 4;
+        const int64_t pages =
+            (static_cast<int64_t>(target & ~0xFFFull) - static_cast<int64_t>(pc & ~0xFFFull)) >> 12;
+        if (pages < AdrpMin || pages > AdrpMax) {
+          error = "native backend runtime data out of range";
+          return false;
+        }
+        writeWord(reloc.word,
+                  (word & ~((3u << 29) | (0x7FFFFu << 5))) |
+                      ((static_cast<uint32_t>(pages) & 3u) << 29) |
+                      (((static_cast<uint32_t>(pages) >> 2) & 0x7FFFFu) << 5));
+        continue;
+      }
+      // A load or store with an unsigned scaled offset (its size in bits 31:30), or an ADD with an immediate.
+      uint32_t offset = static_cast<uint32_t>(target & 0xFFFull);
+      if ((word & 0x3B000000u) == 0x39000000u) {
+        const uint32_t scale = word >> 30;
+        if ((offset & ((1u << scale) - 1u)) != 0) {
+          error = "native backend runtime data is not aligned";
+          return false;
+        }
+        offset >>= scale;
+      } else if ((word & 0xFF800000u) != 0x91000000u) {
+        error = "native backend runtime data access is not an add or a load or store";
+        return false;
+      }
+      writeWord(reloc.word, (word & ~(0xFFFu << 10)) | (offset << 10));
     }
   }
   if (!buildMachO(code, image, error, &machOData)) {
