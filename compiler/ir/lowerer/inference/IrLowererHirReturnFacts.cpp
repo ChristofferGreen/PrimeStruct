@@ -441,6 +441,15 @@ bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &k
   return kindOut != ValueKind::Unknown;
 }
 
+namespace {
+
+// A function in the standard-library namespace.
+bool isStandardLibraryPath(const std::string &path) {
+  return path.rfind("/std/", 0) == 0;
+}
+
+} // namespace
+
 const Definition *
 resolveCallDefinitionFromHir(const Expr &callExpr,
                              const std::unordered_map<std::string, const Definition *> &defMap,
@@ -465,14 +474,15 @@ resolveCallDefinitionFromHir(const Expr &callExpr,
   if (callee == nullptr) {
     return nullptr;
   }
-  // A method form the lowerer builds from a call of a function (the HIR expression is that call, not a method call)
-  // names a method only when the function is a standard-library helper the method form forwards to; a function of the
-  // program is called as the function it is.
-  const std::string_view calleePath = index->module().resolveSymbol(callee->fullPathId);
-  if (!call->isMethodCall && calleePath.rfind("/std/", 0) != 0) {
+  // The HIR call kind decides. A method call names its callee. A free call (the lowerer built the method form from it,
+  // as it does for a builtin-named call such as `at` or `count`) names the standard-library helper that builtin forwards
+  // to, and a free call of a function of the program names none: the function is called as the function it is, with its
+  // own parameters and no implicit receiver.
+  const std::string calleePath(index->module().resolveSymbol(callee->fullPathId));
+  if (!call->isMethodCall && !isStandardLibraryPath(calleePath)) {
     return nullptr;
   }
-  const auto defIt = defMap.find(std::string(index->module().resolveSymbol(callee->fullPathId)));
+  const auto defIt = defMap.find(calleePath);
   return defIt != defMap.end() ? defIt->second : nullptr;
 }
 
