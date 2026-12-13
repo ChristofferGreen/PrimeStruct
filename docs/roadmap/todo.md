@@ -286,9 +286,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the method/free distinction of the definition reader and its callers only.
 
-- [ ] TODO-7595: The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did
+- [~] TODO-7595: The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-13
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found while closing TODO-7527
   - parallel_track: gemini-audit
