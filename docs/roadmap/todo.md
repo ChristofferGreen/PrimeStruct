@@ -1249,10 +1249,11 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - both x86_64 paths take the encodings from one unit; the numeric matrix passes on x86_64 native
   - stop_rule: x86_64 pure opcodes only.
 
-- [ ] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
+- [~] TODO-7494: arm64 native names the lock holder with `pthread_self`, not `MRS TPIDRRO_EL0`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7544
+  - blocked_on: TODO-7544 (landing)
+  - claimed_by: lang-a (worktree-agent-aa35c00deff3de17a), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
