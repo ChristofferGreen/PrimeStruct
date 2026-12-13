@@ -112,7 +112,7 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
     collectionLiteralExpr.setName(constructorCollectionName);
     collectionLiteralExpr.mutableNamespacePrefix().clear();
     collectionLiteralExpr.isMethodCall = false;
-    collectionLiteralExpr.semanticNodeId = 0;
+    collectionLiteralExpr.markRewritten();
     if (collectionLiteralExpr.templateArgs().empty() && !callee.parameters.empty()) {
       const std::string elementType = extractCollectionParameterTypeName(callee.parameters.front());
       if (!elementType.empty()) {

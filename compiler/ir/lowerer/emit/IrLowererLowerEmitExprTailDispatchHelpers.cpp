@@ -348,7 +348,7 @@ bool TailDispatchContext::rewriteBuiltinKeyValueInsertBuiltinExpr(const Expr &ca
           rewrittenExpr.isFieldAccess = false;
           // Force rewritten rooted helper calls to resolve from their new path
           // instead of stale semantic-product call-target facts.
-          rewrittenExpr.semanticNodeId = 0;
+          rewrittenExpr.markRewritten();
           if (rewrittenExpr.templateArgs().empty() &&
               targetInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
               targetInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
@@ -489,7 +489,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
           rewrittenExpr.setName(callee->fullPath);
           rewrittenExpr.mutableNamespacePrefix().clear();
           rewrittenExpr.isMethodCall = false;
-          rewrittenExpr.semanticNodeId = 0;
+          rewrittenExpr.markRewritten();
           rewrittenExpr.mutableTemplateArgs().clear();
           return true;
         };
@@ -654,7 +654,7 @@ bool TailDispatchContext::rewriteExplicitKeyValueHelperBuiltinExpr(const Expr &c
           rewrittenExpr.mutableNamespacePrefix().clear();
           // Force later call resolution to use the rewritten builtin helper
           // shape instead of stale semantic-product direct-call targets.
-          rewrittenExpr.semanticNodeId = 0;
+          rewrittenExpr.markRewritten();
           rewrittenExpr.mutableTemplateArgs().clear();
           return true;
         };
@@ -772,7 +772,7 @@ bool TailDispatchContext::rewriteSameFamilyKeyValueCountExpr(const Expr &callExp
           rewrittenExpr = callExpr;
           rewrittenExpr.setName(canonicalCountPath);
           rewrittenExpr.mutableNamespacePrefix().clear();
-          rewrittenExpr.semanticNodeId = 0;
+          rewrittenExpr.markRewritten();
           return true;
         };
 
@@ -829,7 +829,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperDefinitionExpr(const Exp
           candidate.isFieldAccess = false;
           candidate.mutableNamespacePrefix().clear();
           candidate.setName(ir_lowerer::canonicalKeyValueHelperPath(helperName));
-          candidate.semanticNodeId = 0;
+          candidate.markRewritten();
           candidate.mutableTemplateArgs().clear();
           const Definition *callee =
               resolveTailDispatchDirectHelperDefinition(candidate);

@@ -278,7 +278,7 @@ private:
         directStringCountExpr.isFieldAccess = false;
         directStringCountExpr.mutableNamespacePrefix().clear();
         directStringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
-        directStringCountExpr.semanticNodeId = 0;
+        directStringCountExpr.markRewritten();
         if (!emitInlineDefinitionCall(directStringCountExpr, *stringCountCallee, localsIn, true)) {
           return false;
         }
@@ -364,7 +364,7 @@ private:
           directStringCountExpr.isFieldAccess = false;
           directStringCountExpr.mutableNamespacePrefix().clear();
           directStringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
-          directStringCountExpr.semanticNodeId = 0;
+          directStringCountExpr.markRewritten();
           if (!emitInlineDefinitionCall(
                   directStringCountExpr, *stringCountCallee, localsIn, true)) {
             return false;
@@ -438,7 +438,7 @@ private:
             Expr directCountExpr = expr;
             directCountExpr.setName(semanticResolvedPath);
             directCountExpr.mutableNamespacePrefix().clear();
-            directCountExpr.semanticNodeId = 0;
+            directCountExpr.markRewritten();
             if (!emitInlineDefinitionCall(directCountExpr, *semanticCountDef, localsIn, true)) {
               return false;
             }

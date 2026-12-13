@@ -288,7 +288,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   auto buildMethodExprForReceiverIndex = [&](size_t receiverIndex) {
     Expr methodExpr = expr;
     methodExpr.isMethodCall = true;
-    methodExpr.semanticNodeId = 0;
+    methodExpr.markRewritten();
     if (hasVectorHelperAlias) {
       methodExpr.setName(normalizedVectorHelperName);
     } else if (std::string borrowedKeyValueHelperName; resolveBorrowedKeyValueHelperAliasName(methodExpr, borrowedKeyValueHelperName)) {

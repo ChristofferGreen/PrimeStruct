@@ -464,7 +464,7 @@ private:
             receiverStructPath, bareKeyValueAccessName));
         methodExpr.mutableNamespacePrefix().clear();
         methodExpr.isMethodCall = true;
-        methodExpr.semanticNodeId = 0;
+        methodExpr.markRewritten();
         auto emitAccessMethodCall = [&](const Definition &methodCallee) -> bool {
           if (!receiverStructPath.empty() &&
               methodCallee.parameters.size() + 1 == methodExpr.args().size()) {
@@ -564,7 +564,7 @@ private:
             Expr stringCountExpr = expr;
             stringCountExpr.setName(primec::collection_helpers::kRootedStringCount);
             stringCountExpr.mutableNamespacePrefix().clear();
-            stringCountExpr.semanticNodeId = 0;
+            stringCountExpr.markRewritten();
             return emitInlineDefinitionCall(stringCountExpr, *stringCountCallee, localsIn, true);
           }
           if (!emitExpr(expr.args().front(), localsIn)) {

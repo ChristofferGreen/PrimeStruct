@@ -157,7 +157,6 @@ of sync with them.
 | TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
-| TODO-7520 | Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted | ready | gemini-audit |
 | TODO-7521 | The inference setups read method-call targets from HIR | blocked | gemini-audit |
 | TODO-7522 | The access and call helpers read method-call targets from HIR | blocked | gemini-audit |
 | TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | blocked | gemini-audit |
@@ -170,6 +169,9 @@ of sync with them.
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | blocked | gemini-audit |
+| TODO-7556 | The range-for desugar gives its `at` and `count` calls node ids | ready | gemini-audit |
+| TODO-7557 | A `pushByte` call of a `String` has a node id and no HIR expression | ready | gemini-audit |
+| TODO-7558 | The HIR callee of a vector method call is the stdlib definition the lowerer routes it to | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -200,8 +202,8 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-- TODO-7520 (gemini-audit): Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted
 - TODO-7526 (gemini-audit): The call fallback of the expression-kind inference reads collection access kinds from HIR
+- TODO-7558 (gemini-audit): The HIR callee of a vector method call is the stdlib definition the lowerer routes it to
 
 ### Immediate Next 10
 
@@ -728,7 +730,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7525
-  - children: TODO-7520 (rewrites keep node ids), TODO-7521..TODO-7524 (readers by directory), TODO-7525 (delete the files). This leaf closes with TODO-7525.
+  - children: TODO-7520 (rewrites keep node ids; landed), TODO-7558 (the HIR callee of vector method calls), TODO-7521..TODO-7524 (readers by directory), TODO-7525 (delete the files). This leaf closes with TODO-7525.
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
@@ -829,22 +831,6 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
-- [~] TODO-7520: Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression are counted
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-a9dcefd418ced9f54), 2026-12-12
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: The method-call resolution of TODO-7353 can read `HirCallExpr::calleeDefId` only for a call the HIR has. The rewrites that replace one call by another (`emit/IrLowererLowerEmitExprTailDispatchHelpers.cpp` `rewrittenExpr`, the collection rewrites of `access/` and `inline/`, `IrLowererCountAccessCalls.cpp`, `IrLowererInlineCallDispatcher.cpp`) copy or rebuild an `Expr` with `semanticNodeId = 0`; the HIR has no expression for them, so the three setups answered them from the AST until TODO-7470. Method: a temporary counter at `resolveMethodCallDefinition` (not committed) lists, over the whole release suite, each call that reaches it with no HIR expression, grouped by the site that built it; each rewrite then keeps the node id of the call it replaces (the HIR type and callee of the original are the answer of the rewritten call), and a call the lowerer invents from nothing (string equality, contract operands) is answered by its site, as TODO-7470 did.
-  - acceptance:
-    - the counter lists no call without a HIR expression at `resolveMethodCallDefinition` over the whole release suite, except calls built by a site named in the commit body
-    - a unit test per rewrite site pins that the rewritten call has the node id of the original
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
-    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted (counter, not committed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the node ids of the rewrites and the counter only; no reader changes in this leaf.
 
 - [ ] TODO-7521: The inference setups read method-call targets from HIR
   - owner: ai
@@ -852,7 +838,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7520
+  - depends_on: TODO-7558
   - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/inference/` (`IrLowererLowerInference*Setup.cpp`, `IrLowererSetupInferenceHelpers.cpp`, `IrLowererReturnInferenceHelpers.cpp`: `rg -l resolveMethodCallDefinition compiler/ir/lowerer/inference`, 9 files) read the callee of a method call from `HirCallExpr::calleeDefId` through `HirIndex`, mapped back to the `Definition` by path, instead of the receiver-type string search.
   - acceptance:
     - no file of `compiler/ir/lowerer/inference/` calls `resolveMethodCallDefinition` or `resolveMethodCallDefinitionFromExpr`
@@ -867,7 +853,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7520
+  - depends_on: TODO-7558
   - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/access/` and `compiler/ir/lowerer/calls/` (12 files) read `HirCallExpr::calleeDefId`.
   - acceptance:
     - no file of `compiler/ir/lowerer/access/` or `compiler/ir/lowerer/calls/` calls `resolveMethodCallDefinition`
@@ -882,7 +868,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7520
+  - depends_on: TODO-7558
   - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/statements/`, `compiler/ir/lowerer/flow/` and `compiler/ir/lowerer/bindings/` (25 files) read `HirCallExpr::calleeDefId`. `bindings/IrLowererBindingTypeHelpers*` belongs to TODO-7354 (lang-a): leave those two files to it.
   - acceptance:
     - no file of `compiler/ir/lowerer/statements/` or `compiler/ir/lowerer/flow/` calls `resolveMethodCallDefinition`
@@ -897,7 +883,7 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - depends_on: TODO-7520
+  - depends_on: TODO-7558
   - scope: The readers of `resolveMethodCallDefinition` in `compiler/ir/lowerer/inline/`, `compiler/ir/lowerer/emit/`, `compiler/ir/lowerer/pipeline/`, `compiler/ir/lowerer/results/` and `compiler/ir/lowerer/structs/` (29 files) read `HirCallExpr::calleeDefId`; the callback that the pipeline hands to the stages (`LowerInferenceSetupBootstrapState::resolveMethodCallDefinition`) is then unused and removed.
   - acceptance:
     - `rg resolveMethodCallDefinition compiler/ir/lowerer/` prints nothing outside `inference/IrLowererSetupTypeMethodCallResolution*`
@@ -951,6 +937,51 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted (counter, not committed)
     - `./scripts/compile.sh --release` green
   - stop_rule: the file named only.
+
+- [ ] TODO-7556: The range-for desugar gives its `at` and `count` calls node ids
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-13
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `compiler/sema/src/rewrites/SemanticsRangeForLoops.cpp` builds `at(range, index)` and `count(range)` for `for([T] item : items)` with `callAt(...)`, which leaves `semanticNodeId` at 0; the HIR lowers them with no id, so the typed HIR cannot be asked about them (`HirIndex` finds a node by id). Repro: a temporary counter at `resolveMethodCallDefinitionFromExpr` over the release suite listed 208 calls named `count` and `at` with `hirNodeId() == 0` (104 each), all reached through `tryEmitNonMethodCountFallback`; they are the `at`/`count` of a range-for. Give the desugared calls position node ids as the contract-clause operand of TODO-7470 does (`HirContractClauses.cpp`), or let the desugar copy a derived id.
+  - acceptance:
+    - the counter lists no `count`/`at` call without a HIR expression at `resolveMethodCallDefinition` over the whole release suite
+    - a unit test pins that the desugared calls carry node ids the HIR indexes
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the node ids of the range-for desugar only.
+
+- [ ] TODO-7557: A `pushByte` call of a `String` has a node id and no HIR expression
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-13
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: Over the release suite a temporary counter at `resolveMethodCallDefinitionFromExpr` listed 49 method calls named `pushByte` (the AST resolves them to `/std/text/String/pushByte`) whose `semanticNodeId` is not 0 and for which `HirIndex::findExpr` finds nothing, reached from `isFreshBuiltinVectorExpr`, `isFreshSoaVectorExpr` and `tryEmitDirectCallStatement`, in `primec` and `primevm` runs. A plain `s.pushByte(65u8)` and a call in a function taking `[String mut] out` do not reproduce it (the counter listed no call for those); find the stdlib or program shape that does (`/std/os` `readFile`, `/std/http` `percent_decode`, `/std/ui/native` handlers are the users), then make the HIR lower the call under its id or say why it cannot.
+  - acceptance:
+    - the counter lists no call with a node id and no HIR expression at `resolveMethodCallDefinition` over the whole release suite
+    - a unit or compile-run test pins the shape found
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
+    - `./scripts/compile.sh --release` green
+  - stop_rule: `pushByte` calls with an id and no HIR expression only; the ~34 `plus` calls with the same symptom are separate until the same cause is shown.
+
+- [ ] TODO-7558: The HIR callee of a vector method call is the stdlib definition the lowerer routes it to
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-13
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: TODO-7521..TODO-7524 read the callee of a method call from `HirCallExpr::calleeDefId`. A dual counter at `resolveMethodCallDefinitionFromExpr` (the HIR callee path against `Definition::fullPath` of the AST answer; temporary, not committed) over the release suite, after the rewrites of TODO-7520 kept their node ids, read 1,855,108 agreeing calls and 2,025 disagreeing: about 1,900 are `push`, `pop`, `clear`, `reserve`, `remove_at`, `remove_swap`, `count` and `capacity` of a `vector` that the HIR lowers as `HirBuiltinCallExpr` (callee `-`) while the lowerer resolves them to the specialised stdlib definitions (`/std/collections/vector/push__t...`); the others are calls the AST resolver answers with no definition and the HIR with a function (`/push`, `/at_unsafe`, `/release`, `/string/count`, `/soa/get`, `/soa/ref`, `/demo/Bag/at`). The HIR lowerer's `matchFunctionCandidate` finds a function by exact path or by the `__ov` overload family; a generic specialisation `path__t<hash>` is in neither. Make the HIR answer the lowerer's: resolve a specialised instance of the called generic from the receiver's type, and decide for each disagreeing family (which side is right, the builtin or the definition) with the owner of the vector routing in the commit.
+  - acceptance:
+    - the dual counter reads zero disagreements over the whole release suite for the calls that have a HIR expression, or each remaining family is named with the reason the AST answer is the right one
+    - a HIR lowering test per family (`push`, `pop`, `clear`, `reserve`, `remove_at`, `remove_swap`, `count`, `capacity` of a vector) pins `calleeDefId`
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical to a `primec` built from `origin/master` right before the commit
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the callee of method calls of vectors in `HirLowerer`; no reader of the lowerer changes in this leaf.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai

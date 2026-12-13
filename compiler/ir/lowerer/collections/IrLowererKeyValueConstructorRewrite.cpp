@@ -79,7 +79,7 @@ bool rewritePublishedKeyValueConstructorExpr(const Expr &callExpr,
                             : canonicalKeyValueConstructorPath());
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
-  rewrittenExpr.semanticNodeId = 0;
+  rewrittenExpr.markRewritten();
   if (rewrittenExpr.templateArgs().empty() && fallbackKeyKind != LocalInfo::ValueKind::Unknown &&
       fallbackValueKind != LocalInfo::ValueKind::Unknown) {
     rewrittenExpr.mutableTemplateArgs() = {

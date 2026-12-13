@@ -568,7 +568,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       rewrittenStringTarget.mutableNamespacePrefix().clear();
       rewrittenStringTarget.isMethodCall = false;
       rewrittenStringTarget.isFieldAccess = false;
-      rewrittenStringTarget.semanticNodeId = 0;
+      rewrittenStringTarget.markRewritten();
       rewrittenStringTarget.mutableTemplateArgs().clear();
     } else {
       std::string sourceMethodAccessName;
@@ -579,7 +579,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         rewrittenStringTarget.mutableNamespacePrefix().clear();
         rewrittenStringTarget.isMethodCall = true;
         rewrittenStringTarget.isFieldAccess = false;
-        rewrittenStringTarget.semanticNodeId = 0;
+        rewrittenStringTarget.markRewritten();
         rewrittenStringTarget.mutableTemplateArgs().clear();
       }
     }

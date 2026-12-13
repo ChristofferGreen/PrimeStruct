@@ -239,7 +239,7 @@ const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const Expr &ca
       directCall.isFieldAccess = false;
       directCall.mutableNamespacePrefix().clear();
       directCall.setName(semanticTarget);
-      directCall.semanticNodeId = 0;
+      directCall.markRewritten();
       callee = resolveDefinitionCallFn(directCall);
     }
   }
@@ -260,7 +260,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMet
       directStringCountExpr.isFieldAccess = false;
       directStringCountExpr.mutableNamespacePrefix().clear();
       directStringCountExpr.setName(collection_helpers::kRootedStringCount);
-      directStringCountExpr.semanticNodeId = 0;
+      directStringCountExpr.markRewritten();
       stringCountCallee = resolveDefinitionCallFn(directStringCountExpr);
     }
     if (stringCountCallee != nullptr &&
@@ -270,7 +270,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMet
       directStringCountExpr.isFieldAccess = false;
       directStringCountExpr.mutableNamespacePrefix().clear();
       directStringCountExpr.setName(collection_helpers::kRootedStringCount);
-      directStringCountExpr.semanticNodeId = 0;
+      directStringCountExpr.markRewritten();
       return emitCanonicalInlineDefinitionCall(directStringCountExpr, *stringCountCallee)
                  ? InlineCallDispatchResult::Emitted
                  : InlineCallDispatchResult::Error;

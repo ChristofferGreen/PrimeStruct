@@ -186,7 +186,7 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
   rewrittenExpr.setName(canonicalKeyValueConstructorPath());
   rewrittenExpr.mutableNamespacePrefix().clear();
   rewrittenExpr.isMethodCall = false;
-  rewrittenExpr.semanticNodeId = 0;
+  rewrittenExpr.markRewritten();
   if (!rewrittenExpr.templateArgs().empty()) {
     return rewrittenExpr.templateArgs().size() == 2;
   }

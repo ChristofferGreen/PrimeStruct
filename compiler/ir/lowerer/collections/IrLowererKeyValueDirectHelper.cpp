@@ -166,7 +166,7 @@ KeyValueCallResult tryLowerExplicitCanonicalKeyValueAccess(const Expr &expr,
     Expr rewrittenExpr = expr;
     rewrittenExpr.setName(builtinAccessName);
     rewrittenExpr.mutableNamespacePrefix().clear();
-    rewrittenExpr.semanticNodeId = 0;
+    rewrittenExpr.markRewritten();
     rewrittenExpr.mutableTemplateArgs().clear();
     return services.emitExpr(rewrittenExpr, locals) ? KeyValueCallResult::Emitted
                                                     : KeyValueCallResult::Failed;

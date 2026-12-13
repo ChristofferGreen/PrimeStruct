@@ -178,7 +178,7 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
         Expr methodExpr = expr;
         methodExpr.isMethodCall = true;
         methodExpr.isFieldAccess = false;
-        methodExpr.semanticNodeId = 0;
+        methodExpr.markRewritten();
         methodExpr.mutableNamespacePrefix().clear();
         methodExpr.setName(directVectorHelperName);
         if (const Definition *methodCallee = resolveMethodCallDefinition(methodExpr)) {

@@ -389,6 +389,21 @@ struct Expr {
   inline void releasePayloadStorage() noexcept;
 
   uint64_t semanticNodeId = 0;
+  // Set on a call that a lowering rewrote from another call: the semantic node id of the call it replaces. A rewrite zeroes
+  // `semanticNodeId` so that the facts a lookup by node id finds (the call target, the overload) are not the original's; the
+  // typed HIR is read through `hirNodeId()`, which is the id of the original.
+  uint64_t rewrittenFromNodeId = 0;
+  // The id the typed HIR knows this call by: its own node id, else the id of the call it was rewritten from.
+  uint64_t hirNodeId() const noexcept {
+    return semanticNodeId != 0 ? semanticNodeId : rewrittenFromNodeId;
+  }
+  // Turns a copy of a call into the call a rewrite builds: the facts by node id no longer apply, the HIR answer stays.
+  void markRewritten() noexcept {
+    if (semanticNodeId != 0) {
+      rewrittenFromNodeId = semanticNodeId;
+    }
+    semanticNodeId = 0;
+  }
   int32_t sourceLine = 0;
   int32_t sourceColumn = 0;
   // 8 (u8, unsigned only), 32 (i32), or 64 (i64, u64).

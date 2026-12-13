@@ -93,7 +93,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         Expr rewrittenExpr = expr;
         rewrittenExpr.setName(canonicalKeyValueHelperName);
         rewrittenExpr.mutableNamespacePrefix().clear();
-        rewrittenExpr.semanticNodeId = 0;
+        rewrittenExpr.markRewritten();
         rewrittenExpr.mutableTemplateArgs().clear();
         return stateInOut.inferExprKind(rewrittenExpr, localsIn);
       }

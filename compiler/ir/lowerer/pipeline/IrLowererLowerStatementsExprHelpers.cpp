@@ -910,7 +910,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
           }
           countAccessExpr.setName(canonicalCountPath);
           countAccessExpr.mutableNamespacePrefix().clear();
-          countAccessExpr.semanticNodeId = 0;
+          countAccessExpr.markRewritten();
           if (expr.args().front().kind() == Expr::Kind::Call) {
             return true;
           }

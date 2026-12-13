@@ -125,7 +125,7 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
   for (size_t receiverIndex : receiverIndices) {
     Expr methodExpr = expr;
     methodExpr.isMethodCall = true;
-    methodExpr.semanticNodeId = 0;
+    methodExpr.markRewritten();
     std::string normalizedHelperName;
     if (resolveVectorHelperAliasName(methodExpr, normalizedHelperName)) {
       methodExpr.setName(normalizedHelperName);
@@ -156,7 +156,7 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
             directCall.isFieldAccess = false;
             directCall.mutableNamespacePrefix().clear();
             directCall.setName(semanticTarget);
-            directCall.semanticNodeId = 0;
+            directCall.markRewritten();
             callee = resolveDefinitionCallFn(directCall);
           }
           if (callee == nullptr &&
