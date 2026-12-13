@@ -905,9 +905,10 @@ Code reuse (docs/architecture/CodeReusePlan.md, section 17 for how to work it): 
     - `./scripts/compile.sh --release` green
   - stop_rule: the family files only.
 
-- [ ] TODO-7527: Delete `IrLowererLowerInferenceFallbackSetup.cpp`
+- [~] TODO-7527: Delete `IrLowererLowerInferenceFallbackSetup.cpp`
   - owner: ai
   - status: blocked
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
