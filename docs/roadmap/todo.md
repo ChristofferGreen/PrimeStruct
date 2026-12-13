@@ -157,7 +157,6 @@ of sync with them.
 | TODO-7507 | A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR | ready | gemini-audit |
 | TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
-| TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | blocked | gemini-audit |
 | TODO-7521 | The inference setups read method-call targets from HIR | ready | gemini-audit |
 | TODO-7522 | The access and call helpers read method-call targets from HIR | ready | gemini-audit |
 | TODO-7523 | The statement, flow and binding emitters read method-call targets from HIR | ready | gemini-audit |
@@ -168,9 +167,6 @@ of sync with them.
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
-| TODO-7556 | The range-for desugar gives its `at` and `count` calls node ids | ready | gemini-audit |
-| TODO-7557 | A `pushByte` call of a `String` has a node id and no HIR expression | ready | gemini-audit |
-| TODO-7559 | An `if` call the control-flow fallback resolves has no HIR expression | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -198,21 +194,21 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here.
 
-- TODO-7507 (gemini-audit): A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR
-- TODO-7508 (gemini-audit): The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR
 - TODO-7509 (gemini-audit): Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
-- TODO-7515 (gemini-audit): The lowerer derives a specialized vector struct path with another hash than the semantic product publishes
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
+- TODO-7522 (gemini-audit): The access and call helpers read method-call targets from HIR
+- TODO-7523 (gemini-audit): The statement, flow and binding emitters read method-call targets from HIR
+- TODO-7524 (gemini-audit): The inline, emit, pipeline, result and struct lowering read method-call targets from HIR
 
 ### Immediate Next 10
 
-1. TODO-7507
-2. TODO-7508
-3. TODO-7509
-4. TODO-7515
-5. TODO-7516
-6. TODO-7517
+1. TODO-7509
+2. TODO-7516
+3. TODO-7517
+4. TODO-7522
+5. TODO-7523
+6. TODO-7524
 7. TODO-6365
 8. TODO-6396
 
@@ -220,7 +216,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7506, TODO-7556, TODO-7557, TODO-7558, TODO-7559, TODO-7354, TODO-7356; unclaimed ready TODO-7507, TODO-7508, TODO-7509, TODO-7515, TODO-7516, TODO-7517, TODO-7518 (after TODO-7517); blocked: TODO-7353 and TODO-7355 and TODO-7357 (after TODO-6859), TODO-7521 (claimed; after TODO-7558), TODO-7522, TODO-7523, TODO-7524 (after TODO-7558), TODO-7525 (after 7521 to 7524), TODO-7527 (claimed; after TODO-7559)
+- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7506, TODO-7507, TODO-7508, TODO-7515, TODO-7354, TODO-7356; unclaimed ready TODO-7509, TODO-7516, TODO-7517, TODO-7518 (after TODO-7517); TODO-7521 (claimed) to TODO-7524 (method-call readers by directory, unblocked by TODO-7558), TODO-7525 (after 7521 to 7524); blocked: TODO-7353 and TODO-7357 (after TODO-6859)
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
@@ -238,7 +234,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 ### Execution Queue
 
 1. Unclaimed ready leaves in the order of Immediate Next 10; a leaf with a `claimed_by` belongs to its worker.
-2. Typed HIR lane: TODO-6859 first, then TODO-7557/7558/7559 and the unclaimed leaves; TODO-7518 after TODO-7517; TODO-7521 to TODO-7525 after TODO-7558; TODO-7527 after TODO-7559; TODO-7357 last, then TODO-7393.
+2. Typed HIR lane: the binding leaves (TODO-7506..7509, 7515..7518) and the method-call readers (TODO-7521..7524, then TODO-7525); TODO-7357 last, then TODO-7393.
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
@@ -827,23 +823,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
-
-- [ ] TODO-7355: Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp`
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7527
-  - children: TODO-7526 (call fallback), TODO-7527 (the other fallbacks, then delete the file). This leaf closes with TODO-7527.
-  - created_at: 2026-12-11
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: `compiler/ir/lowerer/inference/IrLowererLowerInferenceFallbackSetup.cpp`: the call fallbacks of the expression-kind inference (collection access value kinds, field-access collection info) read `HirExpr::typeId` and `HirFieldAccessExpr`. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
-  - acceptance:
-    - no function of the named files is left in `compiler/ir/lowerer/` and the files are deleted (or, where a function is still used by another family, it moves to that family's file with a note in this block)
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
-    - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
-    - `./scripts/compile.sh --release` green
-  - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
 - [~] TODO-7521: The inference setups read method-call targets from HIR
   - owner: ai
