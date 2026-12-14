@@ -3383,6 +3383,7 @@ are left unarchived.
 | TODO-7592 | The HIR types `at` of a stdlib vector instance (a wait result of a vector task) as the vector | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7595 | The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7596 | A user free function whose first parameter is a by-value struct cannot be the definition of a lowered metho... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7597 | Answer the map, soa and constructor classes of the expression struct path from the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7598 | The vector record path is spelled alike by the HIR rule and the lowerer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7599 | The HIR types every expression whose fact path has a struct answer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7609 | The editor's preview window holds 100 MB of graphics memory after its page loads, in some runs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |

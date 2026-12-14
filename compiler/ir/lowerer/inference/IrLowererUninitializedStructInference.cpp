@@ -6,6 +6,8 @@
 #include <unordered_set>
 
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererHirScope.h"
+#include "inference/IrLowererHirStructPath.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
@@ -491,6 +493,54 @@ std::string resolveSemanticExprStructPath(const Expr &expr,
       typeText, expr.namespacePrefix(), resolveStructTypeName, semanticProgram, typeId);
 }
 
+// The struct path of the type of the expression's HIR node (the local of a binding), "" for a type that is no struct;
+// `hasHirTypeOut` is false when the HIR in scope has no typed node for `expr` and for a construction (a call spelled as
+// a struct or builtin collection), which the semantic facts and the call-target chain still answer.
+std::string resolveHirExprStructPath(const Expr &expr,
+                                     const ResolveStructTypeNameFn &resolveStructTypeName,
+                                     bool &hasHirTypeOut) {
+  hasHirTypeOut = false;
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || expr.semanticNodeId == 0) {
+    return "";
+  }
+  TypeId typeId = InvalidTypeId;
+  bool isConstruction = false;
+  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding) {
+    // A call spelled as the name of a struct or of a builtin collection constructs a value.
+    std::string constructed;
+    const std::string callName = expr.name();
+    isConstruction = resolveStructTypeName(callName, expr.namespacePrefix(), constructed) ||
+                     (!expr.templateArgs().empty() &&
+                      (callName == "map" || callName == "soa" || callName == "vector"));
+  }
+  if (expr.isBinding) {
+    const HirLocalDecl *local = index->findLocal(expr.semanticNodeId);
+    if (local == nullptr) {
+      return "";
+    }
+    typeId = local->typeId;
+  } else {
+    const HirExpr *node = index->findExpr(expr.semanticNodeId);
+    if (node == nullptr) {
+      return "";
+    }
+    typeId = node->typeId;
+    isConstruction = isConstruction || std::holds_alternative<HirConstructExpr>(node->payload);
+  }
+  if (typeId == InvalidTypeId) {
+    return "";
+  }
+  if (isConstruction) {
+    return "";
+  }
+  hasHirTypeOut = true;
+  return structPathOfHirTypeText(std::string(index->module().typeText(typeId)),
+                                 expr.namespacePrefix(),
+                                 resolveStructTypeName,
+                                 expr.kind() == Expr::Kind::Name);
+}
+
 } // namespace
 
 std::string inferStructPathFromCallTargetWithFieldBindingIndex(
@@ -624,8 +674,12 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
   std::unordered_set<std::string> visitedDefs;
   inferStructExprPath = [&](const Expr &exprIn, const LocalMap &localsInExpr) -> std::string {
     bool hasSemanticTypeFact = false;
-    const std::string semanticStructPath = resolveSemanticExprStructPath(
-        exprIn, semanticProgram, semanticIndex, resolveStructTypeName, hasSemanticTypeFact);
+    std::string semanticStructPath =
+        resolveHirExprStructPath(exprIn, resolveStructTypeName, hasSemanticTypeFact);
+    if (!hasSemanticTypeFact) {
+      semanticStructPath = resolveSemanticExprStructPath(
+          exprIn, semanticProgram, semanticIndex, resolveStructTypeName, hasSemanticTypeFact);
+    }
     if (!semanticStructPath.empty() || hasSemanticTypeFact) {
       return semanticStructPath;
     }
