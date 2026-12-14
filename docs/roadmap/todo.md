@@ -262,9 +262,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - each of the fourteen checks is run in a real window and its result written on this leaf; each one that fails gets its own leaf with a repro
   - stop_rule: running and recording the fourteen checks; fixes are their own leaves.
 
-- [ ] TODO-6365: `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer
+- [~] TODO-6365: `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-02
   - phase: Native UI test hygiene (docs/architecture/NativeUiPlan.md section 9)
   - parallel_track: ui-panel-snapshot
