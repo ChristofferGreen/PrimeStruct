@@ -224,6 +224,8 @@ bool emitConversionsAndCallsControlExprTail(
       }
       Expr syntheticBinding;
       syntheticBinding.isBinding = true;
+      // The binding stands for the value: its type is the HIR type of that expression.
+      syntheticBinding.rewrittenFromNodeId = valueExpr->hirNodeId();
       syntheticBinding.mutableArgs().push_back(*valueExpr);
       return inferStatementBindingTypeInfo(syntheticBinding,
                                            *valueExpr,
