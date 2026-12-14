@@ -737,6 +737,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the binding fallbacks of `makeBindingTypeAdapters` are never reached for this site (a counter at the fallback shows zero hits from it over the release suite)
     - a unit test pins the HIR path of the site
     - the six `examples/apps` are byte-identical before and after
+  - notes: after TODO-7614..7617 (lang-b, 2026-12-14) the probe at the five adapters showed 10 remaining fallback hits over the release suite, 1 to 3 per adapter, all from unnamed bindings; probably synthetic statement bindings of TODO-7616 whose value expression has no HIR node (`hirNodeId()` 0 or not found). Trace and type those here too.
   - stop_rule: this creation site only.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
