@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_helpers.h"
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
@@ -531,9 +532,17 @@ TEST_CASE("ir lowerer binding type helpers mark reference-to-array metadata") {
 }
 
 TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
+  // The binding adapters answer from the HIR: each hand-built binding names the expression it holds.
+  HirNodeTypesScope hir;
+  hir.expr(1, "vector<i64>")
+      .expr(2, "string")
+      .expr(3, "map<bool, f64>")
+      .expr(4, "Reference<array<i64>>")
+      .install();
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::Expr vectorExpr;
+  vectorExpr.rewrittenFromNodeId = 1;
   primec::Transform vectorTransform;
   vectorTransform.name = "vector";
   vectorTransform.templateArgs = {"i64"};
@@ -541,6 +550,7 @@ TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
   CHECK(adapters.bindingKind(vectorExpr) == primec::ir_lowerer::LocalInfo::Kind::Vector);
 
   primec::Expr stringExpr;
+  stringExpr.rewrittenFromNodeId = 2;
   primec::Transform stringTransform;
   stringTransform.name = "string";
   stringExpr.mutableTransforms().push_back(stringTransform);
@@ -549,6 +559,7 @@ TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
   CHECK_FALSE(adapters.isFileErrorBinding(stringExpr));
 
   primec::Expr mapExpr;
+  mapExpr.rewrittenFromNodeId = 3;
   primec::Transform mapTransform;
   mapTransform.name = "map";
   mapTransform.templateArgs = {"bool", "f64"};
@@ -560,6 +571,7 @@ TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
   info.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   primec::Expr referenceArrayExpr;
+  referenceArrayExpr.rewrittenFromNodeId = 4;
   primec::Transform referenceArrayTransform;
   referenceArrayTransform.name = "Reference";
   referenceArrayTransform.templateArgs = {"array<i64>"};
@@ -604,6 +616,9 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic product temporary fac
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(23, 1);
 
+  // The binding adapters answer from the HIR of the program.
+  HirNodeTypesScope hir;
+  hir.local(17, "vector<i64>").local(23, "Reference<array<i64>>").install();
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempVectorCall;
@@ -707,6 +722,13 @@ TEST_CASE("ir lowerer binding type adapters resolve interned binding type ids be
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(43, 3);
 
+  // The binding adapters answer from the HIR of the program.
+  HirNodeTypesScope hir;
+  hir.local(31, "vector<i64>")
+      .local(37, "Reference<array<i64>>")
+      .local(41, "string")
+      .local(43, "FileError")
+      .install();
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempVectorCall;
@@ -780,6 +802,10 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic collection specializa
           .constructorSurfaceId = primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_constructors")->id,
       });
   semanticProgram.publishedRoutingLookups.collectionSpecializationIndicesByExpr.emplace(119, 0);
+
+  // The binding adapters answer from the HIR of the program.
+  HirNodeTypesScope hir;
+  hir.local(119, "Reference<map<i32, i64>>").local(120, "Reference<soa<Particle>>").install();
 
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
@@ -866,6 +892,9 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic collection specializa
 
 TEST_CASE("ir lowerer binding type helpers stop using transform fallback for semantic expr ids") {
   primec::SemanticProgram semanticProgram;
+  // An expression with a node id is answered from the HIR, not from the transforms it carries.
+  HirNodeTypesScope hir;
+  hir.local(91, "/pkg/Point").local(92, "Reference</pkg/Point>").install();
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempVectorCall;

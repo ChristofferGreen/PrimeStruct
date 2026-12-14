@@ -398,6 +398,8 @@ main() {
   primec::SemanticProgram semanticProgram;
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  // The binding adapters answer from the HIR of the program.
+  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
   CHECK(error.empty());
 
   const primec::Definition *scoreRefs = findDefinitionByPath(program, "/score_refs");
@@ -946,6 +948,8 @@ main() {
   primec::SemanticProgram semanticProgram;
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  // The binding adapters answer from the HIR of the program.
+  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
   CHECK(error.empty());
 
   const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
@@ -1010,6 +1014,8 @@ main([array<string>] args) {
   primec::SemanticProgram semanticProgram;
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  // The binding adapters answer from the HIR of the program.
+  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
   CHECK(error.empty());
 
   const primec::Definition *useLayoutDef = findDefinitionByPath(program, "/use_layout");
@@ -1082,6 +1088,8 @@ main([array<string>] args) {
   primec::SemanticProgram semanticProgram;
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  // The binding adapters answer from the HIR of the program.
+  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
   CHECK(error.empty());
 
   const primec::Definition *dumpWordsDef = findDefinitionByPath(program, "/dump_words");
@@ -1143,6 +1151,8 @@ main() {
   primec::SemanticProgram semanticProgram;
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  // The binding adapters answer from the HIR of the program.
+  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
   CHECK(error.empty());
 
   const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
@@ -1249,6 +1259,8 @@ main() {
   primec::SemanticProgram semanticProgram;
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  // The binding adapters answer from the HIR of the program.
+  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
   CHECK(error.empty());
 
   const primec::Definition *mainDef = findDefinitionByPath(program, "/main");

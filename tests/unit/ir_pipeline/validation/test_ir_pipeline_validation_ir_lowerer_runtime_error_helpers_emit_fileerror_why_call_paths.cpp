@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -670,6 +671,10 @@ TEST_CASE("ir lowerer setup math helpers keep semantic product FileError binding
           primec::semanticProgramInternCallTargetString(semanticProgram, "/readFile"),
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(33, 0);
+
+  // The binding adapters answer from the HIR of the program.
+  HirNodeTypesScope hir;
+  hir.local(33, "FileError").install();
 
   const auto adapters = primec::ir_lowerer::makeSetupMathAndBindingAdapters(true, &semanticProgram);
 

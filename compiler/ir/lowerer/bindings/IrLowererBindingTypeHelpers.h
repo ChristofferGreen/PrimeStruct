@@ -37,6 +37,9 @@ bool validateSemanticProductCollectionSpecializationCoverage(
 bool validateSemanticProductArrayExtentCoverage(const Program &program,
                                                 const SemanticProgram *semanticProgram,
                                                 std::string &error);
+// How many times a binding adapter answered from the semantic product or the transforms because the HIR had no type for the
+// binding. A lowering that reads every binding from the HIR leaves it unchanged.
+uint64_t bindingFallbackReadCount();
 BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgram = nullptr);
 
 std::string resolveSemanticProductTypeText(const SemanticProgram *semanticProgram,

@@ -2,6 +2,7 @@
 #include "primec/support/Hash.h"
 #include "tests/support/ir_lowerer/IrLowererHelpers.h"
 #include "test_ir_pipeline_validation_helpers.h"
+#include "primec/ir/IrLowerer.h"
 #include "tests/support/ir_lowerer/IrLowererBindingTypeHelpers.h"
 #include "tests/support/ir_lowerer/IrLowererHirBindingFacts.h"
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
@@ -315,6 +316,95 @@ TEST_CASE("hir binding facts: a copy of a binding that spells the semantic type 
   REQUIRE(typeId.has_value());
   CHECK(*typeId == local.typeId);
   CHECK(primec::ir_lowerer::bindingKindOfHirType(module, *typeId) == Kind::Vector);
+}
+
+namespace {
+
+// How many times a binding adapter answered from the semantic product or the transforms while `source` was lowered.
+uint64_t fallbackReadsOfLowering(const std::string &source) {
+  primec::Program program;
+  primec::SemanticProgram semanticProgram;
+  std::string error;
+  REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  const uint64_t before = primec::ir_lowerer::bindingFallbackReadCount();
+  primec::IrLowerer lowerer;
+  primec::IrModule module;
+  const bool lowered = lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error);
+  INFO(error);
+  REQUIRE(lowered);
+  return primec::ir_lowerer::bindingFallbackReadCount() - before;
+}
+
+} // namespace
+
+TEST_CASE("hir binding facts: the hidden binding of a vector read is typed from the HIR") {
+  CHECK(fallbackReadsOfLowering(R"(
+import /std/collections/*
+
+[struct]
+Item() {
+  [i32 mut] n{0i32}
+}
+
+[effects(heap_alloc) return<Vector<Item>>]
+make() {
+  [Vector<Item> mut] v{Vector<Item>{}}
+  v.push(Item{7i32})
+  return(v)
+}
+
+[effects(heap_alloc, io_out) return<int>]
+main() {
+  print_line(at(make(), 0i32).n)
+  print_line(make()[0i32].n)
+  return(0i32)
+}
+)") == 0);
+}
+
+TEST_CASE("hir binding facts: the argument bindings of a spawned task are typed from the HIR") {
+  CHECK(fallbackReadsOfLowering(R"(
+import /std/text/*
+
+[return<i32> effects(none)]
+measure([String] text) {
+  return(text.count())
+}
+
+[return<i32> effects(none)]
+total([vector<i32>] values) {
+  return(values.count())
+}
+
+[effects(task, heap_alloc, io_out), return<int>]
+main() {
+  [String mut] text{stringFrom("abc")}
+  [Task<i32>] measured{[spawn] measure(text)};
+  [i32] count{wait(measured)}
+  [vector<i32> mut] values{vector<i32>(1i32, 2i32)}
+  [Task<i32>] summed{[spawn] total(values)};
+  [i32] size{wait(summed)}
+  print_line(count + size)
+  return(0i32)
+}
+)") == 0);
+}
+
+TEST_CASE("hir binding facts: the result local of a spawn is typed from the HIR") {
+  CHECK(fallbackReadsOfLowering(R"(
+[return<i32> effects(none)]
+compute() {
+  return(7i32)
+}
+
+[effects(task, io_out), return<int>]
+main() {
+  [Task<i32>] task{[spawn] compute()};
+  [i32] result{wait(task)}
+  print_line(result)
+  return(0i32)
+}
+)") == 0);
 }
 
 TEST_SUITE_END();

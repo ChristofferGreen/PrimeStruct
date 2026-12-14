@@ -1,5 +1,7 @@
 #include "bindings/IrLowererBindingTypeHelpers.h"
 
+#include <atomic>
+
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
@@ -737,6 +739,14 @@ bool isStructHelperThisParam(const Expr &expr) {
          expr.transforms().front().templateArgs.size() == 1;
 }
 
+namespace {
+std::atomic<uint64_t> BindingFallbackReads{0};
+} // namespace
+
+uint64_t bindingFallbackReadCount() {
+  return BindingFallbackReads.load();
+}
+
 BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgram) {
   BindingTypeAdapters adapters;
   // Build the (potentially large) semantic-product index once and share it by
@@ -762,6 +772,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return bindingKindOfHirType(*currentHirModule(), *hirType);
     }
+    BindingFallbackReads.fetch_add(1);
     if (const SemanticProgramCollectionSpecialization *collectionFact =
             findSemanticProductCollectionSpecialization(*semanticIndex, expr);
         collectionFact != nullptr) {
@@ -806,6 +817,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return isStringHirType(*currentHirModule(), *hirType);
     }
+    BindingFallbackReads.fetch_add(1);
     if (const SemanticProgramBindingFact *bindingFact =
             findSemanticProductBindingFact(*semanticIndex, expr);
         bindingFact != nullptr) {
@@ -828,6 +840,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return isFileErrorHirType(*currentHirModule(), *hirType);
     }
+    BindingFallbackReads.fetch_add(1);
     if (const SemanticProgramBindingFact *bindingFact =
             findSemanticProductBindingFact(*semanticIndex, expr);
         bindingFact != nullptr) {
@@ -851,6 +864,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return bindingValueKindOfHirType(*currentHirModule(), *hirType, kind);
     }
+    BindingFallbackReads.fetch_add(1);
     if (const SemanticProgramCollectionSpecialization *collectionFact =
             findSemanticProductCollectionSpecialization(*semanticIndex, expr);
         collectionFact != nullptr) {
@@ -880,6 +894,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       setReferenceTargetInfoOfHirType(*currentHirModule(), *hirType, info);
       return;
     }
+    BindingFallbackReads.fetch_add(1);
     if (const SemanticProgramCollectionSpecialization *collectionFact =
             findSemanticProductCollectionSpecialization(*semanticIndex, expr);
         collectionFact != nullptr) {
