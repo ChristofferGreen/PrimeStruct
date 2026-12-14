@@ -183,6 +183,18 @@ of sync with them.
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
+| TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) and `/std/ffi` C-ABI type aliases + `RawPointer<T>` | ready | ffi-core |
+| TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
+| TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
+| TODO-7622 | Lower `[extern(abi="c")]` via `IrForeignImport`/`CallForeign` on `optcpp`/Native and merge in `IrLinker` | blocked | ffi-core |
+| TODO-7623 | Add safe C boundary contracts (`c_str*`, `Slice<T> c_ptr_len`, `[opaque handle destroy(...)]` RAII) | blocked | ffi-contracts |
+| TODO-7624 | Support `[c_fn]` C callbacks and foreign threading transforms (`thread_safe`, `main_thread_only`) | blocked | ffi-contracts |
+| TODO-7625 | Emit reachability-pruned C-ABI bridge `.dylib` for `primevm` and guard `primec_embed` foreign `.psa` loads | blocked | ffi-vm |
+| TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
+| TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
+| TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | blocked | ffi-bindgen |
+| TODO-7629 | Implement `abi="cpp"` interop (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views, C++20 fixture) | blocked | ffi-cpp |
+| TODO-7630 | Add opt-in LLVM-IR static effect inference/verification in `primec-bindgen` and inline `layout(cpp)` follow-up | blocked | ffi-cpp |
 
 ### Ready Now
 
@@ -191,12 +203,14 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7509 (gemini-audit): Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
+- TODO-7619 (ffi-core): Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) and `/std/ffi` C-ABI type aliases + `RawPointer<T>`
 
 ### Immediate Next 10
 
 1. TODO-7509
 2. TODO-7516
 3. TODO-7517
+4. TODO-7619
 
 ### Priority Lanes
 
@@ -216,6 +230,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready TODO-7619 (narrow scalars + `/std/ffi`); blocked Phase 1 TODO-7620 -> TODO-7621 -> TODO-7622; Phase 2 TODO-7623 -> TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7630
 
 ### Execution Queue
 
@@ -223,9 +238,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 2. Typed HIR lane: the binding leaves (TODO-7506..7509, 7515..7518) and the method-call readers (TODO-7521..7525, landed); TODO-7357 last, then TODO-7393.
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
-5. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
-6. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
-7. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
+5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7619..7622; Phase 2 TODO-7623..7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629..7630.
+6. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
+7. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
+8. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
 
 ### Task Blocks
 
@@ -1181,4 +1197,181 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
+
+- [ ] TODO-7619: Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) and `/std/ffi` C-ABI type aliases + `RawPointer<T>`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-core
+  - scope: Add `i8`, `i16`, `u16`, and `u32` as core fixed-width scalar types (parsing, semantics, explicit `convert<T>`, wrapping arithmetic/bitwise parity across VM, `optcpp`, native, and Wasm), and introduce `stdlib/std/ffi/ffi.prime` defining target-aware C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_size`, `c_ssize`, `c_void`), `CppError`, and nullable `RawPointer<T>` (with explicit unsafe dereference and checked `Maybe<Pointer<T>>` conversion).
+  - acceptance:
+    - positive and negative parser/semantics/lowering tests cover `i8`, `i16`, `u16`, `u32`, explicit `convert<T>`, and `/std/ffi` aliases + `RawPointer<T>`
+    - dereferencing `RawPointer<T>` in safe code is rejected with a deterministic diagnostic; checked conversion returns `Maybe<Pointer<T>>`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: narrow scalar types and `/std/ffi` foundational types only; no `[extern]` parsing or foreign calls yet.
+
+- [ ] TODO-7620: Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7619
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-core
+  - depends_on: TODO-7619
+  - scope: Support `[extern(...)]` on `[namespace extern(abi=..., lib=..., header=...)]` and function declarations (`[extern(symbol=..., abi=...)]`) with empty bodies, keeping `[host]` distinct. Add `ffi` to the capability/effect taxonomy (excluded from default `io_out` and blocked by `--profile build`). Enforce that raw `[extern]` declarations are implicitly `[unsafe_api]` and `effects(ffi)` unless explicitly narrowed with `[trusted]` or narrower `effects(...)`.
+  - acceptance:
+    - positive and negative parser/semantic tests verify `[namespace extern(...)]` inheritance, `[extern]` empty-body requirement, `effects(ffi)` enforcement, `[unsafe_api]` default, `[trusted]` opt-out, and rejection under `--profile build`
+    - `--dump-stage semantic-product` publishes foreign metadata deterministically
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: frontend parsing, semantic validation, and diagnostics only; no IR lowering or C layout calculation yet.
+
+- [ ] TODO-7621: Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7620
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-core
+  - depends_on: TODO-7620
+  - scope: Add `[struct layout(c)]` (plus `packed` and `align(n)`) with target-ABI field offset, padding, size, and alignment computation (separate from VM 64-bit slots). Reject non-C-ABI field types with named diagnostics. When an enclosing `[namespace extern(header=...)]` names a header, emit compile-time `static_assert(sizeof(...) == ... && offsetof(...) == ...)` checks in C++ output so ABI drift is a compile error.
+  - acceptance:
+    - unit tests verify C-ABI sizes/offsets/alignment for nested structs, narrow scalars, pointers, `packed`, and `align(n)`
+    - compile-run `optexe` test verifies `static_assert` passes for matching C header structs and fails at compile time on intentional field/offset mismatch
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: C struct layout computation, validation, and `static_assert` ABI verification only.
+
+- [ ] TODO-7622: Lower `[extern(abi="c")]` via `IrForeignImport`/`CallForeign` on `optcpp`/Native and merge in `IrLinker`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7621
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-core
+  - depends_on: TODO-7621
+  - scope: Add `IrForeignImport` and `CallForeign` (with `IrOperandTable` classification and PSIR schema bump), lower `[extern(abi="c")]` calls on `optcpp`/`optexe` (direct compact C calls with zero per-call wrapper bloat) and Native (`arm64` / `x86_64`), and extend `IrLinker` to merge `foreign_imports` by `(abi, symbol, signature)` while rejecting conflicting signatures deterministically.
+  - acceptance:
+    - `optexe` and native compile-run tests call C functions (scalars, `RawPointer<T>`, `[struct layout(c)]`) against a linked C test library
+    - `IrLinker` unit tests verify identical foreign import deduplication and conflicting-signature rejection; `check_ir_opcode_table.py` passes
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: C ABI IR lowering, `optcpp`/Native emission, and `IrLinker` merging only; VM bridge and high-level contracts follow in Phase 2.
+
+- [ ] TODO-7623: Add safe C boundary contracts (`c_str*`, `Slice<T> c_ptr_len`, `[opaque handle destroy(...)]` RAII)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7622
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-contracts
+  - depends_on: TODO-7622
+  - scope: Implement boundary marshaling transforms on `[extern]` parameters/returns: `[c_str]` (NUL-checked borrow, zero-copy when already NUL-terminated), `[c_str_opt]` (`Maybe<StringView>`), `[c_str_owned(free=...)]`, `[Slice<T> c_ptr_len]` (with optional `order="len_ptr"` and `len_type=...`, enforcing borrow exclusivity), and `[opaque handle destroy(fn)]` (non-copyable by default, synthesizing `Destroy()` calling `fn`).
+  - acceptance:
+    - compile-run tests exercise `c_str` embedded-NUL rejection, `Slice<u8>` pointer+length marshaling, and automatic RAII `Destroy()` invocation on opaque handles (including early return and move)
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: string, slice, and opaque-handle RAII boundary contracts only.
+
+- [ ] TODO-7624: Support `[c_fn]` C callbacks and foreign threading transforms (`thread_safe`, `main_thread_only`)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7623
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-contracts
+  - depends_on: TODO-7623
+  - scope: Support passing non-capturing PrimeStruct functions as `[c_fn]` C function pointers (e.g., `qsort`-style comparators), and add `[thread_safe]` / `[main_thread_only]` transforms on `[extern]` declarations (defaulting to `serialized` on `--vm-threads`, matching `HostThreading`).
+  - acceptance:
+    - compile-run tests invoke a C function taking a `[c_fn]` callback on `optexe` and native
+    - threading tests verify `main_thread_only` faults off the main thread and `serialized` vs `thread_safe` dispatch behavior
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: non-capturing `[c_fn]` callbacks and threading contracts only.
+
+- [ ] TODO-7625: Emit reachability-pruned C-ABI bridge `.dylib` for `primevm` and guard `primec_embed` foreign `.psa` loads
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7623
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-vm
+  - depends_on: TODO-7623
+  - scope: Generate a compact, reachability-pruned C-ABI bridge `.cpp` -> `.dylib` for `primevm` execution of `[extern]` calls (no new third-party dependencies such as `libffi`), caching the bridge by symbol + header hash. Enforce that `primec_embed` (`ScriptEngine::addLibrary`) rejects foreign-backed `.psa` archives by default unless the embedder explicitly opts in, preserving the zero-`dlopen` sandbox contract.
+  - acceptance:
+    - VM compile-run tests execute the same C `[extern]` fixtures as `optexe`/native via the generated bridge `.dylib`
+    - `PrimeStruct_embed_script_engine` verifies foreign `.psa` rejection by default and explicit host opt-in
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: VM C-ABI bridge execution and `primec_embed` sandbox guard only.
+
+- [ ] TODO-7626: Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7622
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-modules
+  - depends_on: TODO-7622
+  - scope: Extend `.psa` archives (`LibraryArchive`, `LibraryBuild`, `LibraryLink`) with an optional `foreign` section (link libs, headers/std flags, bridge metadata) and `target=<triple>` manifest field (`any` for pure PrimeStruct libraries, target triple for foreign-backed libraries). Allow `[extern(...)]` declarations alongside `[imported(lib)]` in `.psa` `interface` sections, and propagate transitive foreign link requirements automatically through `LibraryLink` and `BuildRunner`.
+  - acceptance:
+    - differential test links an executable against a hybrid `.psa` library (`app -> db.psa -> sqlite_raw.psa`) without passing manual `--link-arg` flags on `app`
+    - cross-target foreign `.psa` link fails with a deterministic rebuild diagnostic; pure `.psa` archives remain `target=any`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: `.psa` foreign metadata, target-triple validation, and transitive link propagation only.
+
+- [ ] TODO-7627: Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7626
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-modules
+  - depends_on: TODO-7626
+  - scope: Add `[Foreign]` value settings (`b.foreignC(header)`, `b.foreignCpp(header)`, `linkLib`, `includeDir`, `source`, `std`, `prefixStrip`, `handle`, `pure`, `only`, `effects`, `inferEffects`, `verifyEffects`) and `b.foreignLibrary(name, settings)` (`id: "lib:<name>"`, `output: "<name>.psa"`, `kind: "foreign_library"`) to `stdlib/std/build/build.prime`, `BuildGraphJson`, `mergeBuildGraphJson`, and `BuildRunner`. Record transitive `#include` headers in `cacheFile + ".deps"` and reuse `BuildLibraryCutoff` (`--emit-uses`) for symbol-level early cutoff.
+  - acceptance:
+    - `make.prime` golden export and subproject merge tests cover `foreign_library` nodes and `b.link`/`b.linkLibrary` edges with exact `--dry-run` output under `--profile build`
+    - editing an unused C declaration in a watched header rebuilds the foreign `.psa` without recompiling the downstream executable (early cutoff verified)
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: `std/build` API, JSON export/merge, `.deps` header caching, and runner orchestration only.
+
+- [ ] TODO-7628: Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7627
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-bindgen
+  - depends_on: TODO-7627
+  - scope: Implement an optional standalone `primec-bindgen` binary (built when `libclang` is found by CMake, never linked into `primec` or `primec_embed_runtime_lib`) plus `primec bind` CLI forwarding. Extract C structs, enums, constant macros, opaque handles, and function signatures into deterministic canonical PrimeStruct interface text / `.psa` archives honoring `[Foreign]` policies (`prefixStrip`, `handle`, `only`, `pure`). Validate end-to-end against `zlib` (`crc32` + `Slice<u8>`) and `sqlite3` (opaque RAII handles, `c_str`, `layout(c)` structs).
+  - acceptance:
+    - `primec` and `primec_embed_runtime_lib` have zero `libclang`/LLVM link dependencies
+    - deterministic golden tests verify identical output across runs; `zlib` and `sqlite3` end-to-end tests build and pass via `make.prime`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: C header extraction via `primec-bindgen` and `zlib`/`sqlite3` golden tests only; C++ interop and LLVM-IR effect inference follow in Phase 4.
+
+- [ ] TODO-7629: Implement `abi="cpp"` interop (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views, C++20 fixture)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7625, TODO-7628
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-cpp
+  - depends_on: TODO-7625, TODO-7628
+  - scope: Add `abi="cpp"` support in `primec` and `primec-bindgen`: `[struct layout(cpp_opaque)]` classes with `cpp_type`, `cpp_ctor`/`cpp_dtor`/`cpp_move`/`cpp_copy` mapped to PrimeStruct lifecycle hooks, `const`/non-`const` methods mapped to non-`mut`/`[mut]`, explicit template instantiations, `Result<T, CppError>` exception marshaling via one shared compact `ps_cpp_try` helper (no per-call `try/catch` bloat), zero-copy `std::string_view`/`std::span`/`std::optional` bridging on `optcpp`/`optexe`, and reachability-pruned `extern "C"` bridge thunks for VM and Native.
+  - acceptance:
+    - deterministic in-repo C++20 fixture (classes, RAII, `const`/`mut`, overloads, templates, `std::span`/`std::string_view`, throwing and `noexcept` methods) passes identically on `optexe`, Native, and VM
+    - generated C++ output uses direct calls and the single shared `ps_cpp_try` helper with no unused symbol wrappers
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: `abi="cpp"` with `layout(cpp_opaque)` on VM/Native and direct inline emission on `optcpp`/`optexe`.
+
+- [ ] TODO-7630: Add opt-in LLVM-IR static effect inference/verification in `primec-bindgen` and inline `layout(cpp)` follow-up
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7628, TODO-7629
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
+  - parallel_track: ffi-cpp
+  - depends_on: TODO-7628, TODO-7629
+  - scope: Implement opt-in `inferEffects(true)` and `verifyEffects(true)` in `primec-bindgen` for source-built C/C++ libraries by analyzing Clang-emitted LLVM IR call graphs for leaf effects (`heap_alloc`, `file_read`, `file_write`, `io_out`, `io_err`, `net_io`, `global_write`, `effects(none)`/`[pure]`, with sound `ffi` fallback for indirect/asm/opaque calls). Also add inline aligned stack storage (`layout(cpp)`) for trivially/fixed-layout C++ value types on VM and Native as a compact follow-up over `layout(cpp_opaque)`.
+  - acceptance:
+    - source-built C/C++ test fixtures automatically infer `[pure]` for pure math/CRC functions, `effects(heap_alloc)` for allocating functions, and `effects(ffi)` for indirect-call functions
+    - `verifyEffects(true)` fails the build when a policy falsely claims `pure` on a function that transitively allocates or mutates a global
+    - inline `layout(cpp)` value-type tests pass on `optexe`, Native, and VM without heap boxing; `./scripts/compile.sh --release` passes
+  - stop_rule: LLVM-IR effect inference/verification and inline `layout(cpp)` value storage only.
 
