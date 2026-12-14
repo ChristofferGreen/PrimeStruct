@@ -291,4 +291,29 @@ TEST_CASE("hir binding facts: the this of a struct helper is a reference to its 
   CHECK_FALSE(primec::ir_lowerer::isStructHelperThisParam(userThis));
 }
 
+TEST_CASE("hir binding facts: a copy of a binding that spells the semantic type keeps the HIR local of the original") {
+  primec::HirModule module;
+  primec::HirFunction function;
+  function.id = 1;
+  primec::HirLocalDecl local;
+  local.localId = 1;
+  local.typeId = module.types.internFromText("vector<i32>", module.symbols);
+  local.semanticNodeId = 77;
+  function.locals.push_back(local);
+  module.functions.push_back(std::move(function));
+  const primec::ir_lowerer::HirLoweringScope scope(&module);
+
+  // The lowerer spells the type of a local declared `auto` on a copy of the statement: `markRewritten` zeroes the node
+  // id and keeps the id of the original, which names the HIR local.
+  primec::Expr original;
+  original.isBinding = true;
+  original.semanticNodeId = 77;
+  primec::Expr copy = original;
+  copy.markRewritten();
+  const std::optional<primec::TypeId> typeId = primec::ir_lowerer::hirTypeIdOfBinding(copy);
+  REQUIRE(typeId.has_value());
+  CHECK(*typeId == local.typeId);
+  CHECK(primec::ir_lowerer::bindingKindOfHirType(module, *typeId) == Kind::Vector);
+}
+
 TEST_SUITE_END();

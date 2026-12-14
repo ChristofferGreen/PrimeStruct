@@ -76,7 +76,7 @@ bool resolveBindingTypeExpr(const StatementServices &s,
       return false;
     }
     semanticLocalAutoBindingExpr = stmt;
-    semanticLocalAutoBindingExpr.semanticNodeId = 0;
+    semanticLocalAutoBindingExpr.markRewritten();
     semanticLocalAutoBindingExpr.mutableTransforms().clear();
     Transform semanticTypeTransform = makeSemanticTypeTransform(
         s.callResolutionAdapters.semanticProgram, localAutoFact->bindingTypeId, bindingTypeText);

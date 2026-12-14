@@ -81,7 +81,7 @@ bool declareForConditionBinding(const Expr &cond,
       return false;
     }
     semanticForConditionBindingExpr = cond;
-    semanticForConditionBindingExpr.semanticNodeId = 0;
+    semanticForConditionBindingExpr.markRewritten();
     semanticForConditionBindingExpr.mutableTransforms().clear();
     Transform bindingTypeTransform = makeSemanticTypeTransform(
         callResolutionAdapters.semanticProgram, bindingFact->bindingTypeId, bindingTypeText);

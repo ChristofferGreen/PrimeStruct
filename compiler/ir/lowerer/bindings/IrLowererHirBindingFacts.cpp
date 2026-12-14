@@ -283,6 +283,10 @@ std::optional<TypeId> hirTypeIdOfBinding(const Expr &binding) {
   if (index == nullptr || binding.semanticNodeId != 0 || binding.rewrittenFromNodeId == 0) {
     return std::nullopt;
   }
+  // A copy of a binding that spells its type from the semantic product names the binding it copies.
+  if (const HirLocalDecl *local = index->findLocal(binding.rewrittenFromNodeId)) {
+    return local->typeId;
+  }
   const HirExpr *value = index->findExpr(binding.rewrittenFromNodeId);
   if (value == nullptr) {
     return std::nullopt;
