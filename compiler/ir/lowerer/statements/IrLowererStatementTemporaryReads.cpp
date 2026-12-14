@@ -218,6 +218,8 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
   hiddenBinding.sourceLine = receiver.sourceLine;
   hiddenBinding.sourceColumn = receiver.sourceColumn;
   hiddenBinding.mutableArgs().push_back(receiver);
+  // The binding holds the vector the read goes through: its type is the HIR type of that expression.
+  hiddenBinding.rewrittenFromNodeId = receiver.hirNodeId();
   declareHiddenVectorType(s, hiddenBinding, receiver, localsIn);
   Expr readExpr = expr;
   Expr *readCopy = &readExpr;
