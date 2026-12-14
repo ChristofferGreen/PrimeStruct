@@ -251,7 +251,8 @@ TEST_CASE("hir binding facts: the record a call of the stdlib vector returns is 
   CHECK(fixture.kind("vector</pkg/Item>") == Kind::Vector);
 }
 
-TEST_CASE("hir binding facts: a binding the lowerer builds for an expression has the type of that expression") {
+TEST_CASE("hir binding facts: a binding the lowerer builds for an expression has the type of that "
+          "expression") {
   primec::HirModule module;
   primec::HirExpr value;
   value.semanticNodeId = 41;
@@ -274,6 +275,20 @@ TEST_CASE("hir binding facts: a binding the lowerer builds for an expression has
   unknown.isBinding = true;
   unknown.rewrittenFromNodeId = 99;
   CHECK_FALSE(primec::ir_lowerer::hirTypeIdOfBinding(unknown).has_value());
+}
+
+TEST_CASE("hir binding facts: the this of a struct helper is a reference to its struct") {
+  const primec::Expr thisParam = primec::ir_lowerer::makeStructHelperThisParam("/pkg/Point", true);
+  CHECK(primec::ir_lowerer::isStructHelperThisParam(thisParam));
+  const primec::ir_lowerer::BindingTypeAdapters adapters =
+      primec::ir_lowerer::makeBindingTypeAdapters(nullptr);
+  CHECK(adapters.bindingKind(thisParam) == Kind::Reference);
+  CHECK(adapters.bindingValueKind(thisParam, Kind::Reference) == ValueKind::Unknown);
+  CHECK_FALSE(adapters.isStringBinding(thisParam));
+  CHECK_FALSE(adapters.isFileErrorBinding(thisParam));
+  primec::Expr userThis = thisParam;
+  userThis.semanticNodeId = 5;
+  CHECK_FALSE(primec::ir_lowerer::isStructHelperThisParam(userThis));
 }
 
 TEST_SUITE_END();

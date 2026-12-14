@@ -730,6 +730,13 @@ bool exprUsesRawBuiltinSoaVectorLayout(const Expr &expr) {
   return false;
 }
 
+bool isStructHelperThisParam(const Expr &expr) {
+  return expr.isBinding && expr.name() == "this" && expr.semanticNodeId == 0 &&
+         expr.rewrittenFromNodeId == 0 && !expr.transforms().empty() &&
+         expr.transforms().front().name == "Reference" &&
+         expr.transforms().front().templateArgs.size() == 1;
+}
+
 BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgram) {
   BindingTypeAdapters adapters;
   // Build the (potentially large) semantic-product index once and share it by
@@ -748,6 +755,10 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   // A binding with a local in the HIR in scope is classified by the HIR type of that local. A binding the HIR has no local
   // for (a temporary, one the lowerer built, or a lowering with no HIR) keeps the semantic-product fact or type transforms.
   adapters.bindingKind = [semanticProgram, semanticIndex](const Expr &expr) {
+    // The `this` of a struct helper is a reference to the struct whose path it names.
+    if (isStructHelperThisParam(expr)) {
+      return LocalInfo::Kind::Reference;
+    }
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return bindingKindOfHirType(*currentHirModule(), *hirType);
     }
@@ -789,6 +800,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
   };
   adapters.isStringBinding = [semanticProgram, semanticIndex](const Expr &expr) {
+    if (isStructHelperThisParam(expr)) {
+      return false;
+    }
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return isStringHirType(*currentHirModule(), *hirType);
     }
@@ -808,6 +822,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     return isStringBindingType(expr);
   };
   adapters.isFileErrorBinding = [semanticProgram, semanticIndex](const Expr &expr) {
+    if (isStructHelperThisParam(expr)) {
+      return false;
+    }
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return isFileErrorHirType(*currentHirModule(), *hirType);
     }
@@ -828,6 +845,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   };
   adapters.bindingValueKind = [semanticProgram, semanticIndex](const Expr &expr,
                                                                LocalInfo::Kind kind) {
+    if (isStructHelperThisParam(expr)) {
+      return LocalInfo::ValueKind::Unknown;
+    }
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       return bindingValueKindOfHirType(*currentHirModule(), *hirType, kind);
     }
@@ -853,6 +873,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   };
   adapters.setReferenceArrayInfo = [semanticProgram, semanticIndex](const Expr &expr,
                                                                     LocalInfo &info) {
+    if (isStructHelperThisParam(expr)) {
+      return;
+    }
     if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
       setReferenceTargetInfoOfHirType(*currentHirModule(), *hirType, info);
       return;

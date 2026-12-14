@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
-| TODO-7617 | The struct-helper `this` parameter is classified without transforms | ready | gemini-audit |
 | TODO-7618 | Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
@@ -725,21 +724,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
   - finding (lang-a, 2026-12-14): not started. `makeBindingTypeAdapters` answers a binding with no HIR local from the semantic-product facts and then from the transforms; the leaf's own scope counts about 500,000 bindings the lowerer builds itself that carry neither a node id nor an HIR local, and the transforms are their only source. Deleting the fallbacks first needs the lowerer's synthesized bindings (range-for index and range, call temporaries, inlined parameters, lambda captures) to be created with an HIR local or a type, which is a design change of its own: list the creation sites with the dual counter by `bindingKind` caller, give each a typed HIR local, then delete. Split this leaf per creation site before it is claimed: TODO-7614 (returned-array hidden binding), TODO-7615 (temporary receivers), TODO-7616 (synthetic statement binding), TODO-7617 (struct-helper `this`), TODO-7618 (remaining sites counted at the fallbacks); the transform fallbacks and coverage validators are deleted after those five.
-
-- [~] TODO-7617: The struct-helper `this` parameter is classified without transforms
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-14
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: `makeStructHelperThisParam` in `compiler/ir/lowerer/calls/IrLowererCallHelpers.cpp` builds a `Reference<Struct>` parameter from a transform for helpers that have no HIR local. Fill its `LocalInfo` from the struct path directly, not by classifying the transform.
-  - acceptance:
-    - the binding fallbacks of `makeBindingTypeAdapters` are never reached for this site (a counter at the fallback shows zero hits from it over the release suite)
-    - a unit test pins the HIR path of the site
-    - the six `examples/apps` are byte-identical before and after
-  - stop_rule: this creation site only.
 
 - [ ] TODO-7618: Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed
   - owner: ai

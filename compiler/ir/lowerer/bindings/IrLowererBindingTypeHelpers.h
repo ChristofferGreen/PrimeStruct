@@ -47,6 +47,8 @@ std::string normalizeCollectionBindingTypeName(const std::string &name);
 std::string builtinMapReturnTypeText(const Definition &callee);
 bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText);
 bool exprUsesRawBuiltinSoaVectorLayout(const Expr &expr);
+// The `this` parameter the lowerer builds for a struct helper (`makeStructHelperThisParam`): a reference to the struct.
+bool isStructHelperThisParam(const Expr &expr);
 LocalInfo::Kind bindingKindFromTransforms(const Expr &expr);
 bool isStringTypeName(const std::string &name);
 bool isStringBindingType(const Expr &expr);

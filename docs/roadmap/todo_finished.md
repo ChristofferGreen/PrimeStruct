@@ -3390,6 +3390,7 @@ are left unarchived.
 | TODO-7614 | The returned-array hidden binding has an HIR type instead of a transform | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7615 | The temporary-receiver hidden bindings have an HIR type instead of a transform | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7616 | The synthetic binding of statement type inference reads its type from the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7617 | The struct-helper `this` parameter is classified without transforms | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 
 <!-- INDEX-END -->
 
