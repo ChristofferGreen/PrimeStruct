@@ -528,7 +528,9 @@ main() {
   primec::Program program;
   std::string error;
   CHECK_FALSE(parser.parse(program, error));
-  CHECK(error.find("integer literal requires a type suffix (i8, i16, i32, i64, u8, u16, u32 or u64)") != std::string::npos);
+  CHECK(error.find(
+            "integer literal requires a type suffix (i8, i16, i32, i64, u8, u16, u32 or u64)") !=
+        std::string::npos);
 }
 
 TEST_CASE("float literal requires suffix in canonical mode") {

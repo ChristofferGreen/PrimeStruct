@@ -1,5 +1,7 @@
 #include "third_party/doctest.h"
 
+#include "primec/frontend/SemanticProduct.h"
+
 #include "test_semantics_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.semantics.fixed_width_scalars");
@@ -127,6 +129,45 @@ TEST_CASE("fixed-width scalars compare within one width") {
   }
   CHECK_FALSE(
       validateMain("  [i8] a{1}\n  [i16] b{2}\n  [bool] c{less_than(a, b)}\n  return(0)", error));
+}
+
+TEST_CASE("the semantic product publishes the binding type text of each fixed-width scalar") {
+  const std::string source = R"(
+[return<int>]
+main() {
+  [i8] a{5i8}
+  [i16] b{5i16}
+  [u16] c{5u16}
+  [u32] d{5u32}
+  return(0i32)
+}
+)";
+  auto program = parseProgram(source);
+  primec::Semantics semantics;
+  const std::vector<std::string> defaults = {"io_out", "io_err"};
+  std::string error;
+  primec::SemanticProgram semanticProgram;
+  REQUIRE(semantics.validate(
+      program, "/main", error, defaults, defaults, {}, nullptr, false, &semanticProgram));
+  const auto publishedType = [&](const std::string &name) {
+    for (const primec::SemanticProgramBindingFact &fact : semanticProgram.bindingFacts) {
+      const std::string factName = fact.nameId == primec::InvalidSymbolId
+                                       ? fact.name
+                                       : std::string(primec::semanticProgramResolveCallTargetString(
+                                             semanticProgram, fact.nameId));
+      if (factName == name) {
+        return fact.bindingTypeTextId == primec::InvalidSymbolId
+                   ? fact.bindingTypeText
+                   : std::string(primec::semanticProgramResolveCallTargetString(
+                         semanticProgram, fact.bindingTypeTextId));
+      }
+    }
+    return std::string("<none>");
+  };
+  CHECK(publishedType("a") == "i8");
+  CHECK(publishedType("b") == "i16");
+  CHECK(publishedType("c") == "u16");
+  CHECK(publishedType("d") == "u32");
 }
 
 TEST_SUITE_END();
