@@ -22,6 +22,8 @@ Expr makeTemporaryReceiverBinding(const Expr &receiver, int32_t tempLocal) {
   hiddenBinding.sourceLine = receiver.sourceLine;
   hiddenBinding.sourceColumn = receiver.sourceColumn;
   hiddenBinding.mutableArgs().push_back(receiver);
+  // The binding holds the value of `receiver`: its type is the HIR type of that expression.
+  hiddenBinding.rewrittenFromNodeId = receiver.hirNodeId();
   return hiddenBinding;
 }
 
