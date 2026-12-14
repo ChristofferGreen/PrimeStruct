@@ -225,6 +225,13 @@ int main(int argc, char **) {
                  "2|label|0,0 160x16|touches the network",
                  "0|box|8,8 400x40|"},
                 "the display's views");
+  // A second window with a display made after the first one's: a click names the window of its own display.
+  check(ps_ui_window_set_development_area(other, true),
+        "the second window shows its development area");
+  const uint64_t otherDisplay = ps_ui_display_create(other);
+  check(otherDisplay != 0 && otherDisplay != display, "the second window has its own display");
+  check(ps_ui_display_add_box(otherDisplay, 0, 8, 8, 400, 40, "function", "/app/other") != 0,
+        "a clickable box is added to the second display");
   check(appkit::clickDisplayBox(window, "/app/open"), "the box is clicked");
   {
     primec::emitProgressBeat("native_ui_tree_probe: waiting for the display click");
@@ -232,7 +239,17 @@ int main(int argc, char **) {
     check(kind == PS_UI_EVENT_DISPLAY_CLICK,
           "the click arrives as a display click event, kind " + std::to_string(kind));
     check(ps_ui_event_widget() == display, "the event names the display");
+    check(ps_ui_event_window() == window, "the event names the window of its own display");
     check(std::string(ps_ui_event_text()) == "/app/open", "the event carries the box's id");
+  }
+  check(appkit::clickDisplayBox(other, "/app/other"), "the box of the second window is clicked");
+  {
+    primec::emitProgressBeat("native_ui_tree_probe: waiting for the second display click");
+    const int32_t kind = ps_ui_wait_event();
+    check(kind == PS_UI_EVENT_DISPLAY_CLICK,
+          "the second click arrives, kind " + std::to_string(kind));
+    check(ps_ui_event_widget() == otherDisplay, "the second event names the second display");
+    check(ps_ui_event_window() == other, "the second event names the second window");
   }
   check(!appkit::clickDisplayBox(window, ""), "a box with no id cannot be clicked");
   check(!appkit::clickDisplayBox(window, "/nowhere"), "a box that is not there cannot be clicked");

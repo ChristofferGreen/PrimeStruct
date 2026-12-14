@@ -116,7 +116,6 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-7581 | A person runs the hand checks the IDE and inspector leaves left pending | ready | ide-hand-checks |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
@@ -192,7 +191,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 1. TODO-7509
 2. TODO-7516
 3. TODO-7517
-4. TODO-6396
 
 ### Priority Lanes
 
@@ -202,7 +200,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
-- Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs), TODO-6390 (snapshot picture memory), TODO-6396 (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
+- Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs), TODO-6390 (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
 - Startup (wait on a person): TODO-5603 (real-launch baseline, a person measures), TODO-6019 (`make.prime` build starts as fast as the script's, a person measures); deferred TODO-5821 (first toolbar, a person)
 - macOS manual check (needs macOS and a person): TODO-5545 (AppKit smoke checklist)
 - HTTPS: ready TODO-6359 (benchmark on an idle machine), TODO-6367 (real Let's Encrypt staging certificate, a person on a public machine)
@@ -288,20 +286,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [~] TODO-6396: A display click or resize on the AppKit backend names the window of the last display made
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-03
-  - phase: Development mode (docs/architecture/AiWorkflowPlan.md section 4)
-  - parallel_track: dev-box-view
-  - scope: Found with TODO-6388: `ps_ui_display_create` in `NativeUiAppKit.mm` sets the one global click sink with a lambda that captures the window of that call, so with two windows that have a display every `display_click` carries the window of the display made last (`ps_ui_event_window()`); the headless backend reports the display's own window. Give the sink the display's window (the resize sink already does) instead of a captured one.
-  - acceptance:
-    - `tree_probe` fixture: with two windows that each have a display, a click on a box of the first reports the first window in `ps_ui_event_window()`
-    - full release gate green
-  - stop_rule: the window of the click event; no new ABI call.
-  - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
-
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai
   - status: ready

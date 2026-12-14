@@ -522,7 +522,7 @@ uint64_t ps_ui_display_create(uint64_t window) {
   if (existing != 0) {
     return existing;
   }
-  primec::ui::appkit::setDisplayClickSink([window](uint64_t display, const std::string &id) {
+  primec::ui::appkit::setDisplayClickSink([](uint64_t window, uint64_t display, const std::string &id) {
     enqueue(PS_UI_EVENT_DISPLAY_CLICK, window, display, 0, id);
     wakeEventLoop();
   });

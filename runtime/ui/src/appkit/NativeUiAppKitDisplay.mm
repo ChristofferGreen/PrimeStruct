@@ -364,8 +364,9 @@ bool resizeDisplayArea(uint64_t window, int width) {
 
 void notifyDisplayClick(uint64_t display, const std::string &id) {
   const DisplayClickSink &sink = displays().sink;
-  if (sink) {
-    sink(display, id);
+  const DisplayView *view = viewOf(display);
+  if (sink && view != nullptr) {
+    sink(view->window, display, id);
   }
 }
 

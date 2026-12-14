@@ -11,8 +11,9 @@
 
 namespace primec::ui::appkit {
 
-// Called on the main thread when the user clicks the clickable box `id` of the display `display`.
-using DisplayClickSink = std::function<void(uint64_t display, const std::string &id)>;
+// Called on the main thread when the user clicks the clickable box `id` of the display `display` of `window`.
+using DisplayClickSink =
+    std::function<void(uint64_t window, uint64_t display, const std::string &id)>;
 void setDisplayClickSink(DisplayClickSink sink);
 // What a click on a clickable box runs: hands the click to the sink.
 void notifyDisplayClick(uint64_t display, const std::string &id);
