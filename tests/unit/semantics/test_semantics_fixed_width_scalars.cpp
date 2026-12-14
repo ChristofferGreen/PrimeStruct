@@ -94,8 +94,10 @@ TEST_CASE("fixed-width scalars work as parameters and returns") {
 TEST_CASE("fixed-width scalars reject a mixed width operand") {
   std::string error;
   CHECK_FALSE(validateMain("  [i8] a{1}\n  [i16] b{2}\n  return(convert<i32>(plus(a, b)))", error));
-  CHECK_FALSE(validateMain("  [u16] a{1}\n  [u32] b{2}\n  return(convert<i32>(plus(a, b)))", error));
-  CHECK_FALSE(validateMain("  [u32] a{1}\n  [i32] b{2}\n  return(convert<i32>(plus(a, b)))", error));
+  CHECK_FALSE(
+      validateMain("  [u16] a{1}\n  [u32] b{2}\n  return(convert<i32>(plus(a, b)))", error));
+  CHECK_FALSE(
+      validateMain("  [u32] a{1}\n  [i32] b{2}\n  return(convert<i32>(plus(a, b)))", error));
 }
 
 TEST_CASE("fixed-width scalars convert to and from every scalar") {
