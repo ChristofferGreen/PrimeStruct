@@ -912,6 +912,38 @@ main() {
   CHECK(foundPushByte);
 }
 
+TEST_CASE("hir spells the canonical path of a builtin collection type as the builtin type") {
+  const std::string source = R"(
+import /std/collections/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [/std/collections/map<i32, string>] table{map<i32, string>(1i32, "hello"utf8)}
+  [/std/collections/vector<i32>] items{vector<i32>(1i32)}
+  return(plus(table.count(), items.count()))
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const primec::HirFunction *function = findHirFunctionByPath(module, "/main");
+  REQUIRE(function != nullptr);
+  bool sawTable = false;
+  bool sawItems = false;
+  for (const primec::HirLocalDecl &local : function->locals) {
+    const std::string_view name = module.resolveSymbol(local.nameId);
+    if (name == "table") {
+      sawTable = true;
+      CHECK(module.typeText(local.typeId) == "map<i32, string>");
+    } else if (name == "items") {
+      sawItems = true;
+      CHECK(module.typeText(local.typeId) == "vector<i32>");
+    }
+  }
+  CHECK(sawTable);
+  CHECK(sawItems);
+}
+
 TEST_CASE("hir lowers a pick arm that is one plain expression as the value of the arm") {
   const std::string source = R"(
 import /std/maybe/*

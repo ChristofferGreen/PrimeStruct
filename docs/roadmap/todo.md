@@ -854,6 +854,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
     - `./scripts/compile.sh --release` green
   - stop_rule: map, soa and constructor expressions only; vector spelling is TODO-7598.
+  - progress (lang-a, 2026-12-14): part (c) is fixed in the HIR: `resolveCanonicalTypeText` spells `/std/collections/map<K, V>` and `/std/collections/vector<T>` as the builtin `map<K, V>` and `vector<T>` (HIR unit test); the probe's 12 `/std/collections/map<..>` expressions are gone. Parts (a) and (b) are lowerer changes in `IrLowererUninitializedStructInference.cpp` and wait for lang-b's `structPathOfHirTypeText`.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai

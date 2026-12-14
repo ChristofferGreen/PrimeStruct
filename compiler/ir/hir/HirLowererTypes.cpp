@@ -398,7 +398,16 @@ std::string resolveCanonicalTypeText(HirLowerContext &ctx,
         }
       }
       std::string resolvedBase = trimmedBase;
-      if (!isWrapperTypeBase(trimmedBase)) {
+      // The canonical spelling of a builtin collection (`/std/collections/map<K, V>`) is the builtin type itself.
+      if (const std::string_view root = collection_paths::kCollectionsRoot;
+          resolvedBase.size() > root.size() + 1 &&
+          resolvedBase.compare(0, root.size(), root) == 0 && resolvedBase[root.size()] == '/' &&
+          (resolvedBase.compare(root.size() + 1, std::string::npos, collection_paths::kMapFolder) ==
+               0 ||
+           resolvedBase.compare(
+               root.size() + 1, std::string::npos, collection_paths::kVectorFolder) == 0)) {
+        resolvedBase.erase(0, root.size() + 1);
+      } else if (!isWrapperTypeBase(trimmedBase)) {
         const std::string structPath = resolveScopedStructPath(ctx, trimmedBase, namespacePrefix);
         if (!structPath.empty()) {
           resolvedBase = structPath;
