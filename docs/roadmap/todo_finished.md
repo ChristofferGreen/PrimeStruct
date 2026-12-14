@@ -3393,6 +3393,7 @@ are left unarchived.
 | TODO-7616 | The synthetic binding of statement type inference reads its type from the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7617 | The struct-helper `this` parameter is classified without transforms | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7642 | Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`l... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 
 <!-- INDEX-END -->
 
