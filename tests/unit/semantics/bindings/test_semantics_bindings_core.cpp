@@ -227,7 +227,7 @@ TEST_CASE("local binding type must be supported") {
   const std::string source = R"(
 [return<int>]
 main() {
-  [u32] value{1i32}
+  [u128] value{1i32}
   return(1i32)
 }
 )";

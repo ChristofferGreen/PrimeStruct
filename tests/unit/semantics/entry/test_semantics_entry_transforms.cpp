@@ -4,14 +4,14 @@ TEST_SUITE_BEGIN("primestruct.semantics.transforms");
 
 TEST_CASE("unknown return type fails and names the type") {
   const std::string source = R"(
-[return<u32>]
+[return<u128>]
 main() {
   return(1i32)
 }
 )";
   std::string error;
   CHECK_FALSE(validateProgram(source, "/main", error));
-  CHECK(error == "unknown return type: u32 on /main");
+  CHECK(error == "unknown return type: u128 on /main");
 }
 
 TEST_CASE("unknown struct-like return type names the missing type") {

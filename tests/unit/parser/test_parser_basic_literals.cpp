@@ -128,7 +128,7 @@ TEST_CASE("rejects u32 integer literals") {
   const std::string source = R"(
 [return<int>]
 main() {
-  return(7u32)
+  return(7u128)
 }
 )";
   primec::Lexer lexer(source);
@@ -158,7 +158,7 @@ TEST_CASE("rejects integer literals with unsupported suffix") {
   const std::string source = R"(
 [return<int>]
 main() {
-  return(11i16)
+  return(11i128)
 }
 )";
   primec::Lexer lexer(source);
