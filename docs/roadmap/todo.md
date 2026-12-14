@@ -269,9 +269,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - each of the fourteen checks is run in a real window and its result written on this leaf; each one that fails gets its own leaf with a repro
   - stop_rule: running and recording the fourteen checks; fixes are their own leaves.
 
-- [ ] TODO-7596: A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form
+- [~] TODO-7596: A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-14
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found while closing TODO-7521..7524
   - parallel_track: gemini-audit
