@@ -59,7 +59,8 @@ TEST_CASE("fixed-width scalars accept the edges of their range") {
 
 TEST_CASE("fixed-width scalar literal suffixes parse") {
   std::string error;
-  CHECK(validateMain("  [i8] a{5i8}\n  [i16] b{5i16}\n  [u16] c{5u16}\n  [u32] d{5u32}\n  return(0)", error));
+  CHECK(validateMain(
+      "  [i8] a{5i8}\n  [i16] b{5i16}\n  [u16] c{5u16}\n  [u32] d{5u32}\n  return(0)", error));
 }
 
 TEST_CASE("fixed-width scalars reject out of range literals") {
@@ -104,12 +105,14 @@ TEST_CASE("fixed-width scalars convert to and from every scalar") {
   for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
     for (const char *other : {"i32", "i64", "u64", "u8", "f32"}) {
       std::string error;
-      const std::string to = std::string("  [") + other + "] x{1}\n  [" + typeName + "] y{convert<" + typeName +
-                             ">(x)}\n  return(0)";
-      CHECK_MESSAGE(validateMain(to, error), "to " << typeName << " from " << other << ": " << error);
-      const std::string from = std::string("  [") + typeName + "] x{1}\n  [" + other + "] y{convert<" + other +
-                               ">(x)}\n  return(0)";
-      CHECK_MESSAGE(validateMain(from, error), "from " << typeName << " to " << other << ": " << error);
+      const std::string to = std::string("  [") + other + "] x{1}\n  [" + typeName +
+                             "] y{convert<" + typeName + ">(x)}\n  return(0)";
+      CHECK_MESSAGE(validateMain(to, error),
+                    "to " << typeName << " from " << other << ": " << error);
+      const std::string from = std::string("  [") + typeName + "] x{1}\n  [" + other +
+                               "] y{convert<" + other + ">(x)}\n  return(0)";
+      CHECK_MESSAGE(validateMain(from, error),
+                    "from " << typeName << " to " << other << ": " << error);
     }
   }
 }
@@ -117,11 +120,13 @@ TEST_CASE("fixed-width scalars convert to and from every scalar") {
 TEST_CASE("fixed-width scalars compare within one width") {
   std::string error;
   for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
-    const std::string body = std::string("  [") + typeName + "] a{1}\n  [" + typeName +
-                             "] b{2}\n  [bool] c{less_than(a, b)}\n  [bool] d{equal(a, b)}\n  return(0)";
+    const std::string body =
+        std::string("  [") + typeName + "] a{1}\n  [" + typeName +
+        "] b{2}\n  [bool] c{less_than(a, b)}\n  [bool] d{equal(a, b)}\n  return(0)";
     CHECK_MESSAGE(validateMain(body, error), typeName << ": " << error);
   }
-  CHECK_FALSE(validateMain("  [i8] a{1}\n  [i16] b{2}\n  [bool] c{less_than(a, b)}\n  return(0)", error));
+  CHECK_FALSE(
+      validateMain("  [i8] a{1}\n  [i16] b{2}\n  [bool] c{less_than(a, b)}\n  return(0)", error));
 }
 
 TEST_SUITE_END();
