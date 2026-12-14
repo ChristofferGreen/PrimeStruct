@@ -1,6 +1,6 @@
 # Foreign Function Interface (C and C++): Plan
 
-Classification: **design direction**. Nothing here is implemented yet. The phased leaves live in `docs/roadmap/todo.md` (`TODO-7619` through `TODO-7630`).
+Classification: **design direction**. Nothing here is implemented yet. The phased leaves live in `docs/roadmap/todo.md` (`TODO-7619` through `TODO-7635`).
 
 This plan builds directly on:
 - the Envelope model and transform rules (`docs/spec/transforms.md`),
@@ -163,7 +163,7 @@ We do **not** compile C/C++ into PrimeStruct IR (PSIR). Instead, when C/C++ sour
 
 | Phase | TODOs | Scope |
 |---|---|---|
-| **Phase 1: Canonical C FFI Core** | `TODO-7619` .. `TODO-7622` | `i8`/`i16`/`u16`/`u32` + `/std/ffi`, `[extern]` + `effects(ffi)` + `[unsafe_api]`/`[trusted]`, `[struct layout(c)]` + `static_assert` ABI checks, `IrForeignImport`/`CallForeign` + `optcpp`/Native lowering + `IrLinker` merge. |
-| **Phase 2: Boundary Contracts & VM** | `TODO-7623` .. `TODO-7625` | `c_str*`, `Slice<T> c_ptr_len`, `[opaque handle destroy(...)]`, `[c_fn]` callbacks + threading, compact reachability-pruned C-ABI VM bridge `.dylib` + `primec_embed` opt-in guard. |
-| **Phase 3: `.psa` Modules, `make.prime` & `primec-bindgen`** | `TODO-7626` .. `TODO-7628` | `.psa` `foreign` section + `target=<triple>` + transitive link propagation, `std/build` `[Foreign]` + `b.foreignLibrary` + `.deps`/early-cutoff, optional `libclang`-based `primec-bindgen` + `zlib`/`sqlite3` golden tests. |
-| **Phase 4: C++ Interop & LLVM-IR Effect Proofs** | `TODO-7629` .. `TODO-7630` | `abi="cpp"` (`layout(cpp_opaque)`, lifecycle hooks, `const`/`mut`, compact `ps_cpp_try` → `Result<T, CppError>`, `std::string_view`/`std::span`/`std::optional`, in-repo C++20 fixture), LLVM-IR effect inference/verification + inline `layout(cpp)` follow-up. |
+| **Phase 1: Canonical C FFI Core** | `TODO-7619`, `TODO-7631`, `TODO-7620`..`TODO-7622`, `TODO-7632` | Core `i8`/`i16`/`u16`/`u32`; `RawPointer<T>` + `/std/ffi`; `[extern]` + `effects(ffi)` + `[unsafe_api]`/`[trusted]`; `[struct layout(c)]` + `static_assert` ABI checks; `IrForeignImport`/`CallForeign` + `IrLinker` + compact `optcpp`; `arm64` native `CallForeign`. |
+| **Phase 2: Boundary Contracts & VM** | `TODO-7623`, `TODO-7633`, `TODO-7624`, `TODO-7625` | `c_str*` + `Slice<T> c_ptr_len`; `[opaque handle destroy(...)]` RAII; non-capturing `[c_fn]` callbacks; compact reachability-pruned C-ABI VM bridge `.dylib` + foreign threading transforms + `primec_embed` opt-in guard. |
+| **Phase 3: `.psa` Modules, `make.prime` & `primec-bindgen`** | `TODO-7626`..`TODO-7628` | `.psa` `foreign` section + `target=<triple>` + transitive link propagation; `std/build` `[Foreign]` + `b.foreignLibrary` + `.deps`/early-cutoff; optional `libclang`-based `primec-bindgen` + `zlib`/`sqlite3` golden tests. |
+| **Phase 4: C++ Interop & LLVM-IR Effect Proofs** | `TODO-7629`, `TODO-7634`, `TODO-7630`, `TODO-7635` | `primec` `abi="cpp"` core (`layout(cpp_opaque)`, lifecycle hooks, `const`/`mut`, compact `ps_cpp_try` → `Result<T, CppError>`, `std::` views) on `optcpp`/`optexe`; VM/Native C++ bridge + `primec-bindgen` C++ extraction; opt-in LLVM-IR static effect inference/verification; inline `layout(cpp)` stack storage on VM/Native. |
