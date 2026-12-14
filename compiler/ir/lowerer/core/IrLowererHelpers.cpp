@@ -148,6 +148,49 @@ std::string vectorReserveAllocationFailedMessage() {
   return "vector reserve allocation failed (out of memory)";
 }
 
+namespace {
+
+thread_local VectorElementResolveFn activeVectorElementResolver;
+
+// The element text with every struct name replaced by its resolved path, template arguments included.
+std::string resolvedVectorElementText(const std::string &text) {
+  if (!activeVectorElementResolver || text.empty()) {
+    return text;
+  }
+  std::string resolved;
+  if (activeVectorElementResolver(text, "", resolved) && !resolved.empty()) {
+    return resolved;
+  }
+  std::string base;
+  std::string argText;
+  std::vector<std::string> args;
+  if (!splitTemplateTypeName(text, base, argText) || !splitTemplateArgs(argText, args)) {
+    return text;
+  }
+  std::string rebuilt = trimTemplateTypeText(base) + "<";
+  for (size_t i = 0; i < args.size(); ++i) {
+    if (i > 0) {
+      rebuilt += ",";
+    }
+    rebuilt += resolvedVectorElementText(trimTemplateTypeText(args[i]));
+  }
+  return rebuilt + ">";
+}
+
+} // namespace
+
+void setVectorElementStructResolver(VectorElementResolveFn resolver) {
+  activeVectorElementResolver = std::move(resolver);
+}
+
+ScopedVectorElementResolver::ScopedVectorElementResolver() {
+  activeVectorElementResolver = nullptr;
+}
+
+ScopedVectorElementResolver::~ScopedVectorElementResolver() {
+  activeVectorElementResolver = nullptr;
+}
+
 std::string specializedCollectionVectorRecordPathForElementType(
     const std::string &elementTypeText) {
   std::string normalized = elementTypeText;
@@ -159,6 +202,7 @@ std::string specializedCollectionVectorRecordPathForElementType(
          std::isspace(static_cast<unsigned char>(normalized.back()))) {
     normalized.pop_back();
   }
+  normalized = resolvedVectorElementText(normalized);
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
   }

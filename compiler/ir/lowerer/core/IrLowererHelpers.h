@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,6 +44,19 @@ struct ScopedSoaVectorSpecializations {
 
 private:
   std::vector<std::pair<std::string, std::string>> previous_;
+};
+
+// How the lowerer resolves a struct name to its path (name, namespace prefix, resolved path), installed for the
+// duration of one lowering (per thread): the record path of a `vector<T>` is hashed from the element spelled as the
+// resolved path, so `vector<String>` and `vector</std/text/String>` name one record.
+using VectorElementResolveFn =
+    std::function<bool(const std::string &, const std::string &, std::string &)>;
+void setVectorElementStructResolver(VectorElementResolveFn resolver);
+struct ScopedVectorElementResolver {
+  ScopedVectorElementResolver();
+  ~ScopedVectorElementResolver();
+  ScopedVectorElementResolver(const ScopedVectorElementResolver &) = delete;
+  ScopedVectorElementResolver &operator=(const ScopedVectorElementResolver &) = delete;
 };
 
 bool isSimpleCallName(const Expr &expr, const char *nameToMatch);

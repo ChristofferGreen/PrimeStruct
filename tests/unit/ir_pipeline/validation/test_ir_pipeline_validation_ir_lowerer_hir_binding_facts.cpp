@@ -212,4 +212,32 @@ TEST_CASE("hir binding facts: a specialized vector path ignores the element's le
         specializedCollectionVectorRecordPathForElementType("vector</pkg/Item>"));
 }
 
+TEST_CASE("hir binding facts: a vector path spells its element as the resolved struct path") {
+  using primec::ir_lowerer::ScopedVectorElementResolver;
+  using primec::ir_lowerer::setVectorElementStructResolver;
+  using primec::ir_lowerer::specializedCollectionVectorRecordPathForElementType;
+  const std::string unresolved = specializedCollectionVectorRecordPathForElementType("String");
+  {
+    const ScopedVectorElementResolver scope;
+    setVectorElementStructResolver(
+        [](const std::string &name, const std::string &, std::string &resolvedOut) {
+          if (name == "String" || name == "/std/text/String") {
+            resolvedOut = "/std/text/String";
+            return true;
+          }
+          return false;
+        });
+    const std::string resolved = specializedCollectionVectorRecordPathForElementType("String");
+    CHECK(resolved == specializedCollectionVectorRecordPathForElementType("/std/text/String"));
+    CHECK(resolved != unresolved);
+    // The arguments of a template element are resolved too, a builtin base and a plain scalar are kept.
+    CHECK(specializedCollectionVectorRecordPathForElementType("vector<String>") ==
+          specializedCollectionVectorRecordPathForElementType("vector</std/text/String>"));
+    CHECK(specializedCollectionVectorRecordPathForElementType("i32") ==
+          specializedCollectionVectorRecordPathForElementType(" i32 "));
+  }
+  // Leaving the scope drops the resolver: an element is hashed as written again.
+  CHECK(specializedCollectionVectorRecordPathForElementType("String") == unresolved);
+}
+
 TEST_SUITE_END();

@@ -177,6 +177,7 @@ StructTypeResolutionAdapters makeStructTypeResolutionAdapters(
     const std::unordered_map<std::string, std::string> &importAliases) {
   StructTypeResolutionAdapters adapters;
   adapters.resolveStructTypeName = makeResolveStructTypePathFromScope(structNames, importAliases);
+  setVectorElementStructResolver(adapters.resolveStructTypeName);
   adapters.applyStructValueInfo = makeApplyStructValueInfoFromBinding(adapters.resolveStructTypeName);
   return adapters;
 }

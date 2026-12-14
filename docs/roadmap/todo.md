@@ -155,7 +155,6 @@ of sync with them.
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
 | TODO-7597 | Answer the map, soa and constructor classes of the expression struct path from the HIR | ready | gemini-audit |
-| TODO-7598 | The vector record path is spelled alike by the HIR rule and the lowerer | ready | gemini-audit |
 | TODO-7599 | The HIR types every expression whose fact path has a struct answer | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
@@ -784,20 +783,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
     - `./scripts/compile.sh --release` green
   - stop_rule: map, soa and constructor expressions only; vector spelling is TODO-7598.
-
-- [~] TODO-7598: The vector record path is spelled alike by the HIR rule and the lowerer
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
-  - created_at: 2026-12-14
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7518
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7518 (parent; split here)
-  - scope: About 16,000 probes (7,304+5,377 calls, 2,758 names, 395+212+92 more with a second hash) of the dual counter of TODO-7518 are `vector<T>` expressions where the fact path and the HIR rule give `Vector__t<hash>` of different hashes: the fact text spells the element as written (`String`), the HIR as resolved (`/std/text/String`), and a second class hashes a constant (`239f1dddb2e2e4e`). Every lowerer reader hashes the written spelling (`specializedCollectionVectorRecordPathForElementType`, parameter and field types), so two spellings of one type compare unequal (`expected Vector<String>, got <unknown>`). Decide one spelling (the resolved element) and make every producer of the record path use it: resolve the element name before hashing in the lowerer's vector helpers and in `normalizeUninitializedVectorStructPath`, then let the HIR rule read the same helper.
-  - acceptance:
-    - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the vector record path helpers and their callers; no HIR type change.
 
 - [~] TODO-7599: The HIR types every expression whose fact path has a struct answer
   - owner: ai

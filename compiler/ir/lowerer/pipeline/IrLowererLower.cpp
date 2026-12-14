@@ -132,6 +132,7 @@ bool IrLowerer::lower(const Program &program,
   const ir_lowerer::HirLoweringScope hirScope(hirModule, program, semanticProgram);
   const SemanticProductIndexCacheScope semanticIndexCacheScope;
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);
+  const ir_lowerer::ScopedVectorElementResolver vectorElementResolver;
   DiagnosticSink diagnosticSink(diagnosticInfo);
   diagnosticSink.reset();
   const ir_lowerer::RuntimeErrorMessagesScope messagesScope(validationTarget !=
