@@ -745,9 +745,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
   - stop_rule: this creation site only.
 
-- [ ] TODO-7615: The temporary-receiver hidden bindings have an HIR type instead of a transform
+- [~] TODO-7615: The temporary-receiver hidden bindings have an HIR type instead of a transform
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-14
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
   - parallel_track: gemini-audit
