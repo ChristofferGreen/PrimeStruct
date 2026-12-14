@@ -405,6 +405,13 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   set_tests_properties(PrimeStruct_native_ui_appkit_process
                        PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
                        ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_process/unused.png")
+  # The Open panel in a snapshot run, with no window: with no answer it cancels (it opens nothing a person must close), with
+  # PRIMESTRUCT_UI_OPEN_PANEL it returns that path.
+  primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_open_panel_probe>)
+  add_test(NAME PrimeStruct_native_ui_appkit_open_panel COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_appkit_open_panel
+                       PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                       ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_open_panel/unused.png")
   # The folder tree on the real NSOutlineView, with no window on screen: the probe makes a window it never shows,
   # reads the rows (and the icon each shows), opens folders, chooses files and waits for the events.
   primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_tree_probe>)

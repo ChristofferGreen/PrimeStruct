@@ -102,6 +102,12 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   target_link_libraries(native_ui_process_probe PRIVATE primec_ui_appkit_lib)
   target_include_directories(native_ui_process_probe PRIVATE ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
   primestructEnableWarnings(native_ui_process_probe)
+  # The Open panel in a snapshot run (no answer cancels, an answer is returned), with no window
+  # (${CMAKE_SOURCE_DIR}/tests/fixtures/ui/open_panel_probe.cpp, PrimeStruct_native_ui_appkit_open_panel).
+  add_executable(native_ui_open_panel_probe ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/open_panel_probe.cpp)
+  target_link_libraries(native_ui_open_panel_probe PRIVATE primec_ui_appkit_lib)
+  target_include_directories(native_ui_open_panel_probe PRIVATE ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
+  primestructEnableWarnings(native_ui_open_panel_probe)
   # The folder tree of the AppKit backend (TODO-6341) against the real NSOutlineView, with no window on screen
   # (${CMAKE_SOURCE_DIR}/tests/fixtures/ui/tree_probe.cpp, PrimeStruct_native_ui_appkit_tree).
   add_executable(native_ui_tree_probe ${CMAKE_SOURCE_DIR}/tests/fixtures/ui/tree_probe.cpp)

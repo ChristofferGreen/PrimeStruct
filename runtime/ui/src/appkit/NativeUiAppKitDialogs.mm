@@ -173,6 +173,9 @@ const char *ps_ui_open_panel(const char *title) {
     s.panelChosen = true;
     return s.returnedText.c_str();
   }
+  if (!s.snapshotPath.empty()) {
+    return s.returnedText.c_str(); // a snapshot run shows no panel: it is cancelled
+  }
   @autoreleasepool {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
     panel.title = toNSString(title);
