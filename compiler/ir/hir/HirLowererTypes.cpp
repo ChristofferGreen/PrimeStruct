@@ -1,4 +1,5 @@
 #include "HirLowererInternal.h"
+#include "primec/support/CollectionHelperNames.h"
 #include "primec/support/StdlibCollectionPaths.h"
 
 #include "primec/support/MathNames.h"
@@ -826,6 +827,21 @@ TypeId inferBuiltinCallTypeId(HirLowerContext &ctx,
                               std::string_view resolvedName,
                               const std::vector<TypeId> &explicitTypeArgs,
                               const std::vector<HirExprId> &argIds) {
+  const std::string rootedCallName = !resolvedName.empty() && resolvedName.front() == '/'
+                                         ? std::string(resolvedName)
+                                         : "/" + std::string(resolvedName);
+  if (!astExpr.isMethodCall && explicitTypeArgs.size() == 1 &&
+      collection_helpers::parseCollectionFamily(rootedCallName) ==
+          collection_helpers::CollectionFamily::Soa) {
+    // The construction `soa<T>(..)` is a `soa<T>`, whatever its first argument is.
+    const TypeId soaTypeId = internResolvedTypeText(
+        ctx,
+        "soa<" + std::string(ctx.module.typeText(explicitTypeArgs.front())) + ">",
+        ctx.currentNamespacePrefix);
+    if (soaTypeId != InvalidTypeId) {
+      return soaTypeId;
+    }
+  }
   if (astExpr.semanticNodeId != 0) {
     if (const auto tryIt = ctx.facts.tryByExprId.find(astExpr.semanticNodeId);
         tryIt != ctx.facts.tryByExprId.end() && tryIt->second != nullptr) {

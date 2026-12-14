@@ -964,6 +964,20 @@ bool lowerExprToHir(HirLowerContext &ctx, const Expr &expr, HirExprId &exprIdOut
       hir.typeId = (st != nullptr && st->selfTypeId != InvalidTypeId)
                        ? st->selfTypeId
                        : internResolvedTypeText(ctx, resolvedPath, ctx.currentNamespacePrefix);
+      if (!explicitTypeArgs.empty() && st != nullptr && st->specializationTypeArgs.empty()) {
+        // Template arguments on the name of a struct that takes none name another type (`File<Read>(..)` next to a
+        // struct `File`): the value has the type as spelled.
+        std::string spelled = expr.name() + "<";
+        for (size_t i = 0; i < explicitTypeArgs.size(); ++i) {
+          spelled += (i == 0 ? "" : ", ") + std::string(ctx.module.typeText(explicitTypeArgs[i]));
+        }
+        spelled += ">";
+        if (const TypeId spelledId =
+                internResolvedTypeText(ctx, spelled, ctx.currentNamespacePrefix);
+            spelledId != InvalidTypeId) {
+          hir.typeId = spelledId;
+        }
+      }
       hir.span = {expr.sourceLine, expr.sourceColumn};
       hir.semanticNodeId = expr.semanticNodeId;
       hir.payload = HirConstructExpr{

@@ -944,6 +944,64 @@ main() {
   CHECK(sawItems);
 }
 
+TEST_CASE("hir types the construction soa<T>(..) as the soa") {
+  const std::string source = R"(
+[struct reflect]
+Particle() {
+  [i32] x{0}
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [soa<Particle>] values{soa<Particle>(Particle(1), Particle(2))}
+  return(0)
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  bool sawSoaConstruction = false;
+  for (const primec::HirExpr &expr : module.exprs) {
+    if (module.typeText(expr.typeId) == "soa</Particle>") {
+      sawSoaConstruction = true;
+    }
+    const bool isElementConstruction =
+        module.typeText(expr.typeId) == "/Particle" &&
+        std::holds_alternative<primec::HirConstructExpr>(expr.payload);
+    const bool isElementType = module.typeText(expr.typeId) == "/Particle";
+    CHECK(isElementType == isElementConstruction);
+  }
+  CHECK(sawSoaConstruction);
+}
+
+TEST_CASE("hir types File<Read>(..) next to a user struct File as the handle") {
+  const std::string source = R"(
+import /std/file/*
+
+[struct]
+File() {
+  [i32] id{7}
+}
+
+[effects(file_read), return<int>]
+main() {
+  [Result<File<Read>, FileError>] opened{File<Read>("probe.txt")}
+  return(0)
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  bool sawHandleConstruction = false;
+  for (const primec::HirExpr &expr : module.exprs) {
+    if (std::holds_alternative<primec::HirConstructExpr>(expr.payload) &&
+        module.typeText(expr.typeId) == "File<Read>") {
+      sawHandleConstruction = true;
+    }
+  }
+  CHECK(sawHandleConstruction);
+}
+
 TEST_CASE("hir lowers a pick arm that is one plain expression as the value of the arm") {
   const std::string source = R"(
 import /std/maybe/*
