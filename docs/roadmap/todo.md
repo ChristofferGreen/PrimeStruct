@@ -176,6 +176,10 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
+| TODO-7650 | `i8`, `i16`, `u16` and `u32` are types, literals and `convert<T>` targets that run on the VM | ready | ffi-core |
+| TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | blocked | ffi-core |
+| TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | blocked | ffi-core |
+| TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | blocked | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1082,9 +1086,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
-- [ ] TODO-7619: Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends
+- [~] TODO-7619: Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-14
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core
@@ -1094,6 +1099,66 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - VM, `optexe`, native, and Wasm agree on wrapping arithmetic, shifts, and comparisons at width boundaries
     - `./scripts/compile.sh --release` passes
   - stop_rule: core narrow fixed-width scalar types only; no `RawPointer<T>`, `/std/ffi`, or `[extern]` parsing yet.
+  - children: TODO-7650 (types, literals, `convert<T>`, comparison through the VM), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
+  - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
+
+- [~] TODO-7650: `i8`, `i16`, `u16` and `u32` are types, literals and `convert<T>` targets that run on the VM
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-14
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
+  - parallel_track: ffi-core
+  - scope: Docs first: `docs/spec/type-system.md` (atomic types, literal ranges, conversions) and `docs/spec/backend-type-support.md`. Then the frontend (lexer suffixes `i8`, `i16`, `u16`, `u32`; `Expr` literal width and signedness; `TypeTable`, `ScalarTypeKind`/`ReturnKind`, the atomic type tables, binding, parameter and return types, reflection and host spellings), semantics (plain literals in range take the type of their binding, out-of-range and mixed-width operands are rejected, `convert<T>` between every scalar pair, equality and ordered comparison of one width), and the lowerer (the `ValueKind`s, the slot kind per type in TODO-7619's design, the cut after `convert<T>`), so a program binds, passes, returns, converts, compares and prints such a value on the VM.
+  - acceptance:
+    - positive parse and IR tests and negative diagnostic tests for each of the four types: a literal in and out of range, a mixed-width operand, `convert<T>` to and from `i32`, `i64`, `u64`, `u8`, `f32`
+    - VM compile-run tests: bind, pass, return, `convert<T>` wrap at the width boundaries (`convert<i8>(200)` is `-56`, `convert<u16>(-1)` is `65535`, `convert<u32>(-1)` is `4294967295`), compare, `print_line`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: types, literals, `convert<T>` and comparison on the VM; arithmetic and bitwise operators are TODO-7651; no struct field, `array<T>` or `Pointer<T>` of a narrow scalar.
+
+- [ ] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7650
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
+  - parallel_track: ffi-core
+  - depends_on: TODO-7650
+  - scope: `+ - * / %`, negation, `increment`/`decrement`, `& | ^ ~` and `<< >>` of one narrow width cut the result back to the width as in TODO-7619's design; the shift count is taken modulo the width (3 bits for the 8-bit types counted as in `u8`: low 3 bits for `i8`, 4 for `i16`/`u16`, 5 for `u32`); `pow`, `lerp` and, for unsigned types, negation are rejected as they are for `u8`; the lowerer helper that cuts a result is one function used by every operator.
+  - acceptance:
+    - VM compile-run tests at the width boundaries for every operator and every type (`i8` 127 + 1 is -128, `u16` 0 - 1 is 65535, `u32` 4294967295 * 2 is 4294967294, `i16` -32768 / -1 wraps, shifts at the width)
+    - negative tests: mixed-width operands, negation of `u16`/`u32`, `pow` of a narrow type
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: operators on the VM; the C++ emitters, native and Wasm are TODO-7652 and TODO-7653.
+
+- [ ] TODO-7652: `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7651
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
+  - parallel_track: ffi-core
+  - depends_on: TODO-7651
+  - scope: `IrToOptCpp*` and the generated-C++ headers map the four types to `int8_t`, `int16_t`, `uint16_t` and `uint32_t` at host boundaries and in `[host]` signatures (`docs/spec/host-and-core-library.md`), and the cut after an operation matches the VM bit for bit.
+  - acceptance:
+    - the TODO-7651 programs give identical output on the VM, `--emit=optcpp` and `--emit=optexe`
+    - a `[host]` function taking and returning each type runs
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the C++ emitters; native and Wasm are TODO-7653.
+
+- [ ] TODO-7653: Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7651
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
+  - parallel_track: ffi-core
+  - depends_on: TODO-7651
+  - scope: Run the TODO-7651 programs on every backend that already runs `i32`/`i64` (arm64 native, x86_64 native, Wasm); fix any validator or emitter that rejects or mis-cuts the shifts and masks of the design; record in `docs/spec/backend-type-support.md` which backends run the narrow types.
+  - acceptance:
+    - the TODO-7651 programs give identical output on the VM, native arm64, native x86_64 (where a runner exists) and Wasm
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the backends named; narrow memory loads and stores are outside TODO-7619.
 
 - [ ] TODO-7631: Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases
   - owner: ai
