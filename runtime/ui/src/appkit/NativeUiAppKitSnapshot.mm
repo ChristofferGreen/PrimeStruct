@@ -240,7 +240,7 @@ void dumpViews(NSView *view, int depth) {
   }
 }
 
-void captureSnapshot(NSWindow *menuWindow = nil) {
+void captureSnapshotInPool(NSWindow *menuWindow) {
   State &s = state();
   NSWindow *window = liveWindow(s.snapshotWindow);
   s.snapshotTaken = true;
@@ -330,6 +330,14 @@ void captureSnapshot(NSWindow *menuWindow = nil) {
   if (png == nil || ![png writeToFile:path options:NSDataWritingAtomic error:&error]) {
     std::fprintf(stderr, "native ui: could not write snapshot %s: %s\n", s.snapshotPath.c_str(),
                  error != nil ? error.localizedDescription.UTF8String : "no PNG data");
+  }
+}
+
+void captureSnapshot(NSWindow *menuWindow = nil) {
+  // The bitmap, the menu's bitmaps and the encoded PNG are autoreleased: drain them here, so the picture's memory is
+  // given back before the next sample instead of at the end of the run-loop turn.
+  @autoreleasepool {
+    captureSnapshotInPool(menuWindow);
   }
 }
 

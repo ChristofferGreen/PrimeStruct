@@ -35,7 +35,8 @@ int main() {
   check(!ps_ui_panel_chosen(), "the panel with no answer is cancelled");
   setenv("PRIMESTRUCT_UI_OPEN_PANEL", "/answered/file.txt", 1);
   primec::emitProgressBeat("native_ui_open_panel_probe: the panel with an answer");
-  check(std::string(ps_ui_open_panel("Open")) == "/answered/file.txt", "the panel returns its answer");
+  check(std::string(ps_ui_open_panel("Open")) == "/answered/file.txt",
+        "the panel returns its answer");
   check(ps_ui_panel_chosen(), "the panel with an answer is chosen");
   return failures == 0 ? 0 : 1;
 }

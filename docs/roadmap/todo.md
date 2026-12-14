@@ -271,10 +271,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the cause is named with evidence, and fixed with a test or shown to be outside the repo
   - stop_rule: the one abort; no other test changes.
 
-- [~] TODO-6390: A snapshot run's picture costs 23 to 35 MB of the process's peak footprint
+- [ ] TODO-6390: A snapshot run's picture costs 23 to 35 MB of the process's peak footprint
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-02
   - phase: Editor memory (markdown preview)
   - parallel_track: editor-memory
@@ -286,6 +285,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
+  - finding: 2026-12-14 draining the autorelease pool of `captureSnapshot` (done, `captureSnapshotInPool` in a pool) takes 16 MB off `sample.after_picture.app` in every run, PNG byte-identical (sha fed9a1f8...), but the leaf stays open: in this environment `sample.loaded.app` is 223 MB (the empty-editor 22 MB claim no longer holds: the loaded sample is dominated by a transient the later sample does not contain), and `app_peak` after the picture is bimodal run to run (8 runs before: +0.0 to +31 MB over loaded; 6 runs after: +0.0 or +31 MB), so "after_picture minus loaded under 10 MB" is neither measurable nor decided by the picture. The next step is a measurement that isolates the picture (a sample just before `captureSnapshot` against one just after it, in the same run), then tile or no-copy encoding if the bitmap itself is the peak; the PNG encoder through ImageIO changed the bytes of the PNG, so it is not an option.
+
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai
   - status: ready
