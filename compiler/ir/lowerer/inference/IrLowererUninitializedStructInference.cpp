@@ -389,113 +389,9 @@ std::string inferUninitializedTargetStructPath(const std::string &typeText,
   return "";
 }
 
-std::string resolveSemanticUninitializedFactText(const SemanticProgram &semanticProgram,
-                                                 const std::string &text,
-                                                 SymbolId textId) {
-  if (textId != InvalidSymbolId) {
-    std::string resolvedText =
-        std::string(semanticProgramResolveCallTargetString(semanticProgram, textId));
-    if (!resolvedText.empty()) {
-      return trimTemplateTypeText(resolvedText);
-    }
-  }
-  return trimTemplateTypeText(text);
-}
-
-std::string resolveSemanticTryValueStructPath(const Expr &expr,
-                                              const SemanticProgram *semanticProgram,
-                                              const SemanticProductIndex *semanticIndex,
-                                              const ResolveStructTypeNameFn &resolveStructTypeName,
-                                              bool &hasSemanticTryFactOut) {
-  hasSemanticTryFactOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0 ||
-      expr.kind() != Expr::Kind::Call || !isSimpleCallName(expr, "try")) {
-    return "";
-  }
-  const auto *tryFact = findSemanticProductTryFactBySemanticId(*semanticIndex, expr);
-  if (tryFact == nullptr) {
-    return "";
-  }
-  hasSemanticTryFactOut = true;
-  const std::string valueTypeText =
-      resolveSemanticUninitializedFactText(*semanticProgram, tryFact->valueType, tryFact->valueTypeId);
-  if (valueTypeText.empty()) {
-    return "";
-  }
-  return inferUninitializedTargetStructPath(valueTypeText,
-                                            expr.namespacePrefix(),
-                                            resolveStructTypeName,
-                                            semanticProgram,
-                                            tryFact->valueTypeIdTyped);
-}
-
-std::string resolveSemanticExprStructPath(const Expr &expr,
-                                          const SemanticProgram *semanticProgram,
-                                          const SemanticProductIndex *semanticIndex,
-                                          const ResolveStructTypeNameFn &resolveStructTypeName,
-                                          bool &hasSemanticTypeFactOut) {
-  hasSemanticTypeFactOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
-    return "";
-  }
-
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, expr)) {
-    hasSemanticTypeFactOut = true;
-    std::string structPath = collectionFact->structPath;
-    if (collectionFact->structPathId != InvalidSymbolId) {
-      structPath = std::string(
-          semanticProgramResolveCallTargetString(*semanticProgram,
-                                                 collectionFact->structPathId));
-    }
-    structPath = trimTemplateTypeText(structPath);
-    if (!structPath.empty()) {
-      return structPath;
-    }
-  }
-
-  std::string typeText;
-  TypeId typeId = InvalidTypeId;
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, expr)) {
-    hasSemanticTypeFactOut = true;
-    typeText = resolveSemanticUninitializedFactText(
-        *semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
-    typeId = bindingFact->bindingTypeId;
-  } else if (const auto *localAutoFact = findSemanticProductLocalAutoFactBySemanticId(
-                 *semanticIndex, expr)) {
-    hasSemanticTypeFactOut = true;
-    typeText = resolveSemanticUninitializedFactText(
-        *semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId);
-    typeId = localAutoFact->bindingTypeId;
-  } else if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(
-                 *semanticIndex, expr)) {
-    hasSemanticTypeFactOut = true;
-    typeText = resolveSemanticUninitializedFactText(
-        *semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
-    typeId = queryFact->bindingTypeId;
-    if (typeText.empty()) {
-      typeText = resolveSemanticUninitializedFactText(
-          *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
-      typeId = queryFact->queryTypeId;
-    }
-  }
-  if (!hasSemanticTypeFactOut || typeText.empty()) {
-    return "";
-  }
-  // The only read of a task handle is its wait (a name in a multi-wait tuple), whose value is the task's result.
-  constexpr std::string_view TaskPrefix = "Task<";
-  if (expr.kind() == Expr::Kind::Name && typeText.size() > TaskPrefix.size() &&
-      typeText.compare(0, TaskPrefix.size(), TaskPrefix) == 0 && typeText.back() == '>') {
-    typeText = typeText.substr(TaskPrefix.size(), typeText.size() - TaskPrefix.size() - 1);
-    typeId = InvalidTypeId;
-  }
-  return inferUninitializedTargetStructPath(
-      typeText, expr.namespacePrefix(), resolveStructTypeName, semanticProgram, typeId);
-}
-
-// The struct path of the type of the expression's HIR node (the local of a binding), "" for a type that is no struct;
-// `hasHirTypeOut` is false when the HIR in scope has no typed node for `expr` and for a construction (a call spelled as
-// a struct or builtin collection), which the semantic facts and the call-target chain still answer.
+// The struct path of the type of the expression's HIR node (the local of a binding), "" for a type that is no struct
+// and for a construction of a map or soa (whose value the caller builds from its arguments); `hasHirTypeOut` is false
+// when the HIR in scope has no typed node for `expr`.
 std::string resolveHirExprStructPath(const Expr &expr,
                                      const ResolveStructTypeNameFn &resolveStructTypeName,
                                      bool &hasHirTypeOut) {
@@ -505,15 +401,6 @@ std::string resolveHirExprStructPath(const Expr &expr,
     return "";
   }
   TypeId typeId = InvalidTypeId;
-  bool isConstruction = false;
-  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding) {
-    // A call spelled as the name of a struct or of a builtin collection constructs a value.
-    std::string constructed;
-    const std::string callName = expr.name();
-    isConstruction = resolveStructTypeName(callName, expr.namespacePrefix(), constructed) ||
-                     (!expr.templateArgs().empty() &&
-                      (callName == "map" || callName == "soa" || callName == "vector"));
-  }
   if (expr.isBinding) {
     const HirLocalDecl *local = index->findLocal(expr.semanticNodeId);
     if (local == nullptr) {
@@ -526,19 +413,27 @@ std::string resolveHirExprStructPath(const Expr &expr,
       return "";
     }
     typeId = node->typeId;
-    isConstruction = isConstruction || std::holds_alternative<HirConstructExpr>(node->payload);
   }
   if (typeId == InvalidTypeId) {
     return "";
   }
-  if (isConstruction) {
-    return "";
-  }
   hasHirTypeOut = true;
-  return structPathOfHirTypeText(std::string(index->module().typeText(typeId)),
-                                 expr.namespacePrefix(),
-                                 resolveStructTypeName,
-                                 expr.kind() == Expr::Kind::Name);
+  const std::string_view typeText = index->module().typeText(typeId);
+  const std::string path = structPathOfHirTypeText(std::string(typeText),
+                                                   expr.namespacePrefix(),
+                                                   resolveStructTypeName,
+                                                   expr.kind() == Expr::Kind::Name);
+  // A construction of a map or soa is no struct value to the callers: the value is built from its arguments.
+  static const std::string mapValuePrefix =
+      collection_paths::memberPath(collection_paths::kMapFolder,
+                                   collection_paths::kMapValueTypeName) +
+      "__";
+  const bool constructsMapOrSoa =
+      expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
+      !expr.templateArgs().empty() &&
+      (path.rfind(mapValuePrefix, 0) == 0 ||
+       soa_paths::isExperimentalColumnarVectorSpecializedTypePath(path));
+  return constructsMapOrSoa ? std::string() : path;
 }
 
 } // namespace
@@ -648,40 +543,14 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
     const ExprStringFn &resolveExprPath,
     const UninitializedFieldBindingIndex &fieldIndex,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot) {
-  return inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-      expr,
-      localsIn,
-      defMap,
-      resolveStructTypeName,
-      resolveExprPath,
-      fieldIndex,
-      resolveStructFieldSlot,
-      nullptr,
-      nullptr);
-}
-
-std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
   std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
   std::unordered_set<std::string> visitedDefs;
   inferStructExprPath = [&](const Expr &exprIn, const LocalMap &localsInExpr) -> std::string {
-    bool hasSemanticTypeFact = false;
-    std::string semanticStructPath =
-        resolveHirExprStructPath(exprIn, resolveStructTypeName, hasSemanticTypeFact);
-    if (!hasSemanticTypeFact) {
-      semanticStructPath = resolveSemanticExprStructPath(
-          exprIn, semanticProgram, semanticIndex, resolveStructTypeName, hasSemanticTypeFact);
-    }
-    if (!semanticStructPath.empty() || hasSemanticTypeFact) {
-      return semanticStructPath;
+    bool hasHirType = false;
+    const std::string hirStructPath =
+        resolveHirExprStructPath(exprIn, resolveStructTypeName, hasHirType);
+    if (hasHirType) {
+      return hirStructPath;
     }
 
     const std::string nameStructPath = inferStructPathFromNameExpr(exprIn, localsInExpr);
@@ -876,12 +745,6 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
         return inferStructExprPath(exprIn.args().front(), localsInExpr);
       }
       if (!exprIn.isMethodCall && isSimpleCallName(exprIn, "try") && exprIn.args().size() == 1) {
-        bool hasSemanticTryFact = false;
-        const std::string semanticTryStruct = resolveSemanticTryValueStructPath(
-            exprIn, semanticProgram, semanticIndex, resolveStructTypeName, hasSemanticTryFact);
-        if (!semanticTryStruct.empty() || hasSemanticTryFact) {
-          return semanticTryStruct;
-        }
         const Expr &resultExpr = exprIn.args().front();
         if (resultExpr.kind() == Expr::Kind::Name) {
           auto localIt = localsInExpr.find(resultExpr.name());
@@ -1160,25 +1023,16 @@ InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTarget
     const ExprStringFn &resolveExprPath,
     const UninitializedFieldBindingIndex &fieldIndex,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    const SemanticProgram *semanticProgram) {
-  SemanticProductIndex semanticIndex = buildSemanticProductIndex(semanticProgram);
-  return [defMap,
-          resolveStructTypeName,
-          resolveExprPath,
-          fieldIndex,
-          resolveStructFieldSlot,
-          semanticProgram,
-          semanticIndex](const Expr &expr, const LocalMap &localsIn) {
-    return inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-        expr,
-        localsIn,
-        defMap,
-        resolveStructTypeName,
-        resolveExprPath,
-        fieldIndex,
-        resolveStructFieldSlot,
-        semanticProgram,
-        &semanticIndex);
+    const SemanticProgram * /*semanticProgram*/) {
+  return [defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot](
+             const Expr &expr, const LocalMap &localsIn) {
+    return inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(expr,
+                                                                          localsIn,
+                                                                          defMap,
+                                                                          resolveStructTypeName,
+                                                                          resolveExprPath,
+                                                                          fieldIndex,
+                                                                          resolveStructFieldSlot);
   };
 }
 

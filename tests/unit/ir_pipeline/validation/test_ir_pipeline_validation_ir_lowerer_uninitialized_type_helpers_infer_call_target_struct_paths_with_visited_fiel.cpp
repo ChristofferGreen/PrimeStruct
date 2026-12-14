@@ -43,39 +43,20 @@ TEST_CASE("ir lowerer uninitialized type helpers infer call target struct paths 
             ctorCall, resolveExprPath, fieldIndex, inferDefinitionStructReturnPath, visitedDefs) == "/pkg/Ctor");
 }
 
-TEST_CASE("ir lowerer uninitialized type helpers unwrap semantic pointer-like struct query types") {
+TEST_CASE("ir lowerer uninitialized type helpers unwrap HIR pointer-like struct query types") {
   primec::Expr queryExpr;
   queryExpr.setKind(primec::Expr::Kind::Call);
   queryExpr.setName("at");
   queryExpr.setNamespacePrefix("/pkg");
   queryExpr.semanticNodeId = 4401;
 
-  primec::SemanticProgram semanticProgram;
-  semanticProgram.queryFacts.push_back(primec::SemanticProgramQueryFact{
-      .scopePath = "/pkg/main",
-      .callName = "at",
-      .queryTypeText = "",
-      .bindingTypeText = "",
-      .hasResultType = false,
-      .resultTypeHasValue = false,
-      .sourceLine = 0,
-      .sourceColumn = 0,
-      .semanticNodeId = 4401,
-      .scopePathId = primec::semanticProgramInternCallTargetString(
-          semanticProgram, "/pkg/main"),
-      .callNameId = primec::semanticProgramInternCallTargetString(
-          semanticProgram, "at"),
-      .resolvedPathId = primec::semanticProgramInternCallTargetString(
-          semanticProgram, "/array/at"),
-      .queryTypeTextId = primec::semanticProgramInternCallTargetString(
-          semanticProgram, "Reference<Pair>"),
-      .bindingTypeTextId = primec::semanticProgramInternCallTargetString(
-          semanticProgram, "Reference<Pair>"),
-  });
-  semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(
-      4401, 0);
-  const auto semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  // The HIR types the query as a reference to the pair.
+  primec::HirModule module;
+  primec::HirExpr queryHir;
+  queryHir.semanticNodeId = 4401;
+  queryHir.typeId = module.types.internFromText("Reference<Pair>", module.symbols);
+  module.exprs.push_back(queryHir);
+  const primec::ir_lowerer::HirLoweringScope hirScope(&module);
 
   auto resolveStructTypeName = [](const std::string &typeName,
                                   const std::string &namespacePrefix,
@@ -90,15 +71,8 @@ TEST_CASE("ir lowerer uninitialized type helpers unwrap semantic pointer-like st
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
 
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-            queryExpr,
-            {},
-            {},
-            resolveStructTypeName,
-            resolveExprPath,
-            fieldIndex,
-            {},
-            &semanticProgram,
-            &semanticIndex) == "/pkg/Pair");
+            queryExpr, {}, {}, resolveStructTypeName, resolveExprPath, fieldIndex, {}) ==
+        "/pkg/Pair");
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers infer definition return paths with visited map lookups") {
@@ -957,7 +931,7 @@ TEST_CASE("ir lowerer uninitialized type helpers infer forwarded stdlib map cons
   CHECK(mapStruct.empty());
 }
 
-TEST_CASE("ir lowerer uninitialized type helpers use semantic try value facts") {
+TEST_CASE("ir lowerer uninitialized type helpers use HIR try value types") {
   const std::unordered_map<std::string, const primec::Definition *> defMap;
   auto resolveStructTypeName = [](const std::string &typeName,
                                   const std::string &,
@@ -1000,24 +974,17 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic try value facts") 
     return tryExpr;
   };
 
-  primec::SemanticProgram semanticProgram;
-  auto addTryFact = [&](uint64_t semanticNodeId,
-                        std::string staleValueTypeText,
-                        std::string publishedValueTypeText) {
-    const std::size_t factIndex = semanticProgram.tryFacts.size();
-    semanticProgram.tryFacts.push_back(primec::SemanticProgramTryFact{
-        .valueType = staleValueTypeText,
-        .semanticNodeId = semanticNodeId,
-        .valueTypeId = primec::semanticProgramInternCallTargetString(
-            semanticProgram,
-            publishedValueTypeText),
-    });
-    semanticProgram.publishedRoutingLookups.tryFactIndicesByExpr[semanticNodeId] = factIndex;
+  // The HIR types the try as the value it unwraps; the lowerer's own result local is stale beside it.
+  primec::HirModule module;
+  auto addHirTry = [&](uint64_t semanticNodeId, const std::string &valueTypeText) {
+    primec::HirExpr hirExpr;
+    hirExpr.semanticNodeId = semanticNodeId;
+    hirExpr.typeId = module.types.internFromText(valueTypeText, module.symbols);
+    module.exprs.push_back(hirExpr);
   };
-  addTryFact(3101, "StalePair", "Pair");
-  addTryFact(3102, "StalePair", "i32");
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  addHirTry(3101, "Pair");
+  addHirTry(3102, "i32");
+  const primec::ir_lowerer::HirLoweringScope hirScope(&module);
 
   const primec::Expr semanticTry = makeTryExpr(3101);
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
@@ -1027,9 +994,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic try value facts") 
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex) == "/pkg/Pair");
+            resolveStructFieldSlot) == "/pkg/Pair");
 
   const primec::Expr nonStructTry = makeTryExpr(3102);
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
@@ -1039,9 +1004,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic try value facts") 
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex)
+            resolveStructFieldSlot)
             .empty());
 
   const primec::Expr syntaxOnlyTry = makeTryExpr(0);
@@ -1055,7 +1018,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic try value facts") 
             resolveStructFieldSlot) == "/pkg/StalePair");
 }
 
-TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts") {
+TEST_CASE("ir lowerer uninitialized type helpers use HIR source types") {
   primec::Definition makePairDef;
   makePairDef.fullPath = "/pkg/makePair";
   makePairDef.namespacePrefix = "/pkg";
@@ -1124,51 +1087,21 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
     return expr;
   };
 
-  primec::SemanticProgram semanticProgram;
-  auto internType = [&](const std::string &typeText) {
-    return primec::semanticProgramInternCallTargetString(semanticProgram, typeText);
+  // The HIR types each expression; the lowerer's own locals and the return transform are stale beside it.
+  primec::HirModule module;
+  auto addHirExpr = [&](uint64_t semanticNodeId, const std::string &typeText) {
+    primec::HirExpr hirExpr;
+    hirExpr.semanticNodeId = semanticNodeId;
+    hirExpr.typeId = module.types.internFromText(typeText, module.symbols);
+    module.exprs.push_back(hirExpr);
   };
-  auto addBindingFact = [&](uint64_t semanticNodeId, std::string name, std::string typeText) {
-    const std::size_t factIndex = semanticProgram.bindingFacts.size();
-    semanticProgram.bindingFacts.push_back(primec::SemanticProgramBindingFact{
-        .name = name,
-        .bindingTypeText = "StalePair",
-        .semanticNodeId = semanticNodeId,
-        .bindingTypeTextId = internType(typeText),
-    });
-    semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr[semanticNodeId] = factIndex;
-  };
-  auto addLocalAutoFact = [&](uint64_t semanticNodeId, std::string name, std::string typeText) {
-    const std::size_t factIndex = semanticProgram.localAutoFacts.size();
-    semanticProgram.localAutoFacts.push_back(primec::SemanticProgramLocalAutoFact{
-        .bindingName = name,
-        .bindingTypeText = "StalePair",
-        .semanticNodeId = semanticNodeId,
-        .bindingTypeTextId = internType(typeText),
-    });
-    semanticProgram.publishedRoutingLookups.localAutoFactIndicesByExpr[semanticNodeId] = factIndex;
-  };
-  auto addQueryFact = [&](uint64_t semanticNodeId, std::string typeText) {
-    const std::size_t factIndex = semanticProgram.queryFacts.size();
-    semanticProgram.queryFacts.push_back(primec::SemanticProgramQueryFact{
-        .callName = "makePair",
-        .queryTypeText = "StalePair",
-        .bindingTypeText = "StalePair",
-        .semanticNodeId = semanticNodeId,
-        .queryTypeTextId = internType(typeText),
-        .bindingTypeTextId = internType(typeText),
-    });
-    semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr[semanticNodeId] = factIndex;
-  };
-
-  addBindingFact(3201, "value", "Pair");
-  addBindingFact(3202, "value", "i32");
-  addLocalAutoFact(3203, "autoValue", "AutoPair");
-  addLocalAutoFact(3204, "autoValue", "i32");
-  addQueryFact(3205, "QueryPair");
-  addQueryFact(3206, "i32");
-  const primec::ir_lowerer::SemanticProductIndex semanticIndex =
-      primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  addHirExpr(3201, "Pair");
+  addHirExpr(3202, "i32");
+  addHirExpr(3203, "AutoPair");
+  addHirExpr(3204, "i32");
+  addHirExpr(3205, "QueryPair");
+  addHirExpr(3206, "i32");
+  const primec::ir_lowerer::HirLoweringScope hirScope(&module);
 
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             makeNameExpr("value", 3201),
@@ -1177,9 +1110,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex) == "/pkg/Pair");
+            resolveStructFieldSlot) == "/pkg/Pair");
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             makeNameExpr("value", 3202),
             locals,
@@ -1187,9 +1118,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex)
+            resolveStructFieldSlot)
             .empty());
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             makeNameExpr("autoValue", 3203),
@@ -1198,9 +1127,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex) == "/pkg/AutoPair");
+            resolveStructFieldSlot) == "/pkg/AutoPair");
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             makeNameExpr("autoValue", 3204),
             locals,
@@ -1208,9 +1135,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex)
+            resolveStructFieldSlot)
             .empty());
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             makeCallExpr(3205),
@@ -1219,9 +1144,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex) == "/pkg/QueryPair");
+            resolveStructFieldSlot) == "/pkg/QueryPair");
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             makeCallExpr(3206),
             locals,
@@ -1229,9 +1152,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use semantic source type facts"
             resolveStructTypeName,
             resolveExprPath,
             fieldIndex,
-            resolveStructFieldSlot,
-            &semanticProgram,
-            &semanticIndex)
+            resolveStructFieldSlot)
             .empty());
   CHECK(primec::ir_lowerer::inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
             makeNameExpr("value", 0),

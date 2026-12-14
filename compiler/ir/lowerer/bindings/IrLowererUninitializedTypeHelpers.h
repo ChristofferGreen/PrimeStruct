@@ -374,16 +374,6 @@ std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
     const ExprStringFn &resolveExprPath,
     const UninitializedFieldBindingIndex &fieldIndex,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot);
-std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex);
 InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,

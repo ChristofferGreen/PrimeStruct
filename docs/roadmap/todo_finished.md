@@ -3361,6 +3361,7 @@ are left unarchived.
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolve... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7520 | Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7521 | The inference setups read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7522 | The access and call helpers read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
@@ -3391,6 +3392,7 @@ are left unarchived.
 | TODO-7615 | The temporary-receiver hidden bindings have an HIR type instead of a transform | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7616 | The synthetic binding of statement type inference reads its type from the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7617 | The struct-helper `this` parameter is classified without transforms | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 
 <!-- INDEX-END -->
 
