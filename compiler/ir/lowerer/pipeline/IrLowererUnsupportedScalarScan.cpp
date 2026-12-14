@@ -15,7 +15,9 @@ bool mentionsUnsupportedScalar(std::string_view text) {
   // A type text such as `i16` or `Pointer<u32>`: look at each identifier in it.
   size_t i = 0;
   while (i < text.size()) {
-    const auto isIdent = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; };
+    const auto isIdent = [](char c) {
+      return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
+    };
     if (!isIdent(text[i])) {
       ++i;
       continue;
