@@ -151,7 +151,9 @@ of sync with them.
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7618 | Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed | ready | gemini-audit |
-| TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
+| TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
+| TODO-7642 | Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`location` forwarding | ready | gemini-audit |
+| TODO-7643 | Delete the bindings-side `IrLowererUninitialized*` helpers that the struct inference left unused | blocked | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -742,13 +744,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7518
+  - status: ready
   - claimed_by: lang-a (worktree-agent-a3b25ddc3ed640ad1), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
-  - children: TODO-7515..TODO-7517 (disagreement classes of the counter), TODO-7518 (the fact-text path of the expression struct path). The call-target and definition-map inference of the same file stays for a later leaf once TODO-7518 lands.
+  - children: TODO-7515..TODO-7518 (done: the expression struct path reads the HIR), TODO-7642 (the call-target and definition-map chain of `IrLowererUninitializedStructInference.cpp`), TODO-7643 (the bindings-side helpers `IrLowererUninitializedTypeHelpers.{h,cpp}`, `IrLowererUninitializedBinding.*`, `IrLowererUninitializedSetupBuilders.cpp`, in lang-b's area).
   - depends_on: TODO-6859
   - scope: `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp`, `compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.{h,cpp}` and the setup builders they feed: the struct path of an expression is its HIR type (`HirStruct` by `DefId`), not `SemanticProgram` fact text trimmed and parsed again. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
   - acceptance:
@@ -757,6 +758,38 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
+
+  - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
+- [~] TODO-7642: Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`location` forwarding
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-14
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7518
+  - scope: `inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex` in `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp` answers an expression from the HIR (TODO-7518); the AST call-target and definition-map chain behind it (pick, if, constructor, forwarded map constructor, definition return, field access) is reached by no program expression that has a node id (counter in TODO-7356). Delete the chain and the functions only it used (`inferStructPathFromCallTargetWithFieldBindingIndex*`, `inferStructReturnPathFromDefinitionMap*`, the soa element, forwarded return and key-value helpers); keep the answer for a name the lowerer made (its locals), a name that is a struct, and `dereference`/`location` forwarding to their argument.
+  - acceptance:
+    - the counter shows zero program expressions with a node id reaching the chain before it is deleted
+    - every unit test of the deleted chain is deleted with the HIR or compile-run test that covers the same behaviour named in the commit body
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: `IrLowererUninitializedStructInference.cpp` and its tests; the bindings-side files are TODO-7643.
+
+- [ ] TODO-7643: Delete the bindings-side `IrLowererUninitialized*` helpers that the struct inference left unused
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7642, TODO-7618
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7642
+  - scope: `compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.{h,cpp}`, `IrLowererUninitializedBinding.*` and `IrLowererUninitializedSetupBuilders.cpp` (lang-b's area while TODO-7618 is open): after TODO-7642 only `makeInferStructExprPath...` of the setup builders reaches the struct inference; read the field binding index and struct layout setup from the HIR, delete what no caller reads, and the files when empty.
+  - acceptance:
+    - the files are deleted or each remaining function is named with its caller in this block
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the files named here.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
