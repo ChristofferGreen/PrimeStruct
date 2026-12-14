@@ -177,6 +177,7 @@ of sync with them.
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
 | TODO-7650 | `i8`, `i16`, `u16` and `u32` are types, literals and `convert<T>` targets in the frontend and semantics | ready | ffi-core |
 | TODO-7654 | The lowerer and the VM run `i8`, `i16`, `u16` and `u32` bindings, parameters, returns, `convert<T>` and comparisons | blocked | ffi-core |
+| TODO-7660 | `parseContractIntegerLiteral` gives `i8`, `u8`, `i16` and `u16` contract literals width 32 | ready | ffi-core |
 | TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | blocked | ffi-core |
 | TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | blocked | ffi-core |
 | TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | blocked | ffi-core |
@@ -1130,6 +1131,19 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - IR tests of the emitted cut for each type
     - `./scripts/compile.sh --release` passes
   - stop_rule: bindings, `convert<T>`, comparison and `print_line` on the VM; operators are TODO-7651, C++ emitters TODO-7652, native and Wasm TODO-7653.
+
+- [ ] TODO-7660: `parseContractIntegerLiteral` gives `i8`, `u8`, `i16` and `u16` contract literals width 32
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7650
+  - scope: `parseContractIntegerLiteral` in `compiler/ir/hir/HirContractClauses.cpp` strips the suffixes `i8`, `u8`, `i16` and `u16` but sets `intWidth` to 32 for all of them (only `u32` sets 32 with the unsigned flag, which is correct since TODO-7650). A contract clause literal such as `7u8` therefore carries the width and type name of an `i32`/`u32` literal. Give each suffix its own width (`i8` 8 signed, `u8` 8 unsigned, `i16` 16 signed, `u16` 16 unsigned), now that `Expr::integerTypeName` names every width.
+  - acceptance:
+    - a unit test of `parseContractIntegerLiteral` (or a contract-clause HIR test) shows each of `i8`, `u8`, `i16`, `u16` and `u32` literals with its own `intWidth` and signedness and `integerTypeName`
+    - a contract clause with a `u8` literal still validates and lowers as before
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: `HirContractClauses.cpp` and its tests only.
+  - repro: in a contract clause compare an operand to `7u8`; dump the HIR (`--dump-stage hir`) and observe the literal typed as a 32-bit integer.
 
 - [ ] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
   - owner: ai
