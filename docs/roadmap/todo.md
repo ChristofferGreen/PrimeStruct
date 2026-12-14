@@ -1118,9 +1118,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: bindings, `convert<T>`, comparison and `print_line` on the VM; operators are TODO-7651, C++ emitters TODO-7652, native and Wasm TODO-7653.
 
-- [ ] TODO-7660: `parseContractIntegerLiteral` gives `i8`, `u8`, `i16` and `u16` contract literals width 32
+- [~] TODO-7660: `parseContractIntegerLiteral` gives `i8`, `u8`, `i16` and `u16` contract literals width 32
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7650
   - scope: `parseContractIntegerLiteral` in `compiler/ir/hir/HirContractClauses.cpp` strips the suffixes `i8`, `u8`, `i16` and `u16` but sets `intWidth` to 32 for all of them (only `u32` sets 32 with the unsigned flag, which is correct since TODO-7650). A contract clause literal such as `7u8` therefore carries the width and type name of an `i32`/`u32` literal. Give each suffix its own width (`i8` 8 signed, `u8` 8 unsigned, `i16` 16 signed, `u16` 16 unsigned), now that `Expr::integerTypeName` names every width.
