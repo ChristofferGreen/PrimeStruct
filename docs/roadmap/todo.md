@@ -156,8 +156,6 @@ of sync with them.
 | TODO-7617 | The struct-helper `this` parameter is classified without transforms | ready | gemini-audit |
 | TODO-7618 | Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
-| TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
-| TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
 | TODO-7597 | Answer the map, soa and constructor classes of the expression struct path from the HIR | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
@@ -220,7 +218,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7354, TODO-7356; ready TODO-7509, TODO-7516, TODO-7517, TODO-7518 (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
+- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7354, TODO-7356; ready TODO-7509, TODO-7518 (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
@@ -820,34 +818,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
-- [~] TODO-7516: A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: 220 probes of `resolveSemanticExprStructPath` (140 `Task</std/text/String>`, 80 `Task</Reply>`) get the struct path of the task's result from the semantic-product fact (the code unwraps `Task<...>` for a name read by a multi-wait) and an empty path from the HIR type text. Give the HIR rule the same unwrapping, with a test.
-  - acceptance:
-    - a unit test of the HIR rule for a `Task<Struct>` name
-    - the probe shows none of this class
-  - stop_rule: the `Task<T>` wait case.
-
-- [~] TODO-7517: A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
-  - parallel_track: gemini-audit
-  - depends_on: TODO-6859
-  - scope: About 1,400 probes (961 `/std/collections/map/MapValue__t...`, 372 `/std/collections/soa/SoaVector__t...`, 20 `/std/collections/vector/Vector__t...`, 16 `/File`, 13 `/Particle`) have a semantic fact with a struct-path type text for which the AST path returns the empty string and the HIR rule the path; and 715+400+311+126+33 probes of `map<i32, i32>`, `Reference<map<..>>` and `Pointer<uninitialized<map<..>>>` have the published `MapValue__t...` path from the fact and none from the HIR text. Decide the right answer for each and make the HIR rule agree. Repro: the probe of TODO-7515 over `build-release` ctest.
-  - acceptance:
-    - unit tests of the decided answers
-    - the probe shows none of this class
-  - stop_rule: these binding types.
-
 - [~] TODO-7518: Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath`
   - owner: ai
   - status: ready
@@ -862,6 +832,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the two functions named here; the call-target and definition-map inference stay for the rest of TODO-7356.
+  - finding: 2026-12-14 (lang-b, TODO-7516/7517) the HIR rule exists: `structPathOfHirTypeText` (inference/IrLowererHirStructPath.{h,cpp}; five unit tests in test_ir_pipeline_validation_ir_lowerer_hir_struct_path.cpp). Pass the type text of the node's `HirExpr::typeId` and `readsTaskResult` for a Name. It already answers the classes (b) and (c) (`map<K, V>`, `/std/collections/map<K, V>`, `Reference`/`Pointer` of them, `Task<T>`) with the published path, and a bare `uninitialized<T>` as no struct; it leaves the vector path to TODO-7598. Probe of the rule against the fact over the full release suite: only class (a) is left (961 + 372 + 16 + 13), where the rule answers the struct path; whether a call whose HIR node is a `HirConstructExpr` is to answer "" is for that leaf to decide.
   - findings (lang-a, 2026-12-13): a prototype of the HIR rule (the type text of the expression's HIR node or binding local, a `Task<T>` name unwrapped, `map<K,V>` (also behind `Reference`, `Pointer`, `uninitialized`) as the `MapValue` instance path built with `mangleTemplateTypeArgsSuffix({K,V})`, else `inferUninitializedTargetStructPath`) agreed with the fact path on 2,202,180 of 2,219,471 probes of the release suite; the map and `Task` classes of TODO-7516/7517 and the `vector<T>` hash spelling (TODO-7515) are decided. Used in place of the fact path it still breaks: program_matrix `shadow_user_struct_named_file_handle`, the net/http/sessions/tls/hsk1 apps (vm_serve_workers, net_*, hsk1_routes), `collections_newly_exposed` 493..544, `apple_collections` 141..150, and about a dozen unit tests that hand-build facts (`..._infer_call_target_struct_paths_with_visited_fiel.cpp` lines 101 and 1028..1231, `..._accepts_lowered_canonical_module_part2.cpp:232`). The fact path returns the empty string, which stops the call-target chain, for a type that is already a struct path (`/File`, `/Particle`, a `Vector__t`/`SoaVector__t`/`MapValue__t` instance, about 1,400 probes), and the lowerer depends on that for builtin collections and user types that share a builtin name. Find the consumers that rely on the empty answer and decide per class before deleting the fact path. TODO-7592 was the first break found and is fixed.
   - findings round 2 (lang-a, 2026-12-14): rule variants tried on the release suite, all fail: (1) stop with "" on any HIR type that starts with `/` breaks `/std/text/String` params (text_editor, os_files_probe: `got <unknown>`); (2) stop only for a `__t` instance breaks user generics (`AppHandlers<Editor>`); (3) stop only for collection `__t` instances breaks `Vector<String>` params in stdlib vector.prime; (4) stop for `map`/`soa` types and instance paths, and map a vector instance to the lowerer's own record path of its element (`specializedCollectionVectorRecordPathForElementType`), still fails 241 of 3631: collection_parity map/soa, vm_serve_workers, net_*, sessions, tls, ir_pipeline validation 1091..1180, compile_run vm collections. Smallest repro: `[map<i32, i32>] table{map<i32, i32>(1i32, 7i32)}` with `--emit=vm` gives `variadic parameter type mismatch` (HIR answers the map constructor call with a MapValue path) and, with the map answered as "", `struct binding initializer type mismatch on keys` (a field of the map record is a vector instance whose HIR path and the lowerer's vector record path differ). The fact path answered these calls with the lowerer's own text spelling (`normalizeUninitializedVectorStructPath`, the soa and map fallbacks), so the HIR rule has to produce exactly those spellings per collection family before the fact path can go; patch kept untracked in `.lang-a/hirsp_round2.patch`. Next step: dump (fact path, HIR path) for the first 20 distinct expression kinds of `/std/collections/map/map.prime` and match each family's spelling.
   - split (lang-a, 2026-12-14): the dual counter over the full release suite (fact path next to the HIR rule) gave 19,651 disagreeing probes in four classes: vector spelling about 16,000 (TODO-7598), map and soa and constructor calls about 3,000 (TODO-7597), HIR nodes with no type 202 (TODO-7599), and `Task<T>` names 220 (the unwrapping of TODO-7516, already in the prototype). Land TODO-7597, 7598 and 7599 first; this leaf then replaces the fact path with the HIR rule and deletes it.

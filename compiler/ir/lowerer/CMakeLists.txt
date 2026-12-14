@@ -121,6 +121,7 @@ set(_primestruct_ir_lowerer_sources
   pipeline/IrLowererLowerExprEmitSetup.cpp
   pipeline/IrLowererLowerImportsStructsSetup.cpp
   inference/IrLowererHirReturnFacts.cpp
+  inference/IrLowererHirStructPath.cpp
   inference/IrLowererHirValueKind.cpp
   inference/IrLowererLowerInferenceArrayKindSetup.cpp
   inference/IrLowererLowerInferenceBaseKindHelpers.cpp

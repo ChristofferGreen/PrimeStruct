@@ -3359,6 +3359,8 @@ are left unarchived.
 | TODO-7507 | A binding the semantic product has no fact for is a Value in the AST and a Vector in the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and th... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7520 | Calls the lowerer rewrites keep the node id of the call they replace, and the calls with no HIR expression... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7521 | The inference setups read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7522 | The access and call helpers read method-call targets from HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
