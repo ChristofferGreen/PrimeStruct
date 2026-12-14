@@ -912,6 +912,54 @@ main() {
   CHECK(foundPushByte);
 }
 
+TEST_CASE("hir lowers a pick arm that is one plain expression as the value of the arm") {
+  const std::string source = R"(
+import /std/maybe/*
+import /std/collections/*
+
+[effects(heap_alloc), return<Maybe<vector<i32>>>]
+get_values([i32] first) {
+  if(first < 0i32) {
+    return(none<vector<i32>>())
+  }
+  [vector<i32> mut] values{vector<i32>{}}
+  values.push(first)
+  return(some<vector<i32>>(values))
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32>] kept{pick(get_values(7i32)) { none { vector<i32>{} } some(values) { values } }}
+  return(kept.count())
+}
+)";
+  primec::HirModule module;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, module, error));
+  const primec::HirPickExpr *pick = nullptr;
+  for (const primec::HirExpr &expr : module.exprs) {
+    if (const auto *candidate = std::get_if<primec::HirPickExpr>(&expr.payload)) {
+      pick = candidate;
+    }
+  }
+  REQUIRE(pick != nullptr);
+  REQUIRE(pick->arms.size() == 2);
+  const primec::HirExpr *noneBody = module.findExpr(pick->arms[0].body);
+  REQUIRE(noneBody != nullptr);
+  const auto *block = std::get_if<primec::HirBlockExpr>(&noneBody->payload);
+  REQUIRE(block != nullptr);
+  CHECK(block->stmts.empty());
+  REQUIRE(block->valueExpr != primec::InvalidHirExprId);
+  const primec::HirExpr *value = module.findExpr(block->valueExpr);
+  REQUIRE(value != nullptr);
+  CHECK(module.typeText(value->typeId) == "vector<i32>");
+  CHECK(module.typeText(noneBody->typeId) == "vector<i32>");
+  // The value is a node the index finds by its semantic node id.
+  const primec::HirIndex index(module);
+  CHECK(value->semanticNodeId != 0);
+  CHECK(index.findExpr(value->semanticNodeId) == value);
+}
+
 TEST_CASE("hir types the index of a range for over a call as i32 and its hidden range as the call "
           "result") {
   const std::string source = R"(

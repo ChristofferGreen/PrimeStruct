@@ -160,7 +160,6 @@ of sync with them.
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
 | TODO-7597 | Answer the map, soa and constructor classes of the expression struct path from the HIR | ready | gemini-audit |
-| TODO-7599 | The HIR types every expression whose fact path has a struct answer | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -880,21 +879,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
     - `./scripts/compile.sh --release` green
   - stop_rule: map, soa and constructor expressions only; vector spelling is TODO-7598.
-
-- [~] TODO-7599: The HIR types every expression whose fact path has a struct answer
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
-  - created_at: 2026-12-14
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7518
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7518 (parent; split here)
-  - scope: 198 `Vector__t` calls and 4 `/pkg/Pair`-style names of the dual counter of TODO-7518 have a fact path and an HIR node with no type text (typeId empty). Find which expressions the HIR leaves untyped (for example lowerer-sugar calls and omitted-initializer locals), type them in `HirLowerer*.cpp`, and unit-test each.
-  - acceptance:
-    - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the untyped nodes the probe lists; no lowerer change.
-  - findings (lang-a, 2026-12-14): the 198 probes are 18 distinct `vector<T>()` calls with no arguments (`nargs=0`, source lines 40..62 of one or a few test programs, each lowered 9 or 18 times), with an HIR index in scope and no HIR node under their semantic node id (`HirIndex::findExpr` is empty; the bindings that hold them are typed). Not reproduced by `vector<i32>()`, `/std/collections/vector/vector<i32>()` or `Vector<T>` locals in a small program (their HIR node exists), so the nodes are lost in a context the probe did not identify: the probe (`.lang-a/addprobe.py` style: log line, column and argument count when the fact path answers and the HIR node is missing) must also log the source file, for example through the scratch directory of the running test. Four more probes (`makePair`, `at`, `value`, `autoValue`) come from unit tests that lower a hand-built program with no HIR index and need no HIR change.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai

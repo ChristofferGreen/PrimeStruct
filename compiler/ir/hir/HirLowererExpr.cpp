@@ -486,12 +486,25 @@ bool lowerPickArmsToHir(HirLowerContext &ctx,
          isBlockEnvelopeExpr(armExpr.args().front()))
             ? armExpr.args().front()
             : armExpr;
-    if (!lowerBlockBodyStatementsAndValue(ctx,
-                                          armBody.bodyArguments(),
-                                          armBlockPayload.stmts,
-                                          armBlockPayload.valueExpr,
-                                          armTypeId,
-                                          false)) {
+    // An arm of a variant without a payload whose body is one plain expression (`none { vector<i32>{} }`) holds that
+    // expression as its only argument and no body arguments: it is the value of the arm.
+    const bool armIsSingleValue = !variant.hasPayload && armExpr.bodyArguments().empty() &&
+                                  armExpr.args().size() == 1 && &armBody == &armExpr;
+    if (armIsSingleValue) {
+      if (!lowerExprToHir(ctx, armExpr.args().front(), armBlockPayload.valueExpr)) {
+        ctx.localScope.popFrame();
+        return false;
+      }
+      if (const HirExpr *val = ctx.getExpr(armBlockPayload.valueExpr);
+          val != nullptr && val->typeId != InvalidTypeId) {
+        armTypeId = val->typeId;
+      }
+    } else if (!lowerBlockBodyStatementsAndValue(ctx,
+                                                 armBody.bodyArguments(),
+                                                 armBlockPayload.stmts,
+                                                 armBlockPayload.valueExpr,
+                                                 armTypeId,
+                                                 false)) {
       ctx.localScope.popFrame();
       return false;
     }
