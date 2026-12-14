@@ -411,7 +411,8 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
           isFloat = true;
         }
         if (!isFloat) {
-          return fail("integer literal requires a type suffix (i8, i16, i32, i64, u8, u16, u32 or u64)");
+          return fail(
+              "integer literal requires a type suffix (i8, i16, i32, i64, u8, u16, u32 or u64)");
         }
         if (!allowSurfaceSyntax_ && !hasFloatWidthSuffix) {
           return fail("float literal requires f32/f64 suffix in canonical mode");
