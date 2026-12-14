@@ -155,6 +155,9 @@ of sync with them.
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
 | TODO-7518 | Read the struct path of a fact-typed expression from its HIR type and delete the fact-text path of `resolveSemanticExprStructPath` | ready | gemini-audit |
+| TODO-7597 | Answer the map, soa and constructor classes of the expression struct path from the HIR | ready | gemini-audit |
+| TODO-7598 | The vector record path is spelled alike by the HIR rule and the lowerer | ready | gemini-audit |
+| TODO-7599 | The HIR types every expression whose fact path has a struct answer | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -721,6 +724,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
+  - finding (lang-a, 2026-12-14): not started. `makeBindingTypeAdapters` answers a binding with no HIR local from the semantic-product facts and then from the transforms; the leaf's own scope counts about 500,000 bindings the lowerer builds itself that carry neither a node id nor an HIR local, and the transforms are their only source. Deleting the fallbacks first needs the lowerer's synthesized bindings (range-for index and range, call temporaries, inlined parameters, lambda captures) to be created with an HIR local or a type, which is a design change of its own: list the creation sites with the dual counter by `bindingKind` caller, give each a typed HIR local, then delete. Split this leaf per creation site before it is claimed.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai
@@ -784,6 +788,46 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the two functions named here; the call-target and definition-map inference stay for the rest of TODO-7356.
   - findings (lang-a, 2026-12-13): a prototype of the HIR rule (the type text of the expression's HIR node or binding local, a `Task<T>` name unwrapped, `map<K,V>` (also behind `Reference`, `Pointer`, `uninitialized`) as the `MapValue` instance path built with `mangleTemplateTypeArgsSuffix({K,V})`, else `inferUninitializedTargetStructPath`) agreed with the fact path on 2,202,180 of 2,219,471 probes of the release suite; the map and `Task` classes of TODO-7516/7517 and the `vector<T>` hash spelling (TODO-7515) are decided. Used in place of the fact path it still breaks: program_matrix `shadow_user_struct_named_file_handle`, the net/http/sessions/tls/hsk1 apps (vm_serve_workers, net_*, hsk1_routes), `collections_newly_exposed` 493..544, `apple_collections` 141..150, and about a dozen unit tests that hand-build facts (`..._infer_call_target_struct_paths_with_visited_fiel.cpp` lines 101 and 1028..1231, `..._accepts_lowered_canonical_module_part2.cpp:232`). The fact path returns the empty string, which stops the call-target chain, for a type that is already a struct path (`/File`, `/Particle`, a `Vector__t`/`SoaVector__t`/`MapValue__t` instance, about 1,400 probes), and the lowerer depends on that for builtin collections and user types that share a builtin name. Find the consumers that rely on the empty answer and decide per class before deleting the fact path. TODO-7592 was the first break found and is fixed.
   - findings round 2 (lang-a, 2026-12-14): rule variants tried on the release suite, all fail: (1) stop with "" on any HIR type that starts with `/` breaks `/std/text/String` params (text_editor, os_files_probe: `got <unknown>`); (2) stop only for a `__t` instance breaks user generics (`AppHandlers<Editor>`); (3) stop only for collection `__t` instances breaks `Vector<String>` params in stdlib vector.prime; (4) stop for `map`/`soa` types and instance paths, and map a vector instance to the lowerer's own record path of its element (`specializedCollectionVectorRecordPathForElementType`), still fails 241 of 3631: collection_parity map/soa, vm_serve_workers, net_*, sessions, tls, ir_pipeline validation 1091..1180, compile_run vm collections. Smallest repro: `[map<i32, i32>] table{map<i32, i32>(1i32, 7i32)}` with `--emit=vm` gives `variadic parameter type mismatch` (HIR answers the map constructor call with a MapValue path) and, with the map answered as "", `struct binding initializer type mismatch on keys` (a field of the map record is a vector instance whose HIR path and the lowerer's vector record path differ). The fact path answered these calls with the lowerer's own text spelling (`normalizeUninitializedVectorStructPath`, the soa and map fallbacks), so the HIR rule has to produce exactly those spellings per collection family before the fact path can go; patch kept untracked in `.lang-a/hirsp_round2.patch`. Next step: dump (fact path, HIR path) for the first 20 distinct expression kinds of `/std/collections/map/map.prime` and match each family's spelling.
+  - split (lang-a, 2026-12-14): the dual counter over the full release suite (fact path next to the HIR rule) gave 19,651 disagreeing probes in four classes: vector spelling about 16,000 (TODO-7598), map and soa and constructor calls about 3,000 (TODO-7597), HIR nodes with no type 202 (TODO-7599), and `Task<T>` names 220 (the unwrapping of TODO-7516, already in the prototype). Land TODO-7597, 7598 and 7599 first; this leaf then replaces the fact path with the HIR rule and deletes it.
+
+- [ ] TODO-7597: Answer the map, soa and constructor classes of the expression struct path from the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7518
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7518 (parent; split here)
+  - scope: Dual-counter table of TODO-7518 (full release suite, 19,651 disagreeing probes): (a) 961 `MapValue__t` and 372 `SoaVector__t` constructor calls, 16 `/File` and 13 `/Particle` calls have the fact answer "" (the chain stops) and an HIR type that is the struct path: answer "" for a call whose HIR node is a `HirConstructExpr`; (b) 557+317 `map<K,V>` bindings, 292+111 `Reference<map<..>>` and 163+148+2 `Pointer<map<..>>` have the published `MapValue__t` path in the fact and "" from the HIR text: derive it from the HIR type (check that the hash equals the published one, `collectionSpecializationStructPath` in SemanticPublicationBuildersRouting.cpp); (c) 12 bindings whose HIR text is `/std/collections/map<i32, string>` (a path spelling of a builtin map type, a HIR typing bug to file and fix). Land as a hybrid: the HIR answers these classes, every other expression still reads the fact path.
+  - acceptance:
+    - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
+    - `./scripts/compile.sh --release` green
+  - stop_rule: map, soa and constructor expressions only; vector spelling is TODO-7598.
+
+- [ ] TODO-7598: The vector record path is spelled alike by the HIR rule and the lowerer
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7518
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7518 (parent; split here)
+  - scope: About 16,000 probes (7,304+5,377 calls, 2,758 names, 395+212+92 more with a second hash) of the dual counter of TODO-7518 are `vector<T>` expressions where the fact path and the HIR rule give `Vector__t<hash>` of different hashes: the fact text spells the element as written (`String`), the HIR as resolved (`/std/text/String`), and a second class hashes a constant (`239f1dddb2e2e4e`). Every lowerer reader hashes the written spelling (`specializedCollectionVectorRecordPathForElementType`, parameter and field types), so two spellings of one type compare unequal (`expected Vector<String>, got <unknown>`). Decide one spelling (the resolved element) and make every producer of the record path use it: resolve the element name before hashing in the lowerer's vector helpers and in `normalizeUninitializedVectorStructPath`, then let the HIR rule read the same helper.
+  - acceptance:
+    - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the vector record path helpers and their callers; no HIR type change.
+
+- [ ] TODO-7599: The HIR types every expression whose fact path has a struct answer
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7518
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7518 (parent; split here)
+  - scope: 198 `Vector__t` calls and 4 `/pkg/Pair`-style names of the dual counter of TODO-7518 have a fact path and an HIR node with no type text (typeId empty). Find which expressions the HIR leaves untyped (for example lowerer-sugar calls and omitted-initializer locals), type them in `HirLowerer*.cpp`, and unit-test each.
+  - acceptance:
+    - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the untyped nodes the probe lists; no lowerer change.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
