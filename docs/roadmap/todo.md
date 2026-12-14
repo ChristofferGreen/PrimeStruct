@@ -817,9 +817,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the vector record path helpers and their callers; no HIR type change.
 
-- [ ] TODO-7599: The HIR types every expression whose fact path has a struct answer
+- [~] TODO-7599: The HIR types every expression whose fact path has a struct answer
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
   - created_at: 2026-12-14
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7518
   - parallel_track: gemini-audit
