@@ -146,9 +146,7 @@ bool TypeCheckerExprs::validateExprMethodCallTarget(
       if ((normalizedMethodName == "at" || normalizedMethodName == "at_unsafe") &&
           expr.args().size() == 2 && !hasMatchingRealDefinitionArity) {
         const ReturnKind indexKind = inference_.inferExprReturnKind(expr.args()[1], params, locals);
-        if (indexKind != ReturnKind::Int &&
-            indexKind != ReturnKind::Int64 &&
-            (indexKind != ReturnKind::UInt64 && indexKind != ReturnKind::UInt8)) {
+        if (!isSignedIntegerReturnKind(indexKind) && !isUnsignedIntegerReturnKind(indexKind)) {
           return failMethodResolutionDiagnostic(normalizedMethodName + " requires integer index");
         }
       }

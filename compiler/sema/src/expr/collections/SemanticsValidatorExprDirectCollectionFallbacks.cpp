@@ -81,9 +81,8 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
             expr.args().size() == 2) {
           const ReturnKind payloadKind =
               inference_.inferExprReturnKind(expr.args()[1], params, locals);
-          if (payloadKind != ReturnKind::Int &&
-              payloadKind != ReturnKind::Int64 &&
-              (payloadKind != ReturnKind::UInt64 && payloadKind != ReturnKind::UInt8)) {
+          if (!isSignedIntegerReturnKind(payloadKind) &&
+              !isUnsignedIntegerReturnKind(payloadKind)) {
             const std::string payloadName =
                 vectorMutatorHelper == "reserve" ? "capacity" : "index";
             return failDirectCollectionFallbackDiagnostic(
@@ -150,9 +149,7 @@ bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
           expr.args().size() == 2) {
         const ReturnKind payloadKind =
             inference_.inferExprReturnKind(expr.args()[1], params, locals);
-        if (payloadKind != ReturnKind::Int &&
-            payloadKind != ReturnKind::Int64 &&
-            (payloadKind != ReturnKind::UInt64 && payloadKind != ReturnKind::UInt8)) {
+        if (!isSignedIntegerReturnKind(payloadKind) && !isUnsignedIntegerReturnKind(payloadKind)) {
           const std::string payloadName =
               vectorMutatorHelper == "reserve" ? "capacity" : "index";
           return failDirectCollectionFallbackDiagnostic(

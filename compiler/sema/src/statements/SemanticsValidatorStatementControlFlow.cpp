@@ -314,7 +314,7 @@ bool TypeCheckerStatements::validateControlFlowStatement(
       return false;
     }
     ReturnKind countKind = inference_.inferExprReturnKind(count, params, locals);
-    if (countKind != ReturnKind::Int && countKind != ReturnKind::Int64 && (countKind != ReturnKind::UInt64 && countKind != ReturnKind::UInt8)) {
+    if (!isSignedIntegerReturnKind(countKind) && !isUnsignedIntegerReturnKind(countKind)) {
       return failStatementDiagnostic("loop count requires integer");
     }
     if (runSemanticsValidatorStatementIsNegativeIntegerLiteralStep(count)) {
@@ -441,7 +441,7 @@ bool TypeCheckerStatements::validateControlFlowStatement(
       return false;
     }
     ReturnKind countKind = inference_.inferExprReturnKind(count, params, locals);
-    if (countKind != ReturnKind::Int && countKind != ReturnKind::Int64 && (countKind != ReturnKind::UInt64 && countKind != ReturnKind::UInt8) &&
+    if (!isSignedIntegerReturnKind(countKind) && !isUnsignedIntegerReturnKind(countKind) &&
         countKind != ReturnKind::Bool) {
       return failStatementDiagnostic("repeat count requires integer or bool");
     }

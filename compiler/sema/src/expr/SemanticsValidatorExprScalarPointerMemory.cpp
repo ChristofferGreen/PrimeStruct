@@ -18,8 +18,7 @@ ReturnKind normalizeMemoryIndexKind(ReturnKind kind) {
 }
 
 bool isSupportedMemoryIndexKind(ReturnKind kind) {
-  return kind == ReturnKind::Int || kind == ReturnKind::Int64 ||
-         (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8);
+  return isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind);
 }
 
 } // namespace
@@ -49,7 +48,7 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
   };
   auto isIntegerExpr = [&](const Expr &arg) -> bool {
     ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
-    if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8)) {
+    if (isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind)) {
       return true;
     }
     if (kind == ReturnKind::Bool || kind == ReturnKind::Float32 || kind == ReturnKind::Float64 ||
@@ -67,14 +66,12 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
       if (arg.kind() == Expr::Kind::Name) {
         if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           ReturnKind paramKind = returnKindForBinding(*paramBinding);
-          return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
-                 (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8);
+          return isSignedIntegerReturnKind(paramKind) || isUnsignedIntegerReturnKind(paramKind);
         }
         auto it = locals.find(arg.name());
         if (it != locals.end()) {
           ReturnKind localKind = returnKindForBinding(it->second);
-          return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
-                 (localKind == ReturnKind::UInt64 || localKind == ReturnKind::UInt8);
+          return isSignedIntegerReturnKind(localKind) || isUnsignedIntegerReturnKind(localKind);
         }
       }
       return true;
@@ -83,7 +80,7 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
   };
   auto isConvertibleExpr = [&](const Expr &arg) -> bool {
     ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
-    if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) ||
+    if (isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind) ||
         kind == ReturnKind::Float32 || kind == ReturnKind::Float64 || kind == ReturnKind::Bool ||
         kind == ReturnKind::Integer || kind == ReturnKind::Decimal || kind == ReturnKind::Complex) {
       return true;
@@ -107,20 +104,18 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     if (arg.kind() == Expr::Kind::Name) {
       if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
         ReturnKind paramKind = returnKindForBinding(*paramBinding);
-        return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
-               (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8) || paramKind == ReturnKind::Float32 ||
-               paramKind == ReturnKind::Float64 || paramKind == ReturnKind::Bool ||
-               paramKind == ReturnKind::Integer || paramKind == ReturnKind::Decimal ||
-               paramKind == ReturnKind::Complex;
+        return isSignedIntegerReturnKind(paramKind) || isUnsignedIntegerReturnKind(paramKind) ||
+               paramKind == ReturnKind::Float32 || paramKind == ReturnKind::Float64 ||
+               paramKind == ReturnKind::Bool || paramKind == ReturnKind::Integer ||
+               paramKind == ReturnKind::Decimal || paramKind == ReturnKind::Complex;
       }
       auto it = locals.find(arg.name());
       if (it != locals.end()) {
         ReturnKind localKind = returnKindForBinding(it->second);
-        return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
-               (localKind == ReturnKind::UInt64 || localKind == ReturnKind::UInt8) || localKind == ReturnKind::Float32 ||
-               localKind == ReturnKind::Float64 || localKind == ReturnKind::Bool ||
-               localKind == ReturnKind::Integer || localKind == ReturnKind::Decimal ||
-               localKind == ReturnKind::Complex;
+        return isSignedIntegerReturnKind(localKind) || isUnsignedIntegerReturnKind(localKind) ||
+               localKind == ReturnKind::Float32 || localKind == ReturnKind::Float64 ||
+               localKind == ReturnKind::Bool || localKind == ReturnKind::Integer ||
+               localKind == ReturnKind::Decimal || localKind == ReturnKind::Complex;
       }
     }
     return true;

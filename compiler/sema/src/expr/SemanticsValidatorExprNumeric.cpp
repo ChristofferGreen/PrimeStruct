@@ -83,8 +83,8 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
     if (kind == ReturnKind::Bool) {
       return true;
     }
-    if (kind == ReturnKind::Void || kind == ReturnKind::Array || kind == ReturnKind::Int ||
-        kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) || kind == ReturnKind::Float32 ||
+    if (kind == ReturnKind::Void || kind == ReturnKind::Array || isSignedIntegerReturnKind(kind) ||
+        isUnsignedIntegerReturnKind(kind) || kind == ReturnKind::Float32 ||
         kind == ReturnKind::Float64) {
       return false;
     }
@@ -138,7 +138,7 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
         sawWide = true;
         continue;
       }
-      if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (boolCountsAsSigned && kind == ReturnKind::Bool)) {
+      if (isSignedIntegerReturnKind(kind) || (boolCountsAsSigned && kind == ReturnKind::Bool)) {
         sawSigned = true;
         sawWide = true;
       }
@@ -402,7 +402,7 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       ReturnKind operandKind = ReturnKind::Unknown;
       for (const auto &arg : expr.args()) {
         const ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
-        if (kind != ReturnKind::Int && kind != ReturnKind::Int64 && kind != ReturnKind::UInt64 &&
+        if (!isSignedIntegerReturnKind(kind) && kind != ReturnKind::UInt64 &&
             kind != ReturnKind::UInt8) {
           return failNumericDiagnostic("bitwise operators require integer operands in " +
                                        state_.currentValidationState.context.definitionPath);
@@ -432,8 +432,8 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       }
       const Expr &offsetExpr = expr.args()[1];
       ReturnKind offsetKind = inference_.inferExprReturnKind(offsetExpr, params, locals);
-      if (offsetKind != ReturnKind::Unknown && offsetKind != ReturnKind::Int && offsetKind != ReturnKind::Int64 &&
-          (offsetKind != ReturnKind::UInt64 && offsetKind != ReturnKind::UInt8)) {
+      if (offsetKind != ReturnKind::Unknown && !isSignedIntegerReturnKind(offsetKind) &&
+          !isUnsignedIntegerReturnKind(offsetKind)) {
         return failNumericDiagnostic("pointer arithmetic requires integer offset");
       }
     } else if (leftPointer || rightPointer) {

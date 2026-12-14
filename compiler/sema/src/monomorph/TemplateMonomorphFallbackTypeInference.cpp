@@ -40,7 +40,7 @@ namespace primec {
 
 bool isSoftwareNumericParamCompatible(semantics::ReturnKind expectedKind, semantics::ReturnKind actualKind) {
   auto isSoftwareIntegerKind = [](semantics::ReturnKind kind) {
-    return kind == semantics::ReturnKind::Int || kind == semantics::ReturnKind::Int64 || (kind == semantics::ReturnKind::UInt64 || kind == semantics::ReturnKind::UInt8) ||
+    return isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind) ||
            kind == semantics::ReturnKind::Bool || kind == semantics::ReturnKind::Integer;
   };
   auto isSoftwareDecimalKind = [&](semantics::ReturnKind kind) {

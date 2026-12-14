@@ -33,6 +33,18 @@ enum class ReturnKind {
   Array
 };
 
+// The signed integer kinds (`i32`, `i64`), the unsigned ones (`u64`, `u8`) and both: one place that lists them, so a new
+// integer width is added here and not at every check.
+inline bool isSignedIntegerReturnKind(ReturnKind kind) {
+  return kind == ReturnKind::Int || kind == ReturnKind::Int64;
+}
+inline bool isUnsignedIntegerReturnKind(ReturnKind kind) {
+  return kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8;
+}
+inline bool isFixedWidthIntegerReturnKind(ReturnKind kind) {
+  return isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind);
+}
+
 struct BindingInfo {
   std::string typeName;
   std::string typeTemplateArg;

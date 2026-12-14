@@ -330,7 +330,8 @@ bool TypeCheckerStatements::isPrintableStatementExpr(
     return true;
   }
   ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
-  if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) || kind == ReturnKind::Bool) {
+  if (isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind) ||
+      kind == ReturnKind::Bool) {
     return true;
   }
   if (kind == ReturnKind::String) {
@@ -345,9 +346,9 @@ bool TypeCheckerStatements::isPrintableStatementExpr(
     BindingInfo inferred;
     if (inference_.inferBindingTypeFromInitializer(arg, params, locals, inferred)) {
       const ReturnKind inferredKind = returnKindForStatementBinding(inferred);
-      if (inferredKind == ReturnKind::Int || inferredKind == ReturnKind::Int64 ||
-          inferredKind == ReturnKind::UInt64 || inferredKind == ReturnKind::UInt8 ||
-          inferredKind == ReturnKind::Bool || inferredKind == ReturnKind::String) {
+      if (isSignedIntegerReturnKind(inferredKind) || inferredKind == ReturnKind::UInt64 ||
+          inferredKind == ReturnKind::UInt8 || inferredKind == ReturnKind::Bool ||
+          inferredKind == ReturnKind::String) {
         return true;
       }
     }
@@ -355,13 +356,13 @@ bool TypeCheckerStatements::isPrintableStatementExpr(
   if (arg.kind() == Expr::Kind::Name) {
     if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
       ReturnKind paramKind = returnKindForStatementBinding(*paramBinding);
-      return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 || (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8) ||
+      return isSignedIntegerReturnKind(paramKind) || isUnsignedIntegerReturnKind(paramKind) ||
              paramKind == ReturnKind::Bool;
     }
     auto it = locals.find(arg.name());
     if (it != locals.end()) {
       ReturnKind localKind = returnKindForStatementBinding(it->second);
-      return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 || (localKind == ReturnKind::UInt64 || localKind == ReturnKind::UInt8) ||
+      return isSignedIntegerReturnKind(localKind) || isUnsignedIntegerReturnKind(localKind) ||
              localKind == ReturnKind::Bool;
     }
   }

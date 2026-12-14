@@ -38,21 +38,20 @@ const char *assignKindDisplayName(ReturnKind kind) {
 bool isSoftwareNumericAssignCompatible(ReturnKind expected, ReturnKind actual) {
   switch (expected) {
   case ReturnKind::Integer:
-    return actual == ReturnKind::Int || actual == ReturnKind::Int64 ||
-           actual == ReturnKind::UInt64 || actual == ReturnKind::UInt8 ||
-           actual == ReturnKind::Bool || actual == ReturnKind::Integer;
+    return isSignedIntegerReturnKind(actual) || actual == ReturnKind::UInt64 ||
+           actual == ReturnKind::UInt8 || actual == ReturnKind::Bool ||
+           actual == ReturnKind::Integer;
   case ReturnKind::Decimal:
-    return actual == ReturnKind::Int || actual == ReturnKind::Int64 ||
-           actual == ReturnKind::UInt64 || actual == ReturnKind::UInt8 ||
-           actual == ReturnKind::Bool || actual == ReturnKind::Float32 ||
-           actual == ReturnKind::Float64 || actual == ReturnKind::Integer ||
-           actual == ReturnKind::Decimal;
+    return isSignedIntegerReturnKind(actual) || actual == ReturnKind::UInt64 ||
+           actual == ReturnKind::UInt8 || actual == ReturnKind::Bool ||
+           actual == ReturnKind::Float32 || actual == ReturnKind::Float64 ||
+           actual == ReturnKind::Integer || actual == ReturnKind::Decimal;
   case ReturnKind::Complex:
-    return actual == ReturnKind::Int || actual == ReturnKind::Int64 ||
-           actual == ReturnKind::UInt64 || actual == ReturnKind::UInt8 ||
-           actual == ReturnKind::Bool || actual == ReturnKind::Float32 ||
-           actual == ReturnKind::Float64 || actual == ReturnKind::Integer ||
-           actual == ReturnKind::Decimal || actual == ReturnKind::Complex;
+    return isSignedIntegerReturnKind(actual) || actual == ReturnKind::UInt64 ||
+           actual == ReturnKind::UInt8 || actual == ReturnKind::Bool ||
+           actual == ReturnKind::Float32 || actual == ReturnKind::Float64 ||
+           actual == ReturnKind::Integer || actual == ReturnKind::Decimal ||
+           actual == ReturnKind::Complex;
   default:
     return false;
   }

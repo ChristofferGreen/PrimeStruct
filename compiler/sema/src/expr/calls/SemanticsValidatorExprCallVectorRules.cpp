@@ -123,8 +123,7 @@ PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &
         if (!hasMatchingRealDefinitionArity) {
           const ReturnKind indexKind =
               inference_.inferExprReturnKind(expr.args()[1], params, locals);
-          if (indexKind != ReturnKind::Int && indexKind != ReturnKind::Int64 &&
-              (indexKind != ReturnKind::UInt64 && indexKind != ReturnKind::UInt8)) {
+          if (!isSignedIntegerReturnKind(indexKind) && !isUnsignedIntegerReturnKind(indexKind)) {
             return cc.done(failExprRootDiagnostic(helperName + " requires integer index"));
           }
         }

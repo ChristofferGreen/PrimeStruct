@@ -900,9 +900,8 @@ std::string expectedBindingTypeText(const BindingInfo &binding) {
 
 bool isSoftwareNumericParamCompatible(ReturnKind expectedKind, ReturnKind actualKind) {
   auto isSoftwareIntegerKind = [](ReturnKind kind) {
-    return kind == ReturnKind::Int || kind == ReturnKind::Int64 ||
-           (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) || kind == ReturnKind::Bool ||
-           kind == ReturnKind::Integer;
+    return isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind) ||
+           kind == ReturnKind::Bool || kind == ReturnKind::Integer;
   };
   auto isSoftwareDecimalKind = [&](ReturnKind kind) {
     return isSoftwareIntegerKind(kind) || kind == ReturnKind::Float32 ||

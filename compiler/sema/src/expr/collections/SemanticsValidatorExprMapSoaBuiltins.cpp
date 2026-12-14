@@ -110,7 +110,7 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
   };
   auto isIntegerExpr = [&](const Expr &arg) -> bool {
     ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
-    if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8)) {
+    if (isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind)) {
       return true;
     }
     if (kind == ReturnKind::Bool || kind == ReturnKind::Float32 || kind == ReturnKind::Float64 ||
@@ -128,14 +128,12 @@ bool TypeCheckerExprs::validateExprMapSoaBuiltins(
       if (arg.kind() == Expr::Kind::Name) {
         if (const BindingInfo *paramBinding = findParamBinding(params, arg.name())) {
           ReturnKind paramKind = returnKindForBinding(*paramBinding);
-          return paramKind == ReturnKind::Int || paramKind == ReturnKind::Int64 ||
-                 (paramKind == ReturnKind::UInt64 || paramKind == ReturnKind::UInt8);
+          return isSignedIntegerReturnKind(paramKind) || isUnsignedIntegerReturnKind(paramKind);
         }
         auto it = locals.find(arg.name());
         if (it != locals.end()) {
           ReturnKind localKind = returnKindForBinding(it->second);
-          return localKind == ReturnKind::Int || localKind == ReturnKind::Int64 ||
-                 (localKind == ReturnKind::UInt64 || localKind == ReturnKind::UInt8);
+          return isSignedIntegerReturnKind(localKind) || isUnsignedIntegerReturnKind(localKind);
         }
       }
       return true;
