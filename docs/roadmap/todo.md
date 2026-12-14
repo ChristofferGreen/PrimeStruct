@@ -303,9 +303,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the snapshot picture is byte-identical to before for the existing screenshot tests
     - full release gate green
   - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-- [ ] TODO-6396: A display click or resize on the AppKit backend names the window of the last display made
+- [~] TODO-6396: A display click or resize on the AppKit backend names the window of the last display made
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-03
   - phase: Development mode (docs/architecture/AiWorkflowPlan.md section 4)
   - parallel_track: dev-box-view
