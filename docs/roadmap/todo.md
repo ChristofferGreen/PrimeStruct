@@ -714,13 +714,28 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
+- [ ] TODO-7655: The last 15 expressions that reach the binding fallbacks are traced and typed from the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7618
+  - scope: After TODO-7618 a counter at the five adapters of `makeBindingTypeAdapters` (never committed) still sees 15 hits over the release suite. 8 are call expressions, not bindings: `readFile`, `makeVec` x3, `loadArrayRef` x2, `makePairs`, `borrowParticles` and one nameless `vector` expression. 7 are bindings with a node id but no HIR local in scope: `r0`, `layout`, `values` x2, `words`, `holder`. Trace each to its test and caller; type it from the HIR, give a hand-built unit test an HIR scope, or give the adapters a deliberate no-HIR answer for it.
+  - acceptance:
+    - the counter at the five adapters shows zero hits over the release suite
+    - every re-stated unit test is listed with its old and new assertion in the commit
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: these 15 hits only; deleting the fallbacks is TODO-7509.
+
 - [ ] TODO-7509: Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
   - owner: ai
   - status: ready
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
-  - depends_on: TODO-7505
+  - depends_on: TODO-7505, TODO-7655
   - scope: What TODO-7354 leaves after TODO-7505: `bindingKindFromTransforms`, `bindingValueKindFromTransforms`, `setReferenceArrayInfoFromTransforms`, `isStringBindingType`, `isFileErrorBindingType` (the AST answer of a binding the HIR has no local for: 126 probes of the release suite have a semantic node id but no HIR local, about 500,000 are built by the lowerer and carry none), the `validateSemanticProduct*Coverage` functions, `builtinMapReturnTypeText` and `hasExplicitBindingTypeTransform` (the source spelling of a binding, which the HIR does not record: add a flag to `HirLocalDecl` or keep it). Give the temporaries and the lowerer-built bindings an HIR local or a type, then delete the semantic-product binding-fact and collection-specialization classifiers that TODO-7505 left as the fallback of a binding with no HIR local (`bindingKindFromTypeText`, `bindingValueKindFromTypeText`, `isStringBindingTypeText`, `isFileErrorBindingTypeText`, `setReferenceArrayInfoFromTypeText` and the three `...FromCollectionSpecialization` functions in `IrLowererBindingTypeHelpersFileLocal.h`), together with the unit tests that build bindings from hand-made facts and no HIR (in `test_ir_pipeline_validation_ir_lowerer_uninitialized_type_helpers_build_storage_resolver_from_definition_field_ind.cpp` and `..._runtime_error_helpers_emit_fileerror_why_call_paths.cpp`), each replaced by a test of the HIR path first. Then delete the transform fallbacks and move what is left to the family that uses it.
   - acceptance:
     - no binding fallback reads `Expr::transforms()` for a type
