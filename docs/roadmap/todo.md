@@ -760,9 +760,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
   - stop_rule: this creation site only.
 
-- [ ] TODO-7616: The synthetic binding of statement type inference reads its type from the HIR
+- [~] TODO-7616: The synthetic binding of statement type inference reads its type from the HIR
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-14
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
   - parallel_track: gemini-audit
