@@ -150,6 +150,11 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
+| TODO-7614 | The returned-array hidden binding has an HIR type instead of a transform | ready | gemini-audit |
+| TODO-7615 | The temporary-receiver hidden bindings have an HIR type instead of a transform | ready | gemini-audit |
+| TODO-7616 | The synthetic binding of statement type inference reads its type from the HIR | ready | gemini-audit |
+| TODO-7617 | The struct-helper `this` parameter is classified without transforms | ready | gemini-audit |
+| TODO-7618 | Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
 | TODO-7517 | A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR | ready | gemini-audit |
@@ -705,7 +710,77 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
-  - finding (lang-a, 2026-12-14): not started. `makeBindingTypeAdapters` answers a binding with no HIR local from the semantic-product facts and then from the transforms; the leaf's own scope counts about 500,000 bindings the lowerer builds itself that carry neither a node id nor an HIR local, and the transforms are their only source. Deleting the fallbacks first needs the lowerer's synthesized bindings (range-for index and range, call temporaries, inlined parameters, lambda captures) to be created with an HIR local or a type, which is a design change of its own: list the creation sites with the dual counter by `bindingKind` caller, give each a typed HIR local, then delete. Split this leaf per creation site before it is claimed.
+  - finding (lang-a, 2026-12-14): not started. `makeBindingTypeAdapters` answers a binding with no HIR local from the semantic-product facts and then from the transforms; the leaf's own scope counts about 500,000 bindings the lowerer builds itself that carry neither a node id nor an HIR local, and the transforms are their only source. Deleting the fallbacks first needs the lowerer's synthesized bindings (range-for index and range, call temporaries, inlined parameters, lambda captures) to be created with an HIR local or a type, which is a design change of its own: list the creation sites with the dual counter by `bindingKind` caller, give each a typed HIR local, then delete. Split this leaf per creation site before it is claimed: TODO-7614 (returned-array hidden binding), TODO-7615 (temporary receivers), TODO-7616 (synthetic statement binding), TODO-7617 (struct-helper `this`), TODO-7618 (remaining sites counted at the fallbacks); the transform fallbacks and coverage validators are deleted after those five.
+
+- [ ] TODO-7614: The returned-array hidden binding has an HIR type instead of a transform
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `makeHiddenBinding` in `compiler/ir/lowerer/collections/IrLowererReturnedArrayHoist.cpp` builds `__returned_array_N` as a call binding whose only type is an `array<T>` transform copied from the callee. Give it its type from the HIR type of the call it hoists (the argument expression carries a node id) so `bindingKind` and `bindingValueKind` read the HIR.
+  - acceptance:
+    - the binding fallbacks of `makeBindingTypeAdapters` are never reached for this site (a counter at the fallback shows zero hits from it over the release suite)
+    - a unit test pins the HIR path of the site
+    - the six `examples/apps` are byte-identical before and after
+  - stop_rule: this creation site only.
+
+- [ ] TODO-7615: The temporary-receiver hidden bindings have an HIR type instead of a transform
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `makeTemporaryReceiverBinding` and the second hidden binding in `compiler/ir/lowerer/statements/IrLowererStatementTemporaryReads.cpp` build `__temporary_receiver_N` with no type at all: its classification comes from `bindingKindFromTransforms` after the receiver is inferred. Read it from the HIR type of the receiver expression.
+  - acceptance:
+    - the binding fallbacks of `makeBindingTypeAdapters` are never reached for this site (a counter at the fallback shows zero hits from it over the release suite)
+    - a unit test pins the HIR path of the site
+    - the six `examples/apps` are byte-identical before and after
+  - stop_rule: this creation site only.
+
+- [ ] TODO-7616: The synthetic binding of statement type inference reads its type from the HIR
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `syntheticBinding` in `compiler/ir/lowerer/operators/IrLowererOperatorConversionsAndCallsControlHelpers.cpp` wraps a value expression so `inferStatementBindingTypeInfo` runs the binding classifiers on it. Pass the HIR type of the value expression to the classifier directly instead of building a binding.
+  - acceptance:
+    - the binding fallbacks of `makeBindingTypeAdapters` are never reached for this site (a counter at the fallback shows zero hits from it over the release suite)
+    - a unit test pins the HIR path of the site
+    - the six `examples/apps` are byte-identical before and after
+  - stop_rule: this creation site only.
+
+- [ ] TODO-7617: The struct-helper `this` parameter is classified without transforms
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: `makeStructHelperThisParam` in `compiler/ir/lowerer/calls/IrLowererCallHelpers.cpp` builds a `Reference<Struct>` parameter from a transform for helpers that have no HIR local. Fill its `LocalInfo` from the struct path directly, not by classifying the transform.
+  - acceptance:
+    - the binding fallbacks of `makeBindingTypeAdapters` are never reached for this site (a counter at the fallback shows zero hits from it over the release suite)
+    - a unit test pins the HIR path of the site
+    - the six `examples/apps` are byte-identical before and after
+  - stop_rule: this creation site only.
+
+- [ ] TODO-7618: Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-14
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7509
+  - parallel_track: gemini-audit
+  - depends_on: TODO-6859
+  - scope: Count with a counter at the fallbacks of `makeBindingTypeAdapters` (never committed) which bindings still reach the semantic-product and transform fallbacks after TODO-7614..TODO-7617 (inlined call parameters, lambda captures, args-pack elements), file one leaf per remaining creation site, and give each an HIR local or a type.
+  - acceptance:
+    - the binding fallbacks of `makeBindingTypeAdapters` are never reached for this site (a counter at the fallback shows zero hits from it over the release suite)
+    - a unit test pins the HIR path of the site
+    - the six `examples/apps` are byte-identical before and after
+  - stop_rule: this creation site only.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai
@@ -784,10 +859,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: map, soa and constructor expressions only; vector spelling is TODO-7598.
 
-- [~] TODO-7599: The HIR types every expression whose fact path has a struct answer
+- [ ] TODO-7599: The HIR types every expression whose fact path has a struct answer
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
   - created_at: 2026-12-14
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7518
   - parallel_track: gemini-audit
@@ -797,6 +871,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the probe (the fact path next to the HIR rule over the full release suite, never committed) shows zero disagreements for this class
     - `./scripts/compile.sh --release` green
   - stop_rule: the untyped nodes the probe lists; no lowerer change.
+  - findings (lang-a, 2026-12-14): the 198 probes are 18 distinct `vector<T>()` calls with no arguments (`nargs=0`, source lines 40..62 of one or a few test programs, each lowered 9 or 18 times), with an HIR index in scope and no HIR node under their semantic node id (`HirIndex::findExpr` is empty; the bindings that hold them are typed). Not reproduced by `vector<i32>()`, `/std/collections/vector/vector<i32>()` or `Vector<T>` locals in a small program (their HIR node exists), so the nodes are lost in a context the probe did not identify: the probe (`.lang-a/addprobe.py` style: log line, column and argument count when the fact path answers and the HIR node is missing) must also log the source file, for example through the scratch directory of the running test. Four more probes (`makePair`, `at`, `value`, `autoValue`) come from unit tests that lower a hand-built program with no HIR index and need no HIR change.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
