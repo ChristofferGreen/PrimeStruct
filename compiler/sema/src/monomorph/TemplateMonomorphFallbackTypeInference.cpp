@@ -52,6 +52,10 @@ bool isSoftwareNumericParamCompatible(semantics::ReturnKind expectedKind, semant
     case semantics::ReturnKind::Int64:
     case semantics::ReturnKind::UInt64:
     case semantics::ReturnKind::UInt8:
+    case semantics::ReturnKind::Int8:
+    case semantics::ReturnKind::Int16:
+    case semantics::ReturnKind::UInt16:
+    case semantics::ReturnKind::UInt32:
     case semantics::ReturnKind::Integer:
       return isSoftwareIntegerKind(actualKind);
     case semantics::ReturnKind::Float32:

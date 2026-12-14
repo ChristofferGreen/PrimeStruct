@@ -80,6 +80,18 @@ ScalarTypeKind scalarTypeKindForName(std::string_view typeName) {
   if (typeName == "u8") {
     return ScalarTypeKind::UInt8;
   }
+  if (typeName == "i8") {
+    return ScalarTypeKind::Int8;
+  }
+  if (typeName == "i16") {
+    return ScalarTypeKind::Int16;
+  }
+  if (typeName == "u16") {
+    return ScalarTypeKind::UInt16;
+  }
+  if (typeName == "u32") {
+    return ScalarTypeKind::UInt32;
+  }
   if (typeName == "bool") {
     return ScalarTypeKind::Bool;
   }

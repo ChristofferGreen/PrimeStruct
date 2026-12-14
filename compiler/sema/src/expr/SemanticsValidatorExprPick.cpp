@@ -179,6 +179,9 @@ ReturnKind combinePickNumericReturnKinds(ReturnKind left, ReturnKind right) {
   if (left == ReturnKind::Float32 || right == ReturnKind::Float32) {
     return ReturnKind::Float32;
   }
+  if (isNarrowIntegerReturnKind(left) || isNarrowIntegerReturnKind(right)) {
+    return left == right ? left : ReturnKind::Unknown;
+  }
   if (left == ReturnKind::UInt8 || right == ReturnKind::UInt8) {
     return (left == ReturnKind::UInt8 && right == ReturnKind::UInt8) ? ReturnKind::UInt8 : ReturnKind::Unknown;
   }

@@ -30,6 +30,10 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       case ReturnKind::Int64:
       case ReturnKind::UInt64:
       case ReturnKind::UInt8:
+      case ReturnKind::Int8:
+      case ReturnKind::Int16:
+      case ReturnKind::UInt16:
+      case ReturnKind::UInt32:
         return {NumericDomain::Fixed, NumericCategory::Integer};
       case ReturnKind::Float32:
       case ReturnKind::Float64:
@@ -47,7 +51,9 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
     }
   };
   auto numericInfoForTypeName = [](const std::string &typeName) -> NumericInfo {
-    if (typeName == "int" || typeName == "i32" || typeName == "i64" || typeName == "u64" || typeName == "u8" || typeName == "bool") {
+    if (typeName == "int" || typeName == "i32" || typeName == "i64" || typeName == "u64" ||
+        typeName == "u8" || typeName == "i8" || typeName == "i16" || typeName == "u16" ||
+        typeName == "u32" || typeName == "bool") {
       return {NumericDomain::Fixed, NumericCategory::Integer};
     }
     if (typeName == "float" || typeName == "f32" || typeName == "f64") {
@@ -114,26 +120,37 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
   };
   auto isUnsignedExpr = [&](const Expr &arg) -> bool {
     const ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
-    return kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8;
+    return isUnsignedIntegerReturnKind(kind);
   };
   bool lastMixWasU8 = false;
+  bool lastMixWasNarrow = false;
   auto hasMixedSignedness = [&](const std::vector<Expr> &args, bool boolCountsAsSigned) -> bool {
     bool sawUnsigned = false;
     bool sawSigned = false;
     bool sawU8 = false;
     bool sawWide = false;
+    ReturnKind narrowKind = ReturnKind::Unknown;
+    bool sawOtherInteger = false;
+    bool sawTwoNarrow = false;
     lastMixWasU8 = false;
+    lastMixWasNarrow = false;
     for (const auto &arg : args) {
       ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
       if (kind == ReturnKind::Integer || kind == ReturnKind::Decimal || kind == ReturnKind::Complex) {
         continue;
+      }
+      if (isNarrowIntegerReturnKind(kind)) {
+        sawTwoNarrow = sawTwoNarrow || (narrowKind != ReturnKind::Unknown && narrowKind != kind);
+        narrowKind = kind;
+      } else if (isFixedWidthIntegerReturnKind(kind)) {
+        sawOtherInteger = true;
       }
       if (kind == ReturnKind::UInt8) {
         sawUnsigned = true;
         sawU8 = true;
         continue;
       }
-      if (kind == ReturnKind::UInt64) {
+      if (isUnsignedIntegerReturnKind(kind)) {
         sawUnsigned = true;
         sawWide = true;
         continue;
@@ -142,6 +159,10 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
         sawSigned = true;
         sawWide = true;
       }
+    }
+    if (narrowKind != ReturnKind::Unknown && (sawTwoNarrow || sawOtherInteger)) {
+      lastMixWasNarrow = true;
+      return true;
     }
     if (sawU8 && sawWide) {
       lastMixWasU8 = true;
@@ -402,8 +423,7 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       ReturnKind operandKind = ReturnKind::Unknown;
       for (const auto &arg : expr.args()) {
         const ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
-        if (!isSignedIntegerReturnKind(kind) && kind != ReturnKind::UInt64 &&
-            kind != ReturnKind::UInt8) {
+        if (!isFixedWidthIntegerReturnKind(kind)) {
           return failNumericDiagnostic("bitwise operators require integer operands in " +
                                        state_.currentValidationState.context.definitionPath);
         }
@@ -531,7 +551,14 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
         return failNumericDiagnostic("arithmetic operators do not support mixed complex/real operands");
       }
       if (hasMixedSignedness(expr.args(), false)) {
-        return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string("arithmetic operators do not support mixed signed/unsigned operands"));
+        return failNumericDiagnostic(
+            lastMixWasNarrow
+                ? std::string("i8, i16, u16 and u32 operands cannot be mixed with other integer "
+                              "types; use convert<T> to match types")
+                : (lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; "
+                                              "use convert<u8> or convert<u64> to match types")
+                                : std::string("arithmetic operators do not support mixed "
+                                              "signed/unsigned operands")));
       }
       if (hasMixedNumericCategory(expr.args())) {
         return failNumericDiagnostic("arithmetic operators do not support mixed int/float operands");
@@ -591,7 +618,15 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
           return failNumericDiagnostic("comparisons do not support ordered complex operands");
         }
         if (hasMixedSignedness(expr.args(), true)) {
-          return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string("comparisons do not support mixed signed/unsigned operands"));
+          return failNumericDiagnostic(
+              lastMixWasNarrow
+                  ? std::string("i8, i16, u16 and u32 operands cannot be mixed with other integer "
+                                "types; use convert<T> to match types")
+                  : (lastMixWasU8
+                         ? std::string("u8 operands cannot be mixed with wider integers; use "
+                                       "convert<u8> or convert<u64> to match types")
+                         : std::string(
+                               "comparisons do not support mixed signed/unsigned operands")));
         }
         if (hasMixedNumericCategory(expr.args())) {
           return failNumericDiagnostic("comparisons do not support mixed int/float operands");
@@ -621,7 +656,14 @@ bool TypeCheckerExprs::validateNumericBuiltinExpr(
       return failNumericDiagnostic("clamp does not support complex operands");
     }
     if (hasMixedSignedness(expr.args(), false)) {
-      return failNumericDiagnostic(lastMixWasU8 ? std::string("u8 operands cannot be mixed with wider integers; use convert<u8> or convert<u64> to match types") : std::string("clamp does not support mixed signed/unsigned operands"));
+      return failNumericDiagnostic(
+          lastMixWasNarrow
+              ? std::string("i8, i16, u16 and u32 operands cannot be mixed with other integer "
+                            "types; use convert<T> to match types")
+              : (lastMixWasU8
+                     ? std::string("u8 operands cannot be mixed with wider integers; use "
+                                   "convert<u8> or convert<u64> to match types")
+                     : std::string("clamp does not support mixed signed/unsigned operands")));
     }
     if (hasMixedNumericCategory(expr.args())) {
       return failNumericDiagnostic("clamp does not support mixed int/float operands");

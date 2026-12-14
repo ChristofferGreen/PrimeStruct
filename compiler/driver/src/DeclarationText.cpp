@@ -22,11 +22,10 @@ void appendTemplateArgs(std::string &out, const std::vector<std::string> &args) 
 void appendLiteral(std::string &out, const Expr &expr) {
   if (expr.isUnsigned) {
     out += std::to_string(expr.literalValue());
-    out += expr.intWidth == 8 ? "u8" : "u64";
-    return;
+  } else {
+    out += std::to_string(static_cast<int64_t>(expr.literalValue()));
   }
-  out += std::to_string(static_cast<int64_t>(expr.literalValue()));
-  out += expr.intWidth == 64 ? "i64" : "i32";
+  out += expr.integerTypeName();
 }
 
 void appendExpr(std::string &out, const Expr &expr);

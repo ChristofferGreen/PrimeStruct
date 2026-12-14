@@ -385,12 +385,14 @@ Token Lexer::readNumber(std::uint32_t unitId) {
   }
   if (!isFloatLiteral && !hasFloatSuffix) {
     if ((source_.compare(pos_, 3, "i64") == 0 || source_.compare(pos_, 3, "u64") == 0 ||
-         source_.compare(pos_, 3, "i32") == 0) &&
+         source_.compare(pos_, 3, "i32") == 0 || source_.compare(pos_, 3, "i16") == 0 ||
+         source_.compare(pos_, 3, "u16") == 0 || source_.compare(pos_, 3, "u32") == 0) &&
         hasSuffixBoundaryAt(pos_, 3)) {
       advance();
       advance();
       advance();
-    } else if (source_.compare(pos_, 2, "u8") == 0 && hasSuffixBoundaryAt(pos_, 2)) {
+    } else if ((source_.compare(pos_, 2, "u8") == 0 || source_.compare(pos_, 2, "i8") == 0) &&
+               hasSuffixBoundaryAt(pos_, 2)) {
       advance();
       advance();
     }

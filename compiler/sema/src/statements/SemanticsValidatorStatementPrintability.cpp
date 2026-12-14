@@ -346,8 +346,7 @@ bool TypeCheckerStatements::isPrintableStatementExpr(
     BindingInfo inferred;
     if (inference_.inferBindingTypeFromInitializer(arg, params, locals, inferred)) {
       const ReturnKind inferredKind = returnKindForStatementBinding(inferred);
-      if (isSignedIntegerReturnKind(inferredKind) || inferredKind == ReturnKind::UInt64 ||
-          inferredKind == ReturnKind::UInt8 || inferredKind == ReturnKind::Bool ||
+      if (isFixedWidthIntegerReturnKind(inferredKind) || inferredKind == ReturnKind::Bool ||
           inferredKind == ReturnKind::String) {
         return true;
       }

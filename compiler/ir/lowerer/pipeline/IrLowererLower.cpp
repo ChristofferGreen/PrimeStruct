@@ -20,6 +20,7 @@
 #include "core/IrLowererHirScope.h"
 #include "core/IrLowererLibraryRoots.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
+#include "pipeline/IrLowererUnsupportedScalarScan.h"
 #include "structs/IrLowererLowerSumHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "pipeline/IrLowererLowerStatementsCallsStage.h"
@@ -160,6 +161,12 @@ bool IrLowerer::lower(const Program &program,
 
   if (semanticProgram == nullptr) {
     error = "semantic product is required for IR lowering";
+    return false;
+  }
+
+  if (const std::optional<std::string> unsupported =
+          ir_lowerer::findUnsupportedFixedWidthScalar(program)) {
+    error = "unsupported scalar type " + *unsupported + ": no backend lowers it yet";
     return false;
   }
 

@@ -22,6 +22,10 @@ enum class ReturnKind {
   Int64,
   UInt64,
   UInt8,
+  Int8,
+  Int16,
+  UInt16,
+  UInt32,
   Float32,
   Float64,
   Integer,
@@ -35,11 +39,45 @@ enum class ReturnKind {
 
 // The signed integer kinds (`i32`, `i64`), the unsigned ones (`u64`, `u8`) and both: one place that lists them, so a new
 // integer width is added here and not at every check.
+// ReturnKind of an integer literal from its signedness and width.
+inline ReturnKind integerLiteralReturnKind(bool isUnsigned, int intWidth) {
+  if (isUnsigned) {
+    switch (intWidth) {
+    case 8:
+      return ReturnKind::UInt8;
+    case 16:
+      return ReturnKind::UInt16;
+    case 32:
+      return ReturnKind::UInt32;
+    default:
+      return ReturnKind::UInt64;
+    }
+  }
+  switch (intWidth) {
+  case 8:
+    return ReturnKind::Int8;
+  case 16:
+    return ReturnKind::Int16;
+  case 64:
+    return ReturnKind::Int64;
+  default:
+    return ReturnKind::Int;
+  }
+}
+
+// i8, i16, u16 and u32: the widths that combine only with their own kind.
+inline bool isNarrowIntegerReturnKind(ReturnKind kind) {
+  return kind == ReturnKind::Int8 || kind == ReturnKind::Int16 || kind == ReturnKind::UInt16 ||
+         kind == ReturnKind::UInt32;
+}
+
 inline bool isSignedIntegerReturnKind(ReturnKind kind) {
-  return kind == ReturnKind::Int || kind == ReturnKind::Int64;
+  return kind == ReturnKind::Int || kind == ReturnKind::Int64 || kind == ReturnKind::Int8 ||
+         kind == ReturnKind::Int16;
 }
 inline bool isUnsignedIntegerReturnKind(ReturnKind kind) {
-  return kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8;
+  return kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8 || kind == ReturnKind::UInt16 ||
+         kind == ReturnKind::UInt32;
 }
 inline bool isFixedWidthIntegerReturnKind(ReturnKind kind) {
   return isSignedIntegerReturnKind(kind) || isUnsignedIntegerReturnKind(kind);

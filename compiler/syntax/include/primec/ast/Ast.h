@@ -262,12 +262,30 @@ struct Expr {
 
   inline Kind setKind(Kind nextKind);
 
-  // Canonical type name of an integer literal: i32, i64, u64 or u8.
+  // Canonical type name of an integer literal: the signedness and `intWidth` (8, 16, 32 or 64) name it.
   const char *integerTypeName() const {
     if (isUnsigned) {
-      return intWidth == 8 ? "u8" : "u64";
+      switch (intWidth) {
+      case 8:
+        return "u8";
+      case 16:
+        return "u16";
+      case 32:
+        return "u32";
+      default:
+        return "u64";
+      }
     }
-    return intWidth == 64 ? "i64" : "i32";
+    switch (intWidth) {
+    case 8:
+      return "i8";
+    case 16:
+      return "i16";
+    case 64:
+      return "i64";
+    default:
+      return "i32";
+    }
   }
 
   uint64_t literalValue() const noexcept {

@@ -12,6 +12,14 @@ const char *assignKindDisplayName(ReturnKind kind) {
     return "u64";
   case ReturnKind::UInt8:
     return "u8";
+  case ReturnKind::Int8:
+    return "i8";
+  case ReturnKind::Int16:
+    return "i16";
+  case ReturnKind::UInt16:
+    return "u16";
+  case ReturnKind::UInt32:
+    return "u32";
   case ReturnKind::Float32:
     return "f32";
   case ReturnKind::Float64:
@@ -38,17 +46,14 @@ const char *assignKindDisplayName(ReturnKind kind) {
 bool isSoftwareNumericAssignCompatible(ReturnKind expected, ReturnKind actual) {
   switch (expected) {
   case ReturnKind::Integer:
-    return isSignedIntegerReturnKind(actual) || actual == ReturnKind::UInt64 ||
-           actual == ReturnKind::UInt8 || actual == ReturnKind::Bool ||
+    return isFixedWidthIntegerReturnKind(actual) || actual == ReturnKind::Bool ||
            actual == ReturnKind::Integer;
   case ReturnKind::Decimal:
-    return isSignedIntegerReturnKind(actual) || actual == ReturnKind::UInt64 ||
-           actual == ReturnKind::UInt8 || actual == ReturnKind::Bool ||
+    return isFixedWidthIntegerReturnKind(actual) || actual == ReturnKind::Bool ||
            actual == ReturnKind::Float32 || actual == ReturnKind::Float64 ||
            actual == ReturnKind::Integer || actual == ReturnKind::Decimal;
   case ReturnKind::Complex:
-    return isSignedIntegerReturnKind(actual) || actual == ReturnKind::UInt64 ||
-           actual == ReturnKind::UInt8 || actual == ReturnKind::Bool ||
+    return isFixedWidthIntegerReturnKind(actual) || actual == ReturnKind::Bool ||
            actual == ReturnKind::Float32 || actual == ReturnKind::Float64 ||
            actual == ReturnKind::Integer || actual == ReturnKind::Decimal ||
            actual == ReturnKind::Complex;

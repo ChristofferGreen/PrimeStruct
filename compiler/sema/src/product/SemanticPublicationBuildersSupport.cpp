@@ -32,26 +32,34 @@ std::string returnKindSnapshotName(ReturnKind kind) {
     case ReturnKind::UInt64:
       return "u64";
       case ReturnKind::UInt8:
-      return "u8";
-    case ReturnKind::Float32:
-      return "f32";
-    case ReturnKind::Float64:
-      return "f64";
-    case ReturnKind::Integer:
-      return "integer";
-    case ReturnKind::Decimal:
-      return "decimal";
-    case ReturnKind::Complex:
-      return "complex";
-    case ReturnKind::Bool:
-      return "bool";
-    case ReturnKind::String:
-      return "string";
-    case ReturnKind::Void:
-      return "void";
-    case ReturnKind::Array:
-      return "array";
-  }
+        return "u8";
+      case ReturnKind::Int8:
+        return "i8";
+      case ReturnKind::Int16:
+        return "i16";
+      case ReturnKind::UInt16:
+        return "u16";
+      case ReturnKind::UInt32:
+        return "u32";
+      case ReturnKind::Float32:
+        return "f32";
+      case ReturnKind::Float64:
+        return "f64";
+      case ReturnKind::Integer:
+        return "integer";
+      case ReturnKind::Decimal:
+        return "decimal";
+      case ReturnKind::Complex:
+        return "complex";
+      case ReturnKind::Bool:
+        return "bool";
+      case ReturnKind::String:
+        return "string";
+      case ReturnKind::Void:
+        return "void";
+      case ReturnKind::Array:
+        return "array";
+      }
   return "unknown";
 }
 

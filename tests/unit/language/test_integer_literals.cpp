@@ -410,4 +410,14 @@ flag() {
             .find("exp requires float operands") != std::string::npos);
 }
 
+TEST_CASE("i8, i16, u16 and u32 are rejected by lowering until a backend supports them") {
+  for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
+    const std::string diagnostics =
+        diagnosticsFor(std::string("  [") + typeName + "] a{5}\n  return(0)");
+    CHECK_MESSAGE(diagnostics.find(std::string("unsupported scalar type ") + typeName) !=
+                      std::string::npos,
+                  diagnostics);
+  }
+}
+
 TEST_SUITE_END();

@@ -210,6 +210,7 @@ bool areTypesCompatibleForOverload(const HirLowerContext &ctx,
   }
   auto isIntegerKind = [](TypeKind k) {
     return k == TypeKind::I32 || k == TypeKind::I64 || k == TypeKind::U64 || k == TypeKind::U8 ||
+           k == TypeKind::I8 || k == TypeKind::I16 || k == TypeKind::U16 || k == TypeKind::U32 ||
            k == TypeKind::Integer;
   };
   auto isFloatKind = [](TypeKind k) {

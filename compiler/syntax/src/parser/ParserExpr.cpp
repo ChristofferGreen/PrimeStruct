@@ -131,7 +131,8 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
     if (name.empty() || name.find('/') != std::string::npos) {
       return false;
     }
-    return name == "int" || name == "i32" || name == "i64" || name == "u64" || name == "u8" || name == "bool" ||
+    return name == "int" || name == "i32" || name == "i64" || name == "u64" || name == "u8" ||
+           name == "i8" || name == "i16" || name == "u16" || name == "u32" || name == "bool" ||
            name == "float" || name == "f32" || name == "f64";
   };
   auto isCollectionBraceType = [&](std::string name) -> bool {
@@ -363,6 +364,22 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         intWidth = 64;
         isUnsigned = true;
         suffixLen = 3;
+      } else if (text.size() >= 3 && text.compare(text.size() - 3, 3, "i16") == 0) {
+        intWidth = 16;
+        isUnsigned = false;
+        suffixLen = 3;
+      } else if (text.size() >= 3 && text.compare(text.size() - 3, 3, "u16") == 0) {
+        intWidth = 16;
+        isUnsigned = true;
+        suffixLen = 3;
+      } else if (text.size() >= 3 && text.compare(text.size() - 3, 3, "u32") == 0) {
+        intWidth = 32;
+        isUnsigned = true;
+        suffixLen = 3;
+      } else if (text.size() >= 2 && text.compare(text.size() - 2, 2, "i8") == 0) {
+        intWidth = 8;
+        isUnsigned = false;
+        suffixLen = 2;
       } else if (text.size() >= 2 && text.compare(text.size() - 2, 2, "u8") == 0) {
         intWidth = 8;
         isUnsigned = true;
@@ -457,6 +474,12 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
           if (intWidth == 8 && value > 0xFFull) {
             return fail("u8 literal out of range");
           }
+          if (intWidth == 16 && value > 0xFFFFull) {
+            return fail("u16 literal out of range");
+          }
+          if (intWidth == 32 && value > 0xFFFFFFFFull) {
+            return fail("u32 literal out of range");
+          }
           out.setLiteralValue(static_cast<uint64_t>(value));
         } else {
           long long value = 0;
@@ -486,6 +509,13 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
             value = static_cast<long long>(magnitude);
           } else {
             value = std::stoll(digits, nullptr, base);
+          }
+          if (intWidth == 8 || intWidth == 16) {
+            const long long low = intWidth == 8 ? -128 : -32768;
+            const long long high = intWidth == 8 ? 127 : 32767;
+            if (value < low || value > high) {
+              return fail(std::string(intWidth == 8 ? "i8" : "i16") + " literal out of range");
+            }
           }
           if (intWidth == 32) {
             if (value < std::numeric_limits<int32_t>::min() ||

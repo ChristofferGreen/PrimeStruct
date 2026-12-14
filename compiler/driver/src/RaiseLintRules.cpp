@@ -13,7 +13,7 @@ size_t suffixLength(const std::string &text) {
     return 0;
   }
   const bool hexadecimal = text.size() > 1 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X');
-  for (const char *suffix : {"i32", "i64", "u64"}) {
+  for (const char *suffix : {"i32", "i64", "u64", "i16", "u16", "u32"}) {
     if (text.size() > 3 && text.compare(text.size() - 3, 3, suffix) == 0) {
       return 3;
     }
@@ -25,7 +25,8 @@ size_t suffixLength(const std::string &text) {
       }
     }
   }
-  if (text.size() > 2 && text.compare(text.size() - 2, 2, "u8") == 0) {
+  if (text.size() > 2 && (text.compare(text.size() - 2, 2, "u8") == 0 ||
+                          text.compare(text.size() - 2, 2, "i8") == 0)) {
     return 2;
   }
   return 0;

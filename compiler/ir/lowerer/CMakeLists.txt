@@ -139,6 +139,7 @@ set(_primestruct_ir_lowerer_sources
   pipeline/IrLowererLowerReturnCallsSetup.cpp
   pipeline/IrLowererLowerReturnEmitStage.cpp
   pipeline/IrLowererLowerSetupStage.cpp
+  pipeline/IrLowererUnsupportedScalarScan.cpp
   pipeline/IrLowererLowerStatementsCallsStage.cpp
   pipeline/IrLowererLowerStatementsCallsStep.cpp
   pipeline/IrLowererLowerStatementsEntryExecutionStep.cpp

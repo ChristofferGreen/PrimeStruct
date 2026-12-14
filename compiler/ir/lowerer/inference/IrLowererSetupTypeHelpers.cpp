@@ -48,6 +48,10 @@ LocalInfo::ValueKind valueKindFromTypeName(const std::string &name) {
     return LocalInfo::ValueKind::Bool;
   case ScalarTypeKind::String:
     return LocalInfo::ValueKind::String;
+  case ScalarTypeKind::Int8:
+  case ScalarTypeKind::Int16:
+  case ScalarTypeKind::UInt16:
+  case ScalarTypeKind::UInt32: // no lowerer kind yet
   case ScalarTypeKind::Void: // the lowerer has no kind for void
   case ScalarTypeKind::None:
     break;

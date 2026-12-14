@@ -22,6 +22,14 @@ std::string_view builtinTypeText(TypeKind kind) {
     return "u64";
   case TypeKind::U8:
     return "u8";
+  case TypeKind::I8:
+    return "i8";
+  case TypeKind::I16:
+    return "i16";
+  case TypeKind::U16:
+    return "u16";
+  case TypeKind::U32:
+    return "u32";
   case TypeKind::F32:
     return "f32";
   case TypeKind::F64:
@@ -57,6 +65,18 @@ std::optional<TypeKind> primitiveTypeKindFromName(std::string_view name) {
   }
   if (name == "u8") {
     return TypeKind::U8;
+  }
+  if (name == "i8") {
+    return TypeKind::I8;
+  }
+  if (name == "i16") {
+    return TypeKind::I16;
+  }
+  if (name == "u16") {
+    return TypeKind::U16;
+  }
+  if (name == "u32") {
+    return TypeKind::U32;
   }
   if (name == "float" || name == "f32") {
     return TypeKind::F32;

@@ -70,10 +70,14 @@ inline constexpr std::string_view While = "while";
 // The scalar types every layer knows by spelling. `float` and `f32` are Float32, `int` and `i32` are Int32.
 enum class ScalarTypeKind {
   None,
+  Int8,
+  Int16,
   Int32,
   Int64,
-  UInt64,
   UInt8,
+  UInt16,
+  UInt32,
+  UInt64,
   Bool,
   String,
   Float32,

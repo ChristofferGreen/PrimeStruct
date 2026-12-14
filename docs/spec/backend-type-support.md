@@ -12,6 +12,8 @@
   (`optcpp`, `optexe`) check them alike and no backend has a new opcode. Refused with a named diagnostic: `ensure` on a
   `[compute]`, struct, enum or sum definition, on a function without a returned value, on the program entry
   definition, on a binding, or with a predicate the lowering cannot read (type-resolution-graph.md, Requirements).
+- **`i8`, `i16`, `u16` and `u32`:** the frontend and semantics accept them; no backend lowers them yet, and lowering rejects a
+  program that reaches it with one of these types (`TODO-7654` adds the VM, then `TODO-7651` to `TODO-7653` the arithmetic and backends).
 - **`u8`, byte containers and `String`:** run on the VM and on the optimized C++ emitters (`--emit=optcpp|optexe`,
   which also pass `String` through `[host]` calls). The arm64 native backend (macOS) runs `u8` and byte containers
   (`vector<u8>`; byte regions grow with realloc) and `String` (text blocks come from the pooled slot heap; every string heap statistic, `heapLiveBlocks`,

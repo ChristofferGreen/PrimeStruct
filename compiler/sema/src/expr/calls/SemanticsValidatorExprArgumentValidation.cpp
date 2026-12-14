@@ -758,8 +758,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     const bool needsFloatConvert =
         floatParam && actualKind != expectedKind &&
         (actualKind == ReturnKind::Float32 || actualKind == ReturnKind::Float64 ||
-         isSignedIntegerReturnKind(actualKind) || actualKind == ReturnKind::UInt64 ||
-         actualKind == ReturnKind::UInt8 || actualKind == ReturnKind::Bool ||
+         isFixedWidthIntegerReturnKind(actualKind) || actualKind == ReturnKind::Bool ||
          actualKind == ReturnKind::Integer);
     if (needsFloatConvert) {
       return failArgumentValidation(arg,
@@ -770,10 +769,7 @@ bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
                                         typeNameForReturnKind(expectedKind) + ">(...)");
     }
     // A typed integer value of another width converts only explicitly; an integer literal keeps adapting.
-    auto isFixedIntegerKind = [](ReturnKind kind) {
-      return isSignedIntegerReturnKind(kind) || kind == ReturnKind::UInt64 ||
-             kind == ReturnKind::UInt8;
-    };
+    auto isFixedIntegerKind = [](ReturnKind kind) { return isFixedWidthIntegerReturnKind(kind); };
     if (isFixedIntegerKind(expectedKind) && isFixedIntegerKind(actualKind) &&
         actualKind != expectedKind && arg.kind() != Expr::Kind::Literal) {
       return failArgumentValidation(arg,

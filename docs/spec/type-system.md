@@ -11,7 +11,16 @@
 - Whole-program checks remain supported, but local reasoning is preferred.
 
 ### Type Grammar (canonical)
-- **Atomic:** `bool`, `i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `string`, `void`, `Self`.
+- **Atomic:** `bool`, `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `f32`, `f64`, `string`, `void`, `Self`.
+  `i8`, `i16`, `u16` and `u32` are fixed-width scalars (literals `5i8`, `5i16`, `5u16`, `5u32`; a literal outside the type's range is
+  rejected, and a plain literal in range takes the type of the binding, parameter, return or other operand that expects it).
+  A value of one of them mixed with another integer type needs an explicit `convert<T>(x)`, and `convert<T>` accepts every
+  pair of scalar types. Equality and ordered comparison need both operands of one type. Arithmetic wraps within the width: `i8`, `i16`
+  and `u16` live in an `i32` slot and `u32` in an `i64` slot, and the lowerer cuts the result back to the width after every
+  operation that can leave it. Until the lowerer and the backends support them (tracked on the roadmap, `TODO-7654`), a
+  program that reaches lowering with one of these types is rejected with an unsupported scalar type diagnostic; frontend
+  and semantic validation already accept them. Narrow scalars as struct fields, `array<T>` elements and `Pointer<T>` targets
+  are not covered yet.
   `u8` is an unsigned byte (literals `65u8`, 0 to 255; larger literals are rejected). `+ - *` and `increment`/
   `decrement` wrap modulo 256, `/` and comparisons are unsigned, `convert<u8>(x)` keeps the low eight bits of an integer (`convert<u8>(300)` is 44; a float
   saturates instead, see Numeric Conversions), and a `u8` mixed with any other integer type needs an explicit `convert`. `u8` is a

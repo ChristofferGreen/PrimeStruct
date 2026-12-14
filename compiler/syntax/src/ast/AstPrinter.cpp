@@ -35,11 +35,10 @@ void printExpr(std::ostringstream &out, const Expr &expr, bool resolved) {
     } else {
       if (expr.isUnsigned) {
         out << expr.literalValue();
-        out << (expr.intWidth == 64 ? "u64" : "u8");
       } else {
         out << static_cast<int64_t>(expr.literalValue());
-        out << (expr.intWidth == 64 ? "i64" : "i32");
       }
+      out << expr.integerTypeName();
     }
     break;
   case Expr::Kind::BoolLiteral:

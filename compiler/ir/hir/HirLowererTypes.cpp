@@ -203,6 +203,10 @@ TypeId combineNumericTypeIds(const HirLowerContext &ctx,
     case TypeKind::I32:
       return 20;
     case TypeKind::U8:
+    case TypeKind::I8:
+    case TypeKind::I16:
+    case TypeKind::U16:
+    case TypeKind::U32:
       return 10;
     default:
       return 0;

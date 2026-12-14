@@ -78,6 +78,7 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.calls_flow.mutexes
   primestruct.semantics.calls_flow.channels
   primestruct.semantics.enum
+  primestruct.semantics.fixed_width_scalars
   primestruct.semantics.imports
   primestruct.semantics.lambdas
   primestruct.semantics.struct_methods

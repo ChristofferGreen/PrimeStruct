@@ -267,9 +267,10 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
       return failScalarPointerMemoryBuiltin("convert requires exactly one template argument");
     }
     const std::string &typeName = expr.templateArgs()[0];
-    if (typeName != "int" && typeName != "i32" && typeName != "i64" &&
-        typeName != "u64" && typeName != "u8" && typeName != "bool" && typeName != "float" &&
-        typeName != "f32" && typeName != "f64") {
+    if (typeName != "int" && typeName != "i32" && typeName != "i64" && typeName != "u64" &&
+        typeName != "u8" && typeName != "i8" && typeName != "i16" && typeName != "u16" &&
+        typeName != "u32" && typeName != "bool" && typeName != "float" && typeName != "f32" &&
+        typeName != "f64") {
       return failScalarPointerMemoryBuiltin("unsupported convert target type: " + typeName);
     }
     if (expr.args().size() != 1) {

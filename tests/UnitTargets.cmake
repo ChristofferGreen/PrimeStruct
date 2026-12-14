@@ -692,6 +692,7 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_operators.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/entry/test_semantics_entry_tags.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_enum.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_fixed_width_scalars.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_lambdas.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_struct_methods.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_text_views.cpp

@@ -867,6 +867,14 @@ std::string typeNameForReturnKind(ReturnKind kind) {
     return "u64";
   case ReturnKind::UInt8:
     return "u8";
+  case ReturnKind::Int8:
+    return "i8";
+  case ReturnKind::Int16:
+    return "i16";
+  case ReturnKind::UInt16:
+    return "u16";
+  case ReturnKind::UInt32:
+    return "u32";
   case ReturnKind::Bool:
     return "bool";
   case ReturnKind::String:
@@ -912,6 +920,10 @@ bool isSoftwareNumericParamCompatible(ReturnKind expectedKind, ReturnKind actual
   case ReturnKind::Int64:
   case ReturnKind::UInt64:
   case ReturnKind::UInt8:
+  case ReturnKind::Int8:
+  case ReturnKind::Int16:
+  case ReturnKind::UInt16:
+  case ReturnKind::UInt32:
   case ReturnKind::Integer:
     return isSoftwareIntegerKind(actualKind);
   case ReturnKind::Float32:
@@ -943,6 +955,9 @@ ReturnKind combineInferredNumericKinds(ReturnKind left, ReturnKind right) {
   }
   if (left == ReturnKind::Float32 || right == ReturnKind::Float32) {
     return ReturnKind::Float32;
+  }
+  if (isNarrowIntegerReturnKind(left) || isNarrowIntegerReturnKind(right)) {
+    return left == right ? left : ReturnKind::Unknown;
   }
   if (left == ReturnKind::UInt8 || right == ReturnKind::UInt8) {
     return (left == ReturnKind::UInt8 && right == ReturnKind::UInt8) ? ReturnKind::UInt8

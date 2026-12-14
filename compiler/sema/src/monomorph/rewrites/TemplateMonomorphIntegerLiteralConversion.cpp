@@ -15,7 +15,8 @@ constexpr int64_t MaxExactFloatInteger = int64_t{1} << 53;
 constexpr int64_t MaxExactFloat32Integer = int64_t{1} << 24;
 
 bool isLiteralTarget(const std::string &typeName) {
-  return typeName == "i64" || typeName == "u64" || typeName == "u8" || typeName == "f64" ||
+  return typeName == "i64" || typeName == "u64" || typeName == "u8" || typeName == "i8" ||
+         typeName == "i16" || typeName == "u16" || typeName == "u32" || typeName == "f64" ||
          typeName == "f32";
 }
 
@@ -157,7 +158,10 @@ std::string integerOperandType(const Expr &operand, const ExpectedTypeScope &sco
     return {};
   }
   const std::string type = semantics::normalizeBindingTypeName(info.typeName);
-  return type == "u8" || type == "u64" || type == "i64" ? type : std::string();
+  return type == "u8" || type == "u64" || type == "i64" || type == "i8" || type == "i16" ||
+                 type == "u16" || type == "u32"
+             ? type
+             : std::string();
 }
 
 // Whether `operand` has the type `f64`. A builtin arithmetic call of an `f64` operand and a plain float literal
@@ -291,8 +295,22 @@ bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::strin
     literal.wideLiteral = Expr::WideLiteral::None;
     return true;
   }
-  if (typeName == "u64" || typeName == "u8") {
-    const int64_t limit = typeName == "u8" ? 255 : INT64_MAX;
+  if (typeName == "i8" || typeName == "i16") {
+    const int64_t low = typeName == "i8" ? -128 : -32768;
+    const int64_t high = typeName == "i8" ? 127 : 32767;
+    if (beyondI64 || value < low || value > high) {
+      error = "integer literal " + text + " does not fit " + typeName;
+      return false;
+    }
+    literal.intWidth = typeName == "i8" ? 8 : 16;
+    literal.wideLiteral = Expr::WideLiteral::None;
+    return true;
+  }
+  if (typeName == "u64" || typeName == "u8" || typeName == "u16" || typeName == "u32") {
+    const int64_t limit = typeName == "u8"    ? 255
+                          : typeName == "u16" ? 65535
+                          : typeName == "u32" ? 4294967295LL
+                                              : INT64_MAX;
     const bool fits = typeName == "u64" ? (beyondI64 || value >= 0)
                                         : (!beyondI64 && value >= 0 && value <= limit);
     if (!fits) {
@@ -300,7 +318,7 @@ bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::strin
       return false;
     }
     literal.isUnsigned = true;
-    literal.intWidth = typeName == "u8" ? 8 : 64;
+    literal.intWidth = typeName == "u8" ? 8 : typeName == "u16" ? 16 : typeName == "u32" ? 32 : 64;
     literal.wideLiteral = Expr::WideLiteral::None;
     return true;
   }

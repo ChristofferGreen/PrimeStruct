@@ -248,6 +248,10 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
       case ReturnKind::Int64:
       case ReturnKind::UInt64:
       case ReturnKind::UInt8:
+      case ReturnKind::Int8:
+      case ReturnKind::Int16:
+      case ReturnKind::UInt16:
+      case ReturnKind::UInt32:
       case ReturnKind::Float32:
       case ReturnKind::Float64:
       case ReturnKind::Bool:

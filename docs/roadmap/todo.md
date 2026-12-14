@@ -175,7 +175,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
-| TODO-7650 | `i8`, `i16`, `u16` and `u32` are types, literals and `convert<T>` targets in the frontend and semantics | ready | ffi-core |
 | TODO-7654 | The lowerer and the VM run `i8`, `i16`, `u16` and `u32` bindings, parameters, returns, `convert<T>` and comparisons | blocked | ffi-core |
 | TODO-7660 | `parseContractIntegerLiteral` gives `i8`, `u8`, `i16` and `u16` contract literals width 32 | ready | ffi-core |
 | TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | blocked | ffi-core |
@@ -1104,19 +1103,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - children: TODO-7650 (frontend, semantics and spec), TODO-7654 (lowerer and VM: bindings, `convert<T>`, comparison), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
   - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
 
-- [~] TODO-7650: `i8`, `i16`, `u16` and `u32` are types, literals and `convert<T>` targets in the frontend and semantics
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-14
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
-  - parallel_track: ffi-core
-  - scope: Docs first: `docs/spec/type-system.md` (atomic types, literal ranges, conversions) and `docs/spec/backend-type-support.md` (the new types run on the VM only once TODO-7654 lands). Then the frontend and semantics: lexer suffixes `i8`, `i16`, `u16`, `u32` and the `Expr` literal width and signedness (`integerTypeName`, the six places that read `intWidth == 8`/`64` as `u8`/`u64`), `TypeKind` (`TypeTable.cpp`), `ScalarTypeKind` (`CallNames.{h,cpp}`) and the sema `ReturnKind`, with one predicate for "integer kind" and one for "signed/unsigned and width" in place of the ~60 `ReturnKind::UInt64 || ReturnKind::UInt8` lists; the atomic type tables (`SemanticsBindingTypeHelpers`, `ParserExpr`, reflection, host spellings `HostDefinitions.h`, template literal conversion); a plain literal in range takes the type of its binding or parameter, an out-of-range literal and a mixed-width operand are rejected, `convert<T>` accepts every scalar pair, equality and ordered comparison of one width validate. The lowerer answers a program that uses the new types with one clear `unsupported scalar type` diagnostic until TODO-7654.
-  - acceptance:
-    - positive parse and semantic tests and negative diagnostic tests for each of the four types: a literal in and out of range, a mixed-width operand, `convert<T>` to and from `i32`, `i64`, `u64`, `u8`, `f32`, a binding, a parameter and a return of the type
-    - the semantic product publishes the type text of a binding of each type
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: frontend, semantics and spec; the lowerer and the VM are TODO-7654, arithmetic and bitwise operators TODO-7651.
 - [ ] TODO-7654: The lowerer and the VM run `i8`, `i16`, `u16` and `u32` bindings, parameters, returns, `convert<T>` and comparisons
   - owner: ai
   - status: blocked

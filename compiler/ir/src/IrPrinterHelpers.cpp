@@ -293,10 +293,14 @@ ReturnKind returnKindForTypeName(const std::string &name) {
     return ReturnKind::Float32;
   case ScalarTypeKind::Float64:
     return ReturnKind::Float64;
-  case ScalarTypeKind::Void:
-    return ReturnKind::Void;
+  case ScalarTypeKind::Int8:
+  case ScalarTypeKind::Int16:
+  case ScalarTypeKind::UInt16:
+  case ScalarTypeKind::UInt32: // the printer has no kind for them yet
   case ScalarTypeKind::None:
     break;
+  case ScalarTypeKind::Void:
+    return ReturnKind::Void;
   }
   if (name == "never") {
     return ReturnKind::Void;

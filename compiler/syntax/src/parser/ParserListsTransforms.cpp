@@ -72,9 +72,9 @@ void printExpr(std::ostringstream &out, const Expr &expr) {
   switch (expr.kind()) {
   case Expr::Kind::Literal:
     if (expr.isUnsigned) {
-      out << expr.literalValue() << (expr.intWidth == 64 ? "u64" : "u8");
+      out << expr.literalValue() << expr.integerTypeName();
     } else {
-      out << static_cast<int64_t>(expr.literalValue()) << (expr.intWidth == 64 ? "i64" : "i32");
+      out << static_cast<int64_t>(expr.literalValue()) << expr.integerTypeName();
     }
     break;
   case Expr::Kind::BoolLiteral:

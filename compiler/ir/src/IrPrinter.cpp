@@ -65,11 +65,10 @@ void printExpr(std::ostringstream &out, const Expr &expr) {
     } else {
       if (expr.isUnsigned) {
         out << expr.literalValue();
-        out << (expr.intWidth == 64 ? "u64" : "u8");
       } else {
         out << static_cast<int64_t>(expr.literalValue());
-        out << (expr.intWidth == 64 ? "i64" : "i32");
       }
+      out << expr.integerTypeName();
     }
     break;
   case Expr::Kind::BoolLiteral:
@@ -345,7 +344,13 @@ std::string IrPrinter::print(const Program &program) const {
 
     if (expr.kind() == Expr::Kind::Literal) {
       if (expr.isUnsigned) {
+        if (expr.intWidth == 16 || expr.intWidth == 32) {
+          return ReturnKind::Unknown;
+        }
         return expr.intWidth == 8 ? ReturnKind::UInt8 : ReturnKind::UInt64;
+      }
+      if (expr.intWidth == 8 || expr.intWidth == 16) {
+        return ReturnKind::Unknown;
       }
       if (expr.intWidth == 64) {
         return ReturnKind::Int64;

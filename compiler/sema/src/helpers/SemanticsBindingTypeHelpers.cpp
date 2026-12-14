@@ -169,9 +169,10 @@ bool isCompileTimeTypeBinding(const Expr &expr) {
 }
 
 bool isPrimitiveBindingTypeName(const std::string &name) {
-  return name == "int" || name == "i32" || name == "i64" || name == "u64" || name == "u8" || name == "float" || name == "f32" ||
-         name == "f64" || name == "integer" || name == "decimal" || name == "complex" || name == "bool" ||
-         name == "string" || name == "auto";
+  return name == "int" || name == "i32" || name == "i64" || name == "u64" || name == "u8" ||
+         name == "i8" || name == "i16" || name == "u16" || name == "u32" || name == "float" ||
+         name == "f32" || name == "f64" || name == "integer" || name == "decimal" ||
+         name == "complex" || name == "bool" || name == "string" || name == "auto";
 }
 
 bool isSoftwareNumericTypeName(const std::string &name) {
@@ -293,8 +294,10 @@ std::string unwrapReferencePointerTypeText(const std::string &typeText) {
 
 bool isBuiltinComparableKeyTypeName(const std::string &name) {
   const std::string normalized = normalizeBindingTypeName(name);
-  return normalized == "i32" || normalized == "i64" || normalized == "u64" || normalized == "u8" || normalized == "f32" ||
-         normalized == "f64" || normalized == "bool" || normalized == "string";
+  return normalized == "i32" || normalized == "i64" || normalized == "u64" || normalized == "u8" ||
+         normalized == "i8" || normalized == "i16" || normalized == "u16" || normalized == "u32" ||
+         normalized == "f32" || normalized == "f64" || normalized == "bool" ||
+         normalized == "string";
 }
 
 bool validateBuiltinComparableKeyType(const std::string &typeName,
@@ -569,6 +572,14 @@ ReturnKind returnKindForTypeName(const std::string &name) {
     return ReturnKind::UInt64;
   case ScalarTypeKind::UInt8:
     return ReturnKind::UInt8;
+  case ScalarTypeKind::Int8:
+    return ReturnKind::Int8;
+  case ScalarTypeKind::Int16:
+    return ReturnKind::Int16;
+  case ScalarTypeKind::UInt16:
+    return ReturnKind::UInt16;
+  case ScalarTypeKind::UInt32:
+    return ReturnKind::UInt32;
   case ScalarTypeKind::Bool:
     return ReturnKind::Bool;
   case ScalarTypeKind::String:

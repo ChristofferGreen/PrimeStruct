@@ -81,11 +81,13 @@ bool parsePositiveIntArg(const std::string &text, int &value) {
   std::string digits = cleaned;
   if (digits.size() > 3) {
     const std::string suffix = digits.substr(digits.size() - 3);
-    if (suffix == "i32" || suffix == "i64" || suffix == "u64") {
+    if (suffix == "i32" || suffix == "i64" || suffix == "u64" || suffix == "i16" ||
+        suffix == "u16" || suffix == "u32") {
       digits.resize(digits.size() - 3);
     }
   }
-  if (digits.size() > 2 && digits.compare(digits.size() - 2, 2, "u8") == 0) {
+  if (digits.size() > 2 && (digits.compare(digits.size() - 2, 2, "u8") == 0 ||
+                            digits.compare(digits.size() - 2, 2, "i8") == 0)) {
     digits.resize(digits.size() - 2);
   }
   if (digits.empty() || digits[0] == '-') {
@@ -461,6 +463,9 @@ bool tryInferBindingTypeFromInitializer(const Expr &initializer,
     }
     if (left == ReturnKind::Float32 || right == ReturnKind::Float32) {
       return ReturnKind::Float32;
+    }
+    if (isNarrowIntegerReturnKind(left) || isNarrowIntegerReturnKind(right)) {
+      return left == right ? left : ReturnKind::Unknown;
     }
     if (left == ReturnKind::UInt8 || right == ReturnKind::UInt8) {
       return (left == ReturnKind::UInt8 && right == ReturnKind::UInt8) ? ReturnKind::UInt8 : ReturnKind::Unknown;

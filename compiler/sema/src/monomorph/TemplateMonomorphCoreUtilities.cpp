@@ -332,12 +332,7 @@ requirementOverloadArgumentTypeText(const Expr &arg,
                                     const std::vector<semantics::ParameterInfo> *params) {
   switch (arg.kind()) {
   case Expr::Kind::Literal:
-    if (arg.isUnsigned) {
-      return arg.intWidth == 64 ? std::optional<std::string>("u64")
-                                : std::optional<std::string>("u32");
-    }
-    return arg.intWidth == 64 ? std::optional<std::string>("i64")
-                              : std::optional<std::string>("i32");
+    return std::string(arg.integerTypeName());
   case Expr::Kind::BoolLiteral:
     return std::string("bool");
   case Expr::Kind::FloatLiteral:
@@ -378,13 +373,7 @@ std::string requirementOverloadSourceLocation(int line, int column) {
 std::string requirementOverloadExprDisplayText(const Expr &expr) {
   switch (expr.kind()) {
   case Expr::Kind::Literal: {
-    std::string suffix;
-    if (expr.isUnsigned) {
-      suffix = expr.intWidth == 64 ? "u64" : "u8";
-    } else {
-      suffix = expr.intWidth == 64 ? "i64" : "i32";
-    }
-    return std::to_string(expr.literalValue()) + suffix;
+    return std::to_string(expr.literalValue()) + expr.integerTypeName();
   }
   case Expr::Kind::BoolLiteral:
     return expr.boolValue ? "true" : "false";

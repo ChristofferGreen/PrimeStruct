@@ -25,6 +25,10 @@ bool isPlainScalarKind(ReturnKind kind) {
   case ReturnKind::Int64:
   case ReturnKind::UInt64:
   case ReturnKind::UInt8:
+  case ReturnKind::Int8:
+  case ReturnKind::Int16:
+  case ReturnKind::UInt16:
+  case ReturnKind::UInt32:
   case ReturnKind::Float32:
   case ReturnKind::Float64:
   case ReturnKind::Bool:
@@ -108,6 +112,18 @@ ReturnKind scalarOrVoidAssignKind(const std::string &typeText) {
   }
   if (normalized == "u8") {
     return ReturnKind::UInt8;
+  }
+  if (normalized == "i8") {
+    return ReturnKind::Int8;
+  }
+  if (normalized == "i16") {
+    return ReturnKind::Int16;
+  }
+  if (normalized == "u16") {
+    return ReturnKind::UInt16;
+  }
+  if (normalized == "u32") {
+    return ReturnKind::UInt32;
   }
   if (normalized == "f32" || normalized == "float") {
     return ReturnKind::Float32;

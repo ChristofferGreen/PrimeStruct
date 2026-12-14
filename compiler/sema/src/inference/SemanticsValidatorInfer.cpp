@@ -75,13 +75,7 @@ ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
   }
 
   if (expr.kind() == Expr::Kind::Literal) {
-    if (expr.isUnsigned) {
-      return expr.intWidth == 8 ? ReturnKind::UInt8 : ReturnKind::UInt64;
-    }
-    if (expr.intWidth == 64) {
-      return ReturnKind::Int64;
-    }
-    return ReturnKind::Int;
+    return integerLiteralReturnKind(expr.isUnsigned, expr.intWidth);
   }
   if (expr.kind() == Expr::Kind::BoolLiteral) {
     return ReturnKind::Bool;
