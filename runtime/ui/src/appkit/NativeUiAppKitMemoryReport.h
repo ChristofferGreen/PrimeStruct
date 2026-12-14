@@ -35,6 +35,9 @@ struct MemorySample {
 // The app's own phys_footprint in bytes (0 when the call fails).
 uint64_t appPhysFootprint();
 
+// The part of the footprint the ledger tags as graphics (compositor surfaces, IOSurface), 0 when the call fails.
+uint64_t appGraphicsFootprint();
+
 // The web content process of a WKWebView: its process id through WebKit's `_webProcessIdentifier` (0 when the view
 // does not answer it) and its `ri_phys_footprint` from `proc_pid_rusage`.
 MemorySample::Web webProcessFootprint(NSView *web);

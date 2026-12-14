@@ -116,7 +116,6 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-7609 | The editor's preview window holds 100 MB of graphics memory after its page loads, in some runs | ready | editor-memory |
 | TODO-7581 | A person runs the hand checks the IDE and inspector leaves left pending | ready | ide-hand-checks |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -273,20 +272,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - the cause is named with evidence, and fixed with a test or shown to be outside the repo
   - stop_rule: the one abort; no other test changes.
-
-- [~] TODO-7609: The editor's preview window holds 100 MB of graphics memory after its page loads, in some runs
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-14
-  - phase: Editor memory (markdown preview)
-  - parallel_track: editor-memory
-  - scope: Found with TODO-6390: in a native editor with the preview on (`PrimeStruct_native_ui_appkit_scroll_memory`), `ledger_tag_graphics_footprint` goes from 16 KB at the first idle to 100.6 MB at `sample.loaded`, so the app footprint reads 223 MB and not the 97 MB it has before the page. The graphics memory is the web view's compositor surfaces charged to the app; it is released by itself before the snapshot picture in about half of the runs (`sample.before_capture.app` 122 MB), and otherwise by `drawPreviewWeb`, so the footprint of a snapshot run is bimodal (122 MB or 223 MB at the picture) and every footprint number of the editor lane that is read with the preview on carries 100 MB that is not the app's. Find what holds the surfaces (the web view of a window that is never shown in a snapshot run, or the preview of a person's window too) and release or avoid them; if only a snapshot run holds them, make the report say so.
-  - repro: `ctest -R "native_ui_appkit_scroll_memory"` eight times and read `sample.loaded.graphics` and `sample.before_capture.app` in build-release/native_ui_appkit_scroll/memory/memory.txt: 100646912 at loaded in every run, and 122 or 223 MB at `before_capture`.
-  - acceptance:
-    - the cause is named with the samples; a person's window with a preview is measured (needs no window: use the snapshot run) and the graphics memory is either not held or reported apart from the app's footprint
-    - full release gate green
-  - stop_rule: the preview's graphics memory; no change to what is drawn.
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai

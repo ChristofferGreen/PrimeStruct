@@ -30,6 +30,9 @@ struct Report {
   size_t nextStep = 0;
   int refreshes = 0;
   bool loadedSampled = false;
+  uint64_t lastGraphics = 0; // the graphics footprint at the last call of memoryReportAdvance
+  int graphicsSteady = 0;    // the calls in a row that read the same graphics footprint
+  int graphicsWaits = 0;     // the calls that waited for it to settle
   std::vector<MemorySample> samples;
   std::vector<std::map<uint32_t, RegionTotals>> sampleRegions; // parallel to samples
   std::vector<std::string> phaseOrder;
@@ -124,6 +127,15 @@ bool isPictureSample(const std::string &label) {
 unsigned long long wide(uint64_t value) { return static_cast<unsigned long long>(value); }
 
 } // namespace
+
+uint64_t appGraphicsFootprint() {
+  task_vm_info_data_t info;
+  mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+  if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) {
+    return 0;
+  }
+  return static_cast<uint64_t>(info.ledger_tag_graphics_footprint + info.ledger_tag_graphics_footprint_compressed);
+}
 
 uint64_t appPhysFootprint() {
   task_vm_info_data_t info;
@@ -230,6 +242,17 @@ bool memoryReportAdvance(const std::vector<NSView *> &webs, const std::function<
     return false;
   }
   if (!r.loadedSampled) {
+    // The web view holds about 100 MB of compositor surfaces while its first page loads and gives them back a few turns
+    // after the load ends; the "loaded" sample waits until the graphics footprint has stood still for a while (and for
+    // at most MaxGraphicsWaits turns), so it does not read the page's transient as the app's own memory.
+    constexpr int SteadyCalls = 8;
+    constexpr int MaxGraphicsWaits = 400;
+    const uint64_t graphics = appGraphicsFootprint();
+    r.graphicsSteady = graphics == r.lastGraphics ? r.graphicsSteady + 1 : 0;
+    r.lastGraphics = graphics;
+    if (r.graphicsSteady < SteadyCalls && r.graphicsWaits++ < MaxGraphicsWaits) {
+      return true;
+    }
     r.loadedSampled = true;
     memoryReportSample("loaded", webs);
   } else if (r.nextStep < r.steps.size() && r.refreshes == r.steps[r.nextStep]) {
