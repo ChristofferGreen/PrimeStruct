@@ -441,15 +441,6 @@ bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &k
   return kindOut != ValueKind::Unknown;
 }
 
-namespace {
-
-// A function in the standard-library namespace.
-bool isStandardLibraryPath(const std::string &path) {
-  return path.rfind("/std/", 0) == 0;
-}
-
-} // namespace
-
 const Definition *
 resolveCallDefinitionFromHir(const Expr &callExpr,
                              const std::unordered_map<std::string, const Definition *> &defMap,
@@ -474,16 +465,26 @@ resolveCallDefinitionFromHir(const Expr &callExpr,
   if (callee == nullptr) {
     return nullptr;
   }
-  // The HIR call kind decides. A method call names its callee. A free call (the lowerer built the method form from it,
-  // as it does for a builtin-named call such as `at` or `count`) names the standard-library helper that builtin forwards
-  // to, and a free call of a function of the program names none: the function is called as the function it is, with its
-  // own parameters and no implicit receiver.
   const std::string calleePath(index->module().resolveSymbol(callee->fullPathId));
-  if (!call->isMethodCall && !isStandardLibraryPath(calleePath)) {
-    return nullptr;
-  }
   const auto defIt = defMap.find(calleePath);
   return defIt != defMap.end() ? defIt->second : nullptr;
+}
+
+bool callsProgramFunctionInHir(const Expr &callExpr) {
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || callExpr.kind() != Expr::Kind::Call || callExpr.hirNodeId() == 0) {
+    return false;
+  }
+  const HirExpr *expr = index->findExpr(callExpr.hirNodeId());
+  const auto *call = expr != nullptr ? std::get_if<HirCallExpr>(&expr->payload) : nullptr;
+  if (call == nullptr || call->isMethodCall) {
+    return false;
+  }
+  const HirFunction *callee = index->module().findFunction(call->calleeDefId);
+  if (callee == nullptr) {
+    return false;
+  }
+  return index->module().resolveSymbol(callee->fullPathId).rfind("/std/", 0) != 0;
 }
 
 } // namespace primec::ir_lowerer

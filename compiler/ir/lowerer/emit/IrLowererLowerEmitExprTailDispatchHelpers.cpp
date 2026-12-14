@@ -1,5 +1,6 @@
 #include "emit/IrLowererLowerEmitExprTailDispatchHelpers.h"
 
+#include "inference/IrLowererHirReturnFacts.h"
 #include <algorithm>
 
 #include "bindings/IrLowererBindingTypeHelpers.h"
@@ -475,7 +476,9 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
           methodExpr.isMethodCall = true;
           methodExpr.setName(helperName);
           methodExpr.mutableNamespacePrefix().clear();
-          const Definition *callee = resolveMethodCallDefinition(methodExpr, localsIn);
+          const Definition *callee = callsProgramFunctionInHir(callExpr)
+                                         ? nullptr
+                                         : resolveMethodCallDefinition(methodExpr, localsIn);
           if (callee == nullptr) {
             return false;
           }

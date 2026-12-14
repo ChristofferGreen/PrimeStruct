@@ -102,4 +102,10 @@ resolveCallDefinitionFromHir(const Expr &callExpr,
                              const std::unordered_map<std::string, const Definition *> &defMap,
                              const ExprStringFn &resolveExprPath);
 
+// Whether the HIR says `callExpr` calls a function of the program as a free call: its HIR expression is a call that is not
+// a method call, and the callee is not in the standard-library namespace. The lowerer builds a method form from a free call
+// named like a collection builtin (`at`, `count`, `push`, ...) to find the standard-library helper it forwards to; such a
+// call of a function of the program is the function called as it is, so its callers skip the method form.
+bool callsProgramFunctionInHir(const Expr &callExpr);
+
 } // namespace primec::ir_lowerer

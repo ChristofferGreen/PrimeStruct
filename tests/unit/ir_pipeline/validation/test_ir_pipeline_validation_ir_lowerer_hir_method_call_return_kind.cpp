@@ -264,8 +264,8 @@ TEST_CASE(
   CHECK(resolveDefinition(withExpression, defMap) == nullptr);
 }
 
-TEST_CASE("hir method call: a method form of a call of a function names a definition only for a "
-          "standard-library helper") {
+TEST_CASE(
+    "hir method call: a free call of a program function is told from a standard-library helper") {
   MethodCallFixture fixture;
   const auto userFunction = fixture.addFunction("/at_unsafe", "i32");
   const auto helper = fixture.addFunction("/std/collections/map/at", "i32");
@@ -279,8 +279,10 @@ TEST_CASE("hir method call: a method form of a call of a function names a defini
   const DefinitionMap defMap = {{"/at_unsafe", &userDefinition},
                                 {"/std/collections/map/at", &helperDefinition}};
 
-  CHECK(resolveDefinition(user, defMap) == nullptr);
+  CHECK(resolveDefinition(user, defMap) == &userDefinition);
   CHECK(resolveDefinition(stdlib, defMap) == &helperDefinition);
+  CHECK(primec::ir_lowerer::callsProgramFunctionInHir(user));
+  CHECK_FALSE(primec::ir_lowerer::callsProgramFunctionInHir(stdlib));
 }
 
 TEST_CASE("hir method call: a non-method call resolves by its path") {

@@ -11,6 +11,7 @@
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include <cstdio>
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -274,6 +275,10 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   if (expr.isMethodCall ||
       (!isCountCall && !isCapacityCall && !isAccessCall && !isVectorMutatorCall) ||
       expr.args().size() != expectedArgCount) {
+    return CountMethodFallbackResult::NotHandled;
+  }
+  // A call of a function of the program that shares a builtin's name is that function, not a collection access.
+  if (callsProgramFunctionInHir(expr)) {
     return CountMethodFallbackResult::NotHandled;
   }
 

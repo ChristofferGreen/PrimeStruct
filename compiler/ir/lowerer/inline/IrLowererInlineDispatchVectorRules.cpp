@@ -13,6 +13,7 @@
 #include "inline/IrLowererInlineNativeCallDispatchFileLocal.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/ast/AstCallPathHelpers.h"
@@ -73,6 +74,10 @@ bool InlineCallDispatcher::isVectorMutatorCallName(const Expr &callExpr) {
 InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr() {
   const bool isVectorMutatorCall = isVectorMutatorCallName(expr);
   if (expr.isMethodCall || !isVectorMutatorCall || expr.args().empty()) {
+    return InlineCallDispatchResult::NotHandled;
+  }
+  // A call of a function of the program that shares a mutator's name is that function, not a vector mutation.
+  if (callsProgramFunctionInHir(expr)) {
     return InlineCallDispatchResult::NotHandled;
   }
 

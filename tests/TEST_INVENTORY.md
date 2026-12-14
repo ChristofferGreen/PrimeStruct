@@ -7041,7 +7041,7 @@ Total: 12551 test cases across 741 files.
 - hir method call: a call with no HIR expression is not answered
 - hir method call: a method call resolves to the definition its HIR expression names
 - hir method call: a method call of a builtin or without a HIR expression has no definition
-- hir method call: a method form of a call of a function names a definition only for a 
+- hir method call: a free call of a program function is told from a standard-library helper
 - hir method call: a non-method call resolves by its path
 
 ### test_ir_pipeline_validation_ir_lowerer_hir_return_fact_decisions.cpp

@@ -3377,6 +3377,7 @@ are left unarchived.
 | TODO-7571 | The arm64 string arena routines run in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7592 | The HIR types `at` of a stdlib vector instance (a wait result of a vector task) as the vector | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7595 | The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7596 | A user free function whose first parameter is a by-value struct cannot be the definition of a lowered metho... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 
 <!-- INDEX-END -->
 

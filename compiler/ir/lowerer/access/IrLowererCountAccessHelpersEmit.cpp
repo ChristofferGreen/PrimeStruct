@@ -17,6 +17,7 @@
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
+#include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/frontend/SemanticProduct.h"
@@ -572,9 +573,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       rewrittenStringTarget.mutableTemplateArgs().clear();
     } else {
       std::string sourceMethodAccessName;
-      if (isSourceMethodStringKeyValueAccessTarget(
-              rewrittenStringTarget, semanticProgram, semanticIndex,
-              &sourceMethodAccessName)) {
+      if (!callsProgramFunctionInHir(rewrittenStringTarget) &&
+          isSourceMethodStringKeyValueAccessTarget(
+              rewrittenStringTarget, semanticProgram, semanticIndex, &sourceMethodAccessName)) {
         rewrittenStringTarget.setName(sourceMethodAccessName);
         rewrittenStringTarget.mutableNamespacePrefix().clear();
         rewrittenStringTarget.isMethodCall = true;

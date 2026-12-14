@@ -1,5 +1,6 @@
 #include "access/IrLowererCollectionAccessCalls.h"
 
+#include "inference/IrLowererHirReturnFacts.h"
 #include <optional>
 #include <utility>
 
@@ -478,7 +479,10 @@ private:
           }
           return emitInlineDefinitionCall(methodExpr, methodCallee, localsIn, true);
         };
-        if (const Definition *methodCallee = resolveMethodCallDefinition(methodExpr, localsIn);
+        if (const Definition *methodCallee =
+                callsProgramFunctionInHir(accessExpr)
+                    ? nullptr
+                    : resolveMethodCallDefinition(methodExpr, localsIn);
             methodCallee != nullptr) {
           error = priorError;
           return emitAccessMethodCall(*methodCallee);

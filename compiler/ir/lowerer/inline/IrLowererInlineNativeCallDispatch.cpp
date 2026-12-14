@@ -175,22 +175,6 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
       if (expr.args().size() == 2 && resolveVectorHelperAliasName(expr, directVectorHelperName) &&
           (directVectorHelperName == "at" || directVectorHelperName == "at_unsafe")) {
         return InlineCallDispatchResult::NotHandled;
-        Expr methodExpr = expr;
-        methodExpr.isMethodCall = true;
-        methodExpr.isFieldAccess = false;
-        methodExpr.markRewritten();
-        methodExpr.mutableNamespacePrefix().clear();
-        methodExpr.setName(directVectorHelperName);
-        if (const Definition *methodCallee = resolveMethodCallDefinition(methodExpr)) {
-          const auto emitResult = emitResolvedInlineDefinitionCall(
-              methodExpr, methodCallee, emitInlineDefinitionCall, error);
-          if (emitResult == ResolvedInlineCallResult::Emitted) {
-            return InlineCallDispatchResult::Emitted;
-          }
-          if (emitResult == ResolvedInlineCallResult::Error) {
-            return InlineCallDispatchResult::Error;
-          }
-        }
       }
     }
     if (directCallee != nullptr && isCollectionAccessReceiverExpr && !expr.args().empty() &&
