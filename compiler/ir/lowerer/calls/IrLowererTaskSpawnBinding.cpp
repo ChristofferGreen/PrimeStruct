@@ -341,7 +341,9 @@ bool emitTaskBlockSpawn(const Expr &stmt,
               ? taskArgs[argIndex]->args().front()
               : *taskArgs[argIndex];
       argumentBinding.mutableArgs().front() = vectorSource;
+      // The binding holds the argument: its type is the HIR type of that expression.
       argumentBinding.semanticNodeId = 0;
+      argumentBinding.rewrittenFromNodeId = vectorSource.hirNodeId();
       if (!emitStatement(argumentBinding, localsIn)) {
         return false;
       }
@@ -384,7 +386,9 @@ bool emitTaskBlockSpawn(const Expr &stmt,
     argumentMut.name = "mut";
     argumentBinding.mutableTransforms().push_back(std::move(argumentMut));
     argumentBinding.mutableArgs().front() = *taskArgs[argIndex];
+    // The binding holds the argument: its type is the HIR type of that expression.
     argumentBinding.semanticNodeId = 0;
+    argumentBinding.rewrittenFromNodeId = taskArgs[argIndex]->hirNodeId();
     if (!emitStatement(argumentBinding, localsIn)) {
       return false;
     }
@@ -616,6 +620,8 @@ std::optional<bool> tryLowerTaskSpawnBinding(const Expr &stmt,
   }
   Expr loweredTaskResultStmt = stmt;
   loweredTaskResultStmt.mutableTransforms() = bindingTypeExpr.transforms();
+  // The local holds the result of the spawned call: its type is the HIR type of that call.
+  loweredTaskResultStmt.rewrittenFromNodeId = spawnedTaskCall.hirNodeId();
   loweredTaskResultStmt.mutableArgs().front() = std::move(spawnedTaskCall);
   loweredTaskResultStmt.semanticNodeId = 0;
   if (!replaceTaskTransformWithResultType(loweredTaskResultStmt, taskResultType)) {

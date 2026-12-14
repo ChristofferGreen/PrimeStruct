@@ -291,7 +291,8 @@ TEST_CASE("hir binding facts: the this of a struct helper is a reference to its 
   CHECK_FALSE(primec::ir_lowerer::isStructHelperThisParam(userThis));
 }
 
-TEST_CASE("hir binding facts: a copy of a binding that spells the semantic type keeps the HIR local of the original") {
+TEST_CASE("hir binding facts: a copy of a binding that spells the semantic type keeps the HIR "
+          "local of the original") {
   primec::HirModule module;
   primec::HirFunction function;
   function.id = 1;
