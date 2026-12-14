@@ -289,9 +289,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the cause is named with evidence, and fixed with a test or shown to be outside the repo
   - stop_rule: the one abort; no other test changes.
 
-- [ ] TODO-6390: A snapshot run's picture costs 23 to 35 MB of the process's peak footprint
+- [~] TODO-6390: A snapshot run's picture costs 23 to 35 MB of the process's peak footprint
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-02
   - phase: Editor memory (markdown preview)
   - parallel_track: editor-memory
