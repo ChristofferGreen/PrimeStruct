@@ -151,7 +151,7 @@ of sync with them.
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
-| TODO-7643 | Delete the bindings-side `IrLowererUninitialized*` helpers that the struct inference left unused | blocked | gemini-audit |
+| TODO-7670 | Delete the six production-dead storage resolvers of `IrLowererUninitializedTypeHelpers` and re-point their tests | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -746,21 +746,20 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
-- [~] TODO-7643: Delete the bindings-side `IrLowererUninitialized*` helpers that the struct inference left unused
+- [ ] TODO-7670: Delete the six production-dead storage resolvers of `IrLowererUninitializedTypeHelpers` and re-point their tests
   - owner: ai
-  - status: blocked
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - blocked_on: TODO-7642, TODO-7618
-  - created_at: 2026-12-14
+  - status: ready
+  - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
   - parallel_track: gemini-audit
-  - depends_on: TODO-7642
-  - scope: `compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.{h,cpp}`, `IrLowererUninitializedBinding.*` and `IrLowererUninitializedSetupBuilders.cpp` (lang-b's area while TODO-7618 is open): after TODO-7642 only `makeInferStructExprPath...` of the setup builders reaches the struct inference; read the field binding index and struct layout setup from the HIR, delete what no caller reads, and the files when empty. First, delete the declarations in `IrLowererUninitializedTypeHelpers.h` that TODO-7642 left without definition or caller: `inferStructPathFromCallTargetWithFieldBindingIndex`, `inferStructPathFromCallTargetWithFieldBindingIndexAndVisited`, `inferStructReturnPathFromDefinitionMapWithVisited`, `inferStructReturnPathFromDefinitionMap`, `inferStructReturnPathFromDefinitionMapByCallTargetWithFieldIndexWithVisited`, `inferStructReturnPathFromDefinitionMapByCallTargetWithFieldIndex` and the 7-argument `inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex`; the callback aliases they used (`InferDefinitionStructReturnPathFn`, `InferDefinitionStructReturnPathWithVisitedFn`) and the unused parameters of `makeInferStructExprPath...` go with them.
+  - depends_on: TODO-7643
+  - scope: `compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.{h,cpp}`: after TODO-7643 six public functions have no production caller, only unit tests: `hasUninitializedFieldBindingsForStructPath`, `resolveUninitializedFieldStorageAccess`, `resolveUninitializedFieldStorageCandidate`, `resolveUninitializedFieldStorageTypeInfo`, `resolveUninitializedStorageAccess` and `resolveUninitializedStorageAccessWithFieldBindings`. They are thin forwards to the `...WithDefinitions` functions in the anonymous namespace of the same file (an empty definition map). Delete them. Their tests (`test_ir_pipeline_validation_ir_lowerer_uninitialized_type_helpers_resolve_field_storage_access.cpp`, `..._infer_call_target_struct_paths_with_visited_fiel.cpp`, `..._struct_type_helpers_skip_unsupported_struct_value_paths.cpp` line 609) are re-pointed at the live `resolveUninitializedStorageAccessFromDefinitions` / `...FromDefinitionFieldIndex` with the same sources and assertions, or deleted where a test of the live function already pins the behaviour (name each in the commit). Also drop the unused parameters of `makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex` (defined in `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp`, owned by lang-a while TODO-7518 is open: tell the coordinator before editing it).
   - acceptance:
-    - the files are deleted or each remaining function is named with its caller in this block
+    - none of the six functions is declared or defined
+    - every behaviour their tests pinned is still pinned through a live function
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
-  - stop_rule: the files named here.
+  - stop_rule: the six functions and their tests only.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai

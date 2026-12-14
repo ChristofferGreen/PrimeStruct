@@ -51,10 +51,6 @@ using CollectUninitializedFieldBindingsFn =
 using ResolveDefinitionNamespacePrefixFn = std::function<std::string(const std::string &structPath)>;
 using ResolveUninitializedFieldTypeInfoFn =
     std::function<bool(const std::string &typeText, const std::string &namespacePrefix, UninitializedTypeInfo &out)>;
-using InferStructReturnExprWithVisitedFn =
-    std::function<std::string(const Expr &, std::unordered_set<std::string> &)>;
-using InferDefinitionStructReturnPathWithVisitedFn =
-    std::function<std::string(const std::string &, std::unordered_set<std::string> &)>;
 
 struct UninitializedFieldStorageTypeInfo {
   const LocalInfo *receiver = nullptr;
@@ -331,49 +327,6 @@ UninitializedFieldBindingIndex buildUninitializedFieldBindingIndexFromStructLayo
     const StructLayoutFieldIndex &fieldIndex);
 bool hasUninitializedFieldBindingsForStructPath(const UninitializedFieldBindingIndex &fieldIndex,
                                                 const std::string &structPath);
-std::string inferStructPathFromCallTargetWithFieldBindingIndex(
-    const Expr &expr,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const InferDefinitionStructReturnPathFn &inferDefinitionStructReturnPath);
-std::string inferStructPathFromCallTargetWithFieldBindingIndexAndVisited(
-    const Expr &expr,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const InferDefinitionStructReturnPathWithVisitedFn &inferDefinitionStructReturnPath,
-    std::unordered_set<std::string> &visitedDefs);
-std::string inferStructReturnPathFromDefinitionMapWithVisited(
-    const std::string &defPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const InferStructReturnExprWithVisitedFn &inferStructReturnExprPath,
-    std::unordered_set<std::string> &visitedDefs);
-std::string inferStructReturnPathFromDefinitionMap(
-    const std::string &defPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const InferStructReturnExprWithVisitedFn &inferStructReturnExprPath);
-std::string inferStructReturnPathFromDefinitionMapByCallTargetWithFieldIndexWithVisited(
-    const std::string &defPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    std::unordered_set<std::string> &visitedDefs);
-std::string inferStructReturnPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const std::string &defPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex);
-std::string inferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot);
 InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
