@@ -116,7 +116,7 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
+| TODO-7609 | The editor's preview window holds 100 MB of graphics memory after its page loads, in some runs | ready | editor-memory |
 | TODO-7581 | A person runs the hand checks the IDE and inspector leaves left pending | ready | ide-hand-checks |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
@@ -203,7 +203,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
-- Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs), TODO-6390 (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
+- Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
 - Startup (wait on a person): TODO-5603 (real-launch baseline, a person measures), TODO-6019 (`make.prime` build starts as fast as the script's, a person measures); deferred TODO-5821 (first toolbar, a person)
 - macOS manual check (needs macOS and a person): TODO-5545 (AppKit smoke checklist)
 - HTTPS: ready TODO-6359 (benchmark on an idle machine), TODO-6367 (real Let's Encrypt staging certificate, a person on a public machine)
@@ -274,22 +274,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the cause is named with evidence, and fixed with a test or shown to be outside the repo
   - stop_rule: the one abort; no other test changes.
 
-- [~] TODO-6390: A snapshot run's picture costs 23 to 35 MB of the process's peak footprint
+- [ ] TODO-7609: The editor's preview window holds 100 MB of graphics memory after its page loads, in some runs
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-02
+  - created_at: 2026-12-14
   - phase: Editor memory (markdown preview)
   - parallel_track: editor-memory
-  - depends_on: none (TODO-6385 landed)
-  - scope: Measured by TODO-6385 (native editor, `sample.loaded.app` against `sample.after_picture.app`): the picture adds 23 MB for the empty editor and 31 to 35 MB with a preview, so every `/usr/bin/time -l` peak of a snapshot run (and every number earlier in this lane, 44 MB for the empty editor against 22.6 MB in use) is mostly the picture: the 1760 by 1024 bitmap (6.9 MB CGIMAGE), a second 6.9 MB buffer for the PNG encoding and untagged encoder memory. `captureSnapshot` (runtime/ui/src/appkit/NativeUiAppKit.mm) could render into a smaller transient (a tile at a time into the PNG destination, or one bitmap handed to the encoder without a copy) so the peak of a snapshot run is close to the app's real footprint. Test-only memory, no effect on a person's editor; it makes the peak numbers of the lane, and of every AppKit test run, honest.
-  - repro: `PRIMESTRUCT_UI_SNAPSHOT=<png> PRIMESTRUCT_UI_MEMORY_REPORT=<txt>` on a natively bundled editor: `sample.after_picture.app` minus `sample.loaded.app`.
+  - scope: Found with TODO-6390: in a native editor with the preview on (`PrimeStruct_native_ui_appkit_scroll_memory`), `ledger_tag_graphics_footprint` goes from 16 KB at the first idle to 100.6 MB at `sample.loaded`, so the app footprint reads 223 MB and not the 97 MB it has before the page. The graphics memory is the web view's compositor surfaces charged to the app; it is released by itself before the snapshot picture in about half of the runs (`sample.before_capture.app` 122 MB), and otherwise by `drawPreviewWeb`, so the footprint of a snapshot run is bimodal (122 MB or 223 MB at the picture) and every footprint number of the editor lane that is read with the preview on carries 100 MB that is not the app's. Find what holds the surfaces (the web view of a window that is never shown in a snapshot run, or the preview of a person's window too) and release or avoid them; if only a snapshot run holds them, make the report say so.
+  - repro: `ctest -R "native_ui_appkit_scroll_memory"` eight times and read `sample.loaded.graphics` and `sample.before_capture.app` in build-release/native_ui_appkit_scroll/memory/memory.txt: 100646912 at loaded in every run, and 122 or 223 MB at `before_capture`.
   - acceptance:
-    - the difference between those two samples is under 10 MB for the empty editor, recorded in docs/roadmap/todo_log.md with the before numbers
-    - the snapshot picture is byte-identical to before for the existing screenshot tests
+    - the cause is named with the samples; a person's window with a preview is measured (needs no window: use the snapshot run) and the graphics memory is either not held or reported apart from the app's footprint
     - full release gate green
-  - stop_rule: the memory the picture's capture and encoding use; no change to what is drawn.
-  - finding: 2026-12-14 draining the autorelease pool of `captureSnapshot` (done, `captureSnapshotInPool` in a pool) takes 16 MB off `sample.after_picture.app` in every run, PNG byte-identical (sha fed9a1f8...), but the leaf stays open: in this environment `sample.loaded.app` is 223 MB (the empty-editor 22 MB claim no longer holds: the loaded sample is dominated by a transient the later sample does not contain), and `app_peak` after the picture is bimodal run to run (8 runs before: +0.0 to +31 MB over loaded; 6 runs after: +0.0 or +31 MB), so "after_picture minus loaded under 10 MB" is neither measurable nor decided by the picture. The next step is a measurement that isolates the picture (a sample just before `captureSnapshot` against one just after it, in the same run), then tile or no-copy encoding if the bitmap itself is the peak; the PNG encoder through ImageIO changed the bytes of the PNG, so it is not an option.
+  - stop_rule: the preview's graphics memory; no change to what is drawn.
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai

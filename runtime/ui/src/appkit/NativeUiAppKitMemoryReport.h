@@ -21,6 +21,8 @@ struct MemorySample {
   uint64_t appFootprint = 0;     // phys_footprint of this process (task_info, TASK_VM_INFO)
   uint64_t appPeakFootprint = 0; // the peak of that ledger so far
   uint64_t mallocInUse = 0;      // bytes in live malloc blocks (all zones)
+  uint64_t appGraphics =
+      0; // the part of the footprint the ledger tags as graphics (IOSurface, GPU buffers)
   uint64_t mallocAllocated = 0;  // bytes the malloc zones hold from the system
   struct Web {
     int32_t pid = 0;        // 0 when WebKit gave no process id

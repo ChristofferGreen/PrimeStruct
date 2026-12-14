@@ -7,6 +7,7 @@
 #include "primec/ui/PendingScriptCount.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -240,6 +241,37 @@ void dumpViews(NSView *view, int depth) {
   }
 }
 
+// Draws `view` into `rep` (made for `bounds`) one strip at a time and copies each strip's rows into the picture: the
+// transient memory of a draw grows with the area drawn, so a strip costs a fraction of the whole. A strip that does not
+// have the picture's pixel layout (or a view that does not draw the same in a strip) falls back to one draw of the whole.
+void drawViewInStrips(NSView *view, NSRect bounds, NSBitmapImageRep *rep) {
+  constexpr CGFloat StripHeight = 64;
+  const CGFloat scale = bounds.size.height > 0 ? static_cast<CGFloat>(rep.pixelsHigh) / bounds.size.height : 0;
+  const bool whole = scale <= 0 || scale != std::floor(scale) || rep.bitmapData == nullptr;
+  if (!whole) {
+    for (CGFloat offset = 0; offset < bounds.size.height; offset += StripHeight) {
+      @autoreleasepool {
+        const CGFloat height = std::min(StripHeight, bounds.size.height - offset);
+        // The strip's place in the view: rows count from the top of the picture.
+        const CGFloat y = view.isFlipped ? bounds.origin.y + offset
+                                         : bounds.origin.y + bounds.size.height - offset - height;
+        const NSRect strip = NSMakeRect(bounds.origin.x, y, bounds.size.width, height);
+        NSBitmapImageRep *part = [view bitmapImageRepForCachingDisplayInRect:strip];
+        if (part == nil || part.pixelsWide != rep.pixelsWide || part.bytesPerRow != rep.bytesPerRow ||
+            part.bitsPerPixel != rep.bitsPerPixel || part.pixelsHigh != static_cast<NSInteger>(height * scale)) {
+          [view cacheDisplayInRect:bounds toBitmapImageRep:rep];
+          return;
+        }
+        [view cacheDisplayInRect:strip toBitmapImageRep:part];
+        std::memcpy(rep.bitmapData + static_cast<size_t>(offset * scale) * rep.bytesPerRow, part.bitmapData,
+                    static_cast<size_t>(part.pixelsHigh) * part.bytesPerRow);
+      }
+    }
+    return;
+  }
+  [view cacheDisplayInRect:bounds toBitmapImageRep:rep];
+}
+
 void captureSnapshotInPool(NSWindow *menuWindow) {
   State &s = state();
   NSWindow *window = liveWindow(s.snapshotWindow);
@@ -265,8 +297,11 @@ void captureSnapshotInPool(NSWindow *menuWindow) {
   if (std::getenv("PRIMESTRUCT_UI_DUMP_WINDOW") != nullptr) {
     dumpViews(view, 0);
   }
-  [view cacheDisplayInRect:bounds toBitmapImageRep:rep];
+  primec::ui::appkit::memoryReportSample("capture_bitmap_made", {});
+  drawViewInStrips(view, bounds, rep);
+  primec::ui::appkit::memoryReportSample("capture_view_drawn", {});
   drawPreviewWeb(s.snapshotWindow, view, rep);
+  primec::ui::appkit::memoryReportSample("capture_web_drawn", {});
   if (menuWindow != nil) {
     // An open menu is a window of its own: draw it over the picture at its place.
     // The glass backdrop of a pop-up menu does not draw offscreen, but its item
@@ -325,6 +360,7 @@ void captureSnapshotInPool(NSWindow *menuWindow) {
     }
   }
   NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+  primec::ui::appkit::memoryReportSample("capture_png_encoded", {});
   NSString *path = toNSString(s.snapshotPath.c_str());
   NSError *error = nil;
   if (png == nil || ![png writeToFile:path options:NSDataWritingAtomic error:&error]) {
@@ -336,9 +372,11 @@ void captureSnapshotInPool(NSWindow *menuWindow) {
 void captureSnapshot(NSWindow *menuWindow = nil) {
   // The bitmap, the menu's bitmaps and the encoded PNG are autoreleased: drain them here, so the picture's memory is
   // given back before the next sample instead of at the end of the run-loop turn.
+  primec::ui::appkit::memoryReportSample("before_capture", {});
   @autoreleasepool {
     captureSnapshotInPool(menuWindow);
   }
+  primec::ui::appkit::memoryReportSample("after_capture", {});
 }
 
 // PRIMESTRUCT_UI_TABS_REPORT: the tabs of the snapshot window in tab-bar order, one line each (its path, or its

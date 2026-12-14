@@ -116,6 +116,11 @@ void appendLine(std::string &out, const char *format, ...) {
   out += buffer;
 }
 
+// A sample taken while the picture is made or after it (the readings of `captureSnapshot` and `finishMemoryReport`).
+bool isPictureSample(const std::string &label) {
+  return label == "after_picture" || label == "before_capture" || label == "after_capture" || label.rfind("capture_", 0) == 0;
+}
+
 unsigned long long wide(uint64_t value) { return static_cast<unsigned long long>(value); }
 
 } // namespace
@@ -193,6 +198,7 @@ void memoryReportSample(const std::string &label, const std::vector<NSView *> &w
   if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) == KERN_SUCCESS) {
     sample.appFootprint = info.phys_footprint;
     sample.appPeakFootprint = info.ledger_phys_footprint_peak;
+    sample.appGraphics = static_cast<uint64_t>(info.ledger_tag_graphics_footprint + info.ledger_tag_graphics_footprint_compressed);
   }
   malloc_statistics_t stats{};
   malloc_zone_statistics(nullptr, &stats);
@@ -245,7 +251,7 @@ void memoryReportWrite() {
   }
   // The headline is the last reading before the picture; the reading after it only shows what the picture cost.
   size_t headline = r.samples.size() - 1;
-  while (headline > 0 && r.samples[headline].label == "after_picture") {
+  while (headline > 0 && isPictureSample(r.samples[headline].label)) {
     --headline;
   }
   const MemorySample &last = r.samples[headline];
@@ -260,6 +266,7 @@ void memoryReportWrite() {
     const char *name = sample.label.c_str();
     appendLine(out, "sample.%s.app=%llu\n", name, wide(sample.appFootprint));
     appendLine(out, "sample.%s.app_peak=%llu\n", name, wide(sample.appPeakFootprint));
+    appendLine(out, "sample.%s.graphics=%llu\n", name, wide(sample.appGraphics));
     appendLine(out, "sample.%s.malloc_in_use=%llu\n", name, wide(sample.mallocInUse));
     appendLine(out, "sample.%s.malloc_allocated=%llu\n", name, wide(sample.mallocAllocated));
     for (size_t i = 0; i < sample.webs.size(); ++i) {
