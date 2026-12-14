@@ -3396,6 +3396,7 @@ are left unarchived.
 | TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7642 | Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`l... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7650 | `i8`, `i16`, `u16` and `u32` are types, literals and `convert<T>` targets in the frontend and semantics | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7661 | The missing-suffix integer literal error names every integer suffix | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->
 
