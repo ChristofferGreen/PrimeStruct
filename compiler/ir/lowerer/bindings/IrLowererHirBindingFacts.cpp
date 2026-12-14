@@ -8,6 +8,7 @@
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirScope.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
+#include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
 
@@ -123,6 +124,10 @@ ValueKind collectionElementKind(const std::string &base, const std::string &arg)
 
 Kind bindingKindOfHirType(const HirModule &module, TypeId typeId) {
   std::string normalized = typeTextOf(module, typeId);
+  // The record a call of the stdlib vector returns is a struct value, whatever the collection spelling of its path says.
+  if (isCollectionVectorRecordPath(normalized)) {
+    return Kind::Value;
+  }
   std::string base;
   std::string arg;
   if (collectionOfBindingType(normalized, base, arg) && (base == "vector" || base == "soa") &&
@@ -268,6 +273,21 @@ void setReferenceTargetInfoOfHirType(const HirModule &module, TypeId typeId, Loc
 const HirModule *currentHirModule() {
   const HirIndex *index = currentHirIndex();
   return index == nullptr ? nullptr : &index->module();
+}
+
+std::optional<TypeId> hirTypeIdOfBinding(const Expr &binding) {
+  if (const HirLocalDecl *local = hirLocalOfBinding(binding)) {
+    return local->typeId;
+  }
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || binding.semanticNodeId != 0 || binding.rewrittenFromNodeId == 0) {
+    return std::nullopt;
+  }
+  const HirExpr *value = index->findExpr(binding.rewrittenFromNodeId);
+  if (value == nullptr) {
+    return std::nullopt;
+  }
+  return value->typeId;
 }
 
 const HirLocalDecl *hirLocalOfBinding(const Expr &binding) {

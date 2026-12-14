@@ -68,6 +68,8 @@ Expr makeHiddenBinding(const Expr &arg, int32_t id, const Definition &callee) {
   hiddenBinding.sourceLine = arg.sourceLine;
   hiddenBinding.sourceColumn = arg.sourceColumn;
   hiddenBinding.mutableArgs().push_back(arg);
+  // The binding holds the value of `arg`: its type is the HIR type of that call.
+  hiddenBinding.rewrittenFromNodeId = arg.hirNodeId();
   if (std::optional<Transform> arrayType = declaredStructArrayType(callee); arrayType.has_value()) {
     hiddenBinding.mutableTransforms().push_back(std::move(*arrayType));
   }

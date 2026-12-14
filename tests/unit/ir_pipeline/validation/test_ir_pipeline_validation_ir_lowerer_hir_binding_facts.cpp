@@ -2,8 +2,11 @@
 #include "primec/support/Hash.h"
 #include "tests/support/ir_lowerer/IrLowererHelpers.h"
 #include "test_ir_pipeline_validation_helpers.h"
+#include "tests/support/ir_lowerer/IrLowererBindingTypeHelpers.h"
 #include "tests/support/ir_lowerer/IrLowererHirBindingFacts.h"
+#include "tests/support/ir_lowerer/IrLowererHirScope.h"
 
+#include <optional>
 #include <sstream>
 #include <string>
 
@@ -238,6 +241,39 @@ TEST_CASE("hir binding facts: a vector path spells its element as the resolved s
   }
   // Leaving the scope drops the resolver: an element is hashed as written again.
   CHECK(specializedCollectionVectorRecordPathForElementType("String") == unresolved);
+}
+
+TEST_CASE("hir binding facts: the record a call of the stdlib vector returns is a value") {
+  BindingFactsFixture fixture;
+  const std::string record =
+      primec::ir_lowerer::specializedCollectionVectorRecordPathForElementType("/pkg/Item");
+  CHECK(fixture.kind(record) == Kind::Value);
+  CHECK(fixture.kind("vector</pkg/Item>") == Kind::Vector);
+}
+
+TEST_CASE("hir binding facts: a binding the lowerer builds for an expression has the type of that expression") {
+  primec::HirModule module;
+  primec::HirExpr value;
+  value.semanticNodeId = 41;
+  value.typeId = module.types.internFromText("array<i32>", module.symbols);
+  module.exprs.push_back(value);
+  const primec::ir_lowerer::HirLoweringScope scope(&module);
+
+  // A hidden binding names the expression it holds, as a rewrite names the node it replaces.
+  primec::Expr hidden;
+  hidden.isBinding = true;
+  hidden.rewrittenFromNodeId = 41;
+  const std::optional<primec::TypeId> typeId = primec::ir_lowerer::hirTypeIdOfBinding(hidden);
+  REQUIRE(typeId.has_value());
+  CHECK(*typeId == value.typeId);
+
+  primec::Expr unnamed;
+  unnamed.isBinding = true;
+  CHECK_FALSE(primec::ir_lowerer::hirTypeIdOfBinding(unnamed).has_value());
+  primec::Expr unknown;
+  unknown.isBinding = true;
+  unknown.rewrittenFromNodeId = 99;
+  CHECK_FALSE(primec::ir_lowerer::hirTypeIdOfBinding(unknown).has_value());
 }
 
 TEST_SUITE_END();

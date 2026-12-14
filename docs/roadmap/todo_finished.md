@@ -3387,6 +3387,7 @@ are left unarchived.
 | TODO-7598 | The vector record path is spelled alike by the HIR rule and the lowerer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7599 | The HIR types every expression whose fact path has a struct answer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7609 | The editor's preview window holds 100 MB of graphics memory after its page loads, in some runs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
+| TODO-7614 | The returned-array hidden binding has an HIR type instead of a transform | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 
 <!-- INDEX-END -->
 

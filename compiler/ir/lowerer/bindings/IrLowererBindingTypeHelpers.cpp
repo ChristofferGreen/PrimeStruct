@@ -748,8 +748,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   // A binding with a local in the HIR in scope is classified by the HIR type of that local. A binding the HIR has no local
   // for (a temporary, one the lowerer built, or a lowering with no HIR) keeps the semantic-product fact or type transforms.
   adapters.bindingKind = [semanticProgram, semanticIndex](const Expr &expr) {
-    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
-      return bindingKindOfHirType(*currentHirModule(), local->typeId);
+    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
+      return bindingKindOfHirType(*currentHirModule(), *hirType);
     }
     if (const SemanticProgramCollectionSpecialization *collectionFact =
             findSemanticProductCollectionSpecialization(*semanticIndex, expr);
@@ -789,8 +789,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
   };
   adapters.isStringBinding = [semanticProgram, semanticIndex](const Expr &expr) {
-    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
-      return isStringHirType(*currentHirModule(), local->typeId);
+    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
+      return isStringHirType(*currentHirModule(), *hirType);
     }
     if (const SemanticProgramBindingFact *bindingFact =
             findSemanticProductBindingFact(*semanticIndex, expr);
@@ -808,8 +808,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     return isStringBindingType(expr);
   };
   adapters.isFileErrorBinding = [semanticProgram, semanticIndex](const Expr &expr) {
-    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
-      return isFileErrorHirType(*currentHirModule(), local->typeId);
+    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
+      return isFileErrorHirType(*currentHirModule(), *hirType);
     }
     if (const SemanticProgramBindingFact *bindingFact =
             findSemanticProductBindingFact(*semanticIndex, expr);
@@ -828,8 +828,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   };
   adapters.bindingValueKind = [semanticProgram, semanticIndex](const Expr &expr,
                                                                LocalInfo::Kind kind) {
-    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
-      return bindingValueKindOfHirType(*currentHirModule(), local->typeId, kind);
+    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
+      return bindingValueKindOfHirType(*currentHirModule(), *hirType, kind);
     }
     if (const SemanticProgramCollectionSpecialization *collectionFact =
             findSemanticProductCollectionSpecialization(*semanticIndex, expr);
@@ -853,8 +853,8 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   };
   adapters.setReferenceArrayInfo = [semanticProgram, semanticIndex](const Expr &expr,
                                                                     LocalInfo &info) {
-    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
-      setReferenceTargetInfoOfHirType(*currentHirModule(), local->typeId, info);
+    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
+      setReferenceTargetInfoOfHirType(*currentHirModule(), *hirType, info);
       return;
     }
     if (const SemanticProgramCollectionSpecialization *collectionFact =
