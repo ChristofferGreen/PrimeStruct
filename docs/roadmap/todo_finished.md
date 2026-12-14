@@ -3371,6 +3371,7 @@ are left unarchived.
 | TODO-7559 | An `if` call the control-flow fallback resolves has no HIR expression | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7570 | The heap, thread-state and lock encodings the runtime blob left unused are deleted | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7571 | The arm64 string arena routines run in the runtime blob | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7595 | The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 
 <!-- INDEX-END -->
 

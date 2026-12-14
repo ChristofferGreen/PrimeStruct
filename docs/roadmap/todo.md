@@ -157,7 +157,6 @@ of sync with them.
 | TODO-7508 | The struct path of a `Pointer<uninitialized<soa<...>>>` binding differs between the semantic product and the HIR | ready | gemini-audit |
 | TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7596 | A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form | ready | gemini-audit |
-| TODO-7595 | The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | blocked | gemini-audit |
 | TODO-7515 | The lowerer derives a specialized vector struct path with another hash than the semantic product publishes | ready | gemini-audit |
 | TODO-7516 | A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR | ready | gemini-audit |
@@ -193,7 +192,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7509 (gemini-audit): Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
-- TODO-7595 (gemini-audit): The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did
 - TODO-7596 (gemini-audit): A user free function whose first parameter is a by-value struct cannot be the definition of a lowered method form
 
 ### Immediate Next 10
@@ -201,16 +199,15 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 1. TODO-7509
 2. TODO-7516
 3. TODO-7517
-4. TODO-7595
-5. TODO-7596
-6. TODO-6365
-7. TODO-6396
+4. TODO-7596
+5. TODO-6365
+6. TODO-6396
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7506, TODO-7507, TODO-7508, TODO-7515, TODO-7354, TODO-7356; unclaimed ready TODO-7509, TODO-7516, TODO-7517, TODO-7518 (after TODO-7517), TODO-7595 (control-flow fallback diagnostics), TODO-7596 (method/free distinction of the definition reader); TODO-7357 last (after TODO-6859's other children)
+- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7506, TODO-7507, TODO-7508, TODO-7515, TODO-7354, TODO-7356; unclaimed ready TODO-7509, TODO-7516, TODO-7517, TODO-7518 (after TODO-7517) (control-flow fallback diagnostics), TODO-7596 (method/free distinction of the definition reader); TODO-7357 last (after TODO-6859's other children)
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
@@ -285,19 +282,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - finding: the method form comes from `tryEmitNonMethodCountFallback` (`calls/IrLowererCallHelpers.cpp`), which re-dispatches a free call named like a collection builtin (`at`, `at_unsafe`, `count`, `push`, ...) as a method on each argument as the receiver, and emits the definition the resolver returns through the inline expansion; the other sites that build a method form from a free call are `IrLowererInlineNativeCallDispatch.cpp`, `IrLowererInlineDispatchVectorRules.cpp`, `IrLowererCollectionAccessCalls.cpp` and `IrLowererCountAccessHelpersEmit.cpp`. The HIR already names the callee of the free call, so these fallbacks are only needed for a call the HIR resolved to a standard-library helper. Dropping the `/std/` rule from the reader without changing them fails user_at_sources and wrapper_temporaries_user_shadow (a user `at_unsafe(maker, 3)`); returning no definition for every free HIR call fails seven more (a user-written `/std/collections/map/at` reached through `at(values, 2)`), so the rule has to move into those callers, which skip the fallback when the HIR callee of the original call is a program function. The reader now spells the rule through a named predicate and a comment.
   - stop_rule: the method/free distinction of the definition reader and its callers only.
-
-- [~] TODO-7595: The `if`/`match` fallback of the lowerer's call kind no longer reports diagnostics, and no test covers the ones it did
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-13
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), found while closing TODO-7527
-  - parallel_track: gemini-audit
-  - scope: `inferCallExprControlFlowFallbackKind` took an `errorInOut` and the AST helper `inferControlFlowCallReturnKind` could write a diagnostic into it (for example when the branches of an `if` or `match` do not agree). Since the call fallback kinds read the HIR type (TODO-7527) the callback never writes it. Find out which diagnostics the old path could produce (read the deleted `inferControlFlowCallReturnKind` use and `lowerMatchToIf` errors in git history), decide per diagnostic whether semantics already reports the case (then add a test that pins it) or the lowerer must report it (then move it to the HIR reader), and add a test per case. Repro: build a program whose `if` branches yield different kinds and compile it with `primec --emit=ir`; compare the diagnostic with a `primec` built before TODO-7527.
-  - acceptance:
-    - every diagnostic the old control-flow fallback could report is either shown to be reported by semantics, with a test, or reported from the HIR path, with a test
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the control-flow fallback diagnostics only.
 
 - [ ] TODO-6365: `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer
   - owner: ai

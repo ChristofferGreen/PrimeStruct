@@ -49,6 +49,42 @@ main() {
   CHECK(runCommand(runCmd) == 20);
 }
 
+// The lowerer reports no diagnostic of its own for a malformed `match` (it once could, while inferring the kind of an
+// `if` or `match` call): the semantic pass rejects each shape before lowering, with these messages.
+TEST_CASE("rejects a malformed match before lowering") {
+  struct Case {
+    const char *name;
+    const char *matchText;
+    const char *message;
+  };
+  const Case cases[] = {
+      {"trailing_block",
+       "match(value, case(1i32) { 5i32 }, else() { 6i32 }) { 1i32 }",
+       "match does not accept trailing block arguments"},
+      {"case_without_block",
+       "match(value, case(1i32), else() { 6i32 })",
+       "match cases require pattern and block"},
+      {"without_else",
+       "match(value, case(1i32) { 5i32 }, case(2i32) { 6i32 }, 7i32)",
+       "match requires final else block"},
+      {"without_cases", "match(value, case(1i32) { 5i32 })", "match requires value, cases, else"},
+  };
+  for (const Case &testCase : cases) {
+    CAPTURE(testCase.name);
+    const std::string source =
+        std::string("[return<int>]\nmain() {\n  [i32] value{1i32}\n  return(") +
+        testCase.matchText + ")\n}\n";
+    const std::string srcPath =
+        writeTemp(std::string("vm_match_reject_") + testCase.name + ".prime", source);
+    const std::string errPath = (std::filesystem::temp_directory_path() /
+                                 (std::string("primec_vm_match_reject_") + testCase.name + ".err"))
+                                    .string();
+    const std::string runCmd = "./primec --emit=vm " + srcPath + " --entry /main 2> " + errPath;
+    CHECK(runCommand(runCmd) == 2);
+    CHECK(readFile(errPath).find(testCase.message) != std::string::npos);
+  }
+}
+
 TEST_CASE("runs vm with single task spawn wait") {
   const std::string source = R"(
 [return<i32> effects(none)]

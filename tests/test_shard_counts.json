@@ -72,7 +72,7 @@
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.text_filters|--source-file=*test_compile_run_text_filters_summary_transform.cpp": 9,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.text_filters|--source-file=*test_compile_run_text_filters_text_rules.cpp": 32,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.collections|--source-file=*test_compile_run_vm_collections_*.cpp": 611,
-    "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.core|--source-file=*test_compile_run_vm_core_*.cpp": 104,
+    "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.core|--source-file=*test_compile_run_vm_core_*.cpp": 105,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.core|--source-file=*test_compile_run_vm_result_exit_codes.cpp": 12,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.math|--source-file=*test_compile_run_vm_math.cpp": 17,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.vm.outputs|--source-file=*test_compile_run_vm_outputs.cpp": 37,
