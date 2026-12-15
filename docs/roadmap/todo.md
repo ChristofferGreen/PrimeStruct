@@ -177,6 +177,7 @@ of sync with them.
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
 | TODO-7666 | `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range | ready | ffi-core |
 | TODO-7667 | A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout` | ready | ffi-core |
+| TODO-7675 | Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them | ready | ffi-core |
 | TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | ready | ffi-core |
 | TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | blocked | ffi-core |
 | TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | blocked | ffi-core |
@@ -1112,6 +1113,20 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the struct layout validation and one test.
   - repro: `[struct]\nP() {\n  [i16] x{1}\n}` plus `[return<int>] main() { return(0) }` fails with `unknown struct type for layout: i16`.
 
+- [ ] TODO-7675: Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
+  - parallel_track: ffi-core
+  - scope: `canonicalHostTypeName` in `compiler/sema/include/primec/semantics/HostDefinitions.h` maps only `i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool` and `string` to a host spelling, so a `[host]` function (and, later, an `[extern]` import, TODO-7620) cannot take or return an `i8`, `i16`, `u16` or `u32`. Add the four spellings, carry them through the host call lowering (an `i32` slot for the first three, an `i64` slot for `u32`) and the VM host-call marshaling, and reject a host return whose value is outside the width.
+  - acceptance:
+    - a `[host]` function with an `i16` parameter and a `u32` return runs on the VM with the value cut to the width at the boundary
+    - a negative test: a host definition with an unsupported parameter type still names the type in its diagnostic
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the host spelling, the lowering of host calls with these types and the VM marshaling; foreign (`CallForeign`) imports are TODO-7622.
+  - repro: `[host] h([i16] x)` with a `main` calling it: `canonicalHostTypeName("i16")` is `nullopt`, so the definition is rejected as having an unsupported host type.
+
 - [ ] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
   - owner: ai
   - status: ready
@@ -1176,7 +1191,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core
-  - depends_on: TODO-7631
+  - depends_on: TODO-7631, TODO-7675
   - scope: Support `[extern(...)]` on `[namespace extern(abi=..., lib=..., header=...)]` and function declarations (`[extern(symbol=..., abi=...)]`) with empty bodies, keeping `[host]` distinct. Add `ffi` to the capability/effect taxonomy (excluded from default `io_out` and blocked by `--profile build`). Enforce that raw `[extern]` declarations are implicitly `[unsafe_api]` and `effects(ffi)` unless explicitly narrowed with `[trusted]` or narrower `effects(...)`.
   - implementation_notes: follow `compiler/sema/include/primec/semantics/HostDefinitions.h` for declaration validation and update `semanticValidationPassManifest()` in `compiler/sema/include/primec/semantics/SemanticValidationPlan.h` if a new validation pass is added.
   - acceptance:
