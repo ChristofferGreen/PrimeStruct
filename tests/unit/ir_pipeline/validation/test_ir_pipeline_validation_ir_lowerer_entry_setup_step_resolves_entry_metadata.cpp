@@ -1031,6 +1031,7 @@ TEST_CASE("ir lowerer inference expr-kind base setup wires callback") {
   primec::Expr literalExpr;
   literalExpr.setKind(primec::Expr::Kind::Literal);
   literalExpr.isUnsigned = true;
+  literalExpr.intWidth = 64;
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK(state.inferLiteralOrNameExprKind(literalExpr, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::UInt64);
