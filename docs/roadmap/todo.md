@@ -198,14 +198,16 @@ of sync with them.
 | TODO-7719 | Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions | ready | verify-proptest |
 | TODO-7720 | Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner | blocked | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
-| TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | blocked | verify-ssa |
-| TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | blocked | verify-smt |
-| TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | blocked | verify-smt |
-| TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | blocked | verify-smt |
-| TODO-7726 | Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics | blocked | verify-agent-ux |
-| TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | blocked | verify-agent-ux |
-| TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | blocked | verify-advanced |
-| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | blocked | verify-advanced |
+| TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
+| TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | deferred | verify-smt |
+| TODO-7724 | Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit` | deferred | verify-smt |
+| TODO-7725 | Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/` | deferred | verify-smt |
+| TODO-7726 | Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics | deferred | verify-agent-ux |
+| TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
+| TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
+| TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | deferred | verify-advanced |
+| TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | ready | verify-prereq |
+| TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | deferred | verify-prereq |
 
 ### Ready Now
 
@@ -242,7 +244,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready TODO-7619 (narrow scalars); blocked Phase 1 TODO-7631 -> TODO-7620 -> TODO-7621 -> TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner); Phase 2 TODO-7721 -> TODO-7722 (Tier 1 SSA interval solver and check erasure); Phase 3 TODO-7723 -> TODO-7724 -> TODO-7725 (proof transforms, Tier 2 SMT-LIB2 `primec --prove`, vacuity and proof cache); Phase 4 TODO-7726, TODO-7727 (VM counterexample replay diagnostics, outline Trust Debt and Trust Lens); Phase 5 TODO-7728 -> TODO-7729 (framed mutation, `[test prove]`, struct invariants, refinement aliases, lemmas)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); waiting on the owner TODO-7740 (`i32`/`i64` overflow meaning); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -251,7 +253,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7619, TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
-6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721 -> TODO-7722; Phase 3 TODO-7723 -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729.
+6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (prerequisites TODO-7740, TODO-7741; Phase 3 TODO-7723 -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
@@ -1445,27 +1447,29 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7722: Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7721
+  - status: deferred
   - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 2 (`docs/architecture/FormalVerificationPlan.md`)
+  - phase: Formal Verification — Phase 6 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-ssa
-  - depends_on: TODO-7721
-  - scope: Consume Tier 1 (and later Tier 2) proof discharge facts in an `SsaModule` optimization pass that erases statically proved bounds checks, division-by-zero traps, and redundant `require`/`ensure` runtime checks while preserving exact trapping behavior on all unproved checks.
+  - depends_on: TODO-7721, TODO-7725
+  - deferred_reason: moved to the last phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15): a bug in the analysis would turn a trap into silent memory corruption, so erasure waits until the proof pipeline is trusted.
+  - scope: Consume Tier 1 (and later Tier 2) proof discharge facts in an `SsaModule` optimization pass that erases statically proved bounds checks, division-by-zero traps, and redundant `require`/`ensure` runtime checks while preserving exact trapping behavior on all unproved checks. Erasure is opt-in behind an explicit flag and off by default.
   - acceptance:
     - golden SSA IR dump tests verify proved bounds and `require` checks disappear while unproved checks remain intact
     - differential VM vs native/`optexe` compile-run tests confirm identical results and fault behavior across checked and erased paths
+    - every existing compile-run case produces identical output and traps with erasure on and off
+    - without the flag, emitted code is byte-identical to before
     - `./scripts/compile.sh --release` passes
   - stop_rule: `SsaModule` check erasure pass and differential tests only.
 
 - [ ] TODO-7723: Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7719
+  - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
   - depends_on: TODO-7719
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
   - scope: Add parser and semantic validation for `[prove]`, `[prove(bounded(N))]`, `[namespace pure prove]`, loop-header `[invariant(...)]` and `[decreases(...)]` on `for`/`while`, body `assert(pred)`, `[ghost]` locals/parameters, and `assume("reason", pred)` (requiring a non-empty reason string). Enforce `[pure]` on `[prove]` definitions in v1, validate that `ghost` bindings never flow into non-ghost runtime expressions, publish proof annotations in the semantic product, and erase `[ghost]`/`assert`/`invariant`/`decreases` before VM/native/C++/Wasm codegen.
   - acceptance:
     - parser, semantic, and negative diagnostic tests cover all new transforms, ghost-to-runtime leakage rejection, missing `assume` reason string rejection, and non-pure `[prove]` rejection
@@ -1475,27 +1479,29 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7724: Add Tier 2 SSA-to-SMT-LIB2 VC generation and `primec --prove` driver with deterministic `rlimit`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7721, TODO-7723
+  - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
-  - depends_on: TODO-7721, TODO-7723
-  - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds, division-by-zero, and signed-overflow VCs). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
+  - depends_on: TODO-7721, TODO-7723, TODO-7740
+  - implementation_notes: before writing VC generation, decide whether VCs are built from the HIR/semantic product (where quantifiers, struct meaning and contracts live) or from `SsaModule`, and record the choice in section 5 of the plan.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first. Needs TODO-7740 for the overflow obligation.
+  - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds and division-by-zero VCs; an overflow VC only as TODO-7740 decides). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
   - acceptance:
     - deterministic SMT-LIB2 golden tests verify exact VC output for `index_of_max` and `binary_search` without requiring an external solver
+    - tests that need a solver skip with an explicit message when none is installed
     - when Z3 is available, `primec --prove` discharges `index_of_max` and `binary_search` and rejects broken variants (off-by-one, `(lo + hi) / 2` overflow, missing termination decrease)
     - `./scripts/compile.sh --release` passes
   - stop_rule: Tier 2 SMT-LIB2 VC generation and `primec --prove` solver execution for pure functions only; vacuity/cache is `TODO-7725` and VM counterexample replay is `TODO-7726`.
 
 - [ ] TODO-7725: Add automatic vacuity checks, `--prove-strict`, and content-addressed `.ps/proof-cache/`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7724
+  - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
   - depends_on: TODO-7724
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
   - scope: Add automatic vacuity checks (`sat(require)` rejecting contradictory preconditions and `sat(require && !ensure)` warning on tautological postconditions) to `primec --prove`, add `--prove-strict` rejecting any `assume(...)` or `bounded(N)` in CI/release mode, and add a content-addressed proof cache in `.ps/proof-cache/` keyed by `(canonical_vc_hash, solver_version, rlimit)` so unchanged definitions and callers of helpers with unchanged `ensure(...)` skip redundant solver runs.
   - acceptance:
     - tests verify `require(false)` fails vacuity check, `ensure(true)` emits a vacuity warning, and `--prove-strict` rejects `assume("...", ...)` and `[prove(bounded(N))]`
@@ -1505,12 +1511,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7726: Add SMT-to-VM counterexample replay and 4-class structured JSON proof diagnostics
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7724
+  - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-agent-ux
   - depends_on: TODO-7724
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
   - scope: Parse SMT counterexample models on failed VCs, execute concrete inputs on the deterministic VM to distinguish real bugs from weak loop invariants, and emit 4 structured JSON diagnostic classes under `primec --prove --emit-diagnostics`: `counterexample_confirmed` (with concrete input + VM execution trace), `invariant_too_weak` (symbolic inductive state + unconstrained locals), `callee_contract_insufficient` (naming the callee needing a stronger `ensure`), and `solver_timeout` (naming the VC and quantifier/nonlinear hotspots).
   - acceptance:
     - tests verify `(lo + hi) / 2` overflow produces `counterexample_confirmed` with `vm_verified: true` and concrete inputs, while a missing `invariant(0 <= best)` in `index_of_max` produces `invariant_too_weak` listing `best`
@@ -1520,12 +1526,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7727: Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7720, TODO-7725
+  - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-agent-ux
   - depends_on: TODO-7720, TODO-7725
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
   - scope: Extend `primec --emit=outline` to publish `proof_status` (`none`, `property_tested`, `bounded(N)`, `proved`, `failed`), `vacuity_status`, and transitive `trust_debt` (counting `assume`, `bounded`, and unproved callees), aggregate them across `[namespace]` nodes, and update `/std/outline` and PrimeScroll's Box View Trust Lens so boxes only display green `Proved` when transitive `trust_debt` is zero.
   - acceptance:
     - outline JSON snapshot tests verify `proof_status`, `vacuity_status`, and transitive `trust_debt` propagation from leaf to caller and namespace
@@ -1535,12 +1541,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7728: Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7724
+  - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
-  - depends_on: TODO-7724
+  - depends_on: TODO-7724, TODO-7741
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first. Needs TODO-7741: framing is unsound until `mut` reference exclusivity is enforced.
   - scope: Extend `[prove]` beyond `[pure]` to functions mutating exclusive `Reference<T> mut` parameters by translating exclusive borrows into pure input-to-output state transitions in VC generation, with `old(expr)` entry-state references, `modifies(place)` frame conditions (automatically framing immutable parameters and non-modified ranges as unchanged), and `[test prove]` promotion that verifies parameterized `[test require(...)]` `check(...)` assertions statically.
   - acceptance:
     - SMT-LIB2 golden and solver tests verify `reverse_in_place` and `fill_range` with `old(...)` and `modifies(...)`
@@ -1550,12 +1556,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7729: Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7728
+  - status: deferred
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
   - depends_on: TODO-7728
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
   - scope: Add `[struct invariant(...)]` (automatically proved at construction sites and mutating method exits, and assumed on entry whenever a value of the struct is received), erased refinement type aliases (`[type where(pred)] Alias { Base }` desugaring to boundary `require`/`ensure` obligations with zero runtime layout overhead), and `[lemma pure prove]` `void` inductive proof helpers erased before codegen.
   - acceptance:
     - `RingHeader` struct invariant example verifies division-by-zero safety of `% this.capacity` without repeating `require(this.capacity > 0)`
@@ -1563,3 +1569,27 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
+- [ ] TODO-7740: Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified
+  - owner: human
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
+  - parallel_track: verify-prereq
+  - scope: The narrow integers (`u8`, `i8`, `i16`, `u16`, `u32`) wrap by definition, but the spec does not say what `i32`/`i64` overflow means and no backend checks it. The proof plan needs this settled: with defined wrapping, overflow is an intent check written in `ensure(...)`, not a safety obligation; with a trap, every backend needs the check and `[prove]` can erase it. Write the decision into `docs/spec/type-system.md`; file an implementation leaf if the decision needs code.
+  - acceptance:
+    - the owner's decision is recorded in `docs/spec/type-system.md` with an example, and in section 3.1 of the plan
+  - stop_rule: the decision and its spec text; implementing a trap is a follow-up leaf.
+
+- [ ] TODO-7741: Reject a second live borrow of a place that a `mut` reference is borrowing
+  - owner: ai
+  - status: deferred
+  - deferred_reason: needs scoping against the borrow and slice design in `docs/spec/strings-and-views.md` and the alias/exclusivity rules named in `docs/spec/pointers-and-references.md`; prerequisite of TODO-7728 only.
+  - created_at: 2026-12-15
+  - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
+  - parallel_track: verify-prereq
+  - scope: Specify and enforce exclusivity for `Reference<T> mut`: while a `mut` reference to a place is live, the place is not read or borrowed through another name, and two `mut` references to overlapping places are not passed to one call. Reject violations in semantics with a diagnostic naming both borrows.
+  - acceptance:
+    - the rule is written into `docs/spec/pointers-and-references.md` as normative
+    - negative tests cover a second `mut` borrow, a read through the original name while the borrow is live, and two overlapping `mut` arguments to one call; positive tests cover disjoint fields and sequential borrows
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: exclusivity of `mut` references only; `Pointer<T>` and `unsafe` code stay outside the rule.

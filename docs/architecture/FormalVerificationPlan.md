@@ -1,6 +1,6 @@
 # Agent-Native Formal Verification: Plan
 
-Classification: **design direction**. Nothing here is implemented yet beyond the existing `[pure]`, `require(...)`, `ensure(...)`, parameterless `[test]`, `SsaModule`, and `primec --emit=outline` foundations. The phased implementation leaves are tracked as `TODO-7719` through `TODO-7729` in `docs/roadmap/todo.md`.
+Classification: **design direction**. Nothing here is implemented yet beyond the existing `[pure]`, `require(...)`, `ensure(...)`, parameterless `[test]`, `SsaModule`, and `primec --emit=outline` foundations. The phased implementation leaves are tracked as `TODO-7719` through `TODO-7729`, plus the prerequisites `TODO-7740` and `TODO-7741`, in `docs/roadmap/todo.md`. Only Phase 1 and the Tier 1 analysis are active; the later phases are deferred until their prerequisites hold (section 7).
 
 ## 1. Goal
 
@@ -48,7 +48,7 @@ index_of_max([vector<i32>] values) {
 
 - **Bounded quantifiers (`forall(k in a..b) { P }`, `exists(k in a..b) { P }`)** are dual-mode: executable on the VM/native/C++/Wasm for runtime checks and property testing, and directly translatable to SMT for static proof.
 - **Loop transform envelopes (`[invariant(...) decreases(...)]`)** attach to `for` and `while`; `decreases(...)` proves termination (including lexicographic tuples) and implicitly requires non-negativity.
-- **Implicit safety obligations:** `[prove]` automatically generates VCs for array/vector/slice bounds, division/modulo by zero, signed integer overflow/underflow, and unreachable trap paths. Proved checks are erased before codegen.
+- **Implicit safety obligations:** `[prove]` automatically generates VCs for array/vector/slice bounds, division/modulo by zero, and unreachable trap paths. Integer overflow becomes an obligation only once `TODO-7740` decides what `i32`/`i64` overflow means: if it is defined wrapping (as for `u8`, `i8`, `i16`, `u16` and `u32` today), overflow is an intent check the user asks for in `ensure(...)`, not a safety obligation, and there is no runtime overflow check to erase. Check erasure is the last phase and is opt-in (section 5).
 - **Module-level policy:** `[namespace pure prove]` enforces proof across all definitions in a namespace.
 
 ### 3.2 Parameterized `[test]` and One-Word Promotion to `[test prove]`
@@ -77,7 +77,7 @@ reverse_is_involution([vector<i32>] values) {
 
 ### 3.3 Framed Mutation (`Reference<T> mut`, `old(...)`, `modifies(...)`)
 
-Because `Reference<T> mut` is an exclusive mutable borrow, mutable parameters translate into pure input-to-output state transitions without general pointer-aliasing separation logic:
+**Prerequisite (`TODO-7741`):** this section assumes `Reference<T> mut` is an exclusive mutable borrow. The spec (`docs/spec/pointers-and-references.md`) names alias/exclusivity rules as design vocabulary that is not enforced yet, so until the compiler rejects a second live borrow of a place that a `mut` reference is borrowing, framing proofs would be unsound. With exclusivity enforced, mutable parameters translate into pure input-to-output state transitions without general pointer-aliasing separation logic:
 
 ```prime
 [void prove
@@ -140,7 +140,9 @@ When SMT fails to prove a VC, `primec --prove` replays the solver's model on the
 - **Two-tier solver pipeline over `SsaModule` (`docs/architecture/TypedSsaIr.md`):**
   1. **Tier 1 (Built-in C++ pass, zero external deps):** Interval + linear-inequality analysis discharging common bounds, extent, divisor, and `require`/`ensure` checks in microseconds.
   2. **Tier 2 (Pluggable SMT-LIB2 backend):** Emits VCs from `SsaModule` to external Z3/cvc5 under deterministic `rlimit`.
-  3. **Check Erasure Pass:** Removes runtime bounds/overflow/divisor/contract checks discharged by Tier 1 or Tier 2.
+  3. **Check Erasure Pass (last, opt-in):** Removes runtime bounds/divisor/contract checks discharged by Tier 1 or Tier 2, only under an explicit flag and off by default. A bug in the analysis would turn a clean trap into silent memory corruption, so erasure lands only after the proof pipeline is trusted, and every compile-run case is run with and without erasure to show identical output and traps.
+- **Where VCs come from (open):** quantifiers, struct meaning and contracts are published in the semantic product and the HIR; `SsaModule` is lower and loses some of that structure. `TODO-7724` decides, before writing VC generation, whether VCs are built from the HIR/semantic product (Tier 2) with `SsaModule` used for Tier 1 only, and records the choice here.
+- **Solver availability:** Z3/cvc5 are optional external tools. Every test that needs a solver skips with an explicit message when none is installed; golden SMT-LIB2 emission tests never need one.
 - **Explicit non-goals:**
   - No dependent types or tactic language in the core type system.
   - No custom SMT solver written from scratch.
@@ -149,8 +151,16 @@ When SMT fails to prove a VC, `primec --prove` replays the solver's model on the
 
 ## 6. Phased Slices (`docs/roadmap/todo.md`)
 
-1. **Phase 1 (`TODO-7719`, `TODO-7720`):** Bounded `forall`/`exists` expressions and parameterized `[test]` shrinking property runner on the VM.
-2. **Phase 2 (`TODO-7721`, `TODO-7722`):** Tier 1 built-in C++ interval/linear analysis on `SsaModule` and proved runtime check erasure.
-3. **Phase 3 (`TODO-7723`, `TODO-7724`, `TODO-7725`):** Proof transforms (`[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, `assume`), Tier 2 SMT-LIB2 VC generation + `primec --prove`, vacuity checks, `--prove-strict`, and `.ps/proof-cache/`.
-4. **Phase 4 (`TODO-7726`, `TODO-7727`):** VM counterexample replay + 4-class JSON diagnostics, plus `proof_status`/`trust_debt` in `primec --emit=outline` and PrimeScroll's Trust Lens.
-5. **Phase 5 (`TODO-7728`, `TODO-7729`):** Framed mutation (`Reference<T> mut`, `old`, `modifies`), `[test prove]` theorem promotion, `[struct invariant(...)]`, `[type where(...)]`, and `[lemma]`.
+1. **Phase 1, active (`TODO-7719`, `TODO-7720`):** Bounded `forall`/`exists` expressions and the parameterized `[test]` shrinking property runner on the VM. Useful on its own even if no prover is ever built.
+2. **Phase 2, active (`TODO-7721`):** Tier 1 built-in C++ interval/linear analysis on `SsaModule`, publishing discharge facts only (no erasure).
+3. **Prerequisites (`TODO-7740`, `TODO-7741`):** decide integer overflow semantics; enforce exclusivity of `mut` references.
+4. **Phase 3, deferred (`TODO-7723`, `TODO-7724`, `TODO-7725`):** Proof transforms (`[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, `assume`), Tier 2 SMT-LIB2 VC generation + `primec --prove`, vacuity checks, `--prove-strict`, and `.ps/proof-cache/`.
+5. **Phase 4, deferred (`TODO-7726`, `TODO-7727`):** VM counterexample replay + 4-class JSON diagnostics, plus `proof_status`/`trust_debt` in `primec --emit=outline` and PrimeScroll's Trust Lens.
+6. **Phase 5, deferred (`TODO-7728`, `TODO-7729`):** Framed mutation (`Reference<T> mut`, `old`, `modifies`, after `TODO-7741`), `[test prove]` theorem promotion, `[struct invariant(...)]`, `[type where(...)]`, and `[lemma]`.
+7. **Phase 6, deferred (`TODO-7722`):** Opt-in proved runtime check erasure, last.
+
+## 7. Review (2026-12-15)
+
+- **Kept as designed:** one contract syntax across the Trust Ladder; Phase 1; VM replay of counterexamples; vacuity checks and transitive Trust Debt as the guard against gamed contracts; the non-goals.
+- **Changed:** check erasure moved from Phase 2 to the last phase and made opt-in; the signed-overflow obligation waits for `TODO-7740`; framed mutation waits for `TODO-7741`; the VC source (HIR or `SsaModule`) is an explicit decision in `TODO-7724`; solver tests skip without a solver.
+- **Scale:** Phases 3 to 5 are each far larger than one leaf. When one of them is taken up, split it into leaves of one code-affecting commit each before starting.
