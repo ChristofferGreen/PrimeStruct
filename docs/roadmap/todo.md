@@ -746,9 +746,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
-- [ ] TODO-7670: Delete the six production-dead storage resolvers of `IrLowererUninitializedTypeHelpers` and re-point their tests
+- [~] TODO-7670: Delete the six production-dead storage resolvers of `IrLowererUninitializedTypeHelpers` and re-point their tests
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7356
   - parallel_track: gemini-audit
