@@ -763,9 +763,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the files named here and the creation sites of the lowerer-made locals; a hand-built unit test gets an HIR scope, as in TODO-7655.
 
-- [ ] TODO-7774: Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`)
+- [~] TODO-7774: Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`)
   - owner: ai
   - status: blocked
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - blocked_on: TODO-7771
   - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
