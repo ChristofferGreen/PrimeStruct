@@ -20,10 +20,9 @@
   operation that can leave it. On the VM a binding, parameter, return, literal, `convert<T>`, comparison, `print_line` and
   assignment of one of them runs (`convert<i8>(200)` is `-56`, `convert<u16>(-1)` is `65535`, `convert<u32>(-1)` is
   `4294967295`; widening keeps the value, `convert<u64>(convert<i8>(-1))` is `18446744073709551615`). `+ - * /`, `increment`/`decrement`,
-  `& | ^ ~` and `<< >>` run on the VM and wrap at the width (`127i8 + 1i8` is `-128`, `0u16 - 1u16` is `65535`,
+  `& | ^ ~` and `<< >>` run on the VM, `--emit=optcpp`, `--emit=optexe`, native arm64 and Wasm and wrap at the width (`127i8 + 1i8` is `-128`, `0u16 - 1u16` is `65535`,
   `4294967295u32 * 2u32` is `4294967294`); shift counts are taken modulo the width; negation of `u16` and `u32` and mixing with
-  other integer types are rejected. `convert<T>` of a float to one of them (`TODO-7666`) and the other backends
-  (`TODO-7652`, `TODO-7653`) are not done: lowering rejects other uses with an unsupported scalar type diagnostic. Narrow scalars as struct fields (`TODO-7667`), `array<T>` elements and `Pointer<T>` targets are not covered yet.
+  other integer types are rejected. `convert<T>` of a float to one of them (`TODO-7666`) is not done: lowering rejects other uses with an unsupported scalar type diagnostic. Narrow scalars as struct fields (`TODO-7667`), `array<T>` elements and `Pointer<T>` targets are not covered yet.
   `u8` is an unsigned byte (literals `65u8`, 0 to 255; larger literals are rejected). `+ - *` and `increment`/
   `decrement` wrap modulo 256, `/` and comparisons are unsigned, `convert<u8>(x)` keeps the low eight bits of an integer (`convert<u8>(300)` is 44; a float
   saturates instead, see Numeric Conversions), and a `u8` mixed with any other integer type needs an explicit `convert`. `u8` is a

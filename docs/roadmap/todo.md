@@ -177,8 +177,6 @@ of sync with them.
 | TODO-7666 | `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range | ready | ffi-core |
 | TODO-7667 | A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout` | ready | ffi-core |
 | TODO-7675 | Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them | ready | ffi-core |
-| TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | ready | ffi-core |
-| TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1101,40 +1099,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - parallel_track: ffi-core
   - scope: `canonicalHostTypeName` in `compiler/sema/include/primec/semantics/HostDefinitions.h` maps only `i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool` and `string` to a host spelling, so a `[host]` function (and, later, an `[extern]` import, TODO-7620) cannot take or return an `i8`, `i16`, `u16` or `u32`. Add the four spellings, carry them through the host call lowering (an `i32` slot for the first three, an `i64` slot for `u32`) and the VM host-call marshaling, and reject a host return whose value is outside the width.
   - acceptance:
-    - a `[host]` function with an `i16` parameter and a `u32` return runs on the VM with the value cut to the width at the boundary
+    - a `[host]` function with an `i16` parameter and a `u32` return runs on the VM, `--emit=optcpp` and `--emit=optexe` (`hostCType` gives `int16_t` and `uint32_t`) with the value cut to the width at the boundary
     - a negative test: a host definition with an unsupported parameter type still names the type in its diagnostic
     - `./scripts/compile.sh --release` passes
   - stop_rule: the host spelling, the lowering of host calls with these types and the VM marshaling; foreign (`CallForeign`) imports are TODO-7622.
   - repro: `[host] h([i16] x)` with a `main` calling it: `canonicalHostTypeName("i16")` is `nullopt`, so the definition is rejected as having an unsupported host type.
-
-- [~] TODO-7652: `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
-  - parallel_track: ffi-core
-  - depends_on: TODO-7651
-  - scope: `IrToOptCpp*` and the generated-C++ headers map the four types to `int8_t`, `int16_t`, `uint16_t` and `uint32_t` at host boundaries and in `[host]` signatures (`docs/spec/host-and-core-library.md`), and the cut after an operation matches the VM bit for bit.
-  - acceptance:
-    - the TODO-7651 programs give identical output on the VM, `--emit=optcpp` and `--emit=optexe`
-    - a `[host]` function taking and returning each type runs
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the C++ emitters; native and Wasm are TODO-7653.
-
-- [~] TODO-7653: Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
-  - parallel_track: ffi-core
-  - depends_on: TODO-7651
-  - scope: Run the TODO-7651 programs on every backend that already runs `i32`/`i64` (arm64 native, x86_64 native, Wasm); fix any validator or emitter that rejects or mis-cuts the shifts and masks of the design; record in `docs/spec/backend-type-support.md` which backends run the narrow types.
-  - acceptance:
-    - the TODO-7651 programs give identical output on the VM, native arm64, native x86_64 (where a runner exists) and Wasm
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the backends named; narrow memory loads and stores are outside TODO-7619.
 
 - [ ] TODO-7631: Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases
   - owner: ai

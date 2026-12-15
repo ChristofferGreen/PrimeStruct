@@ -286,6 +286,7 @@ set(PrimeStructCompileRunSuites
   primestruct.compile.run.vm.uninitialized
   primestruct.compile.run.vm.temporaries
   primestruct.compile.run.vm.maybe
+  primestruct.compile.run.vm.narrow_integers
   primestruct.compile.run.vm.gpu
   primestruct.compile.run.emitters.cpp
   primestruct.compile.run.math_conformance
