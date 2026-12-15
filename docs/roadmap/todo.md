@@ -1080,9 +1080,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the clamp for the four targets in the lowerer; the C++ and native emitters are TODO-7652 and TODO-7653.
   - repro: `[f32] f{1.5f}\n[i8] a{convert<i8>(f)}` in main fails lowering with `convert<i8> of a float is not supported yet`.
 
-- [ ] TODO-7667: A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout`
+- [~] TODO-7667: A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
   - scope: A struct field of one of the four fixed-width scalars is accepted by the parser and the type tables but `SemanticsValidatorPassesStructLayouts` rejects it with `unknown struct type for layout: i16`, a misleading message. Either lay the fields out (a field holds the value in its slot with the width cut on store) or name the limitation in the diagnostic (`a struct field of i16 is not supported yet`); the choice belongs to TODO-7619's struct-field follow-up.
