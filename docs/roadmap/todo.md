@@ -180,6 +180,9 @@ of sync with them.
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | ready | ffi-core |
+| TODO-7810 | Compute the C-ABI size, alignment and field offsets of a struct for the target | ready | ffi-core |
+| TODO-7811 | `[struct layout(c)]`, `packed` and `align(n)`: C-ABI field diagnostics and layout in the semantic product | blocked | ffi-core |
+| TODO-7812 | Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe` | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | blocked | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
 | TODO-7623 | Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts | blocked | ffi-contracts |
@@ -1170,6 +1173,51 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - compile-run `optexe` test verifies `static_assert` passes for matching C header structs and fails at compile time on intentional field/offset mismatch
     - `./scripts/compile.sh --release` passes
   - stop_rule: C struct layout computation, validation, and `static_assert` ABI verification only.
+  - children: TODO-7810 (the C struct layout computation with unit tests), TODO-7811 (`[struct layout(c)]`, `packed` and `align(n)` as transforms: field-type diagnostics and layout published in the semantic product), TODO-7812 (`static_assert` ABI checks against the named header in `optcpp`/`optexe`).
+
+- [~] TODO-7810: Compute the C-ABI size, alignment and field offsets of a struct for the target
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7621
+  - parallel_track: ffi-core
+  - depends_on: TODO-7620
+  - scope: A pure unit `compiler/sema/src/definitions/CStructLayout.{h,cpp}`: from an ordered list of fields (each a scalar kind `i8`..`u64`, `f32`, `f64`, `bool`, a pointer, or a nested layout) it returns each field's offset, the struct's size (rounded up to its alignment) and its alignment, as the target C ABI lays them out (LP64: `u64`/pointer 8, `f64` 8, `u32`/`f32` 4, `i16`/`u16` 2, `bool`/`i8`/`u8` 1), with `packed` (alignment 1, no padding) and `align(n)` (raise the struct's alignment to `n`, a power of two) as inputs. It reports a named problem for `align(n)` that is zero or not a power of two. The target is an input, so the unit is separate from the VM's 64-bit slot layout; only LP64 targets exist today (arm64 and x86_64 macOS and Linux agree).
+  - acceptance:
+    - unit tests verify sizes, offsets and alignment for: scalars in every order (padding between and at the end), nested structs, narrow scalars, a pointer, an empty struct, `packed`, `align(16)` on a small struct, and an `align(3)` rejection
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the computation and its unit tests; the transform and diagnostics are TODO-7811.
+
+- [ ] TODO-7811: `[struct layout(c)]`, `packed` and `align(n)`: C-ABI field diagnostics and layout in the semantic product
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7810
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7621
+  - parallel_track: ffi-core
+  - depends_on: TODO-7810
+  - scope: Docs first (`docs/spec/transforms.md` struct section, `docs/spec/type-system.md` ownership matrix note if it changes). `layout(c)` is a semantic transform on a struct (plus the markers `packed` and `align(n)` beside it); a `layout(c)` struct may hold only C-ABI fields (`i8`..`u64`, `f32`, `f64`, `bool`, `RawPointer<T>`, another `layout(c)` struct) and every other field is rejected with a named diagnostic (`layout(c) struct field of type string is not a C-ABI type`), as are `packed`/`align(n)` without `layout(c)`, a template struct and a duplicate transform. `--dump-stage semantic-product` publishes, per `layout(c)` struct, `layout_c size=.. align=.. fields=[name@offset...]` computed by TODO-7810, in definition order.
+  - acceptance:
+    - positive tests: nested, narrow, pointer, packed and aligned structs publish the offsets TODO-7810 computes; the dump is deterministic (two runs equal)
+    - negative tests: string, `array<T>`, `Reference<T>`, a plain (non-`layout(c)`) struct field, `packed` alone, `align(3)`, a template `layout(c)` struct
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: validation and publication of the layout; the header `static_assert` is TODO-7812.
+
+- [ ] TODO-7812: Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7811
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7621
+  - parallel_track: ffi-core
+  - depends_on: TODO-7811
+  - scope: When a `layout(c)` struct sits in a `[namespace extern(header="...")]`, the C++ output includes the header and asserts `sizeof(T) == size`, `alignof(T) == align` and `offsetof(T, field) == offset` for the C struct of the same name, with the values TODO-7811 published, so a drifted header is a C++ compile error naming the struct and field. The header is found relative to the source file's directory.
+  - acceptance:
+    - a compile-run `optexe` test builds with a matching C header and runs
+    - the same test with a header whose field order or size differs fails at compile time with the `static_assert` message naming the struct
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the `static_assert` emission in the C++ emitters; calling foreign functions is TODO-7622.
 
 - [ ] TODO-7622: Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe`
   - owner: ai
