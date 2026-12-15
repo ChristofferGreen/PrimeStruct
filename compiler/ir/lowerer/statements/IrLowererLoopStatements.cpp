@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
@@ -41,8 +42,6 @@ bool declareForConditionBinding(const Expr &cond,
   const auto &callResolutionAdapters = services.callResolutionAdapters;
   const auto &isBindingMutable = services.isBindingMutable;
   const auto &bindingKind = services.bindingKind;
-  [[maybe_unused]] const auto &hasExplicitBindingTypeTransform =
-      services.hasExplicitBindingTypeTransform;
   const auto &bindingValueKind = services.bindingValueKind;
   const auto &inferStructExprPath = services.inferStructExprPath;
   const auto &applyStructArrayInfo = services.applyStructArrayInfo;
@@ -94,7 +93,7 @@ bool declareForConditionBinding(const Expr &cond,
           nextLocal,
           [&](const Expr &bindingExpr) { return isBindingMutable(bindingExpr); },
           [&](const Expr &bindingExpr) { return bindingKind(bindingExpr); },
-          [&](const Expr &bindingExpr) { return hasExplicitBindingTypeTransform(bindingExpr); },
+          [&](const Expr &bindingExpr) { return bindingSpellsTypeInHir(bindingExpr); },
           [&](const Expr &bindingExpr, LocalInfo::Kind kind) {
             return bindingValueKind(bindingExpr, kind);
           },

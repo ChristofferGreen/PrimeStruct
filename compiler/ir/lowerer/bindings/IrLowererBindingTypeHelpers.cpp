@@ -747,6 +747,24 @@ uint64_t bindingFallbackReadCount() {
   return BindingFallbackReads.load();
 }
 
+bool bindingSpellsTypeInHir(const Expr &expr) {
+  if (isStructHelperThisParam(expr)) {
+    return true;
+  }
+  if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
+    return local->hasExplicitType;
+  }
+  const HirIndex *index = currentHirIndex();
+  if (index != nullptr && expr.semanticNodeId == 0 && expr.rewrittenFromNodeId != 0) {
+    if (index->findLocal(expr.rewrittenFromNodeId) != nullptr) {
+      return true;
+    }
+    return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
+  }
+  BindingFallbackReads.fetch_add(1);
+  return false;
+}
+
 BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgram) {
   BindingTypeAdapters adapters;
   // Build the (potentially large) semantic-product index once and share it by
@@ -780,21 +798,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   // binding the lowerer built around an expression spells a type when it carries one; one the HIR knows nothing of answers
   // false and is counted.
   adapters.hasExplicitBindingTypeTransform = [](const Expr &expr) {
-    if (isStructHelperThisParam(expr)) {
-      return true;
-    }
-    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
-      return local->hasExplicitType;
-    }
-    const HirIndex *index = currentHirIndex();
-    if (index != nullptr && expr.semanticNodeId == 0 && expr.rewrittenFromNodeId != 0) {
-      if (index->findLocal(expr.rewrittenFromNodeId) != nullptr) {
-        return true;
-      }
-      return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
-    }
-    BindingFallbackReads.fetch_add(1);
-    return false;
+    return bindingSpellsTypeInHir(expr);
   };
   adapters.isStringBinding = [](const Expr &expr) {
     if (isStructHelperThisParam(expr)) {

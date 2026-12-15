@@ -186,7 +186,6 @@ tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap 
       *bindingTypeExpr,
       init,
       localsIn,
-      s.hasExplicitBindingTypeTransform,
       s.bindingKind,
       s.bindingValueKind,
       s.inferExprKind,

@@ -50,6 +50,10 @@ bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText);
 bool exprUsesRawBuiltinSoaVectorLayout(const Expr &expr);
 // The `this` parameter the lowerer builds for a struct helper (`makeStructHelperThisParam`): a reference to the struct.
 bool isStructHelperThisParam(const Expr &expr);
+
+// Whether the binding or parameter spells its type, read from the HIR in scope (`HirLocalDecl::hasExplicitType`).
+// A binding the HIR knows nothing of answers false and is counted as a fallback read.
+bool bindingSpellsTypeInHir(const Expr &expr);
 bool isStringTypeName(const std::string &name);
 
 } // namespace primec::ir_lowerer

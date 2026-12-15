@@ -1,5 +1,7 @@
 #include "statements/IrLowererStatementServices.h"
 
+#include "bindings/IrLowererBindingTypeHelpers.h"
+
 namespace primec::ir_lowerer {
 
 StatementServices::StatementServices(LowerSetupStageState &setupStageIn,
@@ -24,7 +26,6 @@ StatementServices::StatementServices(LowerSetupStageState &setupStageIn,
       setReferenceArrayInfo(
           setupStageIn.setupLocalsOrchestration.bindingTypeAdapters.setReferenceArrayInfo),
       bindingKind(setupStageIn.setupLocalsOrchestration.bindingTypeAdapters.bindingKind),
-      hasExplicitBindingTypeTransform(stateOutIn.hasExplicitBindingTypeTransform),
       isStringBinding(setupStageIn.setupLocalsOrchestration.bindingTypeAdapters.isStringBinding),
       isFileErrorBinding(
           setupStageIn.setupLocalsOrchestration.bindingTypeAdapters.isFileErrorBinding),
@@ -106,7 +107,7 @@ StatementServices::StatementServices(LowerSetupStageState &setupStageIn,
                                error,
                                defMap,
                                isBindingMutable,
-                               hasExplicitBindingTypeTransform,
+                               ExprPredicateFn(bindingSpellsTypeInHir),
                                resolveMethodCallDefinition,
                                resolveDefinitionCall,
                                getReturnInfo,
@@ -158,7 +159,6 @@ StatementServices::StatementServices(LowerSetupStageState &setupStageIn,
                             activeInlineContext,
                             isBindingMutable,
                             bindingKind,
-                            hasExplicitBindingTypeTransform,
                             bindingValueKind,
                             inferStructExprPath,
                             applyStructArrayInfo,

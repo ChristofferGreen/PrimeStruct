@@ -39,7 +39,6 @@ bool resolveSpecializedKeyValueStorageStructPathForBindingType(
 StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
                                                        const Expr &init,
                                                        const LocalMap &localsIn,
-                                                       const ExprPredicateFn &hasExplicitBindingTypeTransform,
                                                        const BindingKindFn &bindingKind,
                                                        const BindingValueKindFn &bindingValueKind,
                                                        const ExprLocalsValueKindFn &inferExprKind,
@@ -52,7 +51,7 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
   StatementBindingTypeInfo info;
   info.kind = bindingKind(stmt);
   info.usesBuiltinCollectionLayout = exprUsesRawBuiltinSoaVectorLayout(stmt);
-  const bool hasExplicitType = hasExplicitBindingTypeTransform(stmt);
+  const bool hasExplicitType = bindingSpellsTypeInHir(stmt);
   auto isRawStructBufferInit = [&](const Expr &candidate) {
     if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
       return false;
@@ -392,7 +391,6 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
 StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
                                                        const Expr &init,
                                                        const LocalMap &localsIn,
-                                                       const ExprPredicateFn &hasExplicitBindingTypeTransform,
                                                        const BindingKindFn &bindingKind,
                                                        const BindingValueKindFn &bindingValueKind,
                                                        const ExprLocalsValueKindFn &inferExprKind,
@@ -402,7 +400,6 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
       stmt,
       init,
       localsIn,
-      hasExplicitBindingTypeTransform,
       bindingKind,
       bindingValueKind,
       inferExprKind,
@@ -414,7 +411,6 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
 bool inferCallParameterLocalInfo(const Expr &param,
                                  const LocalMap &localsForKindInference,
                                  const ExprPredicateFn &isBindingMutable,
-                                 const ExprPredicateFn &hasExplicitBindingTypeTransform,
                                  const BindingKindFn &bindingKind,
                                  const BindingValueKindFn &bindingValueKind,
                                  const ExprLocalsValueKindFn &inferExprKind,
@@ -432,8 +428,6 @@ bool inferCallParameterLocalInfo(const Expr &param,
                                  const SemanticProgram *semanticProgram,
                                  const SemanticProductIndex *semanticIndex) {
   const ExprPredicateFn noopIsBindingMutable = [](const Expr &) { return false; };
-  const ExprPredicateFn noopHasExplicitBindingTypeTransform =
-      [](const Expr &) { return false; };
   const BindingKindFn noopBindingKind = [](const Expr &) { return LocalInfo::Kind::Value; };
   const BindingValueKindFn noopBindingValueKind =
       [](const Expr &, LocalInfo::Kind) { return LocalInfo::ValueKind::Unknown; };
@@ -452,9 +446,6 @@ bool inferCallParameterLocalInfo(const Expr &param,
       [](const std::string &, ReturnInfo &) { return false; };
   const ExprPredicateFn &isBindingMutableFn =
       isBindingMutable ? isBindingMutable : noopIsBindingMutable;
-  const ExprPredicateFn &hasExplicitBindingTypeTransformFn =
-      hasExplicitBindingTypeTransform ? hasExplicitBindingTypeTransform
-                                      : noopHasExplicitBindingTypeTransform;
   const BindingKindFn &bindingKindFn = bindingKind ? bindingKind : noopBindingKind;
   const BindingValueKindFn &bindingValueKindFn =
       bindingValueKind ? bindingValueKind : noopBindingValueKind;
@@ -482,7 +473,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
   infoOut.usesBuiltinCollectionLayout = exprUsesRawBuiltinSoaVectorLayout(param);
   infoOut.isArgsPack = isArgsPackBinding(param);
   infoOut.kind = bindingKindFn(param);
-  if (hasExplicitBindingTypeTransformFn(param)) {
+  if (bindingSpellsTypeInHir(param)) {
     infoOut.valueKind = bindingValueKindFn(param, infoOut.kind);
   } else if (param.args().size() == 1 && infoOut.kind == LocalInfo::Kind::Value &&
              isPointerMemoryIntrinsicCall(param.args().front())) {
@@ -546,8 +537,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
     infoOut.usesBuiltinCollectionLayout =
         semanticBindingTypeInfo.usesBuiltinCollectionLayout;
     const LocalInfo::ValueKind declaredValueKind = bindingValueKindFn(param, infoOut.kind);
-    if (hasExplicitBindingTypeTransformFn(param) &&
-        declaredValueKind != LocalInfo::ValueKind::Unknown) {
+    if (bindingSpellsTypeInHir(param) && declaredValueKind != LocalInfo::ValueKind::Unknown) {
       infoOut.valueKind = declaredValueKind;
     }
   }
@@ -886,7 +876,6 @@ bool inferCallParameterLocalInfo(const Expr &param,
 bool inferCallParameterLocalInfo(const Expr &param,
                                  const LocalMap &localsForKindInference,
                                  const ExprPredicateFn &isBindingMutable,
-                                 const ExprPredicateFn &hasExplicitBindingTypeTransform,
                                  const BindingKindFn &bindingKind,
                                  const BindingValueKindFn &bindingValueKind,
                                  const ExprLocalsValueKindFn &inferExprKind,
@@ -906,7 +895,6 @@ bool inferCallParameterLocalInfo(const Expr &param,
       param,
       localsForKindInference,
       isBindingMutable,
-      hasExplicitBindingTypeTransform,
       bindingKind,
       bindingValueKind,
       inferExprKind,

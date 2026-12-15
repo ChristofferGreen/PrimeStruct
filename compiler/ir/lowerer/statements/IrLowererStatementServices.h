@@ -80,7 +80,6 @@ struct StatementServices {
   const ExprPredicateFn &isBindingMutable;
   const ExprLocalInfoVisitorFn &setReferenceArrayInfo;
   const BindingKindFromTransformsFn &bindingKind;
-  const ExprPredicateFn &hasExplicitBindingTypeTransform;
   const ExprPredicateFn &isStringBinding;
   const ExprPredicateFn &isFileErrorBinding;
   const BindingValueKindFromTransformsFn &bindingValueKind;

@@ -242,7 +242,6 @@ inline bool inferCallParameterLocalInfoWithStructHook(
       param,
       {},
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return true; },
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
       },

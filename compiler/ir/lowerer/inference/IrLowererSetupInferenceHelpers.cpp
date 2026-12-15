@@ -513,7 +513,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprPredicateFn &isBindingMutable,
     const SetupInferenceBindingKindFn &bindingKind,
-    const ExprPredicateFn &hasExplicitBindingTypeTransform,
+    const ExprPredicateFn & /*hasExplicitBindingTypeTransform*/,
     const SetupInferenceBindingValueKindFn &bindingValueKind,
     const ExprLocalInfoVisitorFn &applyStructArrayInfo,
     const ExprLocalInfoVisitorFn &applyStructValueInfo,
@@ -527,8 +527,6 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
       [](const Expr &) { return false; };
   const SetupInferenceBindingKindFn noopBindingKind =
       [](const Expr &) { return LocalInfo::Kind::Value; };
-  const ExprPredicateFn noopHasExplicitBindingTypeTransform =
-      [](const Expr &) { return false; };
   const SetupInferenceBindingValueKindFn noopBindingValueKind =
       [](const Expr &, LocalInfo::Kind) { return LocalInfo::ValueKind::Unknown; };
   const ExprLocalInfoVisitorFn noopApplyStructInfo =
@@ -541,9 +539,6 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
       isBindingMutable ? isBindingMutable : noopIsBindingMutable;
   const SetupInferenceBindingKindFn &bindingKindFn =
       bindingKind ? bindingKind : noopBindingKind;
-  const ExprPredicateFn &hasExplicitBindingTypeTransformFn =
-      hasExplicitBindingTypeTransform ? hasExplicitBindingTypeTransform
-                                      : noopHasExplicitBindingTypeTransform;
   const SetupInferenceBindingValueKindFn &bindingValueKindFn =
       bindingValueKind ? bindingValueKind : noopBindingValueKind;
   const ExprLocalInfoVisitorFn &applyStructArrayInfoFn =
@@ -567,7 +562,6 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
           inferStatementBindingTypeInfo(bodyExpr,
                                         bodyExpr.args().front(),
                                         bodyLocals,
-                                        hasExplicitBindingTypeTransformFn,
                                         bindingKindFn,
                                         bindingValueKindFn,
                                         inferExprKindFn,

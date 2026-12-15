@@ -36,7 +36,6 @@ struct LoopStatementServices {
   LowerReturnEmitInlineContext *const &activeInlineContext;
   std::function<bool(const Expr &)> isBindingMutable;
   std::function<LocalInfo::Kind(const Expr &)> bindingKind;
-  std::function<bool(const Expr &)> hasExplicitBindingTypeTransform;
   std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)> bindingValueKind;
   std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
   std::function<void(const Expr &, LocalInfo &)> applyStructArrayInfo;

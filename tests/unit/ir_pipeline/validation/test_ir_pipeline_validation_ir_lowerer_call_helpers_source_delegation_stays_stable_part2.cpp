@@ -465,7 +465,6 @@ TEST_CASE("ir lowerer statement binding helper consumes semantic-product index d
           bindingExpr,
           initExpr,
           {},
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -526,7 +525,6 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic initializer bind
           bindingExpr,
           initExpr,
           locals,
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;

@@ -18,7 +18,6 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic FileError par
       param,
       {},
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
       },
@@ -57,7 +56,6 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic File handle p
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
@@ -98,7 +96,6 @@ TEST_CASE("ir lowerer statement binding helper classifies namespaced File handle
       param,
       {},
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
       },
@@ -136,7 +133,6 @@ TEST_CASE("ir lowerer statement binding helper clears struct paths for File hand
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);

@@ -297,7 +297,6 @@ TEST_CASE("ir lowerer statement binding helper infers vector kind from initializ
       stmt,
       init,
       {},
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -331,7 +330,6 @@ TEST_CASE("ir lowerer statement binding helper recovers bool kind from builtin c
       stmt,
       init,
       {},
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -381,7 +379,6 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic temporary facts"
       stmt,
       init,
       {},
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -414,7 +411,6 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from alloc in
           stmt,
           init,
           {},
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -459,7 +455,6 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from realloc 
           stmt,
           init,
           locals,
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -511,7 +506,6 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from checked 
           stmt,
           init,
           locals,
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -559,7 +553,6 @@ TEST_CASE("ir lowerer statement binding helper infers pointer kind from unchecke
           stmt,
           init,
           locals,
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -592,7 +585,6 @@ TEST_CASE("ir lowerer statement binding helper keeps canonical map constructor v
           stmt,
           init,
           {},
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -630,7 +622,6 @@ TEST_CASE("ir lowerer statement binding helper keeps scoped Buffer ctor as Buffe
           stmt,
           init,
           {},
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &expr) {
             return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
           },
@@ -664,7 +655,6 @@ TEST_CASE("ir lowerer statement binding helper inherits map metadata from named 
       stmt,
       init,
       locals,
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -695,7 +685,6 @@ TEST_CASE("ir lowerer statement binding helper infers call parameter local info"
       param,
       {},
       [](const primec::Expr &) { return true; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -738,9 +727,6 @@ TEST_CASE("ir lowerer statement binding helper preserves specialized vector stru
       param,
       {},
       [](const primec::Expr &expr) { return primec::ir_lowerer::isBindingMutable(expr); },
-      [](const primec::Expr &expr) {
-        return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
-      },
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
       },
@@ -793,7 +779,6 @@ TEST_CASE("ir lowerer statement binding helper recovers bool default parameter k
       param,
       {},
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -828,7 +813,6 @@ TEST_CASE("ir lowerer statement binding helper sets string parameter defaults") 
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
@@ -866,7 +850,6 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic Result parame
       param,
       {},
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &) { return true; },
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
       },
@@ -933,7 +916,6 @@ TEST_CASE("ir lowerer statement binding helper uses semantic query facts for def
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {

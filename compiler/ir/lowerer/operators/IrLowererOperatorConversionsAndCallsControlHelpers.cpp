@@ -230,7 +230,6 @@ bool emitConversionsAndCallsControlExprTail(
       return inferStatementBindingTypeInfo(syntheticBinding,
                                            *valueExpr,
                                            localsBase,
-                                           hasExplicitBindingTypeTransform,
                                            bindingKind,
                                            bindingValueKind,
                                            inferExprKind,

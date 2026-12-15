@@ -53,7 +53,6 @@ bool InlineExpansion::bindParameters() {
                     param,
                     callerLocals,
                     isBindingMutable,
-                    hasExplicitBindingTypeTransform,
                     bindingKind,
                     bindingValueKind,
                     inferExprKind,
