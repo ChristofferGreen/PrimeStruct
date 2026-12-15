@@ -256,6 +256,7 @@ set(_primestruct_semantics_sources
   src/pipeline/SemanticsValidatorPassesDefinitions.cpp
   src/definitions/SemanticsFunctionAddressDeclarations.cpp
   src/definitions/SemanticsExternDeclarations.cpp
+  src/definitions/CStructLayout.cpp
   src/definitions/SemanticsFunctionRoutines.cpp
   src/pipeline/SemanticsValidatorPassesEffectFree.cpp
   src/pipeline/SemanticsValidatorPassesExecutions.cpp

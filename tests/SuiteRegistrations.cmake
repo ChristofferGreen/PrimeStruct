@@ -116,6 +116,7 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.receiver_element_family_classifier
   primestruct.semantics.trait_wrapper_helpers
   primestruct.semantics.effect_checker
+  primestruct.semantics.c_struct_layout
   primestruct.semantics.borrow_checker
   primestruct.semantics.name_resolver
   primestruct.semantics.type_checker
