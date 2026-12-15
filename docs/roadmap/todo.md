@@ -1107,9 +1107,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the host spelling, the lowering of host calls with these types and the VM marshaling; foreign (`CallForeign`) imports are TODO-7622.
   - repro: `[host] h([i16] x)` with a `main` calling it: `canonicalHostTypeName("i16")` is `nullopt`, so the definition is rejected as having an unsupported host type.
 
-- [ ] TODO-7652: `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32`
+- [~] TODO-7652: `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
   - parallel_track: ffi-core
