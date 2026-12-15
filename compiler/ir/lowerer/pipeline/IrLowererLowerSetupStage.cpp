@@ -332,12 +332,6 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   const auto &callResolutionAdapters = entryCallOnErrorSetup.callResolutionAdapters;
   const auto &setupMathResolvers = stateOut.setupLocalsOrchestration.setupMathResolvers;
   const auto &bindingTypeAdapters = stateOut.setupLocalsOrchestration.bindingTypeAdapters;
-  auto hasExplicitBindingTypeTransform = bindingTypeAdapters.hasExplicitBindingTypeTransform;
-  if (!hasExplicitBindingTypeTransform) {
-    hasExplicitBindingTypeTransform = [](const Expr &expr) {
-      return ir_lowerer::hasExplicitBindingTypeTransform(expr);
-    };
-  }
   const auto &setupTypeAndStructTypeAdapters =
       stateOut.setupLocalsOrchestration.setupTypeAndStructTypeAdapters;
   const auto &structTypeResolutionAdapters =
@@ -373,7 +367,6 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
               .resolveStructTypeName = structTypeResolutionAdapters.resolveStructTypeName,
               .isBindingMutable = bindingTypeAdapters.isBindingMutable,
               .bindingKind = bindingTypeAdapters.bindingKind,
-              .hasExplicitBindingTypeTransform = hasExplicitBindingTypeTransform,
               .bindingValueKind = bindingTypeAdapters.bindingValueKind,
               .isFileErrorBinding = bindingTypeAdapters.isFileErrorBinding,
               .setReferenceArrayInfo = bindingTypeAdapters.setReferenceArrayInfo,

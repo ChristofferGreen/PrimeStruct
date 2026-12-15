@@ -132,7 +132,6 @@ inline primec::ir_lowerer::LowerInferenceReturnInfoSetupInput defaultReturnInfoS
           [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
       .isBindingMutable = [](const primec::Expr &) { return false; },
       .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return true; },
       .bindingValueKind =
           [bindingValueKind](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) { return bindingValueKind; },
       .inferExprKind =

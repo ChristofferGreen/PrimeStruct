@@ -390,10 +390,6 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
     errorOut = "native backend missing inference return-info setup dependency: bindingKind";
     return false;
   }
-  if (!input.hasExplicitBindingTypeTransform) {
-    errorOut = "native backend missing inference return-info setup dependency: hasExplicitBindingTypeTransform";
-    return false;
-  }
   if (!input.bindingValueKind) {
     errorOut = "native backend missing inference return-info setup dependency: bindingValueKind";
     return false;
@@ -439,7 +435,6 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
   const auto resolveStructArrayInfoFromPath = input.resolveStructArrayInfoFromPath;
   const auto isBindingMutable = input.isBindingMutable;
   const auto bindingKind = input.bindingKind;
-  const auto hasExplicitBindingTypeTransform = input.hasExplicitBindingTypeTransform;
   const auto bindingValueKind = input.bindingValueKind;
   const auto inferExprKind = input.inferExprKind;
   const auto isFileErrorBinding = input.isFileErrorBinding;
@@ -476,7 +471,6 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
                                                              activeLocals,
                                                              isBindingMutable,
                                                              bindingKind,
-                                                             hasExplicitBindingTypeTransform,
                                                              bindingValueKind,
                                                              inferExprKind,
                                                              isFileErrorBinding,
@@ -837,7 +831,6 @@ bool runLowerInferenceGetReturnInfoSetup(const LowerInferenceGetReturnInfoSetupI
       .resolveStructArrayInfoFromPath = input.resolveStructArrayInfoFromPath,
       .isBindingMutable = input.isBindingMutable,
       .bindingKind = input.bindingKind,
-      .hasExplicitBindingTypeTransform = input.hasExplicitBindingTypeTransform,
       .bindingValueKind = input.bindingValueKind,
       .inferExprKind = input.inferExprKind,
       .isFileErrorBinding = input.isFileErrorBinding,
@@ -860,7 +853,6 @@ bool runLowerInferenceGetReturnInfoSetup(const LowerInferenceGetReturnInfoSetupI
       .resolveStructArrayInfoFromPath = input.resolveStructArrayInfoFromPath,
       .isBindingMutable = input.isBindingMutable,
       .bindingKind = input.bindingKind,
-      .hasExplicitBindingTypeTransform = input.hasExplicitBindingTypeTransform,
       .bindingValueKind = input.bindingValueKind,
       .inferExprKind = input.inferExprKind,
       .isFileErrorBinding = input.isFileErrorBinding,

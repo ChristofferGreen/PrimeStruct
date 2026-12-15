@@ -152,7 +152,6 @@ of sync with them.
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
 | TODO-7705 | Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer | blocked | gemini-audit |
 | TODO-7770 | Give the lowerer-made locals with no node id an HIR type and delete `IrLowererUninitialized*` | ready | gemini-audit |
-| TODO-7774 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`) | blocked | gemini-audit |
 | TODO-7775 | Drop the `hasExplicitBindingTypeTransform` plumbing of the flow and operator families (`flow/`, `operators/`) | blocked | gemini-audit |
 | TODO-7776 | Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper | blocked | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
@@ -760,22 +759,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the files named here and the creation sites of the lowerer-made locals; a hand-built unit test gets an HIR scope, as in TODO-7655.
-
-- [~] TODO-7774: Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`)
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - blocked_on: TODO-7771
-  - created_at: 2026-12-15
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7771
-  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `inference/IrLowererLowerInferenceSetup.{h,cpp}`, `IrLowererLowerInferenceReturnInfoHelpers.cpp`, `IrLowererSetupInferenceHelpers.{h,cpp}`, `IrLowererReturnInferenceHelpers.{h,cpp}`. `IrLowererUninitializedStructInference.cpp` is lang-a's: do not touch it.
-  - acceptance:
-    - no function of `inference/` takes or stores `hasExplicitBindingTypeTransform`
-    - the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the files named here.
 
 - [ ] TODO-7775: Drop the `hasExplicitBindingTypeTransform` plumbing of the flow and operator families (`flow/`, `operators/`)
   - owner: ai

@@ -350,8 +350,6 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
                                            LocalMap &activeLocals,
                                            const ExprPredicateFn &isBindingMutable,
                                            const BindingKindForInferenceFn &bindingKind,
-                                           const ExprPredicateFn
-                                               &hasExplicitBindingTypeTransform,
                                            const BindingValueKindForInferenceFn &bindingValueKind,
                                            const ExprLocalsValueKindFn &inferExprKindFromLocals,
                                            const ExprPredicateFn &isFileErrorBinding,
@@ -366,7 +364,7 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
   bindingInfo.isMutable = isBindingMutable(bindingExpr);
   bindingInfo.isArgsPack = isArgsPackBinding(bindingExpr);
   bindingInfo.kind = bindingKind(bindingExpr);
-  if (hasExplicitBindingTypeTransform(bindingExpr)) {
+  if (bindingSpellsTypeInHir(bindingExpr)) {
     bindingInfo.valueKind = bindingValueKind(bindingExpr, bindingInfo.kind);
   } else if (bindingExpr.args().size() == 1 && bindingInfo.kind == LocalInfo::Kind::Value) {
     bindingInfo.valueKind = inferExprKindFromLocals(bindingExpr.args().front(), activeLocals);

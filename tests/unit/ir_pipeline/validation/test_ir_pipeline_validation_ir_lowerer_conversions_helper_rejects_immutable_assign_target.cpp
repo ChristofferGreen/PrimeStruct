@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 
 #include <algorithm>
 
@@ -1060,7 +1061,6 @@ TEST_CASE("ir lowerer return inference helpers infer parameter locals") {
       locals,
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Int64;
       },
@@ -1096,7 +1096,6 @@ TEST_CASE("ir lowerer return inference helpers keep namespaced File bindings sca
       locals,
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -1142,7 +1141,6 @@ TEST_CASE("ir lowerer return inference helpers keep namespaced File constructor 
       locals,
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -1196,7 +1194,6 @@ TEST_CASE("ir lowerer return inference helpers recover bool comparison bindings"
       locals,
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -1228,7 +1225,6 @@ TEST_CASE("ir lowerer return inference helpers report untyped bindings") {
       locals,
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -1247,8 +1243,12 @@ TEST_CASE("ir lowerer return inference helpers report untyped bindings") {
 }
 
 TEST_CASE("ir lowerer return inference helpers reject string references") {
+  // The binding spells its type: its HIR local says so.
+  HirNodeTypesScope hir;
+  hir.local(41, "string", true).install();
   primec::Expr bindingExpr;
   bindingExpr.setName("label");
+  bindingExpr.semanticNodeId = 41;
 
   primec::ir_lowerer::LocalMap locals;
   std::string error;
@@ -1259,7 +1259,6 @@ TEST_CASE("ir lowerer return inference helpers reject string references") {
       locals,
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Reference; },
-      [](const primec::Expr &) { return true; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::String;
       },
@@ -1279,6 +1278,9 @@ TEST_CASE("ir lowerer return inference helpers reject string references") {
 TEST_CASE("ir lowerer return inference helpers reject variadic string references with arg-pack diagnostic") {
   primec::Expr bindingExpr;
   bindingExpr.setName("labels");
+  HirNodeTypesScope hir;
+  hir.local(42, "string", true).install();
+  bindingExpr.semanticNodeId = 42;
   primec::Transform argsTransform;
   argsTransform.name = "args";
   argsTransform.templateArgs.push_back("Reference<string>");
@@ -1293,7 +1295,6 @@ TEST_CASE("ir lowerer return inference helpers reject variadic string references
       locals,
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Reference; },
-      [](const primec::Expr &) { return true; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::String;
       },

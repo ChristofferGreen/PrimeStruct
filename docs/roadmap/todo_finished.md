@@ -3423,6 +3423,7 @@ are left unarchived.
 | TODO-7771 | Add the explicit-type flag to the HIR locals and expressions and answer `hasExplicitBindingTypeTransform` f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7772 | Drop the `hasExplicitBindingTypeTransform` plumbing of the statement family (`statements/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7773 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inline family (`inline/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7774 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7781 | Add the `ffi` effect: not in the default set, and rejected under `--profile build` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effec... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7783 | Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |

@@ -103,7 +103,6 @@ struct LowerInferenceReturnInfoSetupInput {
   ResolveStructArrayInfoForReturnFn resolveStructArrayInfoFromPath = {};
   ExprPredicateFn isBindingMutable = {};
   BindingKindForInferenceFn bindingKind = {};
-  ExprPredicateFn hasExplicitBindingTypeTransform = {};
   BindingValueKindForInferenceFn bindingValueKind = {};
   ExprLocalsValueKindFn inferExprKind = {};
   ExprPredicateFn isFileErrorBinding = {};
@@ -143,7 +142,6 @@ struct LowerInferenceGetReturnInfoSetupInput {
   ResolveStructArrayInfoForReturnFn resolveStructArrayInfoFromPath = {};
   ExprPredicateFn isBindingMutable = {};
   BindingKindForInferenceFn bindingKind = {};
-  ExprPredicateFn hasExplicitBindingTypeTransform = {};
   BindingValueKindForInferenceFn bindingValueKind = {};
   ExprLocalsValueKindFn inferExprKind = {};
   ExprPredicateFn isFileErrorBinding = {};
@@ -182,7 +180,6 @@ struct LowerInferenceSetupInput {
   ResolveStructTypeNameForReturnFn resolveStructTypeName = {};
   ExprPredicateFn isBindingMutable = {};
   BindingKindForInferenceFn bindingKind = {};
-  ExprPredicateFn hasExplicitBindingTypeTransform = {};
   BindingValueKindForInferenceFn bindingValueKind = {};
   ExprPredicateFn isFileErrorBinding = {};
   ExprLocalInfoVisitorFn setReferenceArrayInfo = {};

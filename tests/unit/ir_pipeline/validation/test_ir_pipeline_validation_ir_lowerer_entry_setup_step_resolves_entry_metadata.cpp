@@ -631,7 +631,6 @@ TEST_CASE("ir lowerer inference setup orchestrates callbacks") {
           .resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; },
           .isBindingMutable = [](const primec::Expr &) { return false; },
           .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return false; },
           .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
@@ -706,7 +705,6 @@ TEST_CASE("ir lowerer inference setup validates dependencies") {
           .resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; },
           .isBindingMutable = [](const primec::Expr &) { return false; },
           .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return false; },
           .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },

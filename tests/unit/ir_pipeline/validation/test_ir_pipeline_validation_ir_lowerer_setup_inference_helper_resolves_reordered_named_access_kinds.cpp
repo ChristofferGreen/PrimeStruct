@@ -599,7 +599,6 @@ TEST_CASE("ir lowerer setup inference helper infers body value kinds with locals
           },
           [](const primec::Expr &) { return true; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
@@ -635,7 +634,6 @@ TEST_CASE("ir lowerer setup inference helper recovers bool body comparison tails
           },
           [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
@@ -658,7 +656,6 @@ TEST_CASE("ir lowerer setup inference helper recovers bool body comparison tails
           },
           [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
@@ -705,7 +702,6 @@ TEST_CASE("ir lowerer setup inference helper recovers bool body-local comparison
           },
           [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
@@ -768,7 +764,6 @@ TEST_CASE("ir lowerer setup inference helper prefers semantic binding facts for 
           },
           [](const primec::Expr &) { return false; },
           [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          [](const primec::Expr &) { return false; },
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
@@ -795,7 +790,6 @@ TEST_CASE("ir lowerer setup inference helper validates body locals scaffolding d
             },
             [](const primec::Expr &) { return true; },
             [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-            [](const primec::Expr &) { return false; },
             [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },
@@ -819,7 +813,6 @@ TEST_CASE("ir lowerer setup inference helper validates body locals scaffolding d
             },
             [](const primec::Expr &) { return true; },
             [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-            [](const primec::Expr &) { return false; },
             [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
               return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
             },

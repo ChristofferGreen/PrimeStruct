@@ -196,7 +196,6 @@ TEST_CASE("ir lowerer inference get-return-info keeps file handles scalar") {
       },
       .isBindingMutable = [](const primec::Expr &) { return false; },
       .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return true; },
       .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -275,7 +274,6 @@ TEST_CASE("ir lowerer inference get-return-info setup wires callback") {
               [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
           .isBindingMutable = [](const primec::Expr &) { return false; },
           .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return true; },
           .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
           },
@@ -345,7 +343,6 @@ TEST_CASE("ir lowerer inference get-return-info step uses semantic-product retur
       },
       .isBindingMutable = [](const primec::Expr &) { return false; },
       .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return true; },
       .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
       },
@@ -511,7 +508,6 @@ TEST_CASE("ir lowerer inference get-return-info setup precomputes semantic-produ
               [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
           .isBindingMutable = [](const primec::Expr &) { return false; },
           .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return true; },
           .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
           },
@@ -598,7 +594,6 @@ TEST_CASE("ir lowerer inference get-return-info setup requires published callabl
               [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
           .isBindingMutable = [](const primec::Expr &) { return false; },
           .bindingKind = [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-          .hasExplicitBindingTypeTransform = [](const primec::Expr &) { return true; },
           .bindingValueKind = [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
           },
@@ -728,10 +723,6 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
               [](const std::string &, const std::string &, std::string &) { return false; },
           .isBindingMutable = [](const primec::Expr &) { return false; },
           .bindingKind = bindingAdapters.bindingKind,
-          .hasExplicitBindingTypeTransform =
-              [](const primec::Expr &expr) {
-                return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
-              },
           .bindingValueKind = bindingAdapters.bindingValueKind,
           .isFileErrorBinding = bindingAdapters.isFileErrorBinding,
           .setReferenceArrayInfo = bindingAdapters.setReferenceArrayInfo,

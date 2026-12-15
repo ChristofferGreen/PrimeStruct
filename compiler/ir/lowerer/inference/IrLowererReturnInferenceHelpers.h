@@ -81,8 +81,6 @@ bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
                                            LocalMap &activeLocals,
                                            const ExprPredicateFn &isBindingMutable,
                                            const BindingKindForInferenceFn &bindingKind,
-                                           const ExprPredicateFn
-                                               &hasExplicitBindingTypeTransform,
                                            const BindingValueKindForInferenceFn &bindingValueKind,
                                            const ExprLocalsValueKindFn &inferExprKindFromLocals,
                                            const ExprPredicateFn &isFileErrorBinding,
