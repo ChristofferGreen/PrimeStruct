@@ -2,6 +2,8 @@
 // its target, so a `c_int` passes where an `i32` is expected and back. The widths are the LP64 ones of the supported
 // targets (macOS arm64 and Linux x86_64): `long` and `size_t` are 64 bits. A target with another model (Windows keeps
 // `long` at 32 bits) needs its own table, not these names.
+import /std/maybe/*
+
 namespace std {
 namespace ffi {
 
@@ -41,6 +43,37 @@ c_void() {}
 [public struct]
 RawPointer<T>() {
   [u64] address{0}
+}
+
+// The raw address of a pointer, to hand to foreign code. Only unsafe code turns a pointer into a number.
+[public unsafe_api return<RawPointer<T>> effects(none)]
+rawFrom<T>([Pointer<T>] pointer) {
+  return(RawPointer<T>{[address] convert<u64>(pointer)})
+}
+
+// The pointer a raw address names, or `none` for the address 0. `some` means non-null and nothing more: it does not say
+// the address is live, because the C++ emitters and native hold real machine addresses and cannot test for that, and
+// one program must give the same answer on every backend. A foreign address is therefore only as valid as the library
+// that returned it.
+[public unsafe_api return<Maybe<Pointer<T>>> effects(none)]
+checked<T>([RawPointer<T>] raw) {
+  if(equal(raw.address, 0)) {
+    return(/std/maybe/none<Pointer<T>>())
+  }
+  return(/std/maybe/some<Pointer<T>>(/std/intrinsics/memory/reinterpret<T>(raw.address)))
+}
+
+// Reads and writes through a raw address. A null or dangling address is the caller's fault: the VM faults on it by name,
+// the C++ emitters and native leave it undefined, so test with `checked` first.
+[public unsafe_api return<T> effects(none)]
+read<T>([RawPointer<T>] raw) {
+  return(dereference(/std/intrinsics/memory/reinterpret<T>(raw.address)))
+}
+
+[public unsafe_api return<void> effects(none)]
+write<T>([RawPointer<T>] raw, [T] value) {
+  [Pointer<T> mut] target{/std/intrinsics/memory/reinterpret<T>(raw.address)}
+  assign(dereference(target), value)
 }
 
 // The error a C++ call that throws becomes (`Result<T, CppError>`): the code is 0 when no code is known.

@@ -154,3 +154,36 @@ main() {
   CHECK(runCommand(quoteShellArg(exePath) + " > " + quoteShellArg(exeOut)) == 0);
   CHECK(readFile(exeOut) == expected);
 }
+
+TEST_CASE("checked, read and write of a RawPointer give the same output on the VM and optexe") {
+  const std::string source = R"(
+import /std/ffi/*
+import /std/maybe/*
+
+[unsafe, effects(heap_alloc, io_out), return<int>]
+main() {
+  [Pointer<i32> mut] cell{/std/intrinsics/memory/alloc<i32>(1)}
+  assign(dereference(cell), 42)
+  [RawPointer<i32>] raw{rawFrom<i32>(cell)}
+  [RawPointer<i32>] null_raw{RawPointer<i32>{}}
+  print_line(read(raw))
+  write(raw, 7)
+  print_line(dereference(cell))
+  print_line(checked(null_raw).isEmpty())
+  print_line(checked(raw).isEmpty())
+  return(0)
+}
+)";
+  const std::string expected = "42\n7\n1\n0\n";
+  const std::string srcPath = writeTemp("narrow_integers_raw_access.prime", source);
+  const std::string vmOut = (testScratchPath("") / "narrow_integers_raw_access.vm.txt").string();
+  CHECK(runCommand("./primec --emit=vm " + quoteShellArg(srcPath) + " --entry /main > " +
+                   quoteShellArg(vmOut)) == 0);
+  CHECK(readFile(vmOut) == expected);
+  const std::string exePath = (testScratchPath("") / "primec_narrow_integers_raw_access").string();
+  const std::string exeOut = exePath + ".txt";
+  CHECK(runCommand("./primec --emit=optexe " + quoteShellArg(srcPath) + " -o " +
+                   quoteShellArg(exePath) + " --entry /main") == 0);
+  CHECK(runCommand(quoteShellArg(exePath) + " > " + quoteShellArg(exeOut)) == 0);
+  CHECK(readFile(exeOut) == expected);
+}

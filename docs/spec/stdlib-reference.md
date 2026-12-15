@@ -2656,8 +2656,14 @@ ones of macOS arm64 and Linux x86_64; a target with 32-bit `long` needs its own 
 pointee of `RawPointer<c_void>`. `RawPointer<T>` is a nullable address of a `T` that a foreign function returns or takes: a
 struct of one `u64` `address` (0 is null), so safe code copies it, compares `address` and passes it on, and
 `RawPointer<RawPointer<T>>` is an out parameter. It cannot be dereferenced (`RawPointer<T> cannot be dereferenced in safe
-code`), indexed or borrowed, so it never stands for valid storage the way a `Pointer<T>` does; the checked conversion to
-`Maybe<Pointer<T>>` is TODO-7718. `CppError` carries an `i32` code (0 when none is known) for `Result<T, CppError>`.
+code`), indexed or borrowed, so it never stands for valid storage the way a `Pointer<T>` does; `checked<T>(raw)` (an `[unsafe_api]` function) is the
+checked conversion to `Maybe<Pointer<T>>`: `none` for the address 0 and `some` for every other address, on every backend. `some`
+means non-null and nothing more: `optexe` and native hold real machine addresses and cannot test them for liveness, so a
+stale or foreign address gives `some` and the VM does not answer differently (TODO-7758 revisits this with the C-ABI bridge).
+`read<T>(raw)` and `write<T>(raw, value)` read and write through the address, and `rawFrom<T>(pointer)` makes a raw
+address of a pointer to hand to foreign code; all three are `[unsafe_api]`, so a safe definition cannot call them. A null
+or dangling address is the caller's fault: the VM faults on it by name, the C++ emitters and native leave it undefined, so
+call `checked` first. `CppError` carries an `i32` code (0 when none is known) for `Result<T, CppError>`.
 
 ```
 import /std/ffi/*

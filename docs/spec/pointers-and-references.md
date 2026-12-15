@@ -132,6 +132,10 @@
   through freed heap pointers deterministically (also after the memory is reused; see the heap note in
   `vm-design.md`), and `realloc` preserves slot payloads across successful growth/shrink
   reallocation while treating counts as element counts rather than raw bytes.
+  `reinterpret<T>` also takes a `u64` address (the `address` of a `RawPointer<T>`, `/std/ffi`) and `convert<u64>(pointer)` gives
+  a pointer's address; the second is accepted only in an unsafe definition, so safe code cannot turn a pointer into a
+  number or a number into a pointer. `/std/ffi` `checked<T>(raw)` makes the `Maybe<Pointer<T>>` of a raw address: `none` for
+  0, `some` for any other address on every backend (non-null only; liveness is not tested).
   Safety: `free`, `realloc`, `at_unsafe` and `reinterpret` are unsafe operations, accepted only inside `[unsafe]` or
   `[unsafe_api]` definitions (`free requires an unsafe definition`; the memory-safety rules are under Ownership and
   Mutability in `type-system.md`). The stdlib buffer wrappers around them (`bufferGrow`, `bufferFree`,

@@ -279,7 +279,14 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     if (!validateExpr(params, locals, expr.args().front())) {
       return false;
     }
-    if (!isConvertibleExpr(expr.args().front())) {
+    // The address of a pointer as a `u64`: only unsafe code may turn a pointer into a number (the way back is
+    // `reinterpret`), so a `RawPointer<T>` can carry a valid pointer to foreign code.
+    const bool pointerAddress =
+        typeName == "u64" && isPointerExpr(expr.args().front(), params, locals);
+    if (pointerAddress && !state_.currentValidationState.context.definitionIsUnsafe) {
+      return failScalarPointerMemoryBuiltin("convert of a pointer requires an unsafe definition");
+    }
+    if (!pointerAddress && !isConvertibleExpr(expr.args().front())) {
       return failScalarPointerMemoryBuiltin("convert requires numeric or bool operand");
     }
     return true;
@@ -437,7 +444,11 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
       if (!validateExpr(params, locals, expr.args().front())) {
         return false;
       }
-      if (!isPointerExpr(expr.args().front(), params, locals)) {
+      // A pointer, or the `u64` address of a `RawPointer<T>` (/std/ffi), which only an unsafe definition may turn into
+      // a pointer.
+      if (!isPointerExpr(expr.args().front(), params, locals) &&
+          inference_.inferExprReturnKind(expr.args().front(), params, locals) !=
+              ReturnKind::UInt64) {
         return failScalarPointerMemoryBuiltin("reinterpret requires pointer target");
       }
       return true;

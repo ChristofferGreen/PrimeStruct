@@ -3395,6 +3395,7 @@ are left unarchived.
 | TODO-7617 | The struct-helper `this` parameter is classified without transforms | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7618 | Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7642 | Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`l... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7643 | Delete the bindings-side `IrLowererUninitialized*` helpers that the struct inference left unused | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
@@ -3414,8 +3415,10 @@ are left unarchived.
 | TODO-7706 | Read a definition's builtin map return from the HIR and delete `builtinMapReturnTypeText` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7716 | Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a non-null checked conversion | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7757 | Read and write through a `RawPointer<T>` in unsafe code | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->
 
