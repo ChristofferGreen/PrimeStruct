@@ -52,8 +52,6 @@ bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText);
 bool exprUsesRawBuiltinSoaVectorLayout(const Expr &expr);
 // The `this` parameter the lowerer builds for a struct helper (`makeStructHelperThisParam`): a reference to the struct.
 bool isStructHelperThisParam(const Expr &expr);
-LocalInfo::Kind bindingKindFromTransforms(const Expr &expr);
 bool isStringTypeName(const std::string &name);
-LocalInfo::ValueKind bindingValueKindFromTransforms(const Expr &expr, LocalInfo::Kind kind);
 
 } // namespace primec::ir_lowerer

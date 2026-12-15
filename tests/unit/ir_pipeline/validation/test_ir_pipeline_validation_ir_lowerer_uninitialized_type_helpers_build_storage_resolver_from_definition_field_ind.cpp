@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_transform_binding_fixture.h"
 #include "test_ir_pipeline_validation_helpers.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 
@@ -312,14 +313,15 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
   vectorTransform.name = "vector";
   vectorTransform.templateArgs = {"i64"};
   vectorExpr.mutableTransforms().push_back(vectorTransform);
-  CHECK(primec::ir_lowerer::bindingKindFromTransforms(vectorExpr) == primec::ir_lowerer::LocalInfo::Kind::Vector);
+  CHECK(primec::ir_lowerer::test_support::bindingKindFromTransforms(vectorExpr) ==
+        primec::ir_lowerer::LocalInfo::Kind::Vector);
 
   primec::Expr soaVectorExpr;
   primec::Transform soaVectorTransform;
   soaVectorTransform.name = "SoaVector";
   soaVectorTransform.templateArgs = {"Particle"};
   soaVectorExpr.mutableTransforms().push_back(soaVectorTransform);
-  CHECK(primec::ir_lowerer::bindingKindFromTransforms(soaVectorExpr) ==
+  CHECK(primec::ir_lowerer::test_support::bindingKindFromTransforms(soaVectorExpr) ==
         primec::ir_lowerer::LocalInfo::Kind::Vector);
 
   primec::Expr canonicalMapExpr;
@@ -327,10 +329,12 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
   canonicalMapTransform.name = "/std/collections/map";
   canonicalMapTransform.templateArgs = {"i32", "i64"};
   canonicalMapExpr.mutableTransforms().push_back(canonicalMapTransform);
-  CHECK(primec::ir_lowerer::bindingKindFromTransforms(canonicalMapExpr) == primec::ir_lowerer::LocalInfo::Kind::Value);
+  CHECK(primec::ir_lowerer::test_support::bindingKindFromTransforms(canonicalMapExpr) ==
+        primec::ir_lowerer::LocalInfo::Kind::Value);
 
   primec::Expr defaultExpr;
-  CHECK(primec::ir_lowerer::bindingKindFromTransforms(defaultExpr) == primec::ir_lowerer::LocalInfo::Kind::Value);
+  CHECK(primec::ir_lowerer::test_support::bindingKindFromTransforms(defaultExpr) ==
+        primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(primec::ir_lowerer::normalizeCollectionBindingTypeName(
             "std/collections/soa/SoaVector__Particle") ==
         "soa");
@@ -428,7 +432,8 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   pointerTransform.name = "Pointer";
   pointerTransform.templateArgs = {"i64"};
   pointerExpr.mutableTransforms().push_back(pointerTransform);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(pointerExpr, primec::ir_lowerer::LocalInfo::Kind::Pointer) ==
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
+            pointerExpr, primec::ir_lowerer::LocalInfo::Kind::Pointer) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr mapExpr;
@@ -436,7 +441,8 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   mapTransform.name = "map";
   mapTransform.templateArgs = {"bool", "f64"};
   mapExpr.mutableTransforms().push_back(mapTransform);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(mapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
+            mapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
   primec::Expr canonicalMapExpr;
@@ -444,7 +450,8 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   canonicalMapTransform.name = "/std/collections/map";
   canonicalMapTransform.templateArgs = {"i32", "f64"};
   canonicalMapExpr.mutableTransforms().push_back(canonicalMapTransform);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(canonicalMapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
+            canonicalMapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 
   primec::Expr soaVectorValueExpr;
@@ -452,7 +459,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   soaVectorValueTransform.name = "SoaVector";
   soaVectorValueTransform.templateArgs = {"Particle"};
   soaVectorValueExpr.mutableTransforms().push_back(soaVectorValueTransform);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
             soaVectorValueExpr, primec::ir_lowerer::LocalInfo::Kind::Vector) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
@@ -461,7 +468,8 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   resultTransform.name = "Result";
   resultTransform.templateArgs = {"i64", "FileError"};
   resultExpr.mutableTransforms().push_back(resultTransform);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(resultExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
+            resultExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr namespacedFileExpr;
@@ -469,7 +477,7 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   namespacedFileTransform.name = "/std/file/File";
   namespacedFileTransform.templateArgs = {"Read"};
   namespacedFileExpr.mutableTransforms().push_back(namespacedFileTransform);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
             namespacedFileExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
   CHECK(primec::ir_lowerer::valueKindFromTypeName("/std/file/File<Read>") ==
@@ -479,15 +487,18 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
   primec::Transform structTransform;
   structTransform.name = "Holder";
   structExpr.mutableTransforms().push_back(structTransform);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(structExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
+            structExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
   CHECK(primec::ir_lowerer::valueKindFromTypeName("Holder") ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::Expr defaultExpr;
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(defaultExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
+            defaultExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int32);
-  CHECK(primec::ir_lowerer::bindingValueKindFromTransforms(defaultExpr, primec::ir_lowerer::LocalInfo::Kind::Array) ==
+  CHECK(primec::ir_lowerer::test_support::bindingValueKindFromTransforms(
+            defaultExpr, primec::ir_lowerer::LocalInfo::Kind::Array) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }
 

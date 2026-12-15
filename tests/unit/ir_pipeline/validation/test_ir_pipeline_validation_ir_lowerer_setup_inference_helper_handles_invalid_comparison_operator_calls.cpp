@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_transform_binding_fixture.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -624,18 +625,21 @@ TEST_CASE("ir lowerer statement binding helper keeps scoped Buffer ctor as Buffe
   init.setNamespacePrefix("/std/gfx");
   init.mutableTemplateArgs() = {"i32"};
 
-  const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      {},
-      [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
-      [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
-      },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      });
+  const primec::ir_lowerer::StatementBindingTypeInfo info =
+      primec::ir_lowerer::inferStatementBindingTypeInfo(
+          stmt,
+          init,
+          {},
+          [](const primec::Expr &) { return false; },
+          [](const primec::Expr &expr) {
+            return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+          },
+          [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          });
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Buffer);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -734,10 +738,14 @@ TEST_CASE("ir lowerer statement binding helper preserves specialized vector stru
       param,
       {},
       [](const primec::Expr &expr) { return primec::ir_lowerer::isBindingMutable(expr); },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr); },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
+      },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -859,9 +867,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic Result parame
       {},
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return true; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;

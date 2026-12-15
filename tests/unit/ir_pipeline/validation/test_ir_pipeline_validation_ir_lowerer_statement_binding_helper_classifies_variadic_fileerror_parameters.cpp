@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_transform_binding_fixture.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -18,9 +19,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic FileError par
       {},
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -56,9 +59,11 @@ TEST_CASE("ir lowerer statement binding helper classifies variadic File handle p
       {},
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -94,9 +99,11 @@ TEST_CASE("ir lowerer statement binding helper classifies namespaced File handle
       {},
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -131,9 +138,11 @@ TEST_CASE("ir lowerer statement binding helper clears struct paths for File hand
       {},
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return false; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;

@@ -3,6 +3,7 @@
 // Shared callback sets for the ir_lowerer helper validation tests (TODO-5388).
 // Each factory returns the "do nothing" configuration that many tests repeated
 // inline; a test that needs a different callback overrides just that field.
+#include "test_ir_pipeline_validation_transform_binding_fixture.h"
 #include "test_ir_pipeline_validation_helpers.h"
 #include "primec/hir/Hir.h"
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
@@ -242,9 +243,11 @@ inline bool inferCallParameterLocalInfoWithStructHook(
       {},
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return true; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;

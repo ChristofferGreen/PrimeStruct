@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_transform_binding_fixture.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -343,9 +344,11 @@ TEST_CASE("ir lowerer statement binding helper keeps specialized experimental so
       {},
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return true; },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -508,9 +511,11 @@ TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack b
       [](const primec::Expr &expr) {
         return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
       },
-      [](const primec::Expr &expr) { return primec::ir_lowerer::bindingKindFromTransforms(expr); },
+      [](const primec::Expr &expr) {
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
+      },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -563,10 +568,10 @@ TEST_CASE("ir lowerer statement binding helper rejects missing semantic args-pac
         return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
       },
       [](const primec::Expr &expr) {
-        return primec::ir_lowerer::bindingKindFromTransforms(expr);
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
       },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -623,10 +628,10 @@ TEST_CASE("ir lowerer statement binding helper rejects incomplete semantic args-
         return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
       },
       [](const primec::Expr &expr) {
-        return primec::ir_lowerer::bindingKindFromTransforms(expr);
+        return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
       },
       [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-        return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+        return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
       },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -674,10 +679,10 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed soa r
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
           [](const primec::Expr &expr) {
-            return primec::ir_lowerer::bindingKindFromTransforms(expr);
+            return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
           },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -722,10 +727,10 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed map r
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
           [](const primec::Expr &expr) {
-            return primec::ir_lowerer::bindingKindFromTransforms(expr);
+            return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
           },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -771,11 +776,9 @@ TEST_CASE("ir lowerer statement binding helper classifies explicit soa locals wi
           [](const primec::Expr &expr) {
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
-          [](const primec::Expr &) {
-            return primec::ir_lowerer::LocalInfo::Kind::Value;
-          },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -838,11 +841,9 @@ TEST_CASE(
           [](const primec::Expr &expr) {
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
-          [](const primec::Expr &) {
-            return primec::ir_lowerer::LocalInfo::Kind::Value;
-          },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -905,11 +906,9 @@ TEST_CASE(
           [](const primec::Expr &expr) {
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
-          [](const primec::Expr &) {
-            return primec::ir_lowerer::LocalInfo::Kind::Value;
-          },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -1323,11 +1322,9 @@ TEST_CASE(
           [](const primec::Expr &expr) {
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
-          [](const primec::Expr &) {
-            return primec::ir_lowerer::LocalInfo::Kind::Value;
-          },
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
@@ -1373,10 +1370,10 @@ TEST_CASE(
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
           [](const primec::Expr &expr) {
-            return primec::ir_lowerer::bindingKindFromTransforms(expr);
+            return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
           },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           inferValueKindFromLocals,
           {},
@@ -1429,10 +1426,10 @@ TEST_CASE(
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
           [](const primec::Expr &expr) {
-            return primec::ir_lowerer::bindingKindFromTransforms(expr);
+            return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
           },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           inferValueKindFromLocals,
           [&](const primec::Expr &expr) -> const primec::Definition * {
@@ -1488,10 +1485,10 @@ TEST_CASE(
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
           [](const primec::Expr &expr) {
-            return primec::ir_lowerer::bindingKindFromTransforms(expr);
+            return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
           },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           inferValueKindFromLocals,
           [&](const primec::Expr &expr) -> const primec::Definition * {
@@ -1540,10 +1537,10 @@ TEST_CASE(
             return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
           },
           [](const primec::Expr &expr) {
-            return primec::ir_lowerer::bindingKindFromTransforms(expr);
+            return primec::ir_lowerer::test_support::bindingKindFromTransforms(expr);
           },
           [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-            return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
+            return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           inferValueKindFromLocals,
           {},

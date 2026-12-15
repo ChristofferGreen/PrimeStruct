@@ -150,7 +150,8 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
-| TODO-7690 | Delete the transform readers and semantic-product coverage validators left after the binding fallbacks | ready | gemini-audit |
+| TODO-7705 | Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer | ready | gemini-audit |
+| TODO-7706 | Read a definition's builtin map return from the HIR and delete `builtinMapReturnTypeText` | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -694,7 +695,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-7354: Read binding types from HIR and delete `IrLowererBindingTypeHelpers*`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7690
+  - blocked_on: TODO-7705, TODO-7706
   - claimed_by: lang-a (worktree-agent-a3b25ddc3ed640ad1), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
@@ -727,21 +728,33 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
-- [~] TODO-7690: Delete the transform readers and semantic-product coverage validators left after the binding fallbacks
+- [ ] TODO-7705: Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
-  - depends_on: TODO-7509
-  - scope: What `IrLowererBindingTypeHelpers*` still holds after the five adapters answer only from the HIR: `bindingKindFromTransforms` (only unit tests call it, wired as hand-built adapter callbacks in `..._callback_factories.h` and about 20 tests), `bindingValueKindFromTransforms` (one production caller, the parameter path of `IrLowererStatementBindingHelpers.cpp` line 549, plus tests), the four `validateSemanticProduct*Coverage` functions (called once each from `pipeline/IrLowererLowerEntrySetup.cpp`; the LocalAuto and CollectionSpecialization ones also by backend registry tests), `builtinMapReturnTypeText` (two production callers) and the adapter `hasExplicitBindingTypeTransform` (the source spelling of a binding, which the HIR does not record: add a flag to `HirLocalDecl` or keep it). Give each remaining caller a HIR read, re-point the tests that wire the transform functions to `makeBindingTypeAdapters()` under a `HirNodeTypesScope`, then delete them.
+  - scope: The lowerer adapter `hasExplicitBindingTypeTransform` (`makeBindingTypeAdapters`, plus the fallback `ir_lowerer::hasExplicitBindingTypeTransform` in `bindings/IrLowererBindingTransformHelpers.cpp`) answers whether a binding spells a type, from the semantic product and the AST transforms; the HIR does not record it. About 40 lowerer sites read it as an `ExprPredicateFn` (`pipeline/IrLowererLower*.cpp`, `statements/`, `inference/`, `inline/`, `flow/`, `bindings/`). Add a flag to `HirLocalDecl` (and the HIR expression a lowerer-built binding names), set it in the HIR lowering from the binding, read it through `hirTypeIdOfBinding`-style lookup in the adapter, delete the semantic-product and transform answer, and drop the fallback.
   - acceptance:
-    - `bindingKindFromTransforms` and `bindingValueKindFromTransforms` are neither declared nor defined
-    - the coverage validators are deleted or their remaining check lives with the HIR
+    - the lowerer adapter reads an HIR flag and no transform or semantic-product fact
+    - the lowerer-side `hasExplicitBindingTypeTransform` helper is deleted (the sema and parser helpers of the same name stay)
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
-  - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
+  - stop_rule: the helper named here and its callers' plumbing; the callers' own use of transforms stays for their leaves.
+
+- [ ] TODO-7706: Read a definition's builtin map return from the HIR and delete `builtinMapReturnTypeText`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - scope: `builtinMapReturnTypeText` in `bindings/IrLowererBindingTypeHelpers.cpp` reads the `return` transform of a `Definition` to decide whether a callee returns a builtin `map<K, V>` by value. Its two production callers are `bindings/IrLowererBindingInit.cpp` and `pipeline/IrLowererLowerReturnEmitStage.cpp`. Read the return type from the HIR function of the callee instead, and delete the function.
+  - acceptance:
+    - `builtinMapReturnTypeText` is neither declared nor defined
+    - both callers read the callee return type from the HIR
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the helper named here and its callers' plumbing; the callers' own use of transforms stays for their leaves.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
