@@ -202,33 +202,85 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage candidate
   storageExpr.setName("slot");
   storageExpr.mutableArgs().push_back(receiverExpr);
 
-  auto findField = [](const std::string &structPath,
-                      const std::string &fieldName,
-                      std::string &typeTemplateArgOut) {
+  primec::Definition containerDef;
+  containerDef.fullPath = "/pkg/Container";
+  containerDef.namespacePrefix = "/pkg";
+  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+      {"/pkg/Container", &containerDef},
+  };
+  auto collectFields =
+      [](const std::string &structPath,
+         std::vector<primec::ir_lowerer::UninitializedFieldBindingInfo> &fieldsOut) {
+        if (structPath != "/pkg/Container") {
+          return false;
+        }
+        fieldsOut.clear();
+        fieldsOut.push_back({"slot", "uninitialized", "i64", false});
+        return true;
+      };
+  auto resolveTypeInfo = [](const std::string &typeText,
+                            const std::string &namespacePrefix,
+                            primec::ir_lowerer::UninitializedTypeInfo &out) {
+    const auto resolveStruct = [](const std::string &, const std::string &, std::string &) {
+      return false;
+    };
+    std::string error;
+    return primec::ir_lowerer::resolveUninitializedTypeInfo(
+        typeText, namespacePrefix, resolveStruct, out, error);
+  };
+  auto resolveSlot = [](const std::string &structPath,
+                        const std::string &fieldName,
+                        primec::ir_lowerer::StructSlotFieldInfo &out) {
     if (structPath == "/pkg/Container" && fieldName == "slot") {
-      typeTemplateArgOut = "i64";
+      out.name = "slot";
+      out.slotOffset = 4;
+      out.slotCount = 1;
       return true;
     }
     return false;
   };
 
-  const primec::ir_lowerer::LocalInfo *receiverOut = nullptr;
-  std::string structPathOut;
-  std::string typeTemplateArgOut;
-  REQUIRE(primec::ir_lowerer::resolveUninitializedFieldStorageCandidate(
-      storageExpr, locals, findField, receiverOut, structPathOut, typeTemplateArgOut));
-  CHECK(receiverOut == &receiverIt->second);
-  CHECK(structPathOut == "/pkg/Container");
-  CHECK(typeTemplateArgOut == "i64");
+  primec::ir_lowerer::UninitializedStorageAccessInfo out;
+  bool resolved = false;
+  std::string error;
+  REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessFromDefinitions(storageExpr,
+                                                                               locals,
+                                                                               collectFields,
+                                                                               defMap,
+                                                                               resolveTypeInfo,
+                                                                               resolveSlot,
+                                                                               out,
+                                                                               resolved,
+                                                                               error));
+  CHECK(resolved);
+  CHECK(out.location == primec::ir_lowerer::UninitializedStorageAccessInfo::Location::Field);
+  CHECK(out.receiver == &receiverIt->second);
+  CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   storageExpr.setName("missing");
-  CHECK_FALSE(primec::ir_lowerer::resolveUninitializedFieldStorageCandidate(
-      storageExpr, locals, findField, receiverOut, structPathOut, typeTemplateArgOut));
+  REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessFromDefinitions(storageExpr,
+                                                                               locals,
+                                                                               collectFields,
+                                                                               defMap,
+                                                                               resolveTypeInfo,
+                                                                               resolveSlot,
+                                                                               out,
+                                                                               resolved,
+                                                                               error));
+  CHECK_FALSE(resolved);
 
   storageExpr.setName("slot");
   storageExpr.isFieldAccess = false;
-  CHECK_FALSE(primec::ir_lowerer::resolveUninitializedFieldStorageCandidate(
-      storageExpr, locals, findField, receiverOut, structPathOut, typeTemplateArgOut));
+  REQUIRE(primec::ir_lowerer::resolveUninitializedStorageAccessFromDefinitions(storageExpr,
+                                                                               locals,
+                                                                               collectFields,
+                                                                               defMap,
+                                                                               resolveTypeInfo,
+                                                                               resolveSlot,
+                                                                               out,
+                                                                               resolved,
+                                                                               error));
+  CHECK_FALSE(resolved);
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers resolve field storage type info") {
@@ -236,8 +288,6 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage type info
   primec::ir_lowerer::LocalInfo receiver;
   receiver.structTypeName = "/pkg/Container";
   locals.emplace("self", receiver);
-  const auto receiverIt = locals.find("self");
-  REQUIRE(receiverIt != locals.end());
 
   primec::Expr receiverExpr;
   receiverExpr.setKind(primec::Expr::Kind::Name);
@@ -249,62 +299,44 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage type info
   storageExpr.setName("slot");
   storageExpr.mutableArgs().push_back(receiverExpr);
 
-  auto findField = [](const std::string &structPath,
-                      const std::string &fieldName,
-                      std::string &typeTemplateArgOut) {
-    if (structPath == "/pkg/Container" && fieldName == "slot") {
-      typeTemplateArgOut = "i64";
-      return true;
-    }
-    return false;
+  primec::Definition containerDef;
+  containerDef.fullPath = "/pkg/Container";
+  containerDef.namespacePrefix = "/pkg";
+  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+      {"/pkg/Container", &containerDef},
   };
-  auto resolveNamespacePrefix = [](const std::string &structPath) {
-    if (structPath == "/pkg/Container") {
-      return std::string("/pkg");
-    }
-    return std::string();
-  };
-  auto resolveTypeInfo = [](const std::string &typeText,
-                            const std::string &namespacePrefix,
-                            primec::ir_lowerer::UninitializedTypeInfo &out) {
-    const auto resolveStruct = [](const std::string &, const std::string &, std::string &) { return false; };
-    std::string error;
-    return primec::ir_lowerer::resolveUninitializedTypeInfo(typeText, namespacePrefix, resolveStruct, out, error);
-  };
+  auto collectUnsupportedField =
+      [](const std::string &structPath,
+         std::vector<primec::ir_lowerer::UninitializedFieldBindingInfo> &fieldsOut) {
+        if (structPath != "/pkg/Container") {
+          return false;
+        }
+        fieldsOut.clear();
+        fieldsOut.push_back({"slot", "uninitialized", "Thing<i32>", false});
+        return true;
+      };
+  auto resolveTypeInfoFail = [](const std::string &,
+                                const std::string &,
+                                primec::ir_lowerer::UninitializedTypeInfo &) { return false; };
+  auto resolveSlot =
+      [](const std::string &, const std::string &, primec::ir_lowerer::StructSlotFieldInfo &out) {
+        out.slotCount = 1;
+        return true;
+      };
 
-  primec::ir_lowerer::UninitializedFieldStorageTypeInfo out;
+  primec::ir_lowerer::UninitializedStorageAccessInfo out;
   bool resolved = false;
   std::string error;
-  REQUIRE(primec::ir_lowerer::resolveUninitializedFieldStorageTypeInfo(
-      storageExpr, locals, findField, resolveNamespacePrefix, resolveTypeInfo, out, resolved, error));
-  CHECK(resolved);
-  CHECK(error.empty());
-  CHECK(out.receiver == &receiverIt->second);
-  CHECK(out.structPath == "/pkg/Container");
-  CHECK(out.typeInfo.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
-  CHECK(out.typeInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
-
-  storageExpr.setName("missing");
-  REQUIRE(primec::ir_lowerer::resolveUninitializedFieldStorageTypeInfo(
-      storageExpr, locals, findField, resolveNamespacePrefix, resolveTypeInfo, out, resolved, error));
-  CHECK_FALSE(resolved);
-
-  storageExpr.setName("slot");
-  auto findUnsupportedField = [](const std::string &structPath,
-                                 const std::string &fieldName,
-                                 std::string &typeTemplateArgOut) {
-    if (structPath == "/pkg/Container" && fieldName == "slot") {
-      typeTemplateArgOut = "Thing<i32>";
-      return true;
-    }
-    return false;
-  };
-  auto resolveTypeInfoFail = [](const std::string &, const std::string &, primec::ir_lowerer::UninitializedTypeInfo &) {
-    return false;
-  };
-  error.clear();
-  CHECK_FALSE(primec::ir_lowerer::resolveUninitializedFieldStorageTypeInfo(
-      storageExpr, locals, findUnsupportedField, resolveNamespacePrefix, resolveTypeInfoFail, out, resolved, error));
+  CHECK_FALSE(
+      primec::ir_lowerer::resolveUninitializedStorageAccessFromDefinitions(storageExpr,
+                                                                           locals,
+                                                                           collectUnsupportedField,
+                                                                           defMap,
+                                                                           resolveTypeInfoFail,
+                                                                           resolveSlot,
+                                                                           out,
+                                                                           resolved,
+                                                                           error));
   CHECK(error == "native backend does not support uninitialized storage for type: Thing<i32>");
 }
 

@@ -325,8 +325,6 @@ UninitializedFieldBindingIndex buildUninitializedFieldBindingIndex(
     const EnumerateUninitializedFieldBindingsFn &enumerateFieldBindings);
 UninitializedFieldBindingIndex buildUninitializedFieldBindingIndexFromStructLayoutFieldIndex(
     const StructLayoutFieldIndex &fieldIndex);
-bool hasUninitializedFieldBindingsForStructPath(const UninitializedFieldBindingIndex &fieldIndex,
-                                                const std::string &structPath);
 InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
@@ -350,50 +348,6 @@ bool resolveUninitializedFieldTemplateArg(const std::string &structPath,
 bool findUninitializedFieldTemplateArg(const std::vector<UninitializedFieldBindingInfo> &fields,
                                        const std::string &fieldName,
                                        std::string &typeTemplateArgOut);
-bool resolveUninitializedFieldStorageCandidate(const Expr &storage,
-                                               const LocalMap &localsIn,
-                                               const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-                                               const LocalInfo *&receiverOut,
-                                               std::string &structPathOut,
-                                               std::string &typeTemplateArgOut);
-bool resolveUninitializedFieldStorageTypeInfo(
-    const Expr &storage,
-    const LocalMap &localsIn,
-    const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-    const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-    UninitializedFieldStorageTypeInfo &out,
-    bool &resolvedOut,
-    std::string &error);
-bool resolveUninitializedFieldStorageAccess(
-    const Expr &storage,
-    const LocalMap &localsIn,
-    const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-    const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    UninitializedFieldStorageAccessInfo &out,
-    bool &resolvedOut,
-    std::string &error);
-bool resolveUninitializedStorageAccess(const Expr &storage,
-                                       const LocalMap &localsIn,
-                                       const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-                                       const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-                                       const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-                                       const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-                                       UninitializedStorageAccessInfo &out,
-                                       bool &resolvedOut,
-                                       std::string &error);
-bool resolveUninitializedStorageAccessWithFieldBindings(
-    const Expr &storage,
-    const LocalMap &localsIn,
-    const CollectUninitializedFieldBindingsFn &collectFieldBindings,
-    const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-    const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    UninitializedStorageAccessInfo &out,
-    bool &resolvedOut,
-    std::string &error);
 bool resolveUninitializedStorageAccessFromDefinitions(
     const Expr &storage,
     const LocalMap &localsIn,

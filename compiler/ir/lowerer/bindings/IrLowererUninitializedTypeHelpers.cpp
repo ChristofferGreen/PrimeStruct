@@ -324,11 +324,6 @@ UninitializedFieldBindingIndex buildUninitializedFieldBindingIndexFromStructLayo
       });
 }
 
-bool hasUninitializedFieldBindingsForStructPath(const UninitializedFieldBindingIndex &fieldIndex,
-                                                const std::string &structPath) {
-  return fieldIndex.count(structPath) > 0;
-}
-
 bool collectUninitializedFieldBindingsFromIndex(const UninitializedFieldBindingIndex &fieldIndex,
                                                 const std::string &structPath,
                                                 std::vector<UninitializedFieldBindingInfo> &fieldsOut) {
@@ -790,106 +785,6 @@ bool resolveUninitializedStorageAccessWithFieldBindingsAndDefinitions(
 }
 
 } // namespace
-
-bool resolveUninitializedFieldStorageCandidate(const Expr &storage,
-                                               const LocalMap &localsIn,
-                                               const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-                                               const LocalInfo *&receiverOut,
-                                               std::string &structPathOut,
-                                               std::string &typeTemplateArgOut) {
-  static const std::unordered_map<std::string, const Definition *> kEmptyDefMap;
-  return resolveUninitializedFieldStorageCandidateWithDefinitions(
-      storage, localsIn, findFieldTemplateArg, kEmptyDefMap, receiverOut, structPathOut, typeTemplateArgOut);
-}
-
-bool resolveUninitializedFieldStorageTypeInfo(
-    const Expr &storage,
-    const LocalMap &localsIn,
-    const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-    const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-    UninitializedFieldStorageTypeInfo &out,
-    bool &resolvedOut,
-    std::string &error) {
-  static const std::unordered_map<std::string, const Definition *> kEmptyDefMap;
-  return resolveUninitializedFieldStorageTypeInfoWithDefinitions(storage,
-                                                                 localsIn,
-                                                                 findFieldTemplateArg,
-                                                                 kEmptyDefMap,
-                                                                 resolveDefinitionNamespacePrefix,
-                                                                 resolveUninitializedTypeInfo,
-                                                                 out,
-                                                                 resolvedOut,
-                                                                 error);
-}
-
-bool resolveUninitializedFieldStorageAccess(
-    const Expr &storage,
-    const LocalMap &localsIn,
-    const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-    const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    UninitializedFieldStorageAccessInfo &out,
-    bool &resolvedOut,
-    std::string &error) {
-  static const std::unordered_map<std::string, const Definition *> kEmptyDefMap;
-  return resolveUninitializedFieldStorageAccessWithDefinitions(storage,
-                                                               localsIn,
-                                                               findFieldTemplateArg,
-                                                               kEmptyDefMap,
-                                                               resolveDefinitionNamespacePrefix,
-                                                               resolveUninitializedTypeInfo,
-                                                               resolveStructFieldSlot,
-                                                               out,
-                                                               resolvedOut,
-                                                               error);
-}
-
-bool resolveUninitializedStorageAccess(const Expr &storage,
-                                       const LocalMap &localsIn,
-                                       const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-                                       const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-                                       const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-                                       const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-                                       UninitializedStorageAccessInfo &out,
-                                       bool &resolvedOut,
-                                       std::string &error) {
-  static const std::unordered_map<std::string, const Definition *> kEmptyDefMap;
-  return resolveUninitializedStorageAccessWithDefinitions(storage,
-                                                          localsIn,
-                                                          findFieldTemplateArg,
-                                                          kEmptyDefMap,
-                                                          resolveDefinitionNamespacePrefix,
-                                                          resolveUninitializedTypeInfo,
-                                                          resolveStructFieldSlot,
-                                                          out,
-                                                          resolvedOut,
-                                                          error);
-}
-
-bool resolveUninitializedStorageAccessWithFieldBindings(
-    const Expr &storage,
-    const LocalMap &localsIn,
-    const CollectUninitializedFieldBindingsFn &collectFieldBindings,
-    const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
-    const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    UninitializedStorageAccessInfo &out,
-    bool &resolvedOut,
-    std::string &error) {
-  static const std::unordered_map<std::string, const Definition *> kEmptyDefMap;
-  return resolveUninitializedStorageAccessWithFieldBindingsAndDefinitions(storage,
-                                                                          localsIn,
-                                                                          collectFieldBindings,
-                                                                          kEmptyDefMap,
-                                                                          resolveDefinitionNamespacePrefix,
-                                                                          resolveUninitializedTypeInfo,
-                                                                          resolveStructFieldSlot,
-                                                                          out,
-                                                                          resolvedOut,
-                                                                          error);
-}
 
 bool resolveUninitializedStorageAccessFromDefinitions(
     const Expr &storage,
