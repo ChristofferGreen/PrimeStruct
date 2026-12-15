@@ -93,7 +93,6 @@ bool declareForConditionBinding(const Expr &cond,
           nextLocal,
           [&](const Expr &bindingExpr) { return isBindingMutable(bindingExpr); },
           [&](const Expr &bindingExpr) { return bindingKind(bindingExpr); },
-          [&](const Expr &bindingExpr) { return bindingSpellsTypeInHir(bindingExpr); },
           [&](const Expr &bindingExpr, LocalInfo::Kind kind) {
             return bindingValueKind(bindingExpr, kind);
           },

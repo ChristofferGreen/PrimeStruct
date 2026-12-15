@@ -1,6 +1,7 @@
 #include "flow/IrLowererFlowHelpers.h"
 
 #include "core/IrLowererHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 
 // GPU builtin loads, counted loops and body/condition helpers of the flow lowering (split from
 // IrLowererFlowControlHelpers.cpp).
@@ -175,7 +176,6 @@ bool declareForConditionBinding(
     int32_t &nextLocal,
     const std::function<bool(const Expr &)> &isBindingMutable,
     const std::function<LocalInfo::Kind(const Expr &)> &bindingKind,
-    const std::function<bool(const Expr &)> &hasExplicitBindingTypeTransform,
     const std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)> &bindingValueKind,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
@@ -198,7 +198,7 @@ bool declareForConditionBinding(
   info.valueKind = LocalInfo::ValueKind::Unknown;
   info.keyValueKeyKind = LocalInfo::ValueKind::Unknown;
   info.keyValueValueKind = LocalInfo::ValueKind::Unknown;
-  if (hasExplicitBindingTypeTransform(binding)) {
+  if (bindingSpellsTypeInHir(binding)) {
     info.valueKind = bindingValueKind(binding, info.kind);
   } else if (info.kind == LocalInfo::Kind::Value) {
     info.valueKind = inferExprKind(binding.args().front(), locals);

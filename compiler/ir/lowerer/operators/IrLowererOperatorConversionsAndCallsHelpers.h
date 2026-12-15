@@ -130,7 +130,6 @@ bool emitConversionsAndCallsControlExprTail(
     const LowerConversionsAndCallsMatchToIfFn &lowerMatchToIf,
     const ExprPredicateFn &isBindingMutable,
     const ConversionsAndCallsBindingKindFn &bindingKind,
-    const ExprPredicateFn &hasExplicitBindingTypeTransform,
     const ConversionsAndCallsBindingValueKindFn &bindingValueKind,
     const InferConversionsAndCallsStructExprPathFn &inferStructExprPath,
     const ExprLocalInfoVisitorFn &applyStructArrayInfo,

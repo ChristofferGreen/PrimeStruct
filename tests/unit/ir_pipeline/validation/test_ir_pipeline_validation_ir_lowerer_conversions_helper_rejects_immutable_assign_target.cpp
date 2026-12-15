@@ -660,7 +660,6 @@ TEST_CASE("ir lowerer conversions control-tail helper lowers if blocks") {
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -772,7 +771,6 @@ TEST_CASE("ir lowerer conversions control-tail helper treats builtin comparisons
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -886,7 +884,6 @@ TEST_CASE("ir lowerer conversions control-tail helper infers comparison branch v
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -974,7 +971,6 @@ TEST_CASE("ir lowerer conversions control-tail helper rejects incompatible if br
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },
@@ -1025,7 +1021,6 @@ TEST_CASE("ir lowerer conversions control-tail helper ignores unrelated calls") 
       [](const primec::Expr &, primec::Expr &, std::string &) { return false; },
       [](const primec::Expr &) { return false; },
       [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &) { return false; },
       [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
         return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
       },

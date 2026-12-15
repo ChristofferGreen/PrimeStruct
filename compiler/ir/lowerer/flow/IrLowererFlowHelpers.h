@@ -337,7 +337,6 @@ bool declareForConditionBinding(
     int32_t &nextLocal,
     const ExprPredicateFn &isBindingMutable,
     const std::function<LocalInfo::Kind(const Expr &)> &bindingKind,
-    const ExprPredicateFn &hasExplicitBindingTypeTransform,
     const std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)> &bindingValueKind,
     const ExprLocalsValueKindFn &inferExprKind,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,

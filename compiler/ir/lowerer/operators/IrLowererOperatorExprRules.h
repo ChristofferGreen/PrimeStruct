@@ -46,7 +46,6 @@ struct OperatorExprServices {
   std::function<std::string()> currentScopePath;
   ExprStringFn resolveExprPath;
   ExprPredicateFn isBindingMutable;
-  ExprPredicateFn hasExplicitBindingTypeTransform;
   ConversionsAndCallsBindingKindFn bindingKind;
   ConversionsAndCallsBindingValueKindFn bindingValueKind;
   ExprLocalInfoVisitorFn applyStructArrayInfo;

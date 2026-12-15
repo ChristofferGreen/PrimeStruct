@@ -74,7 +74,6 @@ struct LowerReturnEmitStageState {
   LowerExprEmitUploadPassthroughCallFn emitUploadPassthroughCall;
   LowerExprEmitReadbackPassthroughCallFn emitReadbackPassthroughCall;
 
-  ExprPredicateFn hasExplicitBindingTypeTransform;
   ExprPredicateFn emitFloatLiteral;
   LowerReturnEmitCompareToZeroFn emitCompareToZero;
   GetSetupMathBuiltinNameFn getMathBuiltinName;

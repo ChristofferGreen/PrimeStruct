@@ -254,7 +254,6 @@ controlTailRule(const OperatorExprServices &s, const Expr &expr, const LocalMap 
           lowerMatchToIf,
           s.isBindingMutable,
           s.bindingKind,
-          s.hasExplicitBindingTypeTransform,
           s.bindingValueKind,
           s.inferStructExprPath,
           s.applyStructArrayInfo,

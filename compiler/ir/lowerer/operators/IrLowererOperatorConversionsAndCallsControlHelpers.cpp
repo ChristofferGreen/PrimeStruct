@@ -2,6 +2,7 @@
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "bindings/IrLowererBindingTypeHelpers.h"
 
 namespace primec::ir_lowerer {
 
@@ -18,7 +19,6 @@ bool emitConversionsAndCallsControlExprTail(
     const LowerConversionsAndCallsMatchToIfFn &lowerMatchToIf,
     const ExprPredicateFn &isBindingMutable,
     const ConversionsAndCallsBindingKindFn &bindingKind,
-    const ExprPredicateFn &hasExplicitBindingTypeTransform,
     const ConversionsAndCallsBindingValueKindFn &bindingValueKind,
     const InferConversionsAndCallsStructExprPathFn &inferStructExprPath,
     const ExprLocalInfoVisitorFn &applyStructArrayInfo,
@@ -159,7 +159,7 @@ bool emitConversionsAndCallsControlExprTail(
           info.isMutable = isBindingMutable(bodyExpr);
           info.kind = bindingKind(bodyExpr);
           LocalInfo::ValueKind valueKind = LocalInfo::ValueKind::Unknown;
-          if (hasExplicitBindingTypeTransform(bodyExpr)) {
+          if (bindingSpellsTypeInHir(bodyExpr)) {
             valueKind = bindingValueKind(bodyExpr, info.kind);
           } else if (bodyExpr.args().size() == 1 && info.kind == LocalInfo::Kind::Value) {
             valueKind = inferRecoveredExprKind(bodyExpr.args().front(), branchLocals);

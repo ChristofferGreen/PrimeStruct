@@ -161,13 +161,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   const auto &bindingTypeAdapters = setupLocalsOrchestration.bindingTypeAdapters;
   auto &isBindingMutable = bindingTypeAdapters.isBindingMutable;
   auto &bindingKind = bindingTypeAdapters.bindingKind;
-  auto &hasExplicitBindingTypeTransform = stateOut.hasExplicitBindingTypeTransform;
-  hasExplicitBindingTypeTransform = bindingTypeAdapters.hasExplicitBindingTypeTransform;
-  if (!hasExplicitBindingTypeTransform) {
-    hasExplicitBindingTypeTransform = [](const Expr &expr) {
-      return ir_lowerer::hasExplicitBindingTypeTransform(expr);
-    };
-  }
   auto &bindingValueKind = bindingTypeAdapters.bindingValueKind;
 
   const auto &setupTypeAndStructTypeAdapters = setupLocalsOrchestration.setupTypeAndStructTypeAdapters;
@@ -711,7 +704,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       },
       resolveExprPath,
       isBindingMutable,
-      hasExplicitBindingTypeTransform,
       bindingKind,
       bindingValueKind,
       applyStructArrayInfo,
