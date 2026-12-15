@@ -173,9 +173,8 @@ of sync with them.
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
-| TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
+| TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | ready | ffi-core |
 | TODO-7716 | Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_size`, `c_ssize`, `c_void`) and `CppError` | ready | ffi-core |
 | TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | blocked | ffi-core |
 | TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code | blocked | ffi-core |
@@ -214,7 +213,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
-- TODO-7619 (ffi-core): Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends
 - TODO-7719 (verify-proptest): Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions
 - TODO-7752 (verify-prereq): Pin `i32` and `i64` wrapping on every backend with one compile-run test
 
@@ -222,9 +220,8 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 1. TODO-7516
 2. TODO-7517
-3. TODO-7619
-4. TODO-7719
-5. TODO-7752
+3. TODO-7719
+4. TODO-7752
 
 ### Priority Lanes
 
@@ -244,7 +241,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready TODO-7619 (narrow scalars); blocked Phase 1 TODO-7631 -> TODO-7620 -> TODO-7621 -> TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready TODO-7631 (RawPointer and std/ffi); blocked Phase 1 TODO-7620 -> TODO-7621 -> TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); ready TODO-7752 (pin `i32`/`i64` wrapping on every backend); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1071,22 +1068,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
-- [~] TODO-7619: Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-14
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-core
-  - scope: Add `i8`, `i16`, `u16`, and `u32` as core fixed-width scalar types (parsing, semantics, explicit `convert<T>`, and wrapping arithmetic/bitwise parity across VM, `optcpp`, native, and Wasm, following the existing `u8`/`i32` contract).
-  - acceptance:
-    - positive and negative parser/semantics/lowering tests cover `i8`, `i16`, `u16`, `u32`, explicit `convert<T>`, and mixed-width rejection diagnostics
-    - VM, `optexe`, native, and Wasm agree on wrapping arithmetic, shifts, and comparisons at width boundaries
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: core narrow fixed-width scalar types only; no `RawPointer<T>`, `/std/ffi`, or `[extern]` parsing yet.
-  - children: TODO-7650 (frontend, semantics and spec), TODO-7654 (lowerer and VM: bindings, `convert<T>`, comparison), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
-  - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
-
 - [ ] TODO-7711: Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets
   - owner: ai
   - status: ready
@@ -1103,9 +1084,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [~] TODO-7631: Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases
   - owner: ai
-  - status: blocked
+  - status: ready
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7619
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core
