@@ -256,9 +256,9 @@ bool parseContractIntegerLiteral(std::string_view text, Expr &exprOut) {
   };
   if (!stripSuffix("i64", 64, false) && !stripSuffix("u64", 64, true) &&
       !stripSuffix("i32", 32, false) && !stripSuffix("u32", 32, true) &&
-      !stripSuffix("i16", 32, false) && !stripSuffix("u16", 32, true) &&
+      !stripSuffix("i16", 16, false) && !stripSuffix("u16", 16, true) &&
       !stripSuffix("uint", 64, true) && !stripSuffix("int", 64, false) &&
-      !stripSuffix("i8", 32, false) && !stripSuffix("u8", 32, true)) {
+      !stripSuffix("i8", 8, false) && !stripSuffix("u8", 8, true)) {
     // no suffix: bare digits
   }
   if (digits.empty()) {

@@ -420,4 +420,32 @@ TEST_CASE("i8, i16, u16 and u32 are rejected by lowering until a backend support
   }
 }
 
+TEST_CASE("a contract literal with an i8 or i16 suffix compares with an i32 operand") {
+  for (const char *suffix : {"i8", "i16"}) {
+    const std::string source = std::string(R"(
+import /std/collections/vector
+
+[return<int> require(count(values) > 1)") +
+                               suffix + R"() effects(heap_alloc)]
+first([vector<int>] values) {
+  return(at(values, 0))
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [vector<int> mut] values{}
+  push(values, 41)
+  push(values, 2)
+  return(first(values))
+}
+)";
+    ScriptEngine engine;
+    const auto script = engine.compileSource("/contract_literal.prime", source);
+    REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+    const auto result = script.run();
+    REQUIRE(result.ok);
+    CHECK(result.exitCode == 41);
+  }
+}
+
 TEST_SUITE_END();
