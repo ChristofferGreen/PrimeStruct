@@ -421,17 +421,6 @@ TEST_CASE("math builtins on i8, i16, u16 and u32 are rejected by lowering for no
   }
 }
 
-TEST_CASE("convert of a float to i8, i16, u16 or u32 is rejected by lowering for now") {
-  for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
-    const std::string diagnostics =
-        diagnosticsFor(std::string("  [f32] f{1.5f}\n  [") + typeName + "] a{convert<" + typeName +
-                       ">(f)}\n  return(0)");
-    CHECK_MESSAGE(diagnostics.find(std::string("convert<") + typeName +
-                                   "> of a float is not supported yet") != std::string::npos,
-                  diagnostics);
-  }
-}
-
 namespace {
 
 // Runs `return(1)` when `expr` equals `expected` (both written in source), so the exit code is 1 on a match.
@@ -444,6 +433,38 @@ int runEquals(const std::string &expr,
 }
 
 } // namespace
+
+TEST_CASE("convert of a float to i8 and i16 saturates at the range") {
+  CHECK(runEquals("convert<i32>(convert<i8>(300.0f))", "127") == 1);
+  CHECK(runEquals("convert<i32>(convert<i8>(-300.0f))", "-128") == 1);
+  CHECK(runEquals("convert<i32>(convert<i8>(-7.9f))", "-7") == 1);
+  CHECK(runEquals("convert<i32>(convert<i8>(5e9f64))", "127") == 1);
+  CHECK(runEquals("convert<i32>(convert<i16>(70000.0f))", "32767") == 1);
+  CHECK(runEquals("convert<i32>(convert<i16>(-70000.5f64))", "-32768") == 1);
+  CHECK(runEquals("convert<i32>(convert<i16>(1234.9f))", "1234") == 1);
+}
+
+TEST_CASE(
+    "convert of a float to u16 and u32 saturates at the range and maps a negative float to 0") {
+  CHECK(runEquals("convert<i32>(convert<u16>(-1.0f))", "0") == 1);
+  CHECK(runEquals("convert<i32>(convert<u16>(70000.0f))", "65535") == 1);
+  CHECK(runEquals("convert<i32>(convert<u16>(65535.5f64))", "65535") == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(5e9f64))", "4294967295u64") == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(-5.0f64))", "0u64") == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(3e9f32))", "3000000000u64") == 1);
+}
+
+TEST_CASE("convert of a NaN or an infinity to a narrow integer never wraps") {
+  const std::string prelude =
+      "[f64]\nnan_value() {\n  return(divide(0.0f64, 0.0f64))\n}\n[f64]\ninf_value() {\n  "
+      "return(divide(1.0f64, 0.0f64))\n}\n";
+  CHECK(runEquals("convert<i32>(convert<i8>(nan_value()))", "0", prelude) == 1);
+  CHECK(runEquals("convert<i32>(convert<u16>(nan_value()))", "0", prelude) == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(nan_value()))", "0u64", prelude) == 1);
+  CHECK(runEquals("convert<i32>(convert<i8>(inf_value()))", "127", prelude) == 1);
+  CHECK(runEquals("convert<i32>(convert<i16>(negate(inf_value())))", "-32768", prelude) == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(inf_value()))", "4294967295u64", prelude) == 1);
+}
 
 TEST_CASE("convert<i8> and convert<i16> wrap to the width and keep the sign") {
   CHECK(runEquals("convert<i32>(convert<i8>(200))", "-56") == 1);

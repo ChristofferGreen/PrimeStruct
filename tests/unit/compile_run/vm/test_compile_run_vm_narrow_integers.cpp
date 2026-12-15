@@ -105,3 +105,17 @@ TEST_CASE("comparisons and convert of narrow integers agree on the VM, optexe, n
   print_line(less_than(convert<u32>(-1), convert<u32>(1))))",
                            "-56\n65535\n4294967295\n-1\n1\n0\n");
 }
+
+TEST_CASE("convert of a float to a narrow integer saturates the same on the VM, optexe, native and "
+          "Wasm") {
+  checkNarrowIntegerOutput("float_convert",
+                           R"(  print_line(convert<i8>(300.0f))
+  print_line(convert<i8>(-300.0f))
+  print_line(convert<i16>(70000.0f))
+  print_line(convert<u16>(-1.0f))
+  print_line(convert<u16>(70000.0f))
+  print_line(convert<u32>(5e9f64))
+  print_line(convert<u32>(-5.0f64))
+  print_line(convert<i16>(-7.9f)))",
+                           "127\n-128\n32767\n0\n65535\n4294967295\n0\n-7\n");
+}

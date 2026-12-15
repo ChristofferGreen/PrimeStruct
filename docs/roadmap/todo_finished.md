@@ -3405,6 +3405,7 @@ are left unarchived.
 | TODO-7655 | The last 15 expressions that reach the binding fallbacks are traced and typed from the HIR | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7660 | `parseContractIntegerLiteral` gives `i8`, `u8`, `i16` and `u16` contract literals width 32 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7661 | The missing-suffix integer literal error names every integer suffix | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7666 | `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7670 | Delete the six production-dead storage resolvers of `IrLowererUninitializedTypeHelpers` and re-point their... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7690 | Delete the transform readers and semantic-product coverage validators left after the binding fallbacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 

@@ -130,11 +130,8 @@ bool emitConversionsAndCallsOperatorExpr(
       error = "convert requires numeric argument";
       return false;
     }
-    if (narrowTargetKind &&
-        (argKind == LocalInfo::ValueKind::Float32 || argKind == LocalInfo::ValueKind::Float64)) {
-      error = "convert<" + typeName + "> of a float is not supported yet";
-      return false;
-    }
+    const bool floatToNarrow = narrowTargetKind && (argKind == LocalInfo::ValueKind::Float32 ||
+                                                    argKind == LocalInfo::ValueKind::Float64);
     if (argKind == targetKind) {
       emitNarrowCut();
       return true;
@@ -147,7 +144,8 @@ bool emitConversionsAndCallsOperatorExpr(
         convertOp = IrOpcode::ConvertI32ToF32;
       } else if (argKind == LocalInfo::ValueKind::Int64) {
         convertOp = IrOpcode::ConvertI64ToF32;
-      } else if ((argKind == LocalInfo::ValueKind::UInt64 || argKind == LocalInfo::ValueKind::UInt8)) {
+      } else if ((argKind == LocalInfo::ValueKind::UInt64 ||
+                  argKind == LocalInfo::ValueKind::UInt8)) {
         convertOp = IrOpcode::ConvertU64ToF32;
       } else if (argKind == LocalInfo::ValueKind::Float64) {
         convertOp = IrOpcode::ConvertF64ToF32;
@@ -160,7 +158,8 @@ bool emitConversionsAndCallsOperatorExpr(
         convertOp = IrOpcode::ConvertI32ToF64;
       } else if (argKind == LocalInfo::ValueKind::Int64) {
         convertOp = IrOpcode::ConvertI64ToF64;
-      } else if ((argKind == LocalInfo::ValueKind::UInt64 || argKind == LocalInfo::ValueKind::UInt8)) {
+      } else if ((argKind == LocalInfo::ValueKind::UInt64 ||
+                  argKind == LocalInfo::ValueKind::UInt8)) {
         convertOp = IrOpcode::ConvertU64ToF64;
       } else if (argKind == LocalInfo::ValueKind::Float32) {
         convertOp = IrOpcode::ConvertF32ToF64;
@@ -187,7 +186,8 @@ bool emitConversionsAndCallsOperatorExpr(
       } else {
         needsConvert = false;
       }
-    } else if ((targetKind == LocalInfo::ValueKind::UInt64 || targetKind == LocalInfo::ValueKind::UInt8)) {
+    } else if ((targetKind == LocalInfo::ValueKind::UInt64 ||
+                targetKind == LocalInfo::ValueKind::UInt8)) {
       if (argKind == LocalInfo::ValueKind::Float32) {
         convertOp = IrOpcode::ConvertF32ToU64;
       } else if (argKind == LocalInfo::ValueKind::Float64) {
@@ -196,8 +196,42 @@ bool emitConversionsAndCallsOperatorExpr(
         needsConvert = false;
       }
     }
+    if (floatToNarrow) {
+      // A float truncates through i64 (which saturates and turns NaN into 0) and then clamps at the narrow type's
+      // range, so a float never wraps into the width.
+      convertOp = argKind == LocalInfo::ValueKind::Float32 ? IrOpcode::ConvertF32ToI64
+                                                           : IrOpcode::ConvertF64ToI64;
+      needsConvert = true;
+      needsSextI32 = false;
+    }
     if (needsConvert) {
       instructions.push_back({convertOp, 0});
+    }
+    if (floatToNarrow) {
+      const NarrowIntegerRange range = narrowIntegerRange(narrowTarget);
+      const int32_t tempValue = allocTempLocal();
+      instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(tempValue)});
+      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
+      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.minimum)});
+      instructions.push_back({IrOpcode::CmpLtI64, 0});
+      const size_t jumpIfNotBelow = instructions.size();
+      instructions.push_back({IrOpcode::JumpIfZero, 0});
+      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.minimum)});
+      const size_t jumpEndLow = instructions.size();
+      instructions.push_back({IrOpcode::Jump, 0});
+      instructions[jumpIfNotBelow].imm = static_cast<int32_t>(instructions.size());
+      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
+      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.maximum)});
+      instructions.push_back({IrOpcode::CmpGtI64, 0});
+      const size_t jumpIfNotAbove = instructions.size();
+      instructions.push_back({IrOpcode::JumpIfZero, 0});
+      instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(range.maximum)});
+      const size_t jumpEndHigh = instructions.size();
+      instructions.push_back({IrOpcode::Jump, 0});
+      instructions[jumpIfNotAbove].imm = static_cast<int32_t>(instructions.size());
+      instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(tempValue)});
+      instructions[jumpEndLow].imm = static_cast<int32_t>(instructions.size());
+      instructions[jumpEndHigh].imm = static_cast<int32_t>(instructions.size());
     }
     if (needsSextI32) {
       instructions.push_back({IrOpcode::SextI32, 0});

@@ -49,6 +49,22 @@ int narrowIntegerBits(NarrowInteger type) {
   return 0;
 }
 
+NarrowIntegerRange narrowIntegerRange(NarrowInteger type) {
+  switch (type) {
+  case NarrowInteger::I8:
+    return {-128, 127};
+  case NarrowInteger::I16:
+    return {-32768, 32767};
+  case NarrowInteger::U16:
+    return {0, 65535};
+  case NarrowInteger::U32:
+    return {0, 4294967295};
+  case NarrowInteger::None:
+    break;
+  }
+  return {};
+}
+
 void emitNarrowIntegerCut(NarrowInteger type, const std::function<void(IrOpcode, uint64_t)> &emit) {
   switch (type) {
   case NarrowInteger::I8:

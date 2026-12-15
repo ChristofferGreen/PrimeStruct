@@ -21,6 +21,13 @@ NarrowInteger narrowIntegerOfExpr(const Expr &expr);
 // The width of the narrow type in bits (8, 16 or 32), or 0 for `None`.
 int narrowIntegerBits(NarrowInteger type);
 
+// The smallest and largest value of the narrow type; `{0, 0}` for `None`.
+struct NarrowIntegerRange {
+  int64_t minimum = 0;
+  int64_t maximum = 0;
+};
+NarrowIntegerRange narrowIntegerRange(NarrowInteger type);
+
 // Emits the instructions that cut the value on top of the stack into the width of `type`; nothing for `None`.
 void emitNarrowIntegerCut(NarrowInteger type, const std::function<void(IrOpcode, uint64_t)> &emit);
 
