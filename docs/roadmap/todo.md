@@ -742,9 +742,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the helper named here and its callers' plumbing; the callers' own use of transforms stays for their leaves.
 
-- [ ] TODO-7706: Read a definition's builtin map return from the HIR and delete `builtinMapReturnTypeText`
+- [~] TODO-7706: Read a definition's builtin map return from the HIR and delete `builtinMapReturnTypeText`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
