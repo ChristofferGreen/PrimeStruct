@@ -364,6 +364,7 @@ set(PrimeStructBackendAllTestSources
   tests/unit/compile_run/vm/test_compile_run_vm_uninitialized.cpp
   tests/unit/compile_run/vm/test_compile_run_vm_temporaries.cpp
   tests/unit/compile_run/vm/test_compile_run_vm_narrow_integers.cpp
+  tests/unit/compile_run/vm/test_compile_run_vm_ffi_effect.cpp
 )
 
 set(PrimeStructBackendRuntimeTestSources

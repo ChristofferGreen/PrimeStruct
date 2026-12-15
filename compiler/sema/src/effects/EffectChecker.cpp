@@ -619,6 +619,7 @@ const std::unordered_set<std::string> &EffectChecker::everyEffectName() {
                         "lock",
                         "channel",
                         "build_run",
+                        "ffi",
                         "pathspace_notify",
                         "pathspace_insert",
                         "pathspace_take",

@@ -39,7 +39,7 @@ constexpr uint64_t KnownEffectMask =
     EffectIoOut | EffectIoErr | EffectHeapAlloc | EffectPathSpaceNotify | EffectPathSpaceInsert |
     EffectPathSpaceTake | EffectFileWrite | EffectGpuDispatch | EffectPathSpaceBind |
     EffectPathSpaceSchedule | EffectFileRead | EffectTask | EffectNetIo | EffectAtomic |
-    EffectLock | EffectChannel | EffectBuildRun;
+    EffectLock | EffectChannel | EffectBuildRun | EffectFfi;
 constexpr uint64_t KnownWasmWasiEffectMask = EffectIoOut | EffectIoErr | EffectHeapAlloc |
                                              EffectFileWrite | EffectFileRead | EffectTask |
                                              EffectAtomic | EffectLock | EffectChannel;

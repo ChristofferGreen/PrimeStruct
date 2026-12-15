@@ -295,6 +295,8 @@ constexpr uint64_t EffectLock = 1ull << 14;
 constexpr uint64_t EffectChannel = 1ull << 15;
 // A build script runs its graph in stages (`Graph.run` of /std/build, docs/architecture/BuildSystemPlan.md section 3).
 constexpr uint64_t EffectBuildRun = 1ull << 16;
+// A call into foreign code (an `[extern]` function, docs/architecture/FfiPlan.md). Not part of any default effect set.
+constexpr uint64_t EffectFfi = 1ull << 17;
 constexpr uint32_t FileReadEofCode = 65536u;
 
 struct IrStructField {

@@ -180,8 +180,7 @@ of sync with them.
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | ready | ffi-core |
-| TODO-7781 | Add the `ffi` effect: not in the default set, and rejected under `--profile build` | ready | ffi-core |
-| TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effects(ffi)`, `[trusted]` and `pure` | blocked | ffi-core |
+| TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effects(ffi)`, `[trusted]` and `pure` | ready | ffi-core |
 | TODO-7783 | Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it | blocked | ffi-core |
 | TODO-7784 | Publish foreign metadata in the semantic product deterministically | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1178,25 +1177,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: frontend parsing, semantic validation, and diagnostics only; no IR lowering or C layout calculation yet.
 
-- [~] TODO-7781: Add the `ffi` effect: not in the default set, and rejected under `--profile build`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
-  - parallel_track: ffi-core
-  - scope: `ffi` joins the effect names (`knownEffectNames` in `compiler/support/src/OptionsParser.cpp`, `docs/spec/language-core.md` Effects). It is not part of the default `io_out`, so a definition has to name it with `effects(ffi)`; a caller must hold every effect of the callee as for any other effect. The build profile (`--profile build`) does not allow it, so a build script cannot call foreign code, and `--allow-effects` accepts it by name.
-  - acceptance:
-    - `[effects(ffi)]` is accepted on a definition, and a caller without `ffi` that calls it is rejected with the missing-effect diagnostic
-    - `--profile build` rejects an `effects(ffi)` definition with a named diagnostic; `--allow-effects=ffi` is accepted and `--allow-effects=fii` is not
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the effect name, its default-set and profile rules and their tests; `[extern]` declarations are TODO-7782.
-
 - [~] TODO-7782: Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effects(ffi)`, `[trusted]` and `pure`
   - owner: ai
   - status: ready
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7781
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
   - parallel_track: ffi-core

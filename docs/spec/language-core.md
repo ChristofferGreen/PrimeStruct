@@ -356,7 +356,7 @@ module {
   `receive` and `close` of a `Channel` of `/std/sync`, again with the same rule (`channel operation requires
   channel effect`) and the same backends (docs/spec/vm-design.md, Conditions). `build_run` (`1 << 16`) is the effect of
   `Graph.run` of `/std/build`, which a build script uses to run its graph in stages (docs/spec/integration-and-tooling.md,
-  Build Command); the `build` run profile grants it with `file_read` and `heap_alloc`, so `make.prime` can declare it.
+  Build Command); the `build` run profile grants it with `file_read` and `heap_alloc`, so `make.prime` can declare it. `ffi` (`1 << 17`) is the effect of a call into foreign code (an `[extern]` function, docs/architecture/FfiPlan.md); it is never a default effect, so a definition names it with `effects(ffi)`, and the `build` profile does not grant it, so a build script cannot call foreign code (`--allow-effects` accepts it by name).
   `primec --allow-effects <list>` caps the effects of user code: a definition or top-level execution outside `/std/`
   whose `[effects(...)]` names an effect that is not in the comma-separated list, or that has no `[effects]` and
   receives a default effect outside the list (`--default-effects`, or `io_out`), is a diagnostic naming the

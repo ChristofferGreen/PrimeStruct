@@ -348,7 +348,8 @@ const std::vector<std::string> &knownEffectNames() {
                                                  "atomic",
                                                  "lock",
                                                  "channel",
-                                                 "build_run"};
+                                                 "build_run",
+                                                 "ffi"};
   return names;
 }
 
