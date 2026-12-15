@@ -182,7 +182,7 @@ bool InlineExpansion::emitStructDefinitionArguments() {
             return ir_lowerer::inferCallParameterLocalInfo(
                 fieldParam,
                 fieldLocals,
-                hasExplicitBindingTypeTransform,
+                isBindingMutable,
                 bindingKind,
                 bindingValueKind,
                 inferExprKind,

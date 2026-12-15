@@ -55,7 +55,6 @@ struct InlineCallContext {
   decltype((bindingTypeAdapters.isBindingMutable)) isBindingMutable;
   decltype((bindingTypeAdapters.setReferenceArrayInfo)) setReferenceArrayInfo;
   decltype((bindingTypeAdapters.bindingKind)) bindingKind;
-  decltype((stateOut.hasExplicitBindingTypeTransform)) hasExplicitBindingTypeTransform;
   decltype((bindingTypeAdapters.isStringBinding)) isStringBinding;
   decltype((bindingTypeAdapters.isFileErrorBinding)) isFileErrorBinding;
   decltype((bindingTypeAdapters.bindingValueKind)) bindingValueKind;
