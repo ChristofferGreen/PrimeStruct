@@ -27,16 +27,11 @@ None.
 ## Current Failures
 
 <!-- compile.sh:failing-tests:start -->
-- Last updated: `2026-12-12T12:09:59Z`
+- Last updated: `2026-12-15T02:50:49Z`
 - Build type: `Release`
 - Build dir: `build-release`
 - Command: `ctest --test-dir build-release --output-on-failure --parallel 22`
 - Result: `ctest` failed with status `8`.
 - Failing CTest cases:
-  - `181`: `PrimeStruct_file_listing_optexe`
-  - `190`: `PrimeStruct_build_graph_optcpp`
-  - `1423`: `PrimeStruct_primestruct_compile_run_vm_outputs_ir_and_output_modes_emitters_23_32_32_32`
-  - `2273`: `PrimeStruct_primestruct_ir_pipeline_backends_cpp_vm`
-  - `2466`: `PrimeStruct_primestruct_ir_optexe_tasks_7_8`
-  - `2469`: `PrimeStruct_primestruct_ir_optexe_tasks_13_14`
+  - `61`: `PrimeStruct_u8_scalar_integer_literals`
 <!-- compile.sh:failing-tests:end -->

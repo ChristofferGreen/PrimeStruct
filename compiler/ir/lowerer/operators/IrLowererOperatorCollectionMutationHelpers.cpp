@@ -1,3 +1,4 @@
+#include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "strings/IrLowererStringPushMarks.h"
 #include "inline/IrLowererInlineParamHelpers.h"
@@ -296,6 +297,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       return false;
     }
     const Expr &target = expr.args().front();
+    const NarrowInteger narrowTarget = narrowIntegerOfExpr(target);
     auto validateDeltaKind = [&](LocalInfo::ValueKind kind) -> bool {
       if (kind == LocalInfo::ValueKind::Int32 || kind == LocalInfo::ValueKind::Int64 ||
           (kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8) || kind == LocalInfo::ValueKind::Float64 ||
@@ -313,12 +315,16 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         instructions.push_back({IrOpcode::PushI32, 1});
         instructions.push_back({isIncrement ? IrOpcode::AddI32 : IrOpcode::SubI32, 0});
         instructions.push_back({IrOpcode::SextI32, 0}); // i32 wraps at 32 bits
+        emitNarrowIntegerCut(narrowTarget,
+                             [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
         return true;
       }
       if (kind == LocalInfo::ValueKind::Int64 || kind == LocalInfo::ValueKind::UInt64 ||
           kind == LocalInfo::ValueKind::UInt8) {
         instructions.push_back({IrOpcode::PushI64, 1});
         instructions.push_back({isIncrement ? IrOpcode::AddI64 : IrOpcode::SubI64, 0});
+        emitNarrowIntegerCut(narrowTarget,
+                             [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
         if (kind == LocalInfo::ValueKind::UInt8) {
           instructions.push_back({IrOpcode::ZextU8, 0}); // u8 wraps at 8 bits
         }

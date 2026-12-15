@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "core/IrLowererHelpers.h"
+#include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorArcHyperbolicHelpers.h"
 #include "operators/IrLowererOperatorClampMinMaxTrigHelpers.h"
 #include "operators/IrLowererOperatorPowAbsSignHelpers.h"
@@ -34,6 +35,9 @@ arithmeticRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &
     return false;
   }
   if (result == OperatorArithmeticEmitResult::Handled) {
+    // An `i8`, `i16`, `u16` or `u32` result is cut back into its width.
+    emitNarrowIntegerCut(narrowIntegerOfExpr(expr),
+                         [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
     return true;
   }
   return std::nullopt;

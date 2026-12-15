@@ -148,6 +148,7 @@ set(_primestruct_ir_lowerer_sources
   pipeline/IrLowererLowerStatementsSourceMapStep.cpp
   core/IrLowererErrorLocator.cpp
   flow/IrLowererOnErrorHelpers.cpp
+  operators/IrLowererNarrowIntegerCut.cpp
   operators/IrLowererOperatorArithmeticHelpers.cpp
   operators/IrLowererOperatorArcHyperbolicHelpers.cpp
   collections/IrLowererKeyValueConstructorRewrite.cpp

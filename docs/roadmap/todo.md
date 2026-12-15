@@ -177,9 +177,8 @@ of sync with them.
 | TODO-7666 | `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range | ready | ffi-core |
 | TODO-7667 | A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout` | ready | ffi-core |
 | TODO-7675 | Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them | ready | ffi-core |
-| TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | ready | ffi-core |
-| TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | blocked | ffi-core |
-| TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | blocked | ffi-core |
+| TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | ready | ffi-core |
+| TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1108,24 +1107,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the host spelling, the lowering of host calls with these types and the VM marshaling; foreign (`CallForeign`) imports are TODO-7622.
   - repro: `[host] h([i16] x)` with a `main` calling it: `canonicalHostTypeName("i16")` is `nullopt`, so the definition is rejected as having an unsupported host type.
 
-- [~] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
-  - parallel_track: ffi-core
-  - scope: `+ - * / %`, negation, `increment`/`decrement`, `& | ^ ~` and `<< >>` of one narrow width cut the result back to the width as in TODO-7619's design; the shift count is taken modulo the width (3 bits for the 8-bit types counted as in `u8`: low 3 bits for `i8`, 4 for `i16`/`u16`, 5 for `u32`); `pow`, `lerp` and, for unsigned types, negation are rejected as they are for `u8`; the lowerer helper that cuts a result is one function used by every operator.
-  - acceptance:
-    - VM compile-run tests at the width boundaries for every operator and every type (`i8` 127 + 1 is -128, `u16` 0 - 1 is 65535, `u32` 4294967295 * 2 is 4294967294, `i16` -32768 / -1 wraps, shifts at the width)
-    - negative tests: mixed-width operands, negation of `u16`/`u32`, `pow` of a narrow type
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: operators on the VM; the C++ emitters, native and Wasm are TODO-7652 and TODO-7653.
-
 - [ ] TODO-7652: `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7651
+  - status: ready
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
   - parallel_track: ffi-core
@@ -1139,8 +1123,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7653: Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7651
+  - status: ready
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
   - parallel_track: ffi-core

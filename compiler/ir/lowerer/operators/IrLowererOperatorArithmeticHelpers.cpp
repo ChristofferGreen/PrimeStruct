@@ -1,3 +1,4 @@
+#include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorArithmeticHelpers.h"
 
 #include "bindings/IrLowererBindingTypeHelpers.h"
@@ -332,6 +333,13 @@ OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
     emitInstruction(isI32 ? IrOpcode::XorI32 : IrOpcode::XorI64, 0);
   } else {
     const bool isLeft = builtin == "shl";
+    // A narrow type takes its shift count modulo its width, in the slot kind of the type.
+    const int narrowBits = narrowIntegerBits(narrowIntegerOfExpr(expr));
+    if (narrowBits != 0) {
+      emitInstruction(isI32 ? IrOpcode::PushI32 : IrOpcode::PushI64,
+                      static_cast<uint64_t>(narrowBits - 1));
+      emitInstruction(isI32 ? IrOpcode::AndI32 : IrOpcode::AndI64, 0);
+    }
     if (isU8) {
       emitInstruction(IrOpcode::PushI64, 7);
       emitInstruction(IrOpcode::AndI64, 0);

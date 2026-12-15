@@ -12,9 +12,10 @@
   (`optcpp`, `optexe`) check them alike and no backend has a new opcode. Refused with a named diagnostic: `ensure` on a
   `[compute]`, struct, enum or sum definition, on a function without a returned value, on the program entry
   definition, on a binding, or with a predicate the lowering cannot read (type-resolution-graph.md, Requirements).
-- **`i8`, `i16`, `u16` and `u32`:** the VM runs bindings, parameters, returns, literals, `convert<T>`, comparisons and `print_line` of
-  them; arithmetic, bitwise and shift operators are `TODO-7651`, the C++ emitters `TODO-7652` and native and Wasm
-  `TODO-7653`, and lowering rejects a program that uses an operator of them with an unsupported scalar type diagnostic.
+- **`i8`, `i16`, `u16` and `u32`:** the VM runs bindings, parameters, returns, literals, `convert<T>`, comparisons and `print_line`, `+ - * /`,
+  negation of `i8` and `i16`, `increment`/`decrement`, `& | ^ ~` and `<< >>` of them, each result wrapping at the width
+  (shift counts are taken modulo the width); the C++ emitters are `TODO-7652` and native and Wasm `TODO-7653`, and lowering
+  rejects every other use (math builtins such as `min`) with an unsupported scalar type diagnostic.
 - **`u8`, byte containers and `String`:** run on the VM and on the optimized C++ emitters (`--emit=optcpp|optexe`,
   which also pass `String` through `[host]` calls). The arm64 native backend (macOS) runs `u8` and byte containers
   (`vector<u8>`; byte regions grow with realloc) and `String` (text blocks come from the pooled slot heap; every string heap statistic, `heapLiveBlocks`,

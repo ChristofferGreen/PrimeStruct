@@ -410,10 +410,11 @@ flag() {
             .find("exp requires float operands") != std::string::npos);
 }
 
-TEST_CASE("arithmetic on i8, i16, u16 and u32 is rejected by lowering until the operators wrap") {
+TEST_CASE("math builtins on i8, i16, u16 and u32 are rejected by lowering for now") {
   for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
     const std::string diagnostics = diagnosticsFor(std::string("  [") + typeName + "] a{5}\n  [" +
-                                                   typeName + "] b{plus(a, a)}\n  return(0)");
+                                                       typeName + "] b{min(a, a)}\n  return(0)",
+                                                   "import /std/math/*");
     CHECK_MESSAGE(diagnostics.find(std::string("unsupported scalar type ") + typeName) !=
                       std::string::npos,
                   diagnostics);
@@ -492,6 +493,81 @@ pass_u32([u32] value) {
                 prelude) == 1);
   CHECK(runMain("  [u16] a{65535}\n  [i8] b{-128}\n  return(if(equal(convert<i32>(a) + "
                 "convert<i32>(b), 65407), then() { 1 }, else() { 0 }))") == 1);
+}
+
+TEST_CASE("i8 and i16 arithmetic wraps at the width") {
+  CHECK(runEquals("convert<i32>(plus(convert<i8>(127), convert<i8>(1)))", "-128") == 1);
+  CHECK(runEquals("convert<i32>(minus(convert<i8>(-128), convert<i8>(1)))", "127") == 1);
+  CHECK(runEquals("convert<i32>(multiply(convert<i8>(100), convert<i8>(3)))", "44") == 1);
+  CHECK(runEquals("convert<i32>(divide(convert<i8>(-128), convert<i8>(-1)))", "-128") == 1);
+  CHECK(runEquals("convert<i32>(divide(convert<i8>(-7), convert<i8>(2)))", "-3") == 1);
+  CHECK(runEquals("convert<i32>(negate(convert<i8>(-128)))", "-128") == 1);
+  CHECK(runEquals("convert<i32>(plus(convert<i16>(32767), convert<i16>(1)))", "-32768") == 1);
+  CHECK(runEquals("convert<i32>(multiply(convert<i16>(300), convert<i16>(300)))", "24464") == 1);
+  CHECK(runEquals("convert<i32>(divide(convert<i16>(-32768), convert<i16>(-1)))", "-32768") == 1);
+  CHECK(runEquals("convert<i32>(negate(convert<i16>(-32768)))", "-32768") == 1);
+}
+
+TEST_CASE("u16 and u32 arithmetic wraps at the width") {
+  CHECK(runEquals("convert<i32>(minus(convert<u16>(0), convert<u16>(1)))", "65535") == 1);
+  CHECK(runEquals("convert<i32>(plus(convert<u16>(65535), convert<u16>(1)))", "0") == 1);
+  CHECK(runEquals("convert<i32>(multiply(convert<u16>(256), convert<u16>(256)))", "0") == 1);
+  CHECK(runEquals("convert<i32>(divide(convert<u16>(65535), convert<u16>(2)))", "32767") == 1);
+  CHECK(runEquals("convert<u64>(multiply(4294967295u32, convert<u32>(2)))", "4294967294u64") == 1);
+  CHECK(runEquals("convert<u64>(plus(4294967295u32, convert<u32>(1)))", "0u64") == 1);
+  CHECK(runEquals("convert<u64>(minus(convert<u32>(0), convert<u32>(1)))", "4294967295u64") == 1);
+  CHECK(runEquals("convert<u64>(divide(4294967295u32, convert<u32>(2)))", "2147483647u64") == 1);
+}
+
+TEST_CASE("bitwise operators of i8, i16, u16 and u32 keep the value in the width") {
+  CHECK(runEquals("convert<i32>(bit_not(convert<u16>(0)))", "65535") == 1);
+  CHECK(runEquals("convert<i32>(bit_not(convert<i8>(5)))", "-6") == 1);
+  CHECK(runEquals("convert<u64>(bit_not(convert<u32>(0)))", "4294967295u64") == 1);
+  CHECK(runEquals("convert<i32>(bit_and(convert<i8>(-1), convert<i8>(15)))", "15") == 1);
+  CHECK(runEquals("convert<i32>(bit_or(convert<i16>(-32768), convert<i16>(1)))", "-32767") == 1);
+  CHECK(runEquals("convert<i32>(bit_xor(convert<u16>(65535), convert<u16>(255)))", "65280") == 1);
+  CHECK(runEquals("convert<u64>(bit_xor(4294967295u32, convert<u32>(1)))", "4294967294u64") == 1);
+}
+
+TEST_CASE("shifts of i8, i16, u16 and u32 take the count modulo the width and wrap") {
+  CHECK(runEquals("convert<i32>(shl(convert<i8>(1), convert<i8>(7)))", "-128") == 1);
+  CHECK(runEquals("convert<i32>(shl(convert<i8>(1), convert<i8>(9)))", "2") == 1);
+  CHECK(runEquals("convert<i32>(shr(convert<i8>(-128), convert<i8>(7)))", "-1") == 1);
+  CHECK(runEquals("convert<i32>(shl(convert<i16>(1), convert<i16>(15)))", "-32768") == 1);
+  CHECK(runEquals("convert<i32>(shl(convert<u16>(65535), convert<u16>(4)))", "65520") == 1);
+  CHECK(runEquals("convert<i32>(shr(convert<u16>(65535), convert<u16>(4)))", "4095") == 1);
+  CHECK(runEquals("convert<u64>(shl(convert<u32>(1), convert<u32>(33)))", "2u64") == 1);
+  CHECK(runEquals("convert<u64>(shl(4294967295u32, convert<u32>(4)))", "4294967280u64") == 1);
+  CHECK(runEquals("convert<u64>(shr(4294967295u32, convert<u32>(31)))", "1u64") == 1);
+}
+
+TEST_CASE("increment and decrement of i8, u16 and u32 wrap at the width") {
+  CHECK(runMain("  [i8 mut] a{convert<i8>(127)}\n  increment(a)\n  "
+                "return(if(equal(convert<i32>(a), -128), then() { 1 }, "
+                "else() { 0 }))") == 1);
+  CHECK(runMain("  [u16 mut] a{convert<u16>(0)}\n  decrement(a)\n  "
+                "return(if(equal(convert<i32>(a), 65535), then() { 1 }, "
+                "else() { 0 }))") == 1);
+  CHECK(runMain("  [u32 mut] a{4294967295u32}\n  increment(a)\n  return(if(equal(convert<i32>(a), "
+                "0), then() { 1 }, "
+                "else() { 0 }))") == 1);
+}
+
+TEST_CASE("a mixed-width operand of i8, i16, u16 and u32 is rejected") {
+  CHECK(diagnosticsFor("  [i8] a{1}\n  [i16] b{2}\n  [i16] c{plus(a, b)}\n  return(0)")
+            .find("cannot be mixed") != std::string::npos);
+  CHECK(diagnosticsFor("  [u16] a{1}\n  [u32] b{2}\n  [u32] c{bit_and(a, b)}\n  return(0)")
+            .find("operands of one integer type") != std::string::npos);
+  CHECK(diagnosticsFor("  [u32] a{1}\n  [i32] b{2}\n  [u32] c{multiply(a, b)}\n  return(0)")
+            .find("cannot be mixed") != std::string::npos);
+}
+
+TEST_CASE("negation of u16 and u32 is rejected") {
+  for (const char *typeName : {"u16", "u32"}) {
+    CHECK(diagnosticsFor(std::string("  [") + typeName + "] a{1}\n  [" + typeName +
+                         "] b{negate(a)}\n  return(0)")
+              .find("negate does not support unsigned operands") != std::string::npos);
+  }
 }
 
 TEST_CASE("i8, i16, u16 and u32 compare within one width") {

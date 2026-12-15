@@ -87,18 +87,14 @@ bool isSlotMovingBuiltin(std::string_view name) {
   if (!name.empty() && name.front() == '/') {
     name.remove_prefix(1);
   }
-  static constexpr std::string_view allowed[] = {"convert",
-                                                 "assign",
-                                                 "equal",
-                                                 "not_equal",
-                                                 "less_than",
-                                                 "greater_than",
-                                                 "less_equal",
-                                                 "greater_equal",
-                                                 "print",
-                                                 "print_line",
-                                                 "print_error",
-                                                 "print_line_error"};
+  static constexpr std::string_view allowed[] = {
+      "convert",   "assign",       "equal",       "not_equal",
+      "less_than", "greater_than", "less_equal",  "greater_equal",
+      "print",     "print_line",   "print_error", "print_line_error",
+      "plus",      "minus",        "multiply",    "divide",
+      "mod",       "negate",       "increment",   "decrement",
+      "bit_and",   "bit_or",       "bit_xor",     "bit_not",
+      "shl",       "shr"};
   for (const std::string_view &entry : allowed) {
     if (name == entry) {
       return true;

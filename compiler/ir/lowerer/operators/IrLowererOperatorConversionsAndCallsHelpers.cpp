@@ -6,7 +6,7 @@
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
 
-#include "primec/support/CallNames.h"
+#include "operators/IrLowererNarrowIntegerCut.h"
 
 #include <cstring>
 #include <utility>
@@ -59,33 +59,12 @@ bool emitConversionsAndCallsOperatorExpr(
     }
     // `i8`, `i16` and `u16` live in an `i32` slot and `u32` in an `i64` slot; after the value reaches the slot kind
     // the cut below brings it back into the width: shifts for the signed types, a mask for the unsigned ones.
-    const ScalarTypeKind narrowTarget = scalarTypeKindForName(typeName);
+    const NarrowInteger narrowTarget = narrowIntegerForTypeName(typeName);
     auto emitNarrowCut = [&]() {
-      switch (narrowTarget) {
-      case ScalarTypeKind::Int8:
-      case ScalarTypeKind::Int16: {
-        const uint64_t shift = narrowTarget == ScalarTypeKind::Int8 ? 24 : 16;
-        instructions.push_back({IrOpcode::PushI32, shift});
-        instructions.push_back({IrOpcode::ShlI32, 0});
-        instructions.push_back({IrOpcode::PushI32, shift});
-        instructions.push_back({IrOpcode::ShrI32, 0});
-        break;
-      }
-      case ScalarTypeKind::UInt16:
-        instructions.push_back({IrOpcode::PushI32, 0xFFFF});
-        instructions.push_back({IrOpcode::AndI32, 0});
-        break;
-      case ScalarTypeKind::UInt32:
-        instructions.push_back({IrOpcode::PushI64, 0xFFFFFFFFull});
-        instructions.push_back({IrOpcode::AndI64, 0});
-        break;
-      default:
-        break;
-      }
+      emitNarrowIntegerCut(narrowTarget,
+                           [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
     };
-    const bool narrowTargetKind =
-        narrowTarget == ScalarTypeKind::Int8 || narrowTarget == ScalarTypeKind::Int16 ||
-        narrowTarget == ScalarTypeKind::UInt16 || narrowTarget == ScalarTypeKind::UInt32;
+    const bool narrowTargetKind = narrowTarget != NarrowInteger::None;
     auto tryEmitMathConstantConvert = [&](const Expr &arg) -> bool {
       if (arg.kind() != Expr::Kind::Name) {
         return false;
