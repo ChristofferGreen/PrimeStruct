@@ -1093,9 +1093,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: struct fields, `array<T>` elements and `Pointer<T>` targets of the four types on the VM and the C++ emitters; native and Wasm only if they already run the same memory ops.
   - repro: `[struct]\nP() {\n  [i16] x{1}\n}` plus a `main` fails with `a struct field of type i16 is not supported yet`.
 
-- [ ] TODO-7631: Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases
+- [~] TODO-7631: Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7619
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
