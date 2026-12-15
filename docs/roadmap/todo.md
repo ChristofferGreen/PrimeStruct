@@ -175,7 +175,9 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | ready | ffi-core |
-| TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code | ready | ffi-core |
+| TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a non-null checked conversion | ready | ffi-core |
+| TODO-7757 | Read and write through a `RawPointer<T>` in unsafe code | ready | ffi-core |
+| TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | blocked | ffi-core |
@@ -248,7 +250,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 2. Typed HIR lane: the binding leaves (TODO-7506..7509, 7515..7518) and the method-call readers (TODO-7521..7525, landed); TODO-7357 last, then TODO-7393.
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
-5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7619, TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
+5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
 6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; TODO-7752; the rest is deferred (prerequisite TODO-7741; Phase 3 TODO-7723 -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
@@ -1096,19 +1098,50 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `RawPointer<T>` and `/std/ffi` foundational types only; no `[extern]` parsing or foreign calls yet.
 
-- [ ] TODO-7718: Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code
+- [~] TODO-7718: Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a non-null checked conversion
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
   - parallel_track: ffi-core
   - depends_on: TODO-7717
-  - scope: A checked conversion from `RawPointer<T>` to `Maybe<Pointer<T>>` (`none` for address 0, `some` for a valid address of a live byte region or heap block the VM can check) and an explicit unsafe dereference of a `RawPointer<T>` (an `[unsafe]` definition, as the atomic and memory intrinsics are), keeping `Pointer<T>` non-null per `docs/spec/pointers-and-references.md`.
+  - children: TODO-7757 (unsafe dereference of a `RawPointer<T>`), TODO-7758 (VM liveness check, deferred).
+  - scope: `/std/ffi` `checked<T>(RawPointer<T>)` returns `Maybe<Pointer<T>>`: `none` for address 0, `some` for any other address, on every backend (the same program gives the same answer on the VM, `optexe` and native; `some` means non-null and nothing more, since `optexe` and native hold real machine addresses they cannot test for liveness). It needs one language step: `/std/intrinsics/memory/reinterpret<T>` accepts a `u64` address as well as a pointer (unsafe-only, like the rest of the intrinsic). Keeps `Pointer<T>` non-null per `docs/spec/pointers-and-references.md`. The spec says `some` means non-null.
   - acceptance:
-    - the conversion of address 0 is `none` and of a valid address `some`, on the VM and `optexe`
-    - an unsafe dereference reads and writes through the raw pointer; the same call outside an unsafe definition is rejected
+    - address 0 gives `none` and a non-zero address gives `some`, on the VM and `optexe`
+    - `reinterpret` of a `u64` outside an unsafe definition is rejected; a `u64` operand of another type (`i32`, `f64`) is still rejected
     - `./scripts/compile.sh --release` passes
-  - stop_rule: the conversion and the unsafe dereference; foreign calls are TODO-7622.
+  - stop_rule: the conversion and the `reinterpret` operand; the dereference is TODO-7757 and the liveness check TODO-7758.
+
+- [~] TODO-7757: Read and write through a `RawPointer<T>` in unsafe code
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7718
+  - parallel_track: ffi-core
+  - depends_on: TODO-7718
+  - scope: `[unsafe_api]` `/std/ffi` functions `read<T>(RawPointer<T>)` and `write<T>(RawPointer<T>, value)` dereference the raw address through `reinterpret<T>`; they are rejected outside an `[unsafe]` or `[unsafe_api]` definition, and safe `dereference(raw)` stays rejected (TODO-7717). A null raw pointer is the caller's responsibility: the VM faults on it by name and the C++ emitters and native leave it undefined, so the spec says to test with `checked` first.
+  - acceptance:
+    - `write` then `read` through a `RawPointer<i32>` made from a valid `Pointer<i32>` address gives the value on the VM and `optexe`
+    - `read` called from a safe definition is rejected with the unsafe diagnostic; `dereference(raw)` is still rejected
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the unsafe read and write; foreign calls are TODO-7622.
+
+- [ ] TODO-7758: Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7625
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7718
+  - parallel_track: ffi-core
+  - depends_on: TODO-7718, TODO-7625
+  - scope: The VM can test an address with `VmHeapCore::slotAt` or `byteSpan` and answer `none` for a stale or foreign one (a new `IsLiveAddress` operation), but `optexe` and native hold real machine addresses and can only test for non-null, so the same program would give `some` there and `none` on the VM: the answer would depend on the backend. TODO-7718 therefore makes `some` mean non-null everywhere. Revisit this only when TODO-7625 (the C-ABI bridge for `primevm`) decides how a foreign address is held: if foreign addresses become opaque handles, the VM check and an `optexe`/native equivalent (or a documented VM-only difference) can follow.
+  - acceptance:
+    - a decision recorded in `docs/spec/pointers-and-references.md` after TODO-7625, with a test that gives the same answer on the VM, `optexe` and native, or names the difference
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 - [ ] TODO-7620: Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]`
   - owner: ai
