@@ -175,6 +175,7 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
+| TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1077,6 +1078,20 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: core narrow fixed-width scalar types only; no `RawPointer<T>`, `/std/ffi`, or `[extern]` parsing yet.
   - children: TODO-7650 (frontend, semantics and spec), TODO-7654 (lowerer and VM: bindings, `convert<T>`, comparison), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
   - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
+
+- [ ] TODO-7711: Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7619
+  - parallel_track: ffi-core
+  - scope: A struct field of `i8`, `i16`, `u16` or `u32` is rejected with `a struct field of type i16 is not supported yet`; an `array<i16>` element and a `Pointer<i16>` target are not covered either (the unsupported scalar scan rejects them or the memory ops have no width). VM struct memory is made of 64-bit slots, so a narrow field can hold its value in a slot with the cut on store, like a local; `array<T>` and `Pointer<T>` need the element stride and load/store width decided (slot-sized with a cut, or packed bytes as `u8` byte containers do). C-ABI field layout with real widths is TODO-7621 and does not depend on this leaf.
+  - acceptance:
+    - a struct with `i8`, `i16`, `u16` and `u32` fields stores and loads at the width boundaries on the VM and `optexe` (the value wraps at the width on store)
+    - `array<i16>` and `Pointer<u32>` of known elements read and write at the width boundaries, with a negative test for an out-of-range index
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: struct fields, `array<T>` elements and `Pointer<T>` targets of the four types on the VM and the C++ emitters; native and Wasm only if they already run the same memory ops.
+  - repro: `[struct]\nP() {\n  [i16] x{1}\n}` plus a `main` fails with `a struct field of type i16 is not supported yet`.
 
 - [ ] TODO-7631: Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases
   - owner: ai
