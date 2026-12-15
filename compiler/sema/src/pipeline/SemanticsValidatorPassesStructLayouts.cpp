@@ -408,6 +408,10 @@ bool TypeChecker::validateStructLayouts() {
       }
       return typeLayoutForBinding(inner, namespacePrefix, layoutOut);
     }
+    if (normalized == "i8" || normalized == "i16" || normalized == "u16" || normalized == "u32") {
+      return failPassesStructLayoutsDiagnostic("a struct field of type " + normalized +
+                                               " is not supported yet");
+    }
     std::string structPath = resolveStructTypePath(binding.typeName, namespacePrefix);
     auto defIt = state_.defMap.find(structPath);
     if (defIt == state_.defMap.end() && normalized == "Vector") {

@@ -175,7 +175,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
-| TODO-7667 | A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout` | ready | ffi-core |
 | TODO-7675 | Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
@@ -1079,19 +1078,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: core narrow fixed-width scalar types only; no `RawPointer<T>`, `/std/ffi`, or `[extern]` parsing yet.
   - children: TODO-7650 (frontend, semantics and spec), TODO-7654 (lowerer and VM: bindings, `convert<T>`, comparison), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
   - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
-
-- [~] TODO-7667: A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
-  - scope: A struct field of one of the four fixed-width scalars is accepted by the parser and the type tables but `SemanticsValidatorPassesStructLayouts` rejects it with `unknown struct type for layout: i16`, a misleading message. Either lay the fields out (a field holds the value in its slot with the width cut on store) or name the limitation in the diagnostic (`a struct field of i16 is not supported yet`); the choice belongs to TODO-7619's struct-field follow-up.
-  - acceptance:
-    - the diagnostic names the type and says struct fields of it are not supported yet (or the field works), with a test
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the struct layout validation and one test.
-  - repro: `[struct]\nP() {\n  [i16] x{1}\n}` plus `[return<int>] main() { return(0) }` fails with `unknown struct type for layout: i16`.
 
 - [~] TODO-7675: Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them
   - owner: ai

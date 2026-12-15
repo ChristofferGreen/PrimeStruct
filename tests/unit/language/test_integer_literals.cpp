@@ -434,6 +434,17 @@ int runEquals(const std::string &expr,
 
 } // namespace
 
+TEST_CASE("a struct field of i8, i16, u16 or u32 names the limitation") {
+  for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
+    const std::string prelude = std::string("[struct]\nPoint() {\n  [") + typeName + "] x{1}\n}\n";
+    const std::string diagnostics = diagnosticsFor("  return(0)", prelude);
+    CHECK_MESSAGE(diagnostics.find(std::string("a struct field of type ") + typeName +
+                                   " is not supported yet") != std::string::npos,
+                  diagnostics);
+    CHECK(diagnostics.find("unknown struct type for layout") == std::string::npos);
+  }
+}
+
 TEST_CASE("convert of a float to i8 and i16 saturates at the range") {
   CHECK(runEquals("convert<i32>(convert<i8>(300.0f))", "127") == 1);
   CHECK(runEquals("convert<i32>(convert<i8>(-300.0f))", "-128") == 1);
