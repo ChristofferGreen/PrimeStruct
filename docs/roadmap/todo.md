@@ -828,12 +828,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7776: Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7772, TODO-7773, TODO-7774, TODO-7775
+  - blocked_on: TODO-7770, TODO-7772, TODO-7773, TODO-7774, TODO-7775
   - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
-  - depends_on: TODO-7772, TODO-7773, TODO-7774, TODO-7775
-  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `bindings/IrLowererBindingLocalInfo.{h,cpp}`, `IrLowererBindingStatement.cpp`, `pipeline/IrLowererLower.cpp`, `IrLowererLowerSetupStage.cpp`, `IrLowererLowerReturnEmitStage.{h,cpp}`, `structs/IrLowererStructBinding.cpp`; then delete the lowerer helper `ir_lowerer::hasExplicitBindingTypeTransform` in `bindings/IrLowererBindingTransformHelpers.{h,cpp}` (the sema and parser helpers of the same name stay) and the `BindingTypeAdapters::hasExplicitBindingTypeTransform` member.
+  - depends_on: TODO-7770, TODO-7772, TODO-7773, TODO-7774, TODO-7775
+  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `bindings/IrLowererBindingLocalInfo.{h,cpp}`, `IrLowererBindingStatement.cpp`, `pipeline/IrLowererLower.cpp`, `IrLowererLowerSetupStage.cpp`, `IrLowererLowerReturnEmitStage.{h,cpp}`, `structs/IrLowererStructBinding.cpp`; then delete the lowerer helper `ir_lowerer::hasExplicitBindingTypeTransform` in `bindings/IrLowererBindingTransformHelpers.{h,cpp}` (the sema and parser helpers of the same name stay) and the `BindingTypeAdapters::hasExplicitBindingTypeTransform` member. The helper delete waits for TODO-7770: about 7,000 bindings the lowerer builds around an expression (`__task_argument_*`, `__vector_read_*`, `__temporary_receiver_*`, `__returned_array_*`, unnamed ones) have no HIR local, and the adapter still asks the helper for them until TODO-7770 types them at creation (found while finishing TODO-7771).
   - acceptance:
     - no lowerer file takes, stores or defines `hasExplicitBindingTypeTransform` (the sema and parser helpers stay)
     - the six `examples/apps` are byte-identical before and after
