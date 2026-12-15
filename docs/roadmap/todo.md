@@ -1156,9 +1156,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
-- [ ] TODO-7621: Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks
+- [~] TODO-7621: Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core
