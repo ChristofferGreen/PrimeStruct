@@ -409,6 +409,7 @@ bool lowerStructFieldInitializers(HirLowerContext &ctx, const Definition &def, H
       fieldDecl.isPublic = field.isPublic;
       fieldDecl.isPrivate = field.isPrivate;
       fieldDecl.alignBytes = field.alignBytes;
+      fieldDecl.hasExplicitType = bindingSpellsType(stmt);
       fieldDecl.span = field.span;
       fieldDecl.semanticNodeId = field.semanticNodeId;
       ctx.localScope.declare(std::move(fieldDecl), stmt.name());

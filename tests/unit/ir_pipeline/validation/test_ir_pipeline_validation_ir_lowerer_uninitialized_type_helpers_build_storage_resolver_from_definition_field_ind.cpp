@@ -623,7 +623,7 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic product temporary fac
 
   // The binding adapters answer from the HIR of the program.
   HirNodeTypesScope hir;
-  hir.local(17, "vector<i64>").local(23, "Reference<array<i64>>").install();
+  hir.local(17, "vector<i64>", true).local(23, "Reference<array<i64>>").install();
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr tempVectorCall;
@@ -729,7 +729,7 @@ TEST_CASE("ir lowerer binding type adapters resolve interned binding type ids be
 
   // The binding adapters answer from the HIR of the program.
   HirNodeTypesScope hir;
-  hir.local(31, "vector<i64>")
+  hir.local(31, "vector<i64>", true)
       .local(37, "Reference<array<i64>>")
       .local(41, "string")
       .local(43, "FileError")
@@ -985,6 +985,9 @@ TEST_CASE("ir lowerer binding type helpers treat semantic local-auto facts as no
       .initializerResolvedPathId =
           primec::semanticProgramInternCallTargetString(semanticProgram, "/id"),
   });
+  // The binding adapters answer from the HIR of the program.
+  HirNodeTypesScope hir;
+  hir.local(114, "i32", true).install();
   auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
 
   primec::Expr localAutoBinding;

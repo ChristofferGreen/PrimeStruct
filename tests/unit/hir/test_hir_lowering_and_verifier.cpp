@@ -1175,4 +1175,46 @@ main() {
   CHECK_FALSE(mainFn->returnsBuiltinMap);
 }
 
+TEST_CASE("hir locals record whether a binding spells its type") {
+  const std::string source = R"([struct]
+Box() {
+  [i32] size{3i32}
+  [mut] extra{4i32}
+}
+
+[return<int>]
+sum_up([i32] spelled) {
+  [i32 mut] explicitLocal{1i32}
+  [mut] deducedLocal{2i32}
+  [auto] autoLocal{3i32}
+  return(spelled + explicitLocal + deducedLocal + autoLocal)
+}
+
+[return<int>]
+main() {
+  return(sum_up(1i32))
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  CAPTURE(error);
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+
+  const primec::HirFunction *mainFn = findHirFunctionByPath(hir, "/sum_up");
+  REQUIRE(mainFn != nullptr);
+  const auto flagOf = [&](const char *name) {
+    for (const primec::HirLocalDecl &local : mainFn->locals) {
+      if (hir.symbols.resolve(local.nameId) == name) {
+        return local.hasExplicitType;
+      }
+    }
+    FAIL("no local named " << name);
+    return false;
+  };
+  CHECK(flagOf("spelled"));
+  CHECK(flagOf("explicitLocal"));
+  CHECK_FALSE(flagOf("deducedLocal"));
+  CHECK_FALSE(flagOf("autoLocal"));
+}
+
 TEST_SUITE_END();

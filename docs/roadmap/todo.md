@@ -152,7 +152,6 @@ of sync with them.
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
 | TODO-7705 | Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer | blocked | gemini-audit |
 | TODO-7770 | Give the lowerer-made locals with no node id an HIR type and delete `IrLowererUninitialized*` | ready | gemini-audit |
-| TODO-7771 | Add the explicit-type flag to the HIR locals and expressions and answer `hasExplicitBindingTypeTransform` from it | ready | gemini-audit |
 | TODO-7772 | Drop the `hasExplicitBindingTypeTransform` plumbing of the statement family (`statements/`) | blocked | gemini-audit |
 | TODO-7773 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inline family (`inline/`) | blocked | gemini-audit |
 | TODO-7774 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`) | blocked | gemini-audit |
@@ -765,22 +764,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the files named here and the creation sites of the lowerer-made locals; a hand-built unit test gets an HIR scope, as in TODO-7655.
-
-- [~] TODO-7771: Add the explicit-type flag to the HIR locals and expressions and answer `hasExplicitBindingTypeTransform` from it
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-15
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
-  - parallel_track: gemini-audit
-  - scope: Add `bool hasExplicitType` to `HirLocalDecl` (and to the `HirExpr` a lowerer-built binding names), set in `HirLowerer.cpp` from the sema `hasExplicitBindingTypeTransform` of the binding and false for a local-auto binding. In `makeBindingTypeAdapters` the adapter `hasExplicitBindingTypeTransform` reads the flag through the `hirTypeIdOfBinding` lookup (local, then the node a copy names) and no longer reads the semantic product or the AST transforms; a binding the HIR has no entry for answers false and bumps `bindingFallbackReadCount`. Keep the lowerer helper `ir_lowerer::hasExplicitBindingTypeTransform` only as long as the family leaves still call it.
-  - acceptance:
-    - the adapter reads the HIR flag and no transform or semantic-product fact
-    - a HIR lowering test pins the flag for an explicit, an `auto` and a local-auto binding
-    - `bindingFallbackReadCount` stays 0 over the lowering tests of TODO-7618 and TODO-7655
-    - the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the flag, the HIR lowering of it and the adapter; the family plumbing stays for TODO-7772..7776.
 
 - [ ] TODO-7772: Drop the `hasExplicitBindingTypeTransform` plumbing of the statement family (`statements/`)
   - owner: ai

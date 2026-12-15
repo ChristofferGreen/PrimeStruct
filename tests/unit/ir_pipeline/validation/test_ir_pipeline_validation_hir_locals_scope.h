@@ -19,11 +19,13 @@ public:
     module_.functions.push_back(std::move(function));
   }
 
-  HirNodeTypesScope &local(uint64_t semanticNodeId, const std::string &typeText) {
+  HirNodeTypesScope &
+  local(uint64_t semanticNodeId, const std::string &typeText, bool hasExplicitType = false) {
     primec::HirLocalDecl decl;
     decl.localId = static_cast<primec::LocalId>(module_.functions.front().locals.size() + 1);
     decl.typeId = module_.types.internFromText(typeText, module_.symbols);
     decl.semanticNodeId = semanticNodeId;
+    decl.hasExplicitType = hasExplicitType;
     module_.functions.front().locals.push_back(std::move(decl));
     return *this;
   }

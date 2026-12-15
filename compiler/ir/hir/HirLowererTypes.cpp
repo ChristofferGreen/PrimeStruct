@@ -354,7 +354,23 @@ uint32_t extractBindingAlignmentBytes(const std::vector<Transform> &transforms) 
   return 0;
 }
 
+// Whether a binding spells a type: a transform that is not a qualifier, an effects or capabilities list, or an annotation
+// with arguments, and not `auto`.
+bool bindingSpellsType(const Expr &bindingExpr) {
+  for (const auto &t : bindingExpr.transforms()) {
+    if (t.name == "effects" || t.name == "capabilities" || t.name == "public" ||
+        t.name == "private" || t.name == "static" || t.name == "ctor_only" || t.name == "mut" ||
+        t.name == "copy" || t.name == "move" || t.name == "restrict" || t.name == "align_bytes" ||
+        t.name == "align_kbytes" || !t.arguments.empty()) {
+      continue;
+    }
+    return trimTemplateTypeText(t.name) != "auto";
+  }
+  return false;
+}
+
 void extractBindingModifiers(const Expr &bindingExpr, HirLocalDecl &declOut) {
+  declOut.hasExplicitType = bindingSpellsType(bindingExpr);
   for (const auto &t : bindingExpr.transforms()) {
     if (t.name == "mut") {
       declOut.isMutable = true;

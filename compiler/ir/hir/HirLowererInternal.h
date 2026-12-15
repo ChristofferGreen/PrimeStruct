@@ -163,6 +163,8 @@ resolveSemanticSymbol(const SemanticProgram &sp, const std::string &directText, 
 bool isStructLikeAstDefinition(const Definition &def, const SemanticProgram &semanticProgram);
 bool hasTransformNamed(const std::vector<Transform> &transforms, std::string_view name);
 uint32_t extractBindingAlignmentBytes(const std::vector<Transform> &transforms);
+// Whether the binding spells a type (`[i32] x`) rather than deducing it (`[mut] x{...}`, `[auto] x{...}`).
+bool bindingSpellsType(const Expr &bindingExpr);
 void extractBindingModifiers(const Expr &bindingExpr, HirLocalDecl &declOut);
 
 std::string resolveCanonicalTypeText(HirLowerContext &ctx,

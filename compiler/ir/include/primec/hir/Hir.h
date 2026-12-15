@@ -96,6 +96,8 @@ struct HirLocalDecl {
   std::vector<SymbolId> defaultInitArgNames;
   std::vector<HirStmtId> defaultInitBodyStmts;
   bool hasDefaultBodyArguments = false;
+  // The binding spells a type (`[i32] x`, `[Pointer<T>] p`), as opposed to deducing it (`[mut] x{...}`, `[auto] x{...}`).
+  bool hasExplicitType = false;
   bool isParam = false;
   bool isImplicitThis = false;
   bool isMutable = false;

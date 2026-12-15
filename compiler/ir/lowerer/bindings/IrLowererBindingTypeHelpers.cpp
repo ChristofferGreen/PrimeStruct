@@ -775,22 +775,26 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     BindingFallbackReads.fetch_add(1);
     return LocalInfo::Kind::Value;
   };
-  adapters.hasExplicitBindingTypeTransform = [semanticProgram, semanticIndex](const Expr &expr) {
-    if (const SemanticProgramLocalAutoFact *localAutoFact =
-            findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, expr);
-        localAutoFact != nullptr) {
-      return false;
-    }
-    if (requiresSemanticBindingFact(semanticProgram, expr)) {
-      const SemanticProgramBindingFact *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, expr);
-      if (bindingFact == nullptr ||
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact).empty()) {
-        return false;
-      }
+  // Whether a binding spells a type, from the HIR local the binding declares. The `this` of a struct helper is a reference
+  // to its struct, and a copy of a binding names that binding's local and spells its type from the semantic product. A
+  // binding the lowerer built around an expression spells a type when it carries one; one the HIR knows nothing of answers
+  // false and is counted.
+  adapters.hasExplicitBindingTypeTransform = [](const Expr &expr) {
+    if (isStructHelperThisParam(expr)) {
       return true;
     }
-    return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
+    if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
+      return local->hasExplicitType;
+    }
+    const HirIndex *index = currentHirIndex();
+    if (index != nullptr && expr.semanticNodeId == 0 && expr.rewrittenFromNodeId != 0) {
+      if (index->findLocal(expr.rewrittenFromNodeId) != nullptr) {
+        return true;
+      }
+      return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
+    }
+    BindingFallbackReads.fetch_add(1);
+    return false;
   };
   adapters.isStringBinding = [](const Expr &expr) {
     if (isStructHelperThisParam(expr)) {

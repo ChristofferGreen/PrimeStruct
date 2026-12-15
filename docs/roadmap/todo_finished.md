@@ -3419,6 +3419,7 @@ are left unarchived.
 | TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7757 | Read and write through a `RawPointer<T>` in unsafe code | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7771 | Add the explicit-type flag to the HIR locals and expressions and answer `hasExplicitBindingTypeTransform` f... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->
 
