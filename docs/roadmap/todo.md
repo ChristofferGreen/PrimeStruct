@@ -1189,9 +1189,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the computation and its unit tests; the transform and diagnostics are TODO-7811.
 
-- [ ] TODO-7811: `[struct layout(c)]`, `packed` and `align(n)`: C-ABI field diagnostics and layout in the semantic product
+- [~] TODO-7811: `[struct layout(c)]`, `packed` and `align(n)`: C-ABI field diagnostics and layout in the semantic product
   - owner: ai
-  - status: blocked
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7810
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7621
