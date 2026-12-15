@@ -177,6 +177,9 @@ of sync with them.
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
+| TODO-7716 | Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_size`, `c_ssize`, `c_void`) and `CppError` | ready | ffi-core |
+| TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | blocked | ffi-core |
+| TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | blocked | ffi-core |
@@ -1102,12 +1105,57 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core
   - depends_on: TODO-7619
+  - children: TODO-7716 (`/std/ffi` C-ABI aliases), TODO-7717 (`RawPointer<T>` type and the safe dereference rejection), TODO-7718 (checked conversion to `Maybe<Pointer<T>>` and the unsafe dereference).
   - scope: Introduce nullable `RawPointer<T>` (cannot be dereferenced in safe code; explicit unsafe dereference and checked `Maybe<Pointer<T>>` boundary conversion, keeping `Pointer<T>` non-null per `docs/spec/pointers-and-references.md`) and `stdlib/std/ffi/ffi.prime` defining target-aware C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_size`, `c_ssize`, `c_void`) and `CppError`.
   - acceptance:
     - dereferencing `RawPointer<T>` in safe code is rejected with a deterministic diagnostic; checked conversion returns `Maybe<Pointer<T>>` (`none` on `0`, `some` on valid address)
     - `/std/ffi` aliases resolve cleanly on LP64 targets and appear in stdlib manifest/import tests
     - `./scripts/compile.sh --release` passes
   - stop_rule: `RawPointer<T>` and `/std/ffi` foundational types only; no `[extern]` parsing or foreign calls yet.
+
+- [~] TODO-7716: Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_size`, `c_ssize`, `c_void`) and `CppError`
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
+  - parallel_track: ffi-core
+  - scope: New `stdlib/std/ffi/ffi.prime` (`import /std/ffi/*`) declares the C type names as public type aliases (`[public alias<i8>] c_char() {}` and so on; `docs/spec/type-system.md`, Type Aliases): `c_char` is `i8`, `c_short` `i16`, `c_int` `i32`, `c_uint` `u32`, `c_long` and `c_ssize` `i64`, `c_ulong` and `c_size` `u64`, plus an empty struct `c_void` for `RawPointer<c_void>` and a `CppError` struct with an `i32` code. The values are the LP64 ones (macOS arm64, Linux x86_64); a target that is not LP64 (Windows `long` is 32 bits) is a named diagnostic or a follow-up leaf, not a silent wrong width.
+  - acceptance:
+    - a program that imports `/std/ffi/*` binds, passes and returns `c_int`, `c_uint`, `c_char`, `c_size` and `c_long` values on the VM, and `convert<c_uint>(-1)` is 4294967295
+    - the alias names appear in the stdlib module manifest and import tests; a negative test: `c_int` without the import is an unknown type
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the aliases and the two structs; `RawPointer<T>` is TODO-7717 and `[extern]` parsing is TODO-7620.
+
+- [ ] TODO-7717: Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7716
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
+  - parallel_track: ffi-core
+  - depends_on: TODO-7716
+  - scope: Introduce `RawPointer<T>` (`docs/spec/pointers-and-references.md`): a nullable address of a `T` that a foreign function returns or takes. It is a `u64` address on every backend, copyable and comparable with itself, never dereferenceable, indexable or usable as a `Reference`/`Slice` base in safe code; `RawPointer<RawPointer<T>>` (an out parameter) is allowed. Name the deterministic diagnostics (`RawPointer<T> cannot be dereferenced in safe code`).
+  - acceptance:
+    - a `[RawPointer<c_void>]` binding, parameter and return value compile and run on the VM and `optexe`; two raw pointers compare equal
+    - negative tests: `dereference`, `at` and a `Reference` of a `RawPointer<T>` are rejected with the named diagnostic
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the type, its value rules and the safe-code rejection; the checked conversion and the unsafe dereference are TODO-7718.
+
+- [ ] TODO-7718: Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7717
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
+  - parallel_track: ffi-core
+  - depends_on: TODO-7717
+  - scope: A checked conversion from `RawPointer<T>` to `Maybe<Pointer<T>>` (`none` for address 0, `some` for a valid address of a live byte region or heap block the VM can check) and an explicit unsafe dereference of a `RawPointer<T>` (an `[unsafe]` definition, as the atomic and memory intrinsics are), keeping `Pointer<T>` non-null per `docs/spec/pointers-and-references.md`.
+  - acceptance:
+    - the conversion of address 0 is `none` and of a valid address `some`, on the VM and `optexe`
+    - an unsafe dereference reads and writes through the raw pointer; the same call outside an unsafe definition is rejected
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the conversion and the unsafe dereference; foreign calls are TODO-7622.
 
 - [ ] TODO-7620: Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]`
   - owner: ai
