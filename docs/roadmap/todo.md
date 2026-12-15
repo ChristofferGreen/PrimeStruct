@@ -1571,9 +1571,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: exclusivity of `mut` references only; `Pointer<T>` and `unsafe` code stay outside the rule.
 
-- [ ] TODO-7752: Pin `i32` and `i64` wrapping on every backend with one compile-run test
+- [~] TODO-7752: Pin `i32` and `i64` wrapping on every backend with one compile-run test
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-15
   - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-prereq
