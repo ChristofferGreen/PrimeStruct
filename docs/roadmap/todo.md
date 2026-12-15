@@ -1127,9 +1127,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the aliases and the two structs; `RawPointer<T>` is TODO-7717 and `[extern]` parsing is TODO-7620.
 
-- [ ] TODO-7717: Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected
+- [~] TODO-7717: Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7716
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
