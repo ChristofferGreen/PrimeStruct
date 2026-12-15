@@ -206,8 +206,8 @@ of sync with them.
 | TODO-7727 | Publish `proof_status`, `vacuity_status`, and transitive `trust_debt` in outline and PrimeScroll Trust Lens | deferred | verify-agent-ux |
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | deferred | verify-advanced |
-| TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | ready | verify-prereq |
 | TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | deferred | verify-prereq |
+| TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | ready | verify-prereq |
 
 ### Ready Now
 
@@ -217,6 +217,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
 - TODO-7619 (ffi-core): Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends
 - TODO-7719 (verify-proptest): Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions
+- TODO-7752 (verify-prereq): Pin `i32` and `i64` wrapping on every backend with one compile-run test
 
 ### Immediate Next 10
 
@@ -224,6 +225,7 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 2. TODO-7517
 3. TODO-7619
 4. TODO-7719
+5. TODO-7752
 
 ### Priority Lanes
 
@@ -244,7 +246,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready TODO-7619 (narrow scalars); blocked Phase 1 TODO-7631 -> TODO-7620 -> TODO-7621 -> TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); waiting on the owner TODO-7740 (`i32`/`i64` overflow meaning); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); ready TODO-7752 (pin `i32`/`i64` wrapping on every backend); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -253,7 +255,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 3. SSA lane: TODO-6861 then TODO-7381; Wasm chain TODO-7388, TODO-7408, TODO-7409, TODO-7410, TODO-7460; x86_64 chain TODO-7391, TODO-7392.
 4. Native runtime lane: TODO-7495 then TODO-7543, TODO-7545, TODO-7546; TODO-7492 on its own.
 5. C/C++ FFI lane (`docs/architecture/FfiPlan.md`): Phase 1 TODO-7619, TODO-7631, TODO-7620..7622, TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626..7628; Phase 4 TODO-7629, TODO-7634, TODO-7630, TODO-7635.
-6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; the rest is deferred (prerequisites TODO-7740, TODO-7741; Phase 3 TODO-7723 -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
+6. Formal verification lane (`docs/architecture/FormalVerificationPlan.md`): Phase 1 TODO-7719 -> TODO-7720; Phase 2 TODO-7721; TODO-7752; the rest is deferred (prerequisite TODO-7741; Phase 3 TODO-7723 -> TODO-7724 -> TODO-7725; Phase 4 TODO-7726, TODO-7727; Phase 5 TODO-7728 -> TODO-7729; Phase 6 TODO-7722).
 7. Waiting on a person: TODO-5603, TODO-6019, TODO-6367, TODO-5545, TODO-5821, the native-speaker reviews (TODO-6563, TODO-6716, TODO-6888, TODO-6612).
 8. Waiting on an x86_64 machine: TODO-6059, TODO-6051, TODO-6142, TODO-6067, TODO-5752.
 9. Waiting on a decision or a trigger: TODO-5533, TODO-6393, TODO-6153, TODO-7334, TODO-6871 (do not start), TODO-6438, TODO-6446, TODO-6256, TODO-7211, the library leaves (TODO-5932, TODO-6276, TODO-6277), TODO-6305, TODO-6356, TODO-6306, TODO-6315 (after TODO-6318), TODO-6359 (idle machine).
@@ -1483,10 +1485,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
-  - depends_on: TODO-7721, TODO-7723, TODO-7740
+  - depends_on: TODO-7721, TODO-7723
   - implementation_notes: before writing VC generation, decide whether VCs are built from the HIR/semantic product (where quantifiers, struct meaning and contracts live) or from `SsaModule`, and record the choice in section 5 of the plan.
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first. Needs TODO-7740 for the overflow obligation.
-  - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds and division-by-zero VCs; an overflow VC only as TODO-7740 decides). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first. Integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC.
+  - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds and division-by-zero VCs). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
   - acceptance:
     - deterministic SMT-LIB2 golden tests verify exact VC output for `index_of_max` and `binary_search` without requiring an external solver
     - tests that need a solver skip with an explicit message when none is installed
@@ -1569,17 +1571,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[struct invariant(...)]`, `[type where(...)]`, and `[lemma pure prove]` only.
 
-- [ ] TODO-7740: Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified
-  - owner: human
-  - status: ready
-  - created_at: 2026-12-15
-  - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-prereq
-  - scope: The narrow integers (`u8`, `i8`, `i16`, `u16`, `u32`) wrap by definition, but the spec does not say what `i32`/`i64` overflow means and no backend checks it. The proof plan needs this settled: with defined wrapping, overflow is an intent check written in `ensure(...)`, not a safety obligation; with a trap, every backend needs the check and `[prove]` can erase it. Write the decision into `docs/spec/type-system.md`; file an implementation leaf if the decision needs code.
-  - acceptance:
-    - the owner's decision is recorded in `docs/spec/type-system.md` with an example, and in section 3.1 of the plan
-  - stop_rule: the decision and its spec text; implementing a trap is a follow-up leaf.
-
 - [ ] TODO-7741: Reject a second live borrow of a place that a `mut` reference is borrowing
   - owner: ai
   - status: deferred
@@ -1593,3 +1584,15 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - negative tests cover a second `mut` borrow, a read through the original name while the borrow is live, and two overlapping `mut` arguments to one call; positive tests cover disjoint fields and sequential borrows
     - `./scripts/compile.sh --release` passes
   - stop_rule: exclusivity of `mut` references only; `Pointer<T>` and `unsafe` code stay outside the rule.
+
+- [ ] TODO-7752: Pin `i32` and `i64` wrapping on every backend with one compile-run test
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
+  - parallel_track: verify-prereq
+  - scope: TODO-7740 made integer overflow defined wrapping (`docs/spec/type-system.md`). The VM, native arm64, `optexe` and `exe` already agree on a scratch program (2026-12-15), but only `tests/unit/ir_pipeline/optimizer/test_ir_native_codegen.cpp` pins it. Add one compile-run case that runs the spec's examples (`2147483647 + 1`, `2147483647 * 2`, `-2147483648 / -1`, negation of `-2147483648`, `9223372036854775807i64 + 1i64`, `* 2i64`) on the VM, `optexe`, native arm64 and Wasm (skipped with a message when Node is missing) and checks one expected output.
+  - acceptance:
+    - the new case passes on every listed backend and fails if any backend stops wrapping
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: one test; a backend that does not wrap gets its own bug leaf.

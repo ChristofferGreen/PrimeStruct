@@ -28,6 +28,12 @@
   saturates instead, see Numeric Conversions), and a `u8` mixed with any other integer type needs an explicit `convert`. `u8` is a
   struct field of one byte, may cross the `[host]` boundary (zero-extended in the VM slot), and is VM-only until the
   native/C++/wasm/GLSL backends gain byte support. `pow`, `lerp` and negation reject `u8`; convert to `u64` first.
+  **Integer overflow is defined wrapping** (decided 2026-12-15, TODO-7740). `+ - *`, negation, `increment`/`decrement`
+  and `i32`/`i64` `/` wrap two's-complement at the type's width on every backend; there is no overflow trap and no undefined
+  behaviour. With `a{2147483647}`, `a + 1` is `-2147483648`, `a * 2` is `-2`, and `-2147483648 / -1` is `-2147483648`;
+  `9223372036854775807i64 + 1i64` is `-9223372036854775808`. Division by zero is still a runtime error. A function that
+  must not overflow says so in its contract (`ensure(result >= a)`); overflow is not a safety obligation of `[prove]`
+  (`docs/architecture/FormalVerificationPlan.md`).
   Element storage is packed: `vector<u8>` and `Pointer<u8>` buffers keep one byte per element in a VM byte region
   (a `Pointer<u8>` steps one byte), while `u8` locals and fields use a slot. `array<u8>` is packed too: the text
   filter that handles collection literals spells `array<u8>` as `vector<u8>` (outside strings, comments and import lines), so an
