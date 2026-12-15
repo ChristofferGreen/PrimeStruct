@@ -762,9 +762,7 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
   }
   if (expr.kind() == Expr::Kind::Literal) {
     infoOut.kind = LocalInfo::Kind::Value;
-    infoOut.valueKind = expr.isUnsigned ? (expr.intWidth == 8 ? LocalInfo::ValueKind::UInt8 : LocalInfo::ValueKind::UInt64)
-                                        : (expr.intWidth == 64 ? LocalInfo::ValueKind::Int64
-                                                               : LocalInfo::ValueKind::Int32);
+    infoOut.valueKind = integerLiteralValueKind(expr);
     return true;
   }
   if (expr.kind() == Expr::Kind::BoolLiteral) {

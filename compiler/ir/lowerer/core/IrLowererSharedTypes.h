@@ -76,6 +76,21 @@ struct LocalInfo {
   std::string taskResultVectorElementText;
 };
 
+// The slot kind of an integer literal: `i8`, `i16` and `u16` literals live in an `i32` slot and `u32` in an `i64` slot,
+// the same slots their bindings use.
+inline LocalInfo::ValueKind integerLiteralValueKind(const Expr &expr) {
+  if (expr.isUnsigned) {
+    if (expr.intWidth == 8) {
+      return LocalInfo::ValueKind::UInt8;
+    }
+    if (expr.intWidth == 16) {
+      return LocalInfo::ValueKind::Int32;
+    }
+    return expr.intWidth == 32 ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::UInt64;
+  }
+  return expr.intWidth == 64 ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::Int32;
+}
+
 inline bool hasKeyValueKinds(const LocalInfo &info) {
   return info.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
          info.keyValueValueKind != LocalInfo::ValueKind::Unknown;
