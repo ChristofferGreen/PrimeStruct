@@ -356,9 +356,16 @@ or a semicolon if you intended to index.
 - **`extern(symbol="name", abi="c")` and `trusted`:** declare a function implemented in foreign code
   (docs/architecture/FfiPlan.md). The declaration has an empty body, an explicit return type, no template parameters
   and no `[host]`; `symbol` (a C identifier, default the function name) and `abi` (`"c"` or `"cpp"`, default `"c"`)
-  are the only keys, each at most once. It is implicitly `[unsafe_api]` and `effects(ffi)`: `[trusted]` removes the
+  are the main keys (`lib` and `header` below), each at most once. It is implicitly `[unsafe_api]` and `effects(ffi)`: `[trusted]` removes the
   `unsafe_api` (safe code may call it), an explicit `effects(...)` list or `[pure]` (`effects(none)`, which requires
-  `[trusted]`) replaces `ffi`. Lowering a call is a later step; the declaration is checked now.
+  `[trusted]`) replaces `ffi`. `lib` and `header` (plain strings, no file access) are carried as foreign metadata.
+  Lowering a call is a later step; the declaration is checked now.
+- **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
+  return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
+  `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits
+  nothing; a function with a body stays an ordinary definition. The namespace form takes `abi`, `lib` and `header`
+  only. `--dump-stage semantic-product` lists the metadata on each foreign definition
+  (`extern abi="c" symbol="close" lib="sqlite3" header="sqlite3.h"`), in definition order.
 - **`unsafe`:** marks a definition body as an unsafe scope. Aliasing rules are relaxed within the body, and
   `Reference<T>` bindings may use pointer-like initializers (`Pointer<T>`/`Reference<T>` values, including pointer
   arithmetic) when the pointee type matches. References created there must not escape the unsafe scope.

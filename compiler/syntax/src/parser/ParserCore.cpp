@@ -118,6 +118,8 @@ bool Parser::parse(Program &program,
     if (!foldNamespaceDefinitions(program.definitions, foldError)) {
       failAt(foldError.line, foldError.column, foldError.message);
       hadError = true;
+    } else {
+      inheritExternNamespaces(program.definitions);
     }
   }
   if (hadError) {

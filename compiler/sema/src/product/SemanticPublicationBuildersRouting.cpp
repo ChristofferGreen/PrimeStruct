@@ -1,4 +1,5 @@
 #include "product/SemanticPublicationBuilders.h"
+#include "definitions/SemanticsExternDeclarations.h"
 #include "primec/support/Hash.h"
 
 #include "primec/semantics/PurityAssertions.h"
@@ -298,6 +299,14 @@ void initializeSemanticProgramPublicationShell(SemanticPublicationBuilderState &
       definition.summary = definitionSummaryText(def.transforms);
       definition.declaredPure = isDeclaredPure(def);
       definition.declaredTest = isDeclaredTest(def);
+      if (const ExternMetadata foreign = externMetadata(def); foreign.isForeign) {
+        definition.isForeign = true;
+        definition.foreignSymbol = foreign.symbol;
+        definition.foreignAbi = foreign.abi;
+        definition.foreignLib = foreign.lib;
+        definition.foreignHeader = foreign.header;
+        definition.foreignTrusted = foreign.trusted;
+      }
       definition.sourceLine = def.sourceLine;
       definition.sourceColumn = def.sourceColumn;
       definition.semanticNodeId = def.semanticNodeId;

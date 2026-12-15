@@ -1,7 +1,9 @@
 #include "definitions/SemanticsExternDeclarations.h"
 
+#include <algorithm>
 #include <cctype>
 #include <string_view>
+#include <vector>
 
 namespace primec::semantics {
 namespace {
@@ -51,47 +53,58 @@ bool isCIdentifier(const std::string &text) {
   return true;
 }
 
-} // namespace
-
-bool isExternDefinition(const Definition &def) {
-  return findTransform(def, "extern") != nullptr;
-}
-
-std::string externDeclarationProblem(const Definition &def, bool isFreeFunction) {
-  const Transform *external = findTransform(def, "extern");
-  if (external == nullptr) {
-    return "";
-  }
-  if (!external->templateArgs.empty()) {
+// Checks the named arguments of an `extern(...)` list. A declaration may name symbol, abi, lib and header; the
+// namespace form has no symbol.
+std::string externArgumentsProblem(const Transform &external, bool allowSymbol) {
+  if (!external.templateArgs.empty()) {
     return "extern takes named arguments, as in extern(symbol=\"name\", abi=\"c\")";
   }
-  bool sawSymbol = false;
-  bool sawAbi = false;
-  for (const auto &argument : external->arguments) {
+  std::vector<std::string> seen;
+  for (const auto &argument : external.arguments) {
     std::string key;
     std::string value;
     if (!splitKeyValue(argument, key, value)) {
-      return "extern arguments must be symbol=\"name\" or abi=\"c\"";
+      return "extern arguments must be named strings, as in abi=\"c\"";
     }
-    if (key == "symbol") {
-      if (sawSymbol) {
-        return "extern symbol given twice";
-      }
-      sawSymbol = true;
+    if (std::find(seen.begin(), seen.end(), key) != seen.end()) {
+      return "extern " + key + " given twice";
+    }
+    seen.push_back(key);
+    if (key == "symbol" && allowSymbol) {
       if (!isCIdentifier(value)) {
         return "extern symbol must be a C identifier";
       }
     } else if (key == "abi") {
-      if (sawAbi) {
-        return "extern abi given twice";
-      }
-      sawAbi = true;
       if (value != "c" && value != "cpp") {
         return "extern abi must be \"c\" or \"cpp\"";
       }
+    } else if (key == "lib" || key == "header") {
+      if (value.empty() || value.find_first_of("\n\r\"") != std::string::npos) {
+        return "extern " + key + " must be a plain non-empty string";
+      }
     } else {
-      return "extern has unknown argument " + key + " (expected symbol or abi)";
+      return "extern has unknown argument " + key +
+             (allowSymbol ? " (expected symbol, abi, lib or header)"
+                          : " (expected abi, lib or header)");
     }
+  }
+  return "";
+}
+
+} // namespace
+
+bool isExternDefinition(const Definition &def) {
+  return findTransform(def, "extern") != nullptr && findTransform(def, "namespace") == nullptr;
+}
+
+std::string externDeclarationProblem(const Definition &def, bool isFreeFunction) {
+  const Transform *external = findTransform(def, "extern");
+  if (external == nullptr || findTransform(def, "namespace") != nullptr) {
+    return "";
+  }
+  const std::string keyProblem = externArgumentsProblem(*external, true);
+  if (!keyProblem.empty()) {
+    return keyProblem;
   }
   if (findTransform(def, "host") != nullptr) {
     return "extern declaration cannot also be host";
@@ -112,6 +125,42 @@ std::string externDeclarationProblem(const Definition &def, bool isFreeFunction)
     return "extern declaration cannot be pure without trusted";
   }
   return "";
+}
+
+ExternMetadata externMetadata(const Definition &def) {
+  ExternMetadata metadata;
+  if (!isExternDefinition(def)) {
+    return metadata;
+  }
+  metadata.isForeign = true;
+  metadata.symbol = def.name;
+  metadata.abi = "c";
+  metadata.trusted = findTransform(def, "trusted") != nullptr;
+  for (const auto &argument : findTransform(def, "extern")->arguments) {
+    std::string key;
+    std::string value;
+    if (!splitKeyValue(argument, key, value)) {
+      continue;
+    }
+    if (key == "symbol") {
+      metadata.symbol = value;
+    } else if (key == "abi") {
+      metadata.abi = value;
+    } else if (key == "lib") {
+      metadata.lib = value;
+    } else if (key == "header") {
+      metadata.header = value;
+    }
+  }
+  return metadata;
+}
+
+std::string externNamespaceProblem(const Definition &def) {
+  const Transform *external = findTransform(def, "extern");
+  if (external == nullptr || findTransform(def, "namespace") == nullptr) {
+    return "";
+  }
+  return externArgumentsProblem(*external, false);
 }
 
 } // namespace primec::semantics

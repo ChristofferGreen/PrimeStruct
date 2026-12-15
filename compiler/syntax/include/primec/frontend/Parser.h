@@ -189,6 +189,7 @@ private:
   std::vector<Token> tokens_;
   size_t pos_ = 0;
   std::vector<std::string> namespaceStack_;
+  bool externNamespaceBody_ = false;
   std::string *error_ = nullptr;
   bool *returnTracker_ = nullptr;
   bool returnsVoidContext_ = false;

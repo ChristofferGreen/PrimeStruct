@@ -3395,6 +3395,7 @@ are left unarchived.
 | TODO-7617 | The struct-helper `this` parameter is classified without transforms | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7618 | Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7642 | Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`l... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
@@ -3424,6 +3425,8 @@ are left unarchived.
 | TODO-7773 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inline family (`inline/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7781 | Add the `ffi` effect: not in the default set, and rejected under `--profile build` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effec... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7783 | Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7784 | Publish foreign metadata in the semantic product deterministically | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7800 | Pin the predicate slots of an inlined struct constructor's fields with a test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->

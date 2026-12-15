@@ -209,6 +209,9 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
       }
       return false;
     }
+    if (const std::string externNamespace = externNamespaceProblem(def); !externNamespace.empty()) {
+      return failPassesDefinitionsDiagnostic(nullptr, externNamespace + ": " + def.fullPath);
+    }
     if (isSumDefinition(def)) {
       return true;
     }

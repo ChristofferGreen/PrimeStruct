@@ -77,6 +77,13 @@ struct SemanticProgramDefinition {
   bool declaredPure = false;
   // Whether the definition carries `[test]` (run by `primec --test`).
   bool declaredTest = false;
+  // Foreign declaration metadata (`[extern(...)]`, including what an enclosing `[namespace extern(...)]` gave it).
+  bool isForeign = false;
+  std::string foreignSymbol = {};
+  std::string foreignAbi = {};
+  std::string foreignLib = {};
+  std::string foreignHeader = {};
+  bool foreignTrusted = false;
 };
 
 struct SemanticProgramExecution {

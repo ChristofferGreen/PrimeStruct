@@ -1,5 +1,6 @@
 #include "ParserNamespaceDefinitions.h"
 
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -13,6 +14,124 @@ bool isNamespaceDefinition(const Definition &def) {
     }
   }
   return false;
+}
+
+bool isExternNamespaceDefinition(const Definition &def) {
+  if (!isNamespaceDefinition(def)) {
+    return false;
+  }
+  for (const auto &transform : def.transforms) {
+    if (transform.name == "extern") {
+      return true;
+    }
+  }
+  return false;
+}
+
+void inheritExternNamespaces(std::vector<Definition> &definitions) {
+  std::unordered_map<std::string, const Transform *> externByNamespace;
+  for (const auto &def : definitions) {
+    if (!isExternNamespaceDefinition(def)) {
+      continue;
+    }
+    for (const auto &transform : def.transforms) {
+      if (transform.name == "extern") {
+        externByNamespace.emplace(def.fullPath, &transform);
+        break;
+      }
+    }
+  }
+  if (externByNamespace.empty()) {
+    return;
+  }
+  auto keyOf = [](const std::string &argument) {
+    constexpr size_t Prefix = 7; // "assign("
+    const size_t comma = argument.find(',');
+    return argument.size() > Prefix && comma != std::string::npos
+               ? argument.substr(Prefix, comma - Prefix)
+               : argument;
+  };
+  for (auto &def : definitions) {
+    if (isNamespaceDefinition(def) || def.name.empty()) {
+      continue;
+    }
+    const size_t slash = def.fullPath.find_last_of('/');
+    if (slash == std::string::npos) {
+      continue;
+    }
+    const auto found = externByNamespace.find(def.fullPath.substr(0, slash));
+    if (found == externByNamespace.end()) {
+      continue;
+    }
+    Transform *own = nullptr;
+    for (auto &transform : def.transforms) {
+      if (transform.name == "extern") {
+        own = &transform;
+        break;
+      }
+    }
+    const bool hasReturn =
+        std::any_of(def.transforms.begin(), def.transforms.end(), [](const Transform &transform) {
+          return transform.name == "return";
+        });
+    if (own == nullptr) {
+      if (!hasReturn || !def.statements.empty() || def.returnExpr.has_value() || def.isNested) {
+        continue;
+      }
+      Transform inherited;
+      inherited.name = "extern";
+      inherited.phase = TransformPhase::Semantic;
+      inherited.sourceLine = def.sourceLine;
+      inherited.sourceColumn = def.sourceColumn;
+      def.transforms.push_back(std::move(inherited));
+      own = &def.transforms.back();
+    }
+    for (const auto &argument : found->second->arguments) {
+      const std::string key = keyOf(argument);
+      const bool present = std::any_of(own->arguments.begin(),
+                                       own->arguments.end(),
+                                       [&](const std::string &mine) { return keyOf(mine) == key; });
+      if (!present) {
+        own->arguments.push_back(argument);
+      }
+    }
+    addExternDefaults(def);
+  }
+}
+
+// A foreign declaration is `[unsafe_api]` and `[effects(ffi)]` unless it is narrowed: `[trusted]` makes it callable
+// from safe code, an `[effects(...)]` list or `[pure]` replaces `ffi`.
+void addExternDefaults(Definition &def) {
+  bool hasExtern = false;
+  bool hasTrusted = false;
+  bool hasUnsafe = false;
+  bool hasEffects = false;
+  for (const auto &transform : def.transforms) {
+    hasExtern = hasExtern || transform.name == "extern";
+    hasTrusted = hasTrusted || transform.name == "trusted";
+    hasUnsafe = hasUnsafe || transform.name == "unsafe_api" || transform.name == "unsafe";
+    hasEffects = hasEffects || transform.name == "effects" || transform.name == "pure";
+  }
+  if (!hasExtern || isNamespaceDefinition(def)) {
+    return;
+  }
+  const int line = def.transforms.empty() ? 0 : def.transforms.front().sourceLine;
+  const int column = def.transforms.empty() ? 0 : def.transforms.front().sourceColumn;
+  auto add = [&](const std::string &name, std::vector<std::string> arguments) {
+    Transform transform;
+    transform.name = name;
+    transform.arguments = std::move(arguments);
+    transform.phase = TransformPhase::Semantic;
+    transform.sourceLine = line;
+    transform.sourceColumn = column;
+    def.transforms.push_back(std::move(transform));
+  };
+  if (!hasEffects) {
+    add("effects", {"ffi"});
+  }
+  if (!hasTrusted && !hasUnsafe) {
+    add("unsafe_api", {});
+  }
 }
 
 std::string namespaceDefinitionShapeError(const Definition &def) {

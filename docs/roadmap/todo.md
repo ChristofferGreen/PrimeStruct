@@ -179,10 +179,7 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
-| TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | ready | ffi-core |
-| TODO-7783 | Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it | blocked | ffi-core |
-| TODO-7784 | Publish foreign metadata in the semantic product deterministically | blocked | ffi-core |
-| TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
+| TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | ready | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | blocked | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
 | TODO-7623 | Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts | blocked | ffi-contracts |
@@ -241,7 +238,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 TODO-7620; blocked Phase 1 TODO-7621 -> TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 TODO-7621 -> TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1159,58 +1156,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
-- [~] TODO-7620: Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-core
-  - depends_on: TODO-7631, TODO-7675
-  - children: TODO-7781 (the `ffi` effect), TODO-7782 (`[extern(symbol=..., abi=...)]` function declarations with `[unsafe_api]`/`effects(ffi)` defaults, `[trusted]` and `pure`), TODO-7783 (`[namespace extern(...)]` inheritance), TODO-7784 (foreign metadata in the semantic product).
-  - scope: Support `[extern(...)]` on `[namespace extern(abi=..., lib=..., header=...)]` and function declarations (`[extern(symbol=..., abi=...)]`) with empty bodies, keeping `[host]` distinct. Add `ffi` to the capability/effect taxonomy (excluded from default `io_out` and blocked by `--profile build`). Enforce that raw `[extern]` declarations are implicitly `[unsafe_api]` and `effects(ffi)` unless explicitly narrowed with `[trusted]` or narrower `effects(...)`.
-  - implementation_notes: follow `compiler/sema/include/primec/semantics/HostDefinitions.h` for declaration validation and update `semanticValidationPassManifest()` in `compiler/sema/include/primec/semantics/SemanticValidationPlan.h` if a new validation pass is added.
-  - acceptance:
-    - positive and negative parser/semantic tests verify `[namespace extern(...)]` inheritance, `[extern]` empty-body requirement, `effects(ffi)` enforcement, `[unsafe_api]` default, `[trusted]` opt-out, and rejection under `--profile build`
-    - `--dump-stage semantic-product` publishes foreign metadata deterministically
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: frontend parsing, semantic validation, and diagnostics only; no IR lowering or C layout calculation yet.
-
-- [~] TODO-7783: Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7782
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
-  - parallel_track: ffi-core
-  - depends_on: TODO-7782
-  - scope: `[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h") effects(ffi)]` marks a namespace whose function declarations are extern by default: each inherits the `abi`, takes `lib` and `header` as foreign metadata, and may override `abi`/`symbol` with its own `[extern(...)]`. A body-less function in an extern namespace is an extern declaration; a function with a body in it is a normal definition. `header` and `lib` are plain strings checked for shape only (no file access).
-  - acceptance:
-    - positive tests: a declaration with no transform of its own inherits `abi`, `lib` and `header`; an own `[extern(abi="cpp")]` overrides `abi`
-    - negative tests: an unknown key in the namespace `extern(...)`, a non-string `lib`, an extern namespace nested in a normal one is accepted and the reverse inherits nothing
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the namespace envelope and its inheritance; the semantic-product publication is TODO-7784.
-
-- [ ] TODO-7784: Publish foreign metadata in the semantic product deterministically
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7783
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
-  - parallel_track: ffi-core
-  - depends_on: TODO-7783
-  - scope: `--dump-stage semantic-product` lists each extern declaration with its resolved `abi`, `symbol`, `lib`, `header`, trust and effects, sorted by definition path, so a later pass (`CallForeign` lowering, TODO-7622) reads facts instead of transforms.
-  - acceptance:
-    - the dump of a program with an extern namespace is identical on repeated runs and lists the inherited and the overridden values
-    - a golden test fixes the dump text
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the semantic-product entry and its golden test; no lowering.
-
 - [ ] TODO-7621: Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7620
+  - status: ready
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core

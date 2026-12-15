@@ -16,6 +16,16 @@ struct NamespaceDefinitionError {
 // True when the transform list carries the `namespace` definition transform.
 bool isNamespaceDefinition(const Definition &def);
 
+// True for a `[namespace]` definition that carries `extern(...)`.
+bool isExternNamespaceDefinition(const Definition &def);
+
+// Adds the `unsafe_api` and `effects(ffi)` defaults of a foreign declaration (see the `extern` transform).
+void addExternDefaults(Definition &def);
+
+// Gives the body-less functions directly inside an `[namespace extern(...)]` the namespace's `extern` metadata (abi,
+// lib, header), keeping what a declaration's own `extern(...)` names.
+void inheritExternNamespaces(std::vector<Definition> &definitions);
+
 // Shape rules of a `[namespace]` definition: no parameters, template list or `return`, and a body of
 // definitions only. Returns an empty string when the definition is well formed.
 std::string namespaceDefinitionShapeError(const Definition &def);

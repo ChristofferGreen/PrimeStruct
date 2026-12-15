@@ -133,8 +133,8 @@ TEST_CASE("extern declaration rules are diagnosed by name") {
                       "[extern(abi=\"rust\") return<int>]\nforeign_answer() {}\n",
                       "extern abi must be \"c\" or \"cpp\"");
   checkExternRejected("extern_key",
-                      "[extern(lib=\"m\") return<int>]\nforeign_answer() {}\n",
-                      "extern has unknown argument lib");
+                      "[extern(foo=\"m\") return<int>]\nforeign_answer() {}\n",
+                      "extern has unknown argument foo");
   checkExternRejected("extern_symbol_shape",
                       "[extern(symbol=\"a b\") return<int>]\nforeign_answer() {}\n",
                       "extern symbol must be a C identifier");
@@ -151,6 +151,119 @@ TEST_CASE("a safe caller of an untrusted extern declaration is rejected") {
                 "",
                 errors) != 7);
   CHECK(errors.find("requires an unsafe definition") != std::string::npos);
+}
+
+namespace {
+
+// Dumps the parsed program of `source` and returns the compiler's exit code.
+int dumpAst(const std::string &name,
+            const std::string &source,
+            std::string &out,
+            std::string &errors) {
+  const std::string srcPath = writeTemp("ffi_effect_" + name + ".prime", source);
+  const std::string outPath = (testScratchPath("") / ("ffi_effect_" + name + ".out.txt")).string();
+  const std::string errPath = (testScratchPath("") / ("ffi_effect_" + name + ".err.txt")).string();
+  const int code =
+      runCommand("./primec --dump-stage ast " + quoteShellArg(srcPath) + " --entry /main > " +
+                 quoteShellArg(outPath) + " 2> " + quoteShellArg(errPath));
+  out = readFile(outPath);
+  errors = readFile(errPath);
+  return code;
+}
+
+const char *NamespaceSource = R"([namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]
+sqlite {
+  [return<int>]
+  close() {}
+  [extern(abi="cpp") return<int>]
+  open() {}
+  [return<int>]
+  local() { return(3) }
+}
+
+[return<int>]
+main() { return(0) }
+)";
+
+} // namespace
+
+TEST_CASE("an extern namespace gives its body-less functions abi, lib and header") {
+  std::string out;
+  std::string errors;
+  CHECK(dumpAst("extern_namespace", NamespaceSource, out, errors) == 0);
+  CHECK(out.find("[return<int>, extern(assign(abi, \"c\"utf8), assign(lib, \"sqlite3\"utf8), "
+                 "assign(header, \"sqlite3.h\"utf8)), effects(ffi), unsafe_api] /sqlite/close()") !=
+        std::string::npos);
+  // An own abi overrides the namespace's.
+  CHECK(out.find("extern(assign(abi, \"cpp\"utf8), assign(lib, \"sqlite3\"utf8), assign(header, "
+                 "\"sqlite3.h\"utf8))") != std::string::npos);
+  // A function with a body stays an ordinary definition.
+  CHECK(out.find("[return<int>] /sqlite/local()") != std::string::npos);
+}
+
+TEST_CASE("an extern namespace is checked by name") {
+  std::string errors;
+  CHECK(runWith("ns_key",
+                "[namespace extern(symbol=\"x\")]\nlibx {\n  [return<int>]\n  f() {}\n}\n" +
+                    std::string(Main7),
+                "",
+                errors) != 7);
+  CHECK(errors.find("extern has unknown argument symbol") != std::string::npos);
+  CHECK(runWith("ns_lib",
+                "[namespace extern(lib=3)]\nlibx {\n  [return<int>]\n  f() {}\n}\n" +
+                    std::string(Main7),
+                "",
+                errors) != 7);
+  CHECK(errors.find("extern arguments must be named strings") != std::string::npos);
+  CHECK(runWith("ns_abi",
+                "[namespace extern(abi=\"rust\")]\nlibx {\n  [return<int>]\n  f() {}\n}\n" +
+                    std::string(Main7),
+                "",
+                errors) != 7);
+  CHECK(errors.find("extern abi must be") != std::string::npos);
+}
+
+TEST_CASE("a normal namespace nested in an extern one inherits nothing") {
+  std::string errors;
+  CHECK(runWith("ns_nested_normal",
+                std::string("[namespace extern(abi=\"c\")]\nouter {\n  [namespace]\n  inner {\n    "
+                            "[return<int>]\n    f() "
+                            "{}\n  }\n}\n") +
+                    Main7,
+                "",
+                errors) != 7);
+}
+
+TEST_CASE("an extern namespace nested in a normal one is accepted") {
+  std::string errors;
+  CHECK(runWith("ns_extern_in_normal",
+                std::string("[namespace]\nouter {\n  [namespace extern(abi=\"c\")]\n  inner {\n    "
+                            "[return<int>]\n    f() "
+                            "{}\n  }\n}\n") +
+                    Main7,
+                "",
+                errors) == 7);
+}
+
+TEST_CASE("foreign metadata is published in the semantic product, deterministically") {
+  const std::string srcPath = writeTemp("ffi_effect_product.prime", NamespaceSource);
+  const std::string firstPath = (testScratchPath("") / "ffi_effect_product_1.txt").string();
+  const std::string secondPath = (testScratchPath("") / "ffi_effect_product_2.txt").string();
+  const std::string command =
+      "./primec --dump-stage semantic-product " + quoteShellArg(srcPath) + " --entry /main > ";
+  CHECK(runCommand(command + quoteShellArg(firstPath)) == 0);
+  CHECK(runCommand(command + quoteShellArg(secondPath)) == 0);
+  const std::string first = readFile(firstPath);
+  CHECK(first == readFile(secondPath));
+  CHECK(first.find("full_path=\"/sqlite/close\" name=\"close\" namespace_prefix=\"/sqlite\" extern "
+                   "abi=\"c\" "
+                   "symbol=\"close\" lib=\"sqlite3\" header=\"sqlite3.h\"") != std::string::npos);
+  CHECK(first.find("full_path=\"/sqlite/open\" name=\"open\" namespace_prefix=\"/sqlite\" extern "
+                   "abi=\"cpp\" "
+                   "symbol=\"open\" lib=\"sqlite3\" header=\"sqlite3.h\"") != std::string::npos);
+  // An ordinary definition carries no foreign metadata.
+  CHECK(first.find("full_path=\"/sqlite/local\" name=\"local\" namespace_prefix=\"/sqlite\" "
+                   "provenance_handle") != std::string::npos);
 }
 
 TEST_SUITE_END();

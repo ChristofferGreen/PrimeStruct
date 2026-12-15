@@ -80,46 +80,22 @@ void populateParsedSumVariants(Definition &def) {
 
 } // namespace
 
-// A foreign declaration is `[unsafe_api]` and `[effects(ffi)]` unless it is narrowed: `[trusted]` makes it callable
-// from safe code, an `[effects(...)]` list or `[pure]` replaces `ffi`.
-static void addExternDefaults(Definition &def) {
-  bool hasExtern = false;
-  bool hasTrusted = false;
-  bool hasUnsafe = false;
-  bool hasEffects = false;
-  for (const auto &transform : def.transforms) {
-    hasExtern = hasExtern || transform.name == "extern";
-    hasTrusted = hasTrusted || transform.name == "trusted";
-    hasUnsafe = hasUnsafe || transform.name == "unsafe_api" || transform.name == "unsafe";
-    hasEffects = hasEffects || transform.name == "effects" || transform.name == "pure";
-  }
-  if (!hasExtern) {
-    return;
-  }
-  const int line = def.transforms.empty() ? 0 : def.transforms.front().sourceLine;
-  const int column = def.transforms.empty() ? 0 : def.transforms.front().sourceColumn;
-  auto add = [&](const std::string &name, std::vector<std::string> arguments) {
-    Transform transform;
-    transform.name = name;
-    transform.arguments = std::move(arguments);
-    transform.phase = TransformPhase::Semantic;
-    transform.sourceLine = line;
-    transform.sourceColumn = column;
-    def.transforms.push_back(std::move(transform));
-  };
-  if (!hasEffects) {
-    add("effects", {"ffi"});
-  }
-  if (!hasTrusted && !hasUnsafe) {
-    add("unsafe_api", {});
-  }
-}
-
 bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vector<Definition> &defs) {
   bool returnsVoid = false;
   bool hasReturnTransform = false;
   bool allowNoReturnAuto = false;
   addExternDefaults(def);
+  // A body-less function directly inside a `[namespace extern(...)]` block is a foreign declaration; the namespace's
+  // metadata is added after parsing (inheritExternNamespaces).
+  const bool directExternChild = externNamespaceBody_;
+  struct ExternNamespaceGuard {
+    bool &flag;
+    bool saved;
+    ~ExternNamespaceGuard() {
+      flag = saved;
+    }
+  } externGuard{externNamespaceBody_, externNamespaceBody_};
+  externNamespaceBody_ = isExternNamespaceDefinition(def);
   for (const auto &transform : def.transforms) {
     if (transform.name == "host") {
       // Host declarations have no body to return from; semantics requires it
@@ -160,6 +136,11 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
         allowNoReturnAuto = true;
       }
     }
+  }
+  if (directExternChild && !isNamespaceDefinition(def) && pos_ + 1 < tokens_.size() &&
+      tokens_[pos_].kind == TokenKind::LBrace && tokens_[pos_ + 1].kind == TokenKind::RBrace &&
+      hasReturnTransform && !hasSumTransform(def)) {
+    allowNoReturn = true;
   }
   const bool allowImplicitVoidReturn = !hasReturnTransform && !allowNoReturn;
   bool foundReturn = false;

@@ -50,6 +50,19 @@ std::string formatSemanticProgram(const SemanticProgram &semanticProgram) {
     if (entry.declaredTest) {
       definitionText += " test";
     }
+    if (entry.isForeign) {
+      definitionText += " extern abi=" + quoteSemanticString(entry.foreignAbi) +
+                        " symbol=" + quoteSemanticString(entry.foreignSymbol);
+      if (!entry.foreignLib.empty()) {
+        definitionText += " lib=" + quoteSemanticString(entry.foreignLib);
+      }
+      if (!entry.foreignHeader.empty()) {
+        definitionText += " header=" + quoteSemanticString(entry.foreignHeader);
+      }
+      if (entry.foreignTrusted) {
+        definitionText += " trusted";
+      }
+    }
     if (!entry.summary.empty()) {
       definitionText += " summary=" + quoteSemanticString(entry.summary);
     }

@@ -358,10 +358,8 @@ bool parseAllowEffects(const std::string &text, std::vector<std::string> &out, s
   out.clear();
   size_t start = 0;
   while (start <= text.size()) {
-    size_t end = text.find(',', start);
-    if (end == std::string::npos) {
-      end = text.size();
-    }
+    const size_t comma = text.find(',', start);
+    const size_t end = comma == std::string::npos ? text.size() : comma;
     const std::string token = trimAscii(text.substr(start, end - start));
     if (!token.empty() && token != "none") {
       const auto &known = knownEffectNames();
