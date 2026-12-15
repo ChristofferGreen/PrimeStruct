@@ -475,10 +475,7 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
                                                   const ExprLocalsValueKindFn *fallbackInferExprKind) {
   switch (expr.kind()) {
   case Expr::Kind::Literal:
-    if (expr.isUnsigned) {
-      return expr.intWidth == 8 ? LocalInfo::ValueKind::UInt8 : LocalInfo::ValueKind::UInt64;
-    }
-    return (expr.intWidth == 64) ? LocalInfo::ValueKind::Int64 : LocalInfo::ValueKind::Int32;
+    return integerLiteralValueKind(expr);
   case Expr::Kind::FloatLiteral:
     return (expr.floatWidth == 64) ? LocalInfo::ValueKind::Float64 : LocalInfo::ValueKind::Float32;
   case Expr::Kind::BoolLiteral:

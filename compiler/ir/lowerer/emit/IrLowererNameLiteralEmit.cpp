@@ -112,7 +112,8 @@ bool emitLocalRead(const NameLiteralServices &s, const LocalInfo &local) {
 
 bool emitIntegerLiteral(const NameLiteralServices &s, const Expr &expr) {
   auto &instructions = s.setupStage.function.instructions;
-  if (expr.intWidth == 64 || expr.isUnsigned) {
+  // A u16 literal is an i32 slot value; the other unsigned widths and i64 push 64 bits.
+  if (expr.intWidth == 64 || (expr.isUnsigned && expr.intWidth != 16)) {
     IrInstruction inst;
     inst.op = IrOpcode::PushI64;
     inst.imm = expr.literalValue();

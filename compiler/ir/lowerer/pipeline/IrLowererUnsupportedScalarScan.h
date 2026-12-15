@@ -4,11 +4,15 @@
 #include <string>
 
 #include "primec/ast/Ast.h"
+#include "primec/hir/Hir.h"
 
 namespace primec::ir_lowerer {
 
-// The first fixed-width scalar type (`i8`, `i16`, `u16`, `u32`) the program names in a definition or execution, as its
-// text, or nullopt when it uses none. The frontend and semantics accept these types before any backend lowers them.
-std::optional<std::string> findUnsupportedFixedWidthScalar(const Program &program);
+// The first use of a fixed-width scalar (`i8`, `i16`, `u16`, `u32`) the lowerer cannot run yet, as text, or nullopt.
+// A binding, parameter, return, literal, `convert<T>`, comparison, print or assignment of such a value runs on the
+// slot kinds; arithmetic, bitwise and shift operators, struct fields and containers of them do not yet. With no HIR
+// the scan rejects every use of the four types.
+std::optional<std::string> findUnsupportedFixedWidthScalar(const Program &program,
+                                                           const HirModule *hirModule);
 
 } // namespace primec::ir_lowerer

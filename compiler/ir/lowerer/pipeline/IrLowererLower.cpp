@@ -165,8 +165,10 @@ bool IrLowerer::lower(const Program &program,
   }
 
   if (const std::optional<std::string> unsupported =
-          ir_lowerer::findUnsupportedFixedWidthScalar(program)) {
-    error = "unsupported scalar type " + *unsupported + ": no backend lowers it yet";
+          ir_lowerer::findUnsupportedFixedWidthScalar(program, hirModule)) {
+    error =
+        "unsupported scalar type " + *unsupported +
+        ": only bindings, parameters, returns, literals, convert, comparisons and print run yet";
     return false;
   }
 

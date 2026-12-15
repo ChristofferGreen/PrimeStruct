@@ -51,7 +51,9 @@ LocalInfo::ValueKind valueKindFromTypeName(const std::string &name) {
   case ScalarTypeKind::Int8:
   case ScalarTypeKind::Int16:
   case ScalarTypeKind::UInt16:
-  case ScalarTypeKind::UInt32: // no lowerer kind yet
+    return LocalInfo::ValueKind::Int32; // an i32 slot; convert<T> cuts the value back to the width
+  case ScalarTypeKind::UInt32:
+    return LocalInfo::ValueKind::Int64; // an i64 slot holding the zero-extended value
   case ScalarTypeKind::Void: // the lowerer has no kind for void
   case ScalarTypeKind::None:
     break;

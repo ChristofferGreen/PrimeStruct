@@ -6,6 +6,8 @@
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
 
+#include "primec/support/CallNames.h"
+
 #include <cstring>
 #include <utility>
 
@@ -55,6 +57,35 @@ bool emitConversionsAndCallsOperatorExpr(
               "convert<bool>, convert<f32>, or convert<f64>";
       return false;
     }
+    // `i8`, `i16` and `u16` live in an `i32` slot and `u32` in an `i64` slot; after the value reaches the slot kind
+    // the cut below brings it back into the width: shifts for the signed types, a mask for the unsigned ones.
+    const ScalarTypeKind narrowTarget = scalarTypeKindForName(typeName);
+    auto emitNarrowCut = [&]() {
+      switch (narrowTarget) {
+      case ScalarTypeKind::Int8:
+      case ScalarTypeKind::Int16: {
+        const uint64_t shift = narrowTarget == ScalarTypeKind::Int8 ? 24 : 16;
+        instructions.push_back({IrOpcode::PushI32, shift});
+        instructions.push_back({IrOpcode::ShlI32, 0});
+        instructions.push_back({IrOpcode::PushI32, shift});
+        instructions.push_back({IrOpcode::ShrI32, 0});
+        break;
+      }
+      case ScalarTypeKind::UInt16:
+        instructions.push_back({IrOpcode::PushI32, 0xFFFF});
+        instructions.push_back({IrOpcode::AndI32, 0});
+        break;
+      case ScalarTypeKind::UInt32:
+        instructions.push_back({IrOpcode::PushI64, 0xFFFFFFFFull});
+        instructions.push_back({IrOpcode::AndI64, 0});
+        break;
+      default:
+        break;
+      }
+    };
+    const bool narrowTargetKind =
+        narrowTarget == ScalarTypeKind::Int8 || narrowTarget == ScalarTypeKind::Int16 ||
+        narrowTarget == ScalarTypeKind::UInt16 || narrowTarget == ScalarTypeKind::UInt32;
     auto tryEmitMathConstantConvert = [&](const Expr &arg) -> bool {
       if (arg.kind() != Expr::Kind::Name) {
         return false;
@@ -120,7 +151,13 @@ bool emitConversionsAndCallsOperatorExpr(
       error = "convert requires numeric argument";
       return false;
     }
+    if (narrowTargetKind &&
+        (argKind == LocalInfo::ValueKind::Float32 || argKind == LocalInfo::ValueKind::Float64)) {
+      error = "convert<" + typeName + "> of a float is not supported yet";
+      return false;
+    }
     if (argKind == targetKind) {
+      emitNarrowCut();
       return true;
     }
     IrOpcode convertOp = IrOpcode::ConvertI32ToF32;
@@ -209,6 +246,7 @@ bool emitConversionsAndCallsOperatorExpr(
     if (targetKind == LocalInfo::ValueKind::UInt8) {
       instructions.push_back({IrOpcode::ZextU8, 0});
     }
+    emitNarrowCut();
     return true;
   }
 

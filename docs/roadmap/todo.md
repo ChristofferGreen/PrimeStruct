@@ -175,10 +175,9 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
-| TODO-7654 | The lowerer and the VM run `i8`, `i16`, `u16` and `u32` bindings, parameters, returns, `convert<T>` and comparisons | ready | ffi-core |
 | TODO-7666 | `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range | ready | ffi-core |
 | TODO-7667 | A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout` | ready | ffi-core |
-| TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | blocked | ffi-core |
+| TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | ready | ffi-core |
 | TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | blocked | ffi-core |
 | TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | blocked | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
@@ -1089,20 +1088,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - children: TODO-7650 (frontend, semantics and spec), TODO-7654 (lowerer and VM: bindings, `convert<T>`, comparison), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
   - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
 
-- [~] TODO-7654: The lowerer and the VM run `i8`, `i16`, `u16` and `u32` bindings, parameters, returns, `convert<T>` and comparisons
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
-  - parallel_track: ffi-core
-  - scope: `ValueKind`s, the slot kind per type (TODO-7619's design: `i8`/`i16`/`u16` in `i32` slots, `u32` in an `i64` slot), literal emission, `convert<T>` (the cut shifts and masks, one helper used by every operator later), comparison, `print_line`, host-boundary spelling, so a program binds, passes, returns, converts, compares and prints such a value on the VM.
-  - acceptance:
-    - VM compile-run tests: bind, pass, return, `convert<T>` wrap at the width boundaries (`convert<i8>(200)` is `-56`, `convert<u16>(-1)` is `65535`, `convert<u32>(-1)` is `4294967295`), compare, `print_line`
-    - IR tests of the emitted cut for each type
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: bindings, `convert<T>`, comparison and `print_line` on the VM; operators are TODO-7651, C++ emitters TODO-7652, native and Wasm TODO-7653.
-
 - [ ] TODO-7666: `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range
   - owner: ai
   - status: ready
@@ -1129,12 +1114,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7654
+  - status: ready
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
   - parallel_track: ffi-core
-  - depends_on: TODO-7654
   - scope: `+ - * / %`, negation, `increment`/`decrement`, `& | ^ ~` and `<< >>` of one narrow width cut the result back to the width as in TODO-7619's design; the shift count is taken modulo the width (3 bits for the 8-bit types counted as in `u8`: low 3 bits for `i8`, 4 for `i16`/`u16`, 5 for `u32`); `pow`, `lerp` and, for unsigned types, negation are rejected as they are for `u8`; the lowerer helper that cuts a result is one function used by every operator.
   - acceptance:
     - VM compile-run tests at the width boundaries for every operator and every type (`i8` 127 + 1 is -128, `u16` 0 - 1 is 65535, `u32` 4294967295 * 2 is 4294967294, `i16` -32768 / -1 wraps, shifts at the width)

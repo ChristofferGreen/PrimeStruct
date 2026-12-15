@@ -410,14 +410,104 @@ flag() {
             .find("exp requires float operands") != std::string::npos);
 }
 
-TEST_CASE("i8, i16, u16 and u32 are rejected by lowering until a backend supports them") {
+TEST_CASE("arithmetic on i8, i16, u16 and u32 is rejected by lowering until the operators wrap") {
   for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
-    const std::string diagnostics =
-        diagnosticsFor(std::string("  [") + typeName + "] a{5}\n  return(0)");
+    const std::string diagnostics = diagnosticsFor(std::string("  [") + typeName + "] a{5}\n  [" +
+                                                   typeName + "] b{plus(a, a)}\n  return(0)");
     CHECK_MESSAGE(diagnostics.find(std::string("unsupported scalar type ") + typeName) !=
                       std::string::npos,
                   diagnostics);
   }
+}
+
+TEST_CASE("convert of a float to i8, i16, u16 or u32 is rejected by lowering for now") {
+  for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
+    const std::string diagnostics =
+        diagnosticsFor(std::string("  [f32] f{1.5f}\n  [") + typeName + "] a{convert<" + typeName +
+                       ">(f)}\n  return(0)");
+    CHECK_MESSAGE(diagnostics.find(std::string("convert<") + typeName +
+                                   "> of a float is not supported yet") != std::string::npos,
+                  diagnostics);
+  }
+}
+
+namespace {
+
+// Runs `return(1)` when `expr` equals `expected` (both written in source), so the exit code is 1 on a match.
+int runEquals(const std::string &expr,
+              const std::string &expected,
+              const std::string &prelude = "") {
+  return runMain("  return(if(equal(" + expr + ", " + expected + "), then() { 1 }, else() { 0 }))",
+                 nullptr,
+                 prelude);
+}
+
+} // namespace
+
+TEST_CASE("convert<i8> and convert<i16> wrap to the width and keep the sign") {
+  CHECK(runEquals("convert<i32>(convert<i8>(200))", "-56") == 1);
+  CHECK(runEquals("convert<i32>(convert<i8>(-129))", "127") == 1);
+  CHECK(runEquals("convert<i32>(convert<i8>(127))", "127") == 1);
+  CHECK(runEquals("convert<i32>(convert<i16>(70000))", "4464") == 1);
+  CHECK(runEquals("convert<i32>(convert<i16>(32768))", "-32768") == 1);
+  CHECK(runEquals("convert<i32>(convert<i16>(-32769i64))", "32767") == 1);
+}
+
+TEST_CASE("convert<u16> and convert<u32> wrap to the width") {
+  CHECK(runEquals("convert<i32>(convert<u16>(-1))", "65535") == 1);
+  CHECK(runEquals("convert<i32>(convert<u16>(65536))", "0") == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(-1))", "4294967295u64") == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(4294967296i64))", "0u64") == 1);
+  CHECK(runEquals("convert<u64>(convert<u32>(4294967295u64))", "4294967295u64") == 1);
+}
+
+TEST_CASE("widening from i8, i16, u16 and u32 keeps the value") {
+  CHECK(runEquals("convert<i64>(convert<i8>(-5))", "-5i64") == 1);
+  CHECK(runEquals("convert<u64>(convert<i8>(-1))", "18446744073709551615u64") == 1);
+  CHECK(runEquals("convert<i64>(convert<u16>(65535))", "65535i64") == 1);
+  CHECK(runEquals("convert<i64>(convert<u32>(4294967295u64))", "4294967295i64") == 1);
+  CHECK(runEquals("convert<i32>(convert<u8>(200u8))", "200") == 1);
+  CHECK(runEquals("convert<i32>(convert<i8>(convert<u8>(200u8)))", "-56") == 1);
+}
+
+TEST_CASE("i8, i16, u16 and u32 bindings, parameters and returns carry the value") {
+  const std::string prelude = R"(
+[i16]
+pass([i16] value) {
+  return(value)
+}
+
+[u32]
+pass_u32([u32] value) {
+  return(value)
+}
+)";
+  CHECK(runMain("  [i16] a{convert<i16>(40000)}\n  return(if(equal(convert<i32>(pass(a)), -25536), "
+                "then() { 1 }, else() { 0 }))",
+                nullptr,
+                prelude) == 1);
+  CHECK(runMain("  [u32] a{4000000000u32}\n  return(if(equal(convert<u64>(pass_u32(a)), "
+                "4000000000u64), then() { 1 }, else() { 0 }))",
+                nullptr,
+                prelude) == 1);
+  CHECK(runMain("  [u16] a{65535}\n  [i8] b{-128}\n  return(if(equal(convert<i32>(a) + "
+                "convert<i32>(b), 65407), then() { 1 }, else() { 0 }))") == 1);
+}
+
+TEST_CASE("i8, i16, u16 and u32 compare within one width") {
+  CHECK(
+      runMain(
+          "  [i8] a{-3}\n  [i8] b{4}\n  return(if(less_than(a, b), then() { 1 }, else() { 0 }))") ==
+      1);
+  CHECK(runMain("  [i16] a{-3}\n  [i16] b{-4}\n  return(if(greater_than(a, b), then() { 1 }, "
+                "else() { 0 }))") == 1);
+  CHECK(runMain("  [u16] a{65535}\n  [u16] b{1}\n  return(if(greater_than(a, b), then() { 1 }, "
+                "else() { 0 }))") == 1);
+  CHECK(runMain("  [u32] a{4000000000}\n  [u32] b{1}\n  return(if(greater_than(a, b), then() { 1 "
+                "}, else() { 0 }))") == 1);
+  CHECK(runMain("  [u32] a{4000000000}\n  return(if(equal(a, 4000000000u32), then() { 1 }, else() "
+                "{ 0 }))") == 1);
+  CHECK(runMain("  [u16] a{7}\n  return(if(not_equal(a, 7u16), then() { 1 }, else() { 0 }))") == 0);
 }
 
 TEST_CASE("a contract literal with an i8 or i16 suffix compares with an i32 operand") {

@@ -209,13 +209,7 @@ bool inferLiteralOrNameExprKindImpl(const Expr &expr,
   kindOut = LocalInfo::ValueKind::Unknown;
   switch (expr.kind()) {
   case Expr::Kind::Literal:
-    if (expr.isUnsigned) {
-      kindOut = expr.intWidth == 8 ? LocalInfo::ValueKind::UInt8 : LocalInfo::ValueKind::UInt64;
-    } else if (expr.intWidth == 64) {
-      kindOut = LocalInfo::ValueKind::Int64;
-    } else {
-      kindOut = LocalInfo::ValueKind::Int32;
-    }
+    kindOut = integerLiteralValueKind(expr);
     return true;
   case Expr::Kind::FloatLiteral:
     kindOut =

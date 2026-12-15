@@ -17,10 +17,12 @@
   A value of one of them mixed with another integer type needs an explicit `convert<T>(x)`, and `convert<T>` accepts every
   pair of scalar types. Equality and ordered comparison need both operands of one type. Arithmetic wraps within the width: `i8`, `i16`
   and `u16` live in an `i32` slot and `u32` in an `i64` slot, and the lowerer cuts the result back to the width after every
-  operation that can leave it. Until the lowerer and the backends support them (tracked on the roadmap, `TODO-7654`), a
-  program that reaches lowering with one of these types is rejected with an unsupported scalar type diagnostic; frontend
-  and semantic validation already accept them. Narrow scalars as struct fields, `array<T>` elements and `Pointer<T>` targets
-  are not covered yet.
+  operation that can leave it. On the VM a binding, parameter, return, literal, `convert<T>`, comparison, `print_line` and
+  assignment of one of them runs (`convert<i8>(200)` is `-56`, `convert<u16>(-1)` is `65535`, `convert<u32>(-1)` is
+  `4294967295`; widening keeps the value, `convert<u64>(convert<i8>(-1))` is `18446744073709551615`). Arithmetic, bitwise
+  and shift operators (`TODO-7651`), `convert<T>` of a float to one of them (`TODO-7666`) and the other backends
+  (`TODO-7652`, `TODO-7653`) are not done: lowering rejects a program that uses them with an unsupported scalar type
+  diagnostic. Narrow scalars as struct fields (`TODO-7667`), `array<T>` elements and `Pointer<T>` targets are not covered yet.
   `u8` is an unsigned byte (literals `65u8`, 0 to 255; larger literals are rejected). `+ - *` and `increment`/
   `decrement` wrap modulo 256, `/` and comparisons are unsigned, `convert<u8>(x)` keeps the low eight bits of an integer (`convert<u8>(300)` is 44; a float
   saturates instead, see Numeric Conversions), and a `u8` mixed with any other integer type needs an explicit `convert`. `u8` is a
