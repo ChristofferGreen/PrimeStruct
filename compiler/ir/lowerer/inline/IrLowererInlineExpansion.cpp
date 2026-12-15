@@ -10,6 +10,7 @@
 #include "inline/IrLowererInlineCallContextHelpers.h"
 #include "inline/IrLowererInlineParamHelpers.h"
 #include "inline/IrLowererInlineStructArgHelpers.h"
+#include "inline/IrLowererInlineStructFieldInfo.h"
 #include "inline/IrLowererLowerInlineCallActiveContextStep.h"
 #include "inline/IrLowererLowerInlineCallCleanupStep.h"
 #include "inline/IrLowererLowerInlineCallContextSetupStep.h"
@@ -156,6 +157,29 @@ bool InlineExpansion::orderCallArguments() {
 }
 
 bool InlineExpansion::emitStructDefinitionArguments() {
+  const ir_lowerer::InlineStructFieldAdapters fieldAdapters{
+      .isBindingMutable = isBindingMutable,
+      .bindingKind = bindingKind,
+      .bindingValueKind = bindingValueKind,
+      .inferExprKind = inferExprKind,
+      .isFileErrorBinding = isFileErrorBinding,
+      .setReferenceArrayInfo = setReferenceArrayInfo,
+      .applyStructArrayInfo = applyStructArrayInfo,
+      .applyStructValueInfo = applyStructValueInfo,
+      .isStringBinding = isStringBinding,
+      .resolveMethodCallDefinition =
+          [&](const Expr &callExpr, const LocalMap &callLocals) {
+            return resolveMethodCallDefinition(callExpr, callLocals);
+          },
+      .resolveDefinitionCall =
+          [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+      .getReturnInfo =
+          [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
+            return getReturnInfo(definitionPath, returnInfo);
+          },
+      .semanticProgram = callResolutionAdapters.semanticProgram,
+      .semanticIndex = &callResolutionAdapters.semanticProductTargets.semanticIndex,
+  };
   if (!ir_lowerer::emitInlineStructDefinitionArguments(
           callee.fullPath,
           callParams,
@@ -179,29 +203,8 @@ bool InlineExpansion::emitStructDefinitionArguments() {
               const LocalMap &fieldLocals,
               LocalInfo &infoOut,
               std::string &errorOut) {
-            return ir_lowerer::inferCallParameterLocalInfo(
-                fieldParam,
-                fieldLocals,
-                isBindingMutable,
-                bindingKind,
-                bindingValueKind,
-                inferExprKind,
-                isFileErrorBinding,
-                setReferenceArrayInfo,
-                applyStructArrayInfo,
-                applyStructValueInfo,
-                isStringBinding,
-                infoOut,
-                errorOut,
-                [&](const Expr &callExpr, const LocalMap &callLocals) {
-                  return resolveMethodCallDefinition(callExpr, callLocals);
-                },
-                [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
-                [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
-                  return getReturnInfo(definitionPath, returnInfo);
-                },
-                callResolutionAdapters.semanticProgram,
-                &callResolutionAdapters.semanticProductTargets.semanticIndex);
+            return ir_lowerer::inferInlineStructFieldLocalInfo(
+                fieldAdapters, fieldParam, fieldLocals, infoOut, errorOut);
           },
           [&](int32_t destBaseLocal, int32_t srcPtrLocal, int32_t slotCount) {
             return emitStructCopySlots(destBaseLocal, srcPtrLocal, slotCount);

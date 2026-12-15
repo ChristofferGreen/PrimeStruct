@@ -42,6 +42,7 @@
 #include "compiler/ir/lowerer/structs/IrLowererStructTypeHelpers.h"
 #include "compiler/ir/lowerer/inline/IrLowererInlineParamHelpers.h"
 #include "compiler/ir/lowerer/inline/IrLowererInlineStructArgHelpers.h"
+#include "compiler/ir/lowerer/inline/IrLowererInlineStructFieldInfo.h"
 #include "compiler/ir/lowerer/strings/IrLowererStringCallHelpers.h"
 #include "compiler/ir/lowerer/operators/IrLowererOperatorArithmeticHelpers.h"
 #include "compiler/ir/lowerer/statements/IrLowererStatementCallHelpers.h"
