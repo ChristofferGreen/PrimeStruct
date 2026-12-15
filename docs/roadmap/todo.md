@@ -1240,9 +1240,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: parsing and validation of function declarations; namespace-level `extern` is TODO-7783 and lowering is TODO-7622.
 
-- [ ] TODO-7783: Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it
+- [~] TODO-7783: Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it
   - owner: ai
-  - status: blocked
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7782
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
