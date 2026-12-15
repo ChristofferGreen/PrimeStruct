@@ -2647,6 +2647,24 @@ main() {
 }
 ```
 
+### C types (`/std/ffi`)
+
+`import /std/ffi/*` names the C types a foreign function signature uses (docs/architecture/FfiPlan.md). Each integer name
+is a type alias, the same type as its target (docs/spec/type-system.md, Type Aliases): `c_char` is `i8`, `c_short`
+`i16`, `c_int` `i32`, `c_uint` `u32`, `c_long` and `c_ssize` `i64`, `c_ulong` and `c_size` `u64`. The widths are the LP64
+ones of macOS arm64 and Linux x86_64; a target with 32-bit `long` needs its own table. `c_void` is an empty struct, the
+pointee of `RawPointer<c_void>`, and `CppError` carries an `i32` code (0 when none is known) for `Result<T, CppError>`.
+
+```
+import /std/ffi/*
+
+[return<int>]
+main() {
+  [c_uint] all_bits{convert<c_uint>(-1)}
+  return(if(equal(all_bits, 4294967295u32), then() { 1 }, else() { 0 }))
+}
+```
+
 ### Build graph (`/std/build`)
 
 `import /std/build/*` provides the values a build script works with (docs/architecture/BuildSystemPlan.md, sections 3 to 5): a

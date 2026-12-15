@@ -54,7 +54,7 @@ build and layout solidify.
   `stdlib/std/maybe/*`, `stdlib/std/file/*`, `stdlib/std/image/*`,
   `stdlib/std/ui/native/*`, `stdlib/std/ui/events/*`,
   `stdlib/std/scene/*`, `stdlib/std/os/*`,
-  `stdlib/std/net/*`, `stdlib/std/http/*`, `stdlib/std/html/*`, `stdlib/std/outline/*`, `stdlib/std/inspector/*`, `stdlib/std/path/*`, `stdlib/std/build/*`,
+  `stdlib/std/net/*`, `stdlib/std/http/*`, `stdlib/std/html/*`, `stdlib/std/outline/*`, `stdlib/std/inspector/*`, `stdlib/std/path/*`, `stdlib/std/ffi/*`, `stdlib/std/build/*`,
   `stdlib/std/sync/*`,
   `stdlib/std/collections/vector.prime`,
   `stdlib/std/collections/map.prime`,

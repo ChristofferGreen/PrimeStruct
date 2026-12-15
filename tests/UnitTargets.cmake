@@ -588,6 +588,7 @@ add_executable(PrimeStruct_u8_scalar_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/language/test_slice_values.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/language/test_host_text.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/language/test_integer_literals.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/language/test_ffi_aliases.cpp
 )
 target_include_directories(PrimeStruct_u8_scalar_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_link_libraries(PrimeStruct_u8_scalar_tests PRIVATE primec_embed_lib)
@@ -599,7 +600,7 @@ primestructAddDoctestShards(PrimeStruct_u8_scalar_string_owned PrimeStruct_u8_sc
                             "--test-suite=primestruct.language.string_owned")
 primestructAddDoctestShards(PrimeStruct_u8_scalar_slices PrimeStruct_u8_scalar_tests 21 10 300
                             "--test-suite=primestruct.language.slices")
-foreach(u8ScalarSuite u8_scalar u8_containers host_text integer_literals)
+foreach(u8ScalarSuite u8_scalar u8_containers host_text integer_literals ffi_aliases)
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_u8_scalar_tests>
             "--test-suite=primestruct.language.${u8ScalarSuite}"
             "--order-by=file")

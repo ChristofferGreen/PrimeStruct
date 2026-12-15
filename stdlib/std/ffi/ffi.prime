@@ -1,0 +1,45 @@
+// C type names for foreign function signatures (docs/architecture/FfiPlan.md). Each is a type alias, the same type as
+// its target, so a `c_int` passes where an `i32` is expected and back. The widths are the LP64 ones of the supported
+// targets (macOS arm64 and Linux x86_64): `long` and `size_t` are 64 bits. A target with another model (Windows keeps
+// `long` at 32 bits) needs its own table, not these names.
+namespace std {
+namespace ffi {
+
+// `char` as a signed byte.
+[public alias<i8> effects(none)]
+c_char() {}
+
+[public alias<i16> effects(none)]
+c_short() {}
+
+[public alias<i32> effects(none)]
+c_int() {}
+
+[public alias<u32> effects(none)]
+c_uint() {}
+
+[public alias<i64> effects(none)]
+c_long() {}
+
+[public alias<u64> effects(none)]
+c_ulong() {}
+
+// `size_t` and `ssize_t`.
+[public alias<u64> effects(none)]
+c_size() {}
+
+[public alias<i64> effects(none)]
+c_ssize() {}
+
+// The pointee of `RawPointer<c_void>`, an address of unknown type: it has no fields and no value.
+[public struct]
+c_void() {}
+
+// The error a C++ call that throws becomes (`Result<T, CppError>`): the code is 0 when no code is known.
+[public struct]
+CppError() {
+  [i32] code{0}
+}
+
+}
+}

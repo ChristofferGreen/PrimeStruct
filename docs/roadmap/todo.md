@@ -175,8 +175,7 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | ready | ffi-core |
-| TODO-7716 | Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_size`, `c_ssize`, `c_void`) and `CppError` | ready | ffi-core |
-| TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | blocked | ffi-core |
+| TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | ready | ffi-core |
 | TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1098,29 +1097,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `RawPointer<T>` and `/std/ffi` foundational types only; no `[extern]` parsing or foreign calls yet.
 
-- [~] TODO-7716: Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long`, `c_ulong`, `c_size`, `c_ssize`, `c_void`) and `CppError`
+- [~] TODO-7717: Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected
   - owner: ai
   - status: ready
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
   - parallel_track: ffi-core
-  - scope: New `stdlib/std/ffi/ffi.prime` (`import /std/ffi/*`) declares the C type names as public type aliases (`[public alias<i8>] c_char() {}` and so on; `docs/spec/type-system.md`, Type Aliases): `c_char` is `i8`, `c_short` `i16`, `c_int` `i32`, `c_uint` `u32`, `c_long` and `c_ssize` `i64`, `c_ulong` and `c_size` `u64`, plus an empty struct `c_void` for `RawPointer<c_void>` and a `CppError` struct with an `i32` code. The values are the LP64 ones (macOS arm64, Linux x86_64); a target that is not LP64 (Windows `long` is 32 bits) is a named diagnostic or a follow-up leaf, not a silent wrong width.
-  - acceptance:
-    - a program that imports `/std/ffi/*` binds, passes and returns `c_int`, `c_uint`, `c_char`, `c_size` and `c_long` values on the VM, and `convert<c_uint>(-1)` is 4294967295
-    - the alias names appear in the stdlib module manifest and import tests; a negative test: `c_int` without the import is an unknown type
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the aliases and the two structs; `RawPointer<T>` is TODO-7717 and `[extern]` parsing is TODO-7620.
-
-- [~] TODO-7717: Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7716
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
-  - parallel_track: ffi-core
-  - depends_on: TODO-7716
   - scope: Introduce `RawPointer<T>` (`docs/spec/pointers-and-references.md`): a nullable address of a `T` that a foreign function returns or takes. It is a `u64` address on every backend, copyable and comparable with itself, never dereferenceable, indexable or usable as a `Reference`/`Slice` base in safe code; `RawPointer<RawPointer<T>>` (an out parameter) is allowed. Name the deterministic diagnostics (`RawPointer<T> cannot be dereferenced in safe code`).
   - acceptance:
     - a `[RawPointer<c_void>]` binding, parameter and return value compile and run on the VM and `optexe`; two raw pointers compare equal
