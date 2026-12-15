@@ -1067,9 +1067,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - children: TODO-7650 (frontend, semantics and spec), TODO-7654 (lowerer and VM: bindings, `convert<T>`, comparison), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
   - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
 
-- [ ] TODO-7666: `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range
+- [~] TODO-7666: `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
   - scope: The lowerer rejects `convert<T>(f)` for these four targets with `convert<T> of a float is not supported yet` (`IrLowererOperatorConversionsAndCallsHelpers.cpp`). `docs/spec/type-system.md` (Numeric Conversions) says a float converts by saturating at the target's range with NaN becoming 0 and a negative float becoming 0 for an unsigned target. Emit the clamp after the float-to-i32/i64 conversion, the way the `u8` target clamps at 255.
