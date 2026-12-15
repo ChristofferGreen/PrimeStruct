@@ -1093,9 +1093,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the struct layout validation and one test.
   - repro: `[struct]\nP() {\n  [i16] x{1}\n}` plus `[return<int>] main() { return(0) }` fails with `unknown struct type for layout: i16`.
 
-- [ ] TODO-7675: Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them
+- [~] TODO-7675: Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
   - parallel_track: ffi-core
