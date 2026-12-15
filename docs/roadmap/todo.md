@@ -205,7 +205,6 @@ of sync with them.
 | TODO-7728 | Extend `[prove]` to framed `Reference<T> mut` (`old`, `modifies`) and `[test prove]` theorem promotion | deferred | verify-advanced |
 | TODO-7729 | Add `[struct invariant(...)]`, erased refinement aliases (`[type where(...)]`), and `[lemma]` helpers | deferred | verify-advanced |
 | TODO-7741 | Reject a second live borrow of a place that a `mut` reference is borrowing | deferred | verify-prereq |
-| TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | ready | verify-prereq |
 
 ### Ready Now
 
@@ -214,14 +213,12 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
 - TODO-7719 (verify-proptest): Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions
-- TODO-7752 (verify-prereq): Pin `i32` and `i64` wrapping on every backend with one compile-run test
 
 ### Immediate Next 10
 
 1. TODO-7516
 2. TODO-7517
 3. TODO-7719
-4. TODO-7752
 
 ### Priority Lanes
 
@@ -242,7 +239,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready TODO-7631 (RawPointer and std/ffi); blocked Phase 1 TODO-7620 -> TODO-7621 -> TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); ready TODO-7752 (pin `i32`/`i64` wrapping on every backend); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); ready  (pin `i32`/`i64` wrapping on every backend); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -1550,16 +1547,3 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - negative tests cover a second `mut` borrow, a read through the original name while the borrow is live, and two overlapping `mut` arguments to one call; positive tests cover disjoint fields and sequential borrows
     - `./scripts/compile.sh --release` passes
   - stop_rule: exclusivity of `mut` references only; `Pointer<T>` and `unsafe` code stay outside the rule.
-
-- [~] TODO-7752: Pin `i32` and `i64` wrapping on every backend with one compile-run test
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-15
-  - phase: Formal Verification — prerequisite (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-prereq
-  - scope: TODO-7740 made integer overflow defined wrapping (`docs/spec/type-system.md`). The VM, native arm64, `optexe` and `exe` already agree on a scratch program (2026-12-15), but only `tests/unit/ir_pipeline/optimizer/test_ir_native_codegen.cpp` pins it. Add one compile-run case that runs the spec's examples (`2147483647 + 1`, `2147483647 * 2`, `-2147483648 / -1`, negation of `-2147483648`, `9223372036854775807i64 + 1i64`, `* 2i64`) on the VM, `optexe`, native arm64 and Wasm (skipped with a message when Node is missing) and checks one expected output.
-  - acceptance:
-    - the new case passes on every listed backend and fails if any backend stops wrapping
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: one test; a backend that does not wrap gets its own bug leaf.

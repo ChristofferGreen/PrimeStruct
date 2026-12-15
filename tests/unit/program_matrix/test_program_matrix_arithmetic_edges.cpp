@@ -68,6 +68,30 @@ TEST_CASE("i64 add, subtract, multiply and negate wrap at 64 bits") {
                  "-9223372036854775807\n-4611686018427387904\n0\n");
 }
 
+// The examples of docs/spec/type-system.md, "Integer overflow is defined wrapping": the same program on the VM, native
+// arm64, `optexe`, `exe` and Wasm (skipped with a message when Node is missing) prints one expected output.
+TEST_CASE("integer overflow is defined wrapping on every backend") {
+  runEdgeProgram("edge_defined_wrapping",
+                 R"(
+  [i32 mut] a{2147483647}
+  [i32 mut] lowest{-2147483647i32 - 1i32}
+  [i32 mut] minusOne{-1}
+  [i64 mut] bigI64{9223372036854775807i64}
+  [i64 mut] lowestI64{-9223372036854775807i64 - 1i64}
+  [i64 mut] minusOneI64{-1i64}
+  print_line(a + 1)
+  print_line(a * 2)
+  print_line(lowest / minusOne)
+  print_line(-lowest)
+  print_line(bigI64 + 1i64)
+  print_line(bigI64 * 2i64)
+  print_line(lowestI64 / minusOneI64)
+  print_line(-lowestI64)
+)",
+                 "-2147483648\n-2\n-2147483648\n-2147483648\n"
+                 "-9223372036854775808\n-2\n-9223372036854775808\n-9223372036854775808\n");
+}
+
 TEST_CASE("signed division truncates toward zero") {
   runEdgeProgram("edge_signed_division",
                  R"(

@@ -3415,6 +3415,7 @@ are left unarchived.
 | TODO-7716 | Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->
 
