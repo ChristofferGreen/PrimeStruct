@@ -150,7 +150,14 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
-| TODO-7705 | Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer | ready | gemini-audit |
+| TODO-7705 | Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer | blocked | gemini-audit |
+| TODO-7770 | Give the lowerer-made locals with no node id an HIR type and delete `IrLowererUninitialized*` | ready | gemini-audit |
+| TODO-7771 | Add the explicit-type flag to the HIR locals and expressions and answer `hasExplicitBindingTypeTransform` from it | ready | gemini-audit |
+| TODO-7772 | Drop the `hasExplicitBindingTypeTransform` plumbing of the statement family (`statements/`) | blocked | gemini-audit |
+| TODO-7773 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inline family (`inline/`) | blocked | gemini-audit |
+| TODO-7774 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`) | blocked | gemini-audit |
+| TODO-7775 | Drop the `hasExplicitBindingTypeTransform` plumbing of the flow and operator families (`flow/`, `operators/`) | blocked | gemini-audit |
+| TODO-7776 | Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper | blocked | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -731,6 +738,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
   - children: TODO-7515..TODO-7518 (done: the expression struct path reads the HIR), TODO-7642 (the call-target and definition-map chain of `IrLowererUninitializedStructInference.cpp`), TODO-7643 (the bindings-side helpers `IrLowererUninitializedTypeHelpers.{h,cpp}`, `IrLowererUninitializedBinding.*`, `IrLowererUninitializedSetupBuilders.cpp`, in lang-b's area).
+  - blocked_on: TODO-7770 (the lowerer-made locals with no node id; see still_open)
   - depends_on: TODO-6859
   - scope: `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp`, `compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.{h,cpp}` and the setup builders they feed: the struct path of an expression is its HIR type (`HirStruct` by `DefId`), not `SemanticProgram` fact text trimmed and parsed again. Method: for each fact the family derives from the AST, read it from the `HirModule` (through the index of TODO-7351) instead; if HIR lacks a fact the helper needs, add the field to `Hir.h`/`HirLowerer.cpp` in this leaf's first commit; check the HIR answer against the AST answer over the whole suite with a temporary dual-computation counter before the AST path is deleted; then delete the AST path, and the file when it is empty.
   - acceptance:
@@ -743,9 +751,115 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
   - still_open (lang-b, 2026-12-15): children TODO-7515..7518, 7642 and 7643 are finished, but the acceptance is not met: `IrLowererUninitializedBinding.{h,cpp}` (124 lines), `IrLowererUninitializedSetupBuilders.cpp` (462), `IrLowererUninitializedTypeHelpers.{h,cpp}` (858) and `inference/IrLowererUninitializedStructInference.cpp` (123) still exist, and the 169,110 probes of lowerer-made locals with no node id (see the progress line) still reach the call-target chain. Closing this leaf needs a leaf that gives those locals an HIR type (as TODO-7618 did for the binding adapters) and then deletes the files; not filed yet.
 
-- [ ] TODO-7705: Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer
+- [ ] TODO-7770: Give the lowerer-made locals with no node id an HIR type and delete `IrLowererUninitialized*`
   - owner: ai
   - status: ready
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - scope: TODO-7356 stays open because the call-target chain behind the HIR struct-path answer is still reached by about 169,110 probes of locals the lowerer made itself with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`), 16 `dereference` calls with no node id and 42 hand-built unit-test expressions (lang-a, 2026-12-14). Do for these what TODO-7618 did for the binding adapters: the lowerer sets `rewrittenFromNodeId` (or gives the local an HIR local) so the struct-path read finds an HIR type, count the remaining probes with a permanent counter, and when it is zero over the suite delete `IrLowererUninitializedBinding.{h,cpp}`, `IrLowererUninitializedSetupBuilders.cpp`, `IrLowererUninitializedTypeHelpers.{h,cpp}` and `inference/IrLowererUninitializedStructInference.cpp`. `IrLowererUninitializedStructInference.cpp` is lang-a's: its edit and deletion are coordinated through the coordinator; ask before touching it.
+  - acceptance:
+    - a counter of struct-path reads that reach the call-target chain is zero over the release suite
+    - the five `IrLowererUninitialized*` files are deleted, or each remaining function moved to its family
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the files named here and the creation sites of the lowerer-made locals; a hand-built unit test gets an HIR scope, as in TODO-7655.
+
+- [ ] TODO-7771: Add the explicit-type flag to the HIR locals and expressions and answer `hasExplicitBindingTypeTransform` from it
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - scope: Add `bool hasExplicitType` to `HirLocalDecl` (and to the `HirExpr` a lowerer-built binding names), set in `HirLowerer.cpp` from the sema `hasExplicitBindingTypeTransform` of the binding and false for a local-auto binding. In `makeBindingTypeAdapters` the adapter `hasExplicitBindingTypeTransform` reads the flag through the `hirTypeIdOfBinding` lookup (local, then the node a copy names) and no longer reads the semantic product or the AST transforms; a binding the HIR has no entry for answers false and bumps `bindingFallbackReadCount`. Keep the lowerer helper `ir_lowerer::hasExplicitBindingTypeTransform` only as long as the family leaves still call it.
+  - acceptance:
+    - the adapter reads the HIR flag and no transform or semantic-product fact
+    - a HIR lowering test pins the flag for an explicit, an `auto` and a local-auto binding
+    - `bindingFallbackReadCount` stays 0 over the lowering tests of TODO-7618 and TODO-7655
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the flag, the HIR lowering of it and the adapter; the family plumbing stays for TODO-7772..7776.
+
+- [ ] TODO-7772: Drop the `hasExplicitBindingTypeTransform` plumbing of the statement family (`statements/`)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7771
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7771
+  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `statements/IrLowererStatementBindingHelpers.{h,cpp}`, `IrLowererLoopStatements.{h,cpp}`, `IrLowererStatementServices.{h,cpp}`. Do not edit the integer-literal line of `IrLowererStatementBindingHelpersFileLocal.h`.
+  - acceptance:
+    - no function of `statements/` takes or stores `hasExplicitBindingTypeTransform`
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the files named here.
+
+- [ ] TODO-7773: Drop the `hasExplicitBindingTypeTransform` plumbing of the inline family (`inline/`)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7771
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7771
+  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `inline/IrLowererInlineCallContext.{h,cpp}`, `IrLowererInlineParameterBinding.cpp`, `IrLowererInlineExpansion.cpp`. `inline/IrLowererInlineHostCall.cpp` is lang-a's (TODO-7675): ask the coordinator before touching it.
+  - acceptance:
+    - no function of `inline/` takes or stores `hasExplicitBindingTypeTransform`
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the files named here.
+
+- [ ] TODO-7774: Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7771
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7771
+  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `inference/IrLowererLowerInferenceSetup.{h,cpp}`, `IrLowererLowerInferenceReturnInfoHelpers.cpp`, `IrLowererSetupInferenceHelpers.{h,cpp}`, `IrLowererReturnInferenceHelpers.{h,cpp}`. `IrLowererUninitializedStructInference.cpp` is lang-a's: do not touch it.
+  - acceptance:
+    - no function of `inference/` takes or stores `hasExplicitBindingTypeTransform`
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the files named here.
+
+- [ ] TODO-7775: Drop the `hasExplicitBindingTypeTransform` plumbing of the flow and operator families (`flow/`, `operators/`)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7771
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7771
+  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `flow/IrLowererFlowHelpers.h`, `IrLowererFlowLoopHelpers.cpp`, `operators/IrLowererOperatorExprRules.{h,cpp}`, `IrLowererOperatorConversionsAndCalls*.{h,cpp}`.
+  - acceptance:
+    - no function of `flow/` or `operators/` takes or stores `hasExplicitBindingTypeTransform`
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the files named here.
+
+- [ ] TODO-7776: Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7772, TODO-7773, TODO-7774, TODO-7775
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7772, TODO-7773, TODO-7774, TODO-7775
+  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `bindings/IrLowererBindingLocalInfo.{h,cpp}`, `IrLowererBindingStatement.cpp`, `pipeline/IrLowererLower.cpp`, `IrLowererLowerSetupStage.cpp`, `IrLowererLowerReturnEmitStage.{h,cpp}`, `structs/IrLowererStructBinding.cpp`; then delete the lowerer helper `ir_lowerer::hasExplicitBindingTypeTransform` in `bindings/IrLowererBindingTransformHelpers.{h,cpp}` (the sema and parser helpers of the same name stay) and the `BindingTypeAdapters::hasExplicitBindingTypeTransform` member.
+  - acceptance:
+    - no lowerer file takes, stores or defines `hasExplicitBindingTypeTransform` (the sema and parser helpers stay)
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the files named here.
+
+- [ ] TODO-7705: Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7771, TODO-7772, TODO-7773, TODO-7774, TODO-7775, TODO-7776
+  - children: TODO-7771..TODO-7776 (the flag, then one leaf per caller family)
   - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
