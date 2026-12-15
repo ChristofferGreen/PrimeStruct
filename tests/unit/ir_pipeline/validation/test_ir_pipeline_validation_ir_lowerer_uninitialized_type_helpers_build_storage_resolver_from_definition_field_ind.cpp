@@ -392,37 +392,32 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
   CHECK(bindingTypeHelpersSource.find("name == \"/SoaVector\"") !=
         std::string::npos);
 
+  // The binding adapters read the string and FileError answers from the HIR type of the expression a binding names.
+  HirNodeTypesScope hir;
+  hir.expr(1, "string")
+      .expr(2, "FileError")
+      .expr(3, "Reference<FileError>")
+      .expr(4, "Pointer<FileError>")
+      .install();
+  const primec::ir_lowerer::BindingTypeAdapters adapters =
+      primec::ir_lowerer::makeBindingTypeAdapters();
   primec::Expr stringExpr;
-  primec::Transform qualifier;
-  qualifier.name = "mut";
-  stringExpr.mutableTransforms().push_back(qualifier);
-  primec::Transform stringTransform;
-  stringTransform.name = "string";
-  stringExpr.mutableTransforms().push_back(stringTransform);
-  CHECK(primec::ir_lowerer::isStringBindingType(stringExpr));
+  stringExpr.rewrittenFromNodeId = 1;
+  CHECK(adapters.isStringBinding(stringExpr));
 
   primec::Expr fileErrorExpr;
-  fileErrorExpr.mutableTransforms().push_back(qualifier);
-  primec::Transform fileErrorTransform;
-  fileErrorTransform.name = "FileError";
-  fileErrorExpr.mutableTransforms().push_back(fileErrorTransform);
-  CHECK(primec::ir_lowerer::isFileErrorBindingType(fileErrorExpr));
+  fileErrorExpr.rewrittenFromNodeId = 2;
+  CHECK(adapters.isFileErrorBinding(fileErrorExpr));
 
   primec::Expr referenceFileErrorExpr;
-  primec::Transform referenceFileErrorTransform;
-  referenceFileErrorTransform.name = "Reference";
-  referenceFileErrorTransform.templateArgs = {"FileError"};
-  referenceFileErrorExpr.mutableTransforms().push_back(referenceFileErrorTransform);
-  CHECK(primec::ir_lowerer::isFileErrorBindingType(referenceFileErrorExpr));
+  referenceFileErrorExpr.rewrittenFromNodeId = 3;
+  CHECK(adapters.isFileErrorBinding(referenceFileErrorExpr));
 
   primec::Expr pointerFileErrorExpr;
-  primec::Transform pointerFileErrorTransform;
-  pointerFileErrorTransform.name = "Pointer";
-  pointerFileErrorTransform.templateArgs = {"FileError"};
-  pointerFileErrorExpr.mutableTransforms().push_back(pointerFileErrorTransform);
-  CHECK(primec::ir_lowerer::isFileErrorBindingType(pointerFileErrorExpr));
+  pointerFileErrorExpr.rewrittenFromNodeId = 4;
+  CHECK(adapters.isFileErrorBinding(pointerFileErrorExpr));
 
-  CHECK_FALSE(primec::ir_lowerer::isFileErrorBindingType(stringExpr));
+  CHECK_FALSE(adapters.isFileErrorBinding(stringExpr));
   CHECK(primec::ir_lowerer::isStringTypeName("string"));
   CHECK_FALSE(primec::ir_lowerer::isStringTypeName("i64"));
 }
@@ -497,36 +492,35 @@ TEST_CASE("ir lowerer binding type helpers resolve value kinds from transforms")
 }
 
 TEST_CASE("ir lowerer binding type helpers mark reference-to-array metadata") {
+  HirNodeTypesScope hir;
+  hir.expr(1, "Reference<array<i64>>").expr(2, "Reference<i64>").install();
+  const primec::ir_lowerer::BindingTypeAdapters adapters =
+      primec::ir_lowerer::makeBindingTypeAdapters();
+
   primec::Expr referenceArrayExpr;
-  primec::Transform referenceArrayTransform;
-  referenceArrayTransform.name = "Reference";
-  referenceArrayTransform.templateArgs = {"array<i64>"};
-  referenceArrayExpr.mutableTransforms().push_back(referenceArrayTransform);
+  referenceArrayExpr.rewrittenFromNodeId = 1;
 
   primec::ir_lowerer::LocalInfo info;
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
   info.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  primec::ir_lowerer::setReferenceArrayInfoFromTransforms(referenceArrayExpr, info);
+  adapters.setReferenceArrayInfo(referenceArrayExpr, info);
   CHECK(info.referenceToArray);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 
   primec::Expr referenceScalarExpr;
-  primec::Transform referenceScalarTransform;
-  referenceScalarTransform.name = "Reference";
-  referenceScalarTransform.templateArgs = {"i64"};
-  referenceScalarExpr.mutableTransforms().push_back(referenceScalarTransform);
+  referenceScalarExpr.rewrittenFromNodeId = 2;
 
   primec::ir_lowerer::LocalInfo scalarInfo;
   scalarInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
   scalarInfo.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  primec::ir_lowerer::setReferenceArrayInfoFromTransforms(referenceScalarExpr, scalarInfo);
+  adapters.setReferenceArrayInfo(referenceScalarExpr, scalarInfo);
   CHECK_FALSE(scalarInfo.referenceToArray);
   CHECK(scalarInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   primec::ir_lowerer::LocalInfo presetInfo;
   presetInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
   presetInfo.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
-  primec::ir_lowerer::setReferenceArrayInfoFromTransforms(referenceArrayExpr, presetInfo);
+  adapters.setReferenceArrayInfo(referenceArrayExpr, presetInfo);
   CHECK(presetInfo.referenceToArray);
   CHECK(presetInfo.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
 }

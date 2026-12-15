@@ -628,6 +628,9 @@ TEST_CASE("ir lowerer setup math helper builds bundled name resolvers") {
 }
 
 TEST_CASE("ir lowerer setup math helper keeps current bundled binding adapter routes") {
+  // The binding adapters answer from the HIR type of the expression a binding names.
+  HirNodeTypesScope hir;
+  hir.expr(1, "string").expr(2, "map<bool, f64>").install();
   const auto adapters = primec::ir_lowerer::makeSetupMathAndBindingAdapters(true);
 
   primec::Expr mathCall;
@@ -641,6 +644,7 @@ TEST_CASE("ir lowerer setup math helper keeps current bundled binding adapter ro
   primec::Transform stringTransform;
   stringTransform.name = "string";
   stringExpr.mutableTransforms().push_back(stringTransform);
+  stringExpr.rewrittenFromNodeId = 1;
   CHECK(adapters.bindingTypeAdapters.isStringBinding(stringExpr));
   CHECK_FALSE(adapters.bindingTypeAdapters.isFileErrorBinding(stringExpr));
 
@@ -649,6 +653,7 @@ TEST_CASE("ir lowerer setup math helper keeps current bundled binding adapter ro
   mapTransform.name = "map";
   mapTransform.templateArgs = {"bool", "f64"};
   mapExpr.mutableTransforms().push_back(mapTransform);
+  mapExpr.rewrittenFromNodeId = 2;
   CHECK(adapters.bindingTypeAdapters.bindingValueKind(mapExpr, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Float64);
 }

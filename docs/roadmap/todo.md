@@ -149,8 +149,8 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7354 | Read binding types from HIR and delete `IrLowererBindingTypeHelpers*` | blocked | gemini-audit |
-| TODO-7509 | Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform` | ready | gemini-audit |
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
+| TODO-7690 | Delete the transform readers and semantic-product coverage validators left after the binding fallbacks | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -201,23 +201,21 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here.
 
-- TODO-7509 (gemini-audit): Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
 - TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
 - TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
 - TODO-7619 (ffi-core): Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends
 
 ### Immediate Next 10
 
-1. TODO-7509
-2. TODO-7516
-3. TODO-7517
-4. TODO-7619
+1. TODO-7516
+2. TODO-7517
+3. TODO-7619
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7354, TODO-7356; ready TODO-7509 (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
+- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane), TODO-7354, TODO-7356; ready  (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
 - SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
 - Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
@@ -699,7 +697,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-7354: Read binding types from HIR and delete `IrLowererBindingTypeHelpers*`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7509
+  - blocked_on: TODO-7690
   - claimed_by: lang-a (worktree-agent-a3b25ddc3ed640ad1), 2026-12-12
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
@@ -713,22 +711,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the dual-computation counter read zero mismatches over the whole release suite before the AST path was deleted
     - `./scripts/compile.sh --release` green
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
-
-- [~] TODO-7509: Delete the rest of `IrLowererBindingTypeHelpers*`: transform fallbacks, coverage validators, `hasExplicitBindingTypeTransform`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-12
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
-  - parallel_track: gemini-audit
-  - depends_on: TODO-7505, TODO-7655
-  - scope: What TODO-7354 leaves after TODO-7505: `bindingKindFromTransforms`, `bindingValueKindFromTransforms`, `setReferenceArrayInfoFromTransforms`, `isStringBindingType`, `isFileErrorBindingType` (the AST answer of a binding the HIR has no local for: 126 probes of the release suite have a semantic node id but no HIR local, about 500,000 are built by the lowerer and carry none), the `validateSemanticProduct*Coverage` functions, `builtinMapReturnTypeText` and `hasExplicitBindingTypeTransform` (the source spelling of a binding, which the HIR does not record: add a flag to `HirLocalDecl` or keep it). Give the temporaries and the lowerer-built bindings an HIR local or a type, then delete the semantic-product binding-fact and collection-specialization classifiers that TODO-7505 left as the fallback of a binding with no HIR local (`bindingKindFromTypeText`, `bindingValueKindFromTypeText`, `isStringBindingTypeText`, `isFileErrorBindingTypeText`, `setReferenceArrayInfoFromTypeText` and the three `...FromCollectionSpecialization` functions in `IrLowererBindingTypeHelpersFileLocal.h`), together with the unit tests that build bindings from hand-made facts and no HIR (in `test_ir_pipeline_validation_ir_lowerer_uninitialized_type_helpers_build_storage_resolver_from_definition_field_ind.cpp` and `..._runtime_error_helpers_emit_fileerror_why_call_paths.cpp`), each replaced by a test of the HIR path first. Then delete the transform fallbacks and move what is left to the family that uses it.
-  - acceptance:
-    - no binding fallback reads `Expr::transforms()` for a type
-    - the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
-  - finding (lang-a, 2026-12-14): not started. `makeBindingTypeAdapters` answers a binding with no HIR local from the semantic-product facts and then from the transforms; the leaf's own scope counts about 500,000 bindings the lowerer builds itself that carry neither a node id nor an HIR local, and the transforms are their only source. Deleting the fallbacks first needs the lowerer's synthesized bindings (range-for index and range, call temporaries, inlined parameters, lambda captures) to be created with an HIR local or a type, which is a design change of its own: list the creation sites with the dual counter by `bindingKind` caller, give each a typed HIR local, then delete. Split this leaf per creation site before it is claimed: TODO-7614 (returned-array hidden binding), TODO-7615 (temporary receivers), TODO-7616 (synthetic statement binding), TODO-7617 (struct-helper `this`), TODO-7618 (remaining sites counted at the fallbacks); the transform fallbacks and coverage validators are deleted after those five.
 
 - [~] TODO-7356: Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference
   - owner: ai
@@ -748,6 +730,21 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: this family's files only; another family's helper that still needs the AST stays for its own leaf.
 
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
+- [ ] TODO-7690: Delete the transform readers and semantic-product coverage validators left after the binding fallbacks
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7509
+  - scope: What `IrLowererBindingTypeHelpers*` still holds after the five adapters answer only from the HIR: `bindingKindFromTransforms` (only unit tests call it, wired as hand-built adapter callbacks in `..._callback_factories.h` and about 20 tests), `bindingValueKindFromTransforms` (one production caller, the parameter path of `IrLowererStatementBindingHelpers.cpp` line 549, plus tests), the four `validateSemanticProduct*Coverage` functions (called once each from `pipeline/IrLowererLowerEntrySetup.cpp`; the LocalAuto and CollectionSpecialization ones also by backend registry tests), `builtinMapReturnTypeText` (two production callers) and the adapter `hasExplicitBindingTypeTransform` (the source spelling of a binding, which the HIR does not record: add a flag to `HirLocalDecl` or keep it). Give each remaining caller a HIR read, re-point the tests that wire the transform functions to `makeBindingTypeAdapters()` under a `HirNodeTypesScope`, then delete them.
+  - acceptance:
+    - `bindingKindFromTransforms` and `bindingValueKindFromTransforms` are neither declared nor defined
+    - the coverage validators are deleted or their remaining check lives with the HIR
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the helpers named here; the callers' own use of transforms stays for their leaves.
+
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
   - status: blocked

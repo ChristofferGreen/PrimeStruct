@@ -762,9 +762,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
   adapters.isBindingMutable = [](const Expr &expr) {
     return ir_lowerer::isBindingMutable(expr);
   };
-  // A binding with a local in the HIR in scope is classified by the HIR type of that local. A binding the HIR has no local
-  // for (a temporary, one the lowerer built, or a lowering with no HIR) keeps the semantic-product fact or type transforms.
-  adapters.bindingKind = [semanticProgram, semanticIndex](const Expr &expr) {
+  // A binding is classified by the HIR type of its local, or of the expression a lowerer-built binding names. A binding the
+  // HIR has no type for (a lowering with no HIR) is answered as a plain value of no known type and counted.
+  adapters.bindingKind = [](const Expr &expr) {
     // The `this` of a struct helper is a reference to the struct whose path it names.
     if (isStructHelperThisParam(expr)) {
       return LocalInfo::Kind::Reference;
@@ -773,25 +773,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       return bindingKindOfHirType(*currentHirModule(), *hirType);
     }
     BindingFallbackReads.fetch_add(1);
-    if (const SemanticProgramCollectionSpecialization *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndex, expr);
-        collectionFact != nullptr) {
-      return bindingKindFromCollectionSpecialization(semanticProgram, *collectionFact);
-    }
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return bindingKindFromTypeText(
-            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
-      }
-    }
-    if (requiresSemanticBindingFact(semanticProgram, expr)) {
-      return LocalInfo::Kind::Value;
-    }
-    return bindingKindFromTransforms(expr);
+    return LocalInfo::Kind::Value;
   };
   adapters.hasExplicitBindingTypeTransform = [semanticProgram, semanticIndex](const Expr &expr) {
     if (const SemanticProgramLocalAutoFact *localAutoFact =
@@ -810,7 +792,7 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     }
     return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
   };
-  adapters.isStringBinding = [semanticProgram, semanticIndex](const Expr &expr) {
+  adapters.isStringBinding = [](const Expr &expr) {
     if (isStructHelperThisParam(expr)) {
       return false;
     }
@@ -818,22 +800,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       return isStringHirType(*currentHirModule(), *hirType);
     }
     BindingFallbackReads.fetch_add(1);
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return isStringBindingTypeText(
-            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
-      }
-    }
-    if (requiresSemanticBindingFact(semanticProgram, expr)) {
-      return false;
-    }
-    return isStringBindingType(expr);
+    return false;
   };
-  adapters.isFileErrorBinding = [semanticProgram, semanticIndex](const Expr &expr) {
+  adapters.isFileErrorBinding = [](const Expr &expr) {
     if (isStructHelperThisParam(expr)) {
       return false;
     }
@@ -841,23 +810,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       return isFileErrorHirType(*currentHirModule(), *hirType);
     }
     BindingFallbackReads.fetch_add(1);
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return isFileErrorBindingTypeText(
-            bindingTypeText, semanticProgram, bindingFact->bindingTypeId);
-      }
-    }
-    if (requiresSemanticBindingFact(semanticProgram, expr)) {
-      return false;
-    }
-    return isFileErrorBindingType(expr);
+    return false;
   };
-  adapters.bindingValueKind = [semanticProgram, semanticIndex](const Expr &expr,
-                                                               LocalInfo::Kind kind) {
+  adapters.bindingValueKind = [](const Expr &expr, LocalInfo::Kind kind) {
     if (isStructHelperThisParam(expr)) {
       return LocalInfo::ValueKind::Unknown;
     }
@@ -865,28 +820,9 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       return bindingValueKindOfHirType(*currentHirModule(), *hirType, kind);
     }
     BindingFallbackReads.fetch_add(1);
-    if (const SemanticProgramCollectionSpecialization *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndex, expr);
-        collectionFact != nullptr) {
-      return bindingValueKindFromCollectionSpecialization(semanticProgram, *collectionFact);
-    }
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        return bindingValueKindFromTypeText(
-            bindingTypeText, kind, semanticProgram, bindingFact->bindingTypeId);
-      }
-    }
-    if (requiresSemanticBindingFact(semanticProgram, expr)) {
-      return LocalInfo::ValueKind::Unknown;
-    }
-    return bindingValueKindFromTransforms(expr, kind);
+    return LocalInfo::ValueKind::Unknown;
   };
-  adapters.setReferenceArrayInfo = [semanticProgram, semanticIndex](const Expr &expr,
-                                                                    LocalInfo &info) {
+  adapters.setReferenceArrayInfo = [](const Expr &expr, LocalInfo &info) {
     if (isStructHelperThisParam(expr)) {
       return;
     }
@@ -895,27 +831,6 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
       return;
     }
     BindingFallbackReads.fetch_add(1);
-    if (const SemanticProgramCollectionSpecialization *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndex, expr);
-        collectionFact != nullptr) {
-      setReferenceCollectionInfoFromSpecialization(semanticProgram, *collectionFact, info);
-      return;
-    }
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, expr);
-        bindingFact != nullptr) {
-      const std::string bindingTypeText =
-          resolveSemanticBindingFactTypeText(semanticProgram, *bindingFact);
-      if (!bindingTypeText.empty()) {
-        setReferenceArrayInfoFromTypeText(
-            bindingTypeText, info, semanticProgram, bindingFact->bindingTypeId);
-      }
-      return;
-    }
-    if (requiresSemanticBindingFact(semanticProgram, expr)) {
-      return;
-    }
-    setReferenceArrayInfoFromTransforms(expr, info);
   };
   return adapters;
 }
@@ -947,38 +862,6 @@ LocalInfo::Kind bindingKindFromTransforms(const Expr &expr) {
 
 bool isStringTypeName(const std::string &name) {
   return name == "string";
-}
-
-bool isStringBindingType(const Expr &expr) {
-  for (const auto &transform : expr.transforms()) {
-    if (isBindingQualifierName(transform.name)) {
-      continue;
-    }
-    if (isStringTypeName(transform.name)) {
-      return true;
-    }
-    if ((transform.name == "Pointer" || transform.name == "Reference") && transform.templateArgs.size() == 1 &&
-        isStringTypeName(transform.templateArgs.front())) {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool isFileErrorBindingType(const Expr &expr) {
-  for (const auto &transform : expr.transforms()) {
-    if (isBindingQualifierName(transform.name)) {
-      continue;
-    }
-    if (transform.name == "FileError") {
-      return true;
-    }
-    if ((transform.name == "Reference" || transform.name == "Pointer") && transform.templateArgs.size() == 1 &&
-        unwrapTopLevelUninitializedTypeText(transform.templateArgs.front()) == "FileError") {
-      return true;
-    }
-  }
-  return false;
 }
 
 LocalInfo::ValueKind bindingValueKindFromTransforms(const Expr &expr, LocalInfo::Kind kind) {
@@ -1032,100 +915,6 @@ LocalInfo::ValueKind bindingValueKindFromTransforms(const Expr &expr, LocalInfo:
     return LocalInfo::ValueKind::Unknown;
   }
   return LocalInfo::ValueKind::Int32;
-}
-
-void setReferenceArrayInfoFromTransforms(const Expr &expr, LocalInfo &info) {
-  if (info.kind != LocalInfo::Kind::Reference && info.kind != LocalInfo::Kind::Pointer) {
-    return;
-  }
-  for (const auto &transform : expr.transforms()) {
-    if ((info.kind == LocalInfo::Kind::Reference && transform.name != "Reference") ||
-        (info.kind == LocalInfo::Kind::Pointer && transform.name != "Pointer") ||
-        transform.templateArgs.size() != 1) {
-      continue;
-    }
-    const std::string targetType = unwrapTopLevelUninitializedTypeText(transform.templateArgs.front());
-    std::string base;
-    std::string arg;
-    if (!splitTemplateTypeName(targetType, base, arg)) {
-      return;
-    }
-    base = normalizeCollectionBindingTypeName(base);
-    if (base == "array") {
-      if (info.kind == LocalInfo::Kind::Reference) {
-        info.referenceToArray = true;
-      } else {
-        info.pointerToArray = true;
-      }
-      if (info.valueKind == LocalInfo::ValueKind::Unknown) {
-        info.valueKind = valueKindFromTypeName(trimTemplateTypeText(arg));
-      }
-      return;
-    }
-    if (base == "vector") {
-      if (info.kind == LocalInfo::Kind::Reference) {
-        info.referenceToVector = true;
-      } else {
-        info.pointerToVector = true;
-      }
-      const std::string elementType = trimTemplateTypeText(arg);
-      if (info.valueKind == LocalInfo::ValueKind::Unknown) {
-        info.valueKind = valueKindFromTypeName(elementType);
-      }
-      if (info.structTypeName.empty() && valueKindFromTypeName(elementType) == LocalInfo::ValueKind::Unknown) {
-        info.structTypeName =
-            specializedCollectionVectorRecordPathForElementType(elementType);
-      }
-      return;
-    }
-    if (base == "soa") {
-      if (info.kind == LocalInfo::Kind::Reference) {
-        info.referenceToVector = true;
-      } else {
-        info.pointerToVector = true;
-      }
-      info.isSoaVector = true;
-      const std::string elementType = trimTemplateTypeText(arg);
-      if (info.valueKind == LocalInfo::ValueKind::Unknown) {
-        info.valueKind = valueKindFromTypeName(elementType);
-      }
-      if (info.structTypeName.empty() && valueKindFromTypeName(elementType) == LocalInfo::ValueKind::Unknown) {
-        info.structTypeName =
-            specializedExperimentalSoaVectorStructPathForElementType(elementType);
-      }
-      return;
-    }
-    if (base == "Buffer") {
-      if (info.kind == LocalInfo::Kind::Reference) {
-        info.referenceToBuffer = true;
-      } else {
-        info.pointerToBuffer = true;
-      }
-      if (info.valueKind == LocalInfo::ValueKind::Unknown) {
-        info.valueKind = valueKindFromTypeName(trimTemplateTypeText(arg));
-      }
-      return;
-    }
-    if (base == "map") {
-      std::vector<std::string> args;
-      if (!splitTemplateArgs(arg, args) || args.size() != 2) {
-        return;
-      }
-      info.keyValueKeyKind = valueKindFromTypeName(trimTemplateTypeText(args[0]));
-      info.keyValueValueKind = valueKindFromTypeName(trimTemplateTypeText(args[1]));
-      if (info.valueKind == LocalInfo::ValueKind::Unknown) {
-        info.valueKind = info.keyValueValueKind;
-      }
-      return;
-    }
-    if (base == "File") {
-      info.isFileHandle = true;
-      if (info.valueKind == LocalInfo::ValueKind::Unknown) {
-        info.valueKind = LocalInfo::ValueKind::Int64;
-      }
-    }
-    return;
-  }
 }
 
 std::string builtinMapReturnTypeText(const Definition &callee) {

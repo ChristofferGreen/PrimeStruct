@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -560,6 +561,8 @@ TEST_CASE(
   };
 
   std::string error;
+  HirNodeTypesScope hir;
+  hir.expr(1, "string").install();
   primec::ir_lowerer::SetupMathTypeStructAndUninitializedResolutionSetup setup;
   REQUIRE(primec::ir_lowerer::buildSetupMathTypeStructAndUninitializedResolutionSetup(
       true,
@@ -587,6 +590,7 @@ TEST_CASE(
   primec::Transform stringType;
   stringType.name = "string";
   stringBinding.mutableTransforms().push_back(stringType);
+  stringBinding.rewrittenFromNodeId = 1;
   CHECK(setup.setupMathAndBindingAdapters.bindingTypeAdapters.isStringBinding(stringBinding));
   CHECK_FALSE(setup.setupMathAndBindingAdapters.bindingTypeAdapters.isFileErrorBinding(stringBinding));
 

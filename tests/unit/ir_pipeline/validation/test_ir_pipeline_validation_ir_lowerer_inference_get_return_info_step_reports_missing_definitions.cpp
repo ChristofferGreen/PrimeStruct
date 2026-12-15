@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
@@ -651,6 +652,7 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
   refTransform.name = "Reference";
   refTransform.templateArgs = {"std/collections/map<i32, i32>"};
   refParam.mutableTransforms().push_back(refTransform);
+  refParam.rewrittenFromNodeId = 1;
   projectDef.parameters.push_back(refParam);
 
   primec::Expr countCall;
@@ -668,6 +670,12 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
   };
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_set<std::string> structNames;
+
+  // The binding adapters answer from the HIR type of the expression a parameter names.
+  HirNodeTypesScope hir;
+  hir.expr(1, "Reference<std/collections/map<i32, i32>>").install();
+  const primec::ir_lowerer::BindingTypeAdapters bindingAdapters =
+      primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   std::string error;
@@ -719,32 +727,17 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
           .resolveStructTypeName =
               [](const std::string &, const std::string &, std::string &) { return false; },
           .isBindingMutable = [](const primec::Expr &) { return false; },
-          .bindingKind =
-              [](const primec::Expr &expr) {
-                return primec::ir_lowerer::bindingKindFromTransforms(expr);
-              },
+          .bindingKind = bindingAdapters.bindingKind,
           .hasExplicitBindingTypeTransform =
               [](const primec::Expr &expr) {
                 return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
               },
-          .bindingValueKind =
-              [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo::Kind kind) {
-                return primec::ir_lowerer::bindingValueKindFromTransforms(expr, kind);
-              },
-          .isFileErrorBinding =
-              [](const primec::Expr &expr) {
-                return primec::ir_lowerer::isFileErrorBindingType(expr);
-              },
-          .setReferenceArrayInfo =
-              [](const primec::Expr &expr, primec::ir_lowerer::LocalInfo &info) {
-                primec::ir_lowerer::setReferenceArrayInfoFromTransforms(expr, info);
-              },
+          .bindingValueKind = bindingAdapters.bindingValueKind,
+          .isFileErrorBinding = bindingAdapters.isFileErrorBinding,
+          .setReferenceArrayInfo = bindingAdapters.setReferenceArrayInfo,
           .applyStructArrayInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
           .applyStructValueInfo = [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
-          .isStringBinding =
-              [](const primec::Expr &expr) {
-                return primec::ir_lowerer::isStringBindingType(expr);
-              },
+          .isStringBinding = bindingAdapters.isStringBinding,
           .lowerMatchToIf =
               [](const primec::Expr &expr, primec::Expr &expandedExpr, std::string &) {
                 expandedExpr = expr;
