@@ -107,4 +107,58 @@ main() {
   CHECK_MESSAGE(diagnostics.find("cannot be mixed") != std::string::npos, diagnostics);
 }
 
+TEST_CASE("a RawPointer is a copyable, comparable address and null is 0") {
+  int exitCode = -1;
+  const std::string diagnostics = compileAndRun(R"(
+import /std/ffi/*
+
+[RawPointer<c_void>]
+make_raw([u64] address) {
+  return(RawPointer<c_void>{[address] address})
+}
+
+[bool]
+is_null([RawPointer<c_void>] pointer) {
+  return(equal(pointer.address, 0))
+}
+
+[return<int>]
+main() {
+  [RawPointer<c_void>] none{make_raw(0)}
+  [RawPointer<c_void>] some{make_raw(4096)}
+  [RawPointer<c_void>] copy{some}
+  [RawPointer<RawPointer<c_void>>] out{RawPointer<RawPointer<c_void>>{}}
+  if(is_null(none) && !is_null(some) && equal(copy.address, some.address) && is_null(RawPointer<c_void>{}) &&
+         equal(out.address, 0),
+     then() { return(1) },
+     else() { return(0) })
+}
+)",
+                                                exitCode);
+  CHECK_MESSAGE(diagnostics.empty(), diagnostics);
+  CHECK(exitCode == 1);
+}
+
+TEST_CASE("a RawPointer cannot be dereferenced or indexed in safe code") {
+  const char *uses[] = {"dereference(raw)", "at(raw, 0)"};
+  for (const char *use : uses) {
+    int exitCode = -1;
+    const std::string diagnostics =
+        compileAndRun(std::string("import /std/ffi/*\n\n[return<int>]\nmain() {\n  "
+                                  "[RawPointer<i32>] raw{RawPointer<i32>{}}\n  [i32] value{") +
+                          use + "}\n  return(value)\n}\n",
+                      exitCode);
+    CHECK_MESSAGE(!diagnostics.empty(), use);
+    CHECK(exitCode == -1);
+  }
+  int exitCode = -1;
+  const std::string diagnostics = compileAndRun(
+      "import /std/ffi/*\n\n[return<int>]\nmain() {\n  [RawPointer<i32>] raw{RawPointer<i32>{}}\n  "
+      "[i32] value{dereference(raw)}\n  return(value)\n}\n",
+      exitCode);
+  CHECK_MESSAGE(diagnostics.find("RawPointer<T> cannot be dereferenced in safe code") !=
+                    std::string::npos,
+                diagnostics);
+}
+
 TEST_SUITE_END();

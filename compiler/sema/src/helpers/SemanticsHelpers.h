@@ -289,6 +289,10 @@ const BindingInfo *findParamBinding(const std::vector<ParameterInfo> &params,
 const BindingInfo *findBinding(const std::vector<ParameterInfo> &params,
                                const std::unordered_map<std::string, BindingInfo> &locals,
                                const std::string &name);
+// True when `expr` names a binding of the /std/ffi `RawPointer<T>` struct: an address that safe code never reads through.
+bool isRawPointerOperand(const Expr &expr,
+                         const std::vector<ParameterInfo> &params,
+                         const std::unordered_map<std::string, BindingInfo> &locals);
 bool isPointerExpr(const Expr &expr,
                    const std::vector<ParameterInfo> &params,
                    const std::unordered_map<std::string, BindingInfo> &locals);

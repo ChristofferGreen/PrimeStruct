@@ -2653,7 +2653,11 @@ main() {
 is a type alias, the same type as its target (docs/spec/type-system.md, Type Aliases): `c_char` is `i8`, `c_short`
 `i16`, `c_int` `i32`, `c_uint` `u32`, `c_long` and `c_ssize` `i64`, `c_ulong` and `c_size` `u64`. The widths are the LP64
 ones of macOS arm64 and Linux x86_64; a target with 32-bit `long` needs its own table. `c_void` is an empty struct, the
-pointee of `RawPointer<c_void>`, and `CppError` carries an `i32` code (0 when none is known) for `Result<T, CppError>`.
+pointee of `RawPointer<c_void>`. `RawPointer<T>` is a nullable address of a `T` that a foreign function returns or takes: a
+struct of one `u64` `address` (0 is null), so safe code copies it, compares `address` and passes it on, and
+`RawPointer<RawPointer<T>>` is an out parameter. It cannot be dereferenced (`RawPointer<T> cannot be dereferenced in safe
+code`), indexed or borrowed, so it never stands for valid storage the way a `Pointer<T>` does; the checked conversion to
+`Maybe<Pointer<T>>` is TODO-7718. `CppError` carries an `i32` code (0 when none is known) for `Result<T, CppError>`.
 
 ```
 import /std/ffi/*

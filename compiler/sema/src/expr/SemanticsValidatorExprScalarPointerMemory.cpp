@@ -312,6 +312,9 @@ bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
         return failScalarPointerMemoryBuiltin("location requires a local binding");
       }
     }
+    if (builtinName == "dereference" && isRawPointerOperand(expr.args().front(), params, locals)) {
+      return failScalarPointerMemoryBuiltin("RawPointer<T> cannot be dereferenced in safe code");
+    }
     if (builtinName == "dereference" && !isPointerLikeExpr(expr.args().front(), params, locals) &&
         !isDeclaredPointerLikeCall(expr.args().front())) {
       return failScalarPointerMemoryBuiltin("dereference requires a pointer or reference");

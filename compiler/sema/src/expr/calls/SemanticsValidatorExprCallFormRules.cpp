@@ -131,6 +131,10 @@ bool TypeCheckerExprs::validateExprEarlyPointerBuiltin(
     }
   }
   if (earlyPointerBuiltin == "dereference" &&
+      isRawPointerOperand(expr.args().front(), params, locals)) {
+    return failExprCallResolution("RawPointer<T> cannot be dereferenced in safe code");
+  }
+  if (earlyPointerBuiltin == "dereference" &&
       !isPointerLikeExpr(expr.args().front(), params, locals) &&
       !dispatchBootstrap.isDeclaredPointerLikeCall(expr.args().front())) {
     return failExprCallResolution("dereference requires a pointer or reference");

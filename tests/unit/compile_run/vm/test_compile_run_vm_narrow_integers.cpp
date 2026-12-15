@@ -119,3 +119,38 @@ TEST_CASE("convert of a float to a narrow integer saturates the same on the VM, 
   print_line(convert<i16>(-7.9f)))",
                            "127\n-128\n32767\n0\n65535\n4294967295\n0\n-7\n");
 }
+
+TEST_CASE("RawPointer values and the C type aliases give the same output on the VM and optexe") {
+  const std::string source = R"(
+import /std/ffi/*
+
+[RawPointer<c_void>]
+make_raw([u64] address) {
+  return(RawPointer<c_void>{[address] address})
+}
+
+[return<int>]
+main() {
+  [RawPointer<c_void>] some{make_raw(4096)}
+  [RawPointer<c_void>] copy{some}
+  [c_uint] all_bits{convert<c_uint>(-1)}
+  [c_char] byte{convert<c_char>(200)}
+  print_line(copy.address)
+  print_line(all_bits)
+  print_line(byte)
+  return(0)
+}
+)";
+  const std::string expected = "4096\n4294967295\n-56\n";
+  const std::string srcPath = writeTemp("narrow_integers_raw_pointer.prime", source);
+  const std::string vmOut = (testScratchPath("") / "narrow_integers_raw_pointer.vm.txt").string();
+  CHECK(runCommand("./primec --emit=vm " + quoteShellArg(srcPath) + " --entry /main > " +
+                   quoteShellArg(vmOut)) == 0);
+  CHECK(readFile(vmOut) == expected);
+  const std::string exePath = (testScratchPath("") / "primec_narrow_integers_raw_pointer").string();
+  const std::string exeOut = exePath + ".txt";
+  CHECK(runCommand("./primec --emit=optexe " + quoteShellArg(srcPath) + " -o " +
+                   quoteShellArg(exePath) + " --entry /main") == 0);
+  CHECK(runCommand(quoteShellArg(exePath) + " > " + quoteShellArg(exeOut)) == 0);
+  CHECK(readFile(exeOut) == expected);
+}

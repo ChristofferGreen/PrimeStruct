@@ -175,8 +175,7 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | ready | ffi-core |
-| TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | ready | ffi-core |
-| TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code | blocked | ffi-core |
+| TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code | ready | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | blocked | ffi-core |
@@ -1097,24 +1096,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: `RawPointer<T>` and `/std/ffi` foundational types only; no `[extern]` parsing or foreign calls yet.
 
-- [~] TODO-7717: Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
-  - parallel_track: ffi-core
-  - scope: Introduce `RawPointer<T>` (`docs/spec/pointers-and-references.md`): a nullable address of a `T` that a foreign function returns or takes. It is a `u64` address on every backend, copyable and comparable with itself, never dereferenceable, indexable or usable as a `Reference`/`Slice` base in safe code; `RawPointer<RawPointer<T>>` (an out parameter) is allowed. Name the deterministic diagnostics (`RawPointer<T> cannot be dereferenced in safe code`).
-  - acceptance:
-    - a `[RawPointer<c_void>]` binding, parameter and return value compile and run on the VM and `optexe`; two raw pointers compare equal
-    - negative tests: `dereference`, `at` and a `Reference` of a `RawPointer<T>` are rejected with the named diagnostic
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the type, its value rules and the safe-code rejection; the checked conversion and the unsafe dereference are TODO-7718.
-
 - [ ] TODO-7718: Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a checked conversion and dereference it only in unsafe code
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7717
+  - status: ready
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7631
   - parallel_track: ffi-core

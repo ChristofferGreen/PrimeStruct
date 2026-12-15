@@ -30,6 +30,17 @@ const BindingInfo *findBinding(const std::vector<ParameterInfo> &params,
   return findParamBinding(params, name);
 }
 
+bool isRawPointerOperand(const Expr &expr,
+                         const std::vector<ParameterInfo> &params,
+                         const std::unordered_map<std::string, BindingInfo> &locals) {
+  if (expr.kind() != Expr::Kind::Name) {
+    return false;
+  }
+  const BindingInfo *binding = findBinding(params, locals, expr.name());
+  return binding != nullptr && (binding->typeName.rfind("RawPointer", 0) == 0 ||
+                                binding->typeName.rfind("/std/ffi/RawPointer", 0) == 0);
+}
+
 bool isPointerExpr(const Expr &expr,
                    const std::vector<ParameterInfo> &params,
                    const std::unordered_map<std::string, BindingInfo> &locals) {
