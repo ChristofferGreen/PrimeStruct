@@ -1,6 +1,7 @@
 #include "bindings/IrLowererBindingInit.h"
 
 #include "bindings/IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererHirBindingFacts.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
@@ -10,7 +11,7 @@ namespace primec::ir_lowerer {
 namespace {
 
 bool returnsMapLikeValue(const Definition *callee) {
-  return callee != nullptr && !builtinMapReturnTypeText(*callee).empty();
+  return callee != nullptr && definitionReturnsBuiltinMap(*callee);
 }
 
 } // namespace

@@ -302,4 +302,22 @@ const HirLocalDecl *hirLocalOfBinding(const Expr &binding) {
   return index->findLocal(binding.semanticNodeId);
 }
 
+bool definitionReturnsBuiltinMap(const Definition &callee) {
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr) {
+    return false;
+  }
+  const HirModule &module = index->module();
+  const std::optional<SymbolId> pathId = module.symbols.lookup(callee.fullPath);
+  if (!pathId.has_value()) {
+    return false;
+  }
+  const auto defIt = module.defByPath.find(*pathId);
+  if (defIt == module.defByPath.end()) {
+    return false;
+  }
+  const HirFunction *function = module.findFunction(defIt->second);
+  return function != nullptr && function->returnsBuiltinMap;
+}
+
 } // namespace primec::ir_lowerer

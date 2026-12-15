@@ -162,6 +162,9 @@ struct HirFunction {
   bool isGeneratedFunctionBox = false;
   bool hasReturnStatement = false;
   bool hasExplicitReturnTransform = false;
+  // The `return` transform spells a builtin `map<K, V>` (not a stdlib record that a stdlib body returns): the lowerer
+  // gives a call to such a function the lifecycle of a map value.
+  bool returnsBuiltinMap = false;
   bool hasResolvedEffects = false;
   bool hasResultType = false;
   bool resultTypeHasValue = false;

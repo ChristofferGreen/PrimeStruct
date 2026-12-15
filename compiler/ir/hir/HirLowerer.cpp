@@ -440,6 +440,24 @@ void lowerContractOperandsToHir(HirLowerContext &ctx, const Definition &def) {
   }
 }
 
+// Whether the definition's `return` transform names a builtin `map<K, V>`, spelled `map<...>` with or without a leading
+// slash.
+bool returnTransformSpellsBuiltinMap(const Definition &def) {
+  for (const auto &transform : def.transforms) {
+    if (transform.name != "return" || transform.templateArgs.empty()) {
+      continue;
+    }
+    std::string text = trimTemplateTypeText(transform.templateArgs.front());
+    text = text.substr(0, text.find('<'));
+    text = trimTemplateTypeText(text);
+    if (!text.empty() && text.front() == '/') {
+      text.erase(0, 1);
+    }
+    return text == "map";
+  }
+  return false;
+}
+
 bool lowerFunctionDefinition(HirLowerContext &ctx, const Definition &def, HirFunction &fn) {
   fn.isPublic = hasTransformNamed(def.transforms, "public");
   fn.isCompute = hasTransformNamed(def.transforms, "compute");
@@ -457,6 +475,7 @@ bool lowerFunctionDefinition(HirLowerContext &ctx, const Definition &def, HirFun
   fn.isGeneratedFunctionBox = def.isGeneratedFunctionBox;
   fn.hasReturnStatement = def.hasReturnStatement;
   fn.hasExplicitReturnTransform = hasTransformNamed(def.transforms, "return");
+  fn.returnsBuiltinMap = returnTransformSpellsBuiltinMap(def);
   if (!def.instanceOfTemplate.empty()) {
     fn.templateOriginPathId = ctx.intern(def.instanceOfTemplate);
   }

@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "bindings/IrLowererHirBindingFacts.h"
 #include "collections/IrLowererOwnedArrayField.h"
 #include "collections/IrLowererOwnedArrayLocal.h"
 #include "collections/IrLowererReturnedArray.h"
@@ -353,9 +354,9 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                         ? resolveMethodCallDefinition(stmtExpr, locals)
                                         : resolveDefinitionCall(stmtExpr);
       if (mapCallee != nullptr) {
-        const std::string mapPath = ir_lowerer::builtinMapReturnTypeText(*mapCallee).empty()
-                                        ? std::string{}
-                                        : inferStructExprPath(stmtExpr, locals);
+        const std::string mapPath = ir_lowerer::definitionReturnsBuiltinMap(*mapCallee)
+                                        ? inferStructExprPath(stmtExpr, locals)
+                                        : std::string{};
         if (!mapPath.empty() && ir_lowerer::structNeedsDestroyHelpers(
                                     mapPath,
                                     [&](const std::string &path) {

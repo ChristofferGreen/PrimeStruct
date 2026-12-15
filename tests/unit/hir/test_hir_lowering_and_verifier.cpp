@@ -1137,4 +1137,42 @@ main() {
   CHECK(sawIndex);
 }
 
+TEST_CASE("hir function marks a return transform that spells a builtin map") {
+  const std::string source = R"(import /std/collections/*
+
+[return<map<i32, i32>> effects(heap_alloc)]
+make_table([i32] value) {
+  [map<i32, i32>] out{map<i32, i32>(1i32, value, 3i32, 4i32)}
+  return(out)
+}
+
+[return<vector<i32>> effects(heap_alloc)]
+make_numbers([i32] value) {
+  [vector<i32>] out{vector<i32>(value, 2i32)}
+  return(out)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  make_table(9i32)
+  make_numbers(3i32)
+  return(0i32)
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  CAPTURE(error);
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+
+  const primec::HirFunction *tableFn = findHirFunctionByPath(hir, "/make_table");
+  REQUIRE(tableFn != nullptr);
+  CHECK(tableFn->returnsBuiltinMap);
+  const primec::HirFunction *numbersFn = findHirFunctionByPath(hir, "/make_numbers");
+  REQUIRE(numbersFn != nullptr);
+  CHECK_FALSE(numbersFn->returnsBuiltinMap);
+  const primec::HirFunction *mainFn = findHirFunctionByPath(hir, "/main");
+  REQUIRE(mainFn != nullptr);
+  CHECK_FALSE(mainFn->returnsBuiltinMap);
+}
+
 TEST_SUITE_END();

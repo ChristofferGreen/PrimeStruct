@@ -36,6 +36,22 @@ public:
     return *this;
   }
 
+  // A function with the path and the return type, for the definitions a lowering asks the HIR about.
+  HirNodeTypesScope &function(const std::string &fullPath,
+                              const std::string &returnTypeText,
+                              bool returnsBuiltinMap = false) {
+    primec::HirFunction function;
+    function.id = static_cast<primec::DefId>(module_.defTable.size() + 1);
+    function.fullPathId = module_.symbols.intern(fullPath);
+    function.returnTypeId = module_.types.internFromText(returnTypeText, module_.symbols);
+    function.returnsBuiltinMap = returnsBuiltinMap;
+    module_.defTable.push_back(
+        {primec::HirDefKind::Function, static_cast<uint32_t>(module_.functions.size())});
+    module_.defByPath.insert_or_assign(function.fullPathId, function.id);
+    module_.functions.push_back(std::move(function));
+    return *this;
+  }
+
   // Installs the scope once every node is added.
   void install() {
     scope_ = std::make_unique<primec::ir_lowerer::HirLoweringScope>(&module_);

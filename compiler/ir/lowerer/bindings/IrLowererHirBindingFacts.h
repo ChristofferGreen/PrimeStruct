@@ -47,4 +47,8 @@ std::optional<TypeId> hirTypeIdOfBinding(const Expr &binding);
 // The module of the HIR in scope; nullptr when none is.
 const HirModule *currentHirModule();
 
+// Whether the definition spells a builtin `map<K, V>` as its return type, from its function in the HIR in scope; false when
+// no HIR is in scope or it has no function for the definition.
+bool definitionReturnsBuiltinMap(const Definition &callee);
+
 } // namespace primec::ir_lowerer

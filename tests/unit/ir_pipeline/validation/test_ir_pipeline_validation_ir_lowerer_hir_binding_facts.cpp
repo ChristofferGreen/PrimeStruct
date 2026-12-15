@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "primec/hir/Hir.h"
 #include "primec/support/Hash.h"
 #include "tests/support/ir_lowerer/IrLowererHelpers.h"
@@ -405,6 +406,36 @@ main() {
   return(0i32)
 }
 )") == 0);
+}
+
+TEST_CASE("hir binding facts: a definition returns a builtin map by value when its HIR return type "
+          "is a map") {
+  primec::Definition mapMaker;
+  mapMaker.fullPath = "/make_map";
+  primec::Definition intMaker;
+  intMaker.fullPath = "/make_int";
+  primec::Definition specializedMapMaker;
+  specializedMapMaker.fullPath = "/make_specialized_map";
+  primec::Definition wrapperMaker;
+  wrapperMaker.fullPath = "/make_wrapper";
+  primec::Definition unknownMaker;
+  unknownMaker.fullPath = "/not_in_the_hir";
+
+  // No HIR in scope: no answer.
+  CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(mapMaker));
+
+  HirNodeTypesScope hir;
+  hir.function("/make_map", "/std/collections/map/MapValue__ta77c4e1cde0d2ba9", true)
+      .function("/make_int", "i32")
+      .function("/make_specialized_map", "/std/collections/map/MapValue__ta77c4e1cde0d2ba9")
+      .function("/make_wrapper", "/std/collections/map/Map__ta77c4e1cde0d2ba9")
+      .install();
+  CHECK(primec::ir_lowerer::definitionReturnsBuiltinMap(mapMaker));
+  // A function that returns the stdlib map record itself (the stdlib `map` constructor) is not a builtin map spelling.
+  CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(specializedMapMaker));
+  CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(wrapperMaker));
+  CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(intMaker));
+  CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(unknownMaker));
 }
 
 TEST_SUITE_END();
