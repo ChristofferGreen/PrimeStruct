@@ -1127,9 +1127,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the host spelling, the lowering of host calls with these types and the VM marshaling; foreign (`CallForeign`) imports are TODO-7622.
   - repro: `[host] h([i16] x)` with a `main` calling it: `canonicalHostTypeName("i16")` is `nullopt`, so the definition is rejected as having an unsupported host type.
 
-- [ ] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
+- [~] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-13
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7619
   - parallel_track: ffi-core
