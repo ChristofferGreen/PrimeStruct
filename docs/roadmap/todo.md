@@ -183,6 +183,10 @@ of sync with them.
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | ready | ffi-core |
+| TODO-7781 | Add the `ffi` effect: not in the default set, and rejected under `--profile build` | ready | ffi-core |
+| TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effects(ffi)`, `[trusted]` and `pure` | blocked | ffi-core |
+| TODO-7783 | Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it | blocked | ffi-core |
+| TODO-7784 | Publish foreign metadata in the semantic product deterministically | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | blocked | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
@@ -1205,13 +1209,15 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
-- [ ] TODO-7620: Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]`
+- [~] TODO-7620: Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core
   - depends_on: TODO-7631, TODO-7675
+  - children: TODO-7781 (the `ffi` effect), TODO-7782 (`[extern(symbol=..., abi=...)]` function declarations with `[unsafe_api]`/`effects(ffi)` defaults, `[trusted]` and `pure`), TODO-7783 (`[namespace extern(...)]` inheritance), TODO-7784 (foreign metadata in the semantic product).
   - scope: Support `[extern(...)]` on `[namespace extern(abi=..., lib=..., header=...)]` and function declarations (`[extern(symbol=..., abi=...)]`) with empty bodies, keeping `[host]` distinct. Add `ffi` to the capability/effect taxonomy (excluded from default `io_out` and blocked by `--profile build`). Enforce that raw `[extern]` declarations are implicitly `[unsafe_api]` and `effects(ffi)` unless explicitly narrowed with `[trusted]` or narrower `effects(...)`.
   - implementation_notes: follow `compiler/sema/include/primec/semantics/HostDefinitions.h` for declaration validation and update `semanticValidationPassManifest()` in `compiler/sema/include/primec/semantics/SemanticValidationPlan.h` if a new validation pass is added.
   - acceptance:
@@ -1219,6 +1225,65 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `--dump-stage semantic-product` publishes foreign metadata deterministically
     - `./scripts/compile.sh --release` passes
   - stop_rule: frontend parsing, semantic validation, and diagnostics only; no IR lowering or C layout calculation yet.
+
+- [~] TODO-7781: Add the `ffi` effect: not in the default set, and rejected under `--profile build`
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
+  - parallel_track: ffi-core
+  - scope: `ffi` joins the effect names (`knownEffectNames` in `compiler/support/src/OptionsParser.cpp`, `docs/spec/language-core.md` Effects). It is not part of the default `io_out`, so a definition has to name it with `effects(ffi)`; a caller must hold every effect of the callee as for any other effect. The build profile (`--profile build`) does not allow it, so a build script cannot call foreign code, and `--allow-effects` accepts it by name.
+  - acceptance:
+    - `[effects(ffi)]` is accepted on a definition, and a caller without `ffi` that calls it is rejected with the missing-effect diagnostic
+    - `--profile build` rejects an `effects(ffi)` definition with a named diagnostic; `--allow-effects=ffi` is accepted and `--allow-effects=fii` is not
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the effect name, its default-set and profile rules and their tests; `[extern]` declarations are TODO-7782.
+
+- [ ] TODO-7782: Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effects(ffi)`, `[trusted]` and `pure`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7781
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
+  - parallel_track: ffi-core
+  - depends_on: TODO-7781
+  - scope: `extern` becomes a semantic transform with named string arguments (`symbol="sqlite3_close"`, `abi="c"`; the parser accepts only identifiers and literals today). A definition with `[extern(...)]` must have an empty body, a return type, no template parameters and no `[host]`; `symbol` defaults to the function name and `abi` is `"c"` or `"cpp"`. An extern declaration is implicitly `[unsafe_api]` and `effects(ffi)` unless it is narrowed with `[trusted]` (callable from safe code) or a narrower `effects(...)` list; `pure` is `effects(none)` and needs `trusted`. It keeps `[host]` distinct: both on one definition is an error. Name each diagnostic.
+  - acceptance:
+    - positive tests: an extern declaration with and without `symbol`, `trusted`, `pure trusted`, and an explicit narrower `effects(...)`
+    - negative tests: a body, a missing return type, a template parameter, `host` plus `extern`, an unknown `abi`, `pure` without `trusted`; a safe caller of an untrusted extern is rejected as for any `[unsafe_api]`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: parsing and validation of function declarations; namespace-level `extern` is TODO-7783 and lowering is TODO-7622.
+
+- [ ] TODO-7783: Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7782
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
+  - parallel_track: ffi-core
+  - depends_on: TODO-7782
+  - scope: `[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h") effects(ffi)]` marks a namespace whose function declarations are extern by default: each inherits the `abi`, takes `lib` and `header` as foreign metadata, and may override `abi`/`symbol` with its own `[extern(...)]`. A body-less function in an extern namespace is an extern declaration; a function with a body in it is a normal definition. `header` and `lib` are plain strings checked for shape only (no file access).
+  - acceptance:
+    - positive tests: a declaration with no transform of its own inherits `abi`, `lib` and `header`; an own `[extern(abi="cpp")]` overrides `abi`
+    - negative tests: an unknown key in the namespace `extern(...)`, a non-string `lib`, an extern namespace nested in a normal one is accepted and the reverse inherits nothing
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the namespace envelope and its inheritance; the semantic-product publication is TODO-7784.
+
+- [ ] TODO-7784: Publish foreign metadata in the semantic product deterministically
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7783
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
+  - parallel_track: ffi-core
+  - depends_on: TODO-7783
+  - scope: `--dump-stage semantic-product` lists each extern declaration with its resolved `abi`, `symbol`, `lib`, `header`, trust and effects, sorted by definition path, so a later pass (`CallForeign` lowering, TODO-7622) reads facts instead of transforms.
+  - acceptance:
+    - the dump of a program with an extern namespace is identical on repeated runs and lists the inherited and the overridden values
+    - a golden test fixes the dump text
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the semantic-product entry and its golden test; no lowering.
 
 - [ ] TODO-7621: Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks
   - owner: ai
