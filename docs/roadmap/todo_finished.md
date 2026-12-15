@@ -3423,6 +3423,7 @@ are left unarchived.
 | TODO-7772 | Drop the `hasExplicitBindingTypeTransform` plumbing of the statement family (`statements/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7773 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inline family (`inline/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7781 | Add the `ffi` effect: not in the default set, and rejected under `--profile build` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effec... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7800 | Pin the predicate slots of an inlined struct constructor's fields with a test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->

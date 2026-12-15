@@ -3,6 +3,7 @@
 #include "effects/SemanticsArrayCopyEffect.h"
 
 #include "pipeline/SemanticsWorkerSymbolMerge.h"
+#include "definitions/SemanticsExternDeclarations.h"
 #include "definitions/SemanticsFunctionAddressDeclarations.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
 #include "primec/semantics/HostDefinitions.h"
@@ -302,6 +303,26 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
           if (!lengthFollows) {
             return failHost("host definition Pointer<u8> parameter must be followed by its u64 length: " + param.name);
           }
+        }
+      }
+      return true;
+    }
+    if (isExternDefinition(def)) {
+      // A foreign declaration is a signature only: no body to validate.
+      const bool isFree = state_.structNames.count(def.fullPath) == 0 &&
+                          state_.structNames.count(def.namespacePrefix) == 0;
+      const std::string problem = externDeclarationProblem(def, isFree);
+      if (!problem.empty()) {
+        return failPassesDefinitionsDiagnostic(nullptr, problem + ": " + def.fullPath);
+      }
+      for (const auto &param : defParams) {
+        if (param.defaultExpr != nullptr &&
+            !exprs_.validateExpr(defParams, definitionContext.locals, *param.defaultExpr)) {
+          if (diagnostics_.error().empty()) {
+            return failPassesDefinitionsDiagnostic(
+                param.defaultExpr, "default expression validation failed on " + def.fullPath);
+          }
+          return false;
         }
       }
       return true;

@@ -353,6 +353,12 @@ or a semicolon if you intended to index.
 - **`unsafe_api`:** marks a definition whose misuse can break memory safety (for example a wrapper that frees
   memory): its body is an unsafe scope as with `unsafe`, and only `[unsafe]` or `[unsafe_api]` definitions may call it
   (`calling /path requires an unsafe definition`).
+- **`extern(symbol="name", abi="c")` and `trusted`:** declare a function implemented in foreign code
+  (docs/architecture/FfiPlan.md). The declaration has an empty body, an explicit return type, no template parameters
+  and no `[host]`; `symbol` (a C identifier, default the function name) and `abi` (`"c"` or `"cpp"`, default `"c"`)
+  are the only keys, each at most once. It is implicitly `[unsafe_api]` and `effects(ffi)`: `[trusted]` removes the
+  `unsafe_api` (safe code may call it), an explicit `effects(...)` list or `[pure]` (`effects(none)`, which requires
+  `[trusted]`) replaces `ffi`. Lowering a call is a later step; the declaration is checked now.
 - **`unsafe`:** marks a definition body as an unsafe scope. Aliasing rules are relaxed within the body, and
   `Reference<T>` bindings may use pointer-like initializers (`Pointer<T>`/`Reference<T>` values, including pointer
   arithmetic) when the pointee type matches. References created there must not escape the unsafe scope.

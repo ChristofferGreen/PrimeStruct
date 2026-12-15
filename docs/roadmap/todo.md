@@ -180,7 +180,6 @@ of sync with them.
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | ready | ffi-core |
-| TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effects(ffi)`, `[trusted]` and `pure` | ready | ffi-core |
 | TODO-7783 | Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it | blocked | ffi-core |
 | TODO-7784 | Publish foreign metadata in the semantic product deterministically | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1176,21 +1175,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `--dump-stage semantic-product` publishes foreign metadata deterministically
     - `./scripts/compile.sh --release` passes
   - stop_rule: frontend parsing, semantic validation, and diagnostics only; no IR lowering or C layout calculation yet.
-
-- [~] TODO-7782: Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effects(ffi)`, `[trusted]` and `pure`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7620
-  - parallel_track: ffi-core
-  - depends_on: TODO-7781
-  - scope: `extern` becomes a semantic transform with named string arguments (`symbol="sqlite3_close"`, `abi="c"`; the parser accepts only identifiers and literals today). A definition with `[extern(...)]` must have an empty body, a return type, no template parameters and no `[host]`; `symbol` defaults to the function name and `abi` is `"c"` or `"cpp"`. An extern declaration is implicitly `[unsafe_api]` and `effects(ffi)` unless it is narrowed with `[trusted]` (callable from safe code) or a narrower `effects(...)` list; `pure` is `effects(none)` and needs `trusted`. It keeps `[host]` distinct: both on one definition is an error. Name each diagnostic.
-  - acceptance:
-    - positive tests: an extern declaration with and without `symbol`, `trusted`, `pure trusted`, and an explicit narrower `effects(...)`
-    - negative tests: a body, a missing return type, a template parameter, `host` plus `extern`, an unknown `abi`, `pure` without `trusted`; a safe caller of an untrusted extern is rejected as for any `[unsafe_api]`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: parsing and validation of function declarations; namespace-level `extern` is TODO-7783 and lowering is TODO-7622.
 
 - [~] TODO-7783: Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it
   - owner: ai
