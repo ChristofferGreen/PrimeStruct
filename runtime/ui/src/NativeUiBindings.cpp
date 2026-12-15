@@ -517,6 +517,17 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
     return ps_ui_text_area_set_text(area, text(value).c_str());
   });
 
+  bindOne("ps_ui_date_picker_create",
+          [](uint64_t parent, embed::HostTextView initialIsoDate, bool graphicalCalendar) {
+            return ps_ui_date_picker_create(
+                parent, text(initialIsoDate).c_str(), graphicalCalendar);
+          });
+  bindOne("ps_ui_date_picker_get_date",
+          [](uint64_t picker) { return embed::HostText(ps_ui_date_picker_get_date(picker)); });
+  bindOne("ps_ui_date_picker_set_date", [](uint64_t picker, embed::HostTextView isoDate) {
+    return ps_ui_date_picker_set_date(picker, text(isoDate).c_str());
+  });
+
   bindOne("ps_ui_post_progress",
           [](uint64_t opId, int32_t stepIndex, int32_t percent, embed::HostTextView detail, bool done, bool ok) {
             return ps_ui_post_progress(opId, stepIndex, percent, text(detail).c_str(), done, ok);

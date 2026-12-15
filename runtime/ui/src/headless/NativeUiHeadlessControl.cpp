@@ -478,6 +478,8 @@ std::string leafOutline(const Control &c) {
     return "segmentedbar height=" + std::to_string(c.height) + " segments=" + std::to_string(c.segments.size());
   case Control::Kind::TextArea:
     return "textarea " + quote(c.text) + " height=" + std::to_string(c.height);
+  case Control::Kind::DatePicker:
+    return "datepicker " + quote(c.text) + (c.graphicalCalendar ? " [graphical]" : " [compact]");
   default:
     return "";
   }
@@ -690,6 +692,25 @@ bool widgetEnabled(uint64_t widget) {
 std::string textAreaText(uint64_t area) {
   const Control *c = control(area);
   return c != nullptr && c->kind == Control::Kind::TextArea ? c->text : std::string{};
+}
+
+void pushDatePickerChange(uint64_t picker, std::string isoDate) {
+  recordScenario("datepicker:" + std::to_string(picker) + ":" + encodeScenarioText(isoDate));
+  Action a;
+  a.kind = Action::Kind::DatePickerChange;
+  a.handle = picker;
+  a.text = std::move(isoDate);
+  enqueueAction(std::move(a));
+}
+
+std::string datePickerDate(uint64_t picker) {
+  const Control *c = control(picker);
+  return c != nullptr && c->kind == Control::Kind::DatePicker ? c->text : std::string{};
+}
+
+bool datePickerGraphical(uint64_t picker) {
+  const Control *c = control(picker);
+  return c != nullptr && c->kind == Control::Kind::DatePicker && c->graphicalCalendar;
 }
 
 } // namespace primec::ui::headless

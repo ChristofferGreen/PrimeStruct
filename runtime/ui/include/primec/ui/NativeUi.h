@@ -1051,6 +1051,16 @@ uint64_t ps_ui_text_area_create(uint64_t parent,
 const char *ps_ui_text_area_get_text(uint64_t area);
 bool ps_ui_text_area_set_text(uint64_t area, const char *text);
 
+/* Calendar date picker ("YYYY-MM-DD"). When `graphicalCalendar` is true, renders a clickable
+ * monthly calendar grid (`NSDatePickerStyleClockAndCalendar` with year-month-day elements on macOS);
+ * when false, renders a compact text-and-stepper date field (`NSDatePickerStyleTextFieldAndStepper`).
+ * An empty or invalid `initialIsoDate` defaults to today's local date (`ps_ui_today()`).
+ * User date selection emits `PS_UI_EVENT_CONTROL_CHANGED` with `ps_ui_event_widget() == picker`. */
+uint64_t
+ps_ui_date_picker_create(uint64_t parent, const char *initialIsoDate, bool graphicalCalendar);
+const char *ps_ui_date_picker_get_date(uint64_t picker);
+bool ps_ui_date_picker_set_date(uint64_t picker, const char *isoDate);
+
 #ifdef __cplusplus
 }
 #endif

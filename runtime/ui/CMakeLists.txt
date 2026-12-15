@@ -52,6 +52,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   set(PRIMESTRUCT_UI_APPKIT_SOURCES
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKit.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitControls.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitDatePicker.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitDialogs.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitDisplay.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitFolderWatch.mm

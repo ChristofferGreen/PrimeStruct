@@ -877,6 +877,18 @@ ps_ui_text_area_get_text([u64] area) {
 ps_ui_text_area_set_text([u64] area, [/std/text/String] text) {
 }
 
+[host return<u64>]
+ps_ui_date_picker_create([u64] parent, [/std/text/String] initialIsoDate, [bool] graphicalCalendar) {
+}
+
+[host return</std/text/String>]
+ps_ui_date_picker_get_date([u64] picker) {
+}
+
+[host return<bool>]
+ps_ui_date_picker_set_date([u64] picker, [/std/text/String] isoDate) {
+}
+
 [host return<bool>]
 ps_ui_post_progress([u64] opId, [i32] stepIndex, [i32] percent, [/std/text/String] detail, [bool] done, [bool] ok) {
 }
@@ -2008,6 +2020,29 @@ TextArea() {
   }
 }
 
+// A native calendar date picker ("YYYY-MM-DD"). User selections emit AppEvent.controlChanged.
+[public struct]
+DatePicker() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  date() {
+    return(ps_ui_date_picker_get_date(this.handle))
+  }
+
+  // The program's own change: it produces no event. Returns false on invalid "YYYY-MM-DD" dates.
+  [public return<bool> effects(none)]
+  setDate([/std/text/String] isoDate) {
+    return(ps_ui_date_picker_set_date(this.handle, isoDate))
+  }
+}
+
 // Event payload for editable text field and search field changes / submissions.
 [public struct]
 TextFieldEvent() {
@@ -2640,6 +2675,12 @@ App() {
   [public return<TextArea> effects(none)]
   textArea([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText, [i32] height) {
     [TextArea] created{[handle] ps_ui_text_area_create(parent, placeholder, initialText, height)}
+    return(created)
+  }
+
+  [public return<DatePicker> effects(none)]
+  datePicker([u64] parent, [/std/text/String] initialIsoDate, [bool] graphicalCalendar) {
+    [DatePicker] created{[handle] ps_ui_date_picker_create(parent, initialIsoDate, graphicalCalendar)}
     return(created)
   }
 

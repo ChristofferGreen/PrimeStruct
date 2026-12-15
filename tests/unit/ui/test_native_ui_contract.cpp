@@ -574,6 +574,24 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   CHECK(ps_ui_text_area_set_text(area, "line1\nline2"));
   CHECK(std::string(ps_ui_text_area_get_text(area)) == "line1\nline2");
   CHECK_FALSE(ps_ui_text_area_set_text(0, "x"));
+
+  // DatePicker
+  CHECK(ps_ui_date_picker_create(999999, "2024-02-29", true) == 0);
+  const uint64_t picker = ps_ui_date_picker_create(0, "2024-02-29", true);
+  REQUIRE(picker != 0);
+  CHECK(std::string(ps_ui_date_picker_get_date(picker)) == "2024-02-29");
+  CHECK(ps_ui_container_add(vstack, picker));
+  CHECK(ps_ui_date_picker_set_date(picker, "2026-12-15"));
+  CHECK(std::string(ps_ui_date_picker_get_date(picker)) == "2026-12-15");
+  CHECK_FALSE(ps_ui_date_picker_set_date(picker, "2025-02-29"));
+  CHECK_FALSE(ps_ui_date_picker_set_date(picker, "not-a-date"));
+  CHECK_FALSE(ps_ui_date_picker_set_date(picker, nullptr));
+  CHECK(std::string(ps_ui_date_picker_get_date(picker)) == "2026-12-15");
+  CHECK_FALSE(ps_ui_date_picker_set_date(0, "2024-01-01"));
+  CHECK(std::string(ps_ui_date_picker_get_date(0)).empty());
+  CHECK(ps_ui_widget_set_tooltip(picker, "Pick date"));
+  CHECK(ps_ui_widget_set_visible(picker, true));
+  CHECK(ps_ui_widget_set_enabled(picker, false));
 }
 
 // ps_ui_post_progress, ps_ui_event_progress_*, ps_ui_progress_*_cancel

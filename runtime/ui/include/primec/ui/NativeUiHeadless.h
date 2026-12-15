@@ -288,4 +288,9 @@ bool widgetVisible(uint64_t widget);
 bool widgetEnabled(uint64_t widget);
 std::string textAreaText(uint64_t area);
 
+// Date pickers: simulate user date selection and inspect state.
+void pushDatePickerChange(uint64_t picker, std::string isoDate);
+std::string datePickerDate(uint64_t picker);
+bool datePickerGraphical(uint64_t picker);
+
 } // namespace primec::ui::headless

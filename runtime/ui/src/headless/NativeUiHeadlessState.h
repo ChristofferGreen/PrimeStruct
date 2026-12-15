@@ -69,7 +69,8 @@ struct Control {
     ScrollView,
     RichList,
     SegmentedBar,
-    TextArea
+    TextArea,
+    DatePicker
   } kind = Kind::Label;
   std::string text;                // a label's text, a check box's title, a text/search field/area's value
   std::string placeholder;         // a text/search field/area's placeholder
@@ -134,6 +135,7 @@ struct Control {
   std::string tooltip;
   bool visible = true;
   bool enabled = true;
+  bool graphicalCalendar = false;
   uint64_t parent = 0;             // the form, tabs, or layout container that holds it
   uint64_t ownerWindow = 0;        // the window that owns it when created with parent = window
 };
@@ -255,7 +257,8 @@ struct Action {
     TableSelectRow,
     TableActivateRow,
     TableContextMenu,
-    Progress
+    Progress,
+    DatePickerChange
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -339,6 +342,40 @@ struct State {
   bool panelChosen = false;
   std::vector<std::string> log;
 };
+
+// True when `isoDate` is strictly "YYYY-MM-DD" (4-digit year >= 1, month 01..12, valid day for month/leap-year).
+inline bool parseIsoDate(const char *isoDate) {
+  if (isoDate == nullptr) {
+    return false;
+  }
+  for (int i = 0; i < 10; ++i) {
+    const char ch = isoDate[i];
+    if (ch == '\0') {
+      return false;
+    }
+    if (i == 4 || i == 7) {
+      if (ch != '-') {
+        return false;
+      }
+    } else if (ch < '0' || ch > '9') {
+      return false;
+    }
+  }
+  if (isoDate[10] != '\0') {
+    return false;
+  }
+  const int year = (isoDate[0] - '0') * 1000 + (isoDate[1] - '0') * 100 + (isoDate[2] - '0') * 10 +
+                   (isoDate[3] - '0');
+  const int month = (isoDate[5] - '0') * 10 + (isoDate[6] - '0');
+  const int day = (isoDate[8] - '0') * 10 + (isoDate[9] - '0');
+  if (year < 1 || month < 1 || month > 12) {
+    return false;
+  }
+  static constexpr int kDays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  const bool leap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+  const int maxDay = (month == 2 && leap) ? 29 : kDays[month - 1];
+  return day >= 1 && day <= maxDay;
+}
 
 // True when `text` is well-formed UTF-8 (no overlongs, surrogates or values past U+10FFFF).
 inline bool validUtf8(const std::string &text) {
@@ -994,6 +1031,16 @@ inline bool deliverNextEvent() {
       s.eventProgressDone = action.progressDone;
       s.eventProgressOk = action.progressOk;
       return true;
+    case Action::Kind::DatePickerChange: {
+      Control *picker = control(action.handle);
+      if (picker != nullptr && picker->kind == Control::Kind::DatePicker &&
+          parseIsoDate(action.text.c_str())) {
+        picker->text = action.text;
+        setEvent(PS_UI_EVENT_CONTROL_CHANGED, windowOfControl(action.handle), action.handle);
+        return true;
+      }
+      break;
+    }
     }
   }
   return deliverScriptEvent();

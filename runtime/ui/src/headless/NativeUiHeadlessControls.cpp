@@ -1015,4 +1015,42 @@ bool ps_ui_text_area_set_text(uint64_t area, const char *text) {
   return loggedFlag(call, ok);
 }
 
+uint64_t
+ps_ui_date_picker_create(uint64_t parent, const char *initialIsoDate, bool graphicalCalendar) {
+  const std::string call = "ps_ui_date_picker_create(" + std::to_string(parent) + ", " +
+                           quote(initialIsoDate) + ", " + flag(graphicalCalendar) + ")";
+  if (!usable() || !validWidgetParent(parent)) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::DatePicker;
+  created.text =
+      parseIsoDate(initialIsoDate) ? std::string(initialIsoDate) : std::string("2000-01-01");
+  created.graphicalCalendar = graphicalCalendar;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+const char *ps_ui_date_picker_get_date(uint64_t picker) {
+  State &s = state();
+  const Control *c = controlOfKind(picker, Control::Kind::DatePicker);
+  s.returnedText = c != nullptr ? c->text : "";
+  return logged("ps_ui_date_picker_get_date(" + std::to_string(picker) + ")",
+                s.returnedText.c_str(),
+                quote(s.returnedText));
+}
+
+bool ps_ui_date_picker_set_date(uint64_t picker, const char *isoDate) {
+  const std::string call =
+      "ps_ui_date_picker_set_date(" + std::to_string(picker) + ", " + quote(isoDate) + ")";
+  Control *c = controlOfKind(picker, Control::Kind::DatePicker);
+  const bool ok = c != nullptr && parseIsoDate(isoDate);
+  if (ok) {
+    c->text = isoDate;
+  }
+  return loggedFlag(call, ok);
+}
+
 } // extern "C"

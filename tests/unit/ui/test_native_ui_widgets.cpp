@@ -473,6 +473,139 @@ TEST_CASE("headless progress event bridge posts from background threads and trac
   ps_ui_quit();
 }
 
+TEST_CASE(
+    "headless date picker validates ISO dates, tracks graphical mode, and emits control changed") {
+  headless::reset();
+  REQUIRE(ps_ui_init("DatePickerTest"));
+  const uint64_t win = ps_ui_window_create("Calendar", 640, 480);
+  const uint64_t stack = ps_ui_vstack_create(win, 8, 12);
+  REQUIRE(win != 0);
+  REQUIRE(stack != 0);
+
+  // Valid initial leap-year date and graphical=true.
+  const uint64_t graphical = ps_ui_date_picker_create(stack, "2024-02-29", true);
+  REQUIRE(graphical != 0);
+  CHECK(std::string(ps_ui_date_picker_get_date(graphical)) == "2024-02-29");
+  CHECK(headless::datePickerDate(graphical) == "2024-02-29");
+  CHECK(headless::datePickerGraphical(graphical));
+
+  // Unparented compact picker with invalid/empty initial dates defaults to ps_ui_today() ("2000-01-01").
+  const uint64_t compactEmpty = ps_ui_date_picker_create(0, "", false);
+  const uint64_t compactInvalid = ps_ui_date_picker_create(0, "2025-02-29", false);
+  REQUIRE(compactEmpty != 0);
+  REQUIRE(compactInvalid != 0);
+  CHECK(std::string(ps_ui_date_picker_get_date(compactEmpty)) == "2000-01-01");
+  CHECK(std::string(ps_ui_date_picker_get_date(compactInvalid)) == "2000-01-01");
+  CHECK_FALSE(headless::datePickerGraphical(compactEmpty));
+  CHECK(ps_ui_container_add(stack, compactEmpty));
+  CHECK(ps_ui_container_add(stack, compactInvalid));
+
+  // Strict YYYY-MM-DD validation on set_date: invalid inputs fail and preserve prior date.
+  CHECK(ps_ui_date_picker_set_date(graphical, "2000-02-29"));
+  CHECK(std::string(ps_ui_date_picker_get_date(graphical)) == "2000-02-29");
+  for (const char *badDate : {
+           "",
+           "2025-02-29",
+           "1900-02-29",
+           "2024-04-31",
+           "2024-00-10",
+           "2024-13-01",
+           "2024-01-00",
+           "0000-01-01",
+           "2024-2-29",
+           "2024/02/29",
+           "2024-02-29T12:00",
+       }) {
+    CHECK_FALSE(ps_ui_date_picker_set_date(graphical, badDate));
+    CHECK(std::string(ps_ui_date_picker_get_date(graphical)) == "2000-02-29");
+  }
+  CHECK_FALSE(ps_ui_date_picker_set_date(graphical, nullptr));
+  CHECK(std::string(ps_ui_date_picker_get_date(graphical)) == "2000-02-29");
+
+  // Widget enablement, visibility and tooltip work on date picker handles.
+  CHECK(ps_ui_widget_set_enabled(graphical, false));
+  CHECK_FALSE(headless::widgetEnabled(graphical));
+  CHECK(ps_ui_widget_set_enabled(graphical, true));
+  CHECK(headless::widgetEnabled(graphical));
+  CHECK(ps_ui_widget_set_visible(graphical, false));
+  CHECK_FALSE(headless::widgetVisible(graphical));
+  CHECK(ps_ui_widget_set_tooltip(graphical, "Select due date"));
+  CHECK(headless::widgetTooltip(graphical) == "Select due date");
+
+  // Programmatic set_date produces NO event; user selection emits PS_UI_EVENT_CONTROL_CHANGED.
+  headless::pushDatePickerChange(graphical, "2026-12-15");
+  headless::pushDatePickerChange(graphical, "2025-02-29"); // invalid user action skipped safely
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_CONTROL_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == graphical);
+  CHECK(std::string(ps_ui_date_picker_get_date(graphical)) == "2026-12-15");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib DatePicker wrapper and App.datePicker read, update and dispatch controlChanged") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_date_picker_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibDatePicker")}
+  [Window] win{app.window("Calendar", 480i32, 360i32)}
+  [VStack] stack{app.vStack(win.handle, 8i32, 12i32)}
+  [DatePicker] picker{app.datePicker(stack.handle, stringFrom("2024-02-29"), true)}
+  [i32 mut] score{0i32}
+  if(picker.date().equalsText("2024-02-29")) {
+    score = score + 1i32
+  }
+  if(picker.setDate(stringFrom("2025-03-10"))) {
+    score = score + 10i32
+  }
+  if(!picker.setDate(stringFrom("2025-02-29"))) {
+    score = score + 100i32
+  }
+  if(picker.widget().setEnabled(true) && picker.widget().setVisible(true)) {
+    score = score + 1000i32
+  }
+  [mut bool] running{true}
+  while(running) {
+    pick(app.waitEvent()) {
+      command(id) {
+      }
+      windowCloseRequested(w) {
+        running = false
+      }
+      textChanged(w) {
+      }
+      controlChanged(widget) {
+        if(widget.handle == picker.handle && picker.date().equalsText("2026-07-04")) {
+          score = score + 10000i32
+        }
+      }
+      openFile(request) {
+      }
+      quitRequested {
+        running = false
+      }
+    }
+  }
+  app.quit()
+  return(score)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=win, 2=stack, 3=picker
+  headless::pushDatePickerChange(3, "2026-07-04");
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 11111);
+}
+
 TEST_CASE("stdlib wrappers and AppHandlers dispatch PS_UI_EVENT_PROGRESS and cancellation") {
   ScriptEngine engine;
   primec::ui::bindNativeUi(engine);

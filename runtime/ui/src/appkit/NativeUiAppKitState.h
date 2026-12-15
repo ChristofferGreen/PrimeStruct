@@ -93,7 +93,8 @@ struct ControlInfo {
     ScrollView,
     RichList,
     SegmentedBar,
-    TextArea
+    TextArea,
+    DatePicker
   } kind = Kind::Label;
   NSView *view = nil;
   id model = nil;
