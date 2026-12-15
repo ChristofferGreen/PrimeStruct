@@ -176,6 +176,8 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
 | TODO-7654 | The lowerer and the VM run `i8`, `i16`, `u16` and `u32` bindings, parameters, returns, `convert<T>` and comparisons | ready | ffi-core |
+| TODO-7666 | `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range | ready | ffi-core |
+| TODO-7667 | A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout` | ready | ffi-core |
 | TODO-7651 | Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM | blocked | ffi-core |
 | TODO-7652 | `optcpp` and `optexe` emit `i8`, `i16`, `u16` and `u32` | blocked | ffi-core |
 | TODO-7653 | Native arm64, native x86_64 and Wasm run `i8`, `i16`, `u16` and `u32` with the VM's wrapping | blocked | ffi-core |
@@ -1099,6 +1101,30 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - IR tests of the emitted cut for each type
     - `./scripts/compile.sh --release` passes
   - stop_rule: bindings, `convert<T>`, comparison and `print_line` on the VM; operators are TODO-7651, C++ emitters TODO-7652, native and Wasm TODO-7653.
+
+- [ ] TODO-7666: `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
+  - scope: The lowerer rejects `convert<T>(f)` for these four targets with `convert<T> of a float is not supported yet` (`IrLowererOperatorConversionsAndCallsHelpers.cpp`). `docs/spec/type-system.md` (Numeric Conversions) says a float converts by saturating at the target's range with NaN becoming 0 and a negative float becoming 0 for an unsigned target. Emit the clamp after the float-to-i32/i64 conversion, the way the `u8` target clamps at 255.
+  - acceptance:
+    - VM tests: `convert<i8>(300.0f)` is 127, `convert<i8>(-300.0f)` is -128, `convert<u16>(-1.0f)` is 0, `convert<u16>(70000.0f)` is 65535, `convert<u32>(5e9f64)` is 4294967295, a NaN converts to 0
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the clamp for the four targets in the lowerer; the C++ and native emitters are TODO-7652 and TODO-7653.
+  - repro: `[f32] f{1.5f}\n[i8] a{convert<i8>(f)}` in main fails lowering with `convert<i8> of a float is not supported yet`.
+
+- [ ] TODO-7667: A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-15
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
+  - scope: A struct field of one of the four fixed-width scalars is accepted by the parser and the type tables but `SemanticsValidatorPassesStructLayouts` rejects it with `unknown struct type for layout: i16`, a misleading message. Either lay the fields out (a field holds the value in its slot with the width cut on store) or name the limitation in the diagnostic (`a struct field of i16 is not supported yet`); the choice belongs to TODO-7619's struct-field follow-up.
+  - acceptance:
+    - the diagnostic names the type and says struct fields of it are not supported yet (or the field works), with a test
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the struct layout validation and one test.
+  - repro: `[struct]\nP() {\n  [i16] x{1}\n}` plus `[return<int>] main() { return(0) }` fails with `unknown struct type for layout: i16`.
 
 - [ ] TODO-7651: Wrapping arithmetic, bitwise operators and shifts of `i8`, `i16`, `u16` and `u32` on the VM
   - owner: ai
