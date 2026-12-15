@@ -47,7 +47,7 @@ Rules:
   `primec --emit=exe|optexe ... --link-arg <arg>` (repeatable) appends host libraries, search paths or sources to the
   C++ compiler command that links the program. All C++ emitters share one structured C++ backend (`IrToOptCppEmitter`),
   passing a `String` parameter as a NUL-terminated `const char *` and taking a `const char *` result as a new
-  `String`; `u8` is `uint8_t`. A host function that returns a `string` view is rejected by every C++ emitter.
+  `String`; `u8` is `uint8_t`. `i8`, `i16` and `u16` cross as `int32_t` and `u32` as `int64_t` (the slot they live in); a returned value is cut to the width (a host function that returns `70000` as an `i16` gives `4464`). A host function that returns a `string` view is rejected by every C++ emitter.
 - **Byte buffers (PSIR v32).** A `Pointer<u8>` parameter must be followed by a `u64` parameter holding its length
   (`[host return<i64>] host_recv([i32] fd, [Pointer<u8>] buffer, [u64] length)`); semantics rejects any other shape
   with `host definition Pointer<u8> parameter must be followed by its u64 length`. It lowers to the `bytes` host value

@@ -284,7 +284,9 @@ bool TypeChecker::validateDefinitionsFromStableIndexResolver(
             (!bytePointerParam &&
              (!canonicalHostTypeName(param.binding.typeName).has_value() ||
               !param.binding.typeTemplateArg.empty()))) {
-          return failHost("host definition parameter must be i32, i64, u64, f32, f64, bool, or string: " + param.name);
+          return failHost("host definition parameter must be i32, i64, u64, f32, f64, bool, or "
+                          "string (or i8, i16, u16, u32): " +
+                          param.name);
         }
       }
       // A `Pointer<u8>` reaches the host as a byte pointer whose length is the next parameter

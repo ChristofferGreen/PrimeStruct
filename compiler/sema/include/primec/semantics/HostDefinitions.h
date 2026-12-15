@@ -66,7 +66,7 @@ inline bool isHostBytePointerTypeText(std::string_view typeText) {
   return compact == "Pointer<u8>";
 }
 
-// Canonical host-boundary spelling ("i32", "i64", "u64", "u8", "f32", "f64", "bool", "string")
+// Canonical host-boundary spelling ("i32", "i64", "u64", "u8", "f32", "f64", "bool", "string", "text")
 // for a primitive type name, or nullopt when the type cannot cross the boundary.
 inline std::optional<std::string_view> canonicalHostTypeName(std::string_view typeName) {
   if (isHostStringTypeText(typeName)) {
@@ -86,6 +86,14 @@ inline std::optional<std::string_view> canonicalHostTypeName(std::string_view ty
   }
   if (typeName == "u8") {
     return "u8";
+  }
+  // `i8`, `i16` and `u16` cross as an `i32` and `u32` as an `i64`: the slot kind they live in. The lowering cuts a
+  // returned value back to the width.
+  if (typeName == "i8" || typeName == "i16" || typeName == "u16") {
+    return "i32";
+  }
+  if (typeName == "u32") {
+    return "i64";
   }
   if (typeName == "f32" || typeName == "float") {
     return "f32";

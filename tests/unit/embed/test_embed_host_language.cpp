@@ -381,4 +381,39 @@ TEST_CASE("primevm reports unbound host functions instead of crashing") {
 }
 #endif
 
+TEST_CASE("a host function takes an i16 and returns an i8 and a u32 cut to the width") {
+  ScriptEngine engine;
+  auto script = engine.compileSource("/host_narrow.prime", R"(
+[host return<i8>]
+host_narrow_i8([i16] value) {
+}
+
+[host return<u32>]
+host_narrow_u32([u16] value) {
+}
+
+[return<int>]
+main() {
+  [i8] a{host_narrow_i8(convert<i16>(-300))}
+  [u32] b{host_narrow_u32(convert<u16>(65535))}
+  if(equal(convert<i32>(a), 112) && equal(convert<i64>(b), 2963565408)) {
+    return(1)
+  }
+  return(0)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  int32_t seen = 0;
+  script.bind("host_narrow_i8", [&seen](int32_t v) {
+    seen = v;
+    return v - 100;
+  });
+  script.bind("host_narrow_u32",
+              [](int32_t v) { return static_cast<int64_t>(v) * 100000 + 5000000000; });
+  const auto result = script.run();
+  CHECK_MESSAGE(result.ok, result.diagnostics);
+  CHECK(seen == -300);
+  CHECK(result.exitCode == 1);
+}
+
 TEST_SUITE_END();

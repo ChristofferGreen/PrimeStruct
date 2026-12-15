@@ -175,7 +175,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | ready | ffi-core |
-| TODO-7675 | Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them | ready | ffi-core |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | blocked | ffi-core |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | blocked | ffi-core |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | blocked | ffi-core |
@@ -1078,21 +1077,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: core narrow fixed-width scalar types only; no `RawPointer<T>`, `/std/ffi`, or `[extern]` parsing yet.
   - children: TODO-7650 (frontend, semantics and spec), TODO-7654 (lowerer and VM: bindings, `convert<T>`, comparison), TODO-7651 (wrapping arithmetic, bitwise and shifts per width), TODO-7652 (`optcpp`/`optexe` emission), TODO-7653 (native arm64, native x86_64 and Wasm parity).
   - design (lang-a, 2026-12-14): no new IR opcode. `i8`, `i16` and `u16` live in `i32` slots and `u32` in an `i64` slot; after every operation that can leave the range the lowerer cuts the result back with the shifts and masks the IR already has (`i8`: `<< 24` then arithmetic `>> 24`; `i16`: `<< 16`, `>> 16`; `u16`: `& 0xFFFF`; `u32`: `& 0xFFFFFFFF` in the `i64` slot), as `u8` does with `ZextU8`; a zero-extended `u32` compares, divides and shifts right correctly with the signed `i64` operations, and a sign-extended `i8`/`i16` with the signed `i32` ones. Every backend therefore inherits wrapping parity from the ops it already implements; TODO-7653 proves it with the same program on each backend. Narrow scalars in struct fields, `array<T>` and `Pointer<T>` memory (the narrow loads and stores) are outside TODO-7619.
-
-- [~] TODO-7675: Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signature can take and return them
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while adding TODO-7654
-  - parallel_track: ffi-core
-  - scope: `canonicalHostTypeName` in `compiler/sema/include/primec/semantics/HostDefinitions.h` maps only `i32`, `i64`, `u64`, `u8`, `f32`, `f64`, `bool` and `string` to a host spelling, so a `[host]` function (and, later, an `[extern]` import, TODO-7620) cannot take or return an `i8`, `i16`, `u16` or `u32`. Add the four spellings, carry them through the host call lowering (an `i32` slot for the first three, an `i64` slot for `u32`) and the VM host-call marshaling, and reject a host return whose value is outside the width.
-  - acceptance:
-    - a `[host]` function with an `i16` parameter and a `u32` return runs on the VM, `--emit=optcpp` and `--emit=optexe` (`hostCType` gives `int16_t` and `uint32_t`) with the value cut to the width at the boundary
-    - a negative test: a host definition with an unsupported parameter type still names the type in its diagnostic
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the host spelling, the lowering of host calls with these types and the VM marshaling; foreign (`CallForeign`) imports are TODO-7622.
-  - repro: `[host] h([i16] x)` with a `main` calling it: `canonicalHostTypeName("i16")` is `nullopt`, so the definition is rejected as having an unsupported host type.
 
 - [ ] TODO-7631: Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases
   - owner: ai

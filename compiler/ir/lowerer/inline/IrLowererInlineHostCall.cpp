@@ -1,5 +1,7 @@
 #include "inline/IrLowererInlineHostCall.h"
 
+#include "operators/IrLowererNarrowIntegerCut.h"
+
 #include "calls/IrLowererFunctionAddress.h"
 #include "strings/IrLowererStringPushMarks.h"
 #include "collections/IrLowererCollectionRecordShapes.h"
@@ -42,6 +44,8 @@ struct HostCallSignature {
   IrHostImport hostImport;
   std::vector<bool> textStructParam;
   bool textStructResult = false;
+  // The narrow integer type a host function returns: the host gives an i32 or i64 and the result is cut to the width.
+  NarrowInteger narrowResult = NarrowInteger::None;
 };
 
 std::optional<IrHostValueKind> hostValueKind(std::string_view typeName) {
@@ -105,6 +109,7 @@ bool describeHostCall(const InlineCallContext &context, HostCallSignature &signa
       if (transform.name == "return" && transform.templateArgs.size() == 1) {
         returnKind = hostValueKind(transform.templateArgs.front());
         signature.textStructResult = isHostStringTypeText(transform.templateArgs.front());
+        signature.narrowResult = narrowIntegerForTypeName(transform.templateArgs.front());
       }
     }
     if (!returnKind.has_value()) {
@@ -288,6 +293,9 @@ bool emitInlineHostCall(const InlineCallContext &context) {
     imports.push_back(std::move(signature.hostImport));
   }
   function.instructions.push_back({IrOpcode::CallHost, importIndex});
+  emitNarrowIntegerCut(signature.narrowResult, [&](IrOpcode op, uint64_t imm) {
+    function.instructions.push_back({op, imm});
+  });
   if (signature.textStructResult) {
     return emitHostTextResult(context, imports);
   }

@@ -3408,6 +3408,7 @@ are left unarchived.
 | TODO-7666 | `convert<i8>`, `convert<i16>`, `convert<u16>` and `convert<u32>` of a float saturate at the target's range | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7667 | A struct field of type `i8`, `i16`, `u16` or `u32` is rejected with `unknown struct type for layout` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7670 | Delete the six production-dead storage resolvers of `IrLowererUninitializedTypeHelpers` and re-point their... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7675 | Host-boundary spelling of `i8`, `i16`, `u16` and `u32` (`canonicalHostTypeName`) so a host or extern signat... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7690 | Delete the transform readers and semantic-product coverage validators left after the binding fallbacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->
