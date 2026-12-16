@@ -727,9 +727,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
 
-- [ ] TODO-7905: The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a)
+- [~] TODO-7905: The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a)
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-16
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7885
   - parallel_track: gemini-audit
