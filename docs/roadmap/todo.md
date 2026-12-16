@@ -1157,9 +1157,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: validation and publication of the layout; the header `static_assert` is TODO-7812.
 
-- [ ] TODO-7812: Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe`
+- [~] TODO-7812: Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe`
   - owner: ai
-  - status: blocked
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7811
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7621
