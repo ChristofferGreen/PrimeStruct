@@ -111,6 +111,16 @@ TEST_CASE("optcpp copies a pointee out of VM slots into C storage around the cal
   CHECK(text.find("c_fill(void *)") == std::string::npos);
 }
 
+TEST_CASE(
+    "a foreign function cannot return a typed RawPointer, which would be read as a VM value") {
+  const CompileResult compiled =
+      compile("optexe", fixture("typed_result.prime"), scratch("typed_result"));
+  CHECK(compiled.status != 0);
+  CHECK(compiled.diagnostics.find(
+            "would be read as a VM value: declare it RawPointer<c_void> and read it with "
+            "readC<T>: /mylib/c_static_point") != std::string::npos);
+}
+
 TEST_CASE("a header that disagrees with the declaration fails at C++ compile time") {
   const CompileResult compiled = compile("optexe", fixture("bad.prime"), scratch("bad_header"));
   CHECK(compiled.status != 0);

@@ -27,6 +27,13 @@ mylib {
 
   [return<void>]
   c_bump([RawPointer<i32>] counter) {}
+
+  [return<RawPointer<c_void>>]
+  c_static_point() {}
+
+  [return<i32>]
+  c_point_x([RawPointer<c_void>] point) {}
+
 }
 
 [unsafe, effects(ffi), return<int>]
@@ -64,6 +71,23 @@ main() {
   /mylib/c_bump(rawFrom<i32>(location(counter)))
   if(counter != 12) {
     return(9)
+  }
+  [RawPointer<c_void>] owned{/mylib/c_static_point()}
+  [/mylib/Point] fromC{readC</mylib/Point>(owned)}
+  if(fromC.tag != 3) {
+    return(10)
+  }
+  if(fromC.x != -9) {
+    return(11)
+  }
+  if(fromC.w != 0.25) {
+    return(12)
+  }
+  [/mylib/Point mut] changed{fromC}
+  assign(changed.x, 41)
+  writeC</mylib/Point>(owned, changed)
+  if(/mylib/c_point_x(owned) != 41) {
+    return(13)
   }
   return(0)
 }

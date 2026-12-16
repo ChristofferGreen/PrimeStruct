@@ -1260,19 +1260,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the storage of `layout(c)` structs on the C++ emitters; the VM keeps its slots.
 
-- [~] TODO-7872: Read a `layout(c)` struct a foreign call returned a pointer to
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-16
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
-  - parallel_track: ffi-core
-  - scope: `RawPointer<S>` returned by C points at C-layout memory, but `read<S>(raw)` and `checked<S>` read VM slots (a 16-byte slot per field), so dereferencing it gives wrong fields. Make `read`/`write` of a `RawPointer<S>` to a `layout(c)` struct copy through the C layout (field offsets from the semantic product), or reject it with a named diagnostic until then. The call tests of the pointer leaf pass such a pointer back to C only.
-  - acceptance:
-    - a test reads a struct fields through a pointer a C function returned, on `optexe`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: reading and writing C-layout structs through raw pointers on the C++ emitters.
-
 - [ ] TODO-7632: Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic)
   - owner: ai
   - status: blocked

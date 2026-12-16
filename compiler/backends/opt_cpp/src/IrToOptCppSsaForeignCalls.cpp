@@ -79,6 +79,10 @@ std::string slotOf(const std::string &address, size_t slot) {
   return "*PS_R(" + address + " + " + std::to_string(slot * IrSlotBytes) + "u)";
 }
 
+bool isCopyPrimitive(const std::string &symbol) {
+  return symbol == "__ps_copy_from_c" || symbol == "__ps_copy_to_c";
+}
+
 bool marshalPointer(const SsaModule &module,
                     const IrForeignImport &import,
                     const std::string &pointee,
@@ -106,7 +110,7 @@ bool marshalPointer(const SsaModule &module,
       layout = &candidate;
     }
   }
-  if (layout == nullptr || import.header.empty()) {
+  if (layout == nullptr || (import.header.empty() && !isCopyPrimitive(import.symbol))) {
     error = "optexe needs the header of foreign function " + import.symbol +
             " to pass a pointer to " + pointee;
     return false;
@@ -135,6 +139,41 @@ bool marshalPointer(const SsaModule &module,
 
 } // namespace
 
+// `copyFromC` and `copyToC` of /std/ffi: the first argument is a C address, the second the address of the VM value. The
+// pointee is copied field by field between the two layouts, with the same code a pointer argument of a foreign call uses.
+bool SsaFunctionEmitter::emitCopyThroughC(const IrForeignImport &import,
+                                          const std::vector<std::string> &a,
+                                          std::string &error) {
+  const bool fromC = import.symbol == "__ps_copy_from_c";
+  const std::string pointee =
+      import.parameterPointees.size() < 2 ? std::string() : import.parameterPointees[1];
+  MarshalledPointer marshalled;
+  if (a.size() != 2 || pointee.empty() ||
+      !marshalPointer(module_, import, pointee, "psb", "(*psc)", marshalled, error)) {
+    if (error.empty()) {
+      error = "optexe cannot copy a value of this type through the C layout in " + function_.name;
+    }
+    return false;
+  }
+  std::string type;
+  if (const auto scalar = foreignScalarKindOfName(pointee)) {
+    type = foreignCType(*scalar);
+  } else if (pointee == "RawPointer") {
+    type = "void *";
+  } else {
+    type = pointee.substr(pointee.rfind('/') + 1);
+  }
+  line("{");
+  line("const uint64_t psa = " + a[0] + ";");
+  line("const uint64_t psb = " + a[1] + ";");
+  line("if (psa != 0 && psb != 0) {");
+  line(type + " *psc = reinterpret_cast<" + type + " *>(static_cast<uintptr_t>(psa));");
+  line(fromC ? marshalled.copyOut : marshalled.copyIn);
+  line("}");
+  line("}");
+  return true;
+}
+
 bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
                                          const std::vector<std::string> &a,
                                          std::string &error) {
@@ -146,6 +185,9 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
   if (a.size() != import.parameters.size()) {
     error = "optexe found a foreign call with the wrong argument count in " + function_.name;
     return false;
+  }
+  if (isCopyPrimitive(import.symbol)) {
+    return emitCopyThroughC(import, a, error);
   }
   std::string call = "::" + import.symbol + "(";
   std::string copyIn;

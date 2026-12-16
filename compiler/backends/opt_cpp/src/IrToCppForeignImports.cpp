@@ -124,6 +124,9 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
     if (!symbols.insert(import.symbol).second) {
       continue;
     }
+    if (import.symbol.rfind("__ps_", 0) == 0) {
+      continue; // a primitive the emitter expands in place
+    }
     if (pointers && !import.header.empty()) {
       // The header says which type the pointer points to (`sqlite3 *`), which a `void *` prototype would contradict;
       // the call converts to whatever the header declares.

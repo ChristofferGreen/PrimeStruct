@@ -30,6 +30,8 @@ void c_note(int32_t value);
 void c_fill(Point *out);
 int32_t c_sum(const Point *point);
 void *c_open(void);
+void *c_static_point(void);
+int32_t c_point_x(const Point *point);
 int32_t c_read(void *handle);
 int32_t c_get(void **out);
 void c_bump(int32_t *counter);

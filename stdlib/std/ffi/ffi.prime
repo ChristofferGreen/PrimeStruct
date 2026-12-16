@@ -76,6 +76,33 @@ write<T>([RawPointer<T>] raw, [T] value) {
   assign(dereference(target), value)
 }
 
+// A `RawPointer<T>` with a `T` other than `c_void` always points at a VM value (`rawFrom` of a local): `read`, `write`
+// and a foreign call that takes it go through VM slots (a 16-byte slot per field). Memory C owns has the C layout, where
+// the fields are packed at their own widths, so a foreign function that returns a pointer declares it `RawPointer<c_void>`
+// (a typed result is rejected) and `readC` and `writeC` copy a `[struct layout(c)]` declared in a
+// `[namespace extern(header=...)]` between that memory and a VM value, field by field. They run on the optimized C++
+// emitters only.
+[public unsafe_api extern(abi="c", symbol="__ps_copy_from_c") return<void>]
+copyFromC<T>([RawPointer<c_void>] source, [RawPointer<T>] target) {}
+
+[public unsafe_api extern(abi="c", symbol="__ps_copy_to_c") return<void>]
+copyToC<T>([RawPointer<c_void>] target, [RawPointer<T>] source) {}
+
+// The struct the C memory at `raw` holds.
+[public unsafe_api return<T> effects(ffi)]
+readC<T>([RawPointer<c_void>] raw) {
+  [T mut] value{T{}}
+  copyFromC<T>(raw, rawFrom<T>(location(value)))
+  return(value)
+}
+
+// Stores `value` into the C memory at `raw`.
+[public unsafe_api return<void> effects(ffi)]
+writeC<T>([RawPointer<c_void>] raw, [T] value) {
+  [T mut] copy{value}
+  copyToC<T>(raw, rawFrom<T>(location(copy)))
+}
+
 // The error a C++ call that throws becomes (`Result<T, CppError>`): the code is 0 when no code is known.
 [public struct]
 CppError() {

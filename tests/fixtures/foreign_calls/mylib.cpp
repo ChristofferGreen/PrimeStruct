@@ -68,4 +68,11 @@ int32_t c_get(void **out) {
 void c_bump(int32_t *counter) {
   *counter += 1;
 }
+static Point staticPoint = {3, -9, 0.25};
+void *c_static_point(void) {
+  return &staticPoint;
+}
+int32_t c_point_x(const Point *point) {
+  return point->x;
+}
 }

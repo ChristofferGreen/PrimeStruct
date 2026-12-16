@@ -379,7 +379,7 @@ or a semicolon if you intended to index.
   and back after it, so the callee fills them and the program sees the values (a null address passes as null). The
   C++ emitters then leave the prototype to the header. A struct passed or returned by value is rejected (`foreign
   parameter of type Pair is a struct passed by value, which is not supported yet`), as is a struct with a field that
-  is not a scalar.
+  is not a scalar. A pointer parameter typed `RawPointer<T>` (`T` not `c_void`) points at a VM value; a result is `RawPointer<c_void>` (a typed one is rejected) and `readC`/`writeC` of `/std/ffi` copy through the C layout (the `__ps_copy_from_c` and `__ps_copy_to_c` declarations, the one place an `extern` may be generic).
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

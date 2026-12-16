@@ -111,7 +111,12 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
     if (transform.name == "extern") {
       // A foreign declaration has no body; semantics requires it to be empty and typed.
       allowNoReturn = true;
-      if (!def.templateArgs.empty()) {
+      // The copy primitives of /std/ffi (symbols starting `__ps_`) are generic over what they copy.
+      bool compilerSymbol = false;
+      for (const std::string &argument : transform.arguments) {
+        compilerSymbol = compilerSymbol || argument.find("\"__ps_") != std::string::npos;
+      }
+      if (!def.templateArgs.empty() && !compilerSymbol) {
         return fail("extern declaration cannot be generic");
       }
       for (const auto &other : def.transforms) {

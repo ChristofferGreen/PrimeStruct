@@ -169,6 +169,18 @@ bool describeForeignCall(const InlineCallContext &context,
     resultType = spelledType(context, resultType);
     std::optional<IrForeignValueKind> kind = foreignScalarKind(resultType);
     if (!kind.has_value() && isRawPointerType(resultType)) {
+      // Memory a C function returns has the C layout, which a typed RawPointer<T> never means.
+      std::string pointee;
+      if (!foreignPointee(context, resultType, pointee)) {
+        return false;
+      }
+      if (!pointee.empty() && callee.fullPath.rfind("/std/ffi/", 0) != 0) {
+        error = "foreign result of type " + resultType +
+                " would be read as a VM value: declare it RawPointer<c_void> and read it with "
+                "readC<T>: " +
+                callee.fullPath;
+        return false;
+      }
       kind = IrForeignValueKind::Pointer;
     }
     if (!kind.has_value()) {

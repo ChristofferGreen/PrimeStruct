@@ -2660,7 +2660,7 @@ code`), indexed or borrowed, so it never stands for valid storage the way a `Poi
 checked conversion to `Maybe<Pointer<T>>`: `none` for the address 0 and `some` for every other address, on every backend. `some`
 means non-null and nothing more: `optexe` and native hold real machine addresses and cannot test them for liveness, so a
 stale or foreign address gives `some` and the VM does not answer differently (TODO-7758 revisits this with the C-ABI bridge).
-`read<T>(raw)` and `write<T>(raw, value)` read and write through the address, and `rawFrom<T>(pointer)` makes a raw
+A `RawPointer<T>` with a `T` other than `c_void` always points at a VM value (`rawFrom` of a local): `read`, `write` and a foreign call parameter of that type go through VM slots, and a foreign function that returns a typed pointer is rejected (`would be read as a VM value`). Memory C owns has the C layout, so such a function declares `RawPointer<c_void>`, and `readC<S>(raw)` and `writeC<S>(raw, value)` (`optcpp` and `optexe` only; `[unsafe_api]`, `effects(ffi)`) copy a `[struct layout(c)]` `S` between that memory and a VM value, field by field. `read<T>(raw)` and `write<T>(raw, value)` read and write through the address, and `rawFrom<T>(pointer)` makes a raw
 address of a pointer to hand to foreign code; all three are `[unsafe_api]`, so a safe definition cannot call them. A null
 or dangling address is the caller's fault: the VM faults on it by name, the C++ emitters and native leave it undefined, so
 call `checked` first. `CppError` carries an `i32` code (0 when none is known) for `Result<T, CppError>`.

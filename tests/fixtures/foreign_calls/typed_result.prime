@@ -1,0 +1,20 @@
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+
+  [return<RawPointer<Point>>]
+  c_static_point() {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [RawPointer<Point>] p{/mylib/c_static_point()}
+  return(0)
+}

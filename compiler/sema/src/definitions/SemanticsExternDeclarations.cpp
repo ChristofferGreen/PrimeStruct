@@ -80,7 +80,7 @@ std::string externDeclarationProblem(const Definition &def, bool isFreeFunction)
   if (findTransform(def, "host") != nullptr) {
     return "extern declaration cannot also be host";
   }
-  if (!def.templateArgs.empty()) {
+  if (!def.templateArgs.empty() && externMetadata(def).symbol.rfind("__ps_", 0) != 0) {
     return "extern declaration cannot be generic";
   }
   if (findTransform(def, "return") == nullptr) {
