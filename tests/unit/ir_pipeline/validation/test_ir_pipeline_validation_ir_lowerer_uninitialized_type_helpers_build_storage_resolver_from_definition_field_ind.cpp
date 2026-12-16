@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_transform_binding_fixture.h"
+#include "tests/support/ir_lowerer/IrLowererMadeStructNames.h"
 #include "test_ir_pipeline_validation_helpers.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 
@@ -142,11 +143,13 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
   primec::Expr selfExpr;
   selfExpr.setKind(primec::Expr::Kind::Name);
   selfExpr.setName("self");
+  primec::ir_lowerer::markLowererMadeLocalName(selfExpr, locals);
   CHECK(adapters.inferStructExprPath(selfExpr, locals) == "/pkg/Container");
 
   primec::Expr missingExpr;
   missingExpr.setKind(primec::Expr::Kind::Name);
   missingExpr.setName("missing");
+  primec::ir_lowerer::markLowererMadeLocalName(missingExpr, locals);
   CHECK(adapters.inferStructExprPath(missingExpr, locals).empty());
 
   primec::ir_lowerer::LocalInfo filePack;
@@ -193,6 +196,7 @@ TEST_CASE("ir lowerer bundled uninitialized adapters specialize vector local str
   primec::Expr valuesExpr;
   valuesExpr.setKind(primec::Expr::Kind::Name);
   valuesExpr.setName("values");
+  primec::ir_lowerer::markLowererMadeLocalName(valuesExpr, locals);
 
   const std::string inferredStructPath =
       adapters.inferStructExprPath(valuesExpr, locals);

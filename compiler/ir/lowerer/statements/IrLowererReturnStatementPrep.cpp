@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnStatementPrep.h"
+#include "core/IrLowererMadeStructNames.h"
 
 #include "statements/IrLowererReturnShapes.h"
 #include "flow/IrLowererFlowHelpers.h"
@@ -102,6 +103,7 @@ bool rewriteReturnedVectorPlace(const Expr &stmt,
   Expr copiedVectorExpr;
   copiedVectorExpr.setKind(Expr::Kind::Name);
   copiedVectorExpr.setName(copiedVectorName);
+  markLowererMadeLocalName(copiedVectorExpr, rewrite.locals);
   rewrite.stmt.mutableArgs().front() = std::move(copiedVectorExpr);
   rewritten = true;
   return true;

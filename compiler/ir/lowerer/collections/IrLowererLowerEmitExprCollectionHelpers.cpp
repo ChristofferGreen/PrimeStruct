@@ -1,4 +1,5 @@
 #include "collections/IrLowererLowerEmitExprCollectionHelpers.h"
+#include "core/IrLowererMadeStructNames.h"
 
 #include "access/IrLowererCountAccessClassifiers.h"
 #include "flow/IrLowererFlowHelpers.h"
@@ -699,10 +700,10 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     Expr rewrittenReceiver;
     rewrittenReceiver.setKind(Expr::Kind::Name);
     rewrittenReceiver.setName("__collection_receiver_" + std::to_string(materializedInfo.index));
-    rewrittenExpr.mutableArgs().front() = rewrittenReceiver;
-
     ir_lowerer::LocalMap rewrittenLocals = localsIn;
     rewrittenLocals.emplace(rewrittenReceiver.mutableName(), materializedInfo);
+    ir_lowerer::markLowererMadeLocalName(rewrittenReceiver, rewrittenLocals);
+    rewrittenExpr.mutableArgs().front() = rewrittenReceiver;
     return emitExpr(rewrittenExpr, rewrittenLocals);
   };
   if (const auto materializedReceiverResult = emitMaterializedCollectionReceiverExpr(expr);

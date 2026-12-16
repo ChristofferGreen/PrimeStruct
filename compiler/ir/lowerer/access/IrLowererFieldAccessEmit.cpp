@@ -1,4 +1,5 @@
 #include "access/IrLowererFieldAccessEmit.h"
+#include "core/IrLowererMadeStructNames.h"
 
 #include <optional>
 #include <utility>
@@ -116,6 +117,7 @@ FieldAccessEmitter::tryEmitScalarFieldOfTemporary(const std::string &temporaryRe
   receiverName.setKind(Expr::Kind::Name);
   receiverName.setName("__temporary_receiver_" + std::to_string(receiverPtrLocal));
   receiverName.setNamespacePrefix(receiver_.namespacePrefix());
+  markLowererMadeStructName(receiverName, temporaryReceiverStruct);
   fieldLocals.emplace(receiverName.mutableName(), receiverInfo);
   if (!s_.emitExpr(fieldExpr, fieldLocals)) {
     return false;
@@ -158,6 +160,7 @@ FieldAccessEmitter::tryEmitFieldOfStatementTemporary(const std::string &temporar
   if (!emitStatementLifetimeBinding(s_.setupStage, s_.emitStatement, hiddenBinding, readLocals)) {
     return false;
   }
+  markLowererMadeLocalName(fieldExpr.mutableArgs().front(), readLocals);
   return s_.emitExpr(fieldExpr, readLocals);
 }
 

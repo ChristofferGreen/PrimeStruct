@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "tests/support/ir_lowerer/IrLowererMadeStructNames.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
@@ -71,6 +72,7 @@ TEST_CASE("ir lowerer uninitialized type helpers infer dereference expression st
   primec::Expr ptrExpr;
   ptrExpr.setKind(primec::Expr::Kind::Name);
   ptrExpr.setName("ptr");
+  primec::ir_lowerer::markLowererMadeLocalName(ptrExpr, locals);
 
   primec::Expr dereferenceExpr;
   dereferenceExpr.setKind(primec::Expr::Kind::Call);
@@ -135,6 +137,7 @@ TEST_CASE("ir lowerer uninitialized type helpers only infer namespaced internal 
   primec::Expr ptrExpr;
   ptrExpr.setKind(primec::Expr::Kind::Name);
   ptrExpr.setName("ptr");
+  primec::ir_lowerer::markLowererMadeLocalName(ptrExpr, locals);
   primec::Expr locationExpr;
   locationExpr.setKind(primec::Expr::Kind::Call);
   locationExpr.setName("location");
@@ -556,13 +559,25 @@ TEST_CASE("ir lowerer uninitialized type helpers use HIR source types") {
                                       fieldIndex,
                                       resolveStructFieldSlot)
             .empty());
-  CHECK(inferStructExprPathViaInferer(makeNameExpr("value", 0),
+  // A name the lowerer made for a local of its own carries the mark of that local's struct path.
+  primec::Expr lowererMadeName = makeNameExpr("value", 0);
+  primec::ir_lowerer::markLowererMadeLocalName(lowererMadeName, locals);
+  CHECK(inferStructExprPathViaInferer(lowererMadeName,
                                       locals,
                                       defMap,
                                       resolveStructTypeName,
                                       resolveExprPath,
                                       fieldIndex,
                                       resolveStructFieldSlot) == "/pkg/StalePair");
+  // A name with neither an HIR node nor a mark has no struct path.
+  CHECK(inferStructExprPathViaInferer(makeNameExpr("value", 0),
+                                      locals,
+                                      defMap,
+                                      resolveStructTypeName,
+                                      resolveExprPath,
+                                      fieldIndex,
+                                      resolveStructFieldSlot)
+            .empty());
   // A call with no node id is not read from the stale return transform any more.
   CHECK(inferStructExprPathViaInferer(makeCallExpr(0),
                                       locals,

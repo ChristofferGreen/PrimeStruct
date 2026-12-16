@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementDispatch.h"
+#include "core/IrLowererMadeStructNames.h"
 
 #include <algorithm>
 
@@ -124,6 +125,7 @@ bool emitStatementWithTemporaries(const StatementServices &s,
       Expr nameExpr;
       nameExpr.setKind(Expr::Kind::Name);
       nameExpr.setName(hiddenName);
+      markLowererMadeLocalName(nameExpr, fieldReturnLocals);
       fieldReturn = stmt;
       fieldReturn->mutableArgs().front() = std::move(nameExpr);
     } else if (s.activeInlineContext->resultOwnsLiteralElements &&

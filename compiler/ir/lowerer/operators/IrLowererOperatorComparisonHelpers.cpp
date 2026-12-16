@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorComparisonHelpers.h"
+#include "core/IrLowererMadeStructNames.h"
 
 #include "core/IrLowererHelpers.h"
 
@@ -60,6 +61,8 @@ bool emitStringEqualityComparison(const Expr &expr,
   Expr otherNameExpr;
   otherNameExpr.setKind(Expr::Kind::Name);
   otherNameExpr.setName(otherName);
+  markLowererMadeLocalName(selfNameExpr, locals);
+  markLowererMadeLocalName(otherNameExpr, locals);
 
   auto makeCountExpr = [](const Expr &receiver) {
     Expr countExpr;

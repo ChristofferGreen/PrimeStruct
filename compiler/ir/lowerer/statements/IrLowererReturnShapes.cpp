@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnShapes.h"
+#include "core/IrLowererMadeStructNames.h"
 
 #include "collections/IrLowererCollectionRecordShapes.h"
 #include "inference/IrLowererLowerInferenceSharedHelpers.h"
@@ -258,6 +259,7 @@ bool emitRealCallVectorReturn(const Expr &returnStmt,
   Expr nameExpr;
   nameExpr.setKind(Expr::Kind::Name);
   nameExpr.setName(tempName);
+  markLowererMadeLocalName(nameExpr, rewrittenLocals);
   rewrittenStmt.mutableArgs().front() = std::move(nameExpr);
   return true;
 }

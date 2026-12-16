@@ -4,6 +4,7 @@
 
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirScope.h"
+#include "core/IrLowererMadeStructNames.h"
 #include "inference/IrLowererHirStructPath.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/SoaPathHelpers.h"
@@ -20,6 +21,10 @@ std::string resolveHirExprStructPath(const Expr &expr,
                                      const ResolveStructTypeNameFn &resolveStructTypeName,
                                      bool &hasHirTypeOut) {
   hasHirTypeOut = false;
+  if (const std::string *madePath = lowererMadeStructPath(expr); madePath != nullptr) {
+    hasHirTypeOut = true;
+    return *madePath;
+  }
   const HirIndex *index = currentHirIndex();
   if (index == nullptr || expr.semanticNodeId == 0) {
     return "";
@@ -69,18 +74,7 @@ std::string inferStructExprPath(const Expr &expr,
   if (hasHirType) {
     return hirStructPath;
   }
-  // An expression the lowerer made has no HIR node: a name is a local of the lowerer or a struct, and the soa helpers
-  // `location` and `dereference` are their argument.
-  const std::string nameStructPath = inferStructPathFromNameExpr(expr, locals);
-  if (!nameStructPath.empty()) {
-    return nameStructPath;
-  }
-  if (expr.kind() == Expr::Kind::Name) {
-    std::string resolvedTypePath;
-    return resolveStructTypeName(expr.name(), expr.namespacePrefix(), resolvedTypePath)
-               ? resolvedTypePath
-               : std::string();
-  }
+  // The soa helpers `location` and `dereference` the lowerer builds around an expression are their argument.
   if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.args().size() == 1) {
     const std::string scopedCallPath = resolveScopedCallPath(expr);
     const std::string soaModule =
@@ -93,6 +87,7 @@ std::string inferStructExprPath(const Expr &expr,
       }
     }
   }
+  // Any other expression has no struct path: the lowerer marks the names it makes (markLowererMadeStructName).
   return "";
 }
 

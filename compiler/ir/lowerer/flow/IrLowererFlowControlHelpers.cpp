@@ -3,6 +3,7 @@
 
 #include "bindings/IrLowererBindingTypeHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererMadeStructNames.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -82,6 +83,7 @@ bool emitDestroyHelperFromPtr(
   Expr receiverExpr;
   receiverExpr.setKind(Expr::Kind::Name);
   receiverExpr.setName(receiverName);
+  markLowererMadeStructName(receiverExpr, structPath);
 
   Expr destroyCallExpr;
   destroyCallExpr.setKind(Expr::Kind::Call);
@@ -139,10 +141,12 @@ bool emitMoveHelperFromPtrs(
   Expr receiverExpr;
   receiverExpr.setKind(Expr::Kind::Name);
   receiverExpr.setName(receiverName);
+  markLowererMadeStructName(receiverExpr, structPath);
 
   Expr sourceExpr;
   sourceExpr.setKind(Expr::Kind::Name);
   sourceExpr.setName(sourceName);
+  markLowererMadeStructName(sourceExpr, structPath);
 
   Expr moveCallExpr;
   moveCallExpr.setKind(Expr::Kind::Call);

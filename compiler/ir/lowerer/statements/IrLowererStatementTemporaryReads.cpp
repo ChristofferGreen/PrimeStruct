@@ -6,6 +6,7 @@
 #include "bindings/IrLowererBindingTypeHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererMadeStructNames.h"
 #include "statements/IrLowererReturnShapes.h"
 #include "collections/IrLowererReturnedArray.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -233,11 +234,16 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
     if (!emitStatementLifetimeBinding(s.setupStage, s.emitStatement, hiddenBinding, readLocals)) {
       return false;
     }
+    markLowererMadeLocalName(readCopy->mutableArgs().front(), readLocals);
     return s.emitExpr(readExpr, readLocals);
   }
   s.pushFileScope();
   LocalMap readLocals = localsIn;
-  if (!s.emitStatement(hiddenBinding, readLocals) || !s.emitExpr(readExpr, readLocals)) {
+  if (!s.emitStatement(hiddenBinding, readLocals)) {
+    return false;
+  }
+  markLowererMadeLocalName(readCopy->mutableArgs().front(), readLocals);
+  if (!s.emitExpr(readExpr, readLocals)) {
     return false;
   }
   const int32_t resultLocal = s.allocTempLocal();
@@ -288,6 +294,7 @@ RuleResult tryEmitReadOfCallResult(const StatementTemporaryServices &s,
   if (!emitStatementLifetimeBinding(s.setupStage, s.emitStatement, hiddenBinding, readLocals)) {
     return false;
   }
+  markLowererMadeLocalName(methodExpr.mutableArgs().front(), readLocals);
   return s.emitExpr(methodExpr, readLocals);
 }
 
@@ -324,6 +331,7 @@ RuleResult tryEmitMethodOnFieldOfCallResult(const StatementTemporaryServices &s,
   if (!emitStatementLifetimeBinding(s.setupStage, s.emitStatement, hiddenBinding, readLocals)) {
     return false;
   }
+  markLowererMadeLocalName(rewrite->mutableArgs().front(), readLocals);
   return s.emitExpr(methodExpr, readLocals);
 }
 
