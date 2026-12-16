@@ -1234,6 +1234,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: native and Wasm tests of the TODO-7711 cases; other containers of narrow types are separate.
 
+- [ ] TODO-7908: Nested `layout(c)` struct fields in by-value and pointer foreign calls
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7871
+  - parallel_track: ffi-core
+  - scope: A `layout(c)` struct passed by value or by pointer to a foreign call, or returned by value, may only have scalar fields; a field that is another struct is rejected (`foreign parameter of type X has field f that is not a scalar, which is not supported yet`). Marshal a nested `layout(c)` field recursively in `marshalPointer` (`IrToOptCppSsaForeignCalls.cpp`) using the nested struct's slot offsets. Repro: a `layout(c)` `Line` with two `Point` fields passed by value to a C function.
+  - acceptance:
+    - compile-run `optexe` tests: a nested struct passed by value, by pointer and returned by value
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: nested `layout(c)` structs of scalars; arrays and unions stay unsupported.
+
 - [ ] TODO-7876: Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere
   - owner: ai
   - status: ready
