@@ -17,7 +17,6 @@ using BindingValueKindFromTransformsFn =
 struct BindingTypeAdapters {
   BindingKindFromTransformsFn bindingKind{};
   ExprPredicateFn isBindingMutable{};
-  ExprPredicateFn hasExplicitBindingTypeTransform{};
   ExprPredicateFn isStringBinding{};
   ExprPredicateFn isFileErrorBinding{};
   BindingValueKindFromTransformsFn bindingValueKind{};

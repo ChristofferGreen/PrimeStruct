@@ -9,7 +9,6 @@ namespace primec::ir_lowerer {
 
 bool isBindingMutable(const Expr &expr);
 bool isBindingQualifierName(const std::string &name);
-bool hasExplicitBindingTypeTransform(const Expr &expr);
 bool extractFirstBindingTypeTransform(const Expr &expr,
                                       std::string &typeNameOut,
                                       std::vector<std::string> &templateArgsOut);

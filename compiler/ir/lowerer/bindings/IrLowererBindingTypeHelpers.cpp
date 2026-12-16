@@ -795,13 +795,6 @@ BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgr
     BindingFallbackReads.fetch_add(1);
     return LocalInfo::Kind::Value;
   };
-  // Whether a binding spells a type, from the HIR local the binding declares. The `this` of a struct helper is a reference
-  // to its struct, and a copy of a binding names that binding's local and spells its type from the semantic product. A
-  // binding the lowerer built around an expression spells a type when it carries one; one the HIR knows nothing of answers
-  // false and is counted.
-  adapters.hasExplicitBindingTypeTransform = [](const Expr &expr) {
-    return bindingSpellsTypeInHir(expr);
-  };
   adapters.isStringBinding = [](const Expr &expr) {
     if (isStructHelperThisParam(expr)) {
       return false;

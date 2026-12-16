@@ -29,7 +29,6 @@ struct BindingLocalInfoServices {
   std::string &error;
   const std::unordered_map<std::string, const Definition *> &defMap;
   ExprPredicateFn isBindingMutable;
-  ExprPredicateFn hasExplicitBindingTypeTransform;
   ResolveMethodCallDefinitionFn resolveMethodCallDefinition;
   ResolveDefinitionCallFn resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;

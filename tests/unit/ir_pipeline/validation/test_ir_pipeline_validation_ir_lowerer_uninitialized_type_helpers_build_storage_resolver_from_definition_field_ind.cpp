@@ -218,27 +218,6 @@ TEST_CASE("ir lowerer binding transform helpers classify qualifiers and mutabili
   CHECK_FALSE(primec::ir_lowerer::isBindingMutable(bindingExpr));
 }
 
-TEST_CASE("ir lowerer binding transform helpers detect explicit binding types") {
-  primec::Expr expr;
-
-  primec::Transform effects;
-  effects.name = "effects";
-  effects.arguments = {"io_out"};
-  expr.mutableTransforms().push_back(effects);
-
-  primec::Transform qualifier;
-  qualifier.name = "public";
-  expr.mutableTransforms().push_back(qualifier);
-
-  CHECK_FALSE(primec::ir_lowerer::hasExplicitBindingTypeTransform(expr));
-
-  primec::Transform typed;
-  typed.name = "array";
-  typed.templateArgs = {"i64"};
-  expr.mutableTransforms().push_back(typed);
-  CHECK(primec::ir_lowerer::hasExplicitBindingTypeTransform(expr));
-}
-
 TEST_CASE("ir lowerer binding transform helpers extract first binding type transform") {
   primec::Expr expr;
 
@@ -563,7 +542,7 @@ TEST_CASE("ir lowerer binding type helpers build bundled setup adapters") {
   primec::Transform stringTransform;
   stringTransform.name = "string";
   stringExpr.mutableTransforms().push_back(stringTransform);
-  CHECK(adapters.hasExplicitBindingTypeTransform(stringExpr));
+  CHECK(primec::ir_lowerer::bindingSpellsTypeInHir(stringExpr));
   CHECK(adapters.isStringBinding(stringExpr));
   CHECK_FALSE(adapters.isFileErrorBinding(stringExpr));
 
@@ -636,7 +615,7 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic product temporary fac
   tempVectorCall.semanticNodeId = 17;
   tempVectorCall.sourceLine = 12;
   tempVectorCall.sourceColumn = 7;
-  CHECK(adapters.hasExplicitBindingTypeTransform(tempVectorCall));
+  CHECK(primec::ir_lowerer::bindingSpellsTypeInHir(tempVectorCall));
   CHECK(adapters.bindingKind(tempVectorCall) == primec::ir_lowerer::LocalInfo::Kind::Vector);
   CHECK(adapters.bindingValueKind(tempVectorCall, primec::ir_lowerer::LocalInfo::Kind::Vector) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
@@ -744,7 +723,7 @@ TEST_CASE("ir lowerer binding type adapters resolve interned binding type ids be
   tempVectorCall.setKind(primec::Expr::Kind::Call);
   tempVectorCall.setName("makeVec");
   tempVectorCall.semanticNodeId = 31;
-  CHECK(adapters.hasExplicitBindingTypeTransform(tempVectorCall));
+  CHECK(primec::ir_lowerer::bindingSpellsTypeInHir(tempVectorCall));
   CHECK(adapters.bindingKind(tempVectorCall) == primec::ir_lowerer::LocalInfo::Kind::Vector);
   CHECK(adapters.bindingValueKind(tempVectorCall, primec::ir_lowerer::LocalInfo::Kind::Vector) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Int64);
@@ -914,7 +893,7 @@ TEST_CASE("ir lowerer binding type helpers stop using transform fallback for sem
   vectorTransform.name = "vector";
   vectorTransform.templateArgs = {"i64"};
   tempVectorCall.mutableTransforms().push_back(vectorTransform);
-  CHECK_FALSE(adapters.hasExplicitBindingTypeTransform(tempVectorCall));
+  CHECK_FALSE(primec::ir_lowerer::bindingSpellsTypeInHir(tempVectorCall));
   CHECK(adapters.bindingKind(tempVectorCall) == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(adapters.bindingValueKind(tempVectorCall, primec::ir_lowerer::LocalInfo::Kind::Value) ==
         primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -931,7 +910,7 @@ TEST_CASE("ir lowerer binding type helpers stop using transform fallback for sem
   info.kind = primec::ir_lowerer::LocalInfo::Kind::Reference;
   info.valueKind = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   adapters.setReferenceArrayInfo(tempRefCall, info);
-  CHECK_FALSE(adapters.hasExplicitBindingTypeTransform(tempRefCall));
+  CHECK_FALSE(primec::ir_lowerer::bindingSpellsTypeInHir(tempRefCall));
   CHECK_FALSE(info.referenceToArray);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }
@@ -1002,11 +981,11 @@ TEST_CASE("ir lowerer binding type helpers treat semantic local-auto facts as no
   primec::Transform explicitTransform;
   explicitTransform.name = "i32";
   localAutoBinding.mutableTransforms().push_back(explicitTransform);
-  // TODO-4900: verified current behavior - hasExplicitBindingTypeTransform
+  // TODO-4900: verified current behavior - bindingSpellsTypeInHir
   // now reports true here even though a matching localAutoFacts entry is
   // published for this semanticNodeId; not deeply root-caused given time
   // constraints, flagged for follow-up.
-  CHECK(adapters.hasExplicitBindingTypeTransform(localAutoBinding));
+  CHECK(primec::ir_lowerer::bindingSpellsTypeInHir(localAutoBinding));
 }
 
 TEST_CASE("ir lowerer count access helpers classify entry args and count calls") {

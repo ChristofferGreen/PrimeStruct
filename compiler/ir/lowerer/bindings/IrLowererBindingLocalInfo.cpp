@@ -92,7 +92,6 @@ bool inferResultFromInitializer(const BindingLocalInfoInput &in,
                                 LocalInfo &info) {
   std::string &error = services.error;
   const auto &callResolutionAdapters = services.callResolutionAdapters;
-  const auto &hasExplicitBindingTypeTransform = services.hasExplicitBindingTypeTransform;
   const auto &resolveMethodCallDefinition = services.resolveMethodCallDefinition;
   const auto &resolveDefinitionCall = services.resolveDefinitionCall;
   const auto &getReturnInfo = services.getReturnInfo;
@@ -101,7 +100,7 @@ bool inferResultFromInitializer(const BindingLocalInfoInput &in,
   const Expr &stmt = in.stmt;
   const Expr &init = in.init;
   const LocalMap &localsIn = in.localsIn;
-  if (!semanticLocalAutoBinding && !hasExplicitBindingTypeTransform(stmt) &&
+  if (!semanticLocalAutoBinding && !bindingSpellsTypeInHir(stmt) &&
       info.kind == LocalInfo::Kind::Value) {
     ResultExprInfo inferredResultInfo;
     if (resolveResultExprInfoFromLocals(
@@ -146,7 +145,6 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
                                     LocalInfo &info) {
   std::string &error = services.error;
   const auto &callResolutionAdapters = services.callResolutionAdapters;
-  const auto &hasExplicitBindingTypeTransform = services.hasExplicitBindingTypeTransform;
   const auto &resolveMethodCallDefinition = services.resolveMethodCallDefinition;
   const auto &resolveDefinitionCall = services.resolveDefinitionCall;
   const auto &getReturnInfo = services.getReturnInfo;
@@ -155,7 +153,7 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
   const Expr &stmt = in.stmt;
   const Expr &init = in.init;
   const LocalMap &localsIn = in.localsIn;
-  if (semanticLocalAutoBinding || hasExplicitBindingTypeTransform(stmt) ||
+  if (semanticLocalAutoBinding || bindingSpellsTypeInHir(stmt) ||
       info.kind != LocalInfo::Kind::Value || info.isResult || info.isFileHandle) {
     return true;
   }

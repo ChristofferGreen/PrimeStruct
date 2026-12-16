@@ -152,7 +152,6 @@ of sync with them.
 | TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | ready | gemini-audit |
 | TODO-7705 | Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer | blocked | gemini-audit |
 | TODO-7823 | Move the remaining `IrLowererUninitialized*` functions to their families and delete the five files | ready | gemini-audit |
-| TODO-7776 | Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -758,20 +757,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the five files and their includers.
-
-- [~] TODO-7776: Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-15
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
-  - parallel_track: gemini-audit
-  - scope: `hasExplicitBindingTypeTransform` is an `ExprPredicateFn` that the lowerer threads through its services. After TODO-7771 the adapter answers from the HIR flag, so each family can ask the HIR directly and drop the parameter. Files: `bindings/IrLowererBindingLocalInfo.{h,cpp}`, `IrLowererBindingStatement.cpp`, `pipeline/IrLowererLower.cpp`, `IrLowererLowerSetupStage.cpp`, `IrLowererLowerReturnEmitStage.{h,cpp}`, `structs/IrLowererStructBinding.cpp`; then delete the lowerer helper `ir_lowerer::hasExplicitBindingTypeTransform` in `bindings/IrLowererBindingTransformHelpers.{h,cpp}` (the sema and parser helpers of the same name stay) and the `BindingTypeAdapters::hasExplicitBindingTypeTransform` member. The helper delete was waiting for TODO-7822 (done): about 7,000 bindings the lowerer builds around an expression (`__task_argument_*`, `__vector_read_*`, `__temporary_receiver_*`, `__returned_array_*`, unnamed ones) have no HIR local, and the adapter still asks the helper for them until TODO-7822 types them at creation (found while finishing TODO-7771).
-  - acceptance:
-    - no lowerer file takes, stores or defines `hasExplicitBindingTypeTransform` (the sema and parser helpers stay)
-    - the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the files named here.
 
 - [ ] TODO-7705: Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from the lowerer
   - owner: ai

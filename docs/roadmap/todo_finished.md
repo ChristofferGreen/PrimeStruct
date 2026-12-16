@@ -3427,6 +3427,7 @@ are left unarchived.
 | TODO-7773 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inline family (`inline/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7774 | Drop the `hasExplicitBindingTypeTransform` plumbing of the inference family (`inference/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7775 | Drop the `hasExplicitBindingTypeTransform` plumbing of the flow and operator families (`flow/`, `operators/`) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7776 | Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delet... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7781 | Add the `ffi` effect: not in the default set, and rejected under `--profile build` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7782 | Parse `[extern(symbol=..., abi=...)]` function declarations: empty body, implicit `[unsafe_api]` and `effec... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7783 | Parse `[namespace extern(abi=..., lib=..., header=...)]` and let its declarations inherit it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |

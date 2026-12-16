@@ -21,22 +21,6 @@ bool isBindingQualifierName(const std::string &name) {
          name == "align_bytes" || name == "align_kbytes";
 }
 
-bool hasExplicitBindingTypeTransform(const Expr &expr) {
-  for (const auto &transform : expr.transforms()) {
-    if (transform.name == "effects" || transform.name == "capabilities") {
-      continue;
-    }
-    if (isBindingQualifierName(transform.name)) {
-      continue;
-    }
-    if (!transform.arguments.empty()) {
-      continue;
-    }
-    return true;
-  }
-  return false;
-}
-
 bool extractFirstBindingTypeTransform(const Expr &expr,
                                       std::string &typeNameOut,
                                       std::vector<std::string> &templateArgsOut) {
