@@ -408,7 +408,7 @@ main() {
   REQUIRE(scoreRefs != nullptr);
   REQUIRE(scoreRefs->parameters.size() == 1);
 
-  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   const auto *bindingFact = primec::ir_lowerer::findSemanticProductBindingFact(
@@ -943,7 +943,7 @@ main() {
   REQUIRE(binding != nullptr);
   REQUIRE(binding->args().size() == 1);
 
-  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 
@@ -1019,7 +1019,7 @@ main([array<string>] args) {
   const auto resolveDefinitionCall =
       primec::ir_lowerer::makeResolveDefinitionCall(
           defMap, callResolutionAdapters.resolveExprPath, &semanticProgram);
-  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 
@@ -1079,7 +1079,7 @@ main([array<string>] args) {
   REQUIRE(dumpWordsDef != nullptr);
   REQUIRE(dumpWordsDef->parameters.size() == 1);
 
-  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 
@@ -1154,7 +1154,7 @@ main() {
   const auto resolveDefinitionCall =
       primec::ir_lowerer::makeResolveDefinitionCall(
           defMap, callResolutionAdapters.resolveExprPath, &semanticProgram);
-  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 
@@ -1247,7 +1247,7 @@ main() {
   REQUIRE(binding != nullptr);
   REQUIRE(binding->args().size() == 1);
 
-  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 

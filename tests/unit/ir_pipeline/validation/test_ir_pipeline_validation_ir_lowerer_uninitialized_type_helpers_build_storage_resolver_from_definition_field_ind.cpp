@@ -607,7 +607,7 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic product temporary fac
   // The binding adapters answer from the HIR of the program.
   HirNodeTypesScope hir;
   hir.local(17, "vector<i64>", true).local(23, "Reference<array<i64>>").install();
-  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::Expr tempVectorCall;
   tempVectorCall.setKind(primec::Expr::Kind::Call);
@@ -717,7 +717,7 @@ TEST_CASE("ir lowerer binding type adapters resolve interned binding type ids be
       .local(41, "string")
       .local(43, "FileError")
       .install();
-  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::Expr tempVectorCall;
   tempVectorCall.setKind(primec::Expr::Kind::Call);
@@ -795,7 +795,7 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic collection specializa
   HirNodeTypesScope hir;
   hir.local(119, "Reference<map<i32, i64>>").local(120, "Reference<soa<Particle>>").install();
 
-  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::Expr tempMapCall;
   tempMapCall.setKind(primec::Expr::Kind::Call);
@@ -854,7 +854,7 @@ TEST_CASE("ir lowerer binding type helpers prefer semantic collection specializa
       });
   semanticProgram.publishedRoutingLookups.collectionSpecializationIndicesByExpr.emplace(120, 1);
 
-  adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  adapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::Expr tempSoaRefCall;
   tempSoaRefCall.setKind(primec::Expr::Kind::Call);
@@ -883,7 +883,7 @@ TEST_CASE("ir lowerer binding type helpers stop using transform fallback for sem
   // An expression with a node id is answered from the HIR, not from the transforms it carries.
   HirNodeTypesScope hir;
   hir.local(91, "/pkg/Point").local(92, "Reference</pkg/Point>").install();
-  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::Expr tempVectorCall;
   tempVectorCall.setKind(primec::Expr::Kind::Call);
@@ -971,7 +971,7 @@ TEST_CASE("ir lowerer binding type helpers treat semantic local-auto facts as no
   // The binding adapters answer from the HIR of the program.
   HirNodeTypesScope hir;
   hir.local(114, "i32", true).install();
-  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters(&semanticProgram);
+  auto adapters = primec::ir_lowerer::makeBindingTypeAdapters();
 
   primec::Expr localAutoBinding;
   localAutoBinding.setKind(primec::Expr::Kind::Call);

@@ -26,7 +26,7 @@ struct BindingTypeAdapters {
 // How many times a binding adapter answered from the semantic product or the transforms because the HIR had no type for the
 // binding. A lowering that reads every binding from the HIR leaves it unchanged.
 uint64_t bindingFallbackReadCount();
-BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgram = nullptr);
+BindingTypeAdapters makeBindingTypeAdapters();
 // The `this` parameter the lowerer builds for a struct helper (`makeStructHelperThisParam`): a reference to the struct.
 bool isStructHelperThisParam(const Expr &expr);
 

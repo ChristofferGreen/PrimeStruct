@@ -3447,6 +3447,7 @@ are left unarchived.
 | TODO-7833 | `optcpp` and `optexe` emit `CallForeign` as direct C calls and run against a linked C library | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7834 | `RawPointer<T>` and `layout(c)` structs through foreign calls on `optcpp` and `optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7850 | Drop the unused `semanticProgram` and `resolveExprPath` parameters of `makeUninitializedResolutionAdapters`... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
+| TODO-7870 | Drop the unused semantic-product index and `semanticProgram` parameter of `makeBindingTypeAdapters` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 
 <!-- INDEX-END -->
 

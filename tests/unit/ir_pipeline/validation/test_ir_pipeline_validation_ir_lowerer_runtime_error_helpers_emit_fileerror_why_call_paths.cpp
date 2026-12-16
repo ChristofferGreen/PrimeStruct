@@ -681,7 +681,7 @@ TEST_CASE("ir lowerer setup math helpers keep semantic product FileError binding
   HirNodeTypesScope hir;
   hir.local(33, "FileError").install();
 
-  const auto adapters = primec::ir_lowerer::makeSetupMathAndBindingAdapters(true, &semanticProgram);
+  const auto adapters = primec::ir_lowerer::makeSetupMathAndBindingAdapters(true);
 
   primec::Expr helperResultCall;
   helperResultCall.setKind(primec::Expr::Kind::Call);

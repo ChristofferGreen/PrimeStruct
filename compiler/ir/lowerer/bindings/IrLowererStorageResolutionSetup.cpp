@@ -260,7 +260,6 @@ bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
   }
   if (!buildSetupMathTypeStructAndUninitializedResolutionSetup(
           hasMathImport,
-          semanticProgram,
           structNames,
           importAliases,
           structReserveHint,
@@ -282,28 +281,7 @@ bool buildSetupMathTypeStructAndUninitializedResolutionSetup(
     const std::unordered_map<std::string, const Definition *> &defMap,
     SetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error) {
-  return buildSetupMathTypeStructAndUninitializedResolutionSetup(hasMathImport,
-                                                                 nullptr,
-                                                                 structNames,
-                                                                 importAliases,
-                                                                 structReserveHint,
-                                                                 enumerateStructLayoutFields,
-                                                                 defMap,
-                                                                 out,
-                                                                 error);
-}
-
-bool buildSetupMathTypeStructAndUninitializedResolutionSetup(
-    bool hasMathImport,
-    const SemanticProgram *semanticProgram,
-    const std::unordered_set<std::string> &structNames,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    SetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error) {
-  out.setupMathAndBindingAdapters = makeSetupMathAndBindingAdapters(hasMathImport, semanticProgram);
+  out.setupMathAndBindingAdapters = makeSetupMathAndBindingAdapters(hasMathImport);
   if (!buildSetupTypeStructAndUninitializedResolutionSetup(
           structNames,
           importAliases,

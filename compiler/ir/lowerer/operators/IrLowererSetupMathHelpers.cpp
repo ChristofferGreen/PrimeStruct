@@ -44,11 +44,10 @@ SetupMathResolvers makeSetupMathResolvers(bool hasMathImport) {
   return resolvers;
 }
 
-SetupMathAndBindingAdapters makeSetupMathAndBindingAdapters(bool hasMathImport,
-                                                           const SemanticProgram *semanticProgram) {
+SetupMathAndBindingAdapters makeSetupMathAndBindingAdapters(bool hasMathImport) {
   SetupMathAndBindingAdapters adapters;
   adapters.setupMathResolvers = makeSetupMathResolvers(hasMathImport);
-  adapters.bindingTypeAdapters = makeBindingTypeAdapters(semanticProgram);
+  adapters.bindingTypeAdapters = makeBindingTypeAdapters();
   return adapters;
 }
 

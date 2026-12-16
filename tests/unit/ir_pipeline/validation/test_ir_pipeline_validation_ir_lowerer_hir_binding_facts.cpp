@@ -283,7 +283,7 @@ TEST_CASE("hir binding facts: the this of a struct helper is a reference to its 
   const primec::Expr thisParam = primec::ir_lowerer::makeStructHelperThisParam("/pkg/Point", true);
   CHECK(primec::ir_lowerer::isStructHelperThisParam(thisParam));
   const primec::ir_lowerer::BindingTypeAdapters adapters =
-      primec::ir_lowerer::makeBindingTypeAdapters(nullptr);
+      primec::ir_lowerer::makeBindingTypeAdapters();
   CHECK(adapters.bindingKind(thisParam) == Kind::Reference);
   CHECK(adapters.bindingValueKind(thisParam, Kind::Reference) == ValueKind::Unknown);
   CHECK_FALSE(adapters.isStringBinding(thisParam));

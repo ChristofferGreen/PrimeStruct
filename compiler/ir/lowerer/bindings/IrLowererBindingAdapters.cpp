@@ -59,18 +59,8 @@ bool bindingSpellsTypeInHir(const Expr &expr) {
   return false;
 }
 
-BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgram) {
+BindingTypeAdapters makeBindingTypeAdapters() {
   BindingTypeAdapters adapters;
-  // Build the (potentially large) semantic-product index once and share it by
-  // pointer across every adapter closure below via a shared_ptr - the same
-  // pattern already used for this type in IrLowererStringLiteralHelpers.cpp,
-  // IrLowererCountAccessHelpers.cpp, IrLowererNativeTailDispatch.cpp, and
-  // IrLowererInlineNativeCallDispatch.cpp. Capturing the index itself by
-  // value in each of the six lambdas below (as before) copy-constructed the
-  // full multi-map index (up to 8 unordered_maps) once per lambda - a
-  // shared_ptr capture is a cheap refcount bump instead.
-  const auto semanticIndex =
-      std::make_shared<const SemanticProductIndex>(buildSemanticProductIndex(semanticProgram));
   adapters.isBindingMutable = [](const Expr &expr) {
     return ir_lowerer::isBindingMutable(expr);
   };
