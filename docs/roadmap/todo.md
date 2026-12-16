@@ -1209,9 +1209,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: literals compared with, added to or assigned to narrow operands; math builtins on narrow types are separate.
 
-- [ ] TODO-7874: Test the native and Wasm backends with narrow struct fields, array elements and pointer targets
+- [~] TODO-7874: Test the native and Wasm backends with narrow struct fields, array elements and pointer targets
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-16
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7711
   - parallel_track: ffi-core
