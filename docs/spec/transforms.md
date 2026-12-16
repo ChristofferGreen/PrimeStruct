@@ -364,8 +364,13 @@ or a semicolon if you intended to index.
   parameter and result kinds); calls of one function share the import, narrow integer results are cut to their width,
   and a declaration is never lowered as a function. Any other parameter or result type is rejected at lowering
   (`foreign parameter of type string is not a C-ABI value: /c_len`), as is `abi="cpp"` (`foreign call of abi cpp is
-  not supported yet`) and one symbol declared with two signatures. Only the optimized C++ emitters (`optcpp`,
-  `optexe`) are to run `CallForeign`; the VM and native backends name it unsupported.
+  not supported yet`) and one symbol declared with two signatures. The optimized C++ emitters (`optcpp`,
+  `optexe`) run `CallForeign` as a direct call of the C function, with no wrapper: the generated source `#include`s each
+  `header` named by an import, then declares every called function once as `extern "C"` from its signature (`int32_t`,
+  `uint8_t`, `float`, `bool`, ...), so a header that declares a function with other types is a C++ compile error
+  (`conflicting types for 'c_add'`). The header is found next to the source file, and the library comes from
+  `--link-arg` (an object, a static or shared library, or a source file). The simple C++ emitters (`cpp`, `exe`), the VM
+  and native backends name `CallForeign` unsupported (`CallForeign is not supported on the vm yet`).
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

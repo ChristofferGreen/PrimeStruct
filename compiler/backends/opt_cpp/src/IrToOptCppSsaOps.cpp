@@ -241,6 +241,8 @@ bool SsaFunctionEmitter::emitEffect(const SsaInstruction &instruction, std::stri
   }
   case IrOpcode::CallHost:
     return emitHostCall(instruction, a, error);
+  case IrOpcode::CallForeign:
+    return emitForeignCall(instruction, a, error);
   case IrOpcode::TaskSpawn: {
     if (instruction.imm >= module_.functions.size()) {
       line("ps_fault(\"invalid task function in IR\");");

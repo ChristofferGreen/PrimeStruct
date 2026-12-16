@@ -1,0 +1,11 @@
+// The declaration says c_add returns i32; bad.h says double, so the generated C++ does not compile.
+[namespace extern(abi="c", header="bad.h")]
+mylib {
+  [return<i32>]
+  c_add([i32] a, [i32] b) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  return(/mylib/c_add(1, 2))
+}

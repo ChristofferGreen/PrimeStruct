@@ -105,8 +105,20 @@ IrModule pruneIrModuleToReachableFunctions(const IrModule &module) {
   // Host imports the surviving functions call, renumbered in first-use order, so a program
   // is only asked for the host functions it can actually reach.
   std::vector<int32_t> hostOldToNew(module.hostImports.size(), -1);
+  std::vector<int32_t> foreignOldToNew(module.foreignImports.size(), -1);
   for (auto &function : pruned.functions) {
     for (auto &instruction : function.instructions) {
+      if (instruction.op == IrOpcode::CallForeign) {
+        const std::size_t oldImport = static_cast<std::size_t>(instruction.imm);
+        if (oldImport < foreignOldToNew.size()) {
+          if (foreignOldToNew[oldImport] < 0) {
+            foreignOldToNew[oldImport] = static_cast<int32_t>(pruned.foreignImports.size());
+            pruned.foreignImports.push_back(module.foreignImports[oldImport]);
+          }
+          instruction.imm = static_cast<uint64_t>(foreignOldToNew[oldImport]);
+        }
+        continue;
+      }
       if (instruction.op == IrOpcode::CallHost) {
         const std::size_t oldImport = static_cast<std::size_t>(instruction.imm);
         if (oldImport < hostOldToNew.size()) {
@@ -179,13 +191,23 @@ SsaModule pruneSsaModuleToReachableFunctions(const SsaModule &module) {
   }
   pruned.entryIndex = oldToNew[static_cast<std::size_t>(module.entryIndex)];
   std::vector<int32_t> hostOldToNew(module.hostImports.size(), -1);
+  std::vector<int32_t> foreignOldToNew(module.foreignImports.size(), -1);
   for (SsaFunction &function : pruned.functions) {
     for (SsaBlock &block : function.blocks) {
       for (SsaInstruction &instruction : block.instructions) {
         if (instruction.kind != SsaInstructionKind::Op) {
           continue;
         }
-        if (instruction.op == IrOpcode::CallHost) {
+        if (instruction.op == IrOpcode::CallForeign) {
+          const std::size_t oldImport = static_cast<std::size_t>(instruction.imm);
+          if (oldImport < foreignOldToNew.size()) {
+            if (foreignOldToNew[oldImport] < 0) {
+              foreignOldToNew[oldImport] = static_cast<int32_t>(pruned.foreignImports.size());
+              pruned.foreignImports.push_back(module.foreignImports[oldImport]);
+            }
+            instruction.imm = static_cast<uint64_t>(foreignOldToNew[oldImport]);
+          }
+        } else if (instruction.op == IrOpcode::CallHost) {
           const std::size_t oldImport = static_cast<std::size_t>(instruction.imm);
           if (oldImport < hostOldToNew.size()) {
             if (hostOldToNew[oldImport] < 0) {
@@ -225,11 +247,27 @@ bool emitPrunedCppSource(IrToOptCppEmitter &emitter,
   return emitted;
 }
 
-// The link arguments of the host C++ compile: --link-arg, plus the source file's directory when the program checks a
+// Whether the program names a C header, to check a `layout(c)` struct against it or to declare a foreign function.
+bool usesForeignHeader(const IrModule *module) {
+  if (module == nullptr) {
+    return false;
+  }
+  if (!module->foreignStructChecks.empty()) {
+    return true;
+  }
+  for (const IrForeignImport &import : module->foreignImports) {
+    if (!import.header.empty()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The link arguments of the host C++ compile: --link-arg, plus the source file's directory when the program names a
 // C header, so `header="name.h"` is found next to the source.
 std::vector<std::string> hostLinkArgs(const IrBackendEmitOptions &options, const IrModule *checks) {
   std::vector<std::string> args = options.linkArgs;
-  if (checks != nullptr && !checks->foreignStructChecks.empty() && !options.inputPath.empty()) {
+  if (usesForeignHeader(checks) && !options.inputPath.empty()) {
     args.push_back(
         "-I" +
         std::filesystem::absolute(std::filesystem::path(options.inputPath)).parent_path().string());

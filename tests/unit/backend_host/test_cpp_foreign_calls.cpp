@@ -1,0 +1,107 @@
+#include "tests/support/TestScratch.h"
+
+#include "third_party/doctest.h"
+
+#include <sys/wait.h>
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+TEST_SUITE_BEGIN("primestruct.backend.cpp_foreign_calls");
+
+namespace {
+const std::string SourceDir = PRIMESTRUCT_SOURCE_DIR;
+const std::string Primec = PRIMESTRUCT_PRIMEC_PATH;
+
+std::string scratch(const std::string &name) {
+  const std::filesystem::path dir = primec::testing::testScratchDir("cpp_foreign_calls");
+  std::filesystem::create_directories(dir);
+  return (dir / name).string();
+}
+
+std::string readFile(const std::string &path) {
+  std::ifstream file(path, std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+std::string quoted(const std::string &text) {
+  return "'" + text + "'";
+}
+
+// Runs a shell command; returns its exit status (or -1).
+int run(const std::string &command) {
+  const int status = std::system(command.c_str());
+  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+struct CompileResult {
+  int status = 0;
+  std::string diagnostics;
+};
+
+CompileResult compile(const std::string &kind,
+                      const std::string &source,
+                      const std::string &output,
+                      const std::string &extra = "") {
+  const std::string log = output + ".log";
+  CompileResult result;
+  result.status = run(quoted(Primec) + " --emit=" + kind + " " + quoted(source) + " -o " +
+                      quoted(output) + extra + " > " + quoted(log) + " 2>&1");
+  result.diagnostics = readFile(log);
+  return result;
+}
+
+std::string fixture(const std::string &name) {
+  return SourceDir + "/tests/fixtures/foreign_calls/" + name;
+}
+} // namespace
+
+TEST_CASE("optexe calls a linked C library with every scalar kind") {
+  const std::string program = scratch("scalars_optexe");
+  const CompileResult compiled = compile(
+      "optexe", fixture("scalars.prime"), program, " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string output = program + ".out";
+  // The program returns the number of the first wrong answer, and 0 when every call answered correctly.
+  CHECK(run(quoted(program) + " > " + quoted(output)) == 0);
+  CHECK(readFile(output) == "note 7\n");
+}
+
+TEST_CASE("optcpp declares the header and one C prototype per function and calls it directly") {
+  const std::string source = scratch("scalars_optcpp.cpp");
+  const CompileResult compiled = compile("optcpp", fixture("scalars.prime"), source);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string text = readFile(source);
+  const size_t include = text.find("#include \"mylib.h\"\n");
+  const size_t prototype =
+      text.find("extern \"C\" {\nvoid c_note(int32_t);\nint32_t c_add(int32_t, int32_t);\n");
+  REQUIRE(include != std::string::npos);
+  REQUIRE(prototype != std::string::npos);
+  CHECK(include < prototype);
+  CHECK(text.find("uint8_t c_low(uint32_t);\n") != std::string::npos);
+  CHECK(text.find("bool c_not(bool);\n") != std::string::npos);
+  CHECK(text.find("::c_add(static_cast<int32_t>(") != std::string::npos);
+  CHECK(text.find("::c_neg8(static_cast<int8_t>(") != std::string::npos);
+  CHECK(text.find("::c_widen(ps_s64(") != std::string::npos);
+  CHECK(text.find("::c_not((") != std::string::npos);
+}
+
+TEST_CASE("a header that disagrees with the declaration fails at C++ compile time") {
+  const CompileResult compiled = compile("optexe", fixture("bad.prime"), scratch("bad_header"));
+  CHECK(compiled.status != 0);
+  CHECK(compiled.diagnostics.find("conflicting types for 'c_add'") != std::string::npos);
+}
+
+TEST_CASE("the simple C++ emitters and the VM name CallForeign as unsupported") {
+  const CompileResult simple =
+      compile("cpp", fixture("scalars.prime"), scratch("scalars_simple.cpp"));
+  CHECK(simple.status != 0);
+  CHECK(simple.diagnostics.find("CallForeign is not supported on the simple C++ emitters yet") !=
+        std::string::npos);
+  const CompileResult vm = compile("ir", fixture("scalars.prime"), scratch("scalars_vm.psir"));
+  CHECK(vm.status != 0);
+  CHECK(vm.diagnostics.find("CallForeign is not supported on the vm yet") != std::string::npos);
+}

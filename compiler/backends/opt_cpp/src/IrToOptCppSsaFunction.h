@@ -115,6 +115,9 @@ private:
   bool emitHostCall(const SsaInstruction &instruction,
                     const std::vector<std::string> &args,
                     std::string &error);
+  bool emitForeignCall(const SsaInstruction &instruction,
+                       const std::vector<std::string> &args,
+                       std::string &error);
   bool emitTextHostCall(const SsaInstruction &instruction,
                         const IrHostImport &import,
                         std::string_view textName,

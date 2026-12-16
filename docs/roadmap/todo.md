@@ -175,8 +175,7 @@ of sync with them.
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | ready | ffi-core |
-| TODO-7833 | `optcpp` and `optexe` emit `CallForeign` as direct C calls and run against a linked C library | ready | ffi-core |
-| TODO-7834 | `RawPointer<T>` and `layout(c)` structs through foreign calls on `optcpp` and `optexe` | blocked | ffi-core |
+| TODO-7834 | `RawPointer<T>` and `layout(c)` structs through foreign calls on `optcpp` and `optexe` | ready | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
 | TODO-7623 | Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts | blocked | ffi-contracts |
 | TODO-7633 | Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis | blocked | ffi-contracts |
@@ -1091,25 +1090,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: IR schema, `IrLinker` merge, and `optcpp`/`optexe` C lowering only; native and VM lowering are separate leaves (`TODO-7632`, `TODO-7625`).
   - children: TODO-7830 (the IR record and opcode, schema bump, every backend names it unsupported), TODO-7831 (`IrLinker` merge of foreign imports), TODO-7832 (lower extern calls to `CallForeign`), TODO-7833 (`optcpp`/`optexe` direct C calls, scalars, linked C library), TODO-7834 (`RawPointer<T>` and `layout(c)` pointers through foreign calls).
 
-- [~] TODO-7833: `optcpp` and `optexe` emit `CallForeign` as direct C calls and run against a linked C library
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-16
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
-  - parallel_track: ffi-core
-  - depends_on: TODO-7832
-  - scope: The C++ emitters declare each foreign import once (`#include` of its `header` when given, else a minimal `extern "C"` prototype from the signature) and emit `CallForeign` as the direct call, with no per-call wrapper; the host link step takes the library through `--link-arg`. A compile-run `optexe` test builds a small C library in the test scratch directory and calls scalar functions of it (integer, float, bool, narrow results).
-  - acceptance:
-    - compile-run `optexe` tests call C functions with every scalar kind and check results
-    - a call whose header prototype disagrees with the declaration fails at C++ compile time
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the C++ emitters for scalar calls; pointers and structs are TODO-7834; native and VM lowering are TODO-7632 and TODO-7625.
-
 - [ ] TODO-7834: `RawPointer<T>` and `layout(c)` structs through foreign calls on `optcpp` and `optexe`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7833
+  - status: ready
   - created_at: 2026-12-16
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
   - parallel_track: ffi-core

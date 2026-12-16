@@ -1,0 +1,90 @@
+// Calls every scalar kind of mylib.h and returns the number of the first wrong answer, or 0.
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [return<i32>]
+  c_add([i32] a, [i32] b) {}
+
+  [return<i64>]
+  c_widen([i64] value) {}
+
+  [return<u8>]
+  c_low([u32] value) {}
+
+  [return<i8>]
+  c_neg8([i8] value) {}
+
+  [return<i16>]
+  c_neg16([i16] value) {}
+
+  [return<u16>]
+  c_next16([u16] value) {}
+
+  [return<u32>]
+  c_next32([u32] value) {}
+
+  [return<u64>]
+  c_twice([u64] value) {}
+
+  [return<f32>]
+  c_half([f32] value) {}
+
+  [return<f64>]
+  c_scale([f64] value, [f64] factor) {}
+
+  [return<bool>]
+  c_not([bool] value) {}
+
+  [return<i32>]
+  c_zero() {}
+
+  [return<void>]
+  c_note([i32] value) {}
+}
+
+[unsafe, effects(ffi, io_out), return<int>]
+main() {
+  /mylib/c_note(7)
+  if(/mylib/c_add(40, 2) != 42) {
+    return(1)
+  }
+  if(/mylib/c_widen(-5) != -15) {
+    return(2)
+  }
+  if(/mylib/c_low(0x1234) != 0x34) {
+    return(3)
+  }
+  [i8] small{5}
+  [i8] negated{/mylib/c_neg8(small)}
+  if(negated != -5) {
+    return(4)
+  }
+  [i16] medium{300}
+  [i16] negatedMedium{/mylib/c_neg16(medium)}
+  if(negatedMedium != -300) {
+    return(5)
+  }
+  [u16] top{65535}
+  if(/mylib/c_next16(top) != 0) {
+    return(6)
+  }
+  [u32] limit{4294967295}
+  if(/mylib/c_next32(limit) != 0) {
+    return(7)
+  }
+  if(/mylib/c_twice(4000000000) != 8000000000) {
+    return(8)
+  }
+  if(/mylib/c_half(3.0) != 1.5) {
+    return(9)
+  }
+  if(/mylib/c_scale(1.5, 4.0) != 6.0) {
+    return(10)
+  }
+  if(/mylib/c_not(true)) {
+    return(11)
+  }
+  if(/mylib/c_zero() != 0) {
+    return(12)
+  }
+  return(0)
+}

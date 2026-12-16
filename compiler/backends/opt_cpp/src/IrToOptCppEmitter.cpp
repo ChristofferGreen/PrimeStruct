@@ -3,6 +3,7 @@
 
 #include "primec/ir/ssa/SsaFromPsir.h"
 
+#include "IrToCppForeignImports.h"
 #include "IrToCppHostImports.h"
 #include "IrToOptCppFieldCopies.h"
 #include "IrToOptCppNames.h"
@@ -127,13 +128,15 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
     error = "optexe requires an entry function without parameters";
     return false;
   }
-  if (!validateHostImportsForCpp(module.hostImports, error)) {
+  if (!validateHostImportsForCpp(module.hostImports, error) ||
+      !validateForeignImportsForCpp(module.foreignImports, error)) {
     return false;
   }
   std::ostringstream source;
   // The `[host]` functions are plain C functions supplied at link time, so they are
   // declared before the runtime opens its unnamed namespace.
-  source << optCppRuntimeHeaders() << hostImportDeclarations(module.hostImports) << "namespace {\n"
+  source << optCppRuntimeHeaders() << hostImportDeclarations(module.hostImports)
+         << foreignImportDeclarations(module.foreignImports) << "namespace {\n"
          << VmHeapCoreSource << "\n"
          << VmTextHeapSource << "\n"
          << VmHeapArenasSource << "\n"
