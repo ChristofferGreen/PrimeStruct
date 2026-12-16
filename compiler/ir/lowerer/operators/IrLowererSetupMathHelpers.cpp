@@ -1,4 +1,5 @@
 #include "operators/IrLowererSetupMathHelpers.h"
+#include "bindings/IrLowererBindingAdapters.h"
 #include "primec/support/MathNames.h"
 
 namespace primec::ir_lowerer {

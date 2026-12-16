@@ -1,4 +1,5 @@
 #include "emit/IrLowererEmitHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"

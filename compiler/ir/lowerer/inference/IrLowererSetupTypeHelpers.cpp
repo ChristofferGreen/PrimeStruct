@@ -1,7 +1,7 @@
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "primec/support/CallNames.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 

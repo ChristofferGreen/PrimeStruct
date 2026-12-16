@@ -1,9 +1,9 @@
 #pragma once
 
-// Helpers shared by the IrLowererBindingTypeHelpers*.cpp units (split out of
-// IrLowererBindingTypeHelpers.cpp without changes).
+// Helpers of the semantic-product coverage checks of IrLowererSemanticProductCoverage.cpp.
 #include "core/IrLowererSemanticTypeRef.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
@@ -22,7 +22,7 @@
 
 namespace primec::ir_lowerer {
 
-namespace binding_type_helpers_file_local {
+namespace semantic_product_coverage_helpers {
 
 inline bool
 resolveSpecializedExperimentalSoaVectorStructPathFromTypeText(const std::string &typeText,
@@ -379,5 +379,5 @@ inline bool validateInternedSemanticTextMetadata(const SemanticProgram &semantic
   return true;
 }
 
-} // namespace binding_type_helpers_file_local
+} // namespace semantic_product_coverage_helpers
 } // namespace primec::ir_lowerer

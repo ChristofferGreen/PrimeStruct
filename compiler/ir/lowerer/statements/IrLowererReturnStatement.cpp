@@ -1,7 +1,7 @@
 #include "statements/IrLowererReturnStatement.h"
 
 #include "statements/IrLowererStatementContext.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "inline/IrLowererInlineParamHelpers.h"
 #include "calls/IrLowererReferenceCallAddress.h"

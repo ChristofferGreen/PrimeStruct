@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

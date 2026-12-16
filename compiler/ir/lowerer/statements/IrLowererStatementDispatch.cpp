@@ -9,7 +9,7 @@
 #include "statements/IrLowererReturnStatement.h"
 #include "statements/IrLowererStatementCalls.h"
 #include "statements/IrLowererStorageStatements.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererLocalDebugNames.h"

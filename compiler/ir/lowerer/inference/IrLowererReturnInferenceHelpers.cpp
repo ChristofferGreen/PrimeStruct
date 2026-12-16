@@ -1,7 +1,8 @@
 #include "inference/IrLowererReturnInferenceHelpers.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingAdapters.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

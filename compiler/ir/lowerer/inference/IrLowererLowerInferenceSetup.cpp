@@ -1,7 +1,8 @@
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

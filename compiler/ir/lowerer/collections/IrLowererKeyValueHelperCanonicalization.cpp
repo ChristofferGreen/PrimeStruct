@@ -1,6 +1,6 @@
 #include "collections/IrLowererKeyValueHelperCanonicalization.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"

@@ -1,6 +1,6 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
-#include "tests/support/ir_lowerer/IrLowererBindingTypeHelpers.h"
+#include "tests/support/ir_lowerer/IrLowererBindingAdapters.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 

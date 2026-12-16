@@ -1,7 +1,7 @@
 #include "flow/IrLowererFlowHelpers.h"
 
 #include "core/IrLowererHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingAdapters.h"
 
 // GPU builtin loads, counted loops and body/condition helpers of the flow lowering (split from
 // IrLowererFlowControlHelpers.cpp).

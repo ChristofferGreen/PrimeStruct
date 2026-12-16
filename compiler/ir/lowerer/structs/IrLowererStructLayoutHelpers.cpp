@@ -4,7 +4,8 @@
 #include <cctype>
 #include <limits>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

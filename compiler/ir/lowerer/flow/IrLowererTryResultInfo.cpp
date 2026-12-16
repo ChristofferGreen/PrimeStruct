@@ -1,4 +1,5 @@
 #include "flow/IrLowererTryResultInfo.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"

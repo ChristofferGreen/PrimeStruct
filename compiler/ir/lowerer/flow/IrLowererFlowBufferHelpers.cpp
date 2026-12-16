@@ -1,6 +1,7 @@
 #include "flow/IrLowererFlowHelpers.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

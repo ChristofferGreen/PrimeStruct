@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerSetupStage.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 
 #include "core/IrLowererHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"

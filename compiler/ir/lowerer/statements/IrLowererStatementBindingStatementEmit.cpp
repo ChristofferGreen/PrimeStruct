@@ -1,6 +1,6 @@
 #include "statements/IrLowererStatementBindingInternal.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"

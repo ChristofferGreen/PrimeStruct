@@ -1,6 +1,6 @@
 #include "statements/IrLowererStorageStatements.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "statements/IrLowererReturnShapes.h"
 #include "statements/IrLowererReturnStatementPrep.h"

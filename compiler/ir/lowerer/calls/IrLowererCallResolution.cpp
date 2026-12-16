@@ -1,4 +1,5 @@
 #include "calls/IrLowererCallHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 
 #include <memory>
 #include <optional>

@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "bindings/IrLowererStorageResolution.h"
+#include "bindings/IrLowererBindingAdapters.h"
 
 namespace primec::ir_lowerer {
 

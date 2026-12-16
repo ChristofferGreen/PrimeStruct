@@ -3,7 +3,7 @@
 
 #include <functional>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

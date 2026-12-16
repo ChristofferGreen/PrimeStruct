@@ -2,7 +2,7 @@
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingAdapters.h"
 
 namespace primec::ir_lowerer {
 

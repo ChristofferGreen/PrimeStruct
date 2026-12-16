@@ -391,7 +391,7 @@ TEST_CASE("ir lowerer arithmetic helper treats reference handles as pointer oper
   // value load, not pointer arithmetic). This test's own name and its
   // AddI64/LoadLocal expectations only make sense for an array-backed
   // reference, which is what production code
-  // (IrLowererBindingTypeHelpers.cpp) actually sets referenceToArray for
+  // (IrLowererBindingAdapters.cpp) actually sets referenceToArray for
   // - the fixture was missing this field.
   referenceInfo.referenceToArray = true;
   locals.emplace("ref", referenceInfo);

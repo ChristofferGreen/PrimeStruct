@@ -25,7 +25,9 @@ set(_primestruct_ir_lowerer_sources
   inline/IrLowererInlineTargetClassifier.cpp
   emit/IrLowererNativeTailDispatch.cpp
   bindings/IrLowererBindingTransformHelpers.cpp
-  bindings/IrLowererBindingTypeHelpers.cpp
+  bindings/IrLowererBindingAdapters.cpp
+  collections/IrLowererCollectionTypeNames.cpp
+  core/IrLowererSemanticProductCoverage.cpp
   bindings/IrLowererHirBindingFacts.cpp
   access/IrLowererCountAccessClassifiers.cpp
   access/IrLowererCountAccessHelpers.cpp

@@ -1,4 +1,5 @@
 #include "structs/IrLowererLowerSumHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 
 #include <algorithm>
 

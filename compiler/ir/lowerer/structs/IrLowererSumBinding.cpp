@@ -4,7 +4,7 @@
 #include "bindings/IrLowererBindingInit.h"
 #include "bindings/IrLowererBindingLocalInfo.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 #include "bindings/IrLowererBindingValueInit.h"
 #include "collections/IrLowererBindingVectorTail.h"
 #include "core/IrLowererHelpers.h"

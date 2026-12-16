@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "calls/IrLowererCallHelperTypes.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSharedTypes.h"
 #include "primec/ir/Ir.h"

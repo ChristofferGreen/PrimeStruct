@@ -3,7 +3,7 @@
 #include <string_view>
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"

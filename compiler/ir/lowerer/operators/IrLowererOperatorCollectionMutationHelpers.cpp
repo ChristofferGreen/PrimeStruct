@@ -4,7 +4,7 @@
 #include "inline/IrLowererInlineParamHelpers.h"
 #include "calls/IrLowererReferenceCallAddress.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"

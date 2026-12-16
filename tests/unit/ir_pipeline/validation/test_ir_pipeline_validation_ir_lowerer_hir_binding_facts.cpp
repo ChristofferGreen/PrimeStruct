@@ -4,7 +4,7 @@
 #include "tests/support/ir_lowerer/IrLowererHelpers.h"
 #include "test_ir_pipeline_validation_helpers.h"
 #include "primec/ir/IrLowerer.h"
-#include "tests/support/ir_lowerer/IrLowererBindingTypeHelpers.h"
+#include "tests/support/ir_lowerer/IrLowererBindingAdapters.h"
 #include "tests/support/ir_lowerer/IrLowererHirBindingFacts.h"
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
 

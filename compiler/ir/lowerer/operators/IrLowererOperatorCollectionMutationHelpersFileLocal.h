@@ -3,7 +3,8 @@
 // Helpers shared by the IrLowererOperatorCollectionMutationHelpers*.cpp units (split out of
 // IrLowererOperatorCollectionMutationHelpers.cpp without changes).
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"

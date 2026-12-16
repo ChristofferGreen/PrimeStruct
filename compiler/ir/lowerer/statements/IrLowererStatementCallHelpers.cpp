@@ -2,7 +2,7 @@
 
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "effects/IrLowererLowerEffects.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

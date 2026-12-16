@@ -1,6 +1,12 @@
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 
 #include <atomic>
+#include <cctype>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
@@ -8,23 +14,13 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "primec/support/SoaPathHelpers.h"
-
-#include <cctype>
-#include <memory>
-#include <optional>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include "primec/support/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
-#include "bindings/IrLowererBindingTypeHelpersFileLocal.h"
-
-#include "bindings/IrLowererHirBindingFacts.h"
-#include "core/IrLowererHirScope.h"
+#include "primec/support/SoaPathHelpers.h"
+#include "primec/support/StdlibCollectionPaths.h"
+#include "core/IrLowererSemanticProductCoverageHelpers.h"
 
 namespace primec::ir_lowerer {
-using namespace binding_type_helpers_file_local;
+using namespace semantic_product_coverage_helpers;
 
 std::string resolveSemanticProductTypeText(const SemanticProgram *semanticProgram,
                                            const std::string &text,
@@ -38,7 +34,6 @@ std::string resolveSemanticProductTypeText(const SemanticProgram *semanticProgra
   }
   return trimTemplateTypeText(text);
 }
-
 
 bool validateSemanticProductBindingCoverage(const Program &program,
                                            const SemanticProgram *semanticProgram,
@@ -645,201 +640,6 @@ bool validateSemanticProductArrayExtentCoverage(const Program &program,
   }
 
   return true;
-}
-
-std::string normalizeCollectionBindingTypeName(const std::string &name) {
-  if (isBuiltinCollectionTypeName(name, "vector") ||
-      isExperimentalCollectionTypeName(name, "vector", "Vector")) {
-    return "vector";
-  }
-  if (isBuiltinCollectionTypeName(name, "map") ||
-      isExperimentalCollectionTypeName(name, "map", "Map")) {
-    return "map";
-  }
-  if (name == "soa" || collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) ||
-      name.rfind("soa<", 0) == 0 || name.rfind("/soa<", 0) == 0 ||
-      name == "std/collections/soa" || name == collection_helpers::kCanonicalSoa ||
-      name.rfind("std/collections/soa<", 0) == 0 ||
-      name.rfind("/std/collections/soa<", 0) == 0 ||
-      collection_helpers::isCollectionFamilyRoot(name, collection_helpers::CollectionFamily::Soa) || name == "std/collections/soa" ||
-      name == collection_helpers::kCanonicalSoa || name == "SoaVector" ||
-      name == "/SoaVector" ||
-      name == collection_paths::memberPathBare(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-      name == collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName) ||
-      soa_paths::isExperimentalColumnarVectorTypePath(name)) {
-    return "soa";
-  }
-  if (name == "Buffer" || name == "std/gfx/Buffer" || name == "/std/gfx/Buffer" ||
-      name == "std/gfx/experimental/Buffer" || name == "/std/gfx/experimental/Buffer") {
-    return "Buffer";
-  }
-  if (name == "/File" || name == "std/file/File" || name == "/std/file/File") {
-    return "File";
-  }
-  if (name == "args") {
-    return "array";
-  }
-  return name;
-}
-
-bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText) {
-  const std::string normalized = trimTemplateTypeText(typeText);
-  // Every spelling that qualifies (the `soa` base and the collection roots) contains `soa`.
-  if (normalized.find("soa") == std::string::npos) {
-    return false;
-  }
-  std::string base;
-  std::string arg;
-  if (splitTemplateTypeName(normalized, base, arg)) {
-    const std::string trimmedBase = trimTemplateTypeText(base);
-    if (trimmedBase == "soa" || collection_helpers::isCollectionFamilyRoot(trimmedBase, collection_helpers::CollectionFamily::Soa) ||
-        trimmedBase == "std/collections/soa" ||
-        trimmedBase == collection_helpers::kCanonicalSoa) {
-      return true;
-    }
-    std::vector<std::string> templateArgs;
-    if (splitTemplateArgs(arg, templateArgs)) {
-      for (const std::string &nested : templateArgs) {
-        if (typeTextUsesRawBuiltinSoaVectorLayout(nested)) {
-          return true;
-        }
-      }
-    } else if (!arg.empty() && typeTextUsesRawBuiltinSoaVectorLayout(arg)) {
-      return true;
-    }
-    return false;
-  }
-  return normalized == "soa" || collection_helpers::isCollectionFamilyRoot(normalized, collection_helpers::CollectionFamily::Soa) ||
-         normalized == "std/collections/soa" ||
-         normalized == collection_helpers::kCanonicalSoa;
-}
-
-bool exprUsesRawBuiltinSoaVectorLayout(const Expr &expr) {
-  for (const auto &transform : expr.transforms()) {
-    if (transform.name == "effects" || transform.name == "capabilities" ||
-        isBindingQualifierName(transform.name)) {
-      continue;
-    }
-    if (typeTextUsesRawBuiltinSoaVectorLayout(transform.name)) {
-      return true;
-    }
-    for (const std::string &templateArg : transform.templateArgs) {
-      if (typeTextUsesRawBuiltinSoaVectorLayout(templateArg)) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-bool isStructHelperThisParam(const Expr &expr) {
-  return expr.isBinding && expr.name() == "this" && expr.semanticNodeId == 0 &&
-         expr.rewrittenFromNodeId == 0 && !expr.transforms().empty() &&
-         expr.transforms().front().name == "Reference" &&
-         expr.transforms().front().templateArgs.size() == 1;
-}
-
-namespace {
-std::atomic<uint64_t> BindingFallbackReads{0};
-} // namespace
-
-uint64_t bindingFallbackReadCount() {
-  return BindingFallbackReads.load();
-}
-
-bool bindingSpellsTypeInHir(const Expr &expr) {
-  if (isStructHelperThisParam(expr)) {
-    return true;
-  }
-  if (const HirLocalDecl *local = hirLocalOfBinding(expr)) {
-    return local->hasExplicitType;
-  }
-  const HirIndex *index = currentHirIndex();
-  if (index != nullptr && expr.semanticNodeId == 0 && expr.rewrittenFromNodeId != 0) {
-    if (index->findLocal(expr.rewrittenFromNodeId) != nullptr) {
-      return true;
-    }
-    // A binding the lowerer builds around an expression has no local of its own: its creator attaches the type it
-    // spells as its first transform (a `vector<T>` or `array<T>`, then `mut`) and attaches none otherwise.
-    return !expr.transforms().empty();
-  }
-  BindingFallbackReads.fetch_add(1);
-  return false;
-}
-
-BindingTypeAdapters makeBindingTypeAdapters(const SemanticProgram *semanticProgram) {
-  BindingTypeAdapters adapters;
-  // Build the (potentially large) semantic-product index once and share it by
-  // pointer across every adapter closure below via a shared_ptr - the same
-  // pattern already used for this type in IrLowererStringLiteralHelpers.cpp,
-  // IrLowererCountAccessHelpers.cpp, IrLowererNativeTailDispatch.cpp, and
-  // IrLowererInlineNativeCallDispatch.cpp. Capturing the index itself by
-  // value in each of the six lambdas below (as before) copy-constructed the
-  // full multi-map index (up to 8 unordered_maps) once per lambda - a
-  // shared_ptr capture is a cheap refcount bump instead.
-  const auto semanticIndex =
-      std::make_shared<const SemanticProductIndex>(buildSemanticProductIndex(semanticProgram));
-  adapters.isBindingMutable = [](const Expr &expr) {
-    return ir_lowerer::isBindingMutable(expr);
-  };
-  // A binding is classified by the HIR type of its local, or of the expression a lowerer-built binding names. A binding the
-  // HIR has no type for (a lowering with no HIR) is answered as a plain value of no known type and counted.
-  adapters.bindingKind = [](const Expr &expr) {
-    // The `this` of a struct helper is a reference to the struct whose path it names.
-    if (isStructHelperThisParam(expr)) {
-      return LocalInfo::Kind::Reference;
-    }
-    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
-      return bindingKindOfHirType(*currentHirModule(), *hirType);
-    }
-    BindingFallbackReads.fetch_add(1);
-    return LocalInfo::Kind::Value;
-  };
-  adapters.isStringBinding = [](const Expr &expr) {
-    if (isStructHelperThisParam(expr)) {
-      return false;
-    }
-    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
-      return isStringHirType(*currentHirModule(), *hirType);
-    }
-    BindingFallbackReads.fetch_add(1);
-    return false;
-  };
-  adapters.isFileErrorBinding = [](const Expr &expr) {
-    if (isStructHelperThisParam(expr)) {
-      return false;
-    }
-    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
-      return isFileErrorHirType(*currentHirModule(), *hirType);
-    }
-    BindingFallbackReads.fetch_add(1);
-    return false;
-  };
-  adapters.bindingValueKind = [](const Expr &expr, LocalInfo::Kind kind) {
-    if (isStructHelperThisParam(expr)) {
-      return LocalInfo::ValueKind::Unknown;
-    }
-    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
-      return bindingValueKindOfHirType(*currentHirModule(), *hirType, kind);
-    }
-    BindingFallbackReads.fetch_add(1);
-    return LocalInfo::ValueKind::Unknown;
-  };
-  adapters.setReferenceArrayInfo = [](const Expr &expr, LocalInfo &info) {
-    if (isStructHelperThisParam(expr)) {
-      return;
-    }
-    if (const std::optional<TypeId> hirType = hirTypeIdOfBinding(expr)) {
-      setReferenceTargetInfoOfHirType(*currentHirModule(), *hirType, info);
-      return;
-    }
-    BindingFallbackReads.fetch_add(1);
-  };
-  return adapters;
-}
-
-bool isStringTypeName(const std::string &name) {
-  return name == "string";
 }
 
 } // namespace primec::ir_lowerer

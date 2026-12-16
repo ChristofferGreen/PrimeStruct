@@ -1,4 +1,5 @@
 #include "emit/IrLowererNativeTailArrayVectorTarget.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 
 #include <functional>
 

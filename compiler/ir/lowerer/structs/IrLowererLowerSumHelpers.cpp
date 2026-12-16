@@ -5,7 +5,7 @@
 #include "access/IrLowererCountAccessClassifiers.h"
 #include "core/IrLowererDefinitionPathIndex.h"
 #include "flow/IrLowererFlowHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"

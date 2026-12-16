@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "structs/IrLowererSumFieldLayout.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 

@@ -3,7 +3,7 @@
 #include <array>
 #include <string_view>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "effects/IrLowererGpuEffects.h"

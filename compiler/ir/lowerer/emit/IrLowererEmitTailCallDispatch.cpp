@@ -1,4 +1,5 @@
 #include "emit/IrLowererEmitTailCallDispatch.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 
 #include <string>
 #include <vector>

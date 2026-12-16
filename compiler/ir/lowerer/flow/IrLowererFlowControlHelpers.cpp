@@ -1,7 +1,7 @@
 #include "flow/IrLowererFlowHelpers.h"
 #include "collections/IrLowererOwnedArrayField.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererMadeStructNames.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

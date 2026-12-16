@@ -3,7 +3,7 @@
 #include <string>
 #include <utility>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererMadeStructNames.h"

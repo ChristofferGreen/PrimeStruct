@@ -1,4 +1,5 @@
 #include "flow/IrLowererTryResultEmitter.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"

@@ -3,7 +3,7 @@
 #include "inference/IrLowererHirReturnFacts.h"
 #include <algorithm>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererDefinitionPathIndex.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

@@ -1,6 +1,6 @@
 #include "bindings/IrLowererBindingInit.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "bindings/IrLowererHirBindingFacts.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"

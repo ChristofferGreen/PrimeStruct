@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"

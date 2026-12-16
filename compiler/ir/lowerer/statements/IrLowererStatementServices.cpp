@@ -1,6 +1,6 @@
 #include "statements/IrLowererStatementServices.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 
 namespace primec::ir_lowerer {
 

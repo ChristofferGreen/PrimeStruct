@@ -6,7 +6,7 @@ compiler/support/include/primec/support/SoaPathHelpers.h soa
 compiler/support/include/primec/support/StdlibCollectionPaths.h collection,soa
 compiler/support/include/primec/support/CollectionHelperNames.h collection,map,soa,vector
 compiler/ir/lowerer/access/IrLowererAccessLoadHelpers.cpp collection
-compiler/ir/lowerer/bindings/IrLowererBindingTypeHelpers.cpp soa
+compiler/ir/lowerer/collections/IrLowererCollectionTypeNames.cpp soa
 compiler/ir/lowerer/core/IrLowererBuiltinNameHelpers.cpp collection,soa
 compiler/ir/lowerer/calls/IrLowererCallResolution.cpp soa
 compiler/ir/lowerer/access/IrLowererCountAccessClassifiers.cpp soa

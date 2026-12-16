@@ -11,7 +11,7 @@
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/SourceLocationMapper.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "calls/IrLowererFileWriteHelpers.h"

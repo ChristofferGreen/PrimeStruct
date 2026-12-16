@@ -594,8 +594,9 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   const std::string declaredCollectionInferenceSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
                "IrLowererSetupTypeDeclaredCollectionInference.cpp");
-  const std::string bindingTypeHelpersSource = readText(
-      repoRoot() / "compiler" / "ir" / "lowerer" / "bindings" / "IrLowererBindingTypeHelpers.cpp");
+  const std::string bindingTypeHelpersSource =
+      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "collections" /
+               "IrLowererCollectionTypeNames.cpp");
   const std::string inferenceDispatchSetupSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
                "IrLowererLowerInferenceDispatchSetup.cpp");

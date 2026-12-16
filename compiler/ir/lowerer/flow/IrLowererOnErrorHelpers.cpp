@@ -1,4 +1,5 @@
 #include "flow/IrLowererOnErrorHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
 
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/Parser.h"

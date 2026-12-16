@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererResultHelpers*.cpp units (split out of
 // IrLowererResultHelpers.cpp without changes, ticket).
 #include "results/IrLowererResultInternal.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"

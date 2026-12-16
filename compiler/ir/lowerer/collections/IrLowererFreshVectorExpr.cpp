@@ -1,6 +1,6 @@
 #include "flow/IrLowererFlowHelpers.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

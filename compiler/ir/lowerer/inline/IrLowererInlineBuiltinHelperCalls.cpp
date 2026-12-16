@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineBuiltinHelperCalls.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 
 #include "calls/IrLowererFunctionAddress.h"
 #include "strings/IrLowererStringPushMarks.h"

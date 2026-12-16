@@ -6,7 +6,8 @@
 
 #include "primec/support/StdlibCollectionPaths.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingAdapters.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "collections/IrLowererOwnedArrayField.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"

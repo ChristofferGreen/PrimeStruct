@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 

@@ -1,6 +1,6 @@
 #include "inference/IrLowererLowerInferenceSetup.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "results/IrLowererResultHelpers.h"

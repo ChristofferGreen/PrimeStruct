@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSharedTypes.h"
 #include "inference/IrLowererStructExprPath.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"

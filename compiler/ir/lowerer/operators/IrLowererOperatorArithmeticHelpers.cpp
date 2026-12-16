@@ -1,7 +1,8 @@
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorArithmeticHelpers.h"
 
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "core/IrLowererSemanticProductCoverage.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"

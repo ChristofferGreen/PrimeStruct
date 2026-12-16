@@ -6,7 +6,7 @@
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "collections/IrLowererOwnedArrayField.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

@@ -365,7 +365,7 @@ TEST_CASE("ir lowerer binding type helpers classify binding kind and string/file
                                              ? std::filesystem::path(".")
                                              : std::filesystem::path("..");
   const std::filesystem::path bindingTypeHelpersPath =
-      repoRoot / "compiler" / "ir" / "lowerer" / "bindings" / "IrLowererBindingTypeHelpers.cpp";
+      repoRoot / "compiler" / "ir" / "lowerer" / "collections" / "IrLowererCollectionTypeNames.cpp";
   REQUIRE(std::filesystem::exists(bindingTypeHelpersPath));
   const std::string bindingTypeHelpersSource = readText(bindingTypeHelpersPath);
   CHECK(bindingTypeHelpersSource.find(

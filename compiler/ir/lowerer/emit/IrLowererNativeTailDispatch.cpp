@@ -2,7 +2,7 @@
 
 #include "access/IrLowererCountAccessClassifiers.h"
 #include "access/IrLowererCountAccessHelpers.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"

@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "bindings/IrLowererBindingLocalInfo.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "bindings/IrLowererBindingAdapters.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "statements/IrLowererExprStatements.h"
 #include "statements/IrLowererLoopStatements.h"

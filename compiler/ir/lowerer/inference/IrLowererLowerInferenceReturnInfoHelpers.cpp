@@ -1,4 +1,5 @@
 #include "inference/IrLowererLowerInferenceSetup.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"

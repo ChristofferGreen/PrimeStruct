@@ -2,7 +2,7 @@
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "collections/IrLowererOwnedArrayField.h"
-#include "bindings/IrLowererBindingTypeHelpers.h"
+#include "collections/IrLowererCollectionTypeNames.h"
 #include "collections/IrLowererReturnedArray.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
