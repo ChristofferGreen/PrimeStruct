@@ -481,6 +481,17 @@ bool serializeIr(const IrModule &module, std::vector<uint8_t> &out, std::string 
     for (const IrForeignValueKind kind : import.parameters) {
       out.push_back(static_cast<uint8_t>(kind));
     }
+    for (size_t parameterIndex = 0; parameterIndex < import.parameters.size(); ++parameterIndex) {
+      const std::string empty;
+      if (!appendString(out,
+                        parameterIndex < import.parameterPointees.size()
+                            ? import.parameterPointees[parameterIndex]
+                            : empty,
+                        "foreign import pointee",
+                        error)) {
+        return false;
+      }
+    }
     out.push_back(static_cast<uint8_t>(import.returnKind));
   }
   return true;
@@ -857,6 +868,16 @@ bool deserializeIr(const std::vector<uint8_t> &data, IrModule &out, std::string 
           return false;
         }
         import.parameters.push_back(static_cast<IrForeignValueKind>(kind));
+      }
+      if (version >= 45u) {
+        import.parameterPointees.reserve(parameterCount);
+        for (uint32_t parameterIndex = 0; parameterIndex < parameterCount; ++parameterIndex) {
+          std::string pointee;
+          if (!readString(data, offset, pointee, truncated, truncated, error)) {
+            return false;
+          }
+          import.parameterPointees.push_back(std::move(pointee));
+        }
       }
       uint8_t returnKind = 0;
       if (!readU8(data, offset, returnKind) || returnKind > IrForeignValueKindMax) {

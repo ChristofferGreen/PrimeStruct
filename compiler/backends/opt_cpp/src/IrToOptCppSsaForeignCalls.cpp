@@ -1,3 +1,4 @@
+#include "IrToCppForeignImports.h"
 #include "IrToOptCppSsaFunction.h"
 
 namespace primec::optcpp {
@@ -29,8 +30,9 @@ std::string foreignArgument(IrForeignValueKind kind, const std::string &slot) {
     return "ps_f64(" + slot + ")";
   case IrForeignValueKind::Bool:
     return "(" + slot + " != 0)";
-  case IrForeignValueKind::Void:
   case IrForeignValueKind::Pointer:
+    return "PsForeignPointer{reinterpret_cast<void *>(static_cast<uintptr_t>(" + slot + "))}";
+  case IrForeignValueKind::Void:
     break;
   }
   return "";
@@ -56,11 +58,79 @@ std::string foreignResult(IrForeignValueKind kind, const std::string &call) {
     return "ps_slot_f64(" + call + ")";
   case IrForeignValueKind::Bool:
     return "(" + call + ") ? 1u : 0u";
-  case IrForeignValueKind::Void:
   case IrForeignValueKind::Pointer:
+    return "static_cast<uint64_t>(reinterpret_cast<uintptr_t>(" + call + "))";
+  case IrForeignValueKind::Void:
     break;
   }
   return "";
+}
+
+// A pointer parameter whose pointee lives in VM slots: its C storage for the call, the code that fills it from the
+// slots and the code that writes it back.
+struct MarshalledPointer {
+  std::string declaration;
+  std::string copyIn;
+  std::string copyOut;
+};
+
+// A flat struct stores its marker in slot 0 and field `i` in slot `i + 1`; a slot is `IrSlotBytes` apart.
+std::string slotOf(const std::string &address, size_t slot) {
+  return "*PS_R(" + address + " + " + std::to_string(slot * IrSlotBytes) + "u)";
+}
+
+bool marshalPointer(const SsaModule &module,
+                    const IrForeignImport &import,
+                    const std::string &pointee,
+                    const std::string &address,
+                    const std::string &storage,
+                    MarshalledPointer &out,
+                    std::string &error) {
+  if (const auto scalar = foreignScalarKindOfName(pointee)) {
+    out.declaration = std::string(foreignCType(*scalar)) + " " + storage + "{};";
+    out.copyIn = storage + " = " + foreignArgument(*scalar, "(" + slotOf(address, 0) + ")") + ";";
+    out.copyOut = slotOf(address, 0) + " = " + foreignResult(*scalar, storage) + ";";
+    return true;
+  }
+  if (pointee == "RawPointer") {
+    out.declaration = "void *" + storage + " = nullptr;";
+    out.copyIn = storage + " = reinterpret_cast<void *>(static_cast<uintptr_t>(" +
+                 slotOf(address, 1) + "));";
+    out.copyOut = slotOf(address, 1) + " = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(" +
+                  storage + "));";
+    return true;
+  }
+  const IrStructLayout *layout = nullptr;
+  for (const IrStructLayout &candidate : module.structLayouts) {
+    if (candidate.name == pointee) {
+      layout = &candidate;
+    }
+  }
+  if (layout == nullptr || import.header.empty()) {
+    error = "optexe needs the header of foreign function " + import.symbol +
+            " to pass a pointer to " + pointee;
+    return false;
+  }
+  const size_t slash = pointee.rfind('/');
+  out.declaration = pointee.substr(slash + 1) + " " + storage + "{};";
+  size_t slot = 1;
+  for (const IrStructField &field : layout->fields) {
+    if (field.isStatic) {
+      continue;
+    }
+    const auto kind = foreignScalarKindOfName(field.envelope);
+    if (!kind.has_value()) {
+      error = "optexe cannot pass a pointer to " + pointee + " to foreign function " +
+              import.symbol + ": field " + field.name + " is not a scalar";
+      return false;
+    }
+    const std::string member = storage + "." + field.name;
+    out.copyIn += member + " = static_cast<decltype(" + member + ")>(" +
+                  foreignArgument(*kind, "(" + slotOf(address, slot) + ")") + ");";
+    out.copyOut += slotOf(address, slot) + " = " + foreignResult(*kind, member) + ";";
+    ++slot;
+  }
+  return true;
 }
 
 } // namespace
@@ -78,8 +148,29 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
     return false;
   }
   std::string call = "::" + import.symbol + "(";
+  std::string copyIn;
+  std::string copyOut;
+  std::string declarations;
   for (size_t i = 0; i < a.size(); ++i) {
-    const std::string argument = foreignArgument(import.parameters[i], a[i]);
+    std::string argument;
+    const std::string pointee =
+        i < import.parameterPointees.size() ? import.parameterPointees[i] : std::string();
+    if (import.parameters[i] == IrForeignValueKind::Pointer && !pointee.empty()) {
+      // The pointee lives in VM slots, which are not the C layout: copy it to C storage for the call and back.
+      const std::string address = "psa" + std::to_string(i);
+      const std::string storage = "pst" + std::to_string(i);
+      MarshalledPointer marshalled;
+      if (!marshalPointer(module_, import, pointee, address, storage, marshalled, error)) {
+        return false;
+      }
+      declarations += "const uint64_t " + address + " = " + a[i] + ";" + marshalled.declaration;
+      copyIn += "if (" + address + " != 0) { " + marshalled.copyIn + " }";
+      copyOut += "if (" + address + " != 0) { " + marshalled.copyOut + " }";
+      argument = "PsForeignPointer{" + address + " != 0 ? static_cast<void *>(&" + storage +
+                 ") : nullptr}";
+    } else {
+      argument = foreignArgument(import.parameters[i], a[i]);
+    }
     if (argument.empty()) {
       error = "optexe cannot pass a parameter of foreign function " + import.symbol + " yet";
       return false;
@@ -88,16 +179,36 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
   }
   call += ")";
   const bool resultRead = instruction.result != SsaNoValue && useCount_[instruction.result] != 0;
-  if (import.returnKind == IrForeignValueKind::Void || !resultRead) {
-    line(call + ";");
+  const bool returns = import.returnKind != IrForeignValueKind::Void && resultRead;
+  std::string value;
+  if (returns) {
+    value = foreignResult(import.returnKind, call);
+    if (value.empty()) {
+      error = "optexe cannot return a value of foreign function " + import.symbol + " yet";
+      return false;
+    }
+  }
+  if (declarations.empty()) {
+    if (!returns) {
+      line(call + ";");
+      return true;
+    }
+    defineStatement(instruction, value);
     return true;
   }
-  const std::string value = foreignResult(import.returnKind, call);
-  if (value.empty()) {
-    error = "optexe cannot return a value of foreign function " + import.symbol + " yet";
-    return false;
+  const std::string resultName = "psr" + std::to_string(instruction.result);
+  if (returns) {
+    line("uint64_t " + resultName + " = 0;");
   }
-  defineStatement(instruction, value);
+  line("{");
+  line(declarations);
+  line(copyIn);
+  line(returns ? resultName + " = " + value + ";" : call + ";");
+  line(copyOut);
+  line("}");
+  if (returns) {
+    defineStatement(instruction, resultName);
+  }
   return true;
 }
 

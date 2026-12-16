@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 44u;
+constexpr uint32_t IrSchemaVersion = 45u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -36,6 +36,8 @@ constexpr uint32_t IrSchemaVersion = 44u;
 // count and per import its abi, symbol, library and header strings, its parameter kinds and its result kind. A v33 to
 // v43 module loads with no foreign imports and cannot hold CallForeign. Migration: a loader reads any supported
 // version; a writer always writes v44, so a loaded older module is rewritten with an empty foreign import section.
+// v45 appends a string per foreign import parameter (IrForeignImport::parameterPointees) after the parameter kinds; a
+// v44 module loads with every pointee empty. The format is otherwise the same as v44.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -509,6 +511,10 @@ struct IrForeignImport {
   std::string lib;
   std::string header;
   std::vector<IrForeignValueKind> parameters;
+  // What a `Pointer` parameter points to, parallel to `parameters` (or empty): "" passes the address through (an
+  // opaque handle, `c_void`); a scalar type name (`i32`, `f64`, ...), `RawPointer` or the path of a `layout(c)` struct
+  // makes the C++ emitters copy that value out of its VM slots into C storage for the call and back afterwards.
+  std::vector<std::string> parameterPointees;
   IrForeignValueKind returnKind = IrForeignValueKind::Void;
 };
 

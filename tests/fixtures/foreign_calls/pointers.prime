@@ -1,0 +1,69 @@
+// Passes pointers to a C library: a struct it fills, an opaque handle it returns, an out parameter and a counter.
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+
+  [return<void>]
+  c_fill([RawPointer<Point>] out) {}
+
+  [return<i32>]
+  c_sum([RawPointer<Point>] point) {}
+
+  [return<RawPointer<c_void>>]
+  c_open() {}
+
+  [return<i32>]
+  c_read([RawPointer<c_void>] handle) {}
+
+  [return<i32>]
+  c_get([RawPointer<RawPointer<c_void>>] out) {}
+
+  [return<void>]
+  c_bump([RawPointer<i32>] counter) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [/mylib/Point mut] point{/mylib/Point{}}
+  /mylib/c_fill(rawFrom</mylib/Point>(location(point)))
+  if(point.tag != 7) {
+    return(1)
+  }
+  if(point.x != -5) {
+    return(2)
+  }
+  if(point.w != 2.5) {
+    return(3)
+  }
+  if(/mylib/c_sum(rawFrom</mylib/Point>(location(point))) != 2) {
+    return(4)
+  }
+  [RawPointer<c_void>] handle{/mylib/c_open()}
+  if(handle.address == 0) {
+    return(5)
+  }
+  if(/mylib/c_read(handle) != 99) {
+    return(6)
+  }
+  [RawPointer<c_void> mut] fetched{RawPointer<c_void>{}}
+  if(/mylib/c_get(rawFrom<RawPointer<c_void>>(location(fetched))) != 5) {
+    return(7)
+  }
+  if(fetched.address != handle.address) {
+    return(8)
+  }
+  [i32 mut] counter{10}
+  /mylib/c_bump(rawFrom<i32>(location(counter)))
+  /mylib/c_bump(rawFrom<i32>(location(counter)))
+  if(counter != 12) {
+    return(9)
+  }
+  return(0)
+}

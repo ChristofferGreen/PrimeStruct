@@ -144,3 +144,18 @@ TEST_CASE("validation rejects a bad foreign index and a malformed import") {
   CHECK_FALSE(primec::validateIrModule(underflow, primec::IrValidationTarget::Any, error));
   CHECK(error.find("operand stack underflow") != std::string::npos);
 }
+
+TEST_CASE("the pointee of a pointer parameter survives serialization") {
+  primec::IrModule module = foreignCallModule();
+  module.foreignImports.front().parameters = {primec::IrForeignValueKind::Pointer,
+                                              primec::IrForeignValueKind::I32};
+  module.foreignImports.front().parameterPointees = {"/mylib/Point", ""};
+  std::vector<uint8_t> bytes;
+  std::string error;
+  REQUIRE_MESSAGE(primec::serializeIr(module, bytes, error), error);
+  primec::IrModule back;
+  REQUIRE_MESSAGE(primec::deserializeIr(bytes, back, error), error);
+  REQUIRE(back.foreignImports.size() == 1);
+  CHECK(back.foreignImports.front().parameterPointees ==
+        module.foreignImports.front().parameterPointees);
+}

@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | ready | ffi-core |
-| TODO-7834 | `RawPointer<T>` and `layout(c)` structs through foreign calls on `optcpp` and `optexe` | ready | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
 | TODO-7623 | Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts | blocked | ffi-contracts |
 | TODO-7633 | Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis | blocked | ffi-contracts |
@@ -1177,21 +1176,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: IR schema, `IrLinker` merge, and `optcpp`/`optexe` C lowering only; native and VM lowering are separate leaves (`TODO-7632`, `TODO-7625`).
   - children: TODO-7830 (the IR record and opcode, schema bump, every backend names it unsupported), TODO-7831 (`IrLinker` merge of foreign imports), TODO-7832 (lower extern calls to `CallForeign`), TODO-7833 (`optcpp`/`optexe` direct C calls, scalars, linked C library), TODO-7834 (`RawPointer<T>` and `layout(c)` pointers through foreign calls).
-
-- [~] TODO-7834: `RawPointer<T>` and `layout(c)` structs through foreign calls on `optcpp` and `optexe`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-16
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
-  - parallel_track: ffi-core
-  - depends_on: TODO-7833
-  - scope: A `RawPointer<T>` parameter or result crosses the call as the address (`T *` in the prototype); a `layout(c)` struct is passed by pointer (`RawPointer<S>` to a stack or heap value of the struct, which the C layout of TODO-7810 makes a valid C struct) and an out-parameter (`RawPointer<RawPointer<S>> mut`) is written by the callee. By-value struct passing is a later leaf and is rejected with a named diagnostic.
-  - acceptance:
-    - compile-run `optexe` tests: a C function that takes a pointer to a `layout(c)` struct and fills it, a function returning a pointer, an out-parameter
-    - negative test: a by-value struct parameter is rejected with a named diagnostic
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: pointers and by-pointer structs on the C++ emitters; by-value structs are not part of this leaf.
 
 - [ ] TODO-7871: `layout(c)` structs by value through foreign calls on `optcpp` and `optexe`
   - owner: ai

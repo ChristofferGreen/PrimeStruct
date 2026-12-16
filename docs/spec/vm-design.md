@@ -40,8 +40,9 @@
   120 MB (5.17 million lines) to 70.5 MB (2.96 million lines).
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
   these modes emit backend output directly without requiring PSIR serialization.
-- **PSIR versioning:** current portable IR is PSIR v44 (v24 to v44 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
-  comments and the finished TODO log). v44 appends `CallForeign` and a foreign import section (the C functions a
+- **PSIR versioning:** current portable IR is PSIR v45 (v24 to v45 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
+  comments and the finished TODO log). v45 appends a pointee string per foreign import parameter, so the C++ emitters know
+  what a pointer argument points to; a v44 module loads with empty pointees. v44 appends `CallForeign` and a foreign import section (the C functions a
   program calls, `IrModule::foreignImports`); only the optimized C++ emitters run it, every other backend names it
   unsupported, and a v33 to v43 module loads with no foreign imports. v43 appends the bitwise opcodes `AndI32` to `ShrU64` (see Bitwise operations);
   a v33 to v42 module still loads. v42 appends `FunctionAddress`, `CallIndirect` and `CallIndirectVoid` (see

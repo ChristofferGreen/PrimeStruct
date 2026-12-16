@@ -44,13 +44,21 @@ std::string foreignSignatureText(const IrForeignImport &import) {
   for (size_t i = 0; i < import.parameters.size(); ++i) {
     text += (i == 0 ? "" : ", ");
     text += irForeignValueKindName(import.parameters[i]);
+    if (i < import.parameterPointees.size() && !import.parameterPointees[i].empty()) {
+      text += "<" + import.parameterPointees[i] + ">";
+    }
   }
   return text + ") -> " + irForeignValueKindName(import.returnKind);
 }
 
 bool sameForeignFunction(const IrForeignImport &a, const IrForeignImport &b) {
+  auto pointees = [](const IrForeignImport &import) {
+    std::vector<std::string> list = import.parameterPointees;
+    list.resize(import.parameters.size());
+    return list;
+  };
   return a.abi == b.abi && a.symbol == b.symbol && a.parameters == b.parameters &&
-         a.returnKind == b.returnKind;
+         pointees(a) == pointees(b) && a.returnKind == b.returnKind;
 }
 
 bool mergeForeignImports(IrModule &module,

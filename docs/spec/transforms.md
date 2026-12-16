@@ -371,6 +371,15 @@ or a semicolon if you intended to index.
   (`conflicting types for 'c_add'`). The header is found next to the source file, and the library comes from
   `--link-arg` (an object, a static or shared library, or a source file). The simple C++ emitters (`cpp`, `exe`), the VM
   and native backends name `CallForeign` unsupported (`CallForeign is not supported on the vm yet`).
+  A `RawPointer<T>` parameter or result (`/std/ffi`) crosses as the address (kind `Pointer`; a result becomes a
+  `RawPointer` struct again). VM slots are not the C layout, so the import records what each pointer parameter points
+  to (`IrForeignImport::parameterPointees`, PSIR v45): `c_void` or an opaque handle passes the address through, while a
+  scalar (`RawPointer<i32>`), a `RawPointer` (`RawPointer<RawPointer<c_void>>`, an out parameter) and a `[struct
+  layout(c)]` declared in a `[namespace extern(header=...)]` are copied from their slots into C storage before the call
+  and back after it, so the callee fills them and the program sees the values (a null address passes as null). The
+  C++ emitters then leave the prototype to the header. A struct passed or returned by value is rejected (`foreign
+  parameter of type Pair is a struct passed by value, which is not supported yet`), as is a struct with a field that
+  is not a scalar.
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

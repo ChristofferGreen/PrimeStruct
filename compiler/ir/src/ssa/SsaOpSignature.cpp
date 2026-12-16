@@ -106,7 +106,7 @@ SsaType ssaTypeOfForeignKind(IrForeignValueKind kind) {
   case IrForeignValueKind::U32:
     return SsaType::I64;
   case IrForeignValueKind::Pointer:
-    return SsaType::Ptr;
+    return SsaType::U64;
   case IrForeignValueKind::I64:
     return SsaType::I64;
   case IrForeignValueKind::U64:

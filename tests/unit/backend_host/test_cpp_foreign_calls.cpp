@@ -89,6 +89,28 @@ TEST_CASE("optcpp declares the header and one C prototype per function and calls
   CHECK(text.find("::c_not((") != std::string::npos);
 }
 
+TEST_CASE("optexe passes pointers to a C library: a filled struct, a handle, an out parameter and "
+          "a counter") {
+  const std::string program = scratch("pointers_optexe");
+  const CompileResult compiled = compile(
+      "optexe", fixture("pointers.prime"), program, " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  // The program returns the number of the first wrong answer, and 0 when every call answered correctly.
+  CHECK(run(quoted(program)) == 0);
+}
+
+TEST_CASE("optcpp copies a pointee out of VM slots into C storage around the call") {
+  const std::string source = scratch("pointers_optcpp.cpp");
+  const CompileResult compiled = compile("optcpp", fixture("pointers.prime"), source);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string text = readFile(source);
+  CHECK(text.find("struct PsForeignPointer") != std::string::npos);
+  CHECK(text.find("Point pst0{};") != std::string::npos);
+  CHECK(text.find("::c_fill(PsForeignPointer{") != std::string::npos);
+  // The header declares the pointer types, so no `void *` prototype is emitted for them.
+  CHECK(text.find("c_fill(void *)") == std::string::npos);
+}
+
 TEST_CASE("a header that disagrees with the declaration fails at C++ compile time") {
   const CompileResult compiled = compile("optexe", fixture("bad.prime"), scratch("bad_header"));
   CHECK(compiled.status != 0);

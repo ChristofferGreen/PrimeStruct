@@ -8,6 +8,12 @@
 extern "C" {
 #endif
 
+typedef struct Point {
+  uint8_t tag;
+  int32_t x;
+  double w;
+} Point;
+
 int32_t c_add(int32_t a, int32_t b);
 int64_t c_widen(int64_t value);
 uint8_t c_low(uint32_t value);
@@ -21,6 +27,12 @@ double c_scale(double value, double factor);
 bool c_not(bool value);
 int32_t c_zero(void);
 void c_note(int32_t value);
+void c_fill(Point *out);
+int32_t c_sum(const Point *point);
+void *c_open(void);
+int32_t c_read(void *handle);
+int32_t c_get(void **out);
+void c_bump(int32_t *counter);
 
 #ifdef __cplusplus
 }

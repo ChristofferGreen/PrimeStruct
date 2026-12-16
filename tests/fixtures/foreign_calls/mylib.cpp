@@ -6,18 +6,66 @@
 
 extern "C" {
 
-int32_t c_add(int32_t a, int32_t b) { return a + b; }
-int64_t c_widen(int64_t value) { return value * 3; }
-uint8_t c_low(uint32_t value) { return static_cast<uint8_t>(value & 0xFFu); }
-int8_t c_neg8(int8_t value) { return static_cast<int8_t>(-value); }
-int16_t c_neg16(int16_t value) { return static_cast<int16_t>(-value); }
-uint16_t c_next16(uint16_t value) { return static_cast<uint16_t>(value + 1u); }
-uint32_t c_next32(uint32_t value) { return value + 1u; }
-uint64_t c_twice(uint64_t value) { return value * 2u; }
-float c_half(float value) { return value / 2.0f; }
-double c_scale(double value, double factor) { return value * factor; }
-bool c_not(bool value) { return !value; }
-int32_t c_zero(void) { return 0; }
-void c_note(int32_t value) { std::printf("note %d\n", static_cast<int>(value)); }
+int32_t c_add(int32_t a, int32_t b) {
+  return a + b;
+}
+int64_t c_widen(int64_t value) {
+  return value * 3;
+}
+uint8_t c_low(uint32_t value) {
+  return static_cast<uint8_t>(value & 0xFFu);
+}
+int8_t c_neg8(int8_t value) {
+  return static_cast<int8_t>(-value);
+}
+int16_t c_neg16(int16_t value) {
+  return static_cast<int16_t>(-value);
+}
+uint16_t c_next16(uint16_t value) {
+  return static_cast<uint16_t>(value + 1u);
+}
+uint32_t c_next32(uint32_t value) {
+  return value + 1u;
+}
+uint64_t c_twice(uint64_t value) {
+  return value * 2u;
+}
+float c_half(float value) {
+  return value / 2.0f;
+}
+double c_scale(double value, double factor) {
+  return value * factor;
+}
+bool c_not(bool value) {
+  return !value;
+}
+int32_t c_zero(void) {
+  return 0;
+}
+void c_note(int32_t value) {
+  std::printf("note %d\n", static_cast<int>(value));
+}
 
+void c_fill(Point *out) {
+  out->tag = 7;
+  out->x = -5;
+  out->w = 2.5;
+}
+int32_t c_sum(const Point *point) {
+  return static_cast<int32_t>(point->tag) + point->x;
+}
+static int32_t openedValue = 99;
+void *c_open(void) {
+  return &openedValue;
+}
+int32_t c_read(void *handle) {
+  return *static_cast<int32_t *>(handle);
+}
+int32_t c_get(void **out) {
+  *out = &openedValue;
+  return 5;
+}
+void c_bump(int32_t *counter) {
+  *counter += 1;
+}
 }

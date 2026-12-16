@@ -272,6 +272,9 @@ std::string formatIrModule(const IrModule &module) {
     out << "  " << i << ": " << import.abi << " " << import.symbol << "(";
     for (size_t p = 0; p < import.parameters.size(); ++p) {
       out << (p == 0 ? "" : ", ") << irForeignValueKindName(import.parameters[p]);
+      if (p < import.parameterPointees.size() && !import.parameterPointees[p].empty()) {
+        out << "<" << import.parameterPointees[p] << ">";
+      }
     }
     out << ") -> " << irForeignValueKindName(import.returnKind);
     if (!import.lib.empty()) {

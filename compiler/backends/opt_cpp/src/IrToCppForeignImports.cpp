@@ -18,6 +18,34 @@ bool isCIdentifier(const std::string &text) {
 
 } // namespace
 
+std::optional<IrForeignValueKind> foreignScalarKindOfName(const std::string &name) {
+  static const std::pair<const char *, IrForeignValueKind> Table[] = {
+      {"i8", IrForeignValueKind::I8},
+      {"i16", IrForeignValueKind::I16},
+      {"i32", IrForeignValueKind::I32},
+      {"i64", IrForeignValueKind::I64},
+      {"u8", IrForeignValueKind::U8},
+      {"u16", IrForeignValueKind::U16},
+      {"u32", IrForeignValueKind::U32},
+      {"u64", IrForeignValueKind::U64},
+      {"f32", IrForeignValueKind::F32},
+      {"f64", IrForeignValueKind::F64},
+      {"bool", IrForeignValueKind::Bool}};
+  for (const auto &entry : Table) {
+    if (name == entry.first) {
+      return entry.second;
+    }
+  }
+  return std::nullopt;
+}
+
+bool foreignImportHasPointer(const IrForeignImport &import) {
+  return import.returnKind == IrForeignValueKind::Pointer ||
+         std::find(import.parameters.begin(),
+                   import.parameters.end(),
+                   IrForeignValueKind::Pointer) != import.parameters.end();
+}
+
 const char *foreignCType(IrForeignValueKind kind) {
   switch (kind) {
   case IrForeignValueKind::Void:
@@ -45,7 +73,7 @@ const char *foreignCType(IrForeignValueKind kind) {
   case IrForeignValueKind::Bool:
     return "bool";
   case IrForeignValueKind::Pointer:
-    break;
+    return "void *";
   }
   return nullptr;
 }
@@ -69,7 +97,7 @@ bool validateForeignImportsForCpp(const std::vector<IrForeignImport> &imports, s
       known = known && kind != IrForeignValueKind::Void && foreignCType(kind) != nullptr;
     }
     if (!known) {
-      error = "optexe cannot pass the parameters or result of foreign function " + import.symbol + " yet";
+      error = "optexe cannot pass the parameters or result of foreign function " + import.symbol;
       return false;
     }
   }
@@ -89,8 +117,16 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
   }
   std::string prototypes;
   std::set<std::string> symbols;
+  bool usesPointer = false;
   for (const IrForeignImport &import : imports) {
+    const bool pointers = foreignImportHasPointer(import);
+    usesPointer = usesPointer || pointers;
     if (!symbols.insert(import.symbol).second) {
+      continue;
+    }
+    if (pointers && !import.header.empty()) {
+      // The header says which type the pointer points to (`sqlite3 *`), which a `void *` prototype would contradict;
+      // the call converts to whatever the header declares.
       continue;
     }
     prototypes += std::string(foreignCType(import.returnKind)) + " " + import.symbol + "(";
@@ -100,7 +136,14 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
     prototypes += import.parameters.empty() ? "void" : "";
     prototypes += ");\n";
   }
-  return includes + "extern \"C\" {\n" + prototypes + "}\n\n";
+  std::string helper;
+  if (usesPointer) {
+    // A pointer crosses as an address; this converts it to the pointer type of the C declaration.
+    helper = "struct PsForeignPointer {\n  void *address;\n  template <typename T> operator T *() "
+             "const {\n"
+             "    return reinterpret_cast<T *>(address);\n  }\n};\n\n";
+  }
+  return includes + helper + "extern \"C\" {\n" + prototypes + "}\n\n";
 }
 
 } // namespace primec
