@@ -1085,6 +1085,30 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: pointers and by-pointer structs on the C++ emitters; by-value structs are not part of this leaf.
 
+- [ ] TODO-7871: `layout(c)` structs by value through foreign calls on `optcpp` and `optexe`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
+  - parallel_track: ffi-core
+  - scope: A `[struct layout(c)]` parameter or result of a foreign declaration (rejected today with `foreign parameter of type X is a struct passed by value, which is not supported yet`) is copied from VM slots into the C struct and passed by value, and a returned struct is copied back into slots. Scalar and nested `layout(c)` fields only; the PSIR foreign import needs a struct name per parameter and result next to `parameterPointees`.
+  - acceptance:
+    - compile-run `optexe` tests: a C function taking a struct by value and one returning a struct by value
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: by-value structs on the C++ emitters; the simple C++ emitters, VM and native stay unsupported.
+
+- [ ] TODO-7872: Read a `layout(c)` struct a foreign call returned a pointer to
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
+  - parallel_track: ffi-core
+  - scope: `RawPointer<S>` returned by C points at C-layout memory, but `read<S>(raw)` and `checked<S>` read VM slots (a 16-byte slot per field), so dereferencing it gives wrong fields. Make `read`/`write` of a `RawPointer<S>` to a `layout(c)` struct copy through the C layout (field offsets from the semantic product), or reject it with a named diagnostic until then. The call tests of the pointer leaf pass such a pointer back to C only.
+  - acceptance:
+    - a test reads a struct fields through a pointer a C function returned, on `optexe`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: reading and writing C-layout structs through raw pointers on the C++ emitters.
+
 - [ ] TODO-7632: Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic)
   - owner: ai
   - status: blocked
