@@ -376,6 +376,17 @@ or a semicolon if you intended to index.
 - **Transform scope:** `effects(...)` and `capabilities(...)` are only valid on definitions/executions, not bindings.
 - **`align_bytes(n)`, `align_kbytes(n)`:** encode alignment requirements for struct members and buffers. `align_kbytes`
   applies `n * 1024` bytes before emitting the metadata.
+- **`layout(c)`, `packed` and `align(n)`:** `[struct layout(c)]` fixes the C-ABI layout of a struct for the target (LP64
+  today), separate from the VM's 64-bit slots, so it can be checked against a C header and passed to C. Fields are laid
+  out in source order, each aligned to its own size and the struct to its widest field (`packed`: no padding and
+  alignment 1; `align(n)`: raise the struct's alignment to `n`, a power of two); the size is rounded up to the alignment.
+  Every field needs an explicit type from `i8`..`u64`, `f32`, `f64`, `bool`, `RawPointer<T>` or another `layout(c)`
+  struct; any other type (`string`, `array<T>`, `Reference<T>`, a plain struct) is rejected with
+  `layout(c) struct field of type X is not a C-ABI type`. `packed` and `align` need `layout(c)`, `layout` takes only
+  `c`, and a `layout(c)` struct cannot be generic. `--dump-stage semantic-product` lists the result on the definition
+  line (`layout_c size=24 align=8 fields=[flag@0,in@4,d@16]`). Fields of `i8`, `i16`, `u16` and `u32` are still
+  rejected in any struct (they need the narrow field loads and stores), so a `layout(c)` struct holds `u8`, `i32`,
+  `u64`, `f32`, `f64`, `bool`, pointers and nested C structs for now.
 - **`no_padding`, `platform_independent_padding`:** layout constraints for struct definitions; they reject backend-added
   padding or non-deterministic padding respectively.
 - **`capabilities(...)`:** reuse the transform plumbing to describe opt-in privileges without encoding backend-specific

@@ -1,6 +1,7 @@
 #include "typecheck/TypeChecker.h"
 #include "typecheck/NameResolver.h"
 #include "primec/support/Hash.h"
+#include "definitions/CStructLayoutOfDefinition.h"
 
 #include "helpers/StdlibCollectionSurfaceHelpers.h"
 #include "inference/collections/SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -432,8 +433,23 @@ bool TypeChecker::validateStructLayouts() {
     return true;
   };
 
+  const CStructLookup cStructLookup = programCStructLookup(state_.program.definitions);
   for (const auto &def : state_.program.definitions) {
     SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
+    if (hasCLayoutTransforms(def)) {
+      // `layout(c)` fixes the C-ABI shape of a struct: its fields are checked against the C types first.
+      if (const std::string problem = cLayoutDeclarationProblem(def); !problem.empty()) {
+        return failPassesStructLayoutsDiagnostic(problem + ": " + def.fullPath);
+      }
+      if (!isStructDefinition(def)) {
+        return failPassesStructLayoutsDiagnostic("layout(c) must mark a struct: " + def.fullPath);
+      }
+      CDefinitionLayout cLayout;
+      std::string problem;
+      if (!computeDefinitionCLayout(def, cStructLookup, cLayout, problem)) {
+        return failPassesStructLayoutsDiagnostic(problem + ": " + def.fullPath);
+      }
+    }
     if (!isStructDefinition(def)) {
       continue;
     }

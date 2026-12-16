@@ -63,6 +63,15 @@ std::string formatSemanticProgram(const SemanticProgram &semanticProgram) {
         definitionText += " trusted";
       }
     }
+    if (entry.hasCLayout) {
+      definitionText += " layout_c size=" + std::to_string(entry.cLayoutSizeBytes) +
+                        " align=" + std::to_string(entry.cLayoutAlignmentBytes) + " fields=[";
+      for (size_t field = 0; field < entry.cLayoutFields.size(); ++field) {
+        definitionText += (field == 0 ? "" : ",") + entry.cLayoutFields[field].first + "@" +
+                          std::to_string(entry.cLayoutFields[field].second);
+      }
+      definitionText += "]";
+    }
     if (!entry.summary.empty()) {
       definitionText += " summary=" + quoteSemanticString(entry.summary);
     }

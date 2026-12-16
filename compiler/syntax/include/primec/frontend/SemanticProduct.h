@@ -84,6 +84,11 @@ struct SemanticProgramDefinition {
   std::string foreignLib = {};
   std::string foreignHeader = {};
   bool foreignTrusted = false;
+  // The C-ABI layout of a `[struct layout(c)]`: size, alignment and the offset of each field in order.
+  bool hasCLayout = false;
+  uint32_t cLayoutSizeBytes = 0;
+  uint32_t cLayoutAlignmentBytes = 1;
+  std::vector<std::pair<std::string, uint32_t>> cLayoutFields = {};
 };
 
 struct SemanticProgramExecution {

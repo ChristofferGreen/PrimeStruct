@@ -105,6 +105,9 @@ bool Parser::parseDefinitionBody(Definition &def, bool allowNoReturn, std::vecto
         return fail("host definition cannot be generic");
       }
     }
+    if (transform.name == "layout" && !def.templateArgs.empty()) {
+      return fail("layout(c) struct cannot be generic");
+    }
     if (transform.name == "extern") {
       // A foreign declaration has no body; semantics requires it to be empty and typed.
       allowNoReturn = true;

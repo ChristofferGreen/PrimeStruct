@@ -3431,6 +3431,7 @@ are left unarchived.
 | TODO-7784 | Publish foreign metadata in the semantic product deterministically | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7800 | Pin the predicate slots of an inlined struct constructor's fields with a test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7810 | Compute the C-ABI size, alignment and field offsets of a struct for the target | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7811 | `[struct layout(c)]`, `packed` and `align(n)`: C-ABI field diagnostics and layout in the semantic product | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->
 

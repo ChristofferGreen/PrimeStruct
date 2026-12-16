@@ -289,6 +289,7 @@ set(PrimeStructCompileRunSuites
   primestruct.compile.run.vm.maybe
   primestruct.compile.run.vm.narrow_integers
   primestruct.compile.run.vm.ffi_effect
+  primestruct.compile.run.vm.c_struct_layout
   primestruct.compile.run.vm.gpu
   primestruct.compile.run.emitters.cpp
   primestruct.compile.run.math_conformance

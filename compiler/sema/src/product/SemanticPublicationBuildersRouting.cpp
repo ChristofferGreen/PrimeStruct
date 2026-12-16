@@ -1,4 +1,5 @@
 #include "product/SemanticPublicationBuilders.h"
+#include "definitions/CStructLayoutOfDefinition.h"
 #include "definitions/SemanticsExternDeclarations.h"
 #include "primec/support/Hash.h"
 
@@ -284,6 +285,7 @@ void initializeSemanticProgramPublicationShell(SemanticPublicationBuilderState &
   state.semanticProgram.imports = state.program.imports;
   if (state.isCollectorEnabled("definitions")) {
     state.semanticProgram.definitions.reserve(state.program.definitions.size());
+    const CStructLookup cStructLookup = programCStructLookup(state.program.definitions);
     for (const Definition &def : state.program.definitions) {
       SemanticProgramDefinition definition;
       definition.name = def.name;
@@ -299,6 +301,19 @@ void initializeSemanticProgramPublicationShell(SemanticPublicationBuilderState &
       definition.summary = definitionSummaryText(def.transforms);
       definition.declaredPure = isDeclaredPure(def);
       definition.declaredTest = isDeclaredTest(def);
+      if (isCLayoutStruct(def)) {
+        CDefinitionLayout cLayout;
+        std::string problem;
+        if (computeDefinitionCLayout(def, cStructLookup, cLayout, problem)) {
+          definition.hasCLayout = true;
+          definition.cLayoutSizeBytes = cLayout.layout.sizeBytes;
+          definition.cLayoutAlignmentBytes = cLayout.layout.alignmentBytes;
+          for (std::size_t index = 0; index < cLayout.fieldNames.size(); ++index) {
+            definition.cLayoutFields.emplace_back(cLayout.fieldNames[index],
+                                                  cLayout.layout.fieldOffsets[index]);
+          }
+        }
+      }
       if (const ExternMetadata foreign = externMetadata(def); foreign.isForeign) {
         definition.isForeign = true;
         definition.foreignSymbol = foreign.symbol;
