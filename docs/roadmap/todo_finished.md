@@ -3308,6 +3308,7 @@ are left unarchived.
 | TODO-7352 | Read return kinds from HIR and delete `IrLowererSetupTypeReturnKindHelpers*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7353 | Read method-call targets from HIR and delete `IrLowererSetupTypeMethodCallResolution*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
 | TODO-7355 | Read inferred expression kinds from HIR and delete `IrLowererLowerInferenceFallbackSetup.cpp` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-13 |
+| TODO-7356 | Read struct paths of uninitialized storage from HIR and delete `IrLowererUninitialized*` inference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7362 | State the lowerer's value-kind policy as a function of the HIR type and prove it equals the AST inference | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7370 | A VM function whose only local is named by `FileReadByte` faults with `invalid local index in IR` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
 | TODO-7371 | SSA pass manager: PSIR to SSA to PSIR sessions, compact stack emission, and `peephole` on SSA | [2026-12.md](todo_archive/2026-12.md) | 2026-12-12 |
