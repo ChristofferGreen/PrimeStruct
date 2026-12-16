@@ -451,7 +451,7 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
             "#include \"compiler/ir/lowerer/strings/IrLowererStringCallHelpers.h\"") !=
         std::string::npos);
   CHECK(irLowererTestApi.find(
-            "#include \"compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.h\"") !=
+            "#include \"compiler/ir/lowerer/bindings/IrLowererStorageResolution.h\"") !=
         std::string::npos);
   CHECK(irLowererTestApi.find(
             "#include \"compiler/ir/lowerer/inference/IrLowererLowerInferenceSetup.h\"") ==
@@ -494,8 +494,7 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
         std::string::npos);
   CHECK(irLowererCountAccessContractsApi.find("IrLowererFlowHelpers.h") ==
         std::string::npos);
-  CHECK(irLowererCountAccessContractsApi.find("IrLowererUninitializedTypeHelpers.h") ==
-        std::string::npos);
+  CHECK(irLowererCountAccessContractsApi.find("IrLowererStorageResolution.h") == std::string::npos);
 
   CHECK(irLowererStageContractsApi.find(
             "#include \"compiler/ir/lowerer/inference/IrLowererLowerInferenceSetup.h\"") !=

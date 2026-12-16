@@ -2,7 +2,7 @@
 
 #include "inference/IrLowererLowerInferenceSetup.h"
 #include "results/IrLowererResultHelpers.h"
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 
 namespace primec::ir_lowerer {
 

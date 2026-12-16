@@ -90,7 +90,7 @@ set(_primestruct_ir_lowerer_sources
   statements/IrLowererStorageStatements.cpp
   structs/IrLowererStructBinding.cpp
   structs/IrLowererSumBinding.cpp
-  bindings/IrLowererUninitializedBinding.cpp
+  bindings/IrLowererStorageBinding.cpp
   access/IrLowererStorageAccess.cpp
   results/IrLowererPackedResultPayload.cpp
   calls/IrLowererCallHeadRules.cpp
@@ -217,9 +217,11 @@ set(_primestruct_ir_lowerer_sources
   structs/IrLowererStructReturnPathHelpers.cpp
   structs/IrLowererStructTypeHelpers.cpp
   core/IrLowererTemplateTypeParseHelpers.cpp
-  bindings/IrLowererUninitializedSetupBuilders.cpp
-  inference/IrLowererUninitializedStructInference.cpp
-  bindings/IrLowererUninitializedTypeHelpers.cpp
+  bindings/IrLowererStorageResolutionSetup.cpp
+  inference/IrLowererStructExprPath.cpp
+  bindings/IrLowererStorageTypeInfo.cpp
+  bindings/IrLowererFieldBindingIndex.cpp
+  bindings/IrLowererStorageAccessResolution.cpp
 )
 list(TRANSFORM _primestruct_ir_lowerer_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 set(PRIMESTRUCT_IR_LOWERER_SOURCES ${_primestruct_ir_lowerer_sources} PARENT_SCOPE)

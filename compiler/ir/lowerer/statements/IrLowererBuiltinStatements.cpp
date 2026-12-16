@@ -12,7 +12,7 @@
 #include "structs/IrLowererStructReturnPathHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 #include "primec/ir/Ir.h"
 
 namespace primec::ir_lowerer {

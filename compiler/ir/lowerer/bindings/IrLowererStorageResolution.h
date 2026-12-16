@@ -307,7 +307,12 @@ bool resolveUninitializedTypeInfo(const std::string &typeText,
                                   const ResolveStructTypeNameFn &resolveStructTypePath,
                                   UninitializedTypeInfo &out,
                                   std::string &error);
-bool resolveUninitializedTypeInfoFromLocalStorage(const LocalInfo &local, UninitializedTypeInfo &out);
+bool resolveUninitializedTypeInfoFromLocalStorage(const LocalInfo &local,
+                                                  UninitializedTypeInfo &out);
+bool resolveUninitializedTypeInfoFromPointerTargetLocal(const LocalInfo &local,
+                                                        UninitializedTypeInfo &out);
+bool resolveUninitializedTypeInfoFromArgsPackPointerTargetLocal(const LocalInfo &local,
+                                                                UninitializedTypeInfo &out);
 bool resolveUninitializedLocalStorageCandidate(const Expr &storage,
                                                const LocalMap &localsIn,
                                                const LocalInfo *&localOut,
@@ -325,22 +330,13 @@ UninitializedFieldBindingIndex buildUninitializedFieldBindingIndex(
     const EnumerateUninitializedFieldBindingsFn &enumerateFieldBindings);
 UninitializedFieldBindingIndex buildUninitializedFieldBindingIndexFromStructLayoutFieldIndex(
     const StructLayoutFieldIndex &fieldIndex);
-InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
+// Reads the struct path of an expression from the HIR in scope, and from the names the lowerer makes.
+InferStructExprWithLocalsFn
+makeInferStructExprPath(const ResolveStructTypeNameFn &resolveStructTypeName);
+bool collectUninitializedFieldBindingsFromIndex(
     const UninitializedFieldBindingIndex &fieldIndex,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot);
-InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    const SemanticProgram *semanticProgram);
-bool collectUninitializedFieldBindingsFromIndex(const UninitializedFieldBindingIndex &fieldIndex,
-                                                const std::string &structPath,
-                                                std::vector<UninitializedFieldBindingInfo> &fieldsOut);
+    const std::string &structPath,
+    std::vector<UninitializedFieldBindingInfo> &fieldsOut);
 bool resolveUninitializedFieldTemplateArg(const std::string &structPath,
                                           const std::string &fieldName,
                                           const CollectUninitializedFieldBindingsFn &collectFieldBindings,

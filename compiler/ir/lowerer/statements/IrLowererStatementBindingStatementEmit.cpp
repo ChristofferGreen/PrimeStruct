@@ -9,7 +9,7 @@
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "strings/IrLowererStringCallHelpers.h"
 #include "strings/IrLowererStringLiteralHelpers.h"
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 
 #include <optional>
 

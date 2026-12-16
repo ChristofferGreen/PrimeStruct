@@ -23,7 +23,7 @@
 #include "core/IrLowererSharedTypes.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "calls/IrLowererTaskSpawnBinding.h"
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 #include "primec/ast/Ast.h"
 
 namespace primec::ir_lowerer {

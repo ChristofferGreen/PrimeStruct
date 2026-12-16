@@ -247,7 +247,7 @@
       `compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp`,
       `compiler/ir/lowerer/flow/IrLowererLowerEmitExprTryHelpers.cpp`,
       `compiler/ir/lowerer/statements/IrLowererStatementBindingTypeMetadata.cpp`, and
-      `compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp` own helper-result metadata, base-kind inference,
+      `compiler/ir/lowerer/inference/IrLowererStructExprPath.cpp` own helper-result metadata, base-kind inference,
       direct-call `try(...)` operand inference, binding metadata, and direct `Result.ok(...)` payload-struct inference.
       Retirement decision: delete the syntax-fallback pieces after semantic-product facts fully describe helper-call
       results and stdlib sum construction covers the payload cases directly.

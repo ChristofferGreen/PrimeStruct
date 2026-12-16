@@ -48,7 +48,7 @@
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 #include "strings/IrLowererStringLiteralHelpers.h"
 #include "core/IrLowererSharedTypes.h"
 #include "strings/IrLowererStringCallHelpers.h"

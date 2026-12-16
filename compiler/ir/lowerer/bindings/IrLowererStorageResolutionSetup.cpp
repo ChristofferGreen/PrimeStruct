@@ -1,9 +1,10 @@
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 
 #include <memory>
 #include <vector>
 
 #include "bindings/IrLowererBindingTypeHelpers.h"
+#include "inference/IrLowererStructExprPath.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -434,9 +435,9 @@ UninitializedResolutionAdapters makeUninitializedResolutionAdapters(
 }
 
 UninitializedResolutionAdapters makeUninitializedResolutionAdapters(
-    const SemanticProgram *semanticProgram,
+    const SemanticProgram * /*semanticProgram*/,
     const ResolveStructTypeNameFn &resolveStructTypePath,
-    const ExprStringFn &resolveExprPath,
+    const ExprStringFn & /*resolveExprPath*/,
     const UninitializedFieldBindingIndex &fieldIndex,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
@@ -445,8 +446,7 @@ UninitializedResolutionAdapters makeUninitializedResolutionAdapters(
   adapters.resolveUninitializedTypeInfo = makeResolveUninitializedTypeInfo(resolveStructTypePath, error);
   adapters.resolveUninitializedStorage = makeResolveUninitializedStorageAccessFromDefinitionFieldIndex(
       fieldIndex, defMap, adapters.resolveUninitializedTypeInfo, resolveStructFieldSlot, error);
-  adapters.inferStructExprPath = makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-      defMap, resolveStructTypePath, resolveExprPath, fieldIndex, resolveStructFieldSlot, semanticProgram);
+  adapters.inferStructExprPath = makeInferStructExprPath(resolveStructTypePath);
   return adapters;
 }
 

@@ -6,15 +6,8 @@ TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 namespace {
 
 std::string structPathOf(const primec::Expr &expr, const primec::ir_lowerer::LocalMap &locals) {
-  const std::unordered_map<std::string, const primec::Definition *> defMap;
-  const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
-  return primec::ir_lowerer::makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-      defMap,
-      [](const std::string &, const std::string &, std::string &) { return false; },
-      [](const primec::Expr &) { return std::string(); },
-      fieldIndex,
-      [](const std::string &, const std::string &, primec::ir_lowerer::StructSlotFieldInfo &) { return false; })(
-      expr, locals);
+  return primec::ir_lowerer::makeInferStructExprPath(
+      [](const std::string &, const std::string &, std::string &) { return false; })(expr, locals);
 }
 
 primec::Expr nameExpr(const std::string &name) {

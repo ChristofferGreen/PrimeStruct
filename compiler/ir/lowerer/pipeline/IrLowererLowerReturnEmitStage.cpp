@@ -94,7 +94,7 @@
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "calls/IrLowererTaskSpawn.h"
 #include "statements/IrLowererReturnShapes.h"
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 #include "collections/IrLowererVectorRecordLayoutHelpers.h"
 
 #include <algorithm>

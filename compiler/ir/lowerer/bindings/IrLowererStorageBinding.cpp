@@ -1,4 +1,4 @@
-#include "bindings/IrLowererUninitializedBinding.h"
+#include "bindings/IrLowererStorageBinding.h"
 
 #include "bindings/IrLowererBindingCopyInit.h"
 #include "bindings/IrLowererBindingInit.h"
@@ -22,7 +22,7 @@
 #include "collections/IrLowererOwnedArrayLocal.h"
 #include "collections/IrLowererReturnedArray.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "bindings/IrLowererStorageResolution.h"
 #include "primec/ir/Ir.h"
 #include "primec/support/CollectionHelperNames.h"
 

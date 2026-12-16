@@ -60,7 +60,7 @@
 #include "compiler/ir/lowerer/inline/IrLowererLowerInlineCallStatementStep.h"
 #include "compiler/ir/lowerer/strings/IrLowererStringLiteralHelpers.h"
 #include "compiler/ir/lowerer/core/IrLowererRuntimeErrorHelpers.h"
-#include "compiler/ir/lowerer/bindings/IrLowererUninitializedTypeHelpers.h"
+#include "compiler/ir/lowerer/bindings/IrLowererStorageResolution.h"
 #include "compiler/ir/lowerer/bindings/IrLowererSetupLocalsHelpers.h"
 #include "compiler/ir/lowerer/pipeline/IrLowererLowerLocalsSetup.h"
 #include "compiler/ir/lowerer/pipeline/IrLowererLowerReturnCallsSetup.h"

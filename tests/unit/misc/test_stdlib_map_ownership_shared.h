@@ -66,7 +66,7 @@ inline bool isAllowedMapBackingFile(const std::string &relativePath) {
       "compiler/ir/lowerer/IrLowererLowerEmitExprTailDispatch.h",
       "compiler/ir/lowerer/inference/IrLowererLowerInferenceDispatchSetup.cpp",
       "compiler/ir/lowerer/inference/IrLowererSetupTypeDeclaredCollectionInference.cpp",
-      "compiler/ir/lowerer/inference/IrLowererUninitializedStructInference.cpp",
+      "compiler/ir/lowerer/inference/IrLowererStructExprPath.cpp",
   };
   return std::find(files.begin(), files.end(), relativePath) != files.end();
 }
@@ -584,9 +584,8 @@ inline MapOwnershipSources loadMapOwnershipSources() {
       repoRoot() / "compiler" / "ir" / "lowerer" / "inline" / "IrLowererInlineParamHelpers.cpp");
   const std::string packedResultSource = readText(repoRoot() / "compiler" / "ir" / "lowerer" /
                                                   "results" / "IrLowererPackedResultHelpers.cpp");
-  const std::string uninitializedStructInferenceSource =
-      readText(repoRoot() / "compiler" / "ir" / "lowerer" / "inference" /
-               "IrLowererUninitializedStructInference.cpp");
+  const std::string uninitializedStructInferenceSource = readText(
+      repoRoot() / "compiler" / "ir" / "lowerer" / "inference" / "IrLowererStructExprPath.cpp");
   const std::string structSlotLayoutSource =
       readText(repoRoot() / "compiler" / "ir" / "lowerer" / "structs" /
                "IrLowererStructSlotLayoutHelpers.cpp");

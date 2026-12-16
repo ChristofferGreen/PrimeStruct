@@ -1,4 +1,4 @@
-#include "bindings/IrLowererUninitializedTypeHelpers.h"
+#include "inference/IrLowererStructExprPath.h"
 
 #include <string_view>
 
@@ -93,23 +93,8 @@ std::string inferStructExprPath(const Expr &expr,
 
 } // namespace
 
-InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot) {
-  return makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-      defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot, nullptr);
-}
-
-InferStructExprWithLocalsFn makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-    const std::unordered_map<std::string, const Definition *> & /*defMap*/,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn & /*resolveExprPath*/,
-    const UninitializedFieldBindingIndex & /*fieldIndex*/,
-    const ResolveStructFieldSlotFn & /*resolveStructFieldSlot*/,
-    const SemanticProgram * /*semanticProgram*/) {
+InferStructExprWithLocalsFn
+makeInferStructExprPath(const ResolveStructTypeNameFn &resolveStructTypeName) {
   return [resolveStructTypeName](const Expr &expr, const LocalMap &locals) {
     return inferStructExprPath(expr, locals, resolveStructTypeName);
   };

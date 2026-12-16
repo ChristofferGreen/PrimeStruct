@@ -9,14 +9,12 @@ namespace {
 std::string inferStructExprPathViaInferer(
     const primec::Expr &expr,
     const primec::ir_lowerer::LocalMap &locals,
-    const std::unordered_map<std::string, const primec::Definition *> &defMap,
+    const std::unordered_map<std::string, const primec::Definition *> & /*defMap*/,
     const primec::ir_lowerer::ResolveStructTypeNameFn &resolveStructTypeName,
-    const primec::ExprStringFn &resolveExprPath,
-    const primec::ir_lowerer::UninitializedFieldBindingIndex &fieldIndex,
-    const primec::ir_lowerer::ResolveStructFieldSlotFn &resolveStructFieldSlot) {
-  return primec::ir_lowerer::makeInferStructExprPathFromDefinitionMapByCallTargetWithFieldIndex(
-      defMap, resolveStructTypeName, resolveExprPath, fieldIndex, resolveStructFieldSlot)(expr,
-                                                                                          locals);
+    const primec::ExprStringFn & /*resolveExprPath*/,
+    const primec::ir_lowerer::UninitializedFieldBindingIndex & /*fieldIndex*/,
+    const primec::ir_lowerer::ResolveStructFieldSlotFn & /*resolveStructFieldSlot*/) {
+  return primec::ir_lowerer::makeInferStructExprPath(resolveStructTypeName)(expr, locals);
 }
 
 } // namespace
