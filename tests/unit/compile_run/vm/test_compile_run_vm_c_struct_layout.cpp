@@ -82,6 +82,18 @@ Cell {
   CHECK(again.substr(again.find("definitions[0]")) == out.substr(out.find("definitions[0]")));
 }
 
+TEST_CASE("a layout(c) struct publishes the real widths of its narrow integer fields") {
+  std::string out;
+  std::string errors;
+  CHECK(dumpProduct("narrow",
+                    "[struct layout(c)]\nNarrow {\n  [i8] a{0}\n  [i16] b{0}\n  [u16] c{0}\n  "
+                    "[u32] d{0}\n}\n" +
+                        std::string(Main0),
+                    out,
+                    errors) == 0);
+  CHECK(out.find("layout_c size=12 align=4 fields=[a@0,b@2,c@4,d@8]") != std::string::npos);
+}
+
 TEST_CASE("a struct without layout(c) publishes no C layout") {
   std::string out;
   std::string errors;

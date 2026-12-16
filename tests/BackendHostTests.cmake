@@ -5,6 +5,7 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_cpp_host_calls.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_cpp_strings.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_cpp_foreign_calls.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_cpp_narrow_memory.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_string_conformance.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_cpp_native_ui.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_net.cpp
@@ -54,6 +55,9 @@ primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call
 # Foreign (C ABI) calls through the C++ emitters: optexe builds against a C library from tests/fixtures/foreign_calls.
 primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 6 2 600
                             "--test-suite=primestruct.backend.cpp_foreign_calls")
+# Narrow integers in struct fields, array elements and pointer targets, run through optexe.
+primestructAddDoctestShards(PrimeStruct_cpp_narrow_memory PrimeStruct_cpp_host_call_tests 2 1 600
+                            "--test-suite=primestruct.backend.cpp_narrow_memory")
 # The String / StringView differential suite (tests/unit/backend_host/test_string_conformance.cpp). Most of its time is
 # the host C++ compiler building optexe programs, so the cases that go through optexe are entries of their own and
 # run beside the VM ones.

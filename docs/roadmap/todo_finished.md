@@ -3418,6 +3418,7 @@ are left unarchived.
 | TODO-7690 | Delete the transform readers and semantic-product coverage validators left after the binding fallbacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7705 | Read whether a binding names its type from an HIR flag and delete `hasExplicitBindingTypeTransform` from th... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7706 | Read a definition's builtin map return from the HIR and delete `builtinMapReturnTypeText` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7716 | Add `stdlib/std/ffi/ffi.prime` with the LP64 C-ABI aliases (`c_char`, `c_short`, `c_int`, `c_uint`, `c_long... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a non-null checked conversion | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |

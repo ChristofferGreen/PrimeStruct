@@ -165,6 +165,10 @@ inline std::string normalizeExpectedCollectionTemplateArg(std::string arg) {
     return arg;
   }
   arg = normalizeCollectionBindingTypeName(arg);
+  if (arg == "i8" || arg == "i16" || arg == "u16" || arg == "u32") {
+    // The semantic product keeps the narrow name; the slot kind these share with `i32` and `i64` would rename it.
+    return arg;
+  }
   const LocalInfo::ValueKind valueKind = valueKindFromTypeName(arg);
   const std::string normalizedValueType = typeNameForValueKind(valueKind);
   return normalizedValueType.empty() ? arg : normalizedValueType;

@@ -434,15 +434,82 @@ int runEquals(const std::string &expr,
 
 } // namespace
 
-TEST_CASE("a struct field of i8, i16, u16 or u32 names the limitation") {
-  for (const char *typeName : {"i8", "i16", "u16", "u32"}) {
-    const std::string prelude = std::string("[struct]\nPoint() {\n  [") + typeName + "] x{1}\n}\n";
-    const std::string diagnostics = diagnosticsFor("  return(0)", prelude);
-    CHECK_MESSAGE(diagnostics.find(std::string("a struct field of type ") + typeName +
-                                   " is not supported yet") != std::string::npos,
-                  diagnostics);
-    CHECK(diagnostics.find("unknown struct type for layout") == std::string::npos);
+TEST_CASE("struct fields of i8, i16, u16 and u32 hold the width boundaries and wrap on store") {
+  const std::string prelude = R"([struct]
+Narrow {
+  [i8] a{0}
+  [i16] b{0}
+  [u16] c{0}
+  [u32] d{0}
+}
+)";
+  const std::string body =
+      R"(  [Narrow mut] n{Narrow{[a] -128i8, [b] -32768i16, [c] 65535u16, [d] 4294967295u32}}
+  if(n.a != -128i8) {
+    return(1)
   }
+  if(n.b != -32768i16) {
+    return(2)
+  }
+  if(n.c != 65535u16) {
+    return(3)
+  }
+  if(n.d != 4294967295u32) {
+    return(4)
+  }
+  assign(n.a, 127i8)
+  assign(n.b, 32767i16)
+  assign(n.c, 0u16)
+  assign(n.d, 0u32)
+  assign(n.a, n.a + 1i8)
+  assign(n.b, n.b + 1i16)
+  assign(n.c, n.c - 1u16)
+  assign(n.d, n.d - 1u32)
+  if(n.a != -128i8) {
+    return(5)
+  }
+  if(n.b != -32768i16) {
+    return(6)
+  }
+  if(n.c != 65535u16) {
+    return(7)
+  }
+  if(n.d != 4294967295u32) {
+    return(8)
+  }
+  return(100)
+)";
+  CHECK(runMain(body, nullptr, prelude) == 100);
+}
+
+TEST_CASE("array<i16> elements and Pointer<u32> targets read and write at the width boundaries") {
+  const std::string body = R"(  [array<i16>] values{array<i16>(-32768i16, 32767i16, 5i16)}
+  if(values[0] != -32768i16) {
+    return(1)
+  }
+  if(values[1] != 32767i16) {
+    return(2)
+  }
+  if(count(values) != 3) {
+    return(3)
+  }
+  [u32 mut] counter{4294967295u32}
+  [Pointer<u32> mut] p{location(counter)}
+  if(dereference(p) != 4294967295u32) {
+    return(4)
+  }
+  assign(dereference(p), dereference(p) + 1u32)
+  if(counter != 0u32) {
+    return(5)
+  }
+  [i8 mut] small{-128i8}
+  [Pointer<i8>] q{location(small)}
+  if(dereference(q) != -128i8) {
+    return(6)
+  }
+  return(100)
+)";
+  CHECK(runMain(body) == 100);
 }
 
 TEST_CASE("convert of a float to i8 and i16 saturates at the range") {

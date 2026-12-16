@@ -360,8 +360,16 @@ bool TypeChecker::validateStructLayouts() {
       layoutOut = {8u, 8u};
       return true;
     }
-    if (normalized == "bool" || normalized == "u8") {
+    if (normalized == "bool" || normalized == "u8" || normalized == "i8") {
       layoutOut = {1u, 1u};
+      return true;
+    }
+    if (normalized == "i16" || normalized == "u16") {
+      layoutOut = {2u, 2u};
+      return true;
+    }
+    if (normalized == "u32") {
+      layoutOut = {4u, 4u};
       return true;
     }
     if (normalized == "string") {
@@ -408,10 +416,6 @@ bool TypeChecker::validateStructLayouts() {
         inner.typeName = binding.typeTemplateArg;
       }
       return typeLayoutForBinding(inner, namespacePrefix, layoutOut);
-    }
-    if (normalized == "i8" || normalized == "i16" || normalized == "u16" || normalized == "u32") {
-      return failPassesStructLayoutsDiagnostic("a struct field of type " + normalized +
-                                               " is not supported yet");
     }
     std::string structPath = resolveStructTypePath(binding.typeName, namespacePrefix);
     auto defIt = state_.defMap.find(structPath);

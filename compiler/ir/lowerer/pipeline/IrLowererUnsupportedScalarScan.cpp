@@ -88,13 +88,12 @@ bool isSlotMovingBuiltin(std::string_view name) {
     name.remove_prefix(1);
   }
   static constexpr std::string_view allowed[] = {
-      "convert",   "assign",       "equal",       "not_equal",
-      "less_than", "greater_than", "less_equal",  "greater_equal",
-      "print",     "print_line",   "print_error", "print_line_error",
-      "plus",      "minus",        "multiply",    "divide",
-      "mod",       "negate",       "increment",   "decrement",
-      "bit_and",   "bit_or",       "bit_xor",     "bit_not",
-      "shl",       "shr"};
+      "convert",    "assign",        "equal",    "not_equal",  "less_than",   "greater_than",
+      "less_equal", "greater_equal", "print",    "print_line", "print_error", "print_line_error",
+      "plus",       "minus",         "multiply", "divide",     "mod",         "negate",
+      "increment",  "decrement",     "bit_and",  "bit_or",     "bit_xor",     "bit_not",
+      "shl",        "shr",           "array",    "at",         "at_unsafe",   "dereference",
+      "location",   "count"};
   for (const std::string_view &entry : allowed) {
     if (name == entry) {
       return true;
@@ -103,15 +102,21 @@ bool isSlotMovingBuiltin(std::string_view name) {
   return false;
 }
 
-std::optional<std::string> scanHirModule(const HirModule &module) {
-  for (const HirStruct &hirStruct : module.structs) {
-    for (const HirStructField &field : hirStruct.fields) {
-      const std::string text(module.types.canonicalText(field.typeId));
-      if (mentionsUnsupportedScalar(text)) {
-        return text;
-      }
+// `array<T>`, `Pointer<T>` and `Reference<T>` of one narrow scalar: the elements and targets are stored in slots like
+// the locals of that type, so loading and storing them needs nothing beyond what a local needs.
+bool isSlotContainerOfNarrowScalar(std::string_view text) {
+  for (const std::string_view head :
+       {std::string_view("array<"), std::string_view("Pointer<"), std::string_view("Reference<")}) {
+    if (text.size() > head.size() + 1 && text.substr(0, head.size()) == head &&
+        text.back() == '>') {
+      const std::string_view inner = text.substr(head.size(), text.size() - head.size() - 1);
+      return isUnsupportedScalarName(inner);
     }
   }
+  return false;
+}
+
+std::optional<std::string> scanHirModule(const HirModule &module) {
   const auto typeTextOf = [&](TypeId typeId) {
     return typeId == InvalidTypeId ? std::string()
                                    : std::string(module.types.canonicalText(typeId));
@@ -122,7 +127,7 @@ std::optional<std::string> scanHirModule(const HirModule &module) {
   for (const HirExpr &expr : module.exprs) {
     const std::string text = typeTextOf(expr.typeId);
     const bool exact = isUnsupportedScalarName(text);
-    if (!exact && mentionsUnsupportedScalar(text)) {
+    if (!exact && mentionsUnsupportedScalar(text) && !isSlotContainerOfNarrowScalar(text)) {
       return text;
     }
     if (const auto *builtin = std::get_if<HirBuiltinCallExpr>(&expr.payload)) {
@@ -143,9 +148,7 @@ std::optional<std::string> scanHirModule(const HirModule &module) {
       }
       continue;
     }
-    if (exact && (std::holds_alternative<HirConstructExpr>(expr.payload) ||
-                  std::holds_alternative<HirFieldAccessExpr>(expr.payload) ||
-                  std::holds_alternative<HirLambdaExpr>(expr.payload) ||
+    if (exact && (std::holds_alternative<HirLambdaExpr>(expr.payload) ||
                   std::holds_alternative<HirMatchExpr>(expr.payload) ||
                   std::holds_alternative<HirPickExpr>(expr.payload))) {
       return text;

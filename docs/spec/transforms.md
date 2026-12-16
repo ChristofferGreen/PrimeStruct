@@ -409,9 +409,7 @@ or a semicolon if you intended to index.
   emit `static_assert`s for `sizeof`, `alignof` and each `offsetof` of the C struct of the same name, so a drifted header
   is a C++ compile error naming the struct and the field (`layout(c) struct Point differs from point.h: offset of tag
   must be 0`); the header is found next to the source file. The VM and native backends do not check it (they have no C
-  compiler step). Fields of `i8`, `i16`, `u16` and `u32` are still
-  rejected in any struct (they need the narrow field loads and stores), so a `layout(c)` struct holds `u8`, `i32`,
-  `u64`, `f32`, `f64`, `bool`, pointers and nested C structs for now.
+  compiler step). A `layout(c)` struct may hold `i8`, `i16`, `u16` and `u32` fields at their real C widths.
 - **`no_padding`, `platform_independent_padding`:** layout constraints for struct definitions; they reject backend-added
   padding or non-deterministic padding respectively.
 - **`capabilities(...)`:** reuse the transform plumbing to describe opt-in privileges without encoding backend-specific

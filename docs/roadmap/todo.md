@@ -177,7 +177,6 @@ of sync with them.
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | ready | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
@@ -1115,21 +1114,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
-
-- [~] TODO-7711: Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7619
-  - parallel_track: ffi-core
-  - scope: A struct field of `i8`, `i16`, `u16` or `u32` is rejected with `a struct field of type i16 is not supported yet`; an `array<i16>` element and a `Pointer<i16>` target are not covered either (the unsupported scalar scan rejects them or the memory ops have no width). VM struct memory is made of 64-bit slots, so a narrow field can hold its value in a slot with the cut on store, like a local; `array<T>` and `Pointer<T>` need the element stride and load/store width decided (slot-sized with a cut, or packed bytes as `u8` byte containers do). C-ABI field layout with real widths is TODO-7621 and does not depend on this leaf.
-  - acceptance:
-    - a struct with `i8`, `i16`, `u16` and `u32` fields stores and loads at the width boundaries on the VM and `optexe` (the value wraps at the width on store)
-    - `array<i16>` and `Pointer<u32>` of known elements read and write at the width boundaries, with a negative test for an out-of-range index
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: struct fields, `array<T>` elements and `Pointer<T>` targets of the four types on the VM and the C++ emitters; native and Wasm only if they already run the same memory ops.
-  - repro: `[struct]\nP() {\n  [i16] x{1}\n}` plus a `main` fails with `a struct field of type i16 is not supported yet`.
 
 - [ ] TODO-7758: Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred)
   - owner: ai

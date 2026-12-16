@@ -1,0 +1,8 @@
+// An index past the end of an array of i16 is a runtime fault, as for any array.
+[return<int>]
+main() {
+  [array<i16>] values{array<i16>(1i16, 2i16)}
+  [i32] index{5}
+  [i16] bad{values[index]}
+  return(convert<i32>(bad))
+}
