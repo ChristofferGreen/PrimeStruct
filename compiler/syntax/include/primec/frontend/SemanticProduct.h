@@ -89,6 +89,8 @@ struct SemanticProgramDefinition {
   uint32_t cLayoutSizeBytes = 0;
   uint32_t cLayoutAlignmentBytes = 1;
   std::vector<std::pair<std::string, uint32_t>> cLayoutFields = {};
+  // The `header` of the enclosing `[namespace extern(...)]` the C++ emitters check the layout against; empty when none.
+  std::string cLayoutHeader = {};
 };
 
 struct SemanticProgramExecution {

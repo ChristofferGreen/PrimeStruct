@@ -37,6 +37,7 @@
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "inference/IrLowererSetupInferenceHelpers.h"
 #include "inline/IrLowererInlineReport.h"
+#include "pipeline/IrLowererForeignStructChecks.h"
 #include "bindings/IrLowererSetupLocalsHelpers.h"
 #include "operators/IrLowererSetupMathHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -583,6 +584,8 @@ bool IrLowerer::lower(const Program &program,
       .allowStructs = setupStage.realCallAllowStructs,
       .allowStrings = setupStage.realCallAllowStrings,
   });
+
+  out.foreignStructChecks = ir_lowerer::buildForeignStructChecks(semanticProgram);
 
   error.clear();
   loweringSucceeded = true;

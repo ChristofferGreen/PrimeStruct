@@ -3396,6 +3396,7 @@ are left unarchived.
 | TODO-7618 | Inlined parameters and lambda captures that reach the binding fallbacks are counted and typed | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7642 | Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`l... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
@@ -3433,6 +3434,7 @@ are left unarchived.
 | TODO-7800 | Pin the predicate slots of an inlined struct constructor's fields with a test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7810 | Compute the C-ABI size, alignment and field offsets of a struct for the target | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7811 | `[struct layout(c)]`, `packed` and `align(n)`: C-ABI field diagnostics and layout in the semantic product | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7812 | Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 
 <!-- INDEX-END -->
 

@@ -210,12 +210,31 @@ SsaModule pruneSsaModuleToReachableFunctions(const SsaModule &module) {
 bool emitPrunedCppSource(IrToOptCppEmitter &emitter,
                          const IrModule *psir,
                          const SsaModule *ssa,
+                         const IrModule *checks,
                          std::string &cppSource,
                          std::string &error) {
-  if (ssa != nullptr) {
-    return emitter.emitSsaSource(pruneSsaModuleToReachableFunctions(*ssa), cppSource, error);
+  const bool emitted =
+      ssa != nullptr
+          ? emitter.emitSsaSource(pruneSsaModuleToReachableFunctions(*ssa), cppSource, error)
+          : emitter.emitSource(pruneIrModuleToReachableFunctions(*psir), cppSource, error);
+  if (emitted && checks != nullptr && !checks->foreignStructChecks.empty()) {
+    // The headers of the `layout(c)` structs come first, their `static_assert`s after the program.
+    cppSource = optCppForeignStructHeaders(*checks) + cppSource + "\n" +
+                optCppForeignStructAsserts(*checks);
   }
-  return emitter.emitSource(pruneIrModuleToReachableFunctions(*psir), cppSource, error);
+  return emitted;
+}
+
+// The link arguments of the host C++ compile: --link-arg, plus the source file's directory when the program checks a
+// C header, so `header="name.h"` is found next to the source.
+std::vector<std::string> hostLinkArgs(const IrBackendEmitOptions &options, const IrModule *checks) {
+  std::vector<std::string> args = options.linkArgs;
+  if (checks != nullptr && !checks->foreignStructChecks.empty() && !options.inputPath.empty()) {
+    args.push_back(
+        "-I" +
+        std::filesystem::absolute(std::filesystem::path(options.inputPath)).parent_path().string());
+  }
+  return args;
 }
 
 class VmIrBackend final : public IrBackend {
@@ -596,26 +615,27 @@ public:
             const IrBackendEmitOptions &options,
             IrBackendEmitResult &result,
             std::string &error) const override {
-    return emitFrom(&module, nullptr, options, result, error);
+    return emitFrom(&module, nullptr, &module, options, result, error);
   }
 
   bool emitSsa(const SsaModule &module,
-               const IrModule & /*psir*/,
+               const IrModule &psir,
                const IrBackendEmitOptions &options,
                IrBackendEmitResult &result,
                std::string &error) const override {
-    return emitFrom(nullptr, &module, options, result, error);
+    return emitFrom(nullptr, &module, &psir, options, result, error);
   }
 
 private:
   bool emitFrom(const IrModule *psir,
                 const SsaModule *ssa,
+                const IrModule *checks,
                 const IrBackendEmitOptions &options,
                 IrBackendEmitResult & /*result*/,
                 std::string &error) const {
     std::string cppSource;
     IrToOptCppEmitter emitter;
-    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, checks, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-cpp failed without diagnostic";
       }
@@ -668,20 +688,21 @@ public:
             const IrBackendEmitOptions &options,
             IrBackendEmitResult &result,
             std::string &error) const override {
-    return emitFrom(&module, nullptr, options, result, error);
+    return emitFrom(&module, nullptr, &module, options, result, error);
   }
 
   bool emitSsa(const SsaModule &module,
-               const IrModule & /*psir*/,
+               const IrModule &psir,
                const IrBackendEmitOptions &options,
                IrBackendEmitResult &result,
                std::string &error) const override {
-    return emitFrom(nullptr, &module, options, result, error);
+    return emitFrom(nullptr, &module, &psir, options, result, error);
   }
 
 private:
   bool emitFrom(const IrModule *psir,
                 const SsaModule *ssa,
+                const IrModule *checks,
                 const IrBackendEmitOptions &options,
                 IrBackendEmitResult & /*result*/,
                 std::string &error) const {
@@ -691,7 +712,7 @@ private:
 
     std::string cppSource;
     IrToOptCppEmitter emitter;
-    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, checks, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-cpp failed without diagnostic";
       }
@@ -704,8 +725,11 @@ private:
     }
 
     const ProcessRunner &processRunner = systemProcessRunner();
-    if (!compileCppExecutableOptimized(
-            processRunner, cppPath, outputPath, options.optimizationLevel, options.linkArgs)) {
+    if (!compileCppExecutableOptimized(processRunner,
+                                       cppPath,
+                                       outputPath,
+                                       options.optimizationLevel,
+                                       hostLinkArgs(options, checks))) {
       error = "Failed to compile output executable";
       return false;
     }
@@ -751,26 +775,27 @@ public:
             const IrBackendEmitOptions &options,
             IrBackendEmitResult &result,
             std::string &error) const override {
-    return emitFrom(&module, nullptr, options, result, error);
+    return emitFrom(&module, nullptr, &module, options, result, error);
   }
 
   bool emitSsa(const SsaModule &module,
-               const IrModule & /*psir*/,
+               const IrModule &psir,
                const IrBackendEmitOptions &options,
                IrBackendEmitResult &result,
                std::string &error) const override {
-    return emitFrom(nullptr, &module, options, result, error);
+    return emitFrom(nullptr, &module, &psir, options, result, error);
   }
 
 private:
   bool emitFrom(const IrModule *psir,
                 const SsaModule *ssa,
+                const IrModule *checks,
                 const IrBackendEmitOptions &options,
                 IrBackendEmitResult & /*result*/,
                 std::string &error) const {
     IrToOptCppEmitter emitter;
     std::string cppSource;
-    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, checks, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-optcpp failed without diagnostic";
       }
@@ -823,20 +848,21 @@ public:
             const IrBackendEmitOptions &options,
             IrBackendEmitResult &result,
             std::string &error) const override {
-    return emitFrom(&module, nullptr, options, result, error);
+    return emitFrom(&module, nullptr, &module, options, result, error);
   }
 
   bool emitSsa(const SsaModule &module,
-               const IrModule & /*psir*/,
+               const IrModule &psir,
                const IrBackendEmitOptions &options,
                IrBackendEmitResult &result,
                std::string &error) const override {
-    return emitFrom(nullptr, &module, options, result, error);
+    return emitFrom(nullptr, &module, &psir, options, result, error);
   }
 
 private:
   bool emitFrom(const IrModule *psir,
                 const SsaModule *ssa,
+                const IrModule *checks,
                 const IrBackendEmitOptions &options,
                 IrBackendEmitResult & /*result*/,
                 std::string &error) const {
@@ -846,7 +872,7 @@ private:
 
     IrToOptCppEmitter emitter;
     std::string cppSource;
-    if (!emitPrunedCppSource(emitter, psir, ssa, cppSource, error)) {
+    if (!emitPrunedCppSource(emitter, psir, ssa, checks, cppSource, error)) {
       if (error.empty()) {
         error = "ir-to-optcpp failed without diagnostic";
       }
@@ -859,8 +885,11 @@ private:
     }
 
     const ProcessRunner &processRunner = systemProcessRunner();
-    if (!compileCppExecutableOptimized(
-            processRunner, cppPath, outputPath, options.hostOptimizationLevel, options.linkArgs)) {
+    if (!compileCppExecutableOptimized(processRunner,
+                                       cppPath,
+                                       outputPath,
+                                       options.hostOptimizationLevel,
+                                       hostLinkArgs(options, checks))) {
       error = "Failed to compile output executable";
       return false;
     }

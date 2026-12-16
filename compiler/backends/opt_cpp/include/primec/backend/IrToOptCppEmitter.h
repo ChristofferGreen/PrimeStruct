@@ -29,6 +29,12 @@ public:
   bool emitSsaSource(const SsaModule &module, std::string &out, std::string &error) const;
 };
 
+// The header includes (`#include <cstddef>` and one `#include "header"` per distinct header) and the `static_assert`s
+// that check the C layout of the module's `layout(c)` structs (IrModule::foreignStructChecks) against those headers.
+// Both are empty without checks. The includes go before the generated program, the asserts after it.
+std::string optCppForeignStructHeaders(const IrModule &module);
+std::string optCppForeignStructAsserts(const IrModule &module);
+
 // The `#include` lines every generated program starts with; the precompiled header of the host compile
 // (primec/backend/CppPrecompiledHeader.h) is built from exactly this text.
 std::string_view optCppRuntimeHeaders();

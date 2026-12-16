@@ -155,6 +155,21 @@ ExternMetadata externMetadata(const Definition &def) {
   return metadata;
 }
 
+std::string externNamespaceHeader(const Definition &ns) {
+  const Transform *external = findTransform(ns, "extern");
+  if (external == nullptr || findTransform(ns, "namespace") == nullptr) {
+    return "";
+  }
+  for (const auto &argument : external->arguments) {
+    std::string key;
+    std::string value;
+    if (splitKeyValue(argument, key, value) && key == "header") {
+      return value;
+    }
+  }
+  return "";
+}
+
 std::string externNamespaceProblem(const Definition &def) {
   const Transform *external = findTransform(def, "extern");
   if (external == nullptr || findTransform(def, "namespace") == nullptr) {

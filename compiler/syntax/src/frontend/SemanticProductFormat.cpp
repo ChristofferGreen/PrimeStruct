@@ -71,6 +71,9 @@ std::string formatSemanticProgram(const SemanticProgram &semanticProgram) {
                           std::to_string(entry.cLayoutFields[field].second);
       }
       definitionText += "]";
+      if (!entry.cLayoutHeader.empty()) {
+        definitionText += " header=" + quoteSemanticString(entry.cLayoutHeader);
+      }
     }
     if (!entry.summary.empty()) {
       definitionText += " summary=" + quoteSemanticString(entry.summary);

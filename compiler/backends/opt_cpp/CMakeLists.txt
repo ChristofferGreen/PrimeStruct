@@ -5,6 +5,7 @@ set(PRIMESTRUCT_OPT_CPP_SOURCES
   src/CppPrecompiledHeader.cpp
   src/IrToOptCppEmitter.cpp
   src/IrToOptCppFieldCopies.cpp
+  src/IrToOptCppForeignChecks.cpp
   src/IrToOptCppPureExpressions.cpp
   src/IrToOptCppSsaFunction.cpp
   src/IrToOptCppSsaHostCalls.cpp

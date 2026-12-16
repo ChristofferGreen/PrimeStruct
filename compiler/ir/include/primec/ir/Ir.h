@@ -311,6 +311,18 @@ struct IrStructField {
   bool isStatic = false;
 };
 
+// The C layout a `[struct layout(c)]` in a `[namespace extern(header="...")]` must have: the C++ emitters include the
+// header and `static_assert` the size, alignment and offsets, so a drifted header is a compile error.
+struct IrForeignStructCheck {
+  std::string header;
+  // The C name of the struct (the PrimeStruct struct's own name).
+  std::string cName;
+  uint32_t sizeBytes = 0;
+  uint32_t alignmentBytes = 1;
+  // Field name and offset in bytes, in field order.
+  std::vector<std::pair<std::string, uint32_t>> fields;
+};
+
 struct IrStructLayout {
   std::string name;
   uint32_t totalSizeBytes = 0;
@@ -469,6 +481,9 @@ struct IrModule {
   // What lowering did with each definition a call site reached (`--dump-stage inline-report`). Written by the lowerer,
   // not serialized, and empty for a module that was loaded or linked.
   std::vector<IrInlineReportEntry> inlineReport;
+  // The header checks of the `layout(c)` structs (see IrForeignStructCheck). Written by the lowerer and not serialized
+  // (the foreign import record that carries them through a saved module comes with the foreign call lowering).
+  std::vector<IrForeignStructCheck> foreignStructChecks;
 };
 
 } // namespace primec

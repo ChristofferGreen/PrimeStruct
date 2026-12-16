@@ -286,6 +286,10 @@ void initializeSemanticProgramPublicationShell(SemanticPublicationBuilderState &
   if (state.isCollectorEnabled("definitions")) {
     state.semanticProgram.definitions.reserve(state.program.definitions.size());
     const CStructLookup cStructLookup = programCStructLookup(state.program.definitions);
+    std::unordered_map<std::string, const Definition *> cLayoutParents;
+    for (const Definition &candidate : state.program.definitions) {
+      cLayoutParents.emplace(candidate.fullPath, &candidate);
+    }
     for (const Definition &def : state.program.definitions) {
       SemanticProgramDefinition definition;
       definition.name = def.name;
@@ -308,6 +312,13 @@ void initializeSemanticProgramPublicationShell(SemanticPublicationBuilderState &
           definition.hasCLayout = true;
           definition.cLayoutSizeBytes = cLayout.layout.sizeBytes;
           definition.cLayoutAlignmentBytes = cLayout.layout.alignmentBytes;
+          const size_t slash = def.fullPath.find_last_of('/');
+          if (slash != std::string::npos) {
+            const auto parent = cLayoutParents.find(def.fullPath.substr(0, slash));
+            definition.cLayoutHeader = parent == cLayoutParents.end()
+                                           ? std::string()
+                                           : externNamespaceHeader(*parent->second);
+          }
           for (std::size_t index = 0; index < cLayout.fieldNames.size(); ++index) {
             definition.cLayoutFields.emplace_back(cLayout.fieldNames[index],
                                                   cLayout.layout.fieldOffsets[index]);

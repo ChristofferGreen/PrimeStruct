@@ -178,9 +178,7 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
-| TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | ready | ffi-core |
-| TODO-7812 | Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe` | ready | ffi-core |
-| TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | blocked | ffi-core |
+| TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | ready | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
 | TODO-7623 | Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts | blocked | ffi-contracts |
 | TODO-7633 | Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis | blocked | ffi-contracts |
@@ -238,7 +236,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 TODO-7621; blocked Phase 1 TODO-7622 -> TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 TODO-7622; blocked Phase 1 TODO-7632; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1138,41 +1136,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
-- [~] TODO-7621: Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-core
-  - depends_on: TODO-7620
-  - scope: Add `[struct layout(c)]` (plus `packed` and `align(n)`) with target-ABI field offset, padding, size, and alignment computation (separate from VM 64-bit slots). Reject non-C-ABI field types with named diagnostics. When an enclosing `[namespace extern(header=...)]` names a header, emit compile-time `static_assert(sizeof(...) == ... && offsetof(...) == ...)` checks in C++ output so ABI drift is a compile error.
-  - acceptance:
-    - unit tests verify C-ABI sizes/offsets/alignment for nested structs, narrow scalars, pointers, `packed`, and `align(n)`
-    - compile-run `optexe` test verifies `static_assert` passes for matching C header structs and fails at compile time on intentional field/offset mismatch
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: C struct layout computation, validation, and `static_assert` ABI verification only.
-  - children: TODO-7810 (the C struct layout computation with unit tests), TODO-7811 (`[struct layout(c)]`, `packed` and `align(n)` as transforms: field-type diagnostics and layout published in the semantic product), TODO-7812 (`static_assert` ABI checks against the named header in `optcpp`/`optexe`).
-
-- [~] TODO-7812: Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7621
-  - parallel_track: ffi-core
-  - depends_on: TODO-7811
-  - scope: When a `layout(c)` struct sits in a `[namespace extern(header="...")]`, the C++ output includes the header and asserts `sizeof(T) == size`, `alignof(T) == align` and `offsetof(T, field) == offset` for the C struct of the same name, with the values TODO-7811 published, so a drifted header is a C++ compile error naming the struct and field. The header is found relative to the source file's directory.
-  - acceptance:
-    - a compile-run `optexe` test builds with a matching C header and runs
-    - the same test with a header whose field order or size differs fails at compile time with the `static_assert` message naming the struct
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the `static_assert` emission in the C++ emitters; calling foreign functions is TODO-7622.
-
 - [ ] TODO-7622: Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7621
+  - status: ready
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-core

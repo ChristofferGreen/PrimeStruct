@@ -131,4 +131,73 @@ TEST_CASE("the layout transforms are checked by name") {
                 "layout(c) must mark a struct: /bad");
 }
 
+namespace {
+
+const char *PointSource = R"([namespace extern(abi="c", header="c_struct_layout_point.h")]
+geometry {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+}
+
+[return<int>]
+main() {
+  return(42)
+}
+)";
+
+// Builds PointSource as an optexe binary against a header with `fields` in the struct; returns the compiler's exit code
+// and the compiler's diagnostics, and runs the executable (when it was built) into `runExit`.
+int buildAgainstHeader(const std::string &name,
+                       const std::string &fields,
+                       std::string &errors,
+                       int &runExit) {
+  writeTemp("c_struct_layout_point.h",
+            "#pragma once\n#include <stdint.h>\nstruct Point {\n" + fields + "};\n");
+  const std::string srcPath = writeTemp("c_struct_layout_" + name + ".prime", PointSource);
+  const std::string exePath = (testScratchPath("") / ("c_struct_layout_" + name + ".exe")).string();
+  const std::string errPath =
+      (testScratchPath("") / ("c_struct_layout_" + name + ".err.txt")).string();
+  const int code =
+      runCommand("./primec --emit=optexe " + quoteShellArg(srcPath) + " -o " +
+                 quoteShellArg(exePath) + " --entry /main 2> " + quoteShellArg(errPath));
+  errors = readFile(errPath);
+  runExit = code == 0 ? runCommand(quoteShellArg(exePath)) : -1;
+  return code;
+}
+
+} // namespace
+
+TEST_CASE("optexe builds a layout(c) struct against a matching C header") {
+  std::string errors;
+  int runExit = 0;
+  CHECK(buildAgainstHeader(
+            "header_match", "  uint8_t tag;\n  int32_t x;\n  double w;\n", errors, runExit) == 0);
+  CHECK(runExit == 42);
+}
+
+TEST_CASE("optexe rejects a C header whose field order differs") {
+  std::string errors;
+  int runExit = 0;
+  CHECK(buildAgainstHeader(
+            "header_order", "  int32_t x;\n  uint8_t tag;\n  double w;\n", errors, runExit) != 0);
+  CHECK(
+      errors.find(
+          "layout(c) struct Point differs from c_struct_layout_point.h: offset of tag must be 0") !=
+      std::string::npos);
+}
+
+TEST_CASE("optexe rejects a C header whose struct has another size") {
+  std::string errors;
+  int runExit = 0;
+  CHECK(buildAgainstHeader(
+            "header_size", "  uint8_t tag;\n  int32_t x;\n  float w;\n", errors, runExit) != 0);
+  CHECK(errors.find(
+            "layout(c) struct Point differs from c_struct_layout_point.h: sizeof must be 16") !=
+        std::string::npos);
+}
+
 TEST_SUITE_END();
