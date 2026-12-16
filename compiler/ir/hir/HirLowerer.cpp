@@ -928,6 +928,38 @@ bool lowerAstToHir(const Program &program,
     }
   }
 
+  // Pass 3: Keep the call targets of nodes the lowering folded into their parent.
+  {
+    std::unordered_set<uint64_t> placedNodeIds;
+    placedNodeIds.reserve(outModule.exprs.size() + outModule.stmts.size());
+    for (const HirExpr &expr : outModule.exprs) {
+      placedNodeIds.insert(expr.semanticNodeId);
+    }
+    for (const HirStmt &stmt : outModule.stmts) {
+      placedNodeIds.insert(stmt.semanticNodeId);
+    }
+    const auto &lookups = ctx.semanticProgram.publishedRoutingLookups;
+    const auto keepUnplaced = [&](const auto &byExpr) {
+      for (const auto &entry : byExpr) {
+        const uint64_t nodeId = entry.first;
+        if (nodeId == 0 || placedNodeIds.count(nodeId) > 0 ||
+            outModule.unplacedCallTargets.count(nodeId) > 0) {
+          continue;
+        }
+        HirResolvedCallTargets targets = ctx.resolveCallTargets(nodeId);
+        if (!targets.empty()) {
+          outModule.unplacedCallTargets.emplace(nodeId, targets);
+        }
+      }
+    };
+    keepUnplaced(lookups.directCallTargetIdsByExpr);
+    keepUnplaced(lookups.methodCallTargetIdsByExpr);
+    keepUnplaced(lookups.bridgePathChoiceIdsByExpr);
+    keepUnplaced(lookups.directCallStdlibSurfaceIdsByExpr);
+    keepUnplaced(lookups.methodCallStdlibSurfaceIdsByExpr);
+    keepUnplaced(lookups.bridgePathChoiceStdlibSurfaceIdsByExpr);
+  }
+
   return true;
 }
 

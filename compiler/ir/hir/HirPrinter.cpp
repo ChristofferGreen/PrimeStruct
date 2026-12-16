@@ -1,8 +1,10 @@
 #include "primec/hir/HirPrinter.h"
 
+#include <algorithm>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace primec {
 namespace {
@@ -99,6 +101,29 @@ void indent(std::ostringstream &out, int depth) {
 }
 
 void printStmt(std::ostringstream &out, const HirModule &module, HirStmtId stmtId, int depth);
+
+void printCallTargets(std::ostringstream &out,
+                      const HirModule &module,
+                      const HirResolvedCallTargets &targets) {
+  const auto printOne =
+      [&](const char *label, SymbolId pathId, const std::optional<StdlibSurfaceId> &surfaceId) {
+        if (pathId == InvalidSymbolId && !surfaceId.has_value()) {
+          return;
+        }
+        out << " " << label << "=";
+        if (pathId != InvalidSymbolId) {
+          out << module.resolveSymbol(pathId);
+        }
+        if (surfaceId.has_value()) {
+          out << "#" << static_cast<uint64_t>(*surfaceId);
+        }
+      };
+  out << " [targets";
+  printOne("direct", targets.directPathId, targets.directSurfaceId);
+  printOne("method", targets.methodPathId, targets.methodSurfaceId);
+  printOne("bridge", targets.bridgeChoicePathId, targets.bridgeChoiceSurfaceId);
+  out << "]";
+}
 
 void printExpr(std::ostringstream &out, const HirModule &module, HirExprId exprId, int depth) {
   const HirExpr *expr = module.findExpr(exprId);
@@ -300,6 +325,9 @@ void printExpr(std::ostringstream &out, const HirModule &module, HirExprId exprI
         }
       },
       expr->payload);
+  if (!expr->callTargets.empty()) {
+    printCallTargets(out, module, expr->callTargets);
+  }
   out << ")";
 }
 
@@ -395,6 +423,12 @@ void printStmt(std::ostringstream &out, const HirModule &module, HirStmtId stmtI
         }
       },
       stmt->payload);
+  if (!stmt->callTargets.empty()) {
+    indent(out, depth);
+    out << "  targets:";
+    printCallTargets(out, module, stmt->callTargets);
+    out << "\n";
+  }
 }
 
 } // namespace
@@ -488,6 +522,20 @@ std::string formatHirModule(const HirModule &module) {
       out << "\n";
     }
     out << "  }\n";
+  }
+
+  if (!module.unplacedCallTargets.empty()) {
+    std::vector<uint64_t> nodeIds;
+    nodeIds.reserve(module.unplacedCallTargets.size());
+    for (const auto &entry : module.unplacedCallTargets) {
+      nodeIds.push_back(entry.first);
+    }
+    std::sort(nodeIds.begin(), nodeIds.end());
+    for (const uint64_t nodeId : nodeIds) {
+      out << "  unplaced_targets node#" << nodeId;
+      printCallTargets(out, module, module.unplacedCallTargets.at(nodeId));
+      out << "\n";
+    }
   }
 
   for (const HirExecution &exec : module.executions) {

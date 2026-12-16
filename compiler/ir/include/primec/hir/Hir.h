@@ -300,6 +300,29 @@ struct HirLambdaExpr {
   bool hasBodyArguments = false;
 };
 
+// Call targets the semantic product published for one AST node, keyed by the
+// node's semanticNodeId and copied onto every HIR expression and statement
+// that carries that id. The three lookups are independent: a node can have a
+// direct target, a method target and a bridge path choice. A path id is
+// InvalidSymbolId when the product published no (non-empty) path; a surface id
+// is set whenever the product published one. For a call to a template
+// specialization the path is the template origin path, not the specialized
+// function's own path.
+struct HirResolvedCallTargets {
+  SymbolId directPathId = InvalidSymbolId;
+  std::optional<StdlibSurfaceId> directSurfaceId = std::nullopt;
+  SymbolId methodPathId = InvalidSymbolId;
+  std::optional<StdlibSurfaceId> methodSurfaceId = std::nullopt;
+  SymbolId bridgeChoicePathId = InvalidSymbolId;
+  std::optional<StdlibSurfaceId> bridgeChoiceSurfaceId = std::nullopt;
+
+  bool empty() const noexcept {
+    return directPathId == InvalidSymbolId && !directSurfaceId.has_value() &&
+           methodPathId == InvalidSymbolId && !methodSurfaceId.has_value() &&
+           bridgeChoicePathId == InvalidSymbolId && !bridgeChoiceSurfaceId.has_value();
+  }
+};
+
 struct HirCallExpr {
   DefId calleeDefId = InvalidDefId;
   SymbolId calleePathId = InvalidSymbolId;
@@ -382,6 +405,7 @@ struct HirExpr {
   TypeId typeId = InvalidTypeId;
   HirSourceSpan span;
   uint64_t semanticNodeId = 0;
+  HirResolvedCallTargets callTargets;
   Payload payload = HirIntLiteralExpr{};
 };
 
@@ -450,6 +474,7 @@ struct HirStmt {
 
   HirSourceSpan span;
   uint64_t semanticNodeId = 0;
+  HirResolvedCallTargets callTargets;
   Payload payload = HirBlockStmt{};
 };
 
@@ -488,6 +513,11 @@ struct HirModule {
 
   std::vector<HirStmt> stmts;
   std::vector<HirExpr> exprs;
+
+  // Call targets of AST nodes that have published targets but no HIR expression or statement of their own (the
+  // `then`, `else`, `value` and `do` envelopes of a branch, a loop or a block and similar wrappers the lowering
+  // folds into their parent). Keyed by the AST node's semanticNodeId.
+  std::unordered_map<uint64_t, HirResolvedCallTargets> unplacedCallTargets;
 
   std::vector<HirDefRef> defTable;
   std::unordered_map<SymbolId, DefId> defByPath;

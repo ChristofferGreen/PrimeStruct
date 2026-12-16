@@ -567,6 +567,33 @@ TypeId findExpectedExprTypeIdFromFacts(HirLowerContext &ctx, const Expr &expr) {
   return InvalidTypeId;
 }
 
+HirResolvedCallTargets HirLowerContext::resolveCallTargets(uint64_t semanticNodeId) {
+  HirResolvedCallTargets out;
+  if (semanticNodeId == 0) {
+    return out;
+  }
+  const auto internPath = [&](std::optional<SymbolId> pathId) -> SymbolId {
+    if (!pathId.has_value() || *pathId == InvalidSymbolId) {
+      return InvalidSymbolId;
+    }
+    const std::string_view path = semanticProgramResolveCallTargetString(semanticProgram, *pathId);
+    return path.empty() ? InvalidSymbolId : intern(path);
+  };
+  out.directPathId =
+      internPath(semanticProgramLookupPublishedDirectCallTargetId(semanticProgram, semanticNodeId));
+  out.directSurfaceId = semanticProgramLookupPublishedDirectCallTargetStdlibSurfaceId(
+      semanticProgram, semanticNodeId);
+  out.methodPathId =
+      internPath(semanticProgramLookupPublishedMethodCallTargetId(semanticProgram, semanticNodeId));
+  out.methodSurfaceId = semanticProgramLookupPublishedMethodCallTargetStdlibSurfaceId(
+      semanticProgram, semanticNodeId);
+  out.bridgeChoicePathId =
+      internPath(semanticProgramLookupPublishedBridgePathChoiceId(semanticProgram, semanticNodeId));
+  out.bridgeChoiceSurfaceId = semanticProgramLookupPublishedBridgePathChoiceStdlibSurfaceId(
+      semanticProgram, semanticNodeId);
+  return out;
+}
+
 std::string resolveCallTargetPathFromFacts(const HirLowerContext &ctx,
                                            const Expr &expr,
                                            const std::vector<HirExprId> &argIds) {

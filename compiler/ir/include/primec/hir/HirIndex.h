@@ -19,6 +19,9 @@ class HirIndex {
 
   const HirExpr *findExpr(uint64_t semanticNodeId) const noexcept;
   const HirStmt *findStmt(uint64_t semanticNodeId) const noexcept;
+  // The call targets published for the AST node: those of its HIR expression or statement, else those kept for a
+  // node the lowering folded into its parent. Null when the product published none.
+  const HirResolvedCallTargets *findCallTargets(uint64_t semanticNodeId) const noexcept;
   // A parameter, local binding or struct field initializer local declared by the AST node.
   const HirLocalDecl *findLocal(uint64_t semanticNodeId) const noexcept;
 

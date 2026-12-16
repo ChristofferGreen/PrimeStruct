@@ -140,12 +140,16 @@ struct HirLowerContext {
     return module.symbols.intern(text);
   }
 
+  HirResolvedCallTargets resolveCallTargets(uint64_t semanticNodeId);
+
   HirExprId addExpr(HirExpr expr) {
+    expr.callTargets = resolveCallTargets(expr.semanticNodeId);
     module.exprs.push_back(std::move(expr));
     return static_cast<HirExprId>(module.exprs.size());
   }
 
   HirStmtId addStmt(HirStmt stmt) {
+    stmt.callTargets = resolveCallTargets(stmt.semanticNodeId);
     module.stmts.push_back(std::move(stmt));
     return static_cast<HirStmtId>(module.stmts.size());
   }

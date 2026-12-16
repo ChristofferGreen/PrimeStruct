@@ -49,6 +49,17 @@ const HirStmt *HirIndex::findStmt(uint64_t semanticNodeId) const noexcept {
   return it == stmts_.end() ? nullptr : it->second;
 }
 
+const HirResolvedCallTargets *HirIndex::findCallTargets(uint64_t semanticNodeId) const noexcept {
+  if (const HirExpr *expr = findExpr(semanticNodeId)) {
+    return &expr->callTargets;
+  }
+  if (const HirStmt *stmt = findStmt(semanticNodeId)) {
+    return &stmt->callTargets;
+  }
+  const auto it = module_->unplacedCallTargets.find(semanticNodeId);
+  return it == module_->unplacedCallTargets.end() ? nullptr : &it->second;
+}
+
 const HirLocalDecl *HirIndex::findLocal(uint64_t semanticNodeId) const noexcept {
   const auto it = locals_.find(semanticNodeId);
   return it == locals_.end() ? nullptr : it->second;

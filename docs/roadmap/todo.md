@@ -150,8 +150,7 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7885 | Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a) | ready | gemini-audit |
-| TODO-7905 | The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a) | ready | gemini-audit |
-| TODO-7906 | The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads are deleted (TODO-7885b) | blocked | gemini-audit |
+| TODO-7906 | The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads are deleted (TODO-7885b) | ready | gemini-audit |
 | TODO-7907 | The other `semanticProgramResolveCallTargetString` readers take the path from the HIR (TODO-7885c) | blocked | gemini-audit |
 | TODO-7886 | Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b) | ready | gemini-audit |
 | TODO-7887 | Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c) | ready | gemini-audit |
@@ -712,7 +711,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-7885: Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7905, TODO-7906, TODO-7907
+  - blocked_on: TODO-7906, TODO-7907
   - children: TODO-7905 (the HIR carries the resolved path of every call-shaped expression and the bridge choice), TODO-7906 (the three lookups and the surface ids read it), TODO-7907 (the other `semanticProgramResolveCallTargetString` readers)
   - probe (lang-b, 2026-12-16): dual counter over the whole release suite (2216 tests; lookups, not distinct expressions). direct, product set (about 155M): HIR call with equal path 18.5M; HIR call to the specialized `__t<hash>` function 9.5M (the product path equals `HirFunction::templateOriginPathId` in 9,501,209 of 9,568,573; the other 67,364 are `__fn_*` lambda closures with an empty origin); `HirBuiltinCallExpr` 115.3M (the product path equals the builtin name text in every sampled case: `/plus`, `/assign`, `/std/collections/vector/or`); `HirConstructExpr` 3.1M (the struct path); If/Block/Pick/FieldAccess/Match/Lambda about 1.1M (the namespace plus the keyword: `/if`, `/std/text/String/if`, `/block`); no HIR node 10.5M, all Calls named like statement keywords (`return`, `if`, `then`, `else`, `value`, `do`, `for`, `while`) that the HIR lowers as statements. method, product set (11.8M): equal path 10.2M, `HirBuiltinCallExpr` 0.6M, FieldAccess 0.15M. bridge choice, product set (2.1M): equal after the template-origin rule 1.05M, `HirBuiltinCallExpr` 1.0M, no node 34k; the product answers empty for 26.1M HIR calls, so the HIR needs an explicit bridge-choice field. A lookup for the wrong kind (direct asked of a method call, or the reverse) is empty in the product and must stay empty.
   - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
@@ -727,25 +726,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
 
-- [~] TODO-7905: The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a)
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-16
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7885
-  - parallel_track: gemini-audit
-  - scope: `HirLowerer*.cpp` and `Hir.h`. `HirCallExpr::calleePathId` names the specialized function (`...__t<hash>`), so a reader needs `HirFunction::templateOriginPathId`; `HirBuiltinCallExpr`, `HirConstructExpr`, `HirIfExpr`, `HirBlockExpr` and the statement forms (`return`, `if`, `then`, `else`, `value`, `do`, `for`, `while`) carry no call path the lowerer can read. Add one `SymbolId resolvedCallPathId` to `HirExpr` (and to the statements that stand for a statement-keyword call), set from the same product lookups the HIR lowering already reads, and add the bridge-path choice (`SymbolId bridgeChoicePathId`, `std::optional<StdlibSurfaceId> bridgeChoiceSurfaceId`) to `HirCallExpr`. Verify with the temporary probe (`PS_PROBE`, in-process counts, never one line per lookup) that for every lookup the HIR answer equals the product answer or both are empty: zero path mismatches, zero surface-id mismatches, zero lookups where the product answers and the HIR does not.
-  - acceptance:
-    - the probe counts over the whole release suite show no lookup where the product has an answer and the HIR does not, or the two differ (hand-built tests with no HIR excepted, and named)
-    - `Hir.h` documents the new fields and the HIR printer shows them
-    - the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the HIR fields and their setting; no lowerer read changes here.
-
 - [ ] TODO-7906: The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads are deleted (TODO-7885b)
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7905
+  - status: ready
+  - note: TODO-7905 landed the fields: `HirExpr::callTargets` / `HirStmt::callTargets` (`HirResolvedCallTargets`: direct, method and bridge path plus surface id, each published independently) and `HirModule::unplacedCallTargets` for folded nodes, read through `HirIndex::findCallTargets`; each lookup reads its own field, so no kind rule is needed.
   - created_at: 2026-12-16
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7885
   - parallel_track: gemini-audit

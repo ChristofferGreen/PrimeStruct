@@ -306,6 +306,54 @@ main() {
   CHECK(readFn->onError.handlerDefId != primec::InvalidDefId);
 }
 
+TEST_CASE("hir carries published call targets of placed and folded nodes") {
+  const std::string source = R"(
+[i32]
+twice([i32] value) {
+  return(value + value)
+}
+
+[i32]
+main() {
+  [i32] x{twice(2)}
+  if(x > 0) {
+    return(1)
+  } else {
+    return(2)
+  }
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+  const primec::HirIndex index(hir);
+
+  bool foundDirectCall = false;
+  for (const primec::HirExpr &expr : hir.exprs) {
+    const auto *call = std::get_if<primec::HirCallExpr>(&expr.payload);
+    if (call == nullptr || hir.resolveSymbol(call->calleePathId) != "/twice") {
+      continue;
+    }
+    foundDirectCall = true;
+    const primec::HirResolvedCallTargets *targets = index.findCallTargets(expr.semanticNodeId);
+    REQUIRE(targets != nullptr);
+    CHECK(hir.resolveSymbol(targets->directPathId) == "/twice");
+    CHECK(targets->methodPathId == primec::InvalidSymbolId);
+    CHECK(targets->bridgeChoicePathId == primec::InvalidSymbolId);
+  }
+  CHECK(foundDirectCall);
+
+  std::vector<std::string> unplacedPaths;
+  for (const auto &entry : hir.unplacedCallTargets) {
+    const primec::HirResolvedCallTargets *targets = index.findCallTargets(entry.first);
+    REQUIRE(targets != nullptr);
+    unplacedPaths.emplace_back(hir.resolveSymbol(targets->directPathId));
+  }
+  CHECK(std::find(unplacedPaths.begin(), unplacedPaths.end(), "/then") != unplacedPaths.end());
+  CHECK(std::find(unplacedPaths.begin(), unplacedPaths.end(), "/else") != unplacedPaths.end());
+  CHECK(index.findCallTargets(0) == nullptr);
+}
+
 TEST_CASE("hir verifier rejects missing TypeId in HirExpr") {
   const std::string source = R"(
 [i32]
