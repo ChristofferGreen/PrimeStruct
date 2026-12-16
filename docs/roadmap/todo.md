@@ -1158,6 +1158,32 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: by-value structs on the C++ emitters; the simple C++ emitters, VM and native stay unsupported.
 
+- [ ] TODO-7873: An unsuffixed integer literal compared with a narrow-typed array element takes the narrow type
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7711
+  - parallel_track: ffi-core
+  - scope: Plain literals are the surface style (the compiler adds the suffix), and a literal compared with an `i8`, `i16`, `u16` or `u32` binding or struct field already takes its type. A comparison of a literal with an `array<i16>` element does not: `values[0] != -32768` fails with `i8, i16, u16 and u32 operands cannot be mixed with other integer types; use convert<T> to match types`, so a program must write `-32768i16`. Make the literal adopt the narrow type wherever the other operand is narrow, including indexed elements, `dereference` of a `Pointer<T>` and call results. Repro: `[array<i16>] values{array<i16>(-32768i16, 5i16)}` then `if(values[0] != -32768) { return(1) }` in `main` fails to compile.
+  - acceptance:
+    - positive tests: a literal against an array element, a dereferenced pointer and a function result of each narrow type compiles and compares correctly on the VM and `optexe`
+    - the diagnostic remains for a narrow operand mixed with a typed non-narrow operand (`values[0] != 5i32`)
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: literals compared with, added to or assigned to narrow operands; math builtins on narrow types are separate.
+
+- [ ] TODO-7874: Test the native and Wasm backends with narrow struct fields, array elements and pointer targets
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7711
+  - parallel_track: ffi-core
+  - scope: TODO-7711 made `i8`, `i16`, `u16` and `u32` struct fields, `array<T>` elements and `Pointer<T>` targets run on the VM and `optexe` and added tests only for those. Checked by hand on that commit: `--emit=native` and `--emit=wasm` compile `tests/fixtures/narrow_memory/memory.prime` and the program returns 0 (every boundary check right), and the out-of-range fixture returns 3 with `array index out of bounds` on native; Wasm returns 3 from `main`. Nothing tests them. Add compile-run tests for both (Wasm through the existing runtime check helper that skips when no runtime is installed) so a regression shows up, and fix or reject with a named diagnostic anything that turns out wrong at a boundary value.
+  - acceptance:
+    - native compile-run test of the narrow_memory fixture and of the out-of-range fixture
+    - a Wasm test of both fixtures through the optional runtime check script
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: native and Wasm tests of the TODO-7711 cases; other containers of narrow types are separate.
+
 - [ ] TODO-7872: Read a `layout(c)` struct a foreign call returned a pointer to
   - owner: ai
   - status: ready
