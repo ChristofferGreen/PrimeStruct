@@ -759,7 +759,9 @@ bool bindingSpellsTypeInHir(const Expr &expr) {
     if (index->findLocal(expr.rewrittenFromNodeId) != nullptr) {
       return true;
     }
-    return primec::ir_lowerer::hasExplicitBindingTypeTransform(expr);
+    // A binding the lowerer builds around an expression has no local of its own: its creator attaches the type it
+    // spells as its first transform (a `vector<T>` or `array<T>`, then `mut`) and attaches none otherwise.
+    return !expr.transforms().empty();
   }
   BindingFallbackReads.fetch_add(1);
   return false;
