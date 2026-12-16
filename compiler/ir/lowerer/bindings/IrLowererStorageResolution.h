@@ -232,7 +232,6 @@ bool buildSetupMathTypeStructAndUninitializedResolutionSetup(
     std::size_t structReserveHint,
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     const std::unordered_map<std::string, const Definition *> &defMap,
-    const ExprStringFn &resolveExprPath,
     SetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error);
 bool buildSetupMathTypeStructAndUninitializedResolutionSetup(
@@ -243,7 +242,6 @@ bool buildSetupMathTypeStructAndUninitializedResolutionSetup(
     std::size_t structReserveHint,
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     const std::unordered_map<std::string, const Definition *> &defMap,
-    const ExprStringFn &resolveExprPath,
     SetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error);
 bool buildSetupTypeStructAndUninitializedResolutionSetup(
@@ -252,17 +250,6 @@ bool buildSetupTypeStructAndUninitializedResolutionSetup(
     std::size_t structReserveHint,
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     const std::unordered_map<std::string, const Definition *> &defMap,
-    const ExprStringFn &resolveExprPath,
-    SetupTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error);
-bool buildSetupTypeStructAndUninitializedResolutionSetup(
-    const SemanticProgram *semanticProgram,
-    const std::unordered_set<std::string> &structNames,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ExprStringFn &resolveExprPath,
     SetupTypeStructAndUninitializedResolutionSetup &out,
     std::string &error);
 bool buildStructAndUninitializedResolutionSetup(
@@ -271,30 +258,10 @@ bool buildStructAndUninitializedResolutionSetup(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
-    const ExprStringFn &resolveExprPath,
-    StructAndUninitializedResolutionSetup &out,
-    std::string &error);
-bool buildStructAndUninitializedResolutionSetup(
-    const SemanticProgram *semanticProgram,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ValueKindFromTypeNameFn &valueKindFromTypeName,
-    const ExprStringFn &resolveExprPath,
     StructAndUninitializedResolutionSetup &out,
     std::string &error);
 UninitializedResolutionAdapters makeUninitializedResolutionAdapters(
     const ResolveStructTypeNameFn &resolveStructTypePath,
-    const ExprStringFn &resolveExprPath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    std::string &error);
-UninitializedResolutionAdapters makeUninitializedResolutionAdapters(
-    const SemanticProgram *semanticProgram,
-    const ResolveStructTypeNameFn &resolveStructTypePath,
-    const ExprStringFn &resolveExprPath,
     const UninitializedFieldBindingIndex &fieldIndex,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,

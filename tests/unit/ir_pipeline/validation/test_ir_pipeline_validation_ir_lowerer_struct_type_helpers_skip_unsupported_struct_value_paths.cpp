@@ -420,8 +420,6 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled struct and uninit
     }
     return ValueKind::Unknown;
   };
-  auto resolveExprPath = [](const primec::Expr &) { return std::string(); };
-
   std::string error;
   primec::ir_lowerer::StructAndUninitializedResolutionSetup setup;
   REQUIRE(primec::ir_lowerer::buildStructAndUninitializedResolutionSetup(
@@ -433,7 +431,6 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled struct and uninit
       defMap,
       resolveStructTypeName,
       valueKindFromTypeName,
-      resolveExprPath,
       setup,
       error));
 
@@ -518,7 +515,6 @@ TEST_CASE(
         appendStructLayoutField("/pkg/Container", {"slot", "uninitialized", "MyStruct", false});
       },
       defMap,
-      [](const primec::Expr &) { return std::string(); },
       setup,
       error));
   CHECK(error.empty());
@@ -574,7 +570,6 @@ TEST_CASE(
         appendStructLayoutField("/pkg/Container", {"slot", "uninitialized", "MyStruct", false});
       },
       defMap,
-      [](const primec::Expr &) { return std::string(); },
       setup,
       error));
   CHECK(error.empty());

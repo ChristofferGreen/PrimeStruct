@@ -110,9 +110,8 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
   };
 
   std::string error;
-  auto resolveExprPath = [](const primec::Expr &) { return std::string(); };
   auto adapters = primec::ir_lowerer::makeUninitializedResolutionAdapters(
-      resolveStruct, resolveExprPath, fieldIndex, defMap, resolveSlot, error);
+      resolveStruct, fieldIndex, defMap, resolveSlot, error);
 
   primec::ir_lowerer::UninitializedTypeInfo typeInfo;
   REQUIRE(adapters.resolveUninitializedTypeInfo("MyStruct", "/pkg", typeInfo));
@@ -177,15 +176,16 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
 TEST_CASE("ir lowerer bundled uninitialized adapters specialize vector local struct paths from element metadata") {
   const std::unordered_map<std::string, const primec::Definition *> defMap;
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
-  auto resolveSlot = [](const std::string &, const std::string &,
+  auto resolveSlot = [](const std::string &,
+                        const std::string &,
                         primec::ir_lowerer::StructSlotFieldInfo &) { return false; };
-  auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
-  auto resolveExprPath = [](const primec::Expr &) { return std::string(); };
+  auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) {
+    return false;
+  };
   std::string error;
 
-  auto adapters =
-      primec::ir_lowerer::makeUninitializedResolutionAdapters(
-          resolveStructTypeName, resolveExprPath, fieldIndex, defMap, resolveSlot, error);
+  auto adapters = primec::ir_lowerer::makeUninitializedResolutionAdapters(
+      resolveStructTypeName, fieldIndex, defMap, resolveSlot, error);
 
   primec::ir_lowerer::LocalMap locals;
   primec::ir_lowerer::LocalInfo vectorInfo;
