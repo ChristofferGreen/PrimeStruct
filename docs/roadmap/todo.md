@@ -1184,6 +1184,32 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: native and Wasm tests of the TODO-7711 cases; other containers of narrow types are separate.
 
+- [ ] TODO-7875: Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7711
+  - parallel_track: ffi-core
+  - scope: TODO-7872 made a typed `RawPointer<T>` (`T` not `c_void`) mean a pointer to a VM value (`rawFrom` of a local): `read`, `write`, `checked` and a foreign call parameter of that type go through VM slots, and a foreign function cannot return one. Nothing stops a program from writing `RawPointer<Point>{[address] opaque.address}` with an address C returned, and `read<Point>` on that then reads C memory as slots (wrong fields, no diagnostic). Close it: building a typed `RawPointer<T>` from an arbitrary `u64` is rejected outside `/std/ffi` (naming `readC`/`writeC` for C memory and `rawFrom` for VM values), or the constructor is made unsafe-only, so the only ways to a typed pointer are `rawFrom` and the null `RawPointer<T>{}`. Repro: `[RawPointer<Point>] p{RawPointer<Point>{[address] owned.address}}` then `read<Point>(p)` in the pointers fixture of TODO-7872.
+  - acceptance:
+    - a program that builds a typed RawPointer from an address fails to compile with a named diagnostic that mentions readC and rawFrom
+    - `rawFrom`, the null pointer and `RawPointer<c_void>{[address] x}` still compile
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: constructing typed raw pointers; reading C memory stays `readC`/`writeC`.
+
+- [ ] TODO-7876: Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7711
+  - parallel_track: ffi-core
+  - scope: VM and `optexe` store a struct as one 16-byte slot per field, so a `layout(c)` struct passed to C is copied into C storage around each call (TODO-7834) and C memory is read with `readC`. Make a `layout(c)` struct live in real C layout on `optexe` (fields at their C offsets and widths, loads and stores of the real widths), so `RawPointer<S>` always names C memory, `read<S>`, `write<S>` and foreign parameters need no copy, and `readC`/`writeC` become the same thing as `read`/`write`. Needs width-aware load and store opcodes for `i8`..`u32`, `f32` and `bool` fields, nested C structs and an `rawFrom` of a local that lives in C layout; the VM (no C compiler step) may keep slots with a copy at its boundary.
+  - acceptance:
+    - a `layout(c)` struct passed to C by pointer needs no marshalling code and the C function sees the same bytes the program wrote
+    - `read<S>` of a pointer C returned gives the right fields
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the storage of `layout(c)` structs on the C++ emitters; the VM keeps its slots.
+
 - [~] TODO-7872: Read a `layout(c)` struct a foreign call returned a pointer to
   - owner: ai
   - status: ready
