@@ -116,22 +116,20 @@ TEST_CASE("a string parameter of a foreign call is rejected with a named diagnos
                 "foreign parameter of type string is not a C-ABI value: /c_len");
 }
 
-TEST_CASE("a struct parameter of a foreign call is rejected as passed by value") {
-  checkRejected(
-      "struct_param",
-      "[struct layout(c)]\nPair {\n  [i32] a{0}\n  [i32] b{0}\n}\n\n[extern(abi=\"c\"), "
-      "return<i32>]\nc_take([Pair] pair) {}\n",
-      "c_take(Pair{[a] 1, [b] 2})",
-      "foreign parameter of type Pair is a struct passed by value, which is not supported yet "
-      "(pass RawPointer<Pair>): /c_take");
+TEST_CASE("a struct parameter of a foreign call must be layout(c)") {
+  checkRejected("struct_param",
+                "[struct]\nPair {\n  [i32] a{0}\n  [i32] b{0}\n}\n\n[extern(abi=\"c\"), "
+                "return<i32>]\nc_take([Pair] pair) {}\n",
+                "c_take(Pair{[a] 1, [b] 2})",
+                "foreign parameter of type Pair is a struct that is not layout(c): /c_take");
 }
 
-TEST_CASE("a struct result of a foreign call is rejected with a named diagnostic") {
+TEST_CASE("a struct result of a foreign call must be layout(c)") {
   checkRejected("struct_result",
                 "[struct]\nPair {\n  [i32] a{0}\n  [i32] b{0}\n}\n\n[extern(abi=\"c\"), "
                 "return<Pair>]\nc_pair() {}\n",
                 "c_pair()",
-                "foreign result of type Pair is not a C-ABI value: /c_pair");
+                "foreign result of type Pair is a struct that is not layout(c): /c_pair");
 }
 
 TEST_CASE("one symbol declared with two signatures in a program is rejected") {

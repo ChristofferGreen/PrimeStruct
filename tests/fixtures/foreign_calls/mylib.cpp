@@ -76,3 +76,15 @@ int32_t c_point_x(const Point *point) {
   return point->x;
 }
 }
+
+extern "C" Point c_make_point(int32_t x) {
+  Point point;
+  point.tag = 3;
+  point.x = x;
+  point.w = 1.5;
+  return point;
+}
+
+extern "C" int32_t c_point_total(Point point, int32_t extra) {
+  return static_cast<int32_t>(point.tag) + point.x + static_cast<int32_t>(point.w * 2.0) + extra;
+}

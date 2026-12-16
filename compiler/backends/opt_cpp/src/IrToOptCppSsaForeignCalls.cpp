@@ -193,11 +193,38 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
   std::string copyIn;
   std::string copyOut;
   std::string declarations;
+  std::string resultStorage;
   for (size_t i = 0; i < a.size(); ++i) {
     std::string argument;
     const std::string pointee =
         i < import.parameterPointees.size() ? import.parameterPointees[i] : std::string();
-    if (import.parameters[i] == IrForeignValueKind::Pointer && !pointee.empty()) {
+    if (!pointee.empty() && pointee.front() == '>') {
+      // The slots that receive a struct result: the C function returns it by value instead of taking an argument.
+      MarshalledPointer marshalled;
+      const std::string storage = "pst" + std::to_string(i);
+      if (i + 1 != a.size() ||
+          !marshalPointer(module_, import, pointee.substr(1), a[i], storage, marshalled, error)) {
+        if (error.empty()) {
+          error = "optexe found a misplaced struct result in foreign function " + import.symbol;
+        }
+        return false;
+      }
+      declarations += marshalled.declaration;
+      copyOut += marshalled.copyOut;
+      resultStorage = storage;
+      continue;
+    }
+    if (!pointee.empty() && pointee.front() == '=') {
+      // A struct passed by value: C storage filled from the slots, passed as itself.
+      MarshalledPointer marshalled;
+      const std::string storage = "pst" + std::to_string(i);
+      if (!marshalPointer(module_, import, pointee.substr(1), a[i], storage, marshalled, error)) {
+        return false;
+      }
+      declarations += marshalled.declaration;
+      copyIn += marshalled.copyIn;
+      argument = storage;
+    } else if (import.parameters[i] == IrForeignValueKind::Pointer && !pointee.empty()) {
       // The pointee lives in VM slots, which are not the C layout: copy it to C storage for the call and back.
       const std::string address = "psa" + std::to_string(i);
       const std::string storage = "pst" + std::to_string(i);
@@ -245,7 +272,11 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
   line("{");
   line(declarations);
   line(copyIn);
-  line(returns ? resultName + " = " + value + ";" : call + ";");
+  if (!resultStorage.empty()) {
+    line(resultStorage + " = " + call + ";");
+  } else {
+    line(returns ? resultName + " = " + value + ";" : call + ";");
+  }
   line(copyOut);
   line("}");
   if (returns) {

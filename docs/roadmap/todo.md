@@ -1195,19 +1195,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: IR schema, `IrLinker` merge, and `optcpp`/`optexe` C lowering only; native and VM lowering are separate leaves (`TODO-7632`, `TODO-7625`).
   - children: TODO-7830 (the IR record and opcode, schema bump, every backend names it unsupported), TODO-7831 (`IrLinker` merge of foreign imports), TODO-7832 (lower extern calls to `CallForeign`), TODO-7833 (`optcpp`/`optexe` direct C calls, scalars, linked C library), TODO-7834 (`RawPointer<T>` and `layout(c)` pointers through foreign calls).
 
-- [~] TODO-7871: `layout(c)` structs by value through foreign calls on `optcpp` and `optexe`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-16
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
-  - parallel_track: ffi-core
-  - scope: A `[struct layout(c)]` parameter or result of a foreign declaration (rejected today with `foreign parameter of type X is a struct passed by value, which is not supported yet`) is copied from VM slots into the C struct and passed by value, and a returned struct is copied back into slots. Scalar and nested `layout(c)` fields only; the PSIR foreign import needs a struct name per parameter and result next to `parameterPointees`.
-  - acceptance:
-    - compile-run `optexe` tests: a C function taking a struct by value and one returning a struct by value
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: by-value structs on the C++ emitters; the simple C++ emitters, VM and native stay unsupported.
-
 - [ ] TODO-7873: An unsuffixed integer literal compared with a narrow-typed array element takes the narrow type
   - owner: ai
   - status: ready

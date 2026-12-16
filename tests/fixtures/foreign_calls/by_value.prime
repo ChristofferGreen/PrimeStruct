@@ -1,0 +1,43 @@
+// Passes a struct to a C function by value and receives one back.
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+
+  [return</mylib/Point>]
+  c_make_point([i32] x) {}
+
+  [return<i32>]
+  c_point_total([/mylib/Point] point, [i32] extra) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [/mylib/Point] made{/mylib/c_make_point(40)}
+  if(made.tag != 3) {
+    return(1)
+  }
+  if(made.x != 40) {
+    return(2)
+  }
+  if(made.w != 1.5) {
+    return(3)
+  }
+  [/mylib/Point] sent{/mylib/Point{[tag] 2, [x] 10, [w] 4.0}}
+  if(/mylib/c_point_total(sent, 100) != 120) {
+    return(4)
+  }
+  if(/mylib/c_point_total(made, 0) != 46) {
+    return(5)
+  }
+  if(/mylib/c_point_total(/mylib/c_make_point(1), 0) != 7) {
+    return(6)
+  }
+  return(0)
+}

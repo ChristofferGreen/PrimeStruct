@@ -377,9 +377,11 @@ or a semicolon if you intended to index.
   scalar (`RawPointer<i32>`), a `RawPointer` (`RawPointer<RawPointer<c_void>>`, an out parameter) and a `[struct
   layout(c)]` declared in a `[namespace extern(header=...)]` are copied from their slots into C storage before the call
   and back after it, so the callee fills them and the program sees the values (a null address passes as null). The
-  C++ emitters then leave the prototype to the header. A struct passed or returned by value is rejected (`foreign
-  parameter of type Pair is a struct passed by value, which is not supported yet`), as is a struct with a field that
-  is not a scalar. A pointer parameter typed `RawPointer<T>` (`T` not `c_void`) points at a VM value; a result is `RawPointer<c_void>` (a typed one is rejected) and `readC`/`writeC` of `/std/ffi` copy through the C layout (the `__ps_copy_from_c` and `__ps_copy_to_c` declarations, internal to `/std/ffi`: a symbol starting `__ps_` is the only `extern` that may be generic, and the emitter expands it in place instead of declaring a C prototype).
+  C++ emitters then leave the prototype to the header. A `[struct layout(c)]` parameter is passed by value (copied from its slots into
+  a C struct, the pointee string is `=` plus the struct path) and a `layout(c)` result is returned by value (the
+  lowerer adds a last hidden parameter, `>` plus the path, holding the address of fresh slots the emitter fills); only
+  `optcpp` and `optexe` run them, and the header must declare the struct. A struct that is not `layout(c)`, or has a
+  field that is not a scalar, is rejected with a named diagnostic. A pointer parameter typed `RawPointer<T>` (`T` not `c_void`) points at a VM value; a result is `RawPointer<c_void>` (a typed one is rejected) and `readC`/`writeC` of `/std/ffi` copy through the C layout (the `__ps_copy_from_c` and `__ps_copy_to_c` declarations, internal to `/std/ffi`: a symbol starting `__ps_` is the only `extern` that may be generic, and the emitter expands it in place instead of declaring a C prototype).
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

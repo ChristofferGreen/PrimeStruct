@@ -35,6 +35,8 @@ int32_t c_point_x(const Point *point);
 int32_t c_read(void *handle);
 int32_t c_get(void **out);
 void c_bump(int32_t *counter);
+Point c_make_point(int32_t x);
+int32_t c_point_total(Point point, int32_t extra);
 
 #ifdef __cplusplus
 }

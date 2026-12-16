@@ -99,6 +99,23 @@ TEST_CASE("optexe passes pointers to a C library: a filled struct, a handle, an 
   CHECK(run(quoted(program)) == 0);
 }
 
+TEST_CASE("optexe passes a layout(c) struct to a C function by value and receives one back") {
+  const std::string program = scratch("by_value_optexe");
+  const CompileResult compiled = compile(
+      "optexe", fixture("by_value.prime"), program, " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program)) == 0);
+}
+
+TEST_CASE("optcpp copies a by-value struct into C storage and assigns the struct result") {
+  const std::string source = scratch("by_value_optcpp.cpp");
+  const CompileResult compiled = compile("optcpp", fixture("by_value.prime"), source);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string text = readFile(source);
+  CHECK(text.find("::c_make_point(") != std::string::npos);
+  CHECK(text.find("::c_point_total(pst0, ") != std::string::npos);
+}
+
 TEST_CASE("optcpp copies a pointee out of VM slots into C storage around the call") {
   const std::string source = scratch("pointers_optcpp.cpp");
   const CompileResult compiled = compile("optcpp", fixture("pointers.prime"), source);

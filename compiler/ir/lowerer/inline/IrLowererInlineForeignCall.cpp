@@ -107,6 +107,47 @@ bool foreignPointee(const InlineCallContext &context,
   return false;
 }
 
+// The path of the `layout(c)` struct `typeName` names, or false with `error` set when it names another struct. A
+// by-value struct crosses as its fields, so every field must be a scalar.
+bool foreignStructByValue(const InlineCallContext &context,
+                          const std::string &typeName,
+                          const char *role,
+                          std::string &path,
+                          bool &isStruct) {
+  isStruct = false;
+  if (!context.resolveStructTypeName(typeName, context.callee.namespacePrefix, path) ||
+      context.setupStage.structNames.count(path) == 0) {
+    return true;
+  }
+  isStruct = true;
+  const auto found = context.setupStage.defMap.find(path);
+  bool layoutC = false;
+  if (found != context.setupStage.defMap.end()) {
+    for (const auto &transform : found->second->transforms) {
+      layoutC = layoutC || transform.name == "layout";
+    }
+  }
+  if (!layoutC) {
+    context.error = std::string("foreign ") + role + " of type " + typeName +
+                    " is a struct that is not layout(c): " + context.callee.fullPath;
+    return false;
+  }
+  StructSlotLayoutInfo layout;
+  if (!context.resolveStructSlotLayout(path, layout)) {
+    context.error = "internal error: no slot layout for " + path + ": " + context.callee.fullPath;
+    return false;
+  }
+  for (const StructSlotFieldInfo &field : layout.fields) {
+    if (field.slotCount != 1 || !field.structPath.empty()) {
+      context.error =
+          std::string("foreign ") + role + " of type " + typeName + " has field " + field.name +
+          " that is not a scalar, which is not supported yet: " + context.callee.fullPath;
+      return false;
+    }
+  }
+  return true;
+}
+
 // The import of the declaration, or false with `error` set when the declaration cannot be called with a C ABI.
 bool describeForeignCall(const InlineCallContext &context,
                          IrForeignImport &import,
@@ -138,14 +179,17 @@ bool describeForeignCall(const InlineCallContext &context,
       }
       kind = IrForeignValueKind::Pointer;
     }
-    std::string structPath;
-    if (!kind.has_value() &&
-        context.resolveStructTypeName(typeName, callee.namespacePrefix, structPath) &&
-        context.setupStage.structNames.count(structPath) != 0) {
-      error = "foreign parameter of type " + typeName +
-              " is a struct passed by value, which is not supported yet (pass RawPointer<" +
-              typeName + ">): " + callee.fullPath;
-      return false;
+    if (!kind.has_value()) {
+      std::string structPath;
+      bool isStruct = false;
+      if (!foreignStructByValue(context, typeName, "parameter", structPath, isStruct)) {
+        return false;
+      }
+      if (isStruct) {
+        // `=` marks a struct passed by value: the argument is the address of its slots.
+        pointee = "=" + structPath;
+        kind = IrForeignValueKind::Pointer;
+      }
     }
     if (!kind.has_value()) {
       error = "foreign parameter of type " + typeName + " is not a C-ABI value: " + callee.fullPath;
@@ -168,6 +212,20 @@ bool describeForeignCall(const InlineCallContext &context,
     }
     resultType = spelledType(context, resultType);
     std::optional<IrForeignValueKind> kind = foreignScalarKind(resultType);
+    if (!kind.has_value() && !isRawPointerType(resultType)) {
+      std::string structPath;
+      bool isStruct = false;
+      if (!foreignStructByValue(context, resultType, "result", structPath, isStruct)) {
+        return false;
+      }
+      if (isStruct) {
+        // `>` marks the slots that receive a struct result: a last parameter holding their address.
+        import.parameters.push_back(IrForeignValueKind::Pointer);
+        import.parameterPointees.push_back(">" + structPath);
+        resultType.clear();
+        return true;
+      }
+    }
     if (!kind.has_value() && isRawPointerType(resultType)) {
       // Memory a C function returns has the C layout, which a typed RawPointer<T> never means.
       std::string pointee;
@@ -213,8 +271,16 @@ bool rawPointerLayout(const InlineCallContext &context,
   return false;
 }
 
-bool emitForeignArguments(const InlineCallContext &context, const IrForeignImport &import) {
-  const size_t parameterCount = import.parameters.size();
+bool resultByValue(const IrForeignImport &import) {
+  return !import.parameterPointees.empty() && import.parameterPointees.back().rfind('>', 0) == 0;
+}
+
+// Emits the arguments; a struct result adds the address of fresh slots as the last one, which `resultBase` names.
+bool emitForeignArguments(const InlineCallContext &context,
+                          const IrForeignImport &import,
+                          int32_t &resultBase) {
+  resultBase = -1;
+  const size_t parameterCount = context.callee.parameters.size();
   const Definition &callee = context.callee;
   auto &error = context.error;
   std::vector<Expr> params;
@@ -245,7 +311,8 @@ bool emitForeignArguments(const InlineCallContext &context, const IrForeignImpor
     if (!context.emitExpr(*argExpr, context.callerLocals)) {
       return false;
     }
-    if (import.parameters[argIndex] == IrForeignValueKind::Pointer) {
+    if (import.parameters[argIndex] == IrForeignValueKind::Pointer &&
+        import.parameterPointees[argIndex].rfind('=', 0) != 0) {
       // The argument is the address of a RawPointer struct: its `address` field is the pointer.
       StructSlotLayoutInfo layout;
       int32_t addressSlot = 0;
@@ -258,6 +325,27 @@ bool emitForeignArguments(const InlineCallContext &context, const IrForeignImpor
       context.function.instructions.push_back({IrOpcode::LoadIndirect, 0});
     }
     ++argIndex;
+  }
+  if (resultByValue(import)) {
+    StructSlotLayoutInfo layout;
+    if (!context.resolveStructSlotLayout(import.parameterPointees.back().substr(1), layout)) {
+      error = "internal error: no slot layout for the result of " + callee.fullPath;
+      return false;
+    }
+    resultBase = context.nextLocal;
+    context.nextLocal += layout.totalSlots;
+    // Every slot is written once so the frame covers the whole value; C overwrites the fields.
+    for (int32_t slot = 1; slot < layout.totalSlots; ++slot) {
+      context.function.instructions.push_back({IrOpcode::PushI64, 0});
+      context.function.instructions.push_back(
+          {IrOpcode::StoreLocal, static_cast<uint64_t>(resultBase + slot)});
+    }
+    context.function.instructions.push_back(
+        {IrOpcode::PushI32, static_cast<uint64_t>(static_cast<int32_t>(layout.totalSlots - 1))});
+    context.function.instructions.push_back(
+        {IrOpcode::StoreLocal, static_cast<uint64_t>(resultBase)});
+    context.function.instructions.push_back(
+        {IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
   }
   return true;
 }
@@ -298,7 +386,9 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
   }
   IrForeignImport import;
   std::string resultType;
-  if (!describeForeignCall(context, import, resultType) || !emitForeignArguments(context, import)) {
+  int32_t resultBase = -1;
+  if (!describeForeignCall(context, import, resultType) ||
+      !emitForeignArguments(context, import, resultBase)) {
     return false;
   }
   const bool returnsValue = import.returnKind != IrForeignValueKind::Void;
@@ -314,6 +404,13 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
   emitNarrowIntegerCut(narrowIntegerForTypeName(resultType), [&](IrOpcode op, uint64_t imm) {
     function.instructions.push_back({op, imm});
   });
+  if (resultBase >= 0) {
+    if (context.requireValue) {
+      function.instructions.push_back(
+          {IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
+    }
+    return true;
+  }
   if (returnsValue && !context.requireValue) {
     function.instructions.push_back({IrOpcode::Pop, 0});
     return true;
