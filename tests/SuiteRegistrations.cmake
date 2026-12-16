@@ -752,6 +752,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.pure_semantics
   primestruct.ir.local_escape
   primestruct.ir.module_printer
+  primestruct.ir.foreign_import
   primestruct.ir.passes
   primestruct.ir.optimizer_random
   primestruct.ir.optimizer_cli

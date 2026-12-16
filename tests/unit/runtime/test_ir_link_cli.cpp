@@ -171,8 +171,8 @@ TEST_CASE(
   // The import record names function 1; pointing it at function 7 is refused.
   std::vector<uint8_t> good = bytesOf(consumerModule());
   const std::string library = "lib";
-  // A version 39 module ends with the string mark byte after the import records.
-  const size_t recordOffset = good.size() - (1 + 4 + 4 + library.size());
+  // A version 44 module ends with the string mark byte and the foreign import count after the import records.
+  const size_t recordOffset = good.size() - (4 + 1 + 4 + 4 + library.size());
   good[recordOffset] = 7;
   IrModule loaded;
   CHECK_FALSE(deserializeIr(good, loaded, error));
@@ -186,14 +186,17 @@ TEST_CASE(
   const IrModule plain =
       moduleOf({functionOf("/main", 0, {{IrOpcode::PushI32, 12}, {IrOpcode::ReturnI32, 0}})});
   std::vector<uint8_t> old = bytesOf(plain);
-  // A version 37 file ends after the host imports, where version 38 adds the import count (zero here) and version 39
-  // the string mark byte (one: the module has no strings).
-  REQUIRE(old.size() > 5);
-  for (size_t i = old.size() - 5; i < old.size() - 1; ++i) {
+  // A version 37 file ends after the host imports, where version 38 adds the import count (zero here), version 39
+  // the string mark byte (one: the module has no strings) and version 44 the foreign import count (zero).
+  REQUIRE(old.size() > 9);
+  for (size_t i = old.size() - 9; i < old.size() - 5; ++i) {
     CHECK(old[i] == 0);
   }
-  CHECK(old.back() == 1);
-  old.resize(old.size() - 5);
+  CHECK(old[old.size() - 5] == 1);
+  for (size_t i = old.size() - 4; i < old.size(); ++i) {
+    CHECK(old[i] == 0);
+  }
+  old.resize(old.size() - 9);
   setVersion(old, 37u);
   IrModule loaded;
   std::string error;
@@ -217,10 +220,11 @@ TEST_CASE(
 
 namespace {
 
-// The bytes of `module` as a version 38 file: no mark byte at the end, and the module must have no marked pushes
+// The bytes of `module` as a version 38 file: no mark byte and no foreign import count at the end, and the module must have no marked pushes
 // (a version 38 loader would not know the opcode bit).
 std::vector<uint8_t> version38Bytes(const IrModule &module) {
   std::vector<uint8_t> bytes = bytesOf(module);
+  bytes.resize(bytes.size() - 4);
   REQUIRE(bytes.back() == 1);
   bytes.pop_back();
   setVersion(bytes, 38u);
@@ -243,7 +247,7 @@ IrModule moduleWithMarkedString() {
 TEST_CASE("schema 39: a string literal mark and the module flag round trip") {
   const IrModule module = moduleWithMarkedString();
   const std::vector<uint8_t> bytes = bytesOf(module);
-  CHECK(bytes.back() == 1);
+  CHECK(bytes[bytes.size() - 5] == 1);
   IrModule back;
   std::string error;
   REQUIRE_MESSAGE(deserializeIr(bytes, back, error), error);
@@ -300,7 +304,7 @@ TEST_CASE("schema 39: a version 38 module with strings loads unmarked and runs")
   // Written back it is a version 39 file that still says the module is unmarked.
   const std::vector<uint8_t> rewritten = bytesOf(loaded);
   CHECK(rewritten[4] == static_cast<uint8_t>(IrSchemaVersion));
-  CHECK(rewritten.back() == 0);
+  CHECK(rewritten[rewritten.size() - 5] == 0);
   IrModule again;
   REQUIRE_MESSAGE(deserializeIr(rewritten, again, error), error);
   CHECK_FALSE(again.stringPushesMarked);

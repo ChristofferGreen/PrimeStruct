@@ -144,6 +144,7 @@ struct SsaModule {
   std::vector<IrStructLayout> structLayouts;
   std::vector<IrInstructionSourceMapEntry> instructionSourceMap;
   std::vector<IrHostImport> hostImports;
+  std::vector<IrForeignImport> foreignImports;
   bool stringPushesMarked = true;
 };
 

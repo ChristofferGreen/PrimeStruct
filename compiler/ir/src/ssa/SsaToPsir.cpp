@@ -455,6 +455,7 @@ bool convertSsaToPsir(const SsaModule &ssa, IrModule &out, std::string &error) {
   out.structLayouts = ssa.structLayouts;
   out.instructionSourceMap = ssa.instructionSourceMap;
   out.hostImports = ssa.hostImports;
+  out.foreignImports = ssa.foreignImports;
   out.stringPushesMarked = ssa.stringPushesMarked;
   out.functions.resize(ssa.functions.size());
   for (size_t index = 0; index < ssa.functions.size(); ++index) {

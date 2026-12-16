@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 43u;
+constexpr uint32_t IrSchemaVersion = 44u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -32,6 +32,10 @@ constexpr uint32_t IrSchemaVersion = 43u;
 // hold them) and a writer always writes v42. The format of a module is otherwise the same as v41.
 // v43 only appends the bitwise opcodes (AndI32 to ShrU64), so a v33 to v42 module loads unchanged (it cannot hold
 // them) and a writer always writes v43. The format of a module is otherwise the same as v42.
+// v44 appends CallForeign and a section after the string mark byte: the foreign imports (IrModule::foreignImports), a
+// count and per import its abi, symbol, library and header strings, its parameter kinds and its result kind. A v33 to
+// v43 module loads with no foreign imports and cannot hold CallForeign. Migration: a loader reads any supported
+// version; a writer always writes v44, so a loaded older module is rewritten with an empty foreign import section.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -254,6 +258,10 @@ enum class IrOpcode : uint8_t {
   ShlI64,
   ShrI64,
   ShrU64,
+  // Calls foreign import `imm` (an index into IrModule::foreignImports), a C function the link step supplies. Pops the
+  // import's parameters (the last one on top), pushes its result unless it returns void. Added in PSIR v44. The
+  // optimized C++ emitters run it; every other backend rejects a module that has one.
+  CallForeign,
 };
 
 enum class IrStructFieldCategory : uint8_t {
@@ -441,6 +449,69 @@ enum class IrHostValueKind : uint8_t {
 
 constexpr uint8_t IrHostValueKindMax = static_cast<uint8_t>(IrHostValueKind::BytePointer);
 
+// The values that cross a foreign (C ABI) call. Narrow integers travel in a slot like every integer and are cut to
+// their width at the call; Pointer is an address (RawPointer<T>).
+enum class IrForeignValueKind : uint8_t {
+  Void = 0,
+  I8,
+  I16,
+  I32,
+  I64,
+  U8,
+  U16,
+  U32,
+  U64,
+  F32,
+  F64,
+  Bool,
+  Pointer,
+};
+
+constexpr uint8_t IrForeignValueKindMax = static_cast<uint8_t>(IrForeignValueKind::Pointer);
+
+constexpr const char *irForeignValueKindName(IrForeignValueKind kind) {
+  switch (kind) {
+  case IrForeignValueKind::Void:
+    return "void";
+  case IrForeignValueKind::I8:
+    return "i8";
+  case IrForeignValueKind::I16:
+    return "i16";
+  case IrForeignValueKind::I32:
+    return "i32";
+  case IrForeignValueKind::I64:
+    return "i64";
+  case IrForeignValueKind::U8:
+    return "u8";
+  case IrForeignValueKind::U16:
+    return "u16";
+  case IrForeignValueKind::U32:
+    return "u32";
+  case IrForeignValueKind::U64:
+    return "u64";
+  case IrForeignValueKind::F32:
+    return "f32";
+  case IrForeignValueKind::F64:
+    return "f64";
+  case IrForeignValueKind::Bool:
+    return "bool";
+  case IrForeignValueKind::Pointer:
+    return "pointer";
+  }
+  return "?";
+}
+
+// A function the program calls that C or C++ code defines (`[extern(...)]`). `abi` is "c" or "cpp"; `lib` and
+// `header` are the optional library and header of its namespace.
+struct IrForeignImport {
+  std::string abi;
+  std::string symbol;
+  std::string lib;
+  std::string header;
+  std::vector<IrForeignValueKind> parameters;
+  IrForeignValueKind returnKind = IrForeignValueKind::Void;
+};
+
 struct IrHostImport {
   std::string name;
   std::vector<IrHostValueKind> parameters;
@@ -474,6 +545,8 @@ struct IrModule {
   std::vector<IrInstructionSourceMapEntry> instructionSourceMap;
   // Host functions a VM embedder must bind before running (see CallHost).
   std::vector<IrHostImport> hostImports;
+  // Foreign functions CallForeign calls (see IrForeignImport).
+  std::vector<IrForeignImport> foreignImports;
   // True when every PushI32 and PushI64 that holds a string index has IrInstruction::isStringLiteral set. A module
   // lowered by this compiler is marked; a module loaded from a version before v39 has no marks, so it is false when
   // the module has strings. The IR link moves the strings of a library only when this is true.

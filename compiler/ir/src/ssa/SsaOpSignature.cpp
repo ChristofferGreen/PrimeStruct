@@ -88,6 +88,52 @@ hostCallSignature(const SsaModule &module, const SignatureBuilder &build, uint64
   return build.fixed(std::move(operands), ssaTypeOfHostKind(import.returnKind));
 }
 
+SsaType ssaTypeOfForeignKind(IrForeignValueKind kind) {
+  switch (kind) {
+  case IrForeignValueKind::F32:
+    return SsaType::F32;
+  case IrForeignValueKind::F64:
+    return SsaType::F64;
+  case IrForeignValueKind::Bool:
+    return SsaType::Bool;
+  case IrForeignValueKind::I8:
+  case IrForeignValueKind::I16:
+  case IrForeignValueKind::I32:
+  case IrForeignValueKind::U16:
+    return SsaType::I32;
+  case IrForeignValueKind::U8:
+    return SsaType::U8;
+  case IrForeignValueKind::U32:
+    return SsaType::I64;
+  case IrForeignValueKind::Pointer:
+    return SsaType::Ptr;
+  case IrForeignValueKind::I64:
+    return SsaType::I64;
+  case IrForeignValueKind::U64:
+    return SsaType::U64;
+  case IrForeignValueKind::Void:
+    break;
+  }
+  return SsaType::Void;
+}
+
+SsaSignatureStatus
+foreignCallSignature(const SsaModule &module, const SignatureBuilder &build, uint64_t imm) {
+  if (imm >= module.foreignImports.size()) {
+    return SsaSignatureStatus::BadImmediate;
+  }
+  const IrForeignImport &import = module.foreignImports[static_cast<size_t>(imm)];
+  std::vector<SsaTypeMask> operands;
+  operands.reserve(import.parameters.size());
+  for (const IrForeignValueKind kind : import.parameters) {
+    operands.push_back(ssaMaskOf(ssaTypeOfForeignKind(kind)));
+  }
+  if (import.returnKind == IrForeignValueKind::Void) {
+    return build.none(std::move(operands));
+  }
+  return build.fixed(std::move(operands), ssaTypeOfForeignKind(import.returnKind));
+}
+
 SsaSignatureStatus
 indirectCallSignature(const SignatureBuilder &build, uint64_t imm, bool hasResult) {
   if (imm > 0xFFFFu) {
@@ -361,6 +407,8 @@ ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignatur
     return callSignature(module, build, imm, false, SsaType::Void);
   case IrOpcode::CallHost:
     return hostCallSignature(module, build, imm);
+  case IrOpcode::CallForeign:
+    return foreignCallSignature(module, build, imm);
   case IrOpcode::CallIndirect:
     return indirectCallSignature(build, imm, true);
   case IrOpcode::CallIndirectVoid:

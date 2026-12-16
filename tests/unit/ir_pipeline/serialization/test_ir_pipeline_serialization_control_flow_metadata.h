@@ -85,7 +85,7 @@ TEST_CASE("ir serialization schema golden fixture stays stable") {
 
   // clang-format off
   const std::vector<uint8_t> expected = {
-      0x52, 0x49, 0x53, 0x50, 0x2b, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+      0x52, 0x49, 0x53, 0x50, 0x2c, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
       0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00,
       0x68, 0x65, 0x6c, 0x6c, 0x6f, 0x01, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00,
       0x00, 0x2f, 0x50, 0x61, 0x69, 0x72, 0x08, 0x00, 0x00, 0x00, 0x04, 0x00,
@@ -121,7 +121,9 @@ TEST_CASE("ir serialization schema golden fixture stays stable") {
       // import count (none, schema 38)
       0x00, 0x00, 0x00, 0x00,
       // every string literal push is marked (schema 39)
-      0x01};
+      0x01,
+      // foreign import count (none, schema 44)
+      0x00, 0x00, 0x00, 0x00};
   // clang-format on
 
   std::vector<uint8_t> data;
@@ -319,8 +321,9 @@ TEST_CASE("ir deserialization rejects malformed instruction source map metadata"
   REQUIRE(primec::serializeIr(module, data, error));
   REQUIRE(error.empty());
   REQUIRE(data.size() > 4);
-  data.resize(data.size() -
-              9); // drop the trailing host import count, import count and string mark byte
+  data.resize(
+      data.size() -
+      13); // drop the trailing host import count, import count, string mark byte and foreign count
   data.pop_back(); // the unit index byte of the entry
 
   primec::IrModule decoded;
@@ -342,9 +345,9 @@ TEST_CASE("ir deserialization rejects unsupported instruction source map provena
   std::string error;
   REQUIRE(primec::serializeIr(module, data, error));
   REQUIRE(error.empty());
-  REQUIRE(data.size() >= 11);
-  data[data.size() - 11] =
-      0xFF; // provenance byte, before the unit index, the host import and import counts and the mark byte
+  REQUIRE(data.size() >= 15);
+  data[data.size() - 15] =
+      0xFF; // provenance byte, before the unit index and the four trailing counts and the mark byte
 
   primec::IrModule decoded;
   CHECK_FALSE(primec::deserializeIr(data, decoded, error));

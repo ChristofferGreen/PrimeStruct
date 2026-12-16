@@ -87,6 +87,7 @@ add_executable(PrimeStruct_ir_optimizer_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_pure_semantics.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_local_escape.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_module_printer.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_foreign_import.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_passes.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optimizer_random.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ir_pipeline/optimizer/test_ir_optimizer_cli.cpp

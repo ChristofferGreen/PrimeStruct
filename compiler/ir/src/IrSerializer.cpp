@@ -460,6 +460,29 @@ bool serializeIr(const IrModule &module, std::vector<uint8_t> &out, std::string 
   }
   // v39: whether the module marks every string literal push.
   out.push_back(module.stringPushesMarked ? 1u : 0u);
+  // v44: the foreign imports.
+  if (module.foreignImports.size() > static_cast<size_t>(std::numeric_limits<uint32_t>::max())) {
+    error = "too many IR foreign imports";
+    return false;
+  }
+  appendU32(out, static_cast<uint32_t>(module.foreignImports.size()));
+  for (const auto &import : module.foreignImports) {
+    if (!appendString(out, import.abi, "foreign import abi", error) ||
+        !appendString(out, import.symbol, "foreign import symbol", error) ||
+        !appendString(out, import.lib, "foreign import library", error) ||
+        !appendString(out, import.header, "foreign import header", error)) {
+      return false;
+    }
+    if (import.parameters.size() > static_cast<size_t>(std::numeric_limits<uint32_t>::max())) {
+      error = "too many IR foreign import parameters";
+      return false;
+    }
+    appendU32(out, static_cast<uint32_t>(import.parameters.size()));
+    for (const IrForeignValueKind kind : import.parameters) {
+      out.push_back(static_cast<uint8_t>(kind));
+    }
+    out.push_back(static_cast<uint8_t>(import.returnKind));
+  }
   return true;
 }
 
@@ -699,6 +722,7 @@ bool deserializeIr(const std::vector<uint8_t> &data, IrModule &out, std::string 
                                 : version < 40u ? static_cast<uint8_t>(IrOpcode::ConditionNotify)
                                 : version < 42u ? static_cast<uint8_t>(IrOpcode::FmaF64)
                                 : version < 43u ? static_cast<uint8_t>(IrOpcode::CallIndirectVoid)
+                                : version < 44u ? static_cast<uint8_t>(IrOpcode::ShrU64)
                                                 : IrOpcodeMax;
       if (opcodeValue < minOpcode || opcodeValue > maxOpcode) {
         error = "unsupported IR opcode";
@@ -802,6 +826,46 @@ bool deserializeIr(const std::vector<uint8_t> &data, IrModule &out, std::string 
       return false;
     }
     out.stringPushesMarked = marked != 0;
+  }
+  if (version >= 44u) {
+    uint32_t foreignCount = 0;
+    if (!readU32(data, offset, foreignCount) || !countFitsRemaining(data, offset, foreignCount)) {
+      error = "truncated IR foreign import count";
+      return false;
+    }
+    out.foreignImports.reserve(foreignCount);
+    for (uint32_t importIndex = 0; importIndex < foreignCount; ++importIndex) {
+      IrForeignImport import;
+      const char *truncated = "truncated IR foreign import";
+      if (!readString(data, offset, import.abi, truncated, truncated, error) ||
+          !readString(data, offset, import.symbol, truncated, truncated, error) ||
+          !readString(data, offset, import.lib, truncated, truncated, error) ||
+          !readString(data, offset, import.header, truncated, truncated, error)) {
+        return false;
+      }
+      uint32_t parameterCount = 0;
+      if (!readU32(data, offset, parameterCount) ||
+          !countFitsRemaining(data, offset, parameterCount)) {
+        error = "truncated IR foreign import parameters";
+        return false;
+      }
+      import.parameters.reserve(parameterCount);
+      for (uint32_t parameterIndex = 0; parameterIndex < parameterCount; ++parameterIndex) {
+        uint8_t kind = 0;
+        if (!readU8(data, offset, kind) || kind > IrForeignValueKindMax) {
+          error = "invalid IR foreign import parameter kind";
+          return false;
+        }
+        import.parameters.push_back(static_cast<IrForeignValueKind>(kind));
+      }
+      uint8_t returnKind = 0;
+      if (!readU8(data, offset, returnKind) || returnKind > IrForeignValueKindMax) {
+        error = "invalid IR foreign import return kind";
+        return false;
+      }
+      import.returnKind = static_cast<IrForeignValueKind>(returnKind);
+      out.foreignImports.push_back(std::move(import));
+    }
   }
   if (version >= 38u && entryIndex == NoEntryIndex) {
     out.entryIndex = -1;

@@ -177,9 +177,8 @@ of sync with them.
 | TODO-7711 | Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets | ready | ffi-core |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | ready | ffi-core |
-| TODO-7830 | Add `IrForeignImport` and the `CallForeign` opcode: schema bump, validation, printing and serialization | ready | ffi-core |
-| TODO-7831 | `IrLinker` merges foreign imports by abi, symbol and signature | blocked | ffi-core |
-| TODO-7832 | Lower calls of `[extern(abi="c")]` declarations to `CallForeign` for scalar parameters and results | blocked | ffi-core |
+| TODO-7831 | `IrLinker` merges foreign imports by abi, symbol and signature | ready | ffi-core |
+| TODO-7832 | Lower calls of `[extern(abi="c")]` declarations to `CallForeign` for scalar parameters and results | ready | ffi-core |
 | TODO-7833 | `optcpp` and `optexe` emit `CallForeign` as direct C calls and run against a linked C library | blocked | ffi-core |
 | TODO-7834 | `RawPointer<T>` and `layout(c)` structs through foreign calls on `optcpp` and `optexe` | blocked | ffi-core |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | blocked | ffi-native |
@@ -1128,25 +1127,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: IR schema, `IrLinker` merge, and `optcpp`/`optexe` C lowering only; native and VM lowering are separate leaves (`TODO-7632`, `TODO-7625`).
   - children: TODO-7830 (the IR record and opcode, schema bump, every backend names it unsupported), TODO-7831 (`IrLinker` merge of foreign imports), TODO-7832 (lower extern calls to `CallForeign`), TODO-7833 (`optcpp`/`optexe` direct C calls, scalars, linked C library), TODO-7834 (`RawPointer<T>` and `layout(c)` pointers through foreign calls).
 
-- [~] TODO-7830: Add `IrForeignImport` and the `CallForeign` opcode: schema bump, validation, printing and serialization
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-16
-  - created_at: 2026-12-16
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
-  - parallel_track: ffi-core
-  - depends_on: TODO-7621
-  - scope: `IrForeignImport { abi ("c" or "cpp"), symbol, lib, header, parameters, returnKind }` (the kinds are the `IrHostValueKind` set plus a pointer kind) in `IrModule::foreignImports`, and `CallForeign` (operand: an index into `foreignImports`, row in `IrOpcodeTable.h` and `IrOperandTable.h` as `CallHost` has, not accepted by GLSL or Wasm). The PSIR schema moves to the next version with `IrSerializer` read and write and the older-version load path, `IrValidation` checks the index and the stack depth from the import's signature, `IrModulePrinter` and `SsaOpSignature` print and type it, `IrCfg` knows its stack effect. The VM, native and Wasm backends reject a module with `CallForeign` with a named diagnostic (`CallForeign is not supported on the VM yet`), so no backend mis-runs it.
-  - acceptance:
-    - unit tests: a module with a foreign import round-trips through the serializer at the new version, an older version still loads, the printer shows the import and the call, validation rejects a bad index and a signature that does not match the stack
-    - a module with `CallForeign` fails on the VM, native and Wasm backends with the named diagnostic
-    - `check_ir_opcode_table.py` passes and `./scripts/compile.sh --release` passes
-  - stop_rule: the record, opcode, schema and per-backend rejection; linking is TODO-7831 and lowering TODO-7832.
-
 - [ ] TODO-7831: `IrLinker` merges foreign imports by abi, symbol and signature
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7830
+  - status: ready
   - created_at: 2026-12-16
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
   - parallel_track: ffi-core
@@ -1159,8 +1142,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7832: Lower calls of `[extern(abi="c")]` declarations to `CallForeign` for scalar parameters and results
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7830
+  - status: ready
   - created_at: 2026-12-16
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
   - parallel_track: ffi-core

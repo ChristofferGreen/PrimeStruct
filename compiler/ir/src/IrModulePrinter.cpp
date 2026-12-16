@@ -146,6 +146,12 @@ std::string formatIrInstruction(const IrModule &module, const IrInstruction &ins
       text += " " + module.functions[static_cast<size_t>(imm)].name;
     }
     break;
+  case IrOpcode::CallForeign:
+    text += " " + std::to_string(imm);
+    if (imm < module.foreignImports.size()) {
+      text += " " + module.foreignImports[static_cast<size_t>(imm)].symbol;
+    }
+    break;
   case IrOpcode::CallHost:
     text += " " + std::to_string(imm);
     if (imm < module.hostImports.size()) {
@@ -256,6 +262,25 @@ std::string formatIrModule(const IrModule &module) {
       out << (p == 0 ? "" : ", ") << kindName(import.parameters[p]);
     }
     out << ") -> " << kindName(import.returnKind) << "\n";
+  }
+
+  if (!module.foreignImports.empty()) {
+    out << "foreign_imports: " << module.foreignImports.size() << "\n";
+  }
+  for (size_t i = 0; i < module.foreignImports.size(); ++i) {
+    const IrForeignImport &import = module.foreignImports[i];
+    out << "  " << i << ": " << import.abi << " " << import.symbol << "(";
+    for (size_t p = 0; p < import.parameters.size(); ++p) {
+      out << (p == 0 ? "" : ", ") << irForeignValueKindName(import.parameters[p]);
+    }
+    out << ") -> " << irForeignValueKindName(import.returnKind);
+    if (!import.lib.empty()) {
+      out << " lib=" << import.lib;
+    }
+    if (!import.header.empty()) {
+      out << " header=" << import.header;
+    }
+    out << "\n";
   }
 
   out << "struct_layouts: " << module.structLayouts.size() << "\n";

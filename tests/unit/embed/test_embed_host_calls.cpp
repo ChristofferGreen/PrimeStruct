@@ -214,8 +214,8 @@ TEST_CASE("deserialization rejects invalid host kinds and old versions") {
   std::string error;
   REQUIRE(serializeIr(module, bytes, error));
   auto badKind = bytes;
-  badKind[badKind.size() - 6] =
-      0x7f; // return kind, before the 4-byte import count and the mark byte (schema 39)
+  badKind[badKind.size() - 10] =
+      0x7f; // return kind, before the 4-byte import count, the mark byte and the 4-byte foreign count (schema 44)
   IrModule decoded;
   CHECK_FALSE(deserializeIr(badKind, decoded, error));
   CHECK(error.find("host import return kind") != std::string::npos);

@@ -125,6 +125,7 @@ SsaModule skeleton(const IrModule &module,
   out.structLayouts = module.structLayouts;
   out.instructionSourceMap = module.instructionSourceMap;
   out.hostImports = module.hostImports;
+  out.foreignImports = module.foreignImports;
   out.stringPushesMarked = module.stringPushesMarked;
   out.functions.resize(module.functions.size());
   for (size_t index = 0; index < module.functions.size(); ++index) {

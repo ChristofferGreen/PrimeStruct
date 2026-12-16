@@ -501,8 +501,10 @@ TEST_CASE("every opcode has a stack effect case and a table entry") {
     // The task opcodes run under the VM's scheduler, which a debug session does not step; their effects are
     // checked below and run in tests/unit/runtime/test_vm_tasks.cpp. A condition wait needs a second task to
     // end it (tests/unit/runtime/test_vm_conditions.cpp).
+    // CallForeign runs only on the optimized C++ emitters; its effect is checked in
+    // tests/unit/ir_pipeline/optimizer/test_ir_foreign_import.cpp.
     if (info.op == IrOpcode::TaskSpawn || info.op == IrOpcode::TaskWait ||
-        info.op == IrOpcode::ConditionWait) {
+        info.op == IrOpcode::ConditionWait || info.op == IrOpcode::CallForeign) {
       continue;
     }
     CHECK_MESSAGE(covered.count(static_cast<uint8_t>(info.op)) == 1,

@@ -18,11 +18,12 @@ enum class IrOperandClass : uint8_t {
   None,         // the immediate is not read
   Constant, // a value (PushI32, PushI64, PushF32 and PushF64 bits); never rewritten by index, but PushI32 and PushI64
   // also carry the string index of a string literal (see IrLinker.h for how the linker finds those)
-  Local,      // a local slot of the function
-  Jump,       // an instruction index of the same function
-  Function,   // an index into IrModule::functions (Call, CallVoid, TaskSpawn, FunctionAddress)
-  HostImport, // an index into IrModule::hostImports (CallHost)
-  String,     // an index into IrModule::stringTable
+  Local,         // a local slot of the function
+  Jump,          // an instruction index of the same function
+  Function,      // an index into IrModule::functions (Call, CallVoid, TaskSpawn, FunctionAddress)
+  HostImport,    // an index into IrModule::hostImports (CallHost)
+  ForeignImport, // an index into IrModule::foreignImports (CallForeign)
+  String,        // an index into IrModule::stringTable
   PrintString, // a string index in the bits from PrintStringIndexShift up, print flags below (PrintString)
   PrintFlags, // the print flags (PrintFlagMask)
   Width,      // an atomic width, 32 or 64
@@ -180,7 +181,8 @@ enum class IrOperandClass : uint8_t {
   X(XorI64, None)                                                                                  \
   X(ShlI64, None)                                                                                  \
   X(ShrI64, None)                                                                                  \
-  X(ShrU64, None)
+  X(ShrU64, None)                                                                                  \
+  X(CallForeign, ForeignImport)
 
 struct IrOperandInfo {
   IrOpcode op;

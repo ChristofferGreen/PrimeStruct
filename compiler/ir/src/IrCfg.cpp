@@ -227,6 +227,16 @@ bool computeIrStackEffect(const IrInstruction &instruction,
   case IrOpcode::FmaF32:
   case IrOpcode::FmaF64:
     return set(3, 1);
+  case IrOpcode::CallForeign: {
+    uint32_t parameterCount = 0;
+    uint32_t pushes = 0;
+    if (instruction.imm < module.foreignImports.size()) {
+      const IrForeignImport &import = module.foreignImports[static_cast<size_t>(instruction.imm)];
+      parameterCount = static_cast<uint32_t>(import.parameters.size());
+      pushes = import.returnKind == IrForeignValueKind::Void ? 0u : 1u;
+    }
+    return set(parameterCount, pushes);
+  }
   case IrOpcode::CallHost: {
     uint32_t parameterCount = 0;
     uint32_t pushes = 0;

@@ -323,6 +323,9 @@ bool relocateInstruction(IrInstruction &inst,
   case IrOperandClass::ExitCode:
   case IrOperandClass::ParameterCount:
     return true;
+  case IrOperandClass::ForeignImport:
+    error = "linking modules that call foreign functions is not supported yet";
+    return false;
   case IrOperandClass::Unclassified:
     break;
   }
@@ -460,6 +463,10 @@ bool linkIrModule(IrModule &module,
   if (!library.stringPushesMarked) {
     error = "the library was written before IR schema v39 and does not mark its string literals; "
             "rebuild it";
+    return false;
+  }
+  if (!module.foreignImports.empty() || !library.foreignImports.empty()) {
+    error = "linking modules that call foreign functions is not supported yet";
     return false;
   }
   IrModule merged = module;

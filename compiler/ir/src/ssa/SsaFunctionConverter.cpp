@@ -237,6 +237,8 @@ bool BodyConverter::convertOperation(const IrInstruction &instruction, std::stri
       what = "a call target";
     } else if (instruction.op == IrOpcode::CallHost) {
       what = "a host import";
+    } else if (instruction.op == IrOpcode::CallForeign) {
+      what = "a foreign import";
     } else if (instruction.op == IrOpcode::FunctionAddress) {
       what = "a function address";
     }

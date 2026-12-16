@@ -1,0 +1,61 @@
+#include "IrForeignValidation.h"
+
+#include <unordered_set>
+
+namespace primec {
+
+bool validateImportTables(const IrModule &module, std::string &error) {
+  std::unordered_set<std::string> importNames;
+  for (const IrHostImport &import : module.hostImports) {
+    if (import.name.empty()) {
+      error = "empty IR host import name";
+      return false;
+    }
+    if (!importNames.insert(import.name).second) {
+      error = "duplicate IR host import name: " + import.name;
+      return false;
+    }
+  }
+  for (const IrForeignImport &import : module.foreignImports) {
+    if (import.symbol.empty()) {
+      error = "empty IR foreign import symbol";
+      return false;
+    }
+    if (import.abi != "c" && import.abi != "cpp") {
+      error = "IR foreign import " + import.symbol + " has an unknown abi: " + import.abi;
+      return false;
+    }
+    for (const IrForeignValueKind kind : import.parameters) {
+      if (kind == IrForeignValueKind::Void) {
+        error = "IR foreign import " + import.symbol + " has a void parameter";
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+std::string foreignCallProblem(const IrModule &module,
+                               const IrInstruction &instruction,
+                               IrValidationTarget target) {
+  switch (target) {
+  case IrValidationTarget::Vm:
+    return "CallForeign is not supported on the vm yet";
+  case IrValidationTarget::Native:
+    return "CallForeign is not supported on the native backend yet";
+  case IrValidationTarget::Cpp:
+    return "CallForeign is not supported on the simple C++ emitters yet";
+  default:
+    break;
+  }
+  if (instruction.imm >= module.foreignImports.size()) {
+    return "invalid foreign import index";
+  }
+  if (module.foreignImports[static_cast<size_t>(instruction.imm)].parameters.size() >
+      MaxForeignParameterCount) {
+    return "foreign import parameter count exceeds supported limit";
+  }
+  return "";
+}
+
+} // namespace primec

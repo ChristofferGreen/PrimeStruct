@@ -20,7 +20,7 @@ using primec::SsaSignatureStatus;
 using primec::SsaType;
 
 // A module with one function that takes (i32, f64) and returns i64, one that returns nothing, and one host function
-// that takes (i32, ptr) and returns u8: enough for every opcode whose immediate names something.
+// and one foreign function that take (i32, ptr) and return u8: enough for every opcode whose immediate names something.
 SsaModule signatureModule() {
   SsaModule module;
   primec::SsaFunction takesTwo;
@@ -37,6 +37,12 @@ SsaModule signatureModule() {
   host.parameters = {IrHostValueKind::I32, IrHostValueKind::BytePointer};
   host.returnKind = IrHostValueKind::U8;
   module.hostImports.push_back(host);
+  primec::IrForeignImport foreign;
+  foreign.abi = "c";
+  foreign.symbol = "foreign_fn";
+  foreign.parameters = {primec::IrForeignValueKind::I32, primec::IrForeignValueKind::Pointer};
+  foreign.returnKind = primec::IrForeignValueKind::U8;
+  module.foreignImports.push_back(foreign);
   return module;
 }
 
@@ -49,6 +55,7 @@ primec::IrModule matchingPsirModule(const SsaModule &ssa) {
     module.functions.push_back(out);
   }
   module.hostImports = ssa.hostImports;
+  module.foreignImports = ssa.foreignImports;
   return module;
 }
 

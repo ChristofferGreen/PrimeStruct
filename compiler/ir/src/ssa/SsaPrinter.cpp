@@ -58,6 +58,11 @@ std::string immediateText(const SsaModule &module, const SsaInstruction &instruc
       return "@" + module.functions[static_cast<size_t>(instruction.imm)].name;
     }
     return "@?" + std::to_string(instruction.imm);
+  case IrOpcode::CallForeign:
+    if (instruction.imm < module.foreignImports.size()) {
+      return "foreign(" + module.foreignImports[static_cast<size_t>(instruction.imm)].symbol + ")";
+    }
+    return "foreign(?" + std::to_string(instruction.imm) + ")";
   case IrOpcode::CallHost:
     if (instruction.imm < module.hostImports.size()) {
       return "host(" + module.hostImports[static_cast<size_t>(instruction.imm)].name + ")";

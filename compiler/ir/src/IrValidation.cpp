@@ -1,6 +1,7 @@
 #include "primec/ir/IrValidation.h"
 
 #include "primec/ir/IrCfg.h"
+#include "IrForeignValidation.h"
 #include "primec/ir/IrNativeTextHost.h"
 #include "primec/ir/IrOpcodeTable.h"
 
@@ -374,6 +375,12 @@ bool validateFunction(const IrModule &module,
           "task opcodes are only supported by the vm, optimized C++ and arm64 native targets "
           "and serialized bytecode",
           error);
+    }
+    if (inst.op == IrOpcode::CallForeign) {
+      const std::string problem = foreignCallProblem(module, inst, target);
+      if (!problem.empty()) {
+        return failInstruction(functionIndex, function.name, instructionIndex, problem, error);
+      }
     }
     if (inst.op == IrOpcode::CallHost) {
       // The arm64 native backend answers the string heap functions itself and imports any other host function
@@ -1090,16 +1097,8 @@ bool validateIrModule(const IrModule &module,
     return false;
   }
 
-  std::unordered_set<std::string> importNames;
-  for (const IrHostImport &import : module.hostImports) {
-    if (import.name.empty()) {
-      error = "empty IR host import name";
-      return false;
-    }
-    if (!importNames.insert(import.name).second) {
-      error = "duplicate IR host import name: " + import.name;
-      return false;
-    }
+  if (!validateImportTables(module, error)) {
+    return false;
   }
 
   // Checked before anything else about a function, so the message names the backend rather than an effect bit.
