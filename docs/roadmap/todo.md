@@ -149,6 +149,13 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
+| TODO-7885 | Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a) | ready | gemini-audit |
+| TODO-7886 | Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b) | ready | gemini-audit |
+| TODO-7887 | Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c) | ready | gemini-audit |
+| TODO-7888 | Read collection specialization and array extent from the HIR in `compiler/ir/lowerer/` (TODO-7357d) | ready | gemini-audit |
+| TODO-7889 | Read return facts and callable summaries from the HIR in `compiler/ir/lowerer/` (TODO-7357e) | ready | gemini-audit |
+| TODO-7890 | Read struct and type metadata from the HIR in `compiler/ir/lowerer/` (TODO-7357f) | ready | gemini-audit |
+| TODO-7891 | `IrLowerer::lower` loses `SemanticProgram` and the AST inference inputs; move or delete the semantic-product coverage validators (TODO-7357g) | blocked | gemini-audit |
 | TODO-7870 | Drop the unused semantic-product index and `semanticProgram` parameter of `makeBindingTypeAdapters` | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -717,10 +724,110 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: `makeBindingTypeAdapters` and the plumbing that existed only for it; the other consumers of `semanticProgram` stay.
 
+- [ ] TODO-7885: Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
+  - parallel_track: gemini-audit
+  - scope: Replace these lowerer reads of the semantic product with reads of the `HirModule` through the index (`currentHirIndex()`): `semanticProgramResolveCallTargetString` (112 reads), `semanticProgramLookupCallTargetStringId`, `semanticProgramLookupPublished{Direct,Method}CallTargetId`, `findSemanticProductDirectCallTarget`, `findSemanticProductMethodCallTarget`, `findSemanticProductBridgePathChoice*` and the `*StdlibSurfaceId` lookups. The HIR answers the call target and the stdlib surface id of a call expression (`HirCallExpr`: its `DefId` and whatever of the bridge-path choice the lowerer reads). Method: for each fact, add the missing field to `Hir.h`/`HirLowerer.cpp` in the first commit; check the HIR answer against the semantic-product answer over the whole suite with a temporary dual-computation counter (zero mismatches before the product read is deleted); then delete the product read and the plumbing that existed only for it.
+  - acceptance:
+    - `rg -n '<the names of this leaf>' compiler/ir/lowerer` prints nothing, except in `core/IrLowererSemanticProductCoverage*` (TODO-7891)
+    - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
+
+- [ ] TODO-7886: Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
+  - parallel_track: gemini-audit
+  - scope: Replace these lowerer reads of the semantic product with reads of the `HirModule` through the index (`currentHirIndex()`): `findSemanticProductBindingFact`, `findSemanticProductLocalAutoFact` and `findSemanticProductLocalAutoFactBySemanticId` (about 95 reads, in `statements/`, `bindings/`, `inference/`, `structs/`). The HIR answers the type text and the auto-ness of a binding (`HirLocalDecl::typeId`, `hasExplicitType`, and a flag for a local-auto binding). Method: for each fact, add the missing field to `Hir.h`/`HirLowerer.cpp` in the first commit; check the HIR answer against the semantic-product answer over the whole suite with a temporary dual-computation counter (zero mismatches before the product read is deleted); then delete the product read and the plumbing that existed only for it.
+  - acceptance:
+    - `rg -n '<the names of this leaf>' compiler/ir/lowerer` prints nothing, except in `core/IrLowererSemanticProductCoverage*` (TODO-7891)
+    - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
+
+- [ ] TODO-7887: Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
+  - parallel_track: gemini-audit
+  - scope: Replace these lowerer reads of the semantic product with reads of the `HirModule` through the index (`currentHirIndex()`): `findSemanticProductQueryFact*`, `findSemanticProductTryFact*` and `findSemanticProductOnErrorFact*` (about 85 reads, mostly `flow/`, `results/`, `statements/`). The HIR answers the query, try and on-error facts of an expression (`HirOnErrorInfo` exists on `HirFunction`; the expression-level facts need fields on `HirExpr`). Method: for each fact, add the missing field to `Hir.h`/`HirLowerer.cpp` in the first commit; check the HIR answer against the semantic-product answer over the whole suite with a temporary dual-computation counter (zero mismatches before the product read is deleted); then delete the product read and the plumbing that existed only for it.
+  - acceptance:
+    - `rg -n '<the names of this leaf>' compiler/ir/lowerer` prints nothing, except in `core/IrLowererSemanticProductCoverage*` (TODO-7891)
+    - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
+
+- [ ] TODO-7888: Read collection specialization and array extent from the HIR in `compiler/ir/lowerer/` (TODO-7357d)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
+  - parallel_track: gemini-audit
+  - scope: Replace these lowerer reads of the semantic product with reads of the `HirModule` through the index (`currentHirIndex()`): `findSemanticProductCollectionSpecialization` and `findSemanticProductArrayExtentFact` (about 32 reads, in `collections/`, `access/`, `inference/`). The HIR answers the collection specialization and the array extent of a binding or expression. Method: for each fact, add the missing field to `Hir.h`/`HirLowerer.cpp` in the first commit; check the HIR answer against the semantic-product answer over the whole suite with a temporary dual-computation counter (zero mismatches before the product read is deleted); then delete the product read and the plumbing that existed only for it.
+  - acceptance:
+    - `rg -n '<the names of this leaf>' compiler/ir/lowerer` prints nothing, except in `core/IrLowererSemanticProductCoverage*` (TODO-7891)
+    - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
+
+- [ ] TODO-7889: Read return facts and callable summaries from the HIR in `compiler/ir/lowerer/` (TODO-7357e)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
+  - parallel_track: gemini-audit
+  - scope: Replace these lowerer reads of the semantic product with reads of the `HirModule` through the index (`currentHirIndex()`): `findSemanticProductReturnFact*`, `semanticProgramLookupPublishedReturnFactByDefinitionPathId`, `findSemanticProductCallableSummary` and `semanticProgramCallableSummary*` (about 40 reads, mostly `inference/` and `pipeline/`). The HIR answers the return facts and the callable summary of a definition (`HirFunction`: `returnTypeId`, `hasResultType`, `returnsBuiltinMap`, ... and what else the lowerer reads). Method: for each fact, add the missing field to `Hir.h`/`HirLowerer.cpp` in the first commit; check the HIR answer against the semantic-product answer over the whole suite with a temporary dual-computation counter (zero mismatches before the product read is deleted); then delete the product read and the plumbing that existed only for it.
+  - acceptance:
+    - `rg -n '<the names of this leaf>' compiler/ir/lowerer` prints nothing, except in `core/IrLowererSemanticProductCoverage*` (TODO-7891)
+    - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
+
+- [ ] TODO-7890: Read struct and type metadata from the HIR in `compiler/ir/lowerer/` (TODO-7357f)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
+  - parallel_track: gemini-audit
+  - scope: Replace these lowerer reads of the semantic product with reads of the `HirModule` through the index (`currentHirIndex()`): `semanticProgramLookupTypeMetadata` and `semanticProgramStructTypeMetadataView` (about 10 reads). The HIR answers the struct and type metadata (`HirStruct`). Method: for each fact, add the missing field to `Hir.h`/`HirLowerer.cpp` in the first commit; check the HIR answer against the semantic-product answer over the whole suite with a temporary dual-computation counter (zero mismatches before the product read is deleted); then delete the product read and the plumbing that existed only for it.
+  - acceptance:
+    - `rg -n '<the names of this leaf>' compiler/ir/lowerer` prints nothing, except in `core/IrLowererSemanticProductCoverage*` (TODO-7891)
+    - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
+
+- [ ] TODO-7891: `IrLowerer::lower` loses `SemanticProgram` and the AST inference inputs; move or delete the semantic-product coverage validators (TODO-7357g)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7885, TODO-7886, TODO-7887, TODO-7888, TODO-7889, TODO-7890
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
+  - parallel_track: gemini-audit
+  - scope: After the fact leaves, the only readers of the semantic product in `compiler/ir/lowerer/` are the four `validateSemanticProduct*Coverage` validators (`core/IrLowererSemanticProductCoverage.{h,cpp}` and `...Helpers.h`), run by `pipeline/IrLowererLowerEntrySetup.cpp`. Move them to sema (they check the product against the AST, which is a sema contract) or delete them with a test that keeps their diagnostics, drop the `const SemanticProgram *semanticProgram` parameter of `IrLowerer::lower` and the `semanticProgram` plumbing the earlier leaves left, and drop the AST inference inputs of `lower` that nothing reads.
+  - acceptance:
+    - `rg -l 'findSemanticProduct|semanticProgramResolve|SemanticProductIndex' compiler/ir/lowerer` prints nothing
+    - `IrLowerer::lower` takes no `SemanticProgram *` and has no fallback AST type, overload or template re-inference
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the lowerer's inputs and the coverage validators only.
+
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7354 (TODO-7355 and TODO-7356 are done)
+  - blocked_on: TODO-7885, TODO-7886, TODO-7887, TODO-7888, TODO-7889, TODO-7890, TODO-7891 (TODO-7354, TODO-7355 and TODO-7356 are done)
+  - children: TODO-7885..TODO-7891 (one leaf per fact family, then the signature)
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
   - parallel_track: gemini-audit
