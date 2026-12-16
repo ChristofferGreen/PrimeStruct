@@ -121,6 +121,15 @@ TEST_CASE(
             "readC<T>: /mylib/c_static_point") != std::string::npos);
 }
 
+TEST_CASE("a typed RawPointer cannot be built from an address") {
+  const CompileResult compiled =
+      compile("optexe", fixture("typed_address.prime"), scratch("typed_address"));
+  CHECK(compiled.status != 0);
+  CHECK(compiled.diagnostics.find(
+            "RawPointer<i32> cannot be built from an address: make it with rawFrom") !=
+        std::string::npos);
+}
+
 TEST_CASE("a header that disagrees with the declaration fails at C++ compile time") {
   const CompileResult compiled = compile("optexe", fixture("bad.prime"), scratch("bad_header"));
   CHECK(compiled.status != 0);

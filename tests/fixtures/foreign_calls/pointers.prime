@@ -89,5 +89,9 @@ main() {
   if(/mylib/c_point_x(owned) != 41) {
     return(13)
   }
+  [RawPointer</mylib/Point>] nothing{RawPointer</mylib/Point>{}}
+  if(nothing.address != 0) {
+    return(15)
+  }
   return(0)
 }

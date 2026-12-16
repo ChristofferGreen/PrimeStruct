@@ -151,8 +151,29 @@ bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
     return failStructConstructorDiagnostic(*context.zeroArgDiagnostic);
   }
   if (!expr.isBraceConstructor && hasNamedArguments(expr.argNames())) {
-    return failStructConstructorDiagnostic(
-        "struct construction requires braces: " + *context.diagnosticResolved);
+    return failStructConstructorDiagnostic("struct construction requires braces: " +
+                                           *context.diagnosticResolved);
+  }
+
+  // A typed RawPointer<T> names a VM value (`rawFrom`); a bare address would let C memory be read as VM slots.
+  const Definition &constructed = *context.resolvedDefinition;
+  // `RawPointer<T>{}` is the null pointer (its empty braces are a body block argument); a literal 0 is too.
+  const bool nullAddress =
+      expr.args().empty() ||
+      (expr.args().size() == 1 &&
+       ((expr.args().front().kind() == Expr::Kind::Literal &&
+         expr.args().front().literalValue() == 0) ||
+        (expr.args().front().kind() == Expr::Kind::Call && expr.args().front().name() == "block" &&
+         expr.args().front().args().empty())));
+  if (constructed.instanceOfTemplate == "/std/ffi/RawPointer" && !nullAddress &&
+      !constructed.instanceTemplateArgs.empty() &&
+      constructed.instanceTemplateArgs.front() != "c_void" &&
+      state_.currentValidationState.context.definitionPath.rfind("/std/ffi/", 0) != 0) {
+    return failStructConstructorDiagnostic("RawPointer<" +
+                                           constructed.instanceTemplateArgs.front() +
+                                           "> cannot be built from an address: make it with "
+                                           "rawFrom, use RawPointer<c_void> for an address C "
+                                           "owns and read it with readC");
   }
 
   std::vector<ParameterInfo> fieldParams;

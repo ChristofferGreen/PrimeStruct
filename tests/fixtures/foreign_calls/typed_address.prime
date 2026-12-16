@@ -1,0 +1,7 @@
+import /std/ffi/*
+
+[unsafe, return<int>]
+main() {
+  [RawPointer<i32>] p{RawPointer<i32>{[address] 4096}}
+  return(0)
+}

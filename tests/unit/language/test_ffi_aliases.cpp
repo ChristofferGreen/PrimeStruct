@@ -172,8 +172,8 @@ main() {
   [Pointer<i32> mut] cell{/std/intrinsics/memory/alloc<i32>(1)}
   [RawPointer<i32>] null_raw{RawPointer<i32>{}}
   [RawPointer<i32>] raw{rawFrom<i32>(cell)}
-  [RawPointer<i32>] made_up{RawPointer<i32>{[address] 4096}}
-  if(checked(null_raw).isEmpty() && !checked(raw).isEmpty() && !checked(made_up).isEmpty(),
+  [RawPointer<c_void>] made_up{RawPointer<c_void>{[address] 4096}}
+  if(checked(null_raw).isEmpty() && !checked(raw).isEmpty() && made_up.address != 0,
      then() { return(1) },
      else() { return(0) })
 }
