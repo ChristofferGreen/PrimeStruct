@@ -11,6 +11,7 @@ set(_primestruct_ir_lowerer_sources
   inline/IrLowererInlineNativeCallDispatch.cpp
   inline/IrLowererInlineCallContext.cpp
   inline/IrLowererInlineCallDispatcher.cpp
+  inline/IrLowererInlineForeignCall.cpp
   inline/IrLowererInlineHostCall.cpp
   inline/IrLowererInlineIntrinsicCalls.cpp
   inline/IrLowererInlineBuiltinHelperCalls.cpp

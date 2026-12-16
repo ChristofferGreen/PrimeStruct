@@ -359,7 +359,13 @@ or a semicolon if you intended to index.
   are the main keys (`lib` and `header` below), each at most once. It is implicitly `[unsafe_api]` and `effects(ffi)`: `[trusted]` removes the
   `unsafe_api` (safe code may call it), an explicit `effects(...)` list or `[pure]` (`effects(none)`, which requires
   `[trusted]`) replaces `ffi`. `lib` and `header` (plain strings, no file access) are carried as foreign metadata.
-  Lowering a call is a later step; the declaration is checked now.
+  A call of a declaration with `abi="c"` whose parameters and result are scalars (`i8`..`u64`, `f32`, `f64`, `bool`,
+  or no result) lowers to its arguments and one `CallForeign` of an `IrForeignImport` (abi, symbol, `lib`, `header`,
+  parameter and result kinds); calls of one function share the import, narrow integer results are cut to their width,
+  and a declaration is never lowered as a function. Any other parameter or result type is rejected at lowering
+  (`foreign parameter of type string is not a C-ABI value: /c_len`), as is `abi="cpp"` (`foreign call of abi cpp is
+  not supported yet`) and one symbol declared with two signatures. Only the optimized C++ emitters (`optcpp`,
+  `optexe`) are to run `CallForeign`; the VM and native backends name it unsupported.
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

@@ -11,6 +11,7 @@ namespace primec::ir_lowerer {
 enum class AddressAbiBlocker {
   None,
   HostDefinition,
+  ForeignDeclaration,
   StructDefinition,
   SumDefinition,
   ComputeDefinition,

@@ -9,36 +9,11 @@ namespace primec::semantics {
 namespace {
 
 const Transform *findTransform(const Definition &def, std::string_view name) {
-  for (const auto &transform : def.transforms) {
-    if (transform.name == name) {
-      return &transform;
-    }
-  }
-  return nullptr;
+  return findExternTransform(def, name);
 }
 
-// Splits a printed `assign(key, "value"utf8)` argument; returns false when it has another shape.
 bool splitKeyValue(const std::string &text, std::string &key, std::string &value) {
-  constexpr std::string_view Prefix = "assign(";
-  if (text.compare(0, Prefix.size(), Prefix) != 0 || text.back() != ')') {
-    return false;
-  }
-  const size_t comma = text.find(", ");
-  if (comma == std::string::npos) {
-    return false;
-  }
-  key = text.substr(Prefix.size(), comma - Prefix.size());
-  std::string rest = text.substr(comma + 2, text.size() - comma - 3);
-  if (rest.size() < 2 || rest.front() != '"') {
-    return false;
-  }
-  const size_t close = rest.rfind('"');
-  if (close == 0) {
-    return false;
-  }
-  value = rest.substr(1, close - 1);
-  const std::string_view suffix = std::string_view(rest).substr(close + 1);
-  return suffix.empty() || suffix == "utf8" || suffix == "ascii";
+  return splitExternKeyValue(text, key, value);
 }
 
 bool isCIdentifier(const std::string &text) {
@@ -93,10 +68,6 @@ std::string externArgumentsProblem(const Transform &external, bool allowSymbol) 
 
 } // namespace
 
-bool isExternDefinition(const Definition &def) {
-  return findTransform(def, "extern") != nullptr && findTransform(def, "namespace") == nullptr;
-}
-
 std::string externDeclarationProblem(const Definition &def, bool isFreeFunction) {
   const Transform *external = findTransform(def, "extern");
   if (external == nullptr || findTransform(def, "namespace") != nullptr) {
@@ -125,34 +96,6 @@ std::string externDeclarationProblem(const Definition &def, bool isFreeFunction)
     return "extern declaration cannot be pure without trusted";
   }
   return "";
-}
-
-ExternMetadata externMetadata(const Definition &def) {
-  ExternMetadata metadata;
-  if (!isExternDefinition(def)) {
-    return metadata;
-  }
-  metadata.isForeign = true;
-  metadata.symbol = def.name;
-  metadata.abi = "c";
-  metadata.trusted = findTransform(def, "trusted") != nullptr;
-  for (const auto &argument : findTransform(def, "extern")->arguments) {
-    std::string key;
-    std::string value;
-    if (!splitKeyValue(argument, key, value)) {
-      continue;
-    }
-    if (key == "symbol") {
-      metadata.symbol = value;
-    } else if (key == "abi") {
-      metadata.abi = value;
-    } else if (key == "lib") {
-      metadata.lib = value;
-    } else if (key == "header") {
-      metadata.header = value;
-    }
-  }
-  return metadata;
 }
 
 std::string externNamespaceHeader(const Definition &ns) {

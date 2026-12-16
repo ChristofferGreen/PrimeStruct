@@ -625,6 +625,9 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
   if (definitionHasTransform(def, "host")) {
     return AddressAbiBlocker::HostDefinition;
   }
+  if (definitionHasTransform(def, "extern") && !definitionHasTransform(def, "namespace")) {
+    return AddressAbiBlocker::ForeignDeclaration;
+  }
   if (definitionHasTransform(def, "struct")) {
     return AddressAbiBlocker::StructDefinition;
   }
@@ -883,6 +886,9 @@ bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &
   const auto &structNames = *context.structNames;
   if (definitionHasTransform(def, "host")) {
     return false; // lowered to CallHost at each call site, never as a function
+  }
+  if (definitionHasTransform(def, "extern") && !definitionHasTransform(def, "namespace")) {
+    return false; // lowered to CallForeign at each call site, never as a function
   }
   if (definitionHasTransform(def, "struct") || definitionHasTransform(def, "sum") ||
       definitionHasTransform(def, "compute") || definitionHasTransform(def, "on_error")) {

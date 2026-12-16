@@ -947,7 +947,7 @@
   inside it; `with_callees` includes those. The code is stable and hyphenated: `scalar-only-parameter` (the scalar
   ABI's parameter rule), `sum-parameter`, `owned-sum-parameter`, `argument-pack`, `untyped-parameter`,
   `vector-parameter`, `templated-reference-parameter`, `string-parameter`, `parameter-type`, then one per body or
-  result shape (`host-definition`, `struct-definition`, `sum-definition`, `compute-definition`,
+  result shape (`host-definition`, `foreign-declaration`, `struct-definition`, `sum-definition`, `compute-definition`,
   `on-error-handler` (the scalar ABI), `require-contract`, `collections-helper`, `lifecycle-helper`, `receiver-struct`, `closure-reference-capture`,
   `collection-result`, `vector-result-not-owned`, `unsupported-result`, `inferred-result` (a result type left
   out of the signature and inferred as a struct or a collection), `uses-try`, `generated-tail-value`), and three

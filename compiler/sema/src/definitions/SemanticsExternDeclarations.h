@@ -3,23 +3,9 @@
 #include <string>
 
 #include "primec/ast/Ast.h"
+#include "primec/semantics/ExternDefinitions.h"
 
 namespace primec::semantics {
-
-// True when the definition is a foreign declaration (carries `[extern]` and is not a namespace).
-bool isExternDefinition(const Definition &def);
-
-// The metadata of a foreign declaration: `symbol` (the function name when not given), `abi` ("c" when not given), the
-// optional `lib` and `header`, and whether it is `[trusted]`. `isForeign` is false for any other definition.
-struct ExternMetadata {
-  bool isForeign = false;
-  std::string symbol = {};
-  std::string abi = {};
-  std::string lib = {};
-  std::string header = {};
-  bool trusted = false;
-};
-ExternMetadata externMetadata(const Definition &def);
 
 // The rules of a foreign declaration `[extern(symbol="name", abi="c")]`: an empty body, an explicit return type, no
 // template parameters, no `[host]`, a known `abi` ("c" or "cpp"), a `symbol` that is a C identifier, plain `lib`/`header` strings, each key at

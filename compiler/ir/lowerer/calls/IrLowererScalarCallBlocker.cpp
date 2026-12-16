@@ -39,6 +39,7 @@ std::string scalarOnlyParameterBlocker(const Definition &def) {
 RealCallBlocker scalarDefinitionShapeBlocker(const Definition &def) {
   static constexpr std::pair<const char *, AddressAbiBlocker> Shapes[] = {
       {"host", AddressAbiBlocker::HostDefinition},
+      {"extern", AddressAbiBlocker::ForeignDeclaration},
       {"struct", AddressAbiBlocker::StructDefinition},
       {"sum", AddressAbiBlocker::SumDefinition},
       {"compute", AddressAbiBlocker::ComputeDefinition},

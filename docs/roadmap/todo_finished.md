@@ -3441,6 +3441,7 @@ are left unarchived.
 | TODO-7823 | Move the remaining `IrLowererUninitialized*` functions to their families and delete the five files | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7830 | Add `IrForeignImport` and the `CallForeign` opcode: schema bump, validation, printing and serialization | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7831 | `IrLinker` merges foreign imports by abi, symbol and signature | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
+| TODO-7832 | Lower calls of `[extern(abi="c")]` declarations to `CallForeign` for scalar parameters and results | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7850 | Drop the unused `semanticProgram` and `resolveExprPath` parameters of `makeUninitializedResolutionAdapters`... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 
 <!-- INDEX-END -->

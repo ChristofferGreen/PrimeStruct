@@ -19,6 +19,10 @@ bool taskSpawnRunsOnScheduler(const Definition &callee,
     reasonOut = "it is a host function";
     return false;
   }
+  if (definitionHasTransform(callee, "extern")) {
+    reasonOut = "it is a foreign function";
+    return false;
+  }
   std::string parentStructPath;
   if (isStructHelperDefinition(callee, setupStage.structNames, parentStructPath) &&
       !definitionHasTransform(callee, "static")) {

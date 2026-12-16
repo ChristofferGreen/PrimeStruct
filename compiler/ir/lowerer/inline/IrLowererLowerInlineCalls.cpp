@@ -2,6 +2,7 @@
 #include "inline/IrLowererInlineBuiltinHelperCalls.h"
 #include "inline/IrLowererInlineCallContext.h"
 #include "inline/IrLowererInlineExpansion.h"
+#include "inline/IrLowererInlineForeignCall.h"
 #include "inline/IrLowererInlineHostCall.h"
 #include "inline/IrLowererInlineIntrinsicCalls.h"
 #include "inline/IrLowererInlineRealCall.h"
@@ -30,6 +31,7 @@
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "collections/IrLowererVectorRecordLayoutHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
+#include "primec/semantics/ExternDefinitions.h"
 #include "primec/semantics/HostDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"
 #include "core/IrLowererLocalDebugNames.h"
@@ -72,6 +74,9 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
   }
   if (isHostDefinition(callee)) {
     return emitInlineHostCall(callContext);
+  }
+  if (semantics::isExternDefinition(callee)) {
+    return emitInlineForeignCall(callContext);
   }
   std::optional<uint64_t> addressAbiCallImm;
   if (!prepareRealCall(callContext, addressAbiCallImm)) {

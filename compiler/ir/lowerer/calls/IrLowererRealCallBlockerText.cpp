@@ -66,6 +66,8 @@ const char *addressAbiBlockerCode(AddressAbiBlocker blocker) {
     return "";
   case AddressAbiBlocker::HostDefinition:
     return "host-definition";
+  case AddressAbiBlocker::ForeignDeclaration:
+    return "foreign-declaration";
   case AddressAbiBlocker::StructDefinition:
     return "struct-definition";
   case AddressAbiBlocker::SumDefinition:
@@ -108,6 +110,8 @@ std::string describeAddressAbiBlocker(AddressAbiBlocker blocker, const Definitio
     return {};
   case AddressAbiBlocker::HostDefinition:
     return "it is a `host` function, which is lowered at each call site";
+  case AddressAbiBlocker::ForeignDeclaration:
+    return "it is an `extern` declaration, which is lowered at each call site";
   case AddressAbiBlocker::StructDefinition:
     return "it is a `struct` definition";
   case AddressAbiBlocker::SumDefinition:
