@@ -149,6 +149,7 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
+| TODO-7870 | Drop the unused semantic-product index and `semanticProgram` parameter of `makeBindingTypeAdapters` | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -700,6 +701,20 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
   - still_open (lang-b, 2026-12-15): children TODO-7515..7518, 7642 and 7643 are finished, but the acceptance is not met: `IrLowererUninitializedBinding.{h,cpp}` (124 lines), `IrLowererUninitializedSetupBuilders.cpp` (462), `IrLowererUninitializedTypeHelpers.{h,cpp}` (858) and `inference/IrLowererUninitializedStructInference.cpp` (123) still exist, and the 169,110 probes of lowerer-made locals with no node id (see the progress line) still reach the call-target chain. Closing this leaf needs a leaf that gives those locals an HIR type (as TODO-7618 did for the binding adapters) and then deletes the files; not filed yet.
+
+- [ ] TODO-7870: Drop the unused semantic-product index and `semanticProgram` parameter of `makeBindingTypeAdapters`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-16
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), follow-up of TODO-7354
+  - parallel_track: gemini-audit
+  - scope: Every adapter of `makeBindingTypeAdapters` (`bindings/IrLowererBindingAdapters.cpp`) reads the HIR since TODO-7354, so the `SemanticProductIndex` it builds from `semanticProgram` is never read. Delete the `semanticIndex` local and its comment, drop the `semanticProgram` parameter, and drop the argument at each caller (`operators/IrLowererSetupMathHelpers.cpp` and the tests that call `makeBindingTypeAdapters(...)`); where `IrLowererSetupMathHelpers.cpp` or a test then has no other use of its `semanticProgram`, drop that plumbing as far as nothing else reads it. A removed argument of a hand-built test call keeps the test's assertions.
+  - repro: `grep -n "semanticIndex" compiler/ir/lowerer/bindings/IrLowererBindingAdapters.cpp` shows the index built once and never used afterwards.
+  - acceptance:
+    - `makeBindingTypeAdapters` takes no parameter and builds no semantic-product index
+    - the six `examples/apps` are byte-identical before and after
+    - `./scripts/compile.sh --release` green
+  - stop_rule: `makeBindingTypeAdapters` and the plumbing that existed only for it; the other consumers of `semanticProgram` stay.
 
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
