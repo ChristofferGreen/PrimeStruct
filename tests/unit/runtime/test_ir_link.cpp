@@ -47,6 +47,29 @@ IrHostImport hostOf(IrHostValueKind parameter) {
   return {"host_log", {parameter}, IrHostValueKind::Void};
 }
 
+IrForeignImport foreignOf(const std::string &symbol,
+                          std::vector<IrForeignValueKind> parameters,
+                          IrForeignValueKind result,
+                          const std::string &lib = "",
+                          const std::string &header = "",
+                          const std::string &abi = "c") {
+  IrForeignImport import;
+  import.abi = abi;
+  import.symbol = symbol;
+  import.lib = lib;
+  import.header = header;
+  import.parameters = std::move(parameters);
+  import.returnKind = result;
+  return import;
+}
+
+// `/lib/add_one` of the library calls foreign import `index` and drops the result first.
+void callForeignFirst(IrModule &library, uint64_t index) {
+  library.functions[1].instructions.insert(
+      library.functions[1].instructions.begin(),
+      {IrInstruction{IrOpcode::CallForeign, index}, IrInstruction{IrOpcode::Pop, 0}});
+}
+
 } // namespace
 
 TEST_CASE("link: an import resolves to the definition in the serialized library and runs") {
@@ -185,6 +208,93 @@ TEST_CASE("link: host imports merge by name and a name with two signatures is an
   IrModule returning = libraryModule();
   returning.hostImports.push_back({"host_log", {IrHostValueKind::I32}, IrHostValueKind::I32});
   CHECK_FALSE(linkIrModule(program, returning, error));
+}
+
+TEST_CASE("link: foreign imports merge by abi, symbol and signature and the calls are renumbered") {
+  IrModule program = consumerModule();
+  program.foreignImports.push_back(
+      foreignOf("c_clock", {}, IrForeignValueKind::I64, "libc", "time.h"));
+  IrModule library = libraryModule();
+  library.foreignImports.push_back(foreignOf("c_other", {}, IrForeignValueKind::I32, "libother"));
+  library.foreignImports.push_back(
+      foreignOf("c_clock", {}, IrForeignValueKind::I64, "libtime", "time.h"));
+  callForeignFirst(library, 1);
+  std::string error;
+  REQUIRE_MESSAGE(linkIrModule(program, library, error), error);
+  REQUIRE(program.foreignImports.size() == 2);
+  CHECK(program.foreignImports[0].symbol == "c_clock");
+  CHECK(program.foreignImports[0].lib == "libc,libtime");
+  CHECK(program.foreignImports[0].header == "time.h");
+  CHECK(program.foreignImports[1].symbol == "c_other");
+  // The library's c_clock (index 1) is the program's index 0 and c_other (index 0) moved to index 1.
+  CHECK(program.functions[2].instructions[0].op == IrOpcode::CallForeign);
+  CHECK(program.functions[2].instructions[0].imm == 0);
+  CHECK(validateIrModule(program, IrValidationTarget::Any, error));
+}
+
+TEST_CASE("link: the same symbol with another abi is a different foreign import") {
+  IrModule program = consumerModule();
+  program.foreignImports.push_back(foreignOf("create", {}, IrForeignValueKind::I32));
+  IrModule library = libraryModule();
+  library.foreignImports.push_back(
+      foreignOf("create", {}, IrForeignValueKind::Pointer, "", "", "cpp"));
+  callForeignFirst(library, 0);
+  std::string error;
+  REQUIRE_MESSAGE(linkIrModule(program, library, error), error);
+  REQUIRE(program.foreignImports.size() == 2);
+  CHECK(program.foreignImports[1].abi == "cpp");
+  CHECK(program.functions[2].instructions[0].imm == 1);
+}
+
+TEST_CASE(
+    "link: a foreign symbol with two signatures is rejected the same way in either link order") {
+  const IrForeignImport narrow = foreignOf(
+      "c_add", {IrForeignValueKind::I32, IrForeignValueKind::I32}, IrForeignValueKind::I32);
+  const IrForeignImport wide = foreignOf(
+      "c_add", {IrForeignValueKind::I64, IrForeignValueKind::I64}, IrForeignValueKind::I64);
+  IrModule withNarrow = consumerModule();
+  withNarrow.foreignImports.push_back(narrow);
+  IrModule withWide = libraryModule();
+  withWide.foreignImports.push_back(wide);
+  std::string forward;
+  CHECK_FALSE(linkIrModule(withNarrow, withWide, forward));
+  CHECK(withNarrow.foreignImports.size() == 1);
+
+  IrModule narrowLibrary = libraryModule();
+  narrowLibrary.foreignImports.push_back(narrow);
+  IrModule wideProgram = consumerModule();
+  wideProgram.foreignImports.push_back(wide);
+  std::string backward;
+  CHECK_FALSE(linkIrModule(wideProgram, narrowLibrary, backward));
+  CHECK(forward == backward);
+  CHECK(forward ==
+        "foreign import c_add (abi c) has two signatures: (i32, i32) -> i32 and (i64, i64) -> i64");
+
+  IrModule returning = libraryModule();
+  returning.foreignImports.push_back(foreignOf(
+      "c_add", {IrForeignValueKind::I32, IrForeignValueKind::I32}, IrForeignValueKind::I64));
+  IrModule program = consumerModule();
+  program.foreignImports.push_back(narrow);
+  std::string error;
+  CHECK_FALSE(linkIrModule(program, returning, error));
+  CHECK(error.find("has two signatures") != std::string::npos);
+}
+
+TEST_CASE("link: a link of the reachable functions leaves unused foreign imports behind") {
+  IrModule library = libraryModule();
+  library.foreignImports.push_back(foreignOf("c_unused", {}, IrForeignValueKind::Void));
+  library.foreignImports.push_back(foreignOf("c_used", {}, IrForeignValueKind::I32));
+  callForeignFirst(library, 1);
+  IrModule program = consumerModule();
+  const std::unordered_set<std::string> reached =
+      reachableLibraryFunctionNames(program, {&library});
+  IrLinkOptions options;
+  options.onlyFunctions = &reached;
+  std::string error;
+  REQUIRE_MESSAGE(linkIrModule(program, library, error, &options), error);
+  REQUIRE(program.foreignImports.size() == 1);
+  CHECK(program.foreignImports[0].symbol == "c_used");
+  CHECK(program.functions[2].instructions[0].imm == 0);
 }
 
 TEST_CASE("link: only the functions the program reaches come along, with what they read") {

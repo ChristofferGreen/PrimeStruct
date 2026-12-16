@@ -3438,6 +3438,7 @@ are left unarchived.
 | TODO-7812 | Emit `static_assert` ABI checks against the header of an extern namespace in `optcpp` and `optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7822 | Type the hidden bindings the lowerer builds around an expression so the explicit-type helper can go | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7830 | Add `IrForeignImport` and the `CallForeign` opcode: schema bump, validation, printing and serialization | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
+| TODO-7831 | `IrLinker` merges foreign imports by abi, symbol and signature | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 
 <!-- INDEX-END -->
 

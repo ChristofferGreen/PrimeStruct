@@ -1,5 +1,6 @@
 #include "primec/ir/IrLinker.h"
 
+#include "IrForeignLink.h"
 #include "primec/ir/IrOpcodeTable.h"
 #include "primec/ir/IrOperandTable.h"
 
@@ -21,6 +22,7 @@ struct LinkMaps {
   // definition, or an import of the same name, and the library only declares it.
   std::vector<bool> copyFunction;
   std::vector<size_t> hostImports;
+  std::vector<size_t> foreignImports;
   // Where each string of the library went in the merged table (`NotMerged` for one no merged function reads).
   std::vector<uint64_t> strings;
   uint32_t debugShift = 0;
@@ -156,6 +158,10 @@ bool sameInstruction(const IrModule &moduleA,
     return a.imm < moduleA.hostImports.size() && b.imm < moduleB.hostImports.size() &&
            moduleA.hostImports[static_cast<size_t>(a.imm)].name ==
                moduleB.hostImports[static_cast<size_t>(b.imm)].name;
+  case IrOperandClass::ForeignImport:
+    return a.imm < moduleA.foreignImports.size() && b.imm < moduleB.foreignImports.size() &&
+           sameForeignFunction(moduleA.foreignImports[static_cast<size_t>(a.imm)],
+                               moduleB.foreignImports[static_cast<size_t>(b.imm)]);
   case IrOperandClass::String:
     return sameStringOperand(moduleA, a.imm, moduleB, b.imm);
   case IrOperandClass::PrintString:
@@ -324,8 +330,12 @@ bool relocateInstruction(IrInstruction &inst,
   case IrOperandClass::ParameterCount:
     return true;
   case IrOperandClass::ForeignImport:
-    error = "linking modules that call foreign functions is not supported yet";
-    return false;
+    if (inst.imm >= maps.foreignImports.size() ||
+        maps.foreignImports[static_cast<size_t>(inst.imm)] == NotMerged) {
+      return failRelocation(function, "foreign import index", error);
+    }
+    inst.imm = maps.foreignImports[static_cast<size_t>(inst.imm)];
+    return true;
   case IrOperandClass::Unclassified:
     break;
   }
@@ -358,6 +368,7 @@ bool relocateFunction(const IrModule &library,
 // What the functions that are copied read of the library: one flag per host import and string, and the debug ids.
 struct LibraryUse {
   std::vector<bool> hostImports;
+  std::vector<bool> foreignImports;
   std::vector<bool> strings;
   std::unordered_set<uint32_t> debugIds;
 };
@@ -365,6 +376,7 @@ struct LibraryUse {
 LibraryUse collectLibraryUse(const IrModule &library, const LinkMaps &maps) {
   LibraryUse use;
   use.hostImports.assign(library.hostImports.size(), false);
+  use.foreignImports.assign(library.foreignImports.size(), false);
   use.strings.assign(library.stringTable.size(), false);
   const auto markString = [&](uint64_t index) {
     if (index < use.strings.size()) {
@@ -383,6 +395,11 @@ LibraryUse collectLibraryUse(const IrModule &library, const LinkMaps &maps) {
       case IrOperandClass::HostImport:
         if (inst.imm < use.hostImports.size()) {
           use.hostImports[static_cast<size_t>(inst.imm)] = true;
+        }
+        break;
+      case IrOperandClass::ForeignImport:
+        if (inst.imm < use.foreignImports.size()) {
+          use.foreignImports[static_cast<size_t>(inst.imm)] = true;
         }
         break;
       case IrOperandClass::String:
@@ -465,10 +482,6 @@ bool linkIrModule(IrModule &module,
             "rebuild it";
     return false;
   }
-  if (!module.foreignImports.empty() || !library.foreignImports.empty()) {
-    error = "linking modules that call foreign functions is not supported yet";
-    return false;
-  }
   IrModule merged = module;
   LinkMaps maps;
   maps.debugShift = maxDebugId(merged);
@@ -485,6 +498,10 @@ bool linkIrModule(IrModule &module,
   // those the functions it copies read.
   const LibraryUse use = collectLibraryUse(library, maps);
   if (!mergeHostImports(merged, library, onlyUsed ? &use.hostImports : nullptr, maps, error)) {
+    return false;
+  }
+  if (!mergeForeignImports(
+          merged, library, onlyUsed ? &use.foreignImports : nullptr, maps.foreignImports, error)) {
     return false;
   }
   std::vector<std::string> addedStrings;

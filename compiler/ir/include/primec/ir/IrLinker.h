@@ -28,7 +28,9 @@ struct IrLinkOptions {
 //     name with different parameter counts. An import no module defines yet stays an import, so libraries can be
 //     linked one after the other in any order; checkIrImportsResolved reports what is left.
 //   - struct layouts merge by name; two layouts of one name must be equal.
-//   - host imports merge by name and signature.
+//   - host imports merge by name and signature; foreign imports merge by abi, symbol and signature (the library and
+//     header names of merged imports become a sorted comma separated set), and one symbol with two signatures is an
+//     error that names both signatures in sorted order.
 //   - the string table of `library` is appended and every operand that is a string index is shifted by the size
 //     `module`'s table had. The operand classes of primec/ir/IrOperandTable.h say which opcodes carry a function
 //     index, a host-import index or a string index. A string literal is pushed with PushI32 or PushI64, and lowering
