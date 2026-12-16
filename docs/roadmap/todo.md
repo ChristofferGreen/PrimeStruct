@@ -1132,9 +1132,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
 
-- [ ] TODO-7711: Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets
+- [~] TODO-7711: Narrow integers (`i8`, `i16`, `u16`, `u32`) as struct fields, `array<T>` elements and `Pointer<T>` targets
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7619
   - parallel_track: ffi-core
