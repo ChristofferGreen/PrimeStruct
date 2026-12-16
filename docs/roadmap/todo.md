@@ -759,9 +759,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the five files and their includers.
 
-- [ ] TODO-7776: Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper
+- [~] TODO-7776: Drop the `hasExplicitBindingTypeTransform` plumbing of the bindings, pipeline and struct families and delete the helper
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-15
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7354
   - parallel_track: gemini-audit
