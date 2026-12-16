@@ -1184,9 +1184,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: native and Wasm tests of the TODO-7711 cases; other containers of narrow types are separate.
 
-- [ ] TODO-7872: Read a `layout(c)` struct a foreign call returned a pointer to
+- [~] TODO-7872: Read a `layout(c)` struct a foreign call returned a pointer to
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-16
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7622
   - parallel_track: ffi-core
