@@ -1233,9 +1233,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: native and Wasm tests of the TODO-7711 cases; other containers of narrow types are separate.
 
-- [ ] TODO-7875: Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value
+- [~] TODO-7875: Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-16
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7711
   - parallel_track: ffi-core
