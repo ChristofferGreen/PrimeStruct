@@ -14,11 +14,14 @@
 
 namespace primec::ir_lowerer {
 
-// One scalar field of a `layout(c)` struct kept in C layout: its offset in bytes and the width it is read and written at.
+// One field of a `layout(c)` struct kept in C layout: its offset in bytes from the start of the outermost struct and the
+// width it is read and written at. A field of a nested `layout(c)` struct has a dotted name (`inner.x`) and the nested
+// struct itself is a field with `isStruct` set (a block of bytes, not a value of one width).
 struct CLayoutField {
   std::string name;
   IrForeignValueKind kind = IrForeignValueKind::I32;
   uint32_t offsetBytes = 0;
+  bool isStruct = false;
 };
 
 // A flat `layout(c)` struct local kept in C layout (--c-layout-structs): its fields in declaration order.

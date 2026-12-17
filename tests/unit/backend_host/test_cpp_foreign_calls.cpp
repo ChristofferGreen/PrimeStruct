@@ -165,7 +165,7 @@ TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses 
   const CompileResult copy =
       compile("optexe", copyPath, scratch("c_layout_copy"), " --c-layout-structs");
   CHECK(copy.status != 0);
-  CHECK(copy.diagnostics.find("TODO-7912") != std::string::npos);
+  CHECK(copy.diagnostics.find("TODO-7921") != std::string::npos);
 }
 
 // A flat layout(c) local in C layout holds a machine address, so code that reads its slots as a struct value must never
@@ -174,6 +174,7 @@ TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses 
 namespace {
 const char *const CLayoutPrelude =
     "[struct layout(c)]\nSample {\n  [i32] x{0}\n  [i32] y{0}\n}\n"
+    "[struct layout(c)]\nWrapper {\n  [Sample] inner{Sample{}}\n  [i32] last{0}\n}\n"
     "[struct]\nHolder {\n  [Sample] inner{Sample{}}\n}\n"
     "[effects(none), return<int>]\nread_x([Sample] s) {\n  return(s.x)\n}\n"
     "[effects(none), return<int>]\nread_deep([Sample] s, [int] n) {\n"
@@ -215,6 +216,9 @@ TEST_CASE(
       {"array_element", "  [array<Sample>] v{array<Sample>(a)}\n  return(v.count())\n"},
       {"conditional_value", "  [Sample] b{if(true) { a } else { a }}\n  return(b.x)\n"},
       {"borrowed_whole", "  [Sample] b{dereference(location(a))}\n  return(b.x)\n"},
+      {"nested_struct_read",
+       "  [Wrapper mut] w{Wrapper{[inner] Sample{[x] 1}}}\n  [Sample] b{w.inner}\n  return(b.x)\n"},
+      {"nested_from_local", "  [Wrapper mut] w{Wrapper{[inner] a}}\n  return(w.inner.x)\n"},
   };
   for (const Use &use : uses) {
     CAPTURE(use.name);
@@ -227,6 +231,26 @@ TEST_CASE(
                 " --c-layout-structs");
     CHECK_MESSAGE(compiled.status != 0, "compiled");
     CHECK_MESSAGE(compiled.diagnostics.find("C layout") != std::string::npos, compiled.diagnostics);
+  }
+}
+
+// The compiler expands these struct-valued forms into field-wise code before lowering, so they never read a struct's
+// slots: they must give the VM's answer.
+TEST_CASE("a nested layout(c) struct passed or assigned whole gives the VM's answer in C layout") {
+  const char *const bodies[] = {
+      "  [Wrapper mut] w{Wrapper{[inner] Sample{[x] 1}}}\n  return(read_x(w.inner))\n",
+      "  [Wrapper mut] w{Wrapper{}}\n  assign(w.inner, Sample{[x] 2})\n  return(w.inner.x)\n",
+  };
+  int index = 0;
+  for (const char *body : bodies) {
+    const std::string name = "c_layout_whole_" + std::to_string(index++);
+    const std::string source = writeSource(name, cLayoutProgram(body));
+    const int expected = run(quoted(Primec) + " --emit=vm " + quoted(source));
+    const std::string program = scratch(name);
+    const CompileResult compiled = compile("optexe", source, program, " --c-layout-structs");
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(expected > 0);
+    CHECK(run(quoted(program)) == expected);
   }
 }
 
@@ -255,6 +279,26 @@ TEST_CASE("a typed pointer to a field in C layout faults when read as a slot") {
 
 TEST_CASE("a reference to a layout(c) struct in C layout faults when read as a struct") {
   checkCLayoutFault("c_layout_ref", "  return(read_ref(location(a)))\n");
+}
+
+TEST_CASE("nested layout(c) structs give the same answers on the VM and in C layout on optexe") {
+  CHECK(run(quoted(Primec) + " --emit=vm " + quoted(fixture("c_layout_nested_flat.prime"))) == 0);
+  const std::string on = scratch("c_layout_nested_bytes");
+  const CompileResult bytes =
+      compile("optexe", fixture("c_layout_nested_flat.prime"), on, " --c-layout-structs");
+  REQUIRE_MESSAGE(bytes.status == 0, bytes.diagnostics);
+  CHECK(run(quoted(on)) == 0);
+}
+
+TEST_CASE("C reads and writes the inner struct of a nested layout(c) struct in C layout") {
+  const std::string program = scratch("c_layout_nested_foreign_optexe");
+  const CompileResult compiled =
+      compile("optexe",
+              fixture("c_layout_nested_foreign.prime"),
+              program,
+              " --c-layout-structs --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program)) == 0);
 }
 
 TEST_CASE("optcpp copies a by-value struct into C storage and assigns the struct result") {

@@ -88,14 +88,44 @@ std::optional<IrForeignValueKind> cLayoutScalarKind(const std::string &envelope)
   return std::nullopt;
 }
 
+// Adds the fields of the struct `path` to `out`, each name prefixed with `prefix` and each offset moved by `base`; false
+// when a field is neither a scalar nor a `layout(c)` struct of such fields.
+static bool appendCLayoutFields(const LowerSetupStageState &setupStage,
+                                const std::string &path,
+                                const std::string &prefix,
+                                uint32_t base,
+                                CLayoutStructInfo &out,
+                                int depth) {
+  const auto definition = setupStage.defMap.find(path);
+  if (depth > 16 || definition == setupStage.defMap.end() || definition->second == nullptr ||
+      !hasLayoutTransform(*definition->second)) {
+    return false;
+  }
+  const IrStructLayout *layout = findStructLayout(*setupStage.outModule, path);
+  if (layout == nullptr) {
+    return false;
+  }
+  for (const IrStructField &field : layout->fields) {
+    if (field.isStatic) {
+      continue;
+    }
+    const std::string name = prefix + field.name;
+    if (const std::optional<IrForeignValueKind> kind = cLayoutScalarKind(field.envelope)) {
+      out.fields.push_back({name, *kind, base + field.offsetBytes, false});
+      continue;
+    }
+    out.fields.push_back({name, IrForeignValueKind::U64, base + field.offsetBytes, true});
+    if (!appendCLayoutFields(
+            setupStage, field.envelope, name + ".", base + field.offsetBytes, out, depth + 1)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 std::shared_ptr<const CLayoutStructInfo> flatCLayoutStruct(const LowerSetupStageState &setupStage,
                                                            const std::string &structPath) {
   if (!cLayoutStructsOn || setupStage.outModule == nullptr) {
-    return nullptr;
-  }
-  const auto definition = setupStage.defMap.find(structPath);
-  if (definition == setupStage.defMap.end() || definition->second == nullptr ||
-      !hasLayoutTransform(*definition->second)) {
     return nullptr;
   }
   const IrStructLayout *layout = findStructLayout(*setupStage.outModule, structPath);
@@ -104,17 +134,7 @@ std::shared_ptr<const CLayoutStructInfo> flatCLayoutStruct(const LowerSetupStage
   }
   auto info = std::make_shared<CLayoutStructInfo>();
   info->sizeBytes = layout->totalSizeBytes;
-  for (const IrStructField &field : layout->fields) {
-    if (field.isStatic) {
-      continue;
-    }
-    const std::optional<IrForeignValueKind> kind = cLayoutScalarKind(field.envelope);
-    if (!kind.has_value()) {
-      return nullptr;
-    }
-    info->fields.push_back({field.name, *kind, field.offsetBytes});
-  }
-  if (info->fields.empty()) {
+  if (!appendCLayoutFields(setupStage, structPath, "", 0, *info, 0) || info->fields.empty()) {
     return nullptr;
   }
   return info;
@@ -137,6 +157,50 @@ const LocalInfo *cLayoutLocalOf(const Expr &expr, const LocalMap &locals) {
   return found != locals.end() && found->second.cLayout != nullptr ? &found->second : nullptr;
 }
 
+// The dotted path of the field access `expr` below its root name (`inner.x` for `a.inner.x`) and the root, or false.
+static bool fieldPathOf(const Expr &expr, std::string &path, const Expr *&root) {
+  const Expr *current = &expr;
+  path.clear();
+  while (current->kind() == Expr::Kind::Call && current->isFieldAccess &&
+         current->args().size() == 1) {
+    path = path.empty() ? current->name() : current->name() + "." + path;
+    current = &current->args().front();
+  }
+  root = current;
+  return !path.empty() && current->kind() == Expr::Kind::Name;
+}
+
+bool resolveCLayoutPlace(const Expr &expr,
+                         const LocalMap &locals,
+                         CLayoutPlace &place,
+                         std::string &error) {
+  std::string path;
+  const Expr *root = nullptr;
+  if (!fieldPathOf(expr, path, root)) {
+    return false;
+  }
+  const LocalInfo *local = cLayoutLocalOf(*root, locals);
+  if (local == nullptr) {
+    return false;
+  }
+  const CLayoutField *field = findCLayoutField(*local->cLayout, path);
+  if (field == nullptr) {
+    error = "unknown struct field: " + path;
+    return false;
+  }
+  place = {local, field};
+  return true;
+}
+
+bool isCLayoutStructValue(const Expr &expr, const LocalMap &locals) {
+  if (cLayoutLocalOf(expr, locals) != nullptr) {
+    return true;
+  }
+  CLayoutPlace place;
+  std::string ignored;
+  return resolveCLayoutPlace(expr, locals, place, ignored) && place.field->isStruct;
+}
+
 void emitCLayoutFieldAddress(std::vector<IrInstruction> &instructions,
                              const LocalInfo &local,
                              const CLayoutField &field) {
@@ -151,19 +215,77 @@ std::optional<bool> emitCLayoutPlace(const Expr &target,
                                      const LocalMap &locals,
                                      std::vector<IrInstruction> &instructions,
                                      std::string &error) {
-  if (target.kind() != Expr::Kind::Call || !target.isFieldAccess || target.args().size() != 1) {
-    return std::nullopt;
-  }
-  const LocalInfo *receiver = cLayoutLocalOf(target.args().front(), locals);
-  if (receiver == nullptr) {
-    return std::nullopt;
-  }
-  const CLayoutField *field = findCLayoutField(*receiver->cLayout, target.name());
-  if (field == nullptr) {
-    error = "unknown struct field: " + target.name();
+  CLayoutPlace place;
+  std::string placeError;
+  if (!resolveCLayoutPlace(target, locals, place, placeError)) {
+    if (placeError.empty()) {
+      return std::nullopt;
+    }
+    error = placeError;
     return false;
   }
-  emitCLayoutFieldAddress(instructions, *receiver, *field);
+  emitCLayoutFieldAddress(instructions, *place.local, *place.field);
+  return true;
+}
+
+// Stores the arguments of the brace constructor `init` of the struct `callee` into the bytes of `local`, each field at
+// its offset and width; a field that is a nested struct is built by its own brace constructor, at its offset.
+static bool storeCLayoutConstructor(const StatementServices &s,
+                                    const Expr &init,
+                                    const Definition &callee,
+                                    const std::string &prefix,
+                                    const LocalInfo &local,
+                                    LocalMap &localsIn) {
+  std::vector<Expr> params;
+  std::vector<const Expr *> orderedArgs;
+  std::vector<const Expr *> packedArgs;
+  size_t packedParamIndex = 0;
+  if (!buildInlineCallOrderedArguments(init,
+                                       callee,
+                                       s.structNames,
+                                       localsIn,
+                                       params,
+                                       orderedArgs,
+                                       packedArgs,
+                                       packedParamIndex,
+                                       s.error)) {
+    return false;
+  }
+  if (!packedArgs.empty() || params.size() != orderedArgs.size()) {
+    s.error = "struct constructors do not support variadic field packs";
+    return false;
+  }
+  std::vector<IrInstruction> &instructions = s.function.instructions;
+  for (size_t i = 0; i < params.size(); ++i) {
+    const CLayoutField *field = findCLayoutField(*local.cLayout, prefix + params[i].name());
+    if (field == nullptr) {
+      s.error = "unknown struct field: " + params[i].name();
+      return false;
+    }
+    if (field->isStruct) {
+      const Expr &inner = *orderedArgs[i];
+      const Definition *innerCallee =
+          inner.kind() == Expr::Kind::Call && inner.isBraceConstructor && !inner.isFieldAccess
+              ? s.resolveDefinitionCall(inner)
+              : nullptr;
+      if (innerCallee == nullptr) {
+        s.error = "a nested layout(c) struct in C layout is built with Type{...} only for now "
+                  "(copies and calls are TODO-7921): " +
+                  field->name;
+        return false;
+      }
+      if (!storeCLayoutConstructor(s, inner, *innerCallee, field->name + ".", local, localsIn)) {
+        return false;
+      }
+      continue;
+    }
+    emitCLayoutFieldAddress(instructions, local, *field);
+    if (!s.emitExpr(*orderedArgs[i], localsIn)) {
+      return false;
+    }
+    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(field->kind)});
+    instructions.push_back({IrOpcode::Pop, 0});
+  }
   return true;
 }
 
@@ -187,26 +309,7 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
   if (!init.isBraceConstructor || init.isFieldAccess || callee == nullptr ||
       callee->fullPath != info.structTypeName) {
     s.error = "a layout(c) struct in C layout is built with " + info.structTypeName +
-              "{...} only for now (copies and calls are TODO-7912): " + stmt.name();
-    return false;
-  }
-  std::vector<Expr> params;
-  std::vector<const Expr *> orderedArgs;
-  std::vector<const Expr *> packedArgs;
-  size_t packedParamIndex = 0;
-  if (!buildInlineCallOrderedArguments(init,
-                                       *callee,
-                                       s.structNames,
-                                       localsIn,
-                                       params,
-                                       orderedArgs,
-                                       packedArgs,
-                                       packedParamIndex,
-                                       s.error)) {
-    return false;
-  }
-  if (!packedArgs.empty() || params.size() != orderedArgs.size()) {
-    s.error = "struct constructors do not support variadic field packs";
+              "{...} only for now (copies and calls are TODO-7921): " + stmt.name();
     return false;
   }
   std::vector<IrInstruction> &instructions = s.function.instructions;
@@ -223,18 +326,8 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
   info.cLayout = layout;
   instructions.push_back({IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal)});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-  for (size_t i = 0; i < params.size(); ++i) {
-    const CLayoutField *field = findCLayoutField(*layout, params[i].name());
-    if (field == nullptr) {
-      s.error = "unknown struct field: " + params[i].name();
-      return false;
-    }
-    emitCLayoutFieldAddress(instructions, info, *field);
-    if (!s.emitExpr(*orderedArgs[i], localsIn)) {
-      return false;
-    }
-    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(field->kind)});
-    instructions.push_back({IrOpcode::Pop, 0});
+  if (!storeCLayoutConstructor(s, init, *callee, "", info, localsIn)) {
+    return false;
   }
   localsIn.emplace(stmt.name(), info);
   return true;

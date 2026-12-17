@@ -469,7 +469,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       if (it->second.cLayout != nullptr) {
         error = "a layout(c) struct in C layout is assigned field by field only for now "
-                "(whole-value copies are TODO-7912): " +
+                "(whole-value copies are TODO-7921): " +
                 target.name();
         return false;
       }
@@ -892,18 +892,25 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         return false;
       }
       const Expr &receiverExpr = target.args().front();
-      if (const LocalInfo *cLayoutReceiver = cLayoutLocalOf(receiverExpr, localsIn)) {
-        const CLayoutField *field = findCLayoutField(*cLayoutReceiver->cLayout, target.name());
-        if (field == nullptr || !cLayoutReceiver->isMutable) {
-          error = "assign target must be a mutable binding";
+      std::string cLayoutError;
+      if (CLayoutPlace place; resolveCLayoutPlace(target, localsIn, place, cLayoutError)) {
+        if (!place.local->isMutable || place.field->isStruct) {
+          error = place.field->isStruct
+                      ? "a nested layout(c) struct in C layout is assigned field by field "
+                        "only for now (whole-value copies are TODO-7921): " +
+                            place.field->name
+                      : "assign target must be a mutable binding";
           return false;
         }
-        emitCLayoutFieldAddress(instructions, *cLayoutReceiver, *field);
+        emitCLayoutFieldAddress(instructions, *place.local, *place.field);
         if (!emitExpr(expr.args()[1], localsIn)) {
           return false;
         }
-        instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(field->kind)});
+        instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(place.field->kind)});
         return true;
+      } else if (!cLayoutError.empty()) {
+        error = cLayoutError;
+        return false;
       }
       const std::string receiverStruct = inferStructExprPath(receiverExpr, localsIn);
       if (receiverStruct.empty()) {

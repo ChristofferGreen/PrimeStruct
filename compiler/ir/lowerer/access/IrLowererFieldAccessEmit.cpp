@@ -380,16 +380,22 @@ bool FieldAccessEmitter::emit() {
       result.has_value()) {
     return *result;
   }
-  if (const LocalInfo *cLayoutReceiver = cLayoutLocalOf(receiver_, localsIn_)) {
-    const CLayoutField *field = findCLayoutField(*cLayoutReceiver->cLayout, expr_.name());
-    if (field == nullptr) {
-      s_.error = "unknown struct field: " + expr_.name();
+  std::string cLayoutError;
+  if (CLayoutPlace place; resolveCLayoutPlace(expr_, localsIn_, place, cLayoutError)) {
+    if (place.field->isStruct) {
+      s_.error =
+          "a nested layout(c) struct in C layout is read through its fields and location only for "
+          "now (whole-value uses are TODO-7921): " +
+          place.field->name;
       return false;
     }
-    emitCLayoutFieldAddress(s_.setupStage.function.instructions, *cLayoutReceiver, *field);
+    emitCLayoutFieldAddress(s_.setupStage.function.instructions, *place.local, *place.field);
     s_.setupStage.function.instructions.push_back(
-        {IrOpcode::LoadWidth, static_cast<uint64_t>(field->kind)});
+        {IrOpcode::LoadWidth, static_cast<uint64_t>(place.field->kind)});
     return true;
+  } else if (!cLayoutError.empty()) {
+    s_.error = cLayoutError;
+    return false;
   }
   std::string structPath;
   const std::optional<bool> resolvedBySemanticProduct =

@@ -1,0 +1,55 @@
+// A nested layout(c) struct in C layout: C reads the inner struct through its address.
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+
+  [struct layout(c)]
+  Segment {
+    [/mylib/Point] from{/mylib/Point{}}
+    [/mylib/Point] to{/mylib/Point{}}
+    [i32] id{0}
+  }
+
+  [return<i32>]
+  c_point_x([RawPointer<c_void>] point) {}
+
+  [return<void>]
+  c_poke_x([RawPointer<c_void>] point, [i32] value) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [/mylib/Segment mut] segment{/mylib/Segment{[from] /mylib/Point{[x] 11}, [to] /mylib/Point{[tag] 2, [x] 22, [w] 0.5}, [id] 5}}
+  [Pointer</mylib/Point>] fromAt{location(segment.from)}
+  [Pointer</mylib/Point>] toAt{location(segment.to)}
+  [RawPointer<c_void>] fromRaw{RawPointer<c_void>{[address] convert<u64>(fromAt)}}
+  [RawPointer<c_void>] toRaw{RawPointer<c_void>{[address] convert<u64>(toAt)}}
+  if(/mylib/c_point_x(fromRaw) != 11) {
+    return(1)
+  }
+  if(/mylib/c_point_x(toRaw) != 22) {
+    return(2)
+  }
+  segment.to.x = 33
+  if(/mylib/c_point_x(toRaw) != 33) {
+    return(3)
+  }
+  /mylib/c_poke_x(fromRaw, -9)
+  if(segment.from.x != -9) {
+    return(4)
+  }
+  if(segment.to.tag != 2) {
+    return(5)
+  }
+  if(segment.id != 5) {
+    return(6)
+  }
+  return(0)
+}

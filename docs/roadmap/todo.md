@@ -1211,20 +1211,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [~] TODO-7920: A `layout(c)` field that is another `layout(c)` struct is inline bytes in C layout
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7919
-  - created_at: 2026-12-17
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
-  - parallel_track: ffi-core
-  - scope: Under `--c-layout-structs`, lower a `layout(c)` struct whose fields include other flat `layout(c)` structs (to any depth) as one byte block: `Type{[inner] Inner{...}}` stores the inner fields at their summed offsets, `outer.inner.field` reads and writes by the summed offset and width, `location(outer.inner)` is the inner block's address. Extend `CLayoutStructInfo` with nested field tables.
-  - acceptance:
-    - a nested `layout(c)` struct built, read and written gives the same answers as on the VM, and C reads its bytes
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: nested fields; copies and by-value passing are TODO-7921 and TODO-7922.
-
 - [ ] TODO-7921: Copy and move of a whole C-layout `layout(c)` struct is a byte copy
   - owner: ai
   - status: blocked

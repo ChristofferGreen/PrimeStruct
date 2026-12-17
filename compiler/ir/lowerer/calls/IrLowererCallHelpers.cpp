@@ -1,5 +1,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "primec/support/CallNames.h"
+#include "structs/IrLowererCLayoutStruct.h"
 
 #include <algorithm>
 #include <cctype>
@@ -766,12 +767,9 @@ bool buildInlineCallOrderedArguments(const Expr &callExpr,
     return false;
   }
   for (const Expr &arg : callExpr.args()) {
-    const auto local =
-        arg.kind() == Expr::Kind::Name ? callerLocals.find(arg.name()) : callerLocals.end();
-    if (local != callerLocals.end() && local->second.cLayout != nullptr) {
+    if (isCLayoutStructValue(arg, callerLocals)) {
       error = "a layout(c) struct in C layout is read through its fields and location only for now "
-              "(whole-value uses are TODO-7912): " +
-              arg.name();
+              "(copies and passing are TODO-7921 and TODO-7922)";
       return false;
     }
   }

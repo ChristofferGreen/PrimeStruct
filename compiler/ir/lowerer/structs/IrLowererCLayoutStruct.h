@@ -29,16 +29,30 @@ bool cLayoutStructsEnabled();
 // scalar (a nested struct, a collection, a string).
 std::optional<IrForeignValueKind> cLayoutScalarKind(const std::string &envelope);
 
-// The C layout of the struct `structPath` when it is a `layout(c)` struct whose fields are all scalars, and the
-// option is on; null otherwise (the struct keeps its slots).
+// The C layout of the struct `structPath` when it is a `layout(c)` struct whose fields are scalars or other such
+// structs (to any depth), and the option is on; null otherwise (the struct keeps its slots).
 std::shared_ptr<const CLayoutStructInfo> flatCLayoutStruct(const LowerSetupStageState &setupStage,
                                                            const std::string &structPath);
 
-// The field `name` of a struct local kept in C layout, or null.
+// The field `name` (dotted for a field of a nested struct) of a struct local kept in C layout, or null.
 const CLayoutField *findCLayoutField(const CLayoutStructInfo &layout, const std::string &name);
 
 // The local of the name `expr` when it is a struct local in C layout, else null.
 const LocalInfo *cLayoutLocalOf(const Expr &expr, const LocalMap &locals);
+
+// `expr` is a field path (`a.f`, `a.inner.x`) rooted in a struct local kept in C layout: the local and the field it
+// names (a nested struct is a field with `isStruct`); false for any other expression.
+struct CLayoutPlace {
+  const LocalInfo *local = nullptr;
+  const CLayoutField *field = nullptr;
+};
+bool resolveCLayoutPlace(const Expr &expr,
+                         const LocalMap &locals,
+                         CLayoutPlace &place,
+                         std::string &error);
+
+// Whether `expr` is a whole struct value held in C layout: the local itself or a nested struct field of one.
+bool isCLayoutStructValue(const Expr &expr, const LocalMap &locals);
 
 // Pushes the machine address of `field` of the struct local `local`.
 void emitCLayoutFieldAddress(std::vector<IrInstruction> &instructions,
