@@ -206,6 +206,15 @@ bool resolveFieldBindingTarget(const Expr &target,
     if (!inferCallTargetBinding(fieldStmt, allowMathBare, ctx, bindingOut)) {
       return false;
     }
+    // A struct type the field names relative to the declaring struct's namespace (`[Inner] inner` in `ns`) is
+    // `/ns/Inner` to whoever reads the field, wherever that is.
+    if (!bindingOut.typeName.empty() && bindingOut.typeName.front() != '/') {
+      const std::string declared =
+          semantics::resolveTypePath(bindingOut.typeName, structIt->second.namespacePrefix);
+      if (ctx.sourceDefs.count(declared) != 0 && isStructDefinition(ctx.sourceDefs.at(declared))) {
+        bindingOut.typeName = declared;
+      }
+    }
     // A field of a struct that is not rewritten yet still names its generic type as written (`Mutex<Tally>`); a
     // method call on it must find the instance a parameter of that type would, not the generic definition.
     if (!bindingOut.typeTemplateArg.empty() && structIt->second.templateArgs.empty()) {

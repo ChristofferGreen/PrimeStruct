@@ -1180,19 +1180,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: IR schema, `IrLinker` merge, and `optcpp`/`optexe` C lowering only; native and VM lowering are separate leaves (`TODO-7632`, `TODO-7625`).
   - children: TODO-7830 (the IR record and opcode, schema bump, every backend names it unsupported), TODO-7831 (`IrLinker` merge of foreign imports), TODO-7832 (lower extern calls to `CallForeign`), TODO-7833 (`optcpp`/`optexe` direct C calls, scalars, linked C library), TODO-7834 (`RawPointer<T>` and `layout(c)` pointers through foreign calls).
 
-- [~] TODO-7909: A plain literal compared with a field of a nested struct whose type is spelled relative to its namespace stays i32
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-17
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while testing TODO-7908
-  - parallel_track: ffi-core
-  - scope: `o.inner.tag != 3` for a `u8` field of a struct field fails with `u8 operands cannot be mixed with wider integers` when `inner` is declared inside a namespace with a relative type name (`[Inner] inner{Inner{}}` in `[namespace] ns`); the same program with `[/ns/Inner]` compiles, and so does a program with no namespace. The literal adoption of `integerOperandType` (`TemplateMonomorphIntegerLiteralConversion.cpp`) resolves the field chain with the caller's namespace instead of the declaring struct's. Repro: a `[namespace] ns` holding `[struct] Inner { [u8] tag{0u8} }` and `[struct] Outer { [Inner] inner{Inner{}} }`, then `[/ns/Outer] o{/ns/Outer{}}` and `if(o.inner.tag != 3) { return(1) }` in `main`.
-  - acceptance:
-    - the repro compiles and runs on the VM and `optexe` (returns 1 on a wrong value, 0 on a right one)
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: field chains through namespace-relative struct types; other literal positions are separate.
-
 - [~] TODO-7876: Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere
   - owner: ai
   - status: blocked

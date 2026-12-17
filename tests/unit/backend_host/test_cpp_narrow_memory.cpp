@@ -78,4 +78,10 @@ TEST_CASE("a typed i32 operand still cannot be compared with a narrow array elem
   CHECK(readFile(log).find("i8, i16, u16 and u32 operands cannot be mixed") != std::string::npos);
 }
 
+TEST_CASE("a plain literal takes the narrow type of a field of a namespaced struct field") {
+  const std::string source = quoted(fixture("nested_field.prime"));
+  CHECK(run(quoted(Primec) + " --emit=vm " + source) == 0);
+  CHECK(run(quoted(build("nested_field"))) == 0);
+}
+
 TEST_SUITE_END();
