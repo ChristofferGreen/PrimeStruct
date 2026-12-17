@@ -163,4 +163,4 @@ When SMT fails to prove a VC, `primec --prove` replays the solver's model on the
 
 - **Kept as designed:** one contract syntax across the Trust Ladder; Phase 1; VM replay of counterexamples; vacuity checks and transitive Trust Debt as the guard against gamed contracts; the non-goals.
 - **Changed:** check erasure moved from Phase 2 to the last phase and made opt-in; integer overflow is defined wrapping, so it is no safety obligation (`TODO-7740`); framed mutation waits for `TODO-7741`; the VC source (HIR or `SsaModule`) is an explicit decision in `TODO-7724`; solver tests skip without a solver.
-- **Scale:** Phases 3 to 5 are each far larger than one leaf. When one of them is taken up, split it into leaves of one code-affecting commit each before starting.
+- **Scale:** Phases 3 to 5 are each large. When one of them is taken up, it is attempted whole and split only along what a failed attempt learned (`docs/roadmap/todo.md` Operating Rule 4).

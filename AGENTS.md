@@ -77,10 +77,14 @@ build and layout solidify.
 - If new public syntax/IR features are added, document them with a minimal runnable
   example and expected IR snippet.
 - When specs change, add a matching TODO entry only if implementation, validation, or follow-up work remains open; do not add a TODO for spec changes that are already fully completed in the same change. Use an explicit docs-only/no TODO note when that exception needs to be called out.
-- If a TODO item becomes too large for one code-affecting commit, split it into
-  smaller `TODO-XXXX` task blocks in `docs/roadmap/todo.md` with explicit `scope`,
-  `acceptance`, and `stop_rule`, then complete them incrementally across separate
-  commits.
+- Do not split a TODO item up front because it looks large: start it as one
+  leaf and implement it whole. Split it only after an attempt failed (the work
+  could not be brought through the release gate, or the attempt ran out of room
+  before it was done), and then split along what the attempt learned: smaller
+  `TODO-XXXX` task blocks in `docs/roadmap/todo.md` with explicit `scope`,
+  `acceptance`, and `stop_rule`, plus a `docs/roadmap/todo_log.md` note saying
+  what failed. A part that needs something the rest does not (a person, another
+  machine, an owner decision) may still be filed apart from the start.
 
 ## Writing PrimeStruct programs (read before writing any `.prime` file)
 Coding agents have repeatedly misread the language by copying the canonical spelling from older code. Before writing
@@ -276,8 +280,9 @@ or judging PrimeStruct code, read the README sections "Reading The Surface" and 
 - Every active leaf must include explicit `scope`, `acceptance`, and `stop_rule`,
   and must target a value outcome (behavior change, perf/memory gain, or
   compatibility subsystem deletion).
-- If the highest-priority TODO is too large for one code-affecting commit, split it
-  into explicit sub-items in `docs/roadmap/todo.md` before continuing implementation.
+- Take the highest-priority TODO whole, even when it looks too large for one
+  commit; split it into explicit sub-items in `docs/roadmap/todo.md` only after an
+  attempt at it failed (see "Language/design docs" above).
 - Keep the live execution queue short: no more than 8 leaf tasks in the `Ready Now` section at once. Additional dependency-blocked follow-up leaves may remain lower in `docs/roadmap/todo.md`, but only `Ready Now` counts toward the active queue cap.
 
 ## Code guidelines

@@ -20,8 +20,11 @@ This file is the live open-work queue for PrimeStruct.
    context, including an AI agent.
 3. Every active leaf must include `owner`, `created_at`, `scope`,
    `acceptance`, and `stop_rule`.
-4. Prefer small, testable leaves over broad epics; split work before starting
-   when acceptance cannot be verified in one bounded change.
+4. Do not split a leaf before starting it because it looks large: implement it
+   whole. Split only after an attempt failed (it could not pass the release gate,
+   or ran out of room before it was done), along what the attempt learned, and
+   note in `docs/roadmap/todo_log.md` what failed. A part that needs a person,
+   another machine or an owner decision may still be filed apart from the start.
 5. Every active leaf must target at least one value outcome:
    - user-visible behavior change
    - measurable perf/memory improvement
@@ -588,7 +591,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a change in the library, in the compiler or in the flags recompiles it
     - full release gate green
   - stop_rule: `optexe` only; native is TODO-6277.
-  - notes: split again into the emitter, the cache and the link step when it starts, each with `scope`, `acceptance` and `stop_rule`, if it is larger than one gate-sized commit.
+  - notes: implemented whole when it starts; split into the emitter, the cache and the link step only if that attempt fails (Operating Rule 4).
   - deferred: 2026-11-26, TODO-6275 measured the library part of the largest stdlib module at 0.55 to 0.6 s, under the owner's 1 s trigger (decision on TODO-5932). Set `ready` when a library measures above 1 s of its own functions.
 
 - [ ] TODO-6277: Native libraries are object files joined by a linker
@@ -599,8 +602,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - parallel_track: lib-backend
   - scope: Option C of TODO-5932: the native back end writes executables directly (compiler/backends/native/src/NativeEmitterMachO.cpp, NativeEmitterElf.cpp) and has no object writer. A library would carry machine code in an object file (Mach-O and ELF writers, relocations, symbols) and the executable come from a system linker step; this also gives C callers an `.a` file. Large, and only after TODO-6276 has proved the cache and the link step on `optexe`. Needs its own scoping (object writer first, then the linker step) before code.
   - acceptance:
-    - to be written when TODO-6276 is done: split into an object writer leaf per format and the linker-step leaf
-  - stop_rule: do not start before it is split into leaves.
+    - to be written when TODO-6276 is done
+  - stop_rule: implement it whole; split into an object writer leaf per format and the linker-step leaf only if that attempt fails (Operating Rule 4).
 
 - [ ] TODO-6356: A restart of an operator program appends the helper closure instead of redoing the round
   - owner: ai
@@ -823,7 +826,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
     - `rg -l 'findSemanticProduct|semanticProgramResolve' compiler/ir/lowerer` prints nothing
     - `./scripts/compile.sh --release` green
-  - stop_rule: the lowerer's inputs only; if the remaining readers are too many for one commit, file one leaf per directory of `compiler/ir/lowerer/` first.
+  - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
 
 - [~] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
@@ -1506,7 +1509,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
   - depends_on: TODO-7719
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
   - scope: Add parser and semantic validation for `[prove]`, `[prove(bounded(N))]`, `[namespace pure prove]`, loop-header `[invariant(...)]` and `[decreases(...)]` on `for`/`while`, body `assert(pred)`, `[ghost]` locals/parameters, and `assume("reason", pred)` (requiring a non-empty reason string). Enforce `[pure]` on `[prove]` definitions in v1, validate that `ghost` bindings never flow into non-ghost runtime expressions, publish proof annotations in the semantic product, and erase `[ghost]`/`assert`/`invariant`/`decreases` before VM/native/C++/Wasm codegen.
   - acceptance:
     - parser, semantic, and negative diagnostic tests cover all new transforms, ghost-to-runtime leakage rejection, missing `assume` reason string rejection, and non-pure `[prove]` rejection
@@ -1522,7 +1525,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - parallel_track: verify-smt
   - depends_on: TODO-7721, TODO-7723
   - implementation_notes: before writing VC generation, decide whether VCs are built from the HIR/semantic product (where quantifiers, struct meaning and contracts live) or from `SsaModule`, and record the choice in section 5 of the plan.
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first. Integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4). Integer overflow is defined wrapping (`docs/spec/type-system.md`), so no overflow VC.
   - scope: Implement Weakest-Precondition / SSA-to-SMT-LIB2 Verification Condition (VC) generation from `SsaModule` for `[pure prove]` and `[prove(bounded(N))]` functions over fixed-width integers, `bool`, enums, structs, sums, and `array`/`vector` (encoding `require`, `ensure`, `invariant`, `decreases`, `assert`, bounded `forall`/`exists`, plus implicit bounds and division-by-zero VCs). Add `primec --prove` driving an optional external Z3/cvc5 solver via SMT-LIB2 with deterministic step budgets (`rlimit`, never wall-clock timeouts) and golden SMT-LIB2 emission tests that run even when no solver binary is installed.
   - acceptance:
     - deterministic SMT-LIB2 golden tests verify exact VC output for `index_of_max` and `binary_search` without requiring an external solver
@@ -1538,7 +1541,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: Formal Verification — Phase 3 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-smt
   - depends_on: TODO-7724
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
   - scope: Add automatic vacuity checks (`sat(require)` rejecting contradictory preconditions and `sat(require && !ensure)` warning on tautological postconditions) to `primec --prove`, add `--prove-strict` rejecting any `assume(...)` or `bounded(N)` in CI/release mode, and add a content-addressed proof cache in `.ps/proof-cache/` keyed by `(canonical_vc_hash, solver_version, rlimit)` so unchanged definitions and callers of helpers with unchanged `ensure(...)` skip redundant solver runs.
   - acceptance:
     - tests verify `require(false)` fails vacuity check, `ensure(true)` emits a vacuity warning, and `--prove-strict` rejects `assume("...", ...)` and `[prove(bounded(N))]`
@@ -1553,7 +1556,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-agent-ux
   - depends_on: TODO-7724
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
   - scope: Parse SMT counterexample models on failed VCs, execute concrete inputs on the deterministic VM to distinguish real bugs from weak loop invariants, and emit 4 structured JSON diagnostic classes under `primec --prove --emit-diagnostics`: `counterexample_confirmed` (with concrete input + VM execution trace), `invariant_too_weak` (symbolic inductive state + unconstrained locals), `callee_contract_insufficient` (naming the callee needing a stronger `ensure`), and `solver_timeout` (naming the VC and quantifier/nonlinear hotspots).
   - acceptance:
     - tests verify `(lo + hi) / 2` overflow produces `counterexample_confirmed` with `vm_verified: true` and concrete inputs, while a missing `invariant(0 <= best)` in `index_of_max` produces `invariant_too_weak` listing `best`
@@ -1568,7 +1571,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: Formal Verification — Phase 4 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-agent-ux
   - depends_on: TODO-7720, TODO-7725
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
   - scope: Extend `primec --emit=outline` to publish `proof_status` (`none`, `property_tested`, `bounded(N)`, `proved`, `failed`), `vacuity_status`, and transitive `trust_debt` (counting `assume`, `bounded`, and unproved callees), aggregate them across `[namespace]` nodes, and update `/std/outline` and PrimeScroll's Box View Trust Lens so boxes only display green `Proved` when transitive `trust_debt` is zero.
   - acceptance:
     - outline JSON snapshot tests verify `proof_status`, `vacuity_status`, and transitive `trust_debt` propagation from leaf to caller and namespace
@@ -1583,7 +1586,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
   - depends_on: TODO-7724, TODO-7741
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first. Needs TODO-7741: framing is unsound until `mut` reference exclusivity is enforced.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4). Needs TODO-7741: framing is unsound until `mut` reference exclusivity is enforced.
   - scope: Extend `[prove]` beyond `[pure]` to functions mutating exclusive `Reference<T> mut` parameters by translating exclusive borrows into pure input-to-output state transitions in VC generation, with `old(expr)` entry-state references, `modifies(place)` frame conditions (automatically framing immutable parameters and non-modified ranges as unchanged), and `[test prove]` promotion that verifies parameterized `[test require(...)]` `check(...)` assertions statically.
   - acceptance:
     - SMT-LIB2 golden and solver tests verify `reverse_in_place` and `fill_range` with `old(...)` and `modifies(...)`
@@ -1598,7 +1601,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - phase: Formal Verification — Phase 5 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-advanced
   - depends_on: TODO-7728
-  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, and split into one-commit leaves first.
+  - deferred_reason: later phase of `docs/architecture/FormalVerificationPlan.md` (review 2026-12-15); taken up only after Phase 1 and its prerequisites, then implemented whole (split only if that attempt fails, Operating Rule 4).
   - scope: Add `[struct invariant(...)]` (automatically proved at construction sites and mutating method exits, and assumed on entry whenever a value of the struct is received), erased refinement type aliases (`[type where(pred)] Alias { Base }` desugaring to boundary `require`/`ensure` obligations with zero runtime layout overhead), and `[lemma pure prove]` `void` inductive proof helpers erased before codegen.
   - acceptance:
     - `RingHeader` struct invariant example verifies division-by-zero safety of `% this.capacity` without repeating `require(this.capacity > 0)`
