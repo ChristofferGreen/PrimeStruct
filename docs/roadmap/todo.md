@@ -1163,9 +1163,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: flat `layout(c)` structs on the two emitters; nested, copies and by-value passing are TODO-7912.
 
 
-- [ ] TODO-7915: Lower a flat `layout(c)` struct local in C layout behind a lowering option
+- [~] TODO-7915: Lower a flat `layout(c)` struct local in C layout behind a lowering option
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7914
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7911
