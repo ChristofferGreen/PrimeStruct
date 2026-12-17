@@ -1213,7 +1213,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: blocked
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7911
+  - blocked_on: TODO-7919, TODO-7920, TODO-7921, TODO-7922, TODO-7923
+  - children: TODO-7919 (every whole-value use of a C-layout local is diagnosed, proved by a test), TODO-7920 (nested `layout(c)` fields inline), TODO-7921 (copy and move of a whole struct), TODO-7922 (passing and returning between functions), TODO-7923 (`array<S>`, `Pointer<S>` and `Reference<S>` of them)
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
   - parallel_track: ffi-core
@@ -1223,6 +1224,71 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the storage forms named in scope.
 
+
+- [ ] TODO-7919: Every whole-value use of a C-layout `layout(c)` local is diagnosed, proved by a test; `--c-layout-structs` gets its own option branch
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
+  - parallel_track: ffi-core
+  - scope: With `--c-layout-structs` (TODO-7915) a flat `layout(c)` local holds a machine address, not a slot address, so any code that reads a struct local's slot directly miscompiles. Audit every path that reads `LocalInfo::index` of a struct local (inline and real call arguments and receivers, `return`, `take`/`move`, struct field initializers, vector and array element stores, `if`/`match` values, lambda captures, `print`, sum payloads, task spawn) and make each name a diagnostic that cites the follow-up leaf, or give the check one chokepoint so none can be missed. Add one test per path (a table-driven doctest over small programs) proving the diagnostic and never a VM-style runtime fault. Also extract the option parsing for `--ir-inline` and `--c-layout-structs` in `OptionsParser.cpp` into a small named component so each flag has its own branch (the merged branch was a size-cap workaround).
+  - acceptance:
+    - a table of programs, one per whole-value use, each fails to compile with the C-layout diagnostic
+    - `--c-layout-structs` has its own branch; `OptionsParser.cpp` is at most 1200 lines
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the guard and its tests; no new storage forms here.
+
+- [ ] TODO-7920: A `layout(c)` field that is another `layout(c)` struct is inline bytes in C layout
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7919
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
+  - parallel_track: ffi-core
+  - scope: Under `--c-layout-structs`, lower a `layout(c)` struct whose fields include other flat `layout(c)` structs (to any depth) as one byte block: `Type{[inner] Inner{...}}` stores the inner fields at their summed offsets, `outer.inner.field` reads and writes by the summed offset and width, `location(outer.inner)` is the inner block's address. Extend `CLayoutStructInfo` with nested field tables.
+  - acceptance:
+    - a nested `layout(c)` struct built, read and written gives the same answers as on the VM, and C reads its bytes
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: nested fields; copies and by-value passing are TODO-7921 and TODO-7922.
+
+- [ ] TODO-7921: Copy and move of a whole C-layout `layout(c)` struct is a byte copy
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7919
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
+  - parallel_track: ffi-core
+  - scope: Under `--c-layout-structs`, `[S] b{a}`, `assign(b, a)`, and `move`/`take` of a C-layout local copy `totalSizeBytes` (a `memcpy`-like loop of `LoadWidth`/`StoreWidth` of u64 cells, or a new copy opcode if cheaper) instead of being diagnosed; the destination is a fresh C-layout local.
+  - acceptance:
+    - a copied and an assigned struct are independent of the source and equal to it
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: copy and move between locals; passing is TODO-7922.
+
+- [ ] TODO-7922: A C-layout `layout(c)` struct is passed to and returned from PrimeStruct functions
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7921
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
+  - parallel_track: ffi-core
+  - scope: Under `--c-layout-structs`, an inline or real call whose parameter is a `layout(c)` struct passes the address of the bytes and the callee copies it into its own C-layout local (as a slot struct is copied today); a function returning one writes it through the caller's result block of `totalSizeBytes`.
+  - acceptance:
+    - a struct passed to and returned from functions round-trips and the source is unchanged
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: by-value passing and returning; arrays and references are TODO-7923.
+
+- [ ] TODO-7923: `array<S>`, `Pointer<S>` and `Reference<S>` of a C-layout `layout(c)` struct
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7922
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
+  - parallel_track: ffi-core
+  - scope: Under `--c-layout-structs`, an `array<S>` of `layout(c)` structs stores elements at stride `totalSizeBytes`, `at(values, i).field` reads and writes by `base + i * stride + offset`, and `Pointer<S>`/`Reference<S>` of a C-layout local hold its machine address so `dereference` and field access use the byte forms.
+  - acceptance:
+    - array, pointer and reference forms of a `layout(c)` struct read and write the same values as on the VM
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the storage forms named in scope.
 - [ ] TODO-7913: Foreign calls and `read`/`write` use the C bytes of a `layout(c)` struct; the marshalling code and `copyFromC`/`copyToC` are deleted
   - owner: ai
   - status: blocked
