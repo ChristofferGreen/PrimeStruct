@@ -1250,6 +1250,19 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - array, pointer and reference forms of a `layout(c)` struct read and write the same values as on the VM
     - `./scripts/compile.sh --release` passes
   - stop_rule: the storage forms named in scope.
+- [ ] TODO-7924: `[S mut] b{w.inner}` binds a nested struct field as an alias instead of a copy
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: language correctness (found while proving TODO-7921)
+  - parallel_track: lang-core
+  - scope: A binding whose initializer is a nested struct field of a `[struct]` local (not layout(c), no flag) shares storage with the field on the VM and the exe backends: after `[Sample mut] b{w.inner}`, `w.inner.x = 1` changes `b.x`, and `assign(w.inner, a)` changes `b`. A struct binding from a field must copy the slots like `[S] b{a}` does. Repro: `[struct] Sample{[i32] x{0}\n[i32] y{0}}`, `[struct] Wrapper{[Sample] inner{Sample{}}\n[i32] last{0}}`, `main` with `[Wrapper mut] w{Wrapper{[inner] Sample{[x] 7}}}`, `[Sample mut] b{w.inner}`, `w.inner.x = 1`, `return(b.x * 16 + w.inner.x)`: `primec --emit=vm` exits 17, a copy gives 113.
+  - acceptance:
+    - the repro returns 113 on the VM and with `--emit=exe`, and the same holds for `assign(w.inner, a)` afterwards
+    - a doctest covers copy-out of a nested field for the VM and exe
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: copy-out of a nested struct field into a new local; passing and returning are unaffected.
+
 - [ ] TODO-7913: Foreign calls and `read`/`write` use the C bytes of a `layout(c)` struct; the marshalling code and `copyFromC`/`copyToC` are deleted
   - owner: ai
   - status: blocked
