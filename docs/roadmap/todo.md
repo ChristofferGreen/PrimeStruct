@@ -1193,6 +1193,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: nested `layout(c)` structs of scalars; arrays and unions stay unsupported.
 
+- [ ] TODO-7909: A plain literal compared with a field of a nested struct whose type is spelled relative to its namespace stays i32
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), found while testing TODO-7908
+  - parallel_track: ffi-core
+  - scope: `o.inner.tag != 3` for a `u8` field of a struct field fails with `u8 operands cannot be mixed with wider integers` when `inner` is declared inside a namespace with a relative type name (`[Inner] inner{Inner{}}` in `[namespace] ns`); the same program with `[/ns/Inner]` compiles, and so does a program with no namespace. The literal adoption of `integerOperandType` (`TemplateMonomorphIntegerLiteralConversion.cpp`) resolves the field chain with the caller's namespace instead of the declaring struct's. Repro: a `[namespace] ns` holding `[struct] Inner { [u8] tag{0u8} }` and `[struct] Outer { [Inner] inner{Inner{}} }`, then `[/ns/Outer] o{/ns/Outer{}}` and `if(o.inner.tag != 3) { return(1) }` in `main`.
+  - acceptance:
+    - the repro compiles and runs on the VM and `optexe` (returns 1 on a wrong value, 0 on a right one)
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: field chains through namespace-relative struct types; other literal positions are separate.
+
 - [ ] TODO-7876: Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere
   - owner: ai
   - status: ready
