@@ -1181,9 +1181,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage of `layout(c)` structs on the C++ emitters; the VM keeps its slots.
 
 
-- [ ] TODO-7911: A `layout(c)` struct lives in C layout on `optcpp` and `optexe`: allocation, construction, field read and write
+- [~] TODO-7911: A `layout(c)` struct lives in C layout on `optcpp` and `optexe`: allocation, construction, field read and write
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7910
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
