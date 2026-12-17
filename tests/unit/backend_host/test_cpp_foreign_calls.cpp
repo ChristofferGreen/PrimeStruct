@@ -252,14 +252,11 @@ TEST_CASE(
   };
   int index = 0;
   for (const char *body : bodies) {
-    const int copyOutCase = 5;
     const std::string name = "c_layout_copy_" + std::to_string(index);
     CAPTURE(body);
     const std::string source = writeSource(name, cLayoutProgram(body));
-    // The VM aliases a nested field bound to a new local (TODO-7924), so that one case has its value written out.
-    const int expected =
-        index == copyOutCase ? 115 : run(quoted(Primec) + " --emit=vm " + quoted(source));
     ++index;
+    const int expected = run(quoted(Primec) + " --emit=vm " + quoted(source));
     const std::string program = scratch(name);
     const CompileResult compiled = compile("optexe", source, program, " --c-layout-structs");
     REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);

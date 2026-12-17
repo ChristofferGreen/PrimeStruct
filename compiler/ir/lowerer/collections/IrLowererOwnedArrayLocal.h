@@ -118,7 +118,7 @@ OwnedArrayElementHelpers makeOwnedArrayElementHelpers(
     std::string &error);
 
 // A struct whose fields are all one scalar kind lives as an array local. Whether `init` is a place such a binding of
-// `structTypeName` copies the slots of: another such local, or an element access that is not a temporary.
+// `structTypeName` copies the slots of: another such local, or an element access or a struct field that is not a temporary.
 bool isScalarStructPlaceSource(const Expr &init,
                                const LocalMap &locals,
                                const std::string &structTypeName,

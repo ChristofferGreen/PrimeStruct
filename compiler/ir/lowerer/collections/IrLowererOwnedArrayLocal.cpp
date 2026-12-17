@@ -335,7 +335,9 @@ bool isScalarStructPlaceSource(const Expr &init,
     return sourceIt != locals.end() && sourceIt->second.kind == LocalInfo::Kind::Array &&
            sourceIt->second.structTypeName == structTypeName;
   }
-  return isElementAccessCopySourceExpr(init) && !isTemporarySource;
+  const bool isFieldPlace =
+      init.kind() == Expr::Kind::Call && init.isFieldAccess && init.args().size() == 1;
+  return (isElementAccessCopySourceExpr(init) || isFieldPlace) && !isTemporarySource;
 }
 
 void bindOwnedArrayLocal(

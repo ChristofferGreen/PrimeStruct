@@ -21,7 +21,7 @@
     "PrimeStruct_backend_runtime_tests|--test-suite=primestruct.ir.pipeline.to_cpp": 39,
     "PrimeStruct_backend_runtime_tests|--test-suite=primestruct.ir.pipeline.to_glsl": 53,
     "PrimeStruct_backend_runtime_tests|--test-suite=primestruct.vm.debug.session": 61,
-    "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.bindings": 11,
+    "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.bindings": 12,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.emitters.cpp|--source-file=*test_compile_run_emitters_*.cpp": 457,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.examples|--source-file=*test_compile_run_examples_*.cpp": 82,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.generic_requirements": 33,

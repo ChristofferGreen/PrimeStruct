@@ -15,6 +15,43 @@ main() {
   CHECK(runCommand(compileCmd) == 5);
 }
 
+TEST_CASE("a struct binding from a nested struct field copies it on every backend") {
+  // `b` and `w.inner` must not share storage: 7 * 16 + 1 for a copy, 1 * 16 + 1 for an alias.
+  const std::string source = R"(
+[struct]
+Sample {
+  [i32] x{0}
+  [i32] y{0}
+}
+
+[struct]
+Wrapper {
+  [Sample] inner{Sample{}}
+  [i32] last{0}
+}
+
+[return<int>]
+main() {
+  [Wrapper mut] w{Wrapper{[inner] Sample{[x] 7}}}
+  [Sample mut] b{w.inner}
+  w.inner.x = 1
+  [Sample mut] c{w.inner}
+  c.x = 5
+  return(b.x * 16 + w.inner.x + c.x * 0)
+}
+)";
+  const std::string srcPath = writeTemp("compile_nested_field_copy.prime", source);
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main") == 113);
+  for (const char *emit : {"native", "exe", "optexe"}) {
+    CAPTURE(emit);
+    const std::string binary =
+        (testScratchPath("") / (std::string("primec_nested_field_copy_") + emit)).string();
+    CHECK(runCommand(std::string("./primec --emit=") + emit + " " + srcPath + " -o " + binary +
+                     " --entry /main") == 0);
+    CHECK(runCommand(binary) == 113);
+  }
+}
+
 TEST_CASE("bare zero-arg calls resolve as invocations") {
   const std::string source = R"(
 [return<int>]
