@@ -1239,6 +1239,17 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - array, pointer and reference forms of a `layout(c)` struct read and write the same values as on the VM
     - `./scripts/compile.sh --release` passes
   - stop_rule: the storage forms named in scope.
+- [ ] TODO-7927: `assign(b, make())` and `make().field` of a C-layout `layout(c)` struct call result
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
+  - parallel_track: ffi-core
+  - scope: Under `--c-layout-structs` a call returning a flat `layout(c)` struct yields the machine address of its bytes (TODO-7925, TODO-7926). Two uses still diagnose: `assign(b, make())` (and an assign of a call to a nested field) copies those bytes into the destination, and `make().x` reads a field at `address + offset` with `LoadWidth`. Both live in `emitCLayoutStructAssign` and the field-access hook of `compiler/ir/lowerer/structs/IrLowererCLayoutStruct.cpp`.
+  - acceptance:
+    - both forms give the VM's answers on optexe
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: assign from a call and a field of a call result; arrays and references are TODO-7923.
 - [ ] TODO-7913: Foreign calls and `read`/`write` use the C bytes of a `layout(c)` struct; the marshalling code and `copyFromC`/`copyToC` are deleted
   - owner: ai
   - status: blocked
