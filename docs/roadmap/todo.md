@@ -1185,7 +1185,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: blocked
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7910
+  - blocked_on: TODO-7914, TODO-7915
+  - children: TODO-7914 (an opcode for the machine address of a local's bytes), TODO-7915 (the lowering of flat `layout(c)` structs in C layout behind an option)
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
   - parallel_track: ffi-core
@@ -1195,6 +1196,31 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: flat `layout(c)` structs on the two emitters; nested, copies and by-value passing are TODO-7912.
 
+
+- [ ] TODO-7914: An opcode for the machine address of a local's bytes on `optcpp` and `optexe`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7911
+  - parallel_track: ffi-core
+  - scope: `AddressOfLocal` yields a virtual slot address that only `PS_R` resolves, so `LoadWidth`/`StoreWidth` (TODO-7910) cannot use it. Add `AddressOfLocalBytes` (operand: local index), which on `optcpp`/`optexe` is the host address of that local in the function's frame (`frame` is a `uint64_t` array, so consecutive locals are consecutive 8-byte cells and a struct of n bytes spans ceil(n/8) locals). Bump PSIR with a migration note, name it unsupported on the VM, native, Wasm, GLSL and simple C++ targets, make the frame addressable when it is used, and cover it with hand-built IR tests (store with `StoreWidth`, load back, read the bytes through a foreign call).
+  - acceptance:
+    - IR-level tests: bytes written with `StoreWidth` at the address of a local read back, and a C function sees them
+    - an old module loads; `./scripts/compile.sh --release` passes
+  - stop_rule: the opcode and its emitters; no struct lowering here.
+
+- [ ] TODO-7915: Lower a flat `layout(c)` struct local in C layout behind a lowering option
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7914
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7911
+  - parallel_track: ffi-core
+  - scope: Add a lowering option (off by default, set through a `primec` flag for `optcpp`/`optexe` only, so one module is never lowered both ways) under which a local of a flat `layout(c)` struct (scalar fields only) takes ceil(`totalSizeBytes`/8) locals, `Type{...}` stores each field with `StoreWidth` at its `offsetBytes`, `value.field` reads with `LoadWidth`, `assign` stores, `location` and `rawFrom` yield the `AddressOfLocalBytes` address plus the offset. Any other use of such a local (copy, by-value passing, return, nested field, `Reference` or parameter) is a clear unsupported diagnostic under the option, left to TODO-7912. Turning the option on by default is TODO-7913.
+  - acceptance:
+    - with the option, a `layout(c)` struct built, read and written gives the same answers as on the VM, and C code of equal `sizeof` reads its bytes
+    - without the option nothing changes; `./scripts/compile.sh --release` passes
+  - stop_rule: flat `layout(c)` structs on the two emitters behind the option.
 - [ ] TODO-7912: Nested `layout(c)` structs, copies, by-value passing and arrays of them in C layout
   - owner: ai
   - status: blocked
