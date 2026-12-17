@@ -3455,6 +3455,7 @@ are left unarchived.
 | TODO-7874 | Test the native and Wasm backends with narrow struct fields, array elements and pointer targets | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7875 | Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7905 | The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
+| TODO-7908 | Nested `layout(c)` struct fields in by-value and pointer foreign calls | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 
 <!-- INDEX-END -->
 

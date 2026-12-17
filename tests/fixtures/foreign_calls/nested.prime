@@ -1,0 +1,67 @@
+// A struct with struct fields crosses by value (both ways) and by pointer.
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+
+  [struct layout(c)]
+  Segment {
+    [/mylib/Point] from{/mylib/Point{}}
+    [/mylib/Point] to{/mylib/Point{}}
+    [i32] id{0}
+  }
+
+  [return<Segment>]
+  c_make_segment([i32] id) {}
+
+  [return<i32>]
+  c_segment_total([Segment] segment) {}
+
+  [return<void>]
+  c_fill_segment([RawPointer<Segment>] out) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [/mylib/Segment] made{/mylib/c_make_segment(7)}
+  if(made.id != 7) {
+    return(1)
+  }
+  if(made.from.x != 7) {
+    return(2)
+  }
+  if(made.to.x != 8) {
+    return(3)
+  }
+  if(made.to.tag != 3) {
+    return(4)
+  }
+  if(made.from.w != 1.5) {
+    return(5)
+  }
+  // from: 3 + 7 + 3, to: 3 + 8 + 3, id 7
+  if(/mylib/c_segment_total(made) != 34) {
+    return(6)
+  }
+  [/mylib/Segment mut] filled{/mylib/Segment{}}
+  /mylib/c_fill_segment(rawFrom</mylib/Segment>(location(filled)))
+  if(filled.from.x != 10) {
+    return(7)
+  }
+  if(filled.to.x != 20) {
+    return(8)
+  }
+  if(filled.id != 5) {
+    return(9)
+  }
+  if(/mylib/c_segment_total(filled) != 3 + 10 + 3 + 3 + 20 + 3 + 5) {
+    return(10)
+  }
+  return(0)
+}

@@ -107,6 +107,42 @@ bool foreignPointee(const InlineCallContext &context,
   return false;
 }
 
+// Whether every field of the struct `path` is a scalar or a nested `layout(c)` struct of such fields; `problem`
+// names the first field that is neither.
+bool scalarOrNestedFields(const InlineCallContext &context,
+                          const std::string &path,
+                          std::string &problem) {
+  StructSlotLayoutInfo layout;
+  if (!context.resolveStructSlotLayout(path, layout)) {
+    problem = "(no slot layout for " + path + ")";
+    return false;
+  }
+  for (const StructSlotFieldInfo &field : layout.fields) {
+    if (field.structPath.empty()) {
+      if (field.slotCount != 1) {
+        problem = field.name + " that is not a scalar";
+        return false;
+      }
+      continue;
+    }
+    const auto found = context.setupStage.defMap.find(field.structPath);
+    bool layoutC = false;
+    if (found != context.setupStage.defMap.end()) {
+      for (const auto &transform : found->second->transforms) {
+        layoutC = layoutC || transform.name == "layout";
+      }
+    }
+    if (!layoutC) {
+      problem = field.name + " of the struct " + field.structPath + " that is not layout(c)";
+      return false;
+    }
+    if (!scalarOrNestedFields(context, field.structPath, problem)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // The path of the `layout(c)` struct `typeName` names, or false with `error` set when it names another struct. A
 // by-value struct crosses as its fields, so every field must be a scalar.
 bool foreignStructByValue(const InlineCallContext &context,
@@ -132,18 +168,11 @@ bool foreignStructByValue(const InlineCallContext &context,
                     " is a struct that is not layout(c): " + context.callee.fullPath;
     return false;
   }
-  StructSlotLayoutInfo layout;
-  if (!context.resolveStructSlotLayout(path, layout)) {
-    context.error = "internal error: no slot layout for " + path + ": " + context.callee.fullPath;
+  std::string problem;
+  if (!scalarOrNestedFields(context, path, problem)) {
+    context.error = std::string("foreign ") + role + " of type " + typeName + " has field " +
+                    problem + ", which is not supported yet: " + context.callee.fullPath;
     return false;
-  }
-  for (const StructSlotFieldInfo &field : layout.fields) {
-    if (field.slotCount != 1 || !field.structPath.empty()) {
-      context.error =
-          std::string("foreign ") + role + " of type " + typeName + " has field " + field.name +
-          " that is not a scalar, which is not supported yet: " + context.callee.fullPath;
-      return false;
-    }
   }
   return true;
 }

@@ -88,3 +88,21 @@ extern "C" Point c_make_point(int32_t x) {
 extern "C" int32_t c_point_total(Point point, int32_t extra) {
   return static_cast<int32_t>(point.tag) + point.x + static_cast<int32_t>(point.w * 2.0) + extra;
 }
+
+extern "C" Segment c_make_segment(int32_t id) {
+  Segment segment;
+  segment.from = c_make_point(id);
+  segment.to = c_make_point(id + 1);
+  segment.id = id;
+  return segment;
+}
+
+extern "C" int32_t c_segment_total(Segment segment) {
+  return c_point_total(segment.from, 0) + c_point_total(segment.to, 0) + segment.id;
+}
+
+extern "C" void c_fill_segment(Segment *out) {
+  out->from = c_make_point(10);
+  out->to = c_make_point(20);
+  out->id = 5;
+}

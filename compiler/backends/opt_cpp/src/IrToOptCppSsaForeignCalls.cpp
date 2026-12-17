@@ -83,6 +83,51 @@ bool isCopyPrimitive(const std::string &symbol) {
   return symbol == "__ps_copy_from_c" || symbol == "__ps_copy_to_c";
 }
 
+const IrStructLayout *findLayout(const SsaModule &module, const std::string &name) {
+  for (const IrStructLayout &candidate : module.structLayouts) {
+    if (candidate.name == name) {
+      return &candidate;
+    }
+  }
+  return nullptr;
+}
+
+// Copies the fields of `layout` between the C lvalue `member` and the slots from `slot` on; a nested `layout(c)` struct
+// is stored inline, its own marker slot first.
+bool marshalFields(const SsaModule &module,
+                   const IrForeignImport &import,
+                   const IrStructLayout &layout,
+                   const std::string &member,
+                   const std::string &address,
+                   size_t &slot,
+                   MarshalledPointer &out,
+                   std::string &error) {
+  for (const IrStructField &field : layout.fields) {
+    if (field.isStatic) {
+      continue;
+    }
+    const std::string path = member + "." + field.name;
+    if (const auto kind = foreignScalarKindOfName(field.envelope)) {
+      out.copyIn += path + " = static_cast<decltype(" + path + ")>(" +
+                    foreignArgument(*kind, "(" + slotOf(address, slot) + ")") + ");";
+      out.copyOut += slotOf(address, slot) + " = " + foreignResult(*kind, path) + ";";
+      ++slot;
+      continue;
+    }
+    const IrStructLayout *nested = findLayout(module, field.envelope);
+    if (nested == nullptr) {
+      error = "optexe cannot pass " + layout.name + " to foreign function " + import.symbol +
+              ": field " + field.name + " is not a scalar or a layout(c) struct";
+      return false;
+    }
+    ++slot;
+    if (!marshalFields(module, import, *nested, path, address, slot, out, error)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 bool marshalPointer(const SsaModule &module,
                     const IrForeignImport &import,
                     const std::string &pointee,
@@ -104,12 +149,7 @@ bool marshalPointer(const SsaModule &module,
                   storage + "));";
     return true;
   }
-  const IrStructLayout *layout = nullptr;
-  for (const IrStructLayout &candidate : module.structLayouts) {
-    if (candidate.name == pointee) {
-      layout = &candidate;
-    }
-  }
+  const IrStructLayout *layout = findLayout(module, pointee);
   if (layout == nullptr || (import.header.empty() && !isCopyPrimitive(import.symbol))) {
     error = "optexe needs the header of foreign function " + import.symbol +
             " to pass a pointer to " + pointee;
@@ -118,23 +158,7 @@ bool marshalPointer(const SsaModule &module,
   const size_t slash = pointee.rfind('/');
   out.declaration = pointee.substr(slash + 1) + " " + storage + "{};";
   size_t slot = 1;
-  for (const IrStructField &field : layout->fields) {
-    if (field.isStatic) {
-      continue;
-    }
-    const auto kind = foreignScalarKindOfName(field.envelope);
-    if (!kind.has_value()) {
-      error = "optexe cannot pass a pointer to " + pointee + " to foreign function " +
-              import.symbol + ": field " + field.name + " is not a scalar";
-      return false;
-    }
-    const std::string member = storage + "." + field.name;
-    out.copyIn += member + " = static_cast<decltype(" + member + ")>(" +
-                  foreignArgument(*kind, "(" + slotOf(address, slot) + ")") + ");";
-    out.copyOut += slotOf(address, slot) + " = " + foreignResult(*kind, member) + ";";
-    ++slot;
-  }
-  return true;
+  return marshalFields(module, import, *layout, storage, address, slot, out, error);
 }
 
 } // namespace

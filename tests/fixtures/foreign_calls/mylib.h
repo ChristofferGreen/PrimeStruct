@@ -38,6 +38,16 @@ void c_bump(int32_t *counter);
 Point c_make_point(int32_t x);
 int32_t c_point_total(Point point, int32_t extra);
 
+typedef struct Segment {
+  Point from;
+  Point to;
+  int32_t id;
+} Segment;
+
+Segment c_make_segment(int32_t id);
+int32_t c_segment_total(Segment segment);
+void c_fill_segment(Segment *out);
+
 #ifdef __cplusplus
 }
 #endif

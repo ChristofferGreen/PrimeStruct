@@ -107,6 +107,14 @@ TEST_CASE("optexe passes a layout(c) struct to a C function by value and receive
   CHECK(run(quoted(program)) == 0);
 }
 
+TEST_CASE("optexe passes a struct with nested layout(c) structs by value, by pointer and back") {
+  const std::string program = scratch("nested_optexe");
+  const CompileResult compiled = compile(
+      "optexe", fixture("nested.prime"), program, " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program)) == 0);
+}
+
 TEST_CASE("optcpp copies a by-value struct into C storage and assigns the struct result") {
   const std::string source = scratch("by_value_optcpp.cpp");
   const CompileResult compiled = compile("optcpp", fixture("by_value.prime"), source);
