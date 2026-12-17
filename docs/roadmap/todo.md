@@ -1138,9 +1138,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 
 
-- [ ] TODO-7929: `assign(at(items, i), s)` and `assign(s, at(items, i))` for a flat `layout(c)` struct in C layout
+- [~] TODO-7929: `assign(at(items, i), s)` and `assign(s, at(items, i))` for a flat `layout(c)` struct in C layout
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), follow-up of TODO-7928
   - parallel_track: ffi-core
