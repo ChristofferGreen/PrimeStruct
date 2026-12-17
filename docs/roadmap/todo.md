@@ -150,6 +150,9 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7886 | Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b) | ready | gemini-audit |
+| TODO-7916 | HIR binding type lookup plus inference/ and bindings/ readers (TODO-7886 split) | ready | gemini-audit |
+| TODO-7917 | Binding readers in statements/, inline/, emit/, results/ (TODO-7886 split) | blocked | gemini-audit |
+| TODO-7918 | Binding readers in access/, operators/, structs/ (TODO-7886 split) | blocked | gemini-audit |
 | TODO-7887 | Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c) | ready | gemini-audit |
 | TODO-7888 | Read collection specialization and array extent from the HIR in `compiler/ir/lowerer/` (TODO-7357d) | ready | gemini-audit |
 | TODO-7889 | Read return facts and callable summaries from the HIR in `compiler/ir/lowerer/` (TODO-7357e) | ready | gemini-audit |
@@ -718,7 +721,49 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
+  - blocked_on: TODO-7916, TODO-7917, TODO-7918 (the remaining `core/` adapter reads and plumbing are deleted here after they land)
   - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
+
+- [ ] TODO-7916: HIR binding type lookup plus inference/ and bindings/ readers (TODO-7886 split)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7886
+  - parallel_track: gemini-audit
+  - scope: Add one HIR helper that answers a binding's type text for a declaration (`findLocal`) and for a use site (LocalRef expr type), with a documented contract for when it answers; assert `methodReceiverTypeTextId` in the test "hir carries published call targets of placed and folded nodes". Reads in `inference/`, `bindings/`, `flow/` (about 17 reads) of `compiler/ir/lowerer/` of `findSemanticProductBindingFact`, `findSemanticProductLocalAutoFact`, `findSemanticProductLocalAutoFactBySemanticId` and `findInferenceSemanticBindingFactForExpr` move to HIR lookups. Probe (dual computation over the whole release suite, 3659 tests): the HIR answers a binding fact from `findLocal` for a declaration and from the type of the LocalRef `HirExpr` for a use site; the HIR type text is root-canonical (`/std/text/String` for `String`, `/Course` for `Course`, `Reference</Editor>`, `int` for `i32`) so about 1.4M declared/use-site answers differ in spelling from the product text and every consumer that parses type text must be checked per site; 11.5k product facts sit on lowerer-made call-kind nodes (pick/result payload names such as `some`, `ok`, `__fn_*`) that have no HIR local or expr; the HIR `typeId` differs from the product `bindingTypeId` in most cases, so the 12 `bindingTypeId` reads need a text-based or HIR-id-based replacement.
+  - acceptance:
+    - `rg -n 'findSemanticProduct(BindingFact|LocalAutoFact)' <those directories>` prints nothing
+    - six `examples/apps` byte-identical (`30 same`)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: only the directories named; other directories stay for their sibling leaf.
+
+- [ ] TODO-7917: Binding readers in statements/, inline/, emit/, results/ (TODO-7886 split)
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-17
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7886
+  - parallel_track: gemini-audit
+  - blocked_on: TODO-7916
+  - scope:  Reads in `statements/`, `inline/`, `emit/`, `results/` (about 29 reads) of `compiler/ir/lowerer/` of `findSemanticProductBindingFact`, `findSemanticProductLocalAutoFact`, `findSemanticProductLocalAutoFactBySemanticId` and `findInferenceSemanticBindingFactForExpr` move to HIR lookups. Probe (dual computation over the whole release suite, 3659 tests): the HIR answers a binding fact from `findLocal` for a declaration and from the type of the LocalRef `HirExpr` for a use site; the HIR type text is root-canonical (`/std/text/String` for `String`, `/Course` for `Course`, `Reference</Editor>`, `int` for `i32`) so about 1.4M declared/use-site answers differ in spelling from the product text and every consumer that parses type text must be checked per site; 11.5k product facts sit on lowerer-made call-kind nodes (pick/result payload names such as `some`, `ok`, `__fn_*`) that have no HIR local or expr; the HIR `typeId` differs from the product `bindingTypeId` in most cases, so the 12 `bindingTypeId` reads need a text-based or HIR-id-based replacement.
+  - acceptance:
+    - `rg -n 'findSemanticProduct(BindingFact|LocalAutoFact)' <those directories>` prints nothing
+    - six `examples/apps` byte-identical (`30 same`)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: only the directories named; other directories stay for their sibling leaf.
+
+- [ ] TODO-7918: Binding readers in access/, operators/, structs/ (TODO-7886 split)
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-17
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7886
+  - parallel_track: gemini-audit
+  - blocked_on: TODO-7916
+  - scope:  Reads in `access/`, `operators/`, `structs/` (about 31 reads) of `compiler/ir/lowerer/` of `findSemanticProductBindingFact`, `findSemanticProductLocalAutoFact`, `findSemanticProductLocalAutoFactBySemanticId` and `findInferenceSemanticBindingFactForExpr` move to HIR lookups. Probe (dual computation over the whole release suite, 3659 tests): the HIR answers a binding fact from `findLocal` for a declaration and from the type of the LocalRef `HirExpr` for a use site; the HIR type text is root-canonical (`/std/text/String` for `String`, `/Course` for `Course`, `Reference</Editor>`, `int` for `i32`) so about 1.4M declared/use-site answers differ in spelling from the product text and every consumer that parses type text must be checked per site; 11.5k product facts sit on lowerer-made call-kind nodes (pick/result payload names such as `some`, `ok`, `__fn_*`) that have no HIR local or expr; the HIR `typeId` differs from the product `bindingTypeId` in most cases, so the 12 `bindingTypeId` reads need a text-based or HIR-id-based replacement.
+  - acceptance:
+    - `rg -n 'findSemanticProduct(BindingFact|LocalAutoFact)' <those directories>` prints nothing
+    - six `examples/apps` byte-identical (`30 same`)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: only the directories named; other directories stay for their sibling leaf.
 
 - [ ] TODO-7887: Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c)
   - owner: ai
