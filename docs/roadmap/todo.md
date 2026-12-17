@@ -1117,9 +1117,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 
 
-- [ ] TODO-7624: Support non-capturing `[c_fn]` C function-pointer callbacks
+- [~] TODO-7624: Support non-capturing `[c_fn]` C function-pointer callbacks
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7622
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
