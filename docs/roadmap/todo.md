@@ -1171,7 +1171,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: blocked
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7919, TODO-7920, TODO-7921, TODO-7922, TODO-7923, TODO-7925, TODO-7926
+  - blocked_on: TODO-7923
   - children: TODO-7919 (every whole-value use of a C-layout local is diagnosed, proved by a test), TODO-7920 (nested `layout(c)` fields inline), TODO-7921 (copy and move of a whole struct), TODO-7922 (passing to inlined calls), TODO-7925 (returning from inlined calls), TODO-7926 (real calls), TODO-7923 (`array<S>`, `Pointer<S>` and `Reference<S>` of them)
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
@@ -1183,10 +1183,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [ ] TODO-7923: `array<S>`, `Pointer<S>` and `Reference<S>` of a C-layout `layout(c)` struct
+- [~] TODO-7923: `array<S>`, `Pointer<S>` and `Reference<S>` of a C-layout `layout(c)` struct
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7926
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-17
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
   - parallel_track: ffi-core
@@ -1195,10 +1195,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - array, pointer and reference forms of a `layout(c)` struct read and write the same values as on the VM
     - `./scripts/compile.sh --release` passes
   - stop_rule: the storage forms named in scope.
-- [ ] TODO-7913: Foreign calls and `read`/`write` use the C bytes of a `layout(c)` struct; the marshalling code and `copyFromC`/`copyToC` are deleted
+- [~] TODO-7913: Foreign calls and `read`/`write` use the C bytes of a `layout(c)` struct; the marshalling code and `copyFromC`/`copyToC` are deleted
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7912
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-17
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
   - parallel_track: ffi-core
