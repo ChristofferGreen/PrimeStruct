@@ -726,9 +726,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
 
-- [ ] TODO-7906: The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads are deleted (TODO-7885b)
+- [~] TODO-7906: The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads are deleted (TODO-7885b)
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - note: TODO-7905 landed the fields: `HirExpr::callTargets` / `HirStmt::callTargets` (`HirResolvedCallTargets`: direct, method and bridge path plus surface id, each published independently) and `HirModule::unplacedCallTargets` for folded nodes, read through `HirIndex::findCallTargets`; each lookup reads its own field, so no kind rule is needed.
   - created_at: 2026-12-16
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7885
