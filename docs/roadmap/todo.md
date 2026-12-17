@@ -1196,9 +1196,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage of `layout(c)` structs on the C++ emitters; the VM keeps its slots.
 
 
-- [ ] TODO-7910: Width-aware indirect load and store opcodes for `i8`, `i16`, `u16`, `u32`, `f32` and `bool` memory
+- [~] TODO-7910: Width-aware indirect load and store opcodes for `i8`, `i16`, `u16`, `u32`, `f32` and `bool` memory
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
   - parallel_track: ffi-core
