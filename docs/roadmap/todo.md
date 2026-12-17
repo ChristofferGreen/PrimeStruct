@@ -1193,9 +1193,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: field chains through namespace-relative struct types; other literal positions are separate.
 
-- [ ] TODO-7876: Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere
+- [~] TODO-7876: Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere
   - owner: ai
-  - status: ready
+  - status: blocked
+  - blocked_on: TODO-7910, TODO-7911, TODO-7912, TODO-7913
+  - children: TODO-7910 (width-aware memory opcodes), TODO-7911 (a `layout(c)` struct lives in C layout on `optcpp`/`optexe`: allocate, construct, read, write), TODO-7912 (nested structs, copies, by-value passing and arrays of them in C layout), TODO-7913 (foreign calls and `read`/`write` use the C bytes; marshalling and `copyFromC`/`copyToC` deleted)
   - created_at: 2026-12-16
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7711
   - parallel_track: ffi-core
@@ -1206,6 +1208,57 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the storage of `layout(c)` structs on the C++ emitters; the VM keeps its slots.
 
+
+- [ ] TODO-7910: Width-aware indirect load and store opcodes for `i8`, `i16`, `u16`, `u32`, `f32` and `bool` memory
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
+  - parallel_track: ffi-core
+  - scope: Today `LoadIndirect`/`StoreIndirect` move one 64-bit slot, so the C layout cannot be read or written in place. Add `LoadIndirectWidth` and `StoreIndirectWidth` (the operand is an `IrForeignValueKind`-like width kind, load widens by the type's sign, store truncates; an unaligned or out-of-range access is the program's `unsafe` responsibility), bump PSIR, make the VM and the native and Wasm emitters implement them (a plain byte load and store) or name them unsupported, and emit them as `*reinterpret_cast<T *>` on `optcpp` and `optexe`. Hand-built IR tests cover each width on a byte buffer; no lowering produces them yet.
+  - acceptance:
+    - IR-level tests: each width stores and loads a boundary value on the VM and `optexe`, and an old module loads
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the opcodes and their emitters; no struct lowering here.
+
+- [ ] TODO-7911: A `layout(c)` struct lives in C layout on `optcpp` and `optexe`: allocation, construction, field read and write
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7910
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
+  - parallel_track: ffi-core
+  - scope: Lower a local of a flat `layout(c)` struct (scalar fields only) for `optcpp`/`optexe` as `IrStructLayout::totalSizeBytes` bytes, aligned, with `Type{...}` stores by field `offsetBytes` and width, and `value.field` reads, `assign` and `location` by offset (TODO-7910 opcodes). Needs a lowering option the driver sets for those two emitters (the VM, native and Wasm keep slots, so one module is never lowered both ways), the frame size in bytes, and `rawFrom` of such a local producing the byte address. Field access of a `layout(c)` struct held through a `Reference` or a parameter follows.
+  - acceptance:
+    - a `layout(c)` struct built, read and written in a program gives the same answers as on the VM, and `sizeof`-equal C code reads its bytes
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: flat `layout(c)` structs on the two emitters; nested, copies and by-value passing are TODO-7912.
+
+- [ ] TODO-7912: Nested `layout(c)` structs, copies, by-value passing and arrays of them in C layout
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7911
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
+  - parallel_track: ffi-core
+  - scope: Extend TODO-7911 to a `layout(c)` struct field that is another `layout(c)` struct (inline bytes), to copy and move of a whole struct (a byte copy of `totalSizeBytes`), to passing and returning one between PrimeStruct functions (the address of the bytes, copied by the callee as a slot struct is), and to `array<S>` and `Pointer<S>` of them (element stride `totalSizeBytes`).
+  - acceptance:
+    - nested, copied, passed and array-held `layout(c)` structs round-trip on `optexe`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the storage forms named in scope.
+
+- [ ] TODO-7913: Foreign calls and `read`/`write` use the C bytes of a `layout(c)` struct; the marshalling code and `copyFromC`/`copyToC` are deleted
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7912
+  - created_at: 2026-12-17
+  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
+  - parallel_track: ffi-core
+  - scope: A pointer parameter of `layout(c)` struct type passes its address with no copy-in and copy-out, a by-value parameter copies the bytes into the C argument and a by-value result is stored into a `layout(c)` local; `read<S>` and `write<S>` of a `RawPointer<S>` that C returned work, so `RawPointer<S>` names C memory and `readC`/`writeC` become aliases of them (or are deleted, with a migration note). Delete `marshalPointer`'s struct path, `emitCopyThroughC`, the `__ps_` generic extern rule, the `=` and `>` pointee conventions of TODO-7871 and the typed-`RawPointer` construction rule of TODO-7875 where they no longer apply; update `docs/spec/transforms.md` and `stdlib-reference.md`.
+  - acceptance:
+    - a C function that fills a `layout(c)` struct through a pointer, one that takes and one that returns it by value, and `read<S>` of a pointer C returned all work on `optexe` with no marshalling code in the emitted C++
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the deletion of the marshalling path once its cases pass on the C layout.
 - [ ] TODO-7632: Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic)
   - owner: ai
   - status: blocked
