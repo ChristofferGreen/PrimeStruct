@@ -387,7 +387,7 @@ or a semicolon if you intended to index.
   keeps a local of a flat `layout(c)` struct (scalar fields only) as its C bytes in the frame: `Type{...}` stores each field
   at its C offset and width (`StoreWidth`), `value.field` and `value.field = x` read and write them (`LoadWidth`), and
   `location(value)` and `location(value.field)` are machine addresses a C function can use through `RawPointer<c_void>`.
-  Copies, passing and returning such a local, nested and array forms are diagnosed (`TODO-7912`); foreign calls that
+  Copies, passing and returning such a local, nested and array forms are diagnosed (`TODO-7912`: a compile error naming the C layout; a use through a typed `Pointer`, `Reference` or field pointer, which the lowering cannot see, faults at run time on the slot resolver, never reading a wrong value); foreign calls that
   marshal typed pointers still expect slots until `TODO-7913` switches them. The VM, native and Wasm targets reject the flag.
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own

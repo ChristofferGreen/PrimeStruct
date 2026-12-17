@@ -1225,20 +1225,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [~] TODO-7919: Every whole-value use of a C-layout `layout(c)` local is diagnosed, proved by a test; `--c-layout-structs` gets its own option branch
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-17
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
-  - parallel_track: ffi-core
-  - scope: With `--c-layout-structs` (TODO-7915) a flat `layout(c)` local holds a machine address, not a slot address, so any code that reads a struct local's slot directly miscompiles. Audit every path that reads `LocalInfo::index` of a struct local (inline and real call arguments and receivers, `return`, `take`/`move`, struct field initializers, vector and array element stores, `if`/`match` values, lambda captures, `print`, sum payloads, task spawn) and make each name a diagnostic that cites the follow-up leaf, or give the check one chokepoint so none can be missed. Add one test per path (a table-driven doctest over small programs) proving the diagnostic and never a VM-style runtime fault. Also extract the option parsing for `--ir-inline` and `--c-layout-structs` in `OptionsParser.cpp` into a small named component so each flag has its own branch (the merged branch was a size-cap workaround).
-  - acceptance:
-    - a table of programs, one per whole-value use, each fails to compile with the C-layout diagnostic
-    - `--c-layout-structs` has its own branch; `OptionsParser.cpp` is at most 1200 lines
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the guard and its tests; no new storage forms here.
-
 - [ ] TODO-7920: A `layout(c)` field that is another `layout(c)` struct is inline bytes in C layout
   - owner: ai
   - status: blocked

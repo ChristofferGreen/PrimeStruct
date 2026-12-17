@@ -14,6 +14,7 @@ set(PRIMESTRUCT_SUPPORT_SOURCES
   src/InternalError.cpp
   src/MathNames.cpp
   src/OptionsDumpFlags.cpp
+  src/OptionsLoweringFlags.cpp
   src/OptionsParser.cpp
   src/OptionsVmFlags.cpp
   src/ProcessCpuTime.cpp

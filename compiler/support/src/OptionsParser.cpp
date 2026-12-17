@@ -3,6 +3,7 @@
 #include "primec/support/EmitKind.h"
 #include "primec/support/Options.h"
 #include "primec/support/OptionsDumpFlags.h"
+#include "primec/support/OptionsLoweringFlags.h"
 #include "primec/support/OptionsVmFlags.h"
 #include "primec/support/TransformRegistry.h"
 
@@ -1065,8 +1066,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       if (vmFlag == VmFlagResult::Error) {
         return false;
       }
-    } else if (arg == "--ir-inline" || arg == "--c-layout-structs") {
-      (arg == "--ir-inline" ? out.inlineIrCalls : out.cLayoutStructs) = true;
+    } else if (parseLoweringFlag(arg, out)) {
+      // consumed
     } else if (isPrimecMode && arg == "--with-sources") {
       out.libraryWithSources = true;
     } else if (isPrimecMode && arg == "--library" && i + 1 < argc) {

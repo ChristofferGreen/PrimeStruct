@@ -168,6 +168,95 @@ TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses 
   CHECK(copy.diagnostics.find("TODO-7912") != std::string::npos);
 }
 
+// A flat layout(c) local in C layout holds a machine address, so code that reads its slots as a struct value must never
+// run on it. Every whole-value use is either a compile diagnostic that names the C layout, or (for a use through a
+// pointer, which the lowering cannot see) a deterministic run-time fault, and never a wrong answer.
+namespace {
+const char *const CLayoutPrelude =
+    "[struct layout(c)]\nSample {\n  [i32] x{0}\n  [i32] y{0}\n}\n"
+    "[struct]\nHolder {\n  [Sample] inner{Sample{}}\n}\n"
+    "[effects(none), return<int>]\nread_x([Sample] s) {\n  return(s.x)\n}\n"
+    "[effects(none), return<int>]\nread_deep([Sample] s, [int] n) {\n"
+    "  if(n > 0) {\n    return(read_deep(s, n - 1))\n  }\n  return(s.x)\n}\n"
+    "[effects(none), return<Sample>]\nmake_sample() {\n"
+    "  [Sample mut] made{Sample{[x] 3, [y] 4}}\n  return(made)\n}\n"
+    "[effects(none), return<int>]\nread_ref([Reference<Sample>] r) {\n"
+    "  return(r.x)\n}\n";
+
+std::string cLayoutProgram(const std::string &body) {
+  return std::string(CLayoutPrelude) +
+         "[effects(none), return<int>]\nmain() {\n"
+         "  [Sample mut] a{Sample{[x] 3, [y] 4}}\n" +
+         body + "}\n";
+}
+
+std::string writeSource(const std::string &name, const std::string &text) {
+  const std::string path = scratch(name + ".prime");
+  std::ofstream(path) << text;
+  return path;
+}
+} // namespace
+
+TEST_CASE(
+    "a whole-value use of a layout(c) struct in C layout is a diagnostic naming the C layout") {
+  struct Use {
+    const char *name;
+    const char *body;
+  };
+  const Use uses[] = {
+      {"copy", "  [Sample] b{a}\n  return(b.x)\n"},
+      {"move", "  [Sample] b{move(a)}\n  return(b.x)\n"},
+      {"assign_value", "  assign(a, Sample{[x] 5, [y] 6})\n  return(a.x)\n"},
+      {"assign_local", "  [Sample mut] b{Sample{}}\n  assign(b, a)\n  return(b.x)\n"},
+      {"inline_call", "  return(read_x(a))\n"},
+      {"recursive_call", "  return(read_deep(a, 2))\n"},
+      {"return_value", "  return(make_sample().x)\n"},
+      {"field_initializer", "  [Holder] h{Holder{[inner] a}}\n  return(h.inner.x)\n"},
+      {"array_element", "  [array<Sample>] v{array<Sample>(a)}\n  return(v.count())\n"},
+      {"conditional_value", "  [Sample] b{if(true) { a } else { a }}\n  return(b.x)\n"},
+      {"borrowed_whole", "  [Sample] b{dereference(location(a))}\n  return(b.x)\n"},
+  };
+  for (const Use &use : uses) {
+    CAPTURE(use.name);
+    const std::string source =
+        writeSource(std::string("c_layout_use_") + use.name, cLayoutProgram(use.body));
+    const CompileResult compiled =
+        compile("optcpp",
+                source,
+                scratch(std::string("c_layout_use_") + use.name + ".cpp"),
+                " --c-layout-structs");
+    CHECK_MESSAGE(compiled.status != 0, "compiled");
+    CHECK_MESSAGE(compiled.diagnostics.find("C layout") != std::string::npos, compiled.diagnostics);
+  }
+}
+
+namespace {
+// Compiles `body` to an optexe and runs it: a fault of the slot resolver exits 3 and names the address.
+void checkCLayoutFault(const std::string &name, const std::string &body) {
+  const std::string source = writeSource(name, cLayoutProgram(body));
+  const std::string program = scratch(name);
+  const CompileResult compiled = compile("optexe", source, program, " --c-layout-structs");
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string output = program + ".out";
+  CHECK(run(quoted(program) + " > " + quoted(output) + " 2>&1") == 3);
+  CHECK(readFile(output).find("indirect address in IR") != std::string::npos);
+}
+} // namespace
+
+TEST_CASE("a typed pointer to a layout(c) struct in C layout faults when read as a struct") {
+  checkCLayoutFault("c_layout_ptr_struct",
+                    "  [Pointer<Sample>] p{location(a)}\n  return(dereference(p).x)\n");
+}
+
+TEST_CASE("a typed pointer to a field in C layout faults when read as a slot") {
+  checkCLayoutFault("c_layout_ptr_field",
+                    "  [Pointer<i32>] p{location(a.y)}\n  return(dereference(p))\n");
+}
+
+TEST_CASE("a reference to a layout(c) struct in C layout faults when read as a struct") {
+  checkCLayoutFault("c_layout_ref", "  return(read_ref(location(a)))\n");
+}
+
 TEST_CASE("optcpp copies a by-value struct into C storage and assigns the struct result") {
   const std::string source = scratch("by_value_optcpp.cpp");
   const CompileResult compiled = compile("optcpp", fixture("by_value.prime"), source);
