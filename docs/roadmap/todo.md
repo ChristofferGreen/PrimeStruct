@@ -180,7 +180,8 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
-| TODO-7625 | Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard | blocked | ffi-vm |
+| TODO-7625 | Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard | ready | ffi-vm |
+| TODO-7932 | Pass non-capturing lambdas and float parameters/results to C callbacks | ready | ffi-contracts |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
 | TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | blocked | ffi-bindgen |
@@ -1114,14 +1115,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7625: Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard
+- [~] TODO-7625: Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7622
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-vm
-  - depends_on: TODO-7622
   - scope: Generate a compact, reachability-pruned C-ABI bridge `.cpp` -> `.dylib` for `primevm` execution of `CallForeign` (no new third-party dependencies such as `libffi`), cached by symbol + header hash. Add `[thread_safe]` and `[main_thread_only]` transforms on `[extern]` declarations (defaulting to `serialized` on `--vm-threads`, matching `HostThreading`). Enforce that `primec_embed` (`ScriptEngine::addLibrary`) rejects foreign-backed `.psa` archives by default unless the embedder explicitly opts in, preserving the zero-`dlopen` sandbox contract.
   - acceptance:
     - VM compile-run tests execute the same C `[extern]` fixtures as `optexe` via the generated bridge `.dylib`
@@ -1129,6 +1129,20 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `PrimeStruct_embed_script_engine` verifies foreign `.psa` rejection by default and explicit host opt-in
     - `./scripts/compile.sh --release` passes
   - stop_rule: VM C-ABI bridge execution, foreign threading transforms, and `primec_embed` sandbox guard only.
+
+- [ ] TODO-7932: Pass non-capturing lambdas and float parameters/results to C callbacks
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7624
+  - parallel_track: ffi-contracts
+  - scope: A `CFn0..CFn3` parameter takes only a named function (a `[function_address]` getter) and only integer, bool and pointer parameters and results. Accept a non-capturing lambda there (it becomes a generated function whose address is passed; a capturing one stays rejected with the existing diagnostic), and allow `f32`/`f64` parameters and results in the callback signature on `optexe` and arm64 native (floats travel in v0-v7 on native and as bits in the slot on both).
+  - acceptance:
+    - a compile-run test passes `[]([i32] a, [i32] b) { return(a + b) }` to a `CFn2` parameter and gets the right result on `optexe` and arm64 native
+    - a capturing lambda is still rejected with `a C callback cannot be a lambda or closure ...`
+    - a compile-run test calls back a function taking and returning `f64` (and `f32`) on `optexe` and arm64 native
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: lambda arguments and float callback values only; callbacks that keep state or outlive the foreign call are out of scope.
 
 - [ ] TODO-7626: Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation
   - owner: ai
