@@ -149,7 +149,6 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
-| TODO-7885 | Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a) | ready | gemini-audit |
 | TODO-7886 | Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b) | ready | gemini-audit |
 | TODO-7887 | Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c) | ready | gemini-audit |
 | TODO-7888 | Read collection specialization and array extent from the HIR in `compiler/ir/lowerer/` (TODO-7357d) | ready | gemini-audit |
@@ -706,24 +705,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
   - still_open (lang-b, 2026-12-15): children TODO-7515..7518, 7642 and 7643 are finished, but the acceptance is not met: `IrLowererUninitializedBinding.{h,cpp}` (124 lines), `IrLowererUninitializedSetupBuilders.cpp` (462), `IrLowererUninitializedTypeHelpers.{h,cpp}` (858) and `inference/IrLowererUninitializedStructInference.cpp` (123) still exist, and the 169,110 probes of lowerer-made locals with no node id (see the progress line) still reach the call-target chain. Closing this leaf needs a leaf that gives those locals an HIR type (as TODO-7618 did for the binding adapters) and then deletes the files; not filed yet.
 
-- [~] TODO-7885: Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a)
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7906, TODO-7907
-  - children: TODO-7905 (the HIR carries the resolved path of every call-shaped expression and the bridge choice), TODO-7906 (the three lookups and the surface ids read it), TODO-7907 (the other `semanticProgramResolveCallTargetString` readers)
-  - probe (lang-b, 2026-12-16): dual counter over the whole release suite (2216 tests; lookups, not distinct expressions). direct, product set (about 155M): HIR call with equal path 18.5M; HIR call to the specialized `__t<hash>` function 9.5M (the product path equals `HirFunction::templateOriginPathId` in 9,501,209 of 9,568,573; the other 67,364 are `__fn_*` lambda closures with an empty origin); `HirBuiltinCallExpr` 115.3M (the product path equals the builtin name text in every sampled case: `/plus`, `/assign`, `/std/collections/vector/or`); `HirConstructExpr` 3.1M (the struct path); If/Block/Pick/FieldAccess/Match/Lambda about 1.1M (the namespace plus the keyword: `/if`, `/std/text/String/if`, `/block`); no HIR node 10.5M, all Calls named like statement keywords (`return`, `if`, `then`, `else`, `value`, `do`, `for`, `while`) that the HIR lowers as statements. method, product set (11.8M): equal path 10.2M, `HirBuiltinCallExpr` 0.6M, FieldAccess 0.15M. bridge choice, product set (2.1M): equal after the template-origin rule 1.05M, `HirBuiltinCallExpr` 1.0M, no node 34k; the product answers empty for 26.1M HIR calls, so the HIR needs an explicit bridge-choice field. A lookup for the wrong kind (direct asked of a method call, or the reverse) is empty in the product and must stay empty.
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - created_at: 2026-12-16
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
-  - parallel_track: gemini-audit
-  - scope: Replace these lowerer reads of the semantic product with reads of the `HirModule` through the index (`currentHirIndex()`): `semanticProgramResolveCallTargetString` (112 reads), `semanticProgramLookupCallTargetStringId`, `semanticProgramLookupPublished{Direct,Method}CallTargetId`, `findSemanticProductDirectCallTarget`, `findSemanticProductMethodCallTarget`, `findSemanticProductBridgePathChoice*` and the `*StdlibSurfaceId` lookups. The HIR answers the call target and the stdlib surface id of a call expression (`HirCallExpr`: its `DefId` and whatever of the bridge-path choice the lowerer reads). Method: for each fact, add the missing field to `Hir.h`/`HirLowerer.cpp` in the first commit; check the HIR answer against the semantic-product answer over the whole suite with a temporary dual-computation counter (zero mismatches before the product read is deleted); then delete the product read and the plumbing that existed only for it.
-  - acceptance:
-    - `rg -n '<the names of this leaf>' compiler/ir/lowerer` prints nothing, except in `core/IrLowererSemanticProductCoverage*` (TODO-7891)
-    - the dual-computation counter read zero mismatches over the whole release suite before the product read was deleted
-    - the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
-
 - [ ] TODO-7886: Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b)
   - owner: ai
   - status: ready
@@ -797,7 +778,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7891: `IrLowerer::lower` loses `SemanticProgram` and the AST inference inputs; move or delete the semantic-product coverage validators (TODO-7357g)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7885, TODO-7886, TODO-7887, TODO-7888, TODO-7889, TODO-7890
+  - blocked_on: TODO-7886, TODO-7887, TODO-7888, TODO-7889, TODO-7890
   - created_at: 2026-12-16
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
   - parallel_track: gemini-audit
@@ -812,7 +793,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7885, TODO-7886, TODO-7887, TODO-7888, TODO-7889, TODO-7890, TODO-7891 (TODO-7354, TODO-7355 and TODO-7356 are done)
+  - blocked_on: TODO-7886, TODO-7887, TODO-7888, TODO-7889, TODO-7890, TODO-7891 (TODO-7354, TODO-7355 and TODO-7356 are done)
   - children: TODO-7885..TODO-7891 (one leaf per fact family, then the signature)
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
