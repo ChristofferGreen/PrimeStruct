@@ -1197,9 +1197,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: flat `layout(c)` structs on the two emitters; nested, copies and by-value passing are TODO-7912.
 
 
-- [ ] TODO-7914: An opcode for the machine address of a local's bytes on `optcpp` and `optexe`
+- [~] TODO-7914: An opcode for the machine address of a local's bytes on `optcpp` and `optexe`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7911
   - parallel_track: ffi-core
