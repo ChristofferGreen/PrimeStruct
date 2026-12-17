@@ -268,6 +268,7 @@ set(PrimeStructBackendAllTestSources
   tests/unit/compile_run/smoke/test_compile_run_smoke_core_wasm_wasi_png_write.cpp
   tests/unit/compile_run/smoke/test_compile_run_smoke_ring_buffer.cpp
   tests/unit/compile_run/smoke/test_compile_run_smoke_wasm_node.cpp
+  tests/unit/compile_run/smoke/test_compile_run_smoke_narrow_memory.cpp
   tests/unit/compile_run/smoke/test_compile_run_smoke_debug_tasks.cpp
   tests/unit/compile_run/smoke/test_compile_run_smoke_debug_columns.cpp
   tests/unit/compile_run/text_filters/test_compile_run_text_filters.cpp

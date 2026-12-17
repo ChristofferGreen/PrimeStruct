@@ -47,6 +47,7 @@
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.smoke|--source-file=*test_compile_run_smoke_core_*.cpp": 135,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.smoke|--source-file=*test_compile_run_smoke_debug_columns.cpp": 2,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.smoke|--source-file=*test_compile_run_smoke_debug_tasks.cpp": 1,
+    "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.smoke|--source-file=*test_compile_run_smoke_narrow_memory.cpp": 4,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.smoke|--source-file=*test_compile_run_smoke_ring_buffer.cpp": 3,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.smoke|--source-file=*test_compile_run_smoke_wasm_node.cpp": 43,
     "PrimeStruct_compile_run_tests|--test-suite=primestruct.compile.run.text_filters|--source-file=*test_compile_run_text_filters_allow_effects.cpp": 11,
