@@ -492,11 +492,9 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error,
     const SemanticProductTargetAdapter *semanticProductTargets) {
-  const bool semanticResultOkTarget =
-      semanticProductTargets != nullptr &&
-      semanticProductTargets->hasSemanticProduct &&
-      findSemanticProductMethodCallTarget(*semanticProductTargets, expr) ==
-          "/result/ok";
+  const bool semanticResultOkTarget = semanticProductTargets != nullptr &&
+                                      semanticProductTargets->hasSemanticProduct &&
+                                      findSemanticProductMethodCallTarget(expr) == "/result/ok";
   if (expr.kind() != Expr::Kind::Call ||
       (expr.name() != "ok" && expr.name() != "/result/ok" && expr.name() != "/std/result/ok" &&
        !isSimpleCallName(expr, "Result.ok") && !semanticResultOkTarget)) {

@@ -124,11 +124,11 @@ bool isPublishedCollectionBridgeStdlibSurfaceId(std::optional<StdlibSurfaceId> s
          *surfaceId == StdlibSurfaceId::CollectionsColumnarHelpers;
 }
 
-bool isPublishedCollectionBridgeCall(const SemanticProgram *semanticProgram, const Expr &expr) {
+bool isPublishedCollectionBridgeCall(const Expr &expr) {
   return isPublishedCollectionBridgeStdlibSurfaceId(
-             findSemanticProductDirectCallStdlibSurfaceId(semanticProgram, expr)) ||
+             findSemanticProductDirectCallStdlibSurfaceId(expr)) ||
          isPublishedCollectionBridgeStdlibSurfaceId(
-             findSemanticProductBridgePathChoiceStdlibSurfaceId(semanticProgram, expr));
+             findSemanticProductBridgePathChoiceStdlibSurfaceId(expr));
 }
 
 std::optional<std::string>
@@ -161,11 +161,8 @@ bool isResidualBridgeHelperPath(const std::string &resolvedPath) {
   return residualBridgeChoiceFromResolvedPath(resolvedPath).has_value();
 }
 
-bool isBridgeHelperCall(const SemanticProgram *semanticProgram,
-                        const Expr &expr,
-                        const std::string &resolvedPath) {
-  return isPublishedCollectionBridgeCall(semanticProgram, expr) ||
-         isResidualBridgeHelperPath(resolvedPath);
+bool isBridgeHelperCall(const Expr &expr, const std::string &resolvedPath) {
+  return isPublishedCollectionBridgeCall(expr) || isResidualBridgeHelperPath(resolvedPath);
 }
 
 const Definition *preferExplicitExperimentalVectorHelperDefinition(
@@ -406,7 +403,7 @@ bool validateSemanticProductDirectCallCoverage(
                                            SemanticProductCallTargetKind::DirectCall,
                                            directTarget)) {
         const std::string resolvedPath = resolveCallPathFromPublishedLookups(expr, semanticProgram);
-        if (!isBridgeHelperCall(semanticProgram, expr, resolvedPath) &&
+        if (!isBridgeHelperCall(expr, resolvedPath) &&
             !resolvesToPublishedDefinitionFamilyTarget(semanticProgram, resolvedPath)) {
           return validateExprs(scopePath, expr.args()) &&
                  validateExprs(scopePath, expr.bodyArguments());

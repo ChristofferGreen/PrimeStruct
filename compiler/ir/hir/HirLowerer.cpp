@@ -1,6 +1,7 @@
 #include "primec/hir/HirLowerer.h"
 
 #include "HirLowererInternal.h"
+#include "primec/hir/HirCallTargets.h"
 #include "primec/hir/HirContractClauses.h"
 #include "primec/semantics/ImportedDefinitions.h"
 #include "primec/support/CallNames.h"
@@ -938,26 +939,7 @@ bool lowerAstToHir(const Program &program,
     for (const HirStmt &stmt : outModule.stmts) {
       placedNodeIds.insert(stmt.semanticNodeId);
     }
-    const auto &lookups = ctx.semanticProgram.publishedRoutingLookups;
-    const auto keepUnplaced = [&](const auto &byExpr) {
-      for (const auto &entry : byExpr) {
-        const uint64_t nodeId = entry.first;
-        if (nodeId == 0 || placedNodeIds.count(nodeId) > 0 ||
-            outModule.unplacedCallTargets.count(nodeId) > 0) {
-          continue;
-        }
-        HirResolvedCallTargets targets = ctx.resolveCallTargets(nodeId);
-        if (!targets.empty()) {
-          outModule.unplacedCallTargets.emplace(nodeId, targets);
-        }
-      }
-    };
-    keepUnplaced(lookups.directCallTargetIdsByExpr);
-    keepUnplaced(lookups.methodCallTargetIdsByExpr);
-    keepUnplaced(lookups.bridgePathChoiceIdsByExpr);
-    keepUnplaced(lookups.directCallStdlibSurfaceIdsByExpr);
-    keepUnplaced(lookups.methodCallStdlibSurfaceIdsByExpr);
-    keepUnplaced(lookups.bridgePathChoiceStdlibSurfaceIdsByExpr);
+    keepUnplacedCallTargets(outModule, ctx.semanticProgram, placedNodeIds);
   }
 
   return true;

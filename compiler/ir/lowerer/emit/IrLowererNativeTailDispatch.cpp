@@ -184,9 +184,8 @@ bool hasCanonicalNativeTailKeyValueHelperPrefix(std::string_view text) {
   return hasPrefix(unrooted);
 }
 
-bool semanticDirectCallMatchesVectorHelperSurface(const SemanticProgram *semanticProgram,
-                                                  const Expr &expr) {
-  return semanticSurfaceMatches(findSemanticProductDirectCallStdlibSurfaceId(semanticProgram, expr),
+bool semanticDirectCallMatchesVectorHelperSurface(const Expr &expr) {
+  return semanticSurfaceMatches(findSemanticProductDirectCallStdlibSurfaceId(expr),
                                 nativeTailVectorHelperMetadata());
 }
 
@@ -532,7 +531,7 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
       resolvePublishedNativeTailVectorHelperName(
           semanticProgram, expr, publishedVectorHelperName) &&
       (isCanonicalPublishedNativeTailVectorHelperPath(directHelperPath) ||
-       semanticDirectCallMatchesVectorHelperSurface(semanticProgram, expr));
+       semanticDirectCallMatchesVectorHelperSurface(expr));
   const bool isPublishedVectorMetadataCall =
       semanticProgram != nullptr && hasPublishedVectorMetadataPath;
   if (isPublishedVectorMetadataCall &&
@@ -821,10 +820,9 @@ NativeCallTailDispatchResult tryEmitNativeCallTailDispatchWithLocals(
       !expr.isMethodCall &&
       resolvePublishedNativeTailVectorHelperName(
           semanticProgram, expr, publishedVectorAccessName) &&
-      (publishedVectorAccessName == "at" ||
-       publishedVectorAccessName == "at_unsafe") &&
+      (publishedVectorAccessName == "at" || publishedVectorAccessName == "at_unsafe") &&
       (isCanonicalPublishedNativeTailVectorHelperPath(directHelperPath) ||
-       semanticDirectCallMatchesVectorHelperSurface(semanticProgram, expr));
+       semanticDirectCallMatchesVectorHelperSurface(expr));
   if (!hasBuiltinArrayAccessName && hasPublishedVectorAccessName) {
     accessName = publishedVectorAccessName;
   }
@@ -860,13 +858,12 @@ NativeCallTailDispatchResult tryEmitNativeCallTailDispatchWithLocals(
         !expr.isMethodCall &&
         resolvePublishedNativeTailVectorHelperName(semanticProgram, expr, explicitHelperName) &&
         (isCanonicalPublishedNativeTailVectorHelperPath(directHelperPath) ||
-         semanticDirectCallMatchesVectorHelperSurface(semanticProgram, expr)) &&
+         semanticDirectCallMatchesVectorHelperSurface(expr)) &&
         (explicitHelperName == "at" || explicitHelperName == "at_unsafe");
     const bool isPublishedVectorAtUnsafeImplementationCall =
-        !expr.isMethodCall &&
-        explicitHelperName == "at_unsafe" &&
+        !expr.isMethodCall && explicitHelperName == "at_unsafe" &&
         !isCanonicalPublishedNativeTailVectorHelperPath(directHelperPath) &&
-        !semanticDirectCallMatchesVectorHelperSurface(semanticProgram, expr);
+        !semanticDirectCallMatchesVectorHelperSurface(expr);
     const bool isDirectExperimentalVectorAtUnsafeImplementationCall =
         !expr.isMethodCall &&
         accessName == "at_unsafe" &&
@@ -1016,8 +1013,7 @@ NativeCallTailDispatchResult tryEmitNativeCallTailDispatchWithLocals(
       if (arrayVectorTargetInfo.isStructBoxedRecordTarget) {
         return NativeCallTailDispatchResult::NotHandled;
       }
-      const std::string methodResolvedPath =
-          findSemanticProductMethodCallTarget(semanticProgram, expr);
+      const std::string methodResolvedPath = findSemanticProductMethodCallTarget(expr);
       if (!methodResolvedPath.empty() &&
           !semanticKeyValueAccessHelperKeepsBuiltinReturn(semanticProgram,
                                                           methodResolvedPath)) {
@@ -1036,8 +1032,7 @@ NativeCallTailDispatchResult tryEmitNativeCallTailDispatchWithLocals(
         arrayVectorTargetInfo.isVectorTarget &&
         !arrayVectorTargetInfo.isSoaVector &&
         !arrayVectorTargetInfo.isKeyValueTarget) {
-      const std::string directResolvedPath =
-          findSemanticProductDirectCallTarget(semanticProgram, expr);
+      const std::string directResolvedPath = findSemanticProductDirectCallTarget(expr);
       if (!directResolvedPath.empty() &&
           !semanticKeyValueAccessHelperKeepsBuiltinReturn(semanticProgram,
                                                           directResolvedPath)) {
@@ -1050,7 +1045,7 @@ NativeCallTailDispatchResult tryEmitNativeCallTailDispatchWithLocals(
     if (!expr.isMethodCall && arrayVectorTargetInfo.isStructBoxedRecordTarget &&
         (accessName == "at" || accessName == "at_unsafe") && arrayVectorTargetInfo.isVectorTarget &&
         !arrayVectorTargetInfo.isSoaVector && !arrayVectorTargetInfo.isKeyValueTarget &&
-        findSemanticProductDirectCallTarget(semanticProgram, expr) ==
+        findSemanticProductDirectCallTarget(expr) ==
             std::string(accessName == "at" ? collection_helpers::kCanonicalVectorAt
                                            : collection_helpers::kCanonicalVectorAtUnsafe)) {
       return NativeCallTailDispatchResult::NotHandled;

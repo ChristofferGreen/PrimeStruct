@@ -739,8 +739,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         callee != nullptr) {
       return callee;
     }
-    const std::string resolvedTarget =
-        findSemanticProductDirectCallTarget(semanticProgram, callExpr);
+    const std::string resolvedTarget = findSemanticProductDirectCallTarget(callExpr);
     if (!resolvedTarget.empty()) {
       if (const Definition *callee = resolveGeneratedDefinitionPath(callExpr, resolvedTarget);
           callee != nullptr) {
@@ -771,8 +770,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         callee != nullptr) {
       return callee;
     }
-    const std::string resolvedTarget =
-        findSemanticProductMethodCallTarget(semanticProgram, callExpr);
+    const std::string resolvedTarget = findSemanticProductMethodCallTarget(callExpr);
     if (resolvedTarget.empty()) {
       return nullptr;
     }

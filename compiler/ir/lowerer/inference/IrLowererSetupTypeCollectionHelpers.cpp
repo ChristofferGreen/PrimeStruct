@@ -1039,15 +1039,12 @@ bool resolvePublishedSemanticStdlibSurfaceMemberName(const SemanticProgram *sema
                expr, surfaceId, memberNameOut);
   };
 
-  return trySemanticSurface(
-             findSemanticProductBridgePathChoiceStdlibSurfaceId(semanticProgram, expr),
-             findSemanticProductBridgePathChoice(semanticProgram, expr)) ||
-         trySemanticSurface(
-             findSemanticProductMethodCallStdlibSurfaceId(semanticProgram, expr),
-             findSemanticProductMethodCallTarget(semanticProgram, expr)) ||
-         trySemanticSurface(
-             findSemanticProductDirectCallStdlibSurfaceId(semanticProgram, expr),
-             findSemanticProductDirectCallTarget(semanticProgram, expr));
+  return trySemanticSurface(findSemanticProductBridgePathChoiceStdlibSurfaceId(expr),
+                            findSemanticProductBridgePathChoice(expr)) ||
+         trySemanticSurface(findSemanticProductMethodCallStdlibSurfaceId(expr),
+                            findSemanticProductMethodCallTarget(expr)) ||
+         trySemanticSurface(findSemanticProductDirectCallStdlibSurfaceId(expr),
+                            findSemanticProductDirectCallTarget(expr));
 }
 
 bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,

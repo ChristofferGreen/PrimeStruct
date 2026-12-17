@@ -151,8 +151,7 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
     if (callee == nullptr) {
       error = priorError;
       if (semanticProgram != nullptr) {
-        const std::string semanticTarget =
-            findSemanticProductMethodCallTarget(semanticProgram, methodExpr);
+        const std::string semanticTarget = findSemanticProductMethodCallTarget(methodExpr);
         if (!semanticTarget.empty()) {
           if (semanticTarget == collection_helpers::kRootedStringCount &&
               methodExpr.args().size() == 1 && isSimpleCallName(methodExpr, "count")) {

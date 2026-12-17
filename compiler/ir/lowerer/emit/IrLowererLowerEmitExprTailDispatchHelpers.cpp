@@ -86,8 +86,7 @@ const Definition * TailDispatchContext::resolveTailDispatchDirectHelperDefinitio
                    helperPath == "/to_aos_ref";
           };
           if (!candidate.isMethodCall) {
-            const std::string semanticTarget =
-                findSemanticProductDirectCallTarget(semanticProgram, candidate);
+            const std::string semanticTarget = findSemanticProductDirectCallTarget(candidate);
             if (isSamePathSoaHelperPath(semanticTarget)) {
               if (const Definition *semanticDef =
                       findDirectHelperDefinition(semanticTarget)) {
@@ -103,8 +102,7 @@ const Definition * TailDispatchContext::resolveTailDispatchDirectHelperDefinitio
           // the call's lexical path: written inside `Bag`, `this.nodes.count()` is the builtin vector count, not
           // `/Bag/count`.
           if (candidate.isMethodCall) {
-            const std::string semanticTarget =
-                findSemanticProductMethodCallTarget(semanticProgram, candidate);
+            const std::string semanticTarget = findSemanticProductMethodCallTarget(candidate);
             if (!semanticTarget.empty()) {
               return findDirectHelperDefinition(semanticTarget);
             }
@@ -171,12 +169,10 @@ bool TailDispatchContext::isTailDispatchKeyValueImportAliasHelperPath(std::strin
 
 
 bool TailDispatchContext::hasPublishedSemanticKeyValueSurface(const Expr &callExpr) {
-          return isTailDispatchKeyValueHelperSurface(
-                     findSemanticProductDirectCallStdlibSurfaceId(
-                         semanticProgram, callExpr)) ||
-                 isTailDispatchKeyValueHelperSurface(
-                     findSemanticProductBridgePathChoiceStdlibSurfaceId(
-                         semanticProgram, callExpr));
+  return isTailDispatchKeyValueHelperSurface(
+             findSemanticProductDirectCallStdlibSurfaceId(callExpr)) ||
+         isTailDispatchKeyValueHelperSurface(
+             findSemanticProductBridgePathChoiceStdlibSurfaceId(callExpr));
         };
 
 

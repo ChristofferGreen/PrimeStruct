@@ -82,33 +82,18 @@ bool requireSemanticProductCallTarget(const SemanticProductCallTargetContext &co
                                       SemanticProductCallTargetKind kind,
                                       SemanticProductCallTarget &targetOut,
                                       std::string &errorOut);
-std::string findSemanticProductDirectCallTarget(const SemanticProgram *semanticProgram, const Expr &expr);
-std::string findSemanticProductMethodCallTarget(const SemanticProgram *semanticProgram, const Expr &expr);
-std::string findSemanticProductBridgePathChoice(const SemanticProgram *semanticProgram, const Expr &expr);
-std::optional<StdlibSurfaceId> findSemanticProductDirectCallStdlibSurfaceId(
-    const SemanticProgram *semanticProgram,
-    const Expr &expr);
-std::optional<StdlibSurfaceId> findSemanticProductMethodCallStdlibSurfaceId(
-    const SemanticProgram *semanticProgram,
-    const Expr &expr);
-std::optional<StdlibSurfaceId> findSemanticProductBridgePathChoiceStdlibSurfaceId(
-    const SemanticProgram *semanticProgram,
-    const Expr &expr);
+// The call targets the semantic product published for `expr`, read from the typed HIR of the lowering in progress
+// (`currentHirIndex()`); empty when no HIR is installed or the product published none. A call can have a direct
+// target, a method target and a bridge path choice at once; each lookup answers for its own kind.
+std::string findSemanticProductDirectCallTarget(const Expr &expr);
+std::string findSemanticProductMethodCallTarget(const Expr &expr);
+std::string findSemanticProductBridgePathChoice(const Expr &expr);
+std::optional<StdlibSurfaceId> findSemanticProductDirectCallStdlibSurfaceId(const Expr &expr);
+std::optional<StdlibSurfaceId> findSemanticProductMethodCallStdlibSurfaceId(const Expr &expr);
+std::optional<StdlibSurfaceId> findSemanticProductBridgePathChoiceStdlibSurfaceId(const Expr &expr);
 const SemanticProgramCallableSummary *findSemanticProductCallableSummary(
     const SemanticProgram *semanticProgram,
     const std::string &fullPath);
-std::string findSemanticProductDirectCallTarget(const SemanticProductTargetAdapter &adapter, const Expr &expr);
-std::string findSemanticProductMethodCallTarget(const SemanticProductTargetAdapter &adapter, const Expr &expr);
-std::string findSemanticProductBridgePathChoice(const SemanticProductTargetAdapter &adapter, const Expr &expr);
-std::optional<StdlibSurfaceId> findSemanticProductDirectCallStdlibSurfaceId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr);
-std::optional<StdlibSurfaceId> findSemanticProductMethodCallStdlibSurfaceId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr);
-std::optional<StdlibSurfaceId> findSemanticProductBridgePathChoiceStdlibSurfaceId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr);
 const SemanticProgramCallableSummary *findSemanticProductCallableSummary(
     const SemanticProductTargetAdapter &adapter,
     const std::string &fullPath);

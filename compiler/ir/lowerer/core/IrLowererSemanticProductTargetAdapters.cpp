@@ -1,5 +1,6 @@
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 
+#include "core/IrLowererHirScope.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <optional>
@@ -214,22 +215,16 @@ bool lookupSemanticProductCallTarget(const SemanticProductMeaningContext &meanin
 
   switch (kind) {
     case SemanticProductCallTargetKind::DirectCall:
-      targetOut.resolvedPath =
-          findSemanticProductDirectCallTarget(*meaning.targets, expr);
-      targetOut.stdlibSurfaceId =
-          findSemanticProductDirectCallStdlibSurfaceId(*meaning.targets, expr);
+      targetOut.resolvedPath = findSemanticProductDirectCallTarget(expr);
+      targetOut.stdlibSurfaceId = findSemanticProductDirectCallStdlibSurfaceId(expr);
       break;
     case SemanticProductCallTargetKind::MethodCall:
-      targetOut.resolvedPath =
-          findSemanticProductMethodCallTarget(*meaning.targets, expr);
-      targetOut.stdlibSurfaceId =
-          findSemanticProductMethodCallStdlibSurfaceId(*meaning.targets, expr);
+      targetOut.resolvedPath = findSemanticProductMethodCallTarget(expr);
+      targetOut.stdlibSurfaceId = findSemanticProductMethodCallStdlibSurfaceId(expr);
       break;
     case SemanticProductCallTargetKind::BridgePathChoice:
-      targetOut.resolvedPath =
-          findSemanticProductBridgePathChoice(*meaning.targets, expr);
-      targetOut.stdlibSurfaceId =
-          findSemanticProductBridgePathChoiceStdlibSurfaceId(*meaning.targets, expr);
+      targetOut.resolvedPath = findSemanticProductBridgePathChoice(expr);
+      targetOut.stdlibSurfaceId = findSemanticProductBridgePathChoiceStdlibSurfaceId(expr);
       break;
   }
 
@@ -263,146 +258,55 @@ bool requireSemanticProductCallTarget(const SemanticProductCallTargetContext &co
   return false;
 }
 
-std::string findSemanticProductDirectCallTarget(const SemanticProgram *semanticProgram, const Expr &expr) {
-  if (semanticProgram == nullptr) {
+namespace {
+
+const HirResolvedCallTargets *findHirCallTargets(const Expr &expr) {
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || expr.semanticNodeId == 0) {
+    return nullptr;
+  }
+  return index->findCallTargets(expr.semanticNodeId);
+}
+
+std::string hirCallTargetPath(SymbolId pathId) {
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr || pathId == InvalidSymbolId) {
     return {};
   }
-  auto resolvePathId = [&](SymbolId pathId) -> std::string {
-    if (pathId == InvalidSymbolId) {
-      return {};
-    }
-    const std::string_view resolvedPath =
-        semanticProgramResolveCallTargetString(*semanticProgram, pathId);
-    if (resolvedPath.empty()) {
-      return {};
-    }
-    return std::string(resolvedPath);
-  };
-  if (expr.semanticNodeId != 0) {
-    if (const auto pathId = semanticProgramLookupPublishedDirectCallTargetId(*semanticProgram,
-                                                                             expr.semanticNodeId);
-        pathId.has_value()) {
-      return resolvePathId(*pathId);
-    }
-  }
-  return {};
+  return std::string(index->module().resolveSymbol(pathId));
 }
 
-std::string findSemanticProductDirectCallTarget(const SemanticProductTargetAdapter &adapter, const Expr &expr) {
-  return findSemanticProductDirectCallTarget(adapter.semanticProgram, expr);
+} // namespace
+
+std::string findSemanticProductDirectCallTarget(const Expr &expr) {
+  const HirResolvedCallTargets *targets = findHirCallTargets(expr);
+  return targets == nullptr ? std::string{} : hirCallTargetPath(targets->directPathId);
 }
 
-std::optional<StdlibSurfaceId> findSemanticProductDirectCallStdlibSurfaceId(
-    const SemanticProgram *semanticProgram,
-    const Expr &expr) {
-  if (semanticProgram == nullptr) {
-    return std::nullopt;
-  }
-  if (expr.semanticNodeId != 0) {
-    if (const auto surfaceId = semanticProgramLookupPublishedDirectCallTargetStdlibSurfaceId(
-            *semanticProgram, expr.semanticNodeId);
-        surfaceId.has_value()) {
-      return surfaceId;
-    }
-  }
-  return std::nullopt;
+std::optional<StdlibSurfaceId> findSemanticProductDirectCallStdlibSurfaceId(const Expr &expr) {
+  const HirResolvedCallTargets *targets = findHirCallTargets(expr);
+  return targets == nullptr ? std::nullopt : targets->directSurfaceId;
 }
 
-std::optional<StdlibSurfaceId> findSemanticProductDirectCallStdlibSurfaceId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductDirectCallStdlibSurfaceId(adapter.semanticProgram, expr);
+std::string findSemanticProductMethodCallTarget(const Expr &expr) {
+  const HirResolvedCallTargets *targets = findHirCallTargets(expr);
+  return targets == nullptr ? std::string{} : hirCallTargetPath(targets->methodPathId);
 }
 
-std::string findSemanticProductMethodCallTarget(const SemanticProgram *semanticProgram, const Expr &expr) {
-  if (semanticProgram == nullptr) {
-    return {};
-  }
-  auto resolvePathId = [&](SymbolId pathId) -> std::string {
-    if (pathId == InvalidSymbolId) {
-      return {};
-    }
-    const std::string_view resolvedPath =
-        semanticProgramResolveCallTargetString(*semanticProgram, pathId);
-    if (resolvedPath.empty()) {
-      return {};
-    }
-    return std::string(resolvedPath);
-  };
-  if (expr.semanticNodeId != 0) {
-    if (const auto pathId = semanticProgramLookupPublishedMethodCallTargetId(*semanticProgram,
-                                                                             expr.semanticNodeId);
-        pathId.has_value()) {
-      return resolvePathId(*pathId);
-    }
-  }
-  return {};
+std::optional<StdlibSurfaceId> findSemanticProductMethodCallStdlibSurfaceId(const Expr &expr) {
+  const HirResolvedCallTargets *targets = findHirCallTargets(expr);
+  return targets == nullptr ? std::nullopt : targets->methodSurfaceId;
 }
 
-std::string findSemanticProductMethodCallTarget(const SemanticProductTargetAdapter &adapter, const Expr &expr) {
-  return findSemanticProductMethodCallTarget(adapter.semanticProgram, expr);
+std::string findSemanticProductBridgePathChoice(const Expr &expr) {
+  const HirResolvedCallTargets *targets = findHirCallTargets(expr);
+  return targets == nullptr ? std::string{} : hirCallTargetPath(targets->bridgeChoicePathId);
 }
 
-std::optional<StdlibSurfaceId> findSemanticProductMethodCallStdlibSurfaceId(
-    const SemanticProgram *semanticProgram,
-    const Expr &expr) {
-  if (semanticProgram == nullptr) {
-    return std::nullopt;
-  }
-  if (expr.semanticNodeId != 0) {
-    if (const auto surfaceId = semanticProgramLookupPublishedMethodCallTargetStdlibSurfaceId(
-            *semanticProgram, expr.semanticNodeId);
-        surfaceId.has_value()) {
-      return surfaceId;
-    }
-  }
-  return std::nullopt;
-}
-
-std::optional<StdlibSurfaceId> findSemanticProductMethodCallStdlibSurfaceId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductMethodCallStdlibSurfaceId(adapter.semanticProgram, expr);
-}
-
-std::string findSemanticProductBridgePathChoice(const SemanticProgram *semanticProgram, const Expr &expr) {
-  if (semanticProgram == nullptr || expr.semanticNodeId == 0) {
-    return {};
-  }
-  if (const auto pathId = semanticProgramLookupPublishedBridgePathChoiceId(*semanticProgram,
-                                                                           expr.semanticNodeId);
-      pathId.has_value() && *pathId != InvalidSymbolId) {
-    const std::string_view chosenPath =
-        semanticProgramResolveCallTargetString(*semanticProgram, *pathId);
-    if (!chosenPath.empty()) {
-      return std::string(chosenPath);
-    }
-  }
-  return {};
-}
-
-std::string findSemanticProductBridgePathChoice(const SemanticProductTargetAdapter &adapter, const Expr &expr) {
-  return findSemanticProductBridgePathChoice(adapter.semanticProgram, expr);
-}
-
-std::optional<StdlibSurfaceId> findSemanticProductBridgePathChoiceStdlibSurfaceId(
-    const SemanticProgram *semanticProgram,
-    const Expr &expr) {
-  if (semanticProgram == nullptr || expr.semanticNodeId == 0) {
-    return std::nullopt;
-  }
-  if (const auto surfaceId = semanticProgramLookupPublishedBridgePathChoiceStdlibSurfaceId(
-          *semanticProgram, expr.semanticNodeId);
-      surfaceId.has_value()) {
-    return surfaceId;
-  }
-  return std::nullopt;
-}
-
-std::optional<StdlibSurfaceId> findSemanticProductBridgePathChoiceStdlibSurfaceId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductBridgePathChoiceStdlibSurfaceId(adapter.semanticProgram, expr);
+std::optional<StdlibSurfaceId>
+findSemanticProductBridgePathChoiceStdlibSurfaceId(const Expr &expr) {
+  const HirResolvedCallTargets *targets = findHirCallTargets(expr);
+  return targets == nullptr ? std::nullopt : targets->bridgeChoiceSurfaceId;
 }
 
 const SemanticProgramCallableSummary *findSemanticProductCallableSummary(const SemanticProgram *semanticProgram,

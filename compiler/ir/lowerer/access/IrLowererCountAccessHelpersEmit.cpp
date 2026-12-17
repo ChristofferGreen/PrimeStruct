@@ -110,13 +110,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     const SemanticProductIndex *semanticIndex) {
   const std::string scopedCallPath = resolveScopedCallPath(expr);
   const std::string semanticMethodTarget =
-      expr.isMethodCall
-          ? findSemanticProductMethodCallTarget(semanticProgram, expr)
-          : std::string{};
+      expr.isMethodCall ? findSemanticProductMethodCallTarget(expr) : std::string{};
   const std::string semanticDirectTarget =
-      !expr.isMethodCall
-          ? findSemanticProductDirectCallTarget(semanticProgram, expr)
-          : std::string{};
+      !expr.isMethodCall ? findSemanticProductDirectCallTarget(expr) : std::string{};
   const bool canonicalSoaColumnCount =
       scopedCallPath == collection_helpers::kCanonicalSoaStorageSoaColumnCount ||
       scopedCallPath.rfind(
@@ -207,7 +203,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   const bool explicitPublishedVectorCapacityCall =
       isExplicitPublishedVectorMetadataCall(expr, "capacity");
   const auto resolvedVectorCountMethodHasBuiltinTarget = [&]() {
-    if (!isResolvedVectorCountMethodCall(expr, semanticProgram) || expr.args().size() != 1) {
+    if (!isResolvedVectorCountMethodCall(expr) || expr.args().size() != 1) {
       return false;
     }
     const Expr &target = expr.args().front();
@@ -302,8 +298,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       shouldDeferBareSimpleCountLikeCall("capacity")) {
     return CountAccessCallEmitResult::NotHandled;
   }
-  if (isResolvedVectorCountMethodCall(expr, semanticProgram) &&
-      !semanticArrayCountMethod &&
+  if (isResolvedVectorCountMethodCall(expr) && !semanticArrayCountMethod &&
       !resolvedVectorCountMethodBuiltinTarget) {
     return CountAccessCallEmitResult::NotHandled;
   }

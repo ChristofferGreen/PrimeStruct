@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
@@ -206,6 +207,7 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
       primec::semanticProgramInternCallTargetString(semanticProgram, "/pkg/do_work");
   semanticProgram.publishedRoutingLookups.methodCallTargetIdsByExpr.emplace(
       methodStmt.semanticNodeId, methodTargetId);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   emittedInlineCall = false;
   requiredValue = true;

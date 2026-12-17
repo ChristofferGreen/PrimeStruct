@@ -1,6 +1,7 @@
 #include "third_party/doctest.h"
 
 #include "test_ir_pipeline_backends_registry_shared.h"
+#include "tests/unit/ir_pipeline/validation/test_ir_pipeline_validation_hir_locals_scope.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.backends.registry");
 
@@ -978,6 +979,7 @@ TEST_CASE("ir lowerer rejects missing semantic-product bridge-path choices") {
       52, semanticProgram.directCallTargets.back().resolvedPathId);
   semanticProgram.publishedRoutingLookups.directCallStdlibSurfaceIdsByExpr.insert_or_assign(
       52, primec::StdlibSurfaceId::CollectionsManifestSurface0);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
@@ -1111,6 +1113,7 @@ TEST_CASE("ir lowerer production entry reports native diagnostic without bridge-
   });
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       5207, semanticProgram.directCallTargets.front().resolvedPathId);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::IrLowerer lowerer;
   primec::IrModule module;

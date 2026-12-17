@@ -231,8 +231,7 @@ const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const Expr &ca
     return static_cast<const Definition *>(nullptr);
   }
   if (callee == nullptr && callExpr.isMethodCall && semanticProgram != nullptr) {
-    const std::string semanticTarget =
-        findSemanticProductMethodCallTarget(semanticProgram, callExpr);
+    const std::string semanticTarget = findSemanticProductMethodCallTarget(callExpr);
     if (semanticTarget == collection_helpers::kRootedStringCount) {
       Expr directCall = callExpr;
       directCall.isMethodCall = false;
@@ -249,8 +248,7 @@ const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const Expr &ca
 std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMethod() {
   const bool isSemanticStringCountMethod =
       expr.isMethodCall && expr.args().size() == 1 && semanticProgram != nullptr &&
-      findSemanticProductMethodCallTarget(semanticProgram, expr) ==
-          collection_helpers::kRootedStringCount;
+      findSemanticProductMethodCallTarget(expr) == collection_helpers::kRootedStringCount;
   if (expr.isMethodCall && expr.args().size() == 1 &&
       (isStringCountCallFn(expr, localsIn) || isSemanticStringCountMethod)) {
     const Definition *stringCountCallee = resolveMethodCallDefinitionFn(expr, localsIn);
@@ -322,7 +320,7 @@ InlineCallDispatchResult
 InlineCallDispatcher::requireLoweredMethodTarget(InlineCallDispatchResult inlineResult) {
   if (inlineResult == InlineCallDispatchResult::NotHandled && expr.isMethodCall &&
       semanticProgram != nullptr) {
-    const std::string semanticTarget = findSemanticProductMethodCallTarget(semanticProgram, expr);
+    const std::string semanticTarget = findSemanticProductMethodCallTarget(expr);
     if (!semanticTarget.empty()) {
       if (isBuiltinClassifiedMethodCallTarget(semanticTarget, expr)) {
         return inlineResult;

@@ -267,7 +267,7 @@ private:
              bindingType == "string" || bindingType == primec::collection_helpers::kRootedString;
     };
     if (expr.isMethodCall && expr.args().size() == 1 &&
-        (findSemanticProductMethodCallTarget(semanticProgram, expr) ==
+        (findSemanticProductMethodCallTarget(expr) ==
              primec::collection_helpers::kRootedStringCount ||
          (isSimpleCallName(expr, "count") &&
           semanticQueryExprReturnsString(expr.args().front())))) {

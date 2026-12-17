@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "tests/support/IrLowererCollectionSurfaceContracts.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -1601,6 +1602,7 @@ TEST_CASE("ir lowerer bridge coverage uses published collection surface ids for 
   semanticProgram.publishedRoutingLookups.directCallStdlibSurfaceIdsByExpr.insert_or_assign(
       82, primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_helpers")->id);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductBridgePathCoverage(
       program, &semanticProgram, error));
@@ -1681,6 +1683,7 @@ TEST_CASE("ir lowerer call helpers keep semantic direct-call targets authoritati
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       42, primec::semanticProgramInternCallTargetString(semanticProgram, "/multiply"));
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto resolveExprPath =
       primec::ir_lowerer::makeResolveCallPathFromScope(
           defMap,

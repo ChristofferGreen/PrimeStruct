@@ -4,7 +4,9 @@
 #include <string>
 #include <utility>
 
+#include "primec/frontend/SemanticProduct.h"
 #include "primec/hir/Hir.h"
+#include "primec/hir/HirCallTargets.h"
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
 
 // The HIR of a hand-built binding or expression: one function with a local, or an expression, for each node id given, typed
@@ -61,5 +63,27 @@ public:
 
 private:
   primec::HirModule module_;
+  std::unique_ptr<primec::ir_lowerer::HirLoweringScope> scope_;
+};
+
+// The published call targets of a hand-built semantic program, as the HIR of the lowering in progress: the lowerer helpers
+// that ask for the direct, method or bridge-choice target of a call read them from the HIR in scope. Create it once the
+// program holds every fact the test reads; a test that adds facts later calls refresh() again. It is the thread's scope
+// until the object is destroyed.
+class HirCallTargetsScope {
+public:
+  explicit HirCallTargetsScope(const primec::SemanticProgram &semanticProgram) {
+    refresh(semanticProgram);
+  }
+
+  void refresh(const primec::SemanticProgram &semanticProgram) {
+    scope_.reset();
+    module_ =
+        std::make_unique<primec::HirModule>(primec::makeCallTargetsOnlyHirModule(semanticProgram));
+    scope_ = std::make_unique<primec::ir_lowerer::HirLoweringScope>(module_.get());
+  }
+
+private:
+  std::unique_ptr<primec::HirModule> module_;
   std::unique_ptr<primec::ir_lowerer::HirLoweringScope> scope_;
 };

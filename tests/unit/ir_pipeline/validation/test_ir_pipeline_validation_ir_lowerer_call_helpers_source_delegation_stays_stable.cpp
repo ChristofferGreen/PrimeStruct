@@ -1,4 +1,5 @@
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "tests/support/IrLowererCollectionSurfaceContracts.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -176,6 +177,7 @@ TEST_CASE("ir lowerer collection dispatch metadata resolves through public contr
   semanticProgram.publishedRoutingLookups.bridgePathChoiceStdlibSurfaceIdsByExpr.insert_or_assign(
       7103, mapMetadata->id);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto expectSemanticSurfaceMember = [&](uint64_t semanticNodeId,
                                          primec::StdlibSurfaceId surfaceId,
                                          std::string_view expectedMember) {
@@ -289,6 +291,7 @@ main() {
   REQUIRE(parseAndValidate(source, program, semanticProgram, error, {"io_out", "io_err"}));
   CHECK(error.empty());
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   primec::Definition *mainDef = findLowererDefinitionByPathMutable(program, "/main");
   REQUIRE(mainDef != nullptr);
@@ -326,20 +329,19 @@ main() {
             vectorDirectExpr->semanticNodeId) == 1);
   CHECK(semanticProgram.publishedRoutingLookups.bridgePathChoiceIdsByExpr.count(
             vectorDirectExpr->semanticNodeId) == 1);
-  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(adapter, *directExpr) == "/id_i32");
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, *methodExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(*directExpr) == "/id_i32");
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(*methodExpr) ==
         "/std/collections/vector/count");
-  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(adapter, *vectorDirectExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(*vectorDirectExpr) ==
         "/std/collections/vector/count");
-  CHECK_FALSE(primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(adapter, *directExpr)
-                  .has_value());
+  CHECK_FALSE(
+      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(*directExpr).has_value());
   const auto methodSurfaceId =
-      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(adapter, *methodExpr);
+      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(*methodExpr);
   REQUIRE(methodSurfaceId.has_value());
   CHECK(*methodSurfaceId == primec::StdlibSurfaceId::CollectionsManifestSurface0);
   const auto vectorDirectSurfaceId =
-      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(
-          adapter, *vectorDirectExpr);
+      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(*vectorDirectExpr);
   REQUIRE(vectorDirectSurfaceId.has_value());
   CHECK(*vectorDirectSurfaceId == primec::StdlibSurfaceId::CollectionsManifestSurface0);
 
@@ -392,8 +394,7 @@ main() {
   REQUIRE(constructorExpr != nullptr);
   CHECK(semanticProgram.publishedRoutingLookups.bridgePathChoiceIdsByExpr.count(
             constructorExpr->semanticNodeId) == 0);
-  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(adapter, *constructorExpr)
-            .empty());
+  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(*constructorExpr).empty());
 }
 
 TEST_CASE("ir lowerer call helpers keep exact-import vector and map bridge parity") {
@@ -417,6 +418,7 @@ main() {
   REQUIRE(parseAndValidate(source, program, semanticProgram, error, {"io_out", "io_err"}));
   CHECK(error.empty());
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   primec::Definition *mainDef = findLowererDefinitionByPathMutable(program, "/main");
   REQUIRE(mainDef != nullptr);
@@ -441,17 +443,16 @@ main() {
             vectorDirectExpr->semanticNodeId) == 1);
   CHECK(semanticProgram.publishedRoutingLookups.methodCallStdlibSurfaceIdsByExpr.count(
             vectorDirectExpr->semanticNodeId) == 1);
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, *vectorDirectExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(*vectorDirectExpr) ==
         "/std/collections/vector/count");
   CHECK(semanticProgram.publishedRoutingLookups.methodCallTargetIdsByExpr.count(
             mapDirectExpr->semanticNodeId) == 1);
   CHECK(semanticProgram.publishedRoutingLookups.methodCallStdlibSurfaceIdsByExpr.count(
             mapDirectExpr->semanticNodeId) == 1);
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, *mapDirectExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(*mapDirectExpr) ==
         "/std/collections/map/count");
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(
-            adapter, *mapDirectExpr)
-            .has_value());
+  CHECK(
+      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(*mapDirectExpr).has_value());
 }
 
 TEST_CASE("ir lowerer effects unit rejects duplicate entry capabilities transform") {
@@ -728,6 +729,7 @@ TEST_CASE("ir lowerer call helpers fail closed when semantic-product direct-call
   });
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       17, primec::semanticProgramInternCallTargetString(semanticProgram, "/imported/callee"));
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto populatedResolveExprPath =
       primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
   CHECK(populatedResolveExprPath(callExpr) == "/imported/callee");
@@ -794,6 +796,7 @@ TEST_CASE("ir lowerer call helpers keep semantic-product direct-call targets aut
   });
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       19, primec::semanticProgramInternCallTargetString(semanticProgram, "/semantic/target"));
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto resolveExprPath =
       primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
 
@@ -866,6 +869,7 @@ TEST_CASE("ir lowerer call helpers keep source-shaped method paths when semantic
       44,
       primec::semanticProgramInternCallTargetString(
           semanticProgram, "/std/collections/map/contains"));
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   resolveExprPath =
       primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
   CHECK(resolveExprPath(methodExpr) == "/std/collections/map/contains");
@@ -908,6 +912,7 @@ TEST_CASE("ir lowerer semantic-product adapter reuses method-call path ids") {
       45,
       semanticProgram.methodCallTargets[1].resolvedPathId);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   REQUIRE(adapter.semanticProgram == &semanticProgram);
   REQUIRE(adapter.publishedRoutingLookups != nullptr);
@@ -922,14 +927,14 @@ TEST_CASE("ir lowerer semantic-product adapter reuses method-call path ids") {
   firstExpr.setKind(primec::Expr::Kind::Call);
   firstExpr.isMethodCall = true;
   firstExpr.semanticNodeId = 44;
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, firstExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(firstExpr) ==
         "/std/collections/map/contains");
 
   primec::Expr secondExpr;
   secondExpr.setKind(primec::Expr::Kind::Call);
   secondExpr.isMethodCall = true;
   secondExpr.semanticNodeId = 45;
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, secondExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(secondExpr) ==
         "/std/collections/map/contains");
 }
 
@@ -973,6 +978,7 @@ TEST_CASE("ir lowerer semantic-product adapter rejects call-target source lookup
   semanticProgram.publishedRoutingLookups.methodCallStdlibSurfaceIdsByExpr
       .insert_or_assign(244, primec::StdlibSurfaceId::CollectionsManifestSurface0);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
 
   primec::Expr directExpr;
@@ -982,17 +988,16 @@ TEST_CASE("ir lowerer semantic-product adapter rejects call-target source lookup
   directExpr.sourceColumn = 9;
   directExpr.semanticNodeId = 0;
 
-  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(adapter, directExpr) ==
-        "");
+  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(directExpr) == "");
   const auto directSurfaceId =
-      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(adapter, directExpr);
+      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(directExpr);
   CHECK_FALSE(directSurfaceId.has_value());
 
   directExpr.semanticNodeId = 155;
-  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(adapter, directExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductDirectCallTarget(directExpr) ==
         "/std/file/FileError/status");
   const auto directSemanticSurfaceId =
-      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(adapter, directExpr);
+      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(directExpr);
   REQUIRE(directSemanticSurfaceId.has_value());
   CHECK(*directSemanticSurfaceId == primec::StdlibSurfaceId::FileErrorHelpers);
 
@@ -1004,17 +1009,16 @@ TEST_CASE("ir lowerer semantic-product adapter rejects call-target source lookup
   methodExpr.sourceColumn = 15;
   methodExpr.semanticNodeId = 0;
 
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, methodExpr) ==
-        "");
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(methodExpr) == "");
   const auto surfaceId =
-      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(adapter, methodExpr);
+      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(methodExpr);
   CHECK_FALSE(surfaceId.has_value());
 
   methodExpr.semanticNodeId = 244;
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, methodExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(methodExpr) ==
         "/std/collections/vector/at");
   const auto semanticSurfaceId =
-      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(adapter, methodExpr);
+      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(methodExpr);
   REQUIRE(semanticSurfaceId.has_value());
   CHECK(*semanticSurfaceId == primec::StdlibSurfaceId::CollectionsManifestSurface0);
 }
@@ -1037,6 +1041,7 @@ TEST_CASE("ir lowerer semantic-product call-target context separates meaning fro
       77,
       semanticProgram.directCallTargets.back().resolvedPathId);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   const primec::ir_lowerer::SemanticProductMeaningContext meaning{&adapter};
 
@@ -1144,6 +1149,7 @@ TEST_CASE("ir lowerer semantic-product adapter exposes published stdlib surface 
   semanticProgram.publishedRoutingLookups.bridgePathChoiceStdlibSurfaceIdsByExpr.insert_or_assign(
       54, primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_helpers")->id);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   REQUIRE(adapter.publishedRoutingLookups != nullptr);
   CHECK(adapter.publishedRoutingLookups->directCallStdlibSurfaceIdsByExpr.count(52) == 1);
@@ -1156,7 +1162,7 @@ TEST_CASE("ir lowerer semantic-product adapter exposes published stdlib surface 
   directExpr.setKind(primec::Expr::Kind::Call);
   directExpr.semanticNodeId = 52;
   const auto directSurfaceId =
-      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(adapter, directExpr);
+      primec::ir_lowerer::findSemanticProductDirectCallStdlibSurfaceId(directExpr);
   REQUIRE(directSurfaceId.has_value());
   CHECK(*directSurfaceId == primec::StdlibSurfaceId::FileErrorHelpers);
 
@@ -1165,7 +1171,7 @@ TEST_CASE("ir lowerer semantic-product adapter exposes published stdlib surface 
   methodExpr.isMethodCall = true;
   methodExpr.semanticNodeId = 53;
   const auto methodSurfaceId =
-      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(adapter, methodExpr);
+      primec::ir_lowerer::findSemanticProductMethodCallStdlibSurfaceId(methodExpr);
   REQUIRE(methodSurfaceId.has_value());
   CHECK(*methodSurfaceId == primec::StdlibSurfaceId::FileErrorHelpers);
 
@@ -1173,7 +1179,7 @@ TEST_CASE("ir lowerer semantic-product adapter exposes published stdlib surface 
   bridgeExpr.setKind(primec::Expr::Kind::Call);
   bridgeExpr.semanticNodeId = 54;
   const auto bridgeSurfaceId =
-      primec::ir_lowerer::findSemanticProductBridgePathChoiceStdlibSurfaceId(adapter, bridgeExpr);
+      primec::ir_lowerer::findSemanticProductBridgePathChoiceStdlibSurfaceId(bridgeExpr);
   REQUIRE(bridgeSurfaceId.has_value());
   CHECK(*bridgeSurfaceId == primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_helpers")->id);
 }
@@ -1210,6 +1216,7 @@ TEST_CASE("ir lowerer semantic-product adapter ignores method-call targets missi
       145,
       semanticProgram.methodCallTargets[1].resolvedPathId);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   REQUIRE(adapter.publishedRoutingLookups != nullptr);
   CHECK(adapter.publishedRoutingLookups->methodCallTargetIdsByExpr.count(144) == 0);
@@ -1219,13 +1226,13 @@ TEST_CASE("ir lowerer semantic-product adapter ignores method-call targets missi
   missingPathExpr.setKind(primec::Expr::Kind::Call);
   missingPathExpr.isMethodCall = true;
   missingPathExpr.semanticNodeId = 144;
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, missingPathExpr).empty());
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(missingPathExpr).empty());
 
   primec::Expr validExpr;
   validExpr.setKind(primec::Expr::Kind::Call);
   validExpr.isMethodCall = true;
   validExpr.semanticNodeId = 145;
-  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(adapter, validExpr) ==
+  CHECK(primec::ir_lowerer::findSemanticProductMethodCallTarget(validExpr) ==
         "/std/collections/map/contains");
 }
 
@@ -1363,6 +1370,7 @@ TEST_CASE("ir lowerer call helpers require semantic-product bridge-path choices"
   });
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       18, primec::semanticProgramInternCallTargetString(semanticProgram, "/vector/count"));
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   auto semanticResolveExprPath =
       primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
   CHECK(semanticResolveExprPath(callExpr) == "/vector/count");
@@ -1382,6 +1390,7 @@ TEST_CASE("ir lowerer call helpers require semantic-product bridge-path choices"
   });
   semanticProgram.publishedRoutingLookups.bridgePathChoiceIdsByExpr.insert_or_assign(
       18, primec::semanticProgramInternCallTargetString(semanticProgram, "/vector/count"));
+  hirCallTargets.refresh(semanticProgram);
   semanticResolveExprPath =
       primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
   CHECK(semanticResolveExprPath(callExpr) == "/vector/count");
@@ -1433,6 +1442,7 @@ TEST_CASE("ir lowerer semantic-product adapter ignores bridge-path choices with 
       .stdlibSurfaceId = std::nullopt,
   });
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const auto adapter = primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   REQUIRE(adapter.publishedRoutingLookups != nullptr);
   CHECK(adapter.publishedRoutingLookups->bridgePathChoiceIdsByExpr.count(118) == 0);
@@ -1442,17 +1452,17 @@ TEST_CASE("ir lowerer semantic-product adapter ignores bridge-path choices with 
   primec::Expr missingHelperExpr;
   missingHelperExpr.setKind(primec::Expr::Kind::Call);
   missingHelperExpr.semanticNodeId = 118;
-  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(adapter, missingHelperExpr).empty());
+  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(missingHelperExpr).empty());
 
   primec::Expr validExpr;
   validExpr.setKind(primec::Expr::Kind::Call);
   validExpr.semanticNodeId = 119;
-  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(adapter, validExpr) == "/vector/count");
+  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(validExpr) == "/vector/count");
 
   primec::Expr invalidHelperIdExpr;
   invalidHelperIdExpr.setKind(primec::Expr::Kind::Call);
   invalidHelperIdExpr.semanticNodeId = 120;
-  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(adapter, invalidHelperIdExpr).empty());
+  CHECK(primec::ir_lowerer::findSemanticProductBridgePathChoice(invalidHelperIdExpr).empty());
 }
 
 TEST_CASE("ir lowerer semantic-product adapter joins facts by semantic id without return-path fallback") {

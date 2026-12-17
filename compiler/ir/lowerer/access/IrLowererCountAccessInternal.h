@@ -152,8 +152,7 @@ inline bool isExplicitVectorCountMethodCall(const Expr &expr) {
          resolvedHelperName == "count";
 }
 
-inline bool isResolvedVectorCountMethodCall(const Expr &expr,
-                                     const SemanticProgram *semanticProgram) {
+inline bool isResolvedVectorCountMethodCall(const Expr &expr) {
   if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().size() != 1) {
     return false;
   }
@@ -164,8 +163,7 @@ inline bool isResolvedVectorCountMethodCall(const Expr &expr,
       stdlibSurfaceCanonicalHelperPath(
           StdlibSurfaceId::CollectionsManifestSurface0, "count");
   return !canonicalVectorCountPath.empty() &&
-         findSemanticProductMethodCallTarget(semanticProgram, expr) ==
-             canonicalVectorCountPath;
+         findSemanticProductMethodCallTarget(expr) == canonicalVectorCountPath;
 }
 
 inline bool isExplicitPublishedVectorMetadataCall(const Expr &expr,
@@ -211,13 +209,13 @@ inline bool isSemanticVectorCountBridgeCall(const Expr &expr,
     return false;
   }
   const std::optional<StdlibSurfaceId> surfaceId =
-      findSemanticProductBridgePathChoiceStdlibSurfaceId(semanticProgram, expr);
+      findSemanticProductBridgePathChoiceStdlibSurfaceId(expr);
   if (!surfaceId.has_value() ||
       *surfaceId != StdlibSurfaceId::CollectionsManifestSurface0) {
     return false;
   }
   const std::string bridgePath =
-      normalizeUnrootedHelperPath(findSemanticProductBridgePathChoice(semanticProgram, expr));
+      normalizeUnrootedHelperPath(findSemanticProductBridgePathChoice(expr));
   return bridgePath == canonicalCollectionMemberPrefix("vector") + "count";
 }
 
@@ -225,8 +223,7 @@ inline bool isSemanticArrayCountMethodTarget(const Expr &expr,
                                       const SemanticProgram *semanticProgram) {
   return semanticProgram != nullptr && expr.kind() == Expr::Kind::Call && expr.isMethodCall &&
          expr.semanticNodeId != 0 &&
-         findSemanticProductMethodCallTarget(semanticProgram, expr) ==
-             collection_helpers::kRootedArrayCount;
+         findSemanticProductMethodCallTarget(expr) == collection_helpers::kRootedArrayCount;
 }
 
 inline std::string semanticMethodReceiverTypeText(const SemanticProgram *semanticProgram,

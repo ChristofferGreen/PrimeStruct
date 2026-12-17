@@ -6,6 +6,7 @@
 
 #include "third_party/doctest.h"
 
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "tests/support/IrLowererCountAccessContracts.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -223,6 +224,7 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic direct-name facts
       .insert_or_assign(7005,
                          primec::StdlibSurfaceId::CollectionsManifestSurface0);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
   REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));

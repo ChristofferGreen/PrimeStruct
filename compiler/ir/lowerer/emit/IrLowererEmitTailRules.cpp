@@ -52,7 +52,7 @@ std::optional<bool> tryEmitSoaCountRule(const Expr &inlineDispatchExpr,
   if (!inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 1 &&
       !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaCount) &&
       (inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaCount ||
-       findSemanticProductDirectCallTarget(semanticProgram, inlineDispatchExpr) ==
+       findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaCount)) {
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
@@ -71,7 +71,7 @@ std::optional<bool> tryEmitSoaCountRule(const Expr &inlineDispatchExpr,
       !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaCount) &&
       (inlineDispatchRawPath == "count" ||
        inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaCount ||
-       findSemanticProductMethodCallTarget(semanticProgram, inlineDispatchExpr) ==
+       findSemanticProductMethodCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaCount)) {
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
@@ -122,13 +122,13 @@ std::optional<bool> tryEmitSoaElementRule(const Expr &inlineDispatchExpr,
       !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaRef) &&
       (inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaGet ||
        inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaRef ||
-       findSemanticProductDirectCallTarget(semanticProgram, inlineDispatchExpr) ==
+       findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaGet ||
-       findSemanticProductDirectCallTarget(semanticProgram, inlineDispatchExpr) ==
+       findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaRef)) {
     const bool returnsReference =
         inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaRef ||
-        findSemanticProductDirectCallTarget(semanticProgram, inlineDispatchExpr) ==
+        findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
             primec::collection_helpers::kCanonicalSoaRef;
     const auto targetInfo =
         ir_lowerer::resolveArrayVectorAccessTargetInfo(inlineDispatchExpr.args().front(),
@@ -393,8 +393,7 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &inlineDispatchExp
     return std::nullopt;
   }
   if (inlineDispatchExpr.isMethodCall) {
-    const std::string methodResolvedPath =
-        findSemanticProductMethodCallTarget(semanticProgram, inlineDispatchExpr);
+    const std::string methodResolvedPath = findSemanticProductMethodCallTarget(inlineDispatchExpr);
     const Definition *methodCallee =
         tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(inlineDispatchExpr);
     if (!methodResolvedPath.empty() && methodCallee != nullptr &&

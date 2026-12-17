@@ -160,8 +160,7 @@ std::optional<bool> tryEmitInlineCallDispatchRule(const Expr &inlineDispatchExpr
   if (inlineDispatchResult == ir_lowerer::InlineCallDispatchResult::Error) {
     if (error.empty()) {
       if (inlineDispatchExpr.isMethodCall && semanticProgram != nullptr) {
-        const std::string semanticTarget =
-            findSemanticProductMethodCallTarget(semanticProgram, inlineDispatchExpr);
+        const std::string semanticTarget = findSemanticProductMethodCallTarget(inlineDispatchExpr);
         if (!semanticTarget.empty()) {
           error =
               "semantic-product method-call target missing lowered definition: " + semanticTarget;
@@ -334,7 +333,7 @@ std::optional<bool> rejectUnloweredMethodTarget(const Expr &expr,
   const SemanticProgram *const semanticProgram = services.rules.semanticProgram;
   std::string &error = services.rules.error;
   if (expr.isMethodCall && semanticProgram != nullptr) {
-    const std::string semanticTarget = findSemanticProductMethodCallTarget(semanticProgram, expr);
+    const std::string semanticTarget = findSemanticProductMethodCallTarget(expr);
     if (!semanticTarget.empty()) {
       if (((semanticTarget == primec::collection_helpers::kRootedStringCount ||
             semanticTarget == primec::collection_helpers::kCanonicalVectorCount) &&
