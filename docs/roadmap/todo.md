@@ -1221,9 +1221,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - array, pointer and reference forms of a `layout(c)` struct read and write the same values as on the VM
     - `./scripts/compile.sh --release` passes
   - stop_rule: the storage forms named in scope.
-- [ ] TODO-7924: `[S mut] b{w.inner}` binds a nested struct field as an alias instead of a copy
+- [~] TODO-7924: `[S mut] b{w.inner}` binds a nested struct field as an alias instead of a copy
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-17
   - phase: language correctness (found while proving TODO-7921)
   - parallel_track: lang-core
