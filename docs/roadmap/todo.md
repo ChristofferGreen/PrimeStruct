@@ -1213,9 +1213,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: inlined returns and call results; calls that are not inlined are TODO-7926.
 
-- [ ] TODO-7926: A C-layout `layout(c)` struct crosses a real (not inlined) call
+- [~] TODO-7926: A C-layout `layout(c)` struct crosses a real (not inlined) call
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7925
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
