@@ -3480,6 +3480,7 @@ are left unarchived.
 | TODO-7926 | A C-layout `layout(c)` struct crosses a real (not inlined) call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7927 | `assign(b, make())` and `make().field` of a C-layout `layout(c)` struct call result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7928 | `array<S>` of a C-layout `layout(c)` struct stores its elements at stride `totalSizeBytes` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7929 | `assign(at(items, i), s)` and `assign(s, at(items, i))` for a flat `layout(c)` struct in C layout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 
 <!-- INDEX-END -->
 

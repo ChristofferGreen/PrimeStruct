@@ -1138,18 +1138,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 
 
-- [~] TODO-7929: `assign(at(items, i), s)` and `assign(s, at(items, i))` for a flat `layout(c)` struct in C layout
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-17
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), follow-up of TODO-7928
-  - parallel_track: ffi-core
-  - scope: An `array<S>` keeps its elements as slots and converts at the boundary (`emitCLayoutFromSlots`/`emitSlotsFromCLayout` in `structs/IrLowererCLayoutSlotConvert.cpp`): a binding, a literal element and a call argument convert, but a whole-element `assign(at(items, i), c)` (C to slots) and `assign(c, at(items, i))` (slots to C) still stop at the whole-value diagnostic. Route both through the two converters in `emitCLayoutStructAssign` and the element-assign path, so the services struct gains the slot layout.
-  - acceptance:
-    - both assigns give the VM's answers on optexe, proved by a fixture beside `c_layout_array.prime`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the two whole-element assigns; `vector<S>` stays slots.
 - [ ] TODO-7632: Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic)
   - owner: ai
   - status: blocked

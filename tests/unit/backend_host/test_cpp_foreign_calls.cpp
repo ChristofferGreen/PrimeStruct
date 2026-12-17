@@ -314,6 +314,21 @@ TEST_CASE(
   CHECK(compiled.diagnostics.find("points at its C bytes") != std::string::npos);
 }
 
+TEST_CASE("assign of a whole struct element of an array writes it, for slot and C-layout structs") {
+  const struct {
+    const char *name;
+    int expected;
+  } cases[] = {{"struct_array_element_assign.prime", 7}, {"c_layout_array_assign.prime", 11}};
+  for (const auto &entry : cases) {
+    CAPTURE(std::string(entry.name));
+    CHECK(run(quoted(Primec) + " --emit=vm " + quoted(fixture(entry.name))) == entry.expected);
+    const std::string program = scratch(std::string("array_assign_") + entry.name);
+    const CompileResult compiled = compile("optexe", fixture(entry.name), program);
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(run(quoted(program)) == entry.expected);
+  }
+}
+
 TEST_CASE("Reference and Pointer of a layout(c) struct write and read the bytes like the VM") {
   const int expected =
       run(quoted(Primec) + " --emit=vm " + quoted(fixture("c_layout_reference.prime")));

@@ -469,8 +469,26 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
     const int32_t addressLocal = allocTempLocal();
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
     emitCLayoutCopyFromAddress(instructions, destination, offsetBytes, addressLocal, sizeBytes);
+  } else if (field == nullptr && services.slots != nullptr && isCLayoutSlotElementExpr(value) &&
+             inferStructExprPath(value, locals) == structPath) {
+    if (!emitExpr(value, locals)) {
+      return false;
+    }
+    const int32_t addressLocal = allocTempLocal();
+    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+    if (!emitCLayoutFromSlots(instructions,
+                              *services.slots,
+                              structPath,
+                              *destination.cLayout,
+                              destination,
+                              addressLocal,
+                              error)) {
+      return false;
+    }
   } else {
-    error = "a layout(c) struct in C layout is assigned from another one or a call result only: " +
+    error = "a layout(c) struct in C layout is assigned from another one, a call result or an "
+            "array element "
+            "only: " +
             targetName;
     return false;
   }

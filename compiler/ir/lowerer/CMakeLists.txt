@@ -94,6 +94,7 @@ set(_primestruct_ir_lowerer_sources
   structs/IrLowererStructBinding.cpp
   structs/IrLowererCLayoutStruct.cpp
   structs/IrLowererCLayoutSlotConvert.cpp
+  operators/IrLowererOperatorInlineStructElementAssign.cpp
   structs/IrLowererSumBinding.cpp
   bindings/IrLowererStorageBinding.cpp
   access/IrLowererStorageAccess.cpp

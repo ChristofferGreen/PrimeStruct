@@ -2,6 +2,7 @@
 
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
 #include "primec/support/CallbackTypes.h"
+#include "structs/IrLowererCLayoutSlotConvert.h"
 
 namespace primec::ir_lowerer {
 
@@ -39,6 +40,18 @@ bool emitStructLiteralElement(const Expr &arg,
                               int32_t slotCount,
                               int32_t destPtrLocal,
                               ConversionsAndCallsOperatorContext &context);
+
+// The slot layout of the structs the operator context resolves, for converting to and from C layout.
+CLayoutSlotLayout cLayoutSlotLayoutOfContext(ConversionsAndCallsOperatorContext &context);
+
+// `assign(at(items, i), value)` where the element is a struct stored inline in slots (a vector or an array element): the
+// element's address is in `destPtrLocal`; copies `rhsExpr` there (a C-layout value is converted field by field), leaving
+// the address. Defined in IrLowererOperatorInlineStructElementAssign.cpp.
+bool emitInlineStructElementAssign(ConversionsAndCallsOperatorContext &context,
+                                   const Expr &rhsExpr,
+                                   const Expr &collectionTarget,
+                                   int32_t slotCount,
+                                   int32_t destPtrLocal);
 
 // True when `expr` is a pointer (or reference) to u8 element storage: such pointers address single bytes,
 // so their arithmetic steps one byte and their loads and stores are byte accesses.

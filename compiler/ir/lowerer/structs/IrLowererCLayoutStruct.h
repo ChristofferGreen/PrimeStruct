@@ -129,6 +129,8 @@ struct CLayoutAssignServices {
   const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
   const std::function<int32_t()> &allocTempLocal;
   const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath;
+  // Converts an array element (a struct kept in slots) into the destination; null when unavailable.
+  const CLayoutSlotLayout *slots = nullptr;
 };
 
 // `field` is the nested struct field assigned inside `destination`, or null for the whole local.

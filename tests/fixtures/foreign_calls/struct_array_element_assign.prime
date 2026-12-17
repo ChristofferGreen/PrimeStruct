@@ -1,0 +1,12 @@
+[struct]
+Sample {
+  [i32] x{0}
+  [i32] y{0}
+}
+[effects(none), return<int>]
+main() {
+  [array<Sample> mut] items{array<Sample>{Sample{[x] 1, [y] 2}, Sample{[x] 3, [y] 4}}}
+  [Sample] c{Sample{[x] 7, [y] 8}}
+  assign(at(items, 0), c)
+  return(at(items, 0).x)
+}

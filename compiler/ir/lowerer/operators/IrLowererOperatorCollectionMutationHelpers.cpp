@@ -63,6 +63,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
     return emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, slotCount);
   };
   const auto *semanticProductTargets = context.semanticProductTargets;
+  const CLayoutSlotLayout cLayoutSlots = cLayoutSlotLayoutOfContext(context);
   auto &instructions = context.instructions;
   auto &error = context.error;
 
@@ -461,14 +462,15 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         return false;
       }
       if (it->second.cLayout != nullptr) {
-        return emitCLayoutStructAssign(it->second,
-                                       nullptr,
-                                       target.name(),
-                                       expr.args()[1],
-                                       localsIn,
-                                       {emitExpr, allocTempLocal, inferStructExprPath},
-                                       instructions,
-                                       error);
+        return emitCLayoutStructAssign(
+            it->second,
+            nullptr,
+            target.name(),
+            expr.args()[1],
+            localsIn,
+            {emitExpr, allocTempLocal, inferStructExprPath, &cLayoutSlots},
+            instructions,
+            error);
       }
       if (it->second.kind == LocalInfo::Kind::Reference) {
         if (!it->second.structTypeName.empty()) {
@@ -734,11 +736,11 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         return false;
       }
       // The semantic fact names the element kind but not the size of a struct element: the local carries it.
-      if (targetInfo.isVectorTarget && !targetInfo.isSoaVector &&
-          targetInfo.elemKind == LocalInfo::ValueKind::Unknown && targetInfo.elemSlotCount <= 0) {
+      if (!targetInfo.isSoaVector && targetInfo.elemKind == LocalInfo::ValueKind::Unknown &&
+          targetInfo.elemSlotCount <= 0) {
         const ArrayVectorAccessTargetInfo localInfo =
             resolveArrayVectorAccessTargetInfo(collectionTarget, localsIn);
-        if (localInfo.isVectorTarget && localInfo.elemSlotCount > 0) {
+        if (localInfo.isVectorTarget == targetInfo.isVectorTarget && localInfo.elemSlotCount > 0) {
           targetInfo.elemSlotCount = localInfo.elemSlotCount;
           targetInfo.elementTypeText = localInfo.elementTypeText;
         }
@@ -832,49 +834,34 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           targetInfo.isVectorTarget && !targetInfo.isSoaVector && !targetInfo.isArgsPackTarget &&
           !targetInfo.isKeyValueTarget && !targetInfo.isWrappedKeyValueTarget &&
           targetInfo.elemKind == LocalInfo::ValueKind::Unknown && targetInfo.elemSlotCount > 1;
-      if (!targetInfo.isVectorTarget) {
+      // An array of structs keeps each element's slots inline after the count slot.
+      const bool isInlineStructArrayElement =
+          !targetInfo.isVectorTarget && !targetInfo.isSoaVector && !targetInfo.isArgsPackTarget &&
+          !targetInfo.isKeyValueTarget && !targetInfo.isWrappedKeyValueTarget &&
+          targetInfo.elemKind == LocalInfo::ValueKind::Unknown && targetInfo.elemSlotCount > 0 &&
+          targetInfo.structTypeName.empty();
+      if (!targetInfo.isVectorTarget && !isInlineStructArrayElement) {
         instructions.push_back({pushOneForIndex(indexKind), 1});
         instructions.push_back({addForIndex(indexKind), 0});
       }
       if (!packedBytes) {
         instructions.push_back(
             {pushOneForIndex(indexKind),
-             isInlineStructVectorElement
+             isInlineStructVectorElement || isInlineStructArrayElement
                  ? static_cast<uint64_t>(targetInfo.elemSlotCount) * IrSlotBytesI32
                  : static_cast<uint64_t>(IrSlotBytesI32)});
         instructions.push_back({mulForIndex(indexKind), 0});
       }
       instructions.push_back({IrOpcode::AddI64, 0});
+      if (isInlineStructArrayElement) {
+        instructions.push_back({IrOpcode::PushI64, IrSlotBytes});
+        instructions.push_back({IrOpcode::AddI64, 0});
+      }
       instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
 
-      if (isInlineStructVectorElement) {
-        const Expr &rhsExpr = expr.args()[1];
-        // The element's own struct path: what the vector local records for its elements, else what the value says.
-        std::string elementStruct;
-        if (collectionTarget.kind() == Expr::Kind::Name) {
-          if (const auto localIt = localsIn.find(collectionTarget.name());
-              localIt != localsIn.end() && localIt->second.vectorElementLifecyclePath.has_value()) {
-            elementStruct = *localIt->second.vectorElementLifecyclePath;
-          }
-        }
-        if (elementStruct.empty()) {
-          elementStruct = inferStructExprPath(rhsExpr, localsIn);
-        }
-        if (elementStruct.empty()) {
-          error = "assign requires matching struct value";
-          return false;
-        }
-        if (!emitExpr(rhsExpr, localsIn)) {
-          return false;
-        }
-        const int32_t srcPtrLocal = allocTempLocal();
-        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-        if (!emitAssignedStructCopy(
-                destPtrLocal, srcPtrLocal, targetInfo.elemSlotCount, elementStruct, rhsExpr, -1)) {
-          return false;
-        }
-        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(destPtrLocal)});
-        return true;
+      if (isInlineStructVectorElement || isInlineStructArrayElement) {
+        return emitInlineStructElementAssign(
+            context, expr.args()[1], collectionTarget, targetInfo.elemSlotCount, destPtrLocal);
       }
 
       const int32_t valueLocal = allocTempLocal();
@@ -900,14 +887,15 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           return false;
         }
         if (place.field->isStruct) {
-          return emitCLayoutStructAssign(*place.local,
-                                         place.field,
-                                         place.field->name,
-                                         expr.args()[1],
-                                         localsIn,
-                                         {emitExpr, allocTempLocal, inferStructExprPath},
-                                         instructions,
-                                         error);
+          return emitCLayoutStructAssign(
+              *place.local,
+              place.field,
+              place.field->name,
+              expr.args()[1],
+              localsIn,
+              {emitExpr, allocTempLocal, inferStructExprPath, &cLayoutSlots},
+              instructions,
+              error);
         }
         emitCLayoutFieldAddress(instructions, *place.local, *place.field);
         if (!emitExpr(expr.args()[1], localsIn)) {
