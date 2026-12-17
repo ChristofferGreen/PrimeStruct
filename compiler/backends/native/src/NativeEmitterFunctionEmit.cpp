@@ -1,4 +1,5 @@
 #include "NativeEmitterEmitInternal.h"
+#include "NativeEmitterForeignOps.h"
 #include "NativeEmitterFunctionQueries.h"
 #include "NativeEmitterPromotion.h"
 #include "NativeEmitterRegAllocSsa.h"
@@ -241,7 +242,6 @@ bool emitNativeFunctions(const IrModule &module,
         }
       }
     }
-
     // One instruction through its template; also the register allocator's fallback, which
     // calls it with the operands already on the memory operand stack.
     const auto emitTemplateInstruction = [&](size_t index) -> bool {
@@ -272,6 +272,8 @@ bool emitNativeFunctions(const IrModule &module,
       case IrOpcode::StoreLocal:
         emitter.emitStoreLocal(static_cast<uint32_t>(inst.imm));
         break;
+      // A C-layout local's bytes lie in its frame cells, which are IrSlotBytes apart: the address of the first one.
+      case IrOpcode::AddressOfLocalBytes:
       case IrOpcode::AddressOfLocal:
         emitter.emitAddressOfLocal(static_cast<uint32_t>(inst.imm));
         break;
@@ -369,6 +371,18 @@ bool emitNativeFunctions(const IrModule &module,
           }
           default:
             error = "unsupported host function for native backend: " + hostImport.name;
+            return false;
+          }
+          break;
+        } else {
+          error = "unsupported IR opcode for native backend";
+          return false;
+        }
+      case IrOpcode::CallForeign:
+      case IrOpcode::LoadWidth:
+      case IrOpcode::StoreWidth:
+        if constexpr (kIsArm64) {
+          if (!emitForeignOpcode(emitter, module, inst, hostImports, error)) {
             return false;
           }
           break;

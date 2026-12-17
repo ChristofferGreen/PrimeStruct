@@ -109,3 +109,52 @@ extern "C" void c_fill_segment(Segment *out) {
   out->to = c_make_point(20);
   out->id = 5;
 }
+
+extern "C" Pair c_pair_make(int32_t a) {
+  Pair pair;
+  pair.a = a;
+  pair.b = a * 2;
+  return pair;
+}
+extern "C" int32_t c_pair_sum(Pair pair) {
+  return pair.a + pair.b;
+}
+extern "C" Vec3 c_vec_make(double x) {
+  Vec3 vec;
+  vec.x = x;
+  vec.y = x * 2.0;
+  vec.z = x * 4.0;
+  return vec;
+}
+extern "C" double c_vec_sum(Vec3 vec) {
+  return vec.x + vec.y + vec.z;
+}
+extern "C" Tri c_tri_make(int32_t a) {
+  Tri tri;
+  tri.a = a;
+  tri.b = a + 1;
+  tri.c = a + 2;
+  return tri;
+}
+extern "C" int32_t c_tri_sum(int32_t first, Tri tri, int32_t last) {
+  return first + tri.a * 100 + tri.b * 10 + tri.c + last;
+}
+extern "C" Big c_big_make(int64_t a) {
+  Big big;
+  big.a = a;
+  big.b = a * 3;
+  big.c = a * 5;
+  return big;
+}
+extern "C" int64_t c_big_sum(Big big) {
+  return big.a + big.b + big.c;
+}
+extern "C" Half2 c_half2_make(float x) {
+  Half2 value;
+  value.x = x;
+  value.y = x + 1.0f;
+  return value;
+}
+extern "C" float c_half2_sum(Half2 value) {
+  return value.x + value.y;
+}

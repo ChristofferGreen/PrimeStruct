@@ -44,6 +44,15 @@ target_compile_definitions(PrimeStruct_cpp_host_call_tests PRIVATE
   PRIMESTRUCT_PRIMEC_PATH="$<TARGET_FILE:primec>"
   PRIMESTRUCT_UI_HEADLESS_LIB="$<TARGET_FILE:primec_ui_headless_lib>"
   PRIMESTRUCT_UI_HIGHLIGHT_LIB="$<TARGET_FILE:primec_ui_highlight_lib>")
+# The C library of the foreign call fixtures as a dylib, which the arm64 native backend loads (--link-arg).
+if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+  add_library(primec_foreign_mylib SHARED ${CMAKE_SOURCE_DIR}/tests/fixtures/foreign_calls/mylib.cpp)
+  target_include_directories(primec_foreign_mylib PRIVATE ${CMAKE_SOURCE_DIR}/tests/fixtures/foreign_calls)
+  set_target_properties(primec_foreign_mylib PROPERTIES OUTPUT_NAME foreign_mylib)
+  add_dependencies(PrimeStruct_cpp_host_call_tests primec_foreign_mylib)
+  target_compile_definitions(PrimeStruct_cpp_host_call_tests PRIVATE
+    PRIMESTRUCT_FOREIGN_MYLIB_DYLIB="$<TARGET_FILE:primec_foreign_mylib>")
+endif()
 target_link_libraries(PrimeStruct_cpp_host_call_tests PRIVATE primec_ui_lib primec_embed_lib)
 primestructEnableWarnings(PrimeStruct_cpp_host_call_tests)
 # The entries below are shards of the cases each filter selects (primestructAddDoctestShards), sized to stay short
@@ -53,7 +62,7 @@ primestructEnableWarnings(PrimeStruct_cpp_host_call_tests)
 primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call_tests 26 2 600
                             "--test-suite=primestruct.backend.cpp_host_calls,primestruct.backend.cpp_strings")
 # Foreign (C ABI) calls through the C++ emitters: optexe builds against a C library from tests/fixtures/foreign_calls.
-primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 28 2 600
+primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 30 2 600
                             "--test-suite=primestruct.backend.cpp_foreign_calls")
 # Narrow integers in struct fields, array elements and pointer targets, run through optexe.
 primestructAddDoctestShards(PrimeStruct_cpp_narrow_memory PrimeStruct_cpp_host_call_tests 5 1 600

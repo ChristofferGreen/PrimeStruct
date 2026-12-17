@@ -419,6 +419,16 @@ class Arm64Emitter {
     size_t *slotFixup = nullptr;            // out: the word index of the slot load's ADRP
   };
   bool emitHostCall(const HostCallSite &site, std::string &error);
+  // A C function of an `[extern(abi="c")]` declaration (CallForeign): see NativeEmitterInternalsArm64Foreign.h.
+  struct ForeignCallSite {
+    const IrForeignImport *import = nullptr;
+    const IrModule *module = nullptr;
+    size_t *slotFixup = nullptr; // out: the word index of the slot load's ADRP
+  };
+  bool emitForeignCall(const ForeignCallSite &site, std::string &error);
+  void emitStoreBytes(uint8_t reg, uint8_t base, uint32_t offset, uint32_t bytes);
+  bool emitLoadWidth(IrForeignValueKind kind, std::string &error);
+  bool emitStoreWidth(IrForeignValueKind kind, std::string &error);
   size_t emitHostSlotLoad(uint8_t reg);
   void emitHostTextResult();
   void emitTextCopyOfReg13();
@@ -933,6 +943,7 @@ class Arm64Emitter {
 #include "NativeEmitterInternalsArm64Core.h"
 #include "NativeEmitterInternalsArm64Io.h"
 #include "NativeEmitterInternalsArm64Host.h"
+#include "NativeEmitterInternalsArm64Foreign.h"
 #include "NativeEmitterInternalsArm64FileHost.h"
 #include "NativeEmitterInternalsArm64RuntimeBlob.h"
 #include "NativeEmitterInternalsArm64Heap.h"

@@ -133,13 +133,22 @@ bool IrLowerer::lower(const Program &program,
                       bool cLayoutStructs) const {
   out = IrModule{};
   error.clear();
-  if (cLayoutStructs && validationTarget != IrValidationTarget::OptCpp) {
-    error = "--c-layout-structs needs --emit=optcpp or --emit=optexe";
+  // Where the target runs LoadWidth, StoreWidth and AddressOfLocalBytes: the optimized C++ emitters and arm64 native.
+  constexpr bool NativeRunsCBytes =
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+      true;
+#else
+      false;
+#endif
+  const bool targetHoldsCBytes =
+      validationTarget == IrValidationTarget::OptCpp ||
+      (NativeRunsCBytes && validationTarget == IrValidationTarget::Native);
+  if (cLayoutStructs && !targetHoldsCBytes) {
+    error = "--c-layout-structs needs --emit=optcpp, --emit=optexe or --emit=native";
     return false;
   }
-  // `layout(c)` structs are C bytes on the optimized C++ emitters; every other target keeps slots.
-  const ir_lowerer::CLayoutStructsScope cLayoutScope(
-      cLayoutStructs || validationTarget == IrValidationTarget::OptCpp);
+  // `layout(c)` structs are C bytes on the optimized C++ emitters and on arm64 native; every other target keeps slots.
+  const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs || targetHoldsCBytes);
   const ir_lowerer::HirLoweringScope hirScope(hirModule, program, semanticProgram);
   const SemanticProductIndexCacheScope semanticIndexCacheScope;
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);

@@ -266,22 +266,22 @@ enum class IrOpcode : uint8_t {
   ShrU64,
   // Calls foreign import `imm` (an index into IrModule::foreignImports), a C function the link step supplies. Pops the
   // import's parameters (the last one on top), pushes its result unless it returns void. Added in PSIR v44. The
-  // optimized C++ emitters run it; every other backend rejects a module that has one.
+  // optimized C++ emitters and the arm64 native backend (AAPCS64) run it; every other backend rejects a module that has one.
   CallForeign,
   // LoadWidth pops an address and pushes the value of the memory kind `imm` (an IrForeignValueKind other than Void)
   // read from it at its real width, widened into a slot the way a foreign call result is: a signed integer by its
   // sign, an unsigned one by zeros, a float as its bits, a bool as 0 or 1. StoreWidth pops a value and an address
   // (the value on top, like StoreIndirect), writes the value cut to that width and pushes the value it was given back. The
   // address is a machine address (a C struct in C layout), unaligned or invalid ones are the program's `unsafe`
-  // responsibility. Added in PSIR v46. The optimized C++ emitters run them; every other backend rejects a module that
-  // has one.
+  // responsibility. Added in PSIR v46. The optimized C++ emitters and arm64 native run them; every other backend rejects a
+  // module that has one.
   LoadWidth,
   StoreWidth,
   // AddressOfLocalBytes pushes the machine address of the first byte of local `imm` (a host address, unlike
   // AddressOfLocal's virtual slot address), so LoadWidth and StoreWidth reach a C struct laid out in the frame. The
-  // locals are consecutive 8-byte cells, and the function must name every local the bytes span with LoadLocal or
+  // locals are consecutive 8-byte cells (arm64 native keeps its locals IrSlotBytes apart, so the bytes fit), and the function must name every local the bytes span with LoadLocal or
   // StoreLocal (the lowering zero-initialises each), which is what sizes the frame. Added in PSIR v47. The optimized
-  // C++ emitters run it; every other backend rejects a module that has one.
+  // C++ emitters and arm64 native run it; every other backend rejects a module that has one.
   AddressOfLocalBytes,
 };
 

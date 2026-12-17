@@ -144,7 +144,7 @@ bool buildNativeImage(const IrModule &module,
     NativeEmitterFunctionLayout &layout = layouts[functionIndex];
     for (const auto &inst : fn.instructions) {
       if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
-          inst.op == IrOpcode::AddressOfLocal) {
+          inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes) {
         layout.localCount = std::max(layout.localCount, static_cast<size_t>(inst.imm) + 1);
       }
       if (inst.op == IrOpcode::PrintI32 || inst.op == IrOpcode::PrintI64 || inst.op == IrOpcode::PrintU64 ||

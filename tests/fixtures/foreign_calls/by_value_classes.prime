@@ -1,0 +1,109 @@
+// Structs cross by value in every way a C ABI passes them: two integers in one register, three floats in
+// floating-point registers, twelve bytes in two registers, a result in memory and two floats in a register pair.
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Pair {
+    [i32] a{0}
+    [i32] b{0}
+  }
+
+  [struct layout(c)]
+  Vec3 {
+    [f64] x{0.0}
+    [f64] y{0.0}
+    [f64] z{0.0}
+  }
+
+  [struct layout(c)]
+  Tri {
+    [i32] a{0}
+    [i32] b{0}
+    [i32] c{0}
+  }
+
+  [struct layout(c)]
+  Big {
+    [i64] a{0}
+    [i64] b{0}
+    [i64] c{0}
+  }
+
+  [struct layout(c)]
+  Half2 {
+    [f32] x{0.0}
+    [f32] y{0.0}
+  }
+
+  [return<Pair>]
+  c_pair_make([i32] a) {}
+
+  [return<i32>]
+  c_pair_sum([Pair] pair) {}
+
+  [return<Vec3>]
+  c_vec_make([f64] x) {}
+
+  [return<f64>]
+  c_vec_sum([Vec3] vec) {}
+
+  [return<Tri>]
+  c_tri_make([i32] a) {}
+
+  [return<i32>]
+  c_tri_sum([i32] first, [Tri] tri, [i32] last) {}
+
+  [return<Big>]
+  c_big_make([i64] a) {}
+
+  [return<i64>]
+  c_big_sum([Big] big) {}
+
+  [return<Half2>]
+  c_half2_make([f32] x) {}
+
+  [return<f32>]
+  c_half2_sum([Half2] value) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [/mylib/Pair] pair{/mylib/c_pair_make(5)}
+  if(pair.a != 5 || pair.b != 10) {
+    return(1)
+  }
+  if(/mylib/c_pair_sum(pair) != 15) {
+    return(2)
+  }
+  [/mylib/Vec3] vec{/mylib/c_vec_make(1.5)}
+  if(vec.x != 1.5 || vec.y != 3.0 || vec.z != 6.0) {
+    return(3)
+  }
+  if(/mylib/c_vec_sum(vec) != 10.5) {
+    return(4)
+  }
+  [/mylib/Tri] tri{/mylib/c_tri_make(1)}
+  if(tri.a != 1 || tri.b != 2 || tri.c != 3) {
+    return(5)
+  }
+  if(/mylib/c_tri_sum(7, tri, 9) != 7 + 100 + 20 + 3 + 9) {
+    return(6)
+  }
+  [/mylib/Big] big{/mylib/c_big_make(2)}
+  if(big.a != 2 || big.b != 6 || big.c != 10) {
+    return(7)
+  }
+  if(/mylib/c_big_sum(big) != 18) {
+    return(8)
+  }
+  [/mylib/Half2] half{/mylib/c_half2_make(0.5)}
+  if(half.x != 0.5 || half.y != 1.5) {
+    return(9)
+  }
+  if(/mylib/c_half2_sum(half) != 2.0) {
+    return(10)
+  }
+  return(0)
+}

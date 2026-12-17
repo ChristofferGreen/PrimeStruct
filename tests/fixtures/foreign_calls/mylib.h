@@ -49,6 +49,41 @@ Segment c_make_segment(int32_t id);
 int32_t c_segment_total(Segment segment);
 void c_fill_segment(Segment *out);
 
+typedef struct Pair {
+  int32_t a;
+  int32_t b;
+} Pair;
+typedef struct Vec3 {
+  double x;
+  double y;
+  double z;
+} Vec3;
+typedef struct Tri {
+  int32_t a;
+  int32_t b;
+  int32_t c;
+} Tri;
+typedef struct Big {
+  int64_t a;
+  int64_t b;
+  int64_t c;
+} Big;
+typedef struct Half2 {
+  float x;
+  float y;
+} Half2;
+
+Pair c_pair_make(int32_t a);
+int32_t c_pair_sum(Pair pair);
+Vec3 c_vec_make(double x);
+double c_vec_sum(Vec3 vec);
+Tri c_tri_make(int32_t a);
+int32_t c_tri_sum(int32_t first, Tri tri, int32_t last);
+Big c_big_make(int64_t a);
+int64_t c_big_sum(Big big);
+Half2 c_half2_make(float x);
+float c_half2_sum(Half2 value);
+
 #ifdef __cplusplus
 }
 #endif

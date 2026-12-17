@@ -109,8 +109,6 @@ TEST_CASE("validation names the backends that do not run CallForeign") {
   };
   for (const Case &item :
        {Case{primec::IrValidationTarget::Vm, "CallForeign is not supported on the vm yet"},
-        Case{primec::IrValidationTarget::Native,
-             "CallForeign is not supported on the native backend yet"},
         Case{primec::IrValidationTarget::Cpp,
              "CallForeign is not supported on the simple C++ emitters yet"},
         Case{primec::IrValidationTarget::Wasm, "CallForeign"},

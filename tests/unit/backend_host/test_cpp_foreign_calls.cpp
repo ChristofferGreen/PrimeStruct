@@ -155,7 +155,8 @@ TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses 
   const CompileResult vm =
       compile("vm", fixture("c_layout_flat.prime"), scratch("c_layout_vm"), " --c-layout-structs");
   CHECK(vm.status != 0);
-  CHECK(vm.diagnostics.find("--c-layout-structs needs --emit=optcpp or --emit=optexe") !=
+  CHECK(vm.diagnostics.find(
+            "--c-layout-structs needs --emit=optcpp, --emit=optexe or --emit=native") !=
         std::string::npos);
 }
 
@@ -451,6 +452,50 @@ TEST_CASE("a header that disagrees with the declaration fails at C++ compile tim
   CHECK(compiled.status != 0);
   CHECK(compiled.diagnostics.find("conflicting types for 'c_add'") != std::string::npos);
 }
+
+#ifdef PRIMESTRUCT_FOREIGN_MYLIB_DYLIB
+TEST_CASE("native on arm64 calls the C library with the C ABI, structs by value included") {
+  const char *const names[] = {"scalars.prime",
+                               "pointers.prime",
+                               "by_value.prime",
+                               "by_value_classes.prime",
+                               "nested.prime",
+                               "typed_result.prime",
+                               "c_layout_foreign.prime",
+                               "c_layout_nested_foreign.prime"};
+  for (const char *name : names) {
+    CAPTURE(std::string(name));
+    const std::string program = scratch(std::string("native_foreign_") + name);
+    const CompileResult compiled = compile(
+        "native", fixture(name), program, " --link-arg " + quoted(PRIMESTRUCT_FOREIGN_MYLIB_DYLIB));
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(run(quoted(program) + " > /dev/null") == 0);
+  }
+}
+
+TEST_CASE("native on arm64 keeps C layout structs as C bytes, like optexe") {
+  const char *const names[] = {"c_layout_flat.prime",
+                               "c_layout_nested_flat.prime",
+                               "c_layout_array.prime",
+                               "c_layout_array_assign.prime",
+                               "c_layout_reference.prime",
+                               "c_layout_calls.prime",
+                               "c_layout_real_calls.prime"};
+  for (const char *name : names) {
+    CAPTURE(std::string(name));
+    const std::string expected = scratch(std::string("native_c_layout_expected_") + name);
+    const CompileResult optexe =
+        compile("optexe", fixture(name), expected, " --link-arg " + quoted(fixture("mylib.cpp")));
+    REQUIRE_MESSAGE(optexe.status == 0, optexe.diagnostics);
+    const int expectedStatus = run(quoted(expected) + " > /dev/null");
+    const std::string program = scratch(std::string("native_c_layout_") + name);
+    const CompileResult native = compile(
+        "native", fixture(name), program, " --link-arg " + quoted(PRIMESTRUCT_FOREIGN_MYLIB_DYLIB));
+    REQUIRE_MESSAGE(native.status == 0, native.diagnostics);
+    CHECK(run(quoted(program) + " > /dev/null") == expectedStatus);
+  }
+}
+#endif
 
 TEST_CASE("the simple C++ emitters and the VM name CallForeign as unsupported") {
   const CompileResult simple =

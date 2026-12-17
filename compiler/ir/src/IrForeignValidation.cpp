@@ -42,7 +42,13 @@ std::string foreignCallProblem(const IrModule &module,
   case IrValidationTarget::Vm:
     return "CallForeign is not supported on the vm yet";
   case IrValidationTarget::Native:
-    return "CallForeign is not supported on the native backend yet";
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+    break;
+#else
+    return "CallForeign needs the arm64 native backend: the x86_64 native backend has no C calling "
+           "convention "
+           "for foreign calls yet";
+#endif
   case IrValidationTarget::Cpp:
     return "CallForeign is not supported on the simple C++ emitters yet";
   default:
@@ -64,7 +70,11 @@ std::string widthMemoryProblem(const IrInstruction &instruction, IrValidationTar
   case IrValidationTarget::Vm:
     return std::string(name) + " is not supported on the vm yet";
   case IrValidationTarget::Native:
-    return std::string(name) + " is not supported on the native backend yet";
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+    break;
+#else
+    return std::string(name) + " needs the arm64 native backend";
+#endif
   case IrValidationTarget::Cpp:
     return std::string(name) + " is not supported on the simple C++ emitters yet";
   default:
@@ -81,7 +91,11 @@ std::string localBytesProblem(IrValidationTarget target) {
   case IrValidationTarget::Vm:
     return "AddressOfLocalBytes is not supported on the vm yet";
   case IrValidationTarget::Native:
-    return "AddressOfLocalBytes is not supported on the native backend yet";
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+    return "";
+#else
+    return "AddressOfLocalBytes needs the arm64 native backend";
+#endif
   case IrValidationTarget::Cpp:
     return "AddressOfLocalBytes is not supported on the simple C++ emitters yet";
   default:

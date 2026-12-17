@@ -194,8 +194,6 @@ TEST_CASE(
   };
   for (const Case &item :
        {Case{primec::IrValidationTarget::Vm, "StoreWidth is not supported on the vm yet"},
-        Case{primec::IrValidationTarget::Native,
-             "StoreWidth is not supported on the native backend yet"},
         Case{primec::IrValidationTarget::Cpp,
              "StoreWidth is not supported on the simple C++ emitters yet"},
         Case{primec::IrValidationTarget::Wasm, "StoreWidth"},
@@ -306,8 +304,6 @@ TEST_CASE("AddressOfLocalBytes is named unsupported off the optimized C++ emitte
   };
   for (const Case &testCase :
        {Case{primec::IrValidationTarget::Vm, "AddressOfLocalBytes is not supported on the vm yet"},
-        Case{primec::IrValidationTarget::Native,
-             "AddressOfLocalBytes is not supported on the native backend yet"},
         Case{primec::IrValidationTarget::Cpp,
              "AddressOfLocalBytes is not supported on the simple C++ emitters yet"},
         Case{primec::IrValidationTarget::Wasm, "AddressOfLocalBytes"},
