@@ -167,7 +167,7 @@ TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses 
   const CompileResult copy =
       compile("optexe", copyPath, scratch("c_layout_call"), " --c-layout-structs");
   CHECK(copy.status != 0);
-  CHECK(copy.diagnostics.find("TODO-7922") != std::string::npos);
+  CHECK(copy.diagnostics.find("TODO-7925") != std::string::npos);
 }
 
 // A flat layout(c) local in C layout holds a machine address, so code that reads its slots as a struct value must never

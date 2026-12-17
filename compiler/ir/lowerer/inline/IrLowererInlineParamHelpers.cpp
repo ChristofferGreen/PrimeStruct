@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineParamHelpers.h"
+#include "structs/IrLowererCLayoutStruct.h"
 #include "calls/IrLowererReferenceCallAddress.h"
 #include "inline/IrLowererInlinePackedArgs.h"
 #include "inline/IrLowererInlineParamArgumentInfo.h"
@@ -542,6 +543,28 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         return false;
       }
       continue;
+    }
+
+    if (orderedArg != nullptr) {
+      bool boundCLayout = false;
+      std::vector<IrInstruction> cLayoutInstructions;
+      if (!bindCLayoutInlineParameter(param,
+                                      paramInfo,
+                                      *orderedArg,
+                                      callerLocals,
+                                      nextLocal,
+                                      calleeLocals,
+                                      cLayoutInstructions,
+                                      boundCLayout,
+                                      error)) {
+        return false;
+      }
+      if (boundCLayout) {
+        for (const IrInstruction &instruction : cLayoutInstructions) {
+          emitInstruction(instruction.op, instruction.imm);
+        }
+        continue;
+      }
     }
 
     // Uniform-field structs lower as array handles; a copy parameter still gets struct storage.

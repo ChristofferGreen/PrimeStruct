@@ -96,7 +96,7 @@ bool emitLocalRead(const NameLiteralServices &s, const LocalInfo &local) {
   }
   if (local.cLayout != nullptr) {
     s.error = "a layout(c) struct in C layout is read through its fields and location only for now "
-              "(whole-value uses are TODO-7922)";
+              "(returns and calls that are not inlined are TODO-7925 and TODO-7926)";
     return false;
   }
   instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(local.index)});

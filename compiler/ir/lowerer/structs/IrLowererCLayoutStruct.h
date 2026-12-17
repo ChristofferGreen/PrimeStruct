@@ -51,9 +51,6 @@ bool resolveCLayoutPlace(const Expr &expr,
                          CLayoutPlace &place,
                          std::string &error);
 
-// Whether `expr` is a whole struct value held in C layout: the local itself or a nested struct field of one.
-bool isCLayoutStructValue(const Expr &expr, const LocalMap &locals);
-
 // Pushes the machine address of `field` of the struct local `local`.
 void emitCLayoutFieldAddress(std::vector<IrInstruction> &instructions,
                              const LocalInfo &local,
@@ -86,6 +83,19 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
                              const LocalMap &locals,
                              std::vector<IrInstruction> &instructions,
                              std::string &error);
+
+// The parameter `paramInfo` of an inlined call, given the argument `arg`: when `arg` is a whole struct value held in
+// C layout, binds the parameter as a C-layout local of its own holding a copy of the bytes (registered in
+// `calleeLocals`) and sets `bound`; false with `error` when the parameter is not a struct of that type.
+bool bindCLayoutInlineParameter(const Expr &param,
+                                LocalInfo &paramInfo,
+                                const Expr &arg,
+                                const LocalMap &callerLocals,
+                                int32_t &nextLocal,
+                                LocalMap &calleeLocals,
+                                std::vector<IrInstruction> &instructions,
+                                bool &bound,
+                                std::string &error);
 
 // The binding of a flat `layout(c)` struct local in C layout: its bytes are locals of the frame, zeroed, and
 // `Type{...}` stores each field at its offset and width. Nothing when the option is off or the struct is not flat

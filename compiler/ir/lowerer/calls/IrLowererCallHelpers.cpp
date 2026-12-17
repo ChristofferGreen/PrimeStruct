@@ -1,6 +1,5 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "primec/support/CallNames.h"
-#include "structs/IrLowererCLayoutStruct.h"
 
 #include <algorithm>
 #include <cctype>
@@ -765,14 +764,6 @@ bool buildInlineCallOrderedArguments(const Expr &callExpr,
                                      std::string &error) {
   if (!buildInlineCallParameterList(callee, structNames, paramsOut, error)) {
     return false;
-  }
-  // A brace constructor stores its arguments field by field; every other use of one is checked where it is emitted.
-  for (const Expr &arg : callExpr.args()) {
-    if (!callExpr.isBraceConstructor && isCLayoutStructValue(arg, callerLocals)) {
-      error = "a layout(c) struct in C layout is read through its fields and location only for now "
-              "(passing is TODO-7922)";
-      return false;
-    }
   }
   if (callExpr.isMethodCall && !callExpr.args().empty()) {
     const Expr &receiver = callExpr.args().front();

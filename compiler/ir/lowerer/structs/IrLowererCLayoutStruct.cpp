@@ -216,15 +216,6 @@ bool resolveCLayoutPlace(const Expr &expr,
   return true;
 }
 
-bool isCLayoutStructValue(const Expr &expr, const LocalMap &locals) {
-  if (cLayoutLocalOf(expr, locals) != nullptr) {
-    return true;
-  }
-  CLayoutPlace place;
-  std::string ignored;
-  return resolveCLayoutPlace(expr, locals, place, ignored) && place.field->isStruct;
-}
-
 static void emitCLayoutAddress(std::vector<IrInstruction> &instructions,
                                const LocalInfo &local,
                                uint32_t offsetBytes) {
@@ -309,12 +300,58 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
   CLayoutValue source;
   if (!resolveCLayoutStructValue(value, locals, source) || source.sizeBytes != sizeBytes) {
     error = "a layout(c) struct in C layout is assigned from another one only for now (calls are "
-            "TODO-7922): " +
+            "TODO-7925): " +
             targetName;
     return false;
   }
   emitCLayoutCopy(instructions, destination, offsetBytes, source);
   instructions.push_back({IrOpcode::PushI64, 0});
+  return true;
+}
+
+// Reserves the zeroed 8-byte cells (consecutive frame locals, zeroed so the frame covers them) of a C-layout local of `layout` and stores their machine address in `info.index`.
+static void allocCLayoutCells(std::vector<IrInstruction> &instructions,
+                              int32_t &nextLocal,
+                              const std::shared_ptr<const CLayoutStructInfo> &layout,
+                              LocalInfo &info) {
+  const uint32_t cells = layout->sizeBytes == 0 ? 1 : (layout->sizeBytes + 7u) / 8u;
+  const int32_t baseLocal = nextLocal;
+  nextLocal += static_cast<int32_t>(cells);
+  for (uint32_t cell = 0; cell < cells; ++cell) {
+    instructions.push_back({IrOpcode::PushI64, 0});
+    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal) + cell});
+  }
+  info.cLayout = layout;
+  instructions.push_back({IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal)});
+  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+}
+
+bool bindCLayoutInlineParameter(const Expr &param,
+                                LocalInfo &paramInfo,
+                                const Expr &arg,
+                                const LocalMap &callerLocals,
+                                int32_t &nextLocal,
+                                LocalMap &calleeLocals,
+                                std::vector<IrInstruction> &instructions,
+                                bool &bound,
+                                std::string &error) {
+  bound = false;
+  CLayoutValue value;
+  if (!resolveCLayoutStructValue(arg, callerLocals, value)) {
+    return true;
+  }
+  if (paramInfo.kind != LocalInfo::Kind::Value ||
+      value.local->structTypeName != paramInfo.structTypeName ||
+      value.sizeBytes != value.local->cLayout->sizeBytes) {
+    error = "a layout(c) struct in C layout is passed to a parameter of the same struct type only "
+            "for now: " +
+            param.name();
+    return false;
+  }
+  allocCLayoutCells(instructions, nextLocal, value.local->cLayout, paramInfo);
+  emitCLayoutCopy(instructions, paramInfo, 0, value);
+  calleeLocals.emplace(param.name(), paramInfo);
+  bound = true;
   return true;
 }
 
@@ -367,7 +404,7 @@ static bool storeCLayoutConstructor(const StatementServices &s,
         }
         s.error =
             "a nested layout(c) struct in C layout is built with Type{...} or copied from another "
-            "one only for now (calls are TODO-7922): " +
+            "one only for now (calls are TODO-7925): " +
             field->name;
         return false;
       }
@@ -409,23 +446,12 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
   if (!isBuild && !(resolveCLayoutStructValue(init, localsIn, copied) &&
                     copied.sizeBytes == layout->sizeBytes)) {
     s.error = "a layout(c) struct in C layout is built with " + info.structTypeName +
-              "{...} or copied from another one only for now (calls are TODO-7922): " + stmt.name();
+              "{...} or copied from another one only for now (calls are TODO-7925): " + stmt.name();
     return false;
   }
   std::vector<IrInstruction> &instructions = s.function.instructions;
-  // The bytes are consecutive 8-byte locals, zeroed so the frame covers them; the machine address of the first one is
-  // the local's value.
-  const uint32_t cells = (layout->sizeBytes + 7u) / 8u;
-  const int32_t baseLocal = s.nextLocal;
-  s.nextLocal += static_cast<int32_t>(cells == 0 ? 1 : cells);
-  for (uint32_t cell = 0; cell < (cells == 0 ? 1 : cells); ++cell) {
-    instructions.push_back({IrOpcode::PushI64, 0});
-    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(baseLocal) + cell});
-  }
   info.index = s.nextLocal++;
-  info.cLayout = layout;
-  instructions.push_back({IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal)});
-  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+  allocCLayoutCells(instructions, s.nextLocal, layout, info);
   if (isBuild) {
     if (!storeCLayoutConstructor(s, init, *callee, "", info, localsIn)) {
       return false;

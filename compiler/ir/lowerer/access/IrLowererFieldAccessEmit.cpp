@@ -385,7 +385,7 @@ bool FieldAccessEmitter::emit() {
     if (place.field->isStruct) {
       s_.error =
           "a nested layout(c) struct in C layout is read through its fields and location only for "
-          "now (whole-value uses are TODO-7922): " +
+          "now (returns and calls that are not inlined are TODO-7925 and TODO-7926): " +
           place.field->name;
       return false;
     }

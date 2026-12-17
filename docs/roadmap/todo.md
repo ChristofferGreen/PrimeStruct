@@ -1199,19 +1199,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [~] TODO-7922: A C-layout `layout(c)` struct is passed to an inlined PrimeStruct call by value
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-17
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
-  - parallel_track: ffi-core
-  - scope: Under `--c-layout-structs`, an inlined call (`read_x(a)`, `read_x(w.inner)`) whose parameter is a flat `layout(c)` struct binds the parameter as its own C-layout local holding a byte copy of the argument (as a slot struct is copied today); an argument of another type for such a parameter stays a diagnostic. Returns and call results are TODO-7925; calls that are not inlined are TODO-7926.
-  - acceptance:
-    - a struct passed to an inlined function is read there and the source is unchanged, with the same answers as on the VM
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: parameters of inlined calls; returns are TODO-7925 and real calls TODO-7926.
-
 - [ ] TODO-7925: A C-layout `layout(c)` struct is returned from an inlined PrimeStruct call
   - owner: ai
   - status: blocked
