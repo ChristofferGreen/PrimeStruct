@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererNativeTailArrayVectorTarget.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -246,22 +247,16 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
         return true;
       }
     }
-    if (const auto *bindingFact =
-            ir_lowerer::findSemanticProductBindingFact(semanticIndex, targetCallExpr);
-        bindingFact != nullptr &&
-        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(bindingFact->bindingTypeText,
-                                                                   bindingFact->bindingTypeTextId,
-                                                                   bindingFact->bindingTypeId,
-                                                                   targetInfoOut)) {
+    if (std::string factTypeText;
+        ir_lowerer::findHirBindingFactTypeText(targetCallExpr, factTypeText) &&
+        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
+            factTypeText, InvalidSymbolId, InvalidTypeId, targetInfoOut)) {
       return true;
     }
-    if (const auto *localAutoFact = ir_lowerer::findSemanticProductLocalAutoFact(
-            semanticProgram, semanticIndex, targetCallExpr);
-        localAutoFact != nullptr &&
-        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(localAutoFact->bindingTypeText,
-                                                                   localAutoFact->bindingTypeTextId,
-                                                                   localAutoFact->bindingTypeId,
-                                                                   targetInfoOut)) {
+    if (std::string factTypeText;
+        ir_lowerer::findHirLocalAutoTypeText(targetCallExpr, factTypeText) &&
+        tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(
+            factTypeText, InvalidSymbolId, InvalidTypeId, targetInfoOut)) {
       return true;
     }
     return false;

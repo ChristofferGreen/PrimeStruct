@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -301,6 +302,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
   addPayloadBindingFact(semanticProgram, 7602, "payload", "bool");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo stalePayload;
   stalePayload.kind = primec::ir_lowerer::LocalInfo::Kind::Value;

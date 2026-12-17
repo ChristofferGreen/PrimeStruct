@@ -461,6 +461,7 @@ TEST_CASE("ir lowerer statement binding helper consumes semantic-product index d
 
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
           bindingExpr,
@@ -521,6 +522,7 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic initializer bind
 
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
           bindingExpr,

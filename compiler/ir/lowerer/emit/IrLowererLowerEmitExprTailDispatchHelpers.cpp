@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererLowerEmitExprTailDispatchHelpers.h"
 
 #include "inference/IrLowererHirReturnFacts.h"
@@ -398,11 +399,10 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
                    (ir_lowerer::findSemanticProductCollectionSpecialization(
                         *canonicalKeyValueHelperSemanticIndexPtr, receiverExpr) != nullptr ||
                     ir_lowerer::findSemanticProductQueryFact(
-                        semanticProgram, *canonicalKeyValueHelperSemanticIndexPtr, receiverExpr) != nullptr ||
-                    ir_lowerer::findSemanticProductBindingFact(
-                        *canonicalKeyValueHelperSemanticIndexPtr, receiverExpr) != nullptr ||
-                    ir_lowerer::findSemanticProductLocalAutoFact(
-                        semanticProgram, *canonicalKeyValueHelperSemanticIndexPtr, receiverExpr) != nullptr);
+                        semanticProgram, *canonicalKeyValueHelperSemanticIndexPtr, receiverExpr) !=
+                        nullptr ||
+                    ir_lowerer::hasHirBindingFact(receiverExpr) ||
+                    ir_lowerer::hasHirLocalAutoFact(receiverExpr));
           };
           const auto receiverKeyValueTargetInfo =
               ir_lowerer::resolveCollectionPairTypeInfo(

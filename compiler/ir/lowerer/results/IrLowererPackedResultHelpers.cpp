@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -69,15 +70,7 @@ bool resolveSemanticProductResultOkPayloadInfo(
 
   std::string bindingTypeText;
   TypeId bindingTypeId = InvalidTypeId;
-  if (const auto *bindingFact = findSemanticProductBindingFact(
-          *semanticProductTargets, payloadExpr);
-      bindingFact != nullptr) {
-    bindingTypeText = resolveSemanticProductPayloadTypeText(
-        *semanticProductTargets,
-        bindingFact->bindingTypeText,
-        bindingFact->bindingTypeTextId);
-    bindingTypeId = bindingFact->bindingTypeId;
-  }
+  findHirBindingFactTypeText(payloadExpr, bindingTypeText);
   if (bindingTypeText.empty()) {
     if (const auto *queryFact = findSemanticProductQueryFact(
             *semanticProductTargets, payloadExpr);

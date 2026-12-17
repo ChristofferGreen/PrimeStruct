@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -498,6 +499,7 @@ TEST_CASE("ir lowerer native unsupported count diagnostics prefer semantic facts
           primec::semanticProgramInternCallTargetString(semanticProgram, "vector<i32>"),
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(8102, 1);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   std::vector<primec::IrInstruction> instructions;
   auto emitInstruction = [&](primec::IrOpcode op, uint64_t imm) {

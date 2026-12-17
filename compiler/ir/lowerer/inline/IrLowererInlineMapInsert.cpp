@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "inline/IrLowererInlineMapInsert.h"
 
 #include "calls/IrLowererFunctionAddress.h"
@@ -206,18 +207,14 @@ public:
         return true;
       }
     }
-    if (const auto *bindingFact =
-            findSemanticProductBindingFact(semanticTargets.semanticIndex, receiverExpr);
-        bindingFact != nullptr && tryApplySemanticMapTypeText(bindingFact->bindingTypeTextId,
-                                                              bindingFact->bindingTypeText,
-                                                              infoOut)) {
+    if (std::string factTypeText;
+        findHirBindingFactTypeText(receiverExpr, factTypeText) &&
+        tryApplySemanticMapTypeText(InvalidSymbolId, factTypeText, infoOut)) {
       return true;
     }
-    if (const auto *localAutoFact = findSemanticProductLocalAutoFact(
-            callResolutionAdapters.semanticProgram, semanticTargets.semanticIndex, receiverExpr);
-        localAutoFact != nullptr && tryApplySemanticMapTypeText(localAutoFact->bindingTypeTextId,
-                                                                localAutoFact->bindingTypeText,
-                                                                infoOut)) {
+    if (std::string factTypeText;
+        findHirLocalAutoTypeText(receiverExpr, factTypeText) &&
+        tryApplySemanticMapTypeText(InvalidSymbolId, factTypeText, infoOut)) {
       return true;
     }
     return false;

@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -745,6 +746,7 @@ TEST_CASE("ir lowerer setup inference helper prefers semantic binding facts for 
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(321, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   const primec::ir_lowerer::LocalInfo::ValueKind kind =
       primec::ir_lowerer::inferBodyValueKindWithLocalsScaffolding(

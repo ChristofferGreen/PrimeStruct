@@ -1220,6 +1220,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic Result.o
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(803, 0);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.semanticProgram = &semanticProgram;

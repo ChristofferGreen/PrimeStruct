@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererLowerEmitExprPrintArg.h"
 
 #include "access/IrLowererCountAccessHelpers.h"
@@ -41,15 +42,14 @@ bool emitPrintArgImpl(
         target.name() != entryArgsName) {
       return false;
     }
-    const auto *bindingFact = findSemanticProductBindingFact(
-        callResolutionAdaptersIn.semanticProductTargets.semanticIndex, target);
-    if (bindingFact == nullptr) {
+    std::string factName;
+    std::string factSiteKind;
+    std::string factTypeText;
+    if (!findHirBindingFactSite(target, factName, factSiteKind, factTypeText)) {
       return false;
     }
-    return bindingFact->name == entryArgsName &&
-           bindingFact->bindingTypeText == "array<string>" &&
-           (bindingFact->siteKind == "parameter" ||
-            bindingFact->siteKind == "parameter-reference");
+    return factName == entryArgsName && factTypeText == "array<string>" &&
+           (factSiteKind == "parameter" || factSiteKind == "parameter-reference");
   };
   if (arg.kind() == Expr::Kind::Call) {
     std::string accessName;

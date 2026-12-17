@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -831,6 +832,7 @@ TEST_CASE("ir lowerer result helpers use semantic binding facts for direct Resul
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(364, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo localPayload;
   localPayload.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -861,6 +863,7 @@ TEST_CASE("ir lowerer result helpers use semantic binding facts for direct Resul
   primec::SemanticProgram missingSemanticProgram;
   const auto missingTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   out = {};
   fallbackCalled = false;
   CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(okExpr,

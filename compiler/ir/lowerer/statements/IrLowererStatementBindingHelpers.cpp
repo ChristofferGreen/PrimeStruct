@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 
 #include <algorithm>
@@ -734,21 +735,18 @@ bool inferCallParameterLocalInfo(const Expr &param,
     bool hasElementTypeText = extractArgsPackElementTypeText(param, elementTypeText);
     if (!hasElementTypeText && semanticProgram != nullptr && semanticIndex != nullptr &&
         param.semanticNodeId != 0) {
-      const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, param);
-      const std::string bindingTypeText =
-          bindingFact != nullptr
-              ? resolveSemanticBindingTypeText(semanticProgram, *bindingFact)
-              : std::string{};
-      if (bindingFact == nullptr || bindingTypeText.empty()) {
+      std::string bindingTypeText;
+      const bool hasBindingFact = findHirBindingFactTypeText(param, bindingTypeText);
+      if (!hasBindingFact || bindingTypeText.empty()) {
         error = "missing semantic-product args-pack binding type: " +
                 (param.name().empty() ? std::string("<unnamed>") : param.name());
         return false;
       }
       hasElementTypeText = extractArgsPackElementTypeTextFromTypeText(
-          bindingTypeText, elementTypeText, semanticProgram, bindingFact->bindingTypeId);
+          bindingTypeText, elementTypeText, semanticProgram, InvalidTypeId);
       if (hasElementTypeText) {
         elementTypeId = semanticTypeRefArgId(
-            semanticProgram, bindingFact->bindingTypeId, trimTemplateTypeText(bindingTypeText), 0);
+            semanticProgram, InvalidTypeId, trimTemplateTypeText(bindingTypeText), 0);
       }
       if (!hasElementTypeText) {
         error = "incomplete semantic-product args-pack binding type: " +

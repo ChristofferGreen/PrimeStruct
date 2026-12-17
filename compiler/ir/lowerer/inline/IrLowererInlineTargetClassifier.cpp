@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "inline/IrLowererInlineTargetClassifier.h"
 
 #include <algorithm>
@@ -252,17 +253,11 @@ InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &
                                      queryFact->receiverBindingTypeText,
                                      queryFact->receiverBindingTypeId));
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndexPtr, targetExpr);
-      bindingFact != nullptr) {
-    return classifyInlineVectorTypeText(
-        bindingFact->bindingTypeTextId, bindingFact->bindingTypeText, bindingFact->bindingTypeId);
+  if (std::string factTypeText; findHirBindingFactTypeText(targetExpr, factTypeText)) {
+    return classifyInlineVectorTypeText(InvalidSymbolId, factTypeText, InvalidTypeId);
   }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFact(semanticProgram, *semanticIndexPtr, targetExpr);
-      localAutoFact != nullptr) {
-    return classifyInlineVectorTypeText(localAutoFact->bindingTypeTextId,
-                                        localAutoFact->bindingTypeText,
-                                        localAutoFact->bindingTypeId);
+  if (std::string factTypeText; findHirLocalAutoTypeText(targetExpr, factTypeText)) {
+    return classifyInlineVectorTypeText(InvalidSymbolId, factTypeText, InvalidTypeId);
   }
   return InlineVectorTargetFact::Unknown;
 }
@@ -340,17 +335,14 @@ bool InlineTargetClassifier::isRawBuiltinSoaVectorTarget(const Expr &targetExpr)
              isInlineRawBuiltinSoaVectorTypeText(queryFact->receiverBindingTypeTextId,
                                                  queryFact->receiverBindingTypeText);
     }
-    if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndexPtr, targetExpr);
-        bindingFact != nullptr &&
-        isInlineRawBuiltinSoaVectorTypeText(bindingFact->bindingTypeTextId,
-                                            bindingFact->bindingTypeText)) {
+    if (std::string factTypeText;
+        findHirBindingFactTypeText(targetExpr, factTypeText) &&
+        isInlineRawBuiltinSoaVectorTypeText(InvalidSymbolId, factTypeText)) {
       return true;
     }
-    if (const auto *localAutoFact =
-            findSemanticProductLocalAutoFact(semanticProgram, *semanticIndexPtr, targetExpr);
-        localAutoFact != nullptr &&
-        isInlineRawBuiltinSoaVectorTypeText(localAutoFact->bindingTypeTextId,
-                                            localAutoFact->bindingTypeText)) {
+    if (std::string factTypeText;
+        findHirLocalAutoTypeText(targetExpr, factTypeText) &&
+        isInlineRawBuiltinSoaVectorTypeText(InvalidSymbolId, factTypeText)) {
       return true;
     }
   }
@@ -471,17 +463,11 @@ InlineTargetClassifier::classifyInlineCollectionAccessTargetFromSemanticFacts(
                                                queryFact->receiverBindingTypeText,
                                                queryFact->receiverBindingTypeId));
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndexPtr, targetExpr);
-      bindingFact != nullptr) {
-    return classifyInlineCollectionAccessTypeText(
-        bindingFact->bindingTypeTextId, bindingFact->bindingTypeText, bindingFact->bindingTypeId);
+  if (std::string factTypeText; findHirBindingFactTypeText(targetExpr, factTypeText)) {
+    return classifyInlineCollectionAccessTypeText(InvalidSymbolId, factTypeText, InvalidTypeId);
   }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFact(semanticProgram, *semanticIndexPtr, targetExpr);
-      localAutoFact != nullptr) {
-    return classifyInlineCollectionAccessTypeText(localAutoFact->bindingTypeTextId,
-                                                  localAutoFact->bindingTypeText,
-                                                  localAutoFact->bindingTypeId);
+  if (std::string factTypeText; findHirLocalAutoTypeText(targetExpr, factTypeText)) {
+    return classifyInlineCollectionAccessTypeText(InvalidSymbolId, factTypeText, InvalidTypeId);
   }
   return InlineCollectionAccessTargetFact::Unknown;
 }

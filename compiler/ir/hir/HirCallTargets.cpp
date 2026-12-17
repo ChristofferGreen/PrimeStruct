@@ -114,6 +114,9 @@ void publishBindingTypes(HirModule &module, const SemanticProgram &semanticProgr
       HirPublishedBindingType &entry = module.publishedBindingTypes[fact.semanticNodeId];
       entry.hasBindingFact = true;
       entry.bindingTypeTextId = textId;
+      entry.bindingNameId = fact.name.empty() ? InvalidSymbolId : module.symbols.intern(fact.name);
+      entry.bindingSiteKindId =
+          fact.siteKind.empty() ? InvalidSymbolId : module.symbols.intern(fact.siteKind);
     }
     if (fact.sourceLine > 0 && fact.sourceColumn > 0) {
       module.publishedBindingTypesByPosition.emplace(

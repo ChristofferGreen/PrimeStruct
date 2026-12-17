@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementCallHelpers.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -125,20 +126,14 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
                                         queryFact->receiverBindingTypeText);
     }
 
-    if (const auto *bindingFact =
-            findSemanticProductBindingFact(*semanticIndex, receiverExpr);
-        bindingFact != nullptr) {
+    if (std::string factTypeText; findHirBindingFactTypeText(receiverExpr, factTypeText)) {
       hasSemanticSoaVectorFactOut = true;
-      return tryResolveSemanticTypeText(bindingFact->bindingTypeTextId,
-                                        bindingFact->bindingTypeText);
+      return tryResolveSemanticTypeText(InvalidSymbolId, factTypeText);
     }
 
-    if (const auto *localAutoFact =
-            findSemanticProductLocalAutoFact(semanticProgram, *semanticIndex, receiverExpr);
-        localAutoFact != nullptr) {
+    if (std::string factTypeText; findHirLocalAutoTypeText(receiverExpr, factTypeText)) {
       hasSemanticSoaVectorFactOut = true;
-      return tryResolveSemanticTypeText(localAutoFact->bindingTypeTextId,
-                                        localAutoFact->bindingTypeText);
+      return tryResolveSemanticTypeText(InvalidSymbolId, factTypeText);
     }
   }
 
@@ -259,19 +254,14 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSem
       return std::nullopt;
     }
 
-    if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, bufferExpr);
-        bindingFact != nullptr) {
+    if (std::string factTypeText; findHirBindingFactTypeText(bufferExpr, factTypeText)) {
       hasSemanticBufferFactOut = true;
-      return tryResolveSemanticTypeText(bindingFact->bindingTypeTextId,
-                                        bindingFact->bindingTypeText);
+      return tryResolveSemanticTypeText(InvalidSymbolId, factTypeText);
     }
 
-    if (const auto *localAutoFact =
-            findSemanticProductLocalAutoFact(semanticProgram, *semanticIndex, bufferExpr);
-        localAutoFact != nullptr) {
+    if (std::string factTypeText; findHirLocalAutoTypeText(bufferExpr, factTypeText)) {
       hasSemanticBufferFactOut = true;
-      return tryResolveSemanticTypeText(localAutoFact->bindingTypeTextId,
-                                        localAutoFact->bindingTypeText);
+      return tryResolveSemanticTypeText(InvalidSymbolId, factTypeText);
     }
   }
 
@@ -369,19 +359,14 @@ static std::optional<LocalInfo::ValueKind> resolveStatementValueKindFromSemantic
     return valueKind;
   };
 
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, expr);
-      bindingFact != nullptr) {
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText)) {
     hasSemanticValueFactOut = true;
-    return tryResolveSemanticTypeText(bindingFact->bindingTypeTextId,
-                                      bindingFact->bindingTypeText);
+    return tryResolveSemanticTypeText(InvalidSymbolId, factTypeText);
   }
 
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFact(semanticProgram, *semanticIndex, expr);
-      localAutoFact != nullptr) {
+  if (std::string factTypeText; findHirLocalAutoTypeText(expr, factTypeText)) {
     hasSemanticValueFactOut = true;
-    return tryResolveSemanticTypeText(localAutoFact->bindingTypeTextId,
-                                      localAutoFact->bindingTypeText);
+    return tryResolveSemanticTypeText(InvalidSymbolId, factTypeText);
   }
 
   if (const auto *queryFact = findSemanticProductQueryFact(semanticProgram, *semanticIndex, expr);

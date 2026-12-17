@@ -94,6 +94,9 @@ struct HirSumVariant {
 struct HirPublishedBindingType {
   bool hasBindingFact = false;
   SymbolId bindingTypeTextId = InvalidSymbolId;
+  // The binding fact's name and site kind (`local`, `parameter`, `parameter-reference`).
+  SymbolId bindingNameId = InvalidSymbolId;
+  SymbolId bindingSiteKindId = InvalidSymbolId;
   bool hasLocalAutoFact = false;
   SymbolId localAutoTypeTextId = InvalidSymbolId;
 };

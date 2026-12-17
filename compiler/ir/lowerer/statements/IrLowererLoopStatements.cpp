@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererLoopStatements.h"
 
 #include <functional>
@@ -59,19 +60,8 @@ bool declareForConditionBinding(const Expr &cond,
   const Expr *conditionBindingForDeclaration = &cond;
   if (callResolutionAdapters.semanticProgram != nullptr && cond.semanticNodeId != 0 &&
       isSemanticForConditionBindingCandidate(cond)) {
-    const SemanticProgramBindingFact *bindingFact =
-        findSemanticProductBindingFact(callResolutionAdapters.semanticProductTargets, cond);
     std::string bindingTypeText;
-    if (bindingFact != nullptr) {
-      if (bindingFact->bindingTypeTextId != InvalidSymbolId) {
-        bindingTypeText = std::string(semanticProgramResolveCallTargetString(
-            *callResolutionAdapters.semanticProgram, bindingFact->bindingTypeTextId));
-      }
-      if (bindingTypeText.empty()) {
-        bindingTypeText = bindingFact->bindingTypeText;
-      }
-      bindingTypeText = trimTemplateTypeText(bindingTypeText);
-    }
+    findHirBindingFactTypeText(cond, bindingTypeText);
     if (bindingTypeText.empty()) {
       const std::string scopePath =
           activeInlineContext != nullptr ? activeInlineContext->defPath : function.name;
@@ -83,7 +73,7 @@ bool declareForConditionBinding(const Expr &cond,
     semanticForConditionBindingExpr.markRewritten();
     semanticForConditionBindingExpr.mutableTransforms().clear();
     Transform bindingTypeTransform = makeSemanticTypeTransform(
-        callResolutionAdapters.semanticProgram, bindingFact->bindingTypeId, bindingTypeText);
+        callResolutionAdapters.semanticProgram, InvalidTypeId, bindingTypeText);
     semanticForConditionBindingExpr.mutableTransforms().push_back(std::move(bindingTypeTransform));
     conditionBindingForDeclaration = &semanticForConditionBindingExpr;
   }

@@ -45,6 +45,38 @@ inline bool findHirBindingFactTypeText(const Expr &expr, std::string &textOut) {
   return true;
 }
 
+// Whether the node carries a binding fact / a local-auto fact, whatever its text.
+inline bool hasHirBindingFact(const Expr &expr) {
+  const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
+  return entry != nullptr && entry->hasBindingFact;
+}
+
+inline bool hasHirLocalAutoFact(const Expr &expr) {
+  const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
+  return entry != nullptr && entry->hasLocalAutoFact;
+}
+
+// A binding fact of the node with its name, site kind and type text.
+inline bool findHirBindingFactSite(const Expr &expr,
+                                   std::string &nameOut,
+                                   std::string &siteKindOut,
+                                   std::string &textOut) {
+  nameOut.clear();
+  siteKindOut.clear();
+  if (!findHirBindingFactTypeText(expr, textOut)) {
+    return false;
+  }
+  const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
+  const HirIndex &index = *currentHirIndex();
+  if (entry->bindingNameId != InvalidSymbolId) {
+    nameOut = std::string(index.module().resolveSymbol(entry->bindingNameId));
+  }
+  if (entry->bindingSiteKindId != InvalidSymbolId) {
+    siteKindOut = std::string(index.module().resolveSymbol(entry->bindingSiteKindId));
+  }
+  return true;
+}
+
 // A local-auto fact of the node (a declaration without a spelled type).
 inline bool findHirLocalAutoTypeText(const Expr &expr, std::string &textOut) {
   textOut.clear();

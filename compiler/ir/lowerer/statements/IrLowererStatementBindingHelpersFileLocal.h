@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererStatementBindingHelpers*.cpp units (split out of
 // IrLowererStatementBindingHelpers.cpp without changes).
+#include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include <algorithm>
 #include <cctype>
@@ -41,19 +42,6 @@ inline bool isSpecializedExperimentalMapTypeText(const std::string &typeText) {
     normalized.insert(normalized.begin(), '/');
   }
   return normalized.rfind(keyValueStorageStructRootPath() + "__", 0) == 0;
-}
-
-inline std::string resolveSemanticBindingTypeText(const SemanticProgram *semanticProgram,
-                                           const SemanticProgramBindingFact &bindingFact) {
-  if (semanticProgram != nullptr && bindingFact.bindingTypeTextId != InvalidSymbolId) {
-    std::string resolvedTypeText = std::string(
-        semanticProgramResolveCallTargetString(*semanticProgram,
-                                               bindingFact.bindingTypeTextId));
-    if (!resolvedTypeText.empty()) {
-      return trimTemplateTypeText(resolvedTypeText);
-    }
-  }
-  return trimTemplateTypeText(bindingFact.bindingTypeText);
 }
 
 inline std::string resolveSemanticTryValueTypeText(const SemanticProgram *semanticProgram,
@@ -644,17 +632,10 @@ inline bool populateBindingTypeInfoFromSemanticBindingFact(
   if (semanticIndex == nullptr || expr.semanticNodeId == 0) {
     return false;
   }
-  const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, expr);
-  const std::string bindingTypeText =
-      bindingFact != nullptr
-          ? resolveSemanticBindingTypeText(semanticProgram, *bindingFact)
-          : std::string{};
-  if (bindingFact == nullptr || bindingTypeText.empty() ||
-      !populateBindingTypeInfoFromTypeText(bindingTypeText,
-                                           resolveDefinitionCall,
-                                           infoOut,
-                                           semanticProgram,
-                                           bindingFact->bindingTypeId)) {
+  std::string bindingTypeText;
+  if (!findHirBindingFactTypeText(expr, bindingTypeText) || bindingTypeText.empty() ||
+      !populateBindingTypeInfoFromTypeText(
+          bindingTypeText, resolveDefinitionCall, infoOut, semanticProgram, InvalidTypeId)) {
     return false;
   }
 

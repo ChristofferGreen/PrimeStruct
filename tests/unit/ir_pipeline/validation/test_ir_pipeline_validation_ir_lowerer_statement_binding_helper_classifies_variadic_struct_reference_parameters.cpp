@@ -498,6 +498,7 @@ TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack b
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(9101, 0);
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo info;
   info.index = 14;
@@ -609,6 +610,7 @@ TEST_CASE("ir lowerer statement binding helper rejects incomplete semantic args-
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(9103, 0);
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo info;
   std::string error;
@@ -1339,6 +1341,7 @@ TEST_CASE(
   addSemanticBindingFact(semanticProgram, init.semanticNodeId, "i64");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -1392,6 +1395,7 @@ TEST_CASE(
   addSemanticBindingFact(semanticProgram, init.semanticNodeId, "Pointer</pkg/Pair>");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -1448,6 +1452,7 @@ TEST_CASE(
   addSemanticBindingFact(semanticProgram, init.semanticNodeId, "Reference</pkg/Pair>");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
@@ -1497,6 +1502,7 @@ TEST_CASE(
   addSemanticBindingFact(semanticProgram, init.semanticNodeId, "vector<f64>");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(

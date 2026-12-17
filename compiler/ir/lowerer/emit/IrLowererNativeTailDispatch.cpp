@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 
 #include "access/IrLowererCountAccessClassifiers.h"
@@ -432,19 +433,10 @@ std::optional<bool> classifyNativeTailSemanticVectorTarget(
                                       collectionFact->collectionFamily));
     return family == "vector";
   }
-  if (const auto *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, target)) {
+  if (std::string factTypeText; findHirBindingFactTypeText(target, factTypeText) ||
+                                findHirLocalAutoTypeText(target, factTypeText)) {
     return classifyNativeTailVectorTargetType(
-        resolveNativeTailSemanticText(*semanticProgram,
-                                      bindingFact->bindingTypeTextId,
-                                      bindingFact->bindingTypeText));
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFact(semanticProgram, *semanticIndex, target)) {
-    return classifyNativeTailVectorTargetType(
-        resolveNativeTailSemanticText(*semanticProgram,
-                                      localAutoFact->bindingTypeTextId,
-                                      localAutoFact->bindingTypeText));
+        resolveNativeTailSemanticText(*semanticProgram, InvalidSymbolId, factTypeText));
   }
   if (const auto *queryFact =
           findSemanticProductQueryFact(semanticProgram, *semanticIndex, target)) {

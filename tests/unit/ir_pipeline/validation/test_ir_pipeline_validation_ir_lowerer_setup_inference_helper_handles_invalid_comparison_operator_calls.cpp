@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_transform_binding_fixture.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
@@ -361,6 +362,7 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic temporary facts"
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(111, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::Expr stmt;
   stmt.setName("values");

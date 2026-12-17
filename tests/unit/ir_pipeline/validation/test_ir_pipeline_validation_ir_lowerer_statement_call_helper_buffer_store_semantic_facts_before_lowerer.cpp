@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -170,6 +171,7 @@ TEST_CASE("ir lowerer buffer_store target kind uses semantic facts before stale 
   addQueryFact(7204, "Pointer<Buffer<u64>>");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::Expr indexExpr;
   indexExpr.setKind(primec::Expr::Kind::Literal);
@@ -393,6 +395,7 @@ TEST_CASE("ir lowerer dispatch dimensions use semantic facts before expression i
   addBindingFact(7304, "bad", "u64");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::Definition kernelDef;
   kernelDef.fullPath = "/main/Kernel";
@@ -1278,6 +1281,7 @@ TEST_CASE("ir lowerer SoA helper dispatch uses semantic receiver facts before st
   addBindingFact(7605, "notASoa", "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalMap staleLocals;
   auto addStaleLocalSoa = [&](const std::string &name) {

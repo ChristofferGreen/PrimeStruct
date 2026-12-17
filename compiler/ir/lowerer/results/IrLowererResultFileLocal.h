@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererResultHelpers*.cpp units (split out of
 // IrLowererResultHelpers.cpp without changes, ticket).
+#include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
@@ -317,28 +318,11 @@ inline bool resolveSemanticBindingResultInfoWithPresence(const Expr &expr,
   if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
     return false;
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, expr)) {
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
+                                findHirLocalAutoTypeText(expr, factTypeText)) {
     hasSemanticBindingOut = true;
     return applySemanticResultTypeText(
-        resolveSemanticResultFactText(
-            *semanticProgram,
-            bindingFact->bindingTypeText,
-            bindingFact->bindingTypeTextId),
-        out,
-        semanticProgram,
-        allowPointerLikeResultTarget);
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, expr)) {
-    hasSemanticBindingOut = true;
-    return applySemanticResultTypeText(
-        resolveSemanticResultFactText(
-            *semanticProgram,
-            localAutoFact->bindingTypeText,
-            localAutoFact->bindingTypeTextId),
-        out,
-        semanticProgram,
-        allowPointerLikeResultTarget);
+        factTypeText, out, semanticProgram, allowPointerLikeResultTarget);
   }
   return false;
 }
