@@ -723,9 +723,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - blocked_on: TODO-7916, TODO-7917, TODO-7918 (the remaining `core/` adapter reads and plumbing are deleted here after they land)
   - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
 
-- [ ] TODO-7917: Binding readers in statements/, inline/, emit/, results/ (TODO-7886 split)
+- [~] TODO-7917: Binding readers in statements/, inline/, emit/, results/ (TODO-7886 split)
   - owner: ai
   - status: blocked
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-17
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7886
   - parallel_track: gemini-audit
