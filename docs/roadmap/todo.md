@@ -1196,20 +1196,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [~] TODO-7921: Copy and move of a whole C-layout `layout(c)` struct is a byte copy
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7919
-  - created_at: 2026-12-17
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
-  - parallel_track: ffi-core
-  - scope: Under `--c-layout-structs`, `[S] b{a}`, `assign(b, a)`, and `move`/`take` of a C-layout local copy `totalSizeBytes` (a `memcpy`-like loop of `LoadWidth`/`StoreWidth` of u64 cells, or a new copy opcode if cheaper) instead of being diagnosed; the destination is a fresh C-layout local.
-  - acceptance:
-    - a copied and an assigned struct are independent of the source and equal to it
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: copy and move between locals; passing is TODO-7922.
-
 - [ ] TODO-7922: A C-layout `layout(c)` struct is passed to and returned from PrimeStruct functions
   - owner: ai
   - status: blocked

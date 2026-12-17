@@ -158,14 +158,16 @@ TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses 
   CHECK(vm.status != 0);
   CHECK(vm.diagnostics.find("--c-layout-structs needs --emit=optcpp or --emit=optexe") !=
         std::string::npos);
-  const std::string copyPath = scratch("c_layout_copy.prime");
-  std::ofstream(copyPath) << "[struct layout(c)]\nSample {\n  [i32] x{0}\n}\n"
-                             "[effects(none), return<int>]\nmain() {\n"
-                             "  [Sample mut] a{Sample{[x] 1}}\n  [Sample] b{a}\n  return(b.x)\n}\n";
+  const std::string copyPath = scratch("c_layout_call.prime");
+  std::ofstream(copyPath)
+      << "[struct layout(c)]\nSample {\n  [i32] x{0}\n}\n"
+         "[effects(none), return<Sample>]\nmake() {\n  return(Sample{[x] 1})\n}\n"
+         "[effects(none), return<int>]\nmain() {\n"
+         "  [Sample] b{make()}\n  return(b.x)\n}\n";
   const CompileResult copy =
-      compile("optexe", copyPath, scratch("c_layout_copy"), " --c-layout-structs");
+      compile("optexe", copyPath, scratch("c_layout_call"), " --c-layout-structs");
   CHECK(copy.status != 0);
-  CHECK(copy.diagnostics.find("TODO-7921") != std::string::npos);
+  CHECK(copy.diagnostics.find("TODO-7922") != std::string::npos);
 }
 
 // A flat layout(c) local in C layout holds a machine address, so code that reads its slots as a struct value must never
@@ -205,10 +207,7 @@ TEST_CASE(
     const char *body;
   };
   const Use uses[] = {
-      {"copy", "  [Sample] b{a}\n  return(b.x)\n"},
-      {"move", "  [Sample] b{move(a)}\n  return(b.x)\n"},
       {"assign_value", "  assign(a, Sample{[x] 5, [y] 6})\n  return(a.x)\n"},
-      {"assign_local", "  [Sample mut] b{Sample{}}\n  assign(b, a)\n  return(b.x)\n"},
       {"inline_call", "  return(read_x(a))\n"},
       {"recursive_call", "  return(read_deep(a, 2))\n"},
       {"return_value", "  return(make_sample().x)\n"},
@@ -216,9 +215,9 @@ TEST_CASE(
       {"array_element", "  [array<Sample>] v{array<Sample>(a)}\n  return(v.count())\n"},
       {"conditional_value", "  [Sample] b{if(true) { a } else { a }}\n  return(b.x)\n"},
       {"borrowed_whole", "  [Sample] b{dereference(location(a))}\n  return(b.x)\n"},
-      {"nested_struct_read",
-       "  [Wrapper mut] w{Wrapper{[inner] Sample{[x] 1}}}\n  [Sample] b{w.inner}\n  return(b.x)\n"},
-      {"nested_from_local", "  [Wrapper mut] w{Wrapper{[inner] a}}\n  return(w.inner.x)\n"},
+      {"call_initializer", "  [Sample] b{make_sample()}\n  return(b.x)\n"},
+      {"nested_call_initializer",
+       "  [Wrapper mut] w{Wrapper{[inner] make_sample()}}\n  return(w.inner.x)\n"},
   };
   for (const Use &use : uses) {
     CAPTURE(use.name);
@@ -234,18 +233,33 @@ TEST_CASE(
   }
 }
 
-// The compiler expands these struct-valued forms into field-wise code before lowering, so they never read a struct's
-// slots: they must give the VM's answer.
-TEST_CASE("a nested layout(c) struct passed or assigned whole gives the VM's answer in C layout") {
+TEST_CASE(
+    "copies, moves and assigns of layout(c) structs in C layout are independent byte copies") {
   const char *const bodies[] = {
-      "  [Wrapper mut] w{Wrapper{[inner] Sample{[x] 1}}}\n  return(read_x(w.inner))\n",
-      "  [Wrapper mut] w{Wrapper{}}\n  assign(w.inner, Sample{[x] 2})\n  return(w.inner.x)\n",
+      // a copy is equal to its source and independent of it
+      "  [Sample mut] b{a}\n  b.x = 9\n  return(a.x * 16 + b.x)\n",
+      "  [Sample mut] b{a}\n  a.y = 1\n  return(b.y * 16 + a.y)\n",
+      "  [Sample] b{move(a)}\n  return(b.x * 16 + b.y)\n",
+      "  [Sample mut] b{Sample{}}\n  assign(b, a)\n  a.x = 1\n  return(b.x * 16 + b.y)\n",
+      // into, out of and between nested fields
+      "  [Wrapper mut] w{Wrapper{[inner] a, [last] 5}}\n  a.x = 1\n  return(w.inner.x * 16 + "
+      "w.last)\n",
+      "  [Wrapper mut] w{Wrapper{[inner] Sample{[x] 7}}}\n  [Sample mut] b{w.inner}\n  w.inner.x = "
+      "1\n"
+      "  assign(w.inner, a)\n  return(b.x * 16 + w.inner.x)\n",
+      "  [Wrapper mut] w{Wrapper{[inner] Sample{[x] 7, [y] 2}, [last] 4}}\n  [Wrapper mut] v{w}\n"
+      "  v.inner.y = 6\n  v.last = 1\n  return(w.inner.y * 16 + v.inner.y + w.last + v.last)\n",
   };
   int index = 0;
   for (const char *body : bodies) {
-    const std::string name = "c_layout_whole_" + std::to_string(index++);
+    const int copyOutCase = 5;
+    const std::string name = "c_layout_copy_" + std::to_string(index);
+    CAPTURE(body);
     const std::string source = writeSource(name, cLayoutProgram(body));
-    const int expected = run(quoted(Primec) + " --emit=vm " + quoted(source));
+    // The VM aliases a nested field bound to a new local (TODO-7924), so that one case has its value written out.
+    const int expected =
+        index == copyOutCase ? 115 : run(quoted(Primec) + " --emit=vm " + quoted(source));
+    ++index;
     const std::string program = scratch(name);
     const CompileResult compiled = compile("optexe", source, program, " --c-layout-structs");
     REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);

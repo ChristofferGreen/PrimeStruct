@@ -88,6 +88,24 @@ std::optional<IrForeignValueKind> cLayoutScalarKind(const std::string &envelope)
   return std::nullopt;
 }
 
+// The full path of the struct a field of `parentPath` names as `envelope`: as written, else beside the parent, else at
+// the root.
+static std::string resolveFieldStructPath(const LowerSetupStageState &setupStage,
+                                          const std::string &parentPath,
+                                          const std::string &envelope) {
+  if (setupStage.defMap.count(envelope) > 0) {
+    return envelope;
+  }
+  const size_t slash = parentPath.find_last_of('/');
+  if (slash != std::string::npos && !envelope.empty() && envelope.front() != '/') {
+    const std::string beside = parentPath.substr(0, slash + 1) + envelope;
+    if (setupStage.defMap.count(beside) > 0) {
+      return beside;
+    }
+  }
+  return envelope.empty() || envelope.front() == '/' ? envelope : "/" + envelope;
+}
+
 // Adds the fields of the struct `path` to `out`, each name prefixed with `prefix` and each offset moved by `base`; false
 // when a field is neither a scalar nor a `layout(c)` struct of such fields.
 static bool appendCLayoutFields(const LowerSetupStageState &setupStage,
@@ -111,12 +129,18 @@ static bool appendCLayoutFields(const LowerSetupStageState &setupStage,
     }
     const std::string name = prefix + field.name;
     if (const std::optional<IrForeignValueKind> kind = cLayoutScalarKind(field.envelope)) {
-      out.fields.push_back({name, *kind, base + field.offsetBytes, false});
+      out.fields.push_back({name, *kind, base + field.offsetBytes, false, 0});
       continue;
     }
-    out.fields.push_back({name, IrForeignValueKind::U64, base + field.offsetBytes, true});
+    const std::string nestedPath = resolveFieldStructPath(setupStage, path, field.envelope);
+    const IrStructLayout *nested = findStructLayout(*setupStage.outModule, nestedPath);
+    if (nested == nullptr) {
+      return false;
+    }
+    out.fields.push_back(
+        {name, IrForeignValueKind::U64, base + field.offsetBytes, true, nested->totalSizeBytes});
     if (!appendCLayoutFields(
-            setupStage, field.envelope, name + ".", base + field.offsetBytes, out, depth + 1)) {
+            setupStage, nestedPath, name + ".", base + field.offsetBytes, out, depth + 1)) {
       return false;
     }
   }
@@ -201,13 +225,59 @@ bool isCLayoutStructValue(const Expr &expr, const LocalMap &locals) {
   return resolveCLayoutPlace(expr, locals, place, ignored) && place.field->isStruct;
 }
 
+static void emitCLayoutAddress(std::vector<IrInstruction> &instructions,
+                               const LocalInfo &local,
+                               uint32_t offsetBytes) {
+  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(local.index)});
+  if (offsetBytes != 0) {
+    instructions.push_back({IrOpcode::PushI64, offsetBytes});
+    instructions.push_back({IrOpcode::AddI64, 0});
+  }
+}
+
 void emitCLayoutFieldAddress(std::vector<IrInstruction> &instructions,
                              const LocalInfo &local,
                              const CLayoutField &field) {
-  instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(local.index)});
-  if (field.offsetBytes != 0) {
-    instructions.push_back({IrOpcode::PushI64, field.offsetBytes});
-    instructions.push_back({IrOpcode::AddI64, 0});
+  emitCLayoutAddress(instructions, local, field.offsetBytes);
+}
+
+bool resolveCLayoutStructValue(const Expr &expr, const LocalMap &locals, CLayoutValue &value) {
+  const Expr *source = &expr;
+  if (source->kind() == Expr::Kind::Call && !source->isFieldAccess && !source->isBraceConstructor &&
+      source->name() == "move" && source->args().size() == 1) {
+    source = &source->args().front();
+  }
+  if (const LocalInfo *local = cLayoutLocalOf(*source, locals)) {
+    value = {local, 0, local->cLayout->sizeBytes};
+    return true;
+  }
+  CLayoutPlace place;
+  std::string ignored;
+  if (resolveCLayoutPlace(*source, locals, place, ignored) && place.field->isStruct) {
+    value = {place.local, place.field->offsetBytes, place.field->sizeBytes};
+    return true;
+  }
+  return false;
+}
+
+void emitCLayoutCopy(std::vector<IrInstruction> &instructions,
+                     const LocalInfo &destination,
+                     uint32_t destinationOffset,
+                     const CLayoutValue &source) {
+  uint32_t done = 0;
+  while (done < source.sizeBytes) {
+    const uint32_t left = source.sizeBytes - done;
+    const IrForeignValueKind kind = left >= 8   ? IrForeignValueKind::U64
+                                    : left >= 4 ? IrForeignValueKind::U32
+                                    : left >= 2 ? IrForeignValueKind::U16
+                                                : IrForeignValueKind::U8;
+    const uint32_t width = left >= 8 ? 8u : left >= 4 ? 4u : left >= 2 ? 2u : 1u;
+    emitCLayoutAddress(instructions, destination, destinationOffset + done);
+    emitCLayoutAddress(instructions, *source.local, source.offsetBytes + done);
+    instructions.push_back({IrOpcode::LoadWidth, static_cast<uint64_t>(kind)});
+    instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(kind)});
+    instructions.push_back({IrOpcode::Pop, 0});
+    done += width;
   }
 }
 
@@ -225,6 +295,26 @@ std::optional<bool> emitCLayoutPlace(const Expr &target,
     return false;
   }
   emitCLayoutFieldAddress(instructions, *place.local, *place.field);
+  return true;
+}
+
+bool emitCLayoutStructAssign(const LocalInfo &destination,
+                             uint32_t offsetBytes,
+                             uint32_t sizeBytes,
+                             const std::string &targetName,
+                             const Expr &value,
+                             const LocalMap &locals,
+                             std::vector<IrInstruction> &instructions,
+                             std::string &error) {
+  CLayoutValue source;
+  if (!resolveCLayoutStructValue(value, locals, source) || source.sizeBytes != sizeBytes) {
+    error = "a layout(c) struct in C layout is assigned from another one only for now (calls are "
+            "TODO-7922): " +
+            targetName;
+    return false;
+  }
+  emitCLayoutCopy(instructions, destination, offsetBytes, source);
+  instructions.push_back({IrOpcode::PushI64, 0});
   return true;
 }
 
@@ -269,9 +359,16 @@ static bool storeCLayoutConstructor(const StatementServices &s,
               ? s.resolveDefinitionCall(inner)
               : nullptr;
       if (innerCallee == nullptr) {
-        s.error = "a nested layout(c) struct in C layout is built with Type{...} only for now "
-                  "(copies and calls are TODO-7921): " +
-                  field->name;
+        CLayoutValue value;
+        if (resolveCLayoutStructValue(inner, localsIn, value) &&
+            value.sizeBytes == field->sizeBytes) {
+          emitCLayoutCopy(instructions, local, field->offsetBytes, value);
+          continue;
+        }
+        s.error =
+            "a nested layout(c) struct in C layout is built with Type{...} or copied from another "
+            "one only for now (calls are TODO-7922): " +
+            field->name;
         return false;
       }
       if (!storeCLayoutConstructor(s, inner, *innerCallee, field->name + ".", local, localsIn)) {
@@ -306,10 +403,13 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
   }
   const Definition *callee =
       init.kind() == Expr::Kind::Call ? s.resolveDefinitionCall(init) : nullptr;
-  if (!init.isBraceConstructor || init.isFieldAccess || callee == nullptr ||
-      callee->fullPath != info.structTypeName) {
+  const bool isBuild = init.isBraceConstructor && !init.isFieldAccess && callee != nullptr &&
+                       callee->fullPath == info.structTypeName;
+  CLayoutValue copied;
+  if (!isBuild && !(resolveCLayoutStructValue(init, localsIn, copied) &&
+                    copied.sizeBytes == layout->sizeBytes)) {
     s.error = "a layout(c) struct in C layout is built with " + info.structTypeName +
-              "{...} only for now (copies and calls are TODO-7921): " + stmt.name();
+              "{...} or copied from another one only for now (calls are TODO-7922): " + stmt.name();
     return false;
   }
   std::vector<IrInstruction> &instructions = s.function.instructions;
@@ -326,8 +426,12 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
   info.cLayout = layout;
   instructions.push_back({IrOpcode::AddressOfLocalBytes, static_cast<uint64_t>(baseLocal)});
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
-  if (!storeCLayoutConstructor(s, init, *callee, "", info, localsIn)) {
-    return false;
+  if (isBuild) {
+    if (!storeCLayoutConstructor(s, init, *callee, "", info, localsIn)) {
+      return false;
+    }
+  } else {
+    emitCLayoutCopy(instructions, info, 0, copied);
   }
   localsIn.emplace(stmt.name(), info);
   return true;

@@ -240,7 +240,7 @@ Total: 12701 test cases across 757 files.
 - --c-layout-structs reads the fields through LoadWidth and StoreWidth in the C++
 - --c-layout-structs names the targets that cannot run it and the uses not built yet
 - a whole-value use of a layout(c) struct in C layout is a diagnostic naming the C layout
-- a nested layout(c) struct passed or assigned whole gives the VM's answer in C layout
+- copies, moves and assigns of layout(c) structs in C layout are independent byte copies
 - a typed pointer to a layout(c) struct in C layout faults when read as a struct
 - a typed pointer to a field in C layout faults when read as a slot
 - a reference to a layout(c) struct in C layout faults when read as a struct

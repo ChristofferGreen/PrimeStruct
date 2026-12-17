@@ -29,6 +29,7 @@ main() {
   [/mylib/Segment mut] segment{/mylib/Segment{[from] /mylib/Point{[x] 11}, [to] /mylib/Point{[tag] 2, [x] 22, [w] 0.5}, [id] 5}}
   [Pointer</mylib/Point>] fromAt{location(segment.from)}
   [Pointer</mylib/Point>] toAt{location(segment.to)}
+  [Pointer</mylib/Segment>] wholeAt{location(segment)}
   [RawPointer<c_void>] fromRaw{RawPointer<c_void>{[address] convert<u64>(fromAt)}}
   [RawPointer<c_void>] toRaw{RawPointer<c_void>{[address] convert<u64>(toAt)}}
   if(/mylib/c_point_x(fromRaw) != 11) {
@@ -50,6 +51,17 @@ main() {
   }
   if(segment.id != 5) {
     return(6)
+  }
+  [RawPointer<c_void>] wholeRaw{RawPointer<c_void>{[address] convert<u64>(wholeAt)}}
+  if(convert<u64>(wholeAt) != convert<u64>(fromAt)) {
+    return(7)
+  }
+  if(convert<u64>(toAt) - convert<u64>(wholeAt) != 16) {
+    return(8)
+  }
+  /mylib/c_poke_x(wholeRaw, 41)
+  if(segment.from.x != 41) {
+    return(9)
   }
   return(0)
 }

@@ -468,10 +468,14 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         return false;
       }
       if (it->second.cLayout != nullptr) {
-        error = "a layout(c) struct in C layout is assigned field by field only for now "
-                "(whole-value copies are TODO-7921): " +
-                target.name();
-        return false;
+        return emitCLayoutStructAssign(it->second,
+                                       0,
+                                       it->second.cLayout->sizeBytes,
+                                       target.name(),
+                                       expr.args()[1],
+                                       localsIn,
+                                       instructions,
+                                       error);
       }
       if (it->second.kind == LocalInfo::Kind::Reference) {
         if (!it->second.structTypeName.empty()) {
@@ -894,13 +898,19 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       const Expr &receiverExpr = target.args().front();
       std::string cLayoutError;
       if (CLayoutPlace place; resolveCLayoutPlace(target, localsIn, place, cLayoutError)) {
-        if (!place.local->isMutable || place.field->isStruct) {
-          error = place.field->isStruct
-                      ? "a nested layout(c) struct in C layout is assigned field by field "
-                        "only for now (whole-value copies are TODO-7921): " +
-                            place.field->name
-                      : "assign target must be a mutable binding";
+        if (!place.local->isMutable) {
+          error = "assign target must be a mutable binding";
           return false;
+        }
+        if (place.field->isStruct) {
+          return emitCLayoutStructAssign(*place.local,
+                                         place.field->offsetBytes,
+                                         place.field->sizeBytes,
+                                         place.field->name,
+                                         expr.args()[1],
+                                         localsIn,
+                                         instructions,
+                                         error);
         }
         emitCLayoutFieldAddress(instructions, *place.local, *place.field);
         if (!emitExpr(expr.args()[1], localsIn)) {

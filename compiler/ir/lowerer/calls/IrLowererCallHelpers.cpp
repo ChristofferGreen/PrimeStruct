@@ -766,10 +766,11 @@ bool buildInlineCallOrderedArguments(const Expr &callExpr,
   if (!buildInlineCallParameterList(callee, structNames, paramsOut, error)) {
     return false;
   }
+  // A brace constructor stores its arguments field by field; every other use of one is checked where it is emitted.
   for (const Expr &arg : callExpr.args()) {
-    if (isCLayoutStructValue(arg, callerLocals)) {
+    if (!callExpr.isBraceConstructor && isCLayoutStructValue(arg, callerLocals)) {
       error = "a layout(c) struct in C layout is read through its fields and location only for now "
-              "(copies and passing are TODO-7921 and TODO-7922)";
+              "(passing is TODO-7922)";
       return false;
     }
   }

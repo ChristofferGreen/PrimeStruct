@@ -59,9 +59,38 @@ void emitCLayoutFieldAddress(std::vector<IrInstruction> &instructions,
                              const LocalInfo &local,
                              const CLayoutField &field);
 
+// A whole struct value held in C layout, as the bytes it covers: a struct local, a nested struct field of one, or
+// `move(...)` of either.
+struct CLayoutValue {
+  const LocalInfo *local = nullptr;
+  uint32_t offsetBytes = 0;
+  uint32_t sizeBytes = 0;
+};
+bool resolveCLayoutStructValue(const Expr &expr, const LocalMap &locals, CLayoutValue &value);
+
+// Copies the bytes of `source` to `destinationOffset` bytes into `destination` (a LoadWidth/StoreWidth pair per
+// 8, 4, 2 or 1 byte chunk).
+void emitCLayoutCopy(std::vector<IrInstruction> &instructions,
+                     const LocalInfo &destination,
+                     uint32_t destinationOffset,
+                     const CLayoutValue &source);
+
+// `assign(target, value)` where the target is a struct (or a nested struct field) of `sizeBytes` at `offsetBytes` in
+// `destination`: copies the bytes of `value` and pushes the statement's placeholder result; `value` that is not another
+// C-layout struct value of that size is an error naming `targetName`.
+bool emitCLayoutStructAssign(const LocalInfo &destination,
+                             uint32_t offsetBytes,
+                             uint32_t sizeBytes,
+                             const std::string &targetName,
+                             const Expr &value,
+                             const LocalMap &locals,
+                             std::vector<IrInstruction> &instructions,
+                             std::string &error);
+
 // The binding of a flat `layout(c)` struct local in C layout: its bytes are locals of the frame, zeroed, and
 // `Type{...}` stores each field at its offset and width. Nothing when the option is off or the struct is not flat
-// `layout(c)`; an initializer other than a brace constructor of the struct is an error until the copy forms follow.
+// `layout(c)`; an initializer that is neither a brace constructor of the struct nor another C-layout struct value is an
+// error until calls follow.
 std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
                                                  const Expr &stmt,
                                                  const Expr &init,
