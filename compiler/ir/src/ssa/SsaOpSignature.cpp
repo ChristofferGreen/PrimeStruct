@@ -222,6 +222,16 @@ ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignatur
     return build.free({MaskPtr});
   case IrOpcode::StoreIndirect:
     return build.sameAs({MaskPtr, SsaMaskAnyValue}, 1);
+  case IrOpcode::LoadWidth:
+    if (imm == 0 || imm > IrForeignValueKindMax) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    return build.fixed({MaskPtr}, ssaTypeOfForeignKind(static_cast<IrForeignValueKind>(imm)));
+  case IrOpcode::StoreWidth:
+    if (imm == 0 || imm > IrForeignValueKindMax) {
+      return SsaSignatureStatus::BadImmediate;
+    }
+    return build.sameAs({MaskPtr, SsaMaskAnyValue}, 1);
   case IrOpcode::LoadU8:
     return build.fixed({MaskPtr}, SsaType::U8);
   case IrOpcode::StoreU8:

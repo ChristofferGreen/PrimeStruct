@@ -754,6 +754,7 @@ set(PrimeStructIrOptimizerTestSuites
   primestruct.ir.local_escape
   primestruct.ir.module_printer
   primestruct.ir.foreign_import
+  primestruct.ir.width_memory
   primestruct.ir.passes
   primestruct.ir.optimizer_random
   primestruct.ir.optimizer_cli

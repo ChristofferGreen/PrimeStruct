@@ -376,11 +376,8 @@ bool validateFunction(const IrModule &module,
           "and serialized bytecode",
           error);
     }
-    if (inst.op == IrOpcode::CallForeign) {
-      const std::string problem = foreignCallProblem(module, inst, target);
-      if (!problem.empty()) {
-        return failInstruction(functionIndex, function.name, instructionIndex, problem, error);
-      }
+    if (const std::string problem = foreignOpcodeProblem(module, inst, target); !problem.empty()) {
+      return failInstruction(functionIndex, function.name, instructionIndex, problem, error);
     }
     if (inst.op == IrOpcode::CallHost) {
       // The arm64 native backend answers the string heap functions itself and imports any other host function

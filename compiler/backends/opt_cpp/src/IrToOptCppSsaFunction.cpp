@@ -98,6 +98,8 @@ void SsaFunctionEmitter::scanLocals() {
         break;
       case IrOpcode::LoadIndirect:
       case IrOpcode::StoreIndirect:
+      case IrOpcode::LoadWidth:
+      case IrOpcode::StoreWidth:
       case IrOpcode::LoadU8:
       case IrOpcode::StoreU8:
       case IrOpcode::AtomicLoad:

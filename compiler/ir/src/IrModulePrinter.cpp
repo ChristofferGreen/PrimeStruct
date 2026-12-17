@@ -146,6 +146,12 @@ std::string formatIrInstruction(const IrModule &module, const IrInstruction &ins
       text += " " + module.functions[static_cast<size_t>(imm)].name;
     }
     break;
+  case IrOpcode::LoadWidth:
+  case IrOpcode::StoreWidth:
+    text += imm >= 1 && imm <= IrForeignValueKindMax
+                ? std::string(" ") + irForeignValueKindName(static_cast<IrForeignValueKind>(imm))
+                : " " + std::to_string(imm);
+    break;
   case IrOpcode::CallForeign:
     text += " " + std::to_string(imm);
     if (imm < module.foreignImports.size()) {

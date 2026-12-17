@@ -1181,19 +1181,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage of `layout(c)` structs on the C++ emitters; the VM keeps its slots.
 
 
-- [~] TODO-7910: Width-aware indirect load and store opcodes for `i8`, `i16`, `u16`, `u32`, `f32` and `bool` memory
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - created_at: 2026-12-17
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
-  - parallel_track: ffi-core
-  - scope: Today `LoadIndirect`/`StoreIndirect` move one 64-bit slot, so the C layout cannot be read or written in place. Add `LoadIndirectWidth` and `StoreIndirectWidth` (the operand is an `IrForeignValueKind`-like width kind, load widens by the type's sign, store truncates; an unaligned or out-of-range access is the program's `unsafe` responsibility), bump PSIR, make the VM and the native and Wasm emitters implement them (a plain byte load and store) or name them unsupported, and emit them as `*reinterpret_cast<T *>` on `optcpp` and `optexe`. Hand-built IR tests cover each width on a byte buffer; no lowering produces them yet.
-  - acceptance:
-    - IR-level tests: each width stores and loads a boundary value on the VM and `optexe`, and an old module loads
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the opcodes and their emitters; no struct lowering here.
-
 - [ ] TODO-7911: A `layout(c)` struct lives in C layout on `optcpp` and `optexe`: allocation, construction, field read and write
   - owner: ai
   - status: blocked

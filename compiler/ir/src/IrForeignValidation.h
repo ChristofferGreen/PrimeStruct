@@ -20,4 +20,13 @@ std::string foreignCallProblem(const IrModule &module,
                                const IrInstruction &instruction,
                                IrValidationTarget target);
 
+// What is wrong with a LoadWidth or StoreWidth instruction for `target`, or an empty string: the backends that do not
+// run it name themselves, and the memory kind must be a value kind other than void.
+std::string widthMemoryProblem(const IrInstruction &instruction, IrValidationTarget target);
+
+// The problem of a CallForeign, LoadWidth or StoreWidth instruction (the two functions above); empty for any other.
+std::string foreignOpcodeProblem(const IrModule &module,
+                                 const IrInstruction &instruction,
+                                 IrValidationTarget target);
+
 } // namespace primec

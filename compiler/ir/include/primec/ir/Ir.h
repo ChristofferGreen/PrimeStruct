@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 45u;
+constexpr uint32_t IrSchemaVersion = 46u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -38,6 +38,8 @@ constexpr uint32_t IrSchemaVersion = 45u;
 // version; a writer always writes v44, so a loaded older module is rewritten with an empty foreign import section.
 // v45 appends a string per foreign import parameter (IrForeignImport::parameterPointees) after the parameter kinds; a
 // v44 module loads with every pointee empty. The format is otherwise the same as v44.
+// v46 only appends LoadWidth and StoreWidth, so a v33 to v45 module loads unchanged (it cannot hold them) and a writer
+// always writes v46. Migration: none; the format of a module is otherwise the same as v45.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -264,6 +266,15 @@ enum class IrOpcode : uint8_t {
   // import's parameters (the last one on top), pushes its result unless it returns void. Added in PSIR v44. The
   // optimized C++ emitters run it; every other backend rejects a module that has one.
   CallForeign,
+  // LoadWidth pops an address and pushes the value of the memory kind `imm` (an IrForeignValueKind other than Void)
+  // read from it at its real width, widened into a slot the way a foreign call result is: a signed integer by its
+  // sign, an unsigned one by zeros, a float as its bits, a bool as 0 or 1. StoreWidth pops a value and an address
+  // (the value on top, like StoreIndirect), writes the value cut to that width and pushes the value it was given back. The
+  // address is a machine address (a C struct in C layout), unaligned or invalid ones are the program's `unsafe`
+  // responsibility. Added in PSIR v46. The optimized C++ emitters run them; every other backend rejects a module that
+  // has one.
+  LoadWidth,
+  StoreWidth,
 };
 
 enum class IrStructFieldCategory : uint8_t {

@@ -29,6 +29,7 @@ enum class IrOperandClass : uint8_t {
   Width,      // an atomic width, 32 or 64
   ExitCode,   // the exit code of Trap
   ParameterCount, // the parameter count of the callee of CallIndirect and CallIndirectVoid; never rewritten
+  MemoryKind, // an IrForeignValueKind (LoadWidth, StoreWidth); never rewritten
 };
 
 // One row per IrOpcode enumerator, in enum order: X(Name, operandClass). scripts/checks/check_ir_opcode_table.py (ctest)
@@ -182,7 +183,9 @@ enum class IrOperandClass : uint8_t {
   X(ShlI64, None)                                                                                  \
   X(ShrI64, None)                                                                                  \
   X(ShrU64, None)                                                                                  \
-  X(CallForeign, ForeignImport)
+  X(CallForeign, ForeignImport)                                                                    \
+  X(LoadWidth, MemoryKind)                                                                         \
+  X(StoreWidth, MemoryKind)
 
 struct IrOperandInfo {
   IrOpcode op;

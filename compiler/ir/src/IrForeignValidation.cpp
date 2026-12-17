@@ -58,4 +58,36 @@ std::string foreignCallProblem(const IrModule &module,
   return "";
 }
 
+std::string widthMemoryProblem(const IrInstruction &instruction, IrValidationTarget target) {
+  const char *name = instruction.op == IrOpcode::LoadWidth ? "LoadWidth" : "StoreWidth";
+  switch (target) {
+  case IrValidationTarget::Vm:
+    return std::string(name) + " is not supported on the vm yet";
+  case IrValidationTarget::Native:
+    return std::string(name) + " is not supported on the native backend yet";
+  case IrValidationTarget::Cpp:
+    return std::string(name) + " is not supported on the simple C++ emitters yet";
+  default:
+    break;
+  }
+  if (instruction.imm == 0 || instruction.imm > IrForeignValueKindMax) {
+    return std::string(name) + " has an invalid memory kind";
+  }
+  return "";
+}
+
+std::string foreignOpcodeProblem(const IrModule &module,
+                                 const IrInstruction &instruction,
+                                 IrValidationTarget target) {
+  switch (instruction.op) {
+  case IrOpcode::CallForeign:
+    return foreignCallProblem(module, instruction, target);
+  case IrOpcode::LoadWidth:
+  case IrOpcode::StoreWidth:
+    return widthMemoryProblem(instruction, target);
+  default:
+    return "";
+  }
+}
+
 } // namespace primec

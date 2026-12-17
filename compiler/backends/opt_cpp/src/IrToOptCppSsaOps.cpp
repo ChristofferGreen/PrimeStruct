@@ -174,6 +174,21 @@ bool SsaFunctionEmitter::emitExpression(const SsaInstruction &instruction,
   case IrOpcode::LoadLocal:
     defineExpression(instruction.result, local(instruction.imm), true, false, {});
     return true;
+  case IrOpcode::LoadWidth: {
+    if (instruction.imm == 0 || instruction.imm > IrForeignValueKindMax) {
+      error = "optexe found an invalid LoadWidth kind in " + function_.name;
+      return false;
+    }
+    settle(instruction.operands, false, true);
+    const OperandText text = take(instruction.operands);
+    defineExpression(
+        instruction.result,
+        widthLoadExpression(static_cast<IrForeignValueKind>(instruction.imm), text.text[0]),
+        true,
+        true,
+        text.refs);
+    return true;
+  }
   case IrOpcode::LoadIndirect:
   case IrOpcode::LoadU8: {
     settle(instruction.operands, false, true);
@@ -198,8 +213,9 @@ bool SsaFunctionEmitter::emitEffect(const SsaInstruction &instruction, std::stri
   const IrOpcode op = instruction.op;
   settle(instruction.operands, true, false);
   // A store whose value is read again hands out the stored value, so it is written to its variable first.
-  if (op == IrOpcode::StoreIndirect && instruction.result != SsaNoValue &&
-      useCount_[instruction.result] != 0 && instruction.operands.size() == 2 &&
+  if ((op == IrOpcode::StoreIndirect || op == IrOpcode::StoreWidth) &&
+      instruction.result != SsaNoValue && useCount_[instruction.result] != 0 &&
+      instruction.operands.size() == 2 &&
       values_[instruction.operands[1]].kind == EmittedValue::Kind::Pending) {
     flush(instruction.operands[1]);
   }
@@ -212,6 +228,16 @@ bool SsaFunctionEmitter::emitEffect(const SsaInstruction &instruction, std::stri
     return true;
   case IrOpcode::StoreIndirect:
     line("*PS_R(" + a[0] + ") = " + a[1] + ";");
+    if (instruction.result != SsaNoValue) {
+      values_[instruction.result] = values_[instruction.operands[1]];
+    }
+    return true;
+  case IrOpcode::StoreWidth:
+    if (instruction.imm == 0 || instruction.imm > IrForeignValueKindMax) {
+      error = "optexe found an invalid StoreWidth kind in " + function_.name;
+      return false;
+    }
+    line(widthStoreStatement(static_cast<IrForeignValueKind>(instruction.imm), a[0], a[1]));
     if (instruction.result != SsaNoValue) {
       values_[instruction.result] = values_[instruction.operands[1]];
     }

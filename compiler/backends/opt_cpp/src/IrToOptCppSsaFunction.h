@@ -53,6 +53,12 @@ struct OperandText {
 // to its variable before a statement that writes memory or does anything else with an effect; of the values that can
 // fault (an indirect load, a division) only the last may stay an expression, and only into the statement that uses it,
 // so a fault comes from the operation the IR faults on first (C++ leaves the order of operands unspecified).
+// The slot value of the memory kind `kind` read at the machine address expression `address` (LoadWidth), and the
+// statement that writes the slot `value` cut to that width there (StoreWidth); IrToOptCppSsaForeignCalls.cpp.
+std::string widthLoadExpression(IrForeignValueKind kind, const std::string &address);
+std::string
+widthStoreStatement(IrForeignValueKind kind, const std::string &address, const std::string &value);
+
 class SsaFunctionEmitter {
 public:
   SsaFunctionEmitter(const SsaModule &module,

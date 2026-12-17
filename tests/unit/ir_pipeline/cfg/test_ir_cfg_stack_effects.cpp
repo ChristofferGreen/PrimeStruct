@@ -503,8 +503,11 @@ TEST_CASE("every opcode has a stack effect case and a table entry") {
     // end it (tests/unit/runtime/test_vm_conditions.cpp).
     // CallForeign runs only on the optimized C++ emitters; its effect is checked in
     // tests/unit/ir_pipeline/optimizer/test_ir_foreign_import.cpp.
+    // LoadWidth and StoreWidth read machine addresses, which only the optimized C++ emitters run; their effects are
+    // checked in tests/unit/ir_pipeline/optimizer/test_ir_width_memory.cpp.
     if (info.op == IrOpcode::TaskSpawn || info.op == IrOpcode::TaskWait ||
-        info.op == IrOpcode::ConditionWait || info.op == IrOpcode::CallForeign) {
+        info.op == IrOpcode::ConditionWait || info.op == IrOpcode::CallForeign ||
+        info.op == IrOpcode::LoadWidth || info.op == IrOpcode::StoreWidth) {
       continue;
     }
     CHECK_MESSAGE(covered.count(static_cast<uint8_t>(info.op)) == 1,

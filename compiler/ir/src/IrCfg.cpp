@@ -80,6 +80,7 @@ bool computeIrStackEffect(const IrInstruction &instruction,
   case IrOpcode::FileOpenWriteDynamic:
   case IrOpcode::FileOpenAppendDynamic:
   case IrOpcode::LoadIndirect:
+  case IrOpcode::LoadWidth:
   case IrOpcode::HeapAlloc:
   case IrOpcode::HeapAllocBytes:
   case IrOpcode::LoadU8:
@@ -113,6 +114,7 @@ bool computeIrStackEffect(const IrInstruction &instruction,
     return set(1, 1);
   // Combine two values into one.
   case IrOpcode::StoreIndirect:
+  case IrOpcode::StoreWidth:
   case IrOpcode::StoreU8:
   case IrOpcode::HeapRealloc:
   case IrOpcode::LoadStringByteDynamic:

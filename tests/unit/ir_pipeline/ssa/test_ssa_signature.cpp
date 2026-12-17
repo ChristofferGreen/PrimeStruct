@@ -76,7 +76,9 @@ TEST_CASE("signature table covers every opcode except the stack and control-flow
   for (uint8_t value = primec::IrOpcodeMin; value <= primec::IrOpcodeMax; ++value) {
     const IrOpcode op = static_cast<IrOpcode>(value);
     SsaOpSignature signature;
-    const SsaSignatureStatus status = primec::ssaOpSignature(module, op, 0, signature);
+    // The memory kind of LoadWidth and StoreWidth is never 0 (void): 3 is i32.
+    const uint64_t imm = op == IrOpcode::LoadWidth || op == IrOpcode::StoreWidth ? 3 : 0;
+    const SsaSignatureStatus status = primec::ssaOpSignature(module, op, imm, signature);
     CAPTURE(primec::irOpcodeInfo(op)->name);
     if (withoutForm.count(op) != 0) {
       CHECK(status == SsaSignatureStatus::NoInstructionForm);
