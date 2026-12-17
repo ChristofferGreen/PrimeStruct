@@ -1183,9 +1183,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [ ] TODO-7928: `array<S>` of a C-layout `layout(c)` struct stores its elements at stride `totalSizeBytes`
+- [~] TODO-7928: `array<S>` of a C-layout `layout(c)` struct stores its elements at stride `totalSizeBytes`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-17
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
   - parallel_track: ffi-core
@@ -1194,10 +1195,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - an `array<S>` literal, `at(items, i).field` read and write, element copy, `count()` and passing the array to an inlined and a real call give the VM's answers on optexe
     - `./scripts/compile.sh --release` passes
   - stop_rule: the `array<S>` forms named in scope.
-- [ ] TODO-7913: C layout is the default of `optexe` and `optcpp` for `layout(c)` structs, and the marshalling code and `copyFromC`/`copyToC` are deleted
+- [~] TODO-7913: C layout is the default of `optexe` and `optcpp` for `layout(c)` structs, and the marshalling code and `copyFromC`/`copyToC` are deleted
   - owner: ai
   - status: blocked
   - blocked_on: TODO-7928
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-17
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
   - parallel_track: ffi-core
