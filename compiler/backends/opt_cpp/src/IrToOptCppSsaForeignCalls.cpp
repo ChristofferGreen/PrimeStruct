@@ -171,6 +171,20 @@ bool SsaFunctionEmitter::emitCopyThroughC(const IrForeignImport &import,
   const bool fromC = import.symbol == "__ps_copy_from_c";
   const std::string pointee =
       import.parameterPointees.size() < 2 ? std::string() : import.parameterPointees[1];
+  if (!pointee.empty() && pointee.front() == '@' && a.size() == 2) {
+    // A struct in C layout is the bytes C holds: copy them.
+    const std::string type = pointee.substr(pointee.rfind('/') + 1);
+    line("{");
+    line("const uint64_t psa = " + a[0] + ";");
+    line("const uint64_t psb = " + a[1] + ";");
+    line("if (psa != 0 && psb != 0) {");
+    line(std::string("std::memcpy(reinterpret_cast<void *>(static_cast<uintptr_t>(") +
+         (fromC ? "psb" : "psa") + ")), reinterpret_cast<const void *>(static_cast<uintptr_t>(" +
+         (fromC ? "psa" : "psb") + ")), sizeof(" + type + "));");
+    line("}");
+    line("}");
+    return true;
+  }
   MarshalledPointer marshalled;
   if (a.size() != 2 || pointee.empty() ||
       !marshalPointer(module_, import, pointee, "psb", "(*psc)", marshalled, error)) {
@@ -243,6 +257,18 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
     std::string argument;
     const std::string pointee =
         i < import.parameterPointees.size() ? import.parameterPointees[i] : std::string();
+    if (pointee.rfind("@>", 0) == 0) {
+      // C returns the struct by value into the C-layout block this address names.
+      resultStorage = "(*reinterpret_cast<" + pointee.substr(pointee.rfind('/') + 1) +
+                      " *>(static_cast<uintptr_t>(" + a[i] + ")))";
+      continue;
+    }
+    if (pointee.rfind("@=", 0) == 0) {
+      argument = "(*reinterpret_cast<" + pointee.substr(pointee.rfind('/') + 1) +
+                 " *>(static_cast<uintptr_t>(" + a[i] + ")))";
+      call += (i == 0 ? "" : ", ") + argument;
+      continue;
+    }
     if (!pointee.empty() && pointee.front() == '>') {
       // The slots that receive a struct result: the C function returns it by value instead of taking an argument.
       MarshalledPointer marshalled;
@@ -269,7 +295,8 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
       declarations += marshalled.declaration;
       copyIn += marshalled.copyIn;
       argument = storage;
-    } else if (import.parameters[i] == IrForeignValueKind::Pointer && !pointee.empty()) {
+    } else if (import.parameters[i] == IrForeignValueKind::Pointer && !pointee.empty() &&
+               pointee.front() != '@') {
       // The pointee lives in VM slots, which are not the C layout: copy it to C storage for the call and back.
       const std::string address = "psa" + std::to_string(i);
       const std::string storage = "pst" + std::to_string(i);
@@ -302,7 +329,7 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
       return false;
     }
   }
-  if (declarations.empty()) {
+  if (declarations.empty() && resultStorage.empty()) {
     if (!returns) {
       line(call + ";");
       return true;

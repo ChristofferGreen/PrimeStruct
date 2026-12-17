@@ -3,6 +3,7 @@
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "operators/IrLowererNarrowIntegerCut.h"
+#include "structs/IrLowererCLayoutStruct.h"
 #include "primec/semantics/ExternDefinitions.h"
 
 #include <optional>
@@ -71,6 +72,12 @@ std::string spelledType(const InlineCallContext &context, const std::string &nam
   return name;
 }
 
+// "@" marks a pointee that is a flat `layout(c)` struct held in C layout (--c-layout-structs): its address is the
+// address of the C bytes, so no marshalling is needed.
+std::string cLayoutPointeeMark(const InlineCallContext &context, const std::string &path) {
+  return flatCLayoutStruct(context.setupStage, path) != nullptr ? "@" : "";
+}
+
 // What a `RawPointer<T>` parameter points to, as IrForeignImport::parameterPointees spells it. A `layout(c)` struct
 // must be declared with a header (the emitters name its C type); any other struct cannot cross.
 bool foreignPointee(const InlineCallContext &context,
@@ -96,7 +103,7 @@ bool foreignPointee(const InlineCallContext &context,
     if (found != context.setupStage.defMap.end()) {
       for (const auto &transform : found->second->transforms) {
         if (transform.name == "layout") {
-          pointee = resolved;
+          pointee = cLayoutPointeeMark(context, resolved) + resolved;
           return true;
         }
       }
@@ -217,6 +224,7 @@ bool describeForeignCall(const InlineCallContext &context,
       if (isStruct) {
         // `=` marks a struct passed by value: the argument is the address of its slots.
         pointee = "=" + structPath;
+        pointee.insert(0, cLayoutPointeeMark(context, structPath));
         kind = IrForeignValueKind::Pointer;
       }
     }
@@ -250,7 +258,8 @@ bool describeForeignCall(const InlineCallContext &context,
       if (isStruct) {
         // `>` marks the slots that receive a struct result: a last parameter holding their address.
         import.parameters.push_back(IrForeignValueKind::Pointer);
-        import.parameterPointees.push_back(">" + structPath);
+        import.parameterPointees.push_back(cLayoutPointeeMark(context, structPath) + ">" +
+                                           structPath);
         resultType.clear();
         return true;
       }
@@ -261,7 +270,8 @@ bool describeForeignCall(const InlineCallContext &context,
       if (!foreignPointee(context, resultType, pointee)) {
         return false;
       }
-      if (!pointee.empty() && callee.fullPath.rfind("/std/ffi/", 0) != 0) {
+      if (!pointee.empty() && pointee.front() != '@' &&
+          callee.fullPath.rfind("/std/ffi/", 0) != 0) {
         error = "foreign result of type " + resultType +
                 " would be read as a VM value: declare it RawPointer<c_void> and read it with "
                 "readC<T>: " +
@@ -301,7 +311,8 @@ bool rawPointerLayout(const InlineCallContext &context,
 }
 
 bool resultByValue(const IrForeignImport &import) {
-  return !import.parameterPointees.empty() && import.parameterPointees.back().rfind('>', 0) == 0;
+  return !import.parameterPointees.empty() && (import.parameterPointees.back().rfind('>', 0) == 0 ||
+                                               import.parameterPointees.back().rfind("@>", 0) == 0);
 }
 
 // Emits the arguments; a struct result adds the address of fresh slots as the last one, which `resultBase` names.
@@ -337,11 +348,34 @@ bool emitForeignArguments(const InlineCallContext &context,
       error = "internal error: missing argument for foreign call " + callee.fullPath;
       return false;
     }
+    const std::string &pointeeText = import.parameterPointees[argIndex];
+    if (pointeeText.rfind("@=", 0) == 0) {
+      // A C-layout struct passed by value: the argument is the address of its bytes, which C copies.
+      const std::string path = pointeeText.substr(2);
+      const CLayoutBuildServices build{
+          context.structNames,
+          [&](const Expr &e) { return context.resolveDefinitionCall(e); },
+          [&](const Expr &e, const LocalMap &l) { return context.emitExpr(e, l); },
+          [&]() { return context.allocTempLocal(); },
+          [&](const Expr &e, const LocalMap &l) { return context.inferStructExprPath(e, l); },
+          context.function.instructions,
+          context.error};
+      if (!emitCLayoutValueAddress(build,
+                                   *argExpr,
+                                   path,
+                                   flatCLayoutStruct(context.setupStage, path),
+                                   context.callerLocals,
+                                   context.nextLocal)) {
+        return false;
+      }
+      ++argIndex;
+      continue;
+    }
     if (!context.emitExpr(*argExpr, context.callerLocals)) {
       return false;
     }
     if (import.parameters[argIndex] == IrForeignValueKind::Pointer &&
-        import.parameterPointees[argIndex].rfind('=', 0) != 0) {
+        pointeeText.rfind('=', 0) != 0) {
       // The argument is the address of a RawPointer struct: its `address` field is the pointer.
       StructSlotLayoutInfo layout;
       int32_t addressSlot = 0;
@@ -354,6 +388,14 @@ bool emitForeignArguments(const InlineCallContext &context,
       context.function.instructions.push_back({IrOpcode::LoadIndirect, 0});
     }
     ++argIndex;
+  }
+  if (resultByValue(import) && import.parameterPointees.back().front() == '@') {
+    // C stores the struct result at the address of a fresh block of C bytes.
+    resultBase = emitCLayoutResultBlock(
+        context.function.instructions,
+        context.nextLocal,
+        flatCLayoutStruct(context.setupStage, import.parameterPointees.back().substr(2)));
+    return true;
   }
   if (resultByValue(import)) {
     StructSlotLayoutInfo layout;
@@ -421,6 +463,8 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
     return false;
   }
   const bool returnsValue = import.returnKind != IrForeignValueKind::Void;
+  const bool resultInCLayout =
+      resultByValue(import) && import.parameterPointees.back().front() == '@';
   uint64_t importIndex = 0;
   if (!foreignImportIndex(context.setupStage.outModule->foreignImports,
                           import,
@@ -436,7 +480,9 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
   if (resultBase >= 0) {
     if (context.requireValue) {
       function.instructions.push_back(
-          {IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
+          resultInCLayout
+              ? IrInstruction{IrOpcode::LoadLocal, static_cast<uint64_t>(resultBase)}
+              : IrInstruction{IrOpcode::AddressOfLocal, static_cast<uint64_t>(resultBase)});
     }
     return true;
   }

@@ -18,9 +18,7 @@
 #include "primec/support/SoaPathHelpers.h"
 
 #include <algorithm>
-#include <cstring>
 #include <limits>
-#include <string_view>
 #include <utility>
 #include <vector>
 #include "primec/support/StdlibCollectionPaths.h"
@@ -605,6 +603,10 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           // Struct pointee: copy every slot instead of storing the source
           // struct's address into the first slot.
           const Expr &rhsExpr = expr.args()[1];
+          if (const auto copied = tryEmitCLayoutAssignThroughPointer(
+                  rhsExpr, localsIn, allocTempLocal, instructions)) {
+            return *copied;
+          }
           const std::string rhsStruct = inferStructExprPath(rhsExpr, localsIn);
           if (rhsStruct.empty() ||
               !areCompatibleStructPaths(rhsStruct, it->second.structTypeName)) {

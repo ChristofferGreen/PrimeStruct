@@ -112,6 +112,14 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
                              std::vector<IrInstruction> &instructions,
                              std::string &error);
 
+// `assign(dereference(p), value)` of a struct `value` held in C layout: the destination address is on the stack; copies the
+// bytes there and leaves the destination address. Nothing when `value` is not such a struct.
+std::optional<bool>
+tryEmitCLayoutAssignThroughPointer(const Expr &value,
+                                   const LocalMap &locals,
+                                   const std::function<int32_t()> &allocTempLocal,
+                                   std::vector<IrInstruction> &instructions);
+
 // `call().field`, `call().inner.field`: the receiver is a call yielding a C-layout struct, so its value is the machine
 // address of the bytes and the field is read at its offset. Nothing when `expr` is not such a read.
 std::optional<bool> tryEmitCLayoutCallFieldRead(
@@ -156,6 +164,21 @@ struct CLayoutBuildServices {
   std::vector<IrInstruction> &instructions;
   std::string &error;
 };
+
+// Pushes the machine address of a fresh zeroed block of the C-layout struct `layout` (a call result of C is stored there).
+// Returns the local that holds the block's address.
+int32_t emitCLayoutResultBlock(std::vector<IrInstruction> &instructions,
+                               int32_t &nextLocal,
+                               const std::shared_ptr<const CLayoutStructInfo> &layout);
+
+// Pushes the machine address of the bytes of the struct value `arg` of `structPath` (a struct local or nested field, a call
+// result, or a constructor built into a fresh block): the argument C receives for a struct it takes by value.
+bool emitCLayoutValueAddress(const CLayoutBuildServices &s,
+                             const Expr &arg,
+                             const std::string &structPath,
+                             const std::shared_ptr<const CLayoutStructInfo> &layout,
+                             const LocalMap &locals,
+                             int32_t &nextLocal);
 
 // Builds the brace constructor `init` (of the struct `layout` describes) into the zeroed cells of `target`, which is
 // registered in `calleeLocals` as the parameter `param` of an inlined or real call.

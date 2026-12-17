@@ -577,6 +577,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         }
       }
       if (parameters.cLayoutOf && isStructValueKind(paramInfo) &&
+          paramInfo.kind != LocalInfo::Kind::Reference &&
           isCLayoutCallExpr(
               *orderedArg, paramInfo.structTypeName, callerLocals, inferStructExprPath) &&
           parameters.cLayoutOf(paramInfo.structTypeName) != nullptr) {
@@ -607,6 +608,12 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         }
         continue;
       }
+    }
+
+    if (parameters.cLayoutOf && paramInfo.kind == LocalInfo::Kind::Reference &&
+        !paramInfo.structTypeName.empty()) {
+      // A `Reference<S>` of a C-layout struct holds the machine address of the bytes, as a C-layout local does.
+      paramInfo.cLayout = parameters.cLayoutOf(paramInfo.structTypeName);
     }
 
     // Uniform-field structs lower as array handles; a copy parameter still gets struct storage.

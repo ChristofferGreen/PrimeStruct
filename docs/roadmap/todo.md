@@ -1171,8 +1171,8 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: blocked
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7923
-  - children: TODO-7919 (every whole-value use of a C-layout local is diagnosed, proved by a test), TODO-7920 (nested `layout(c)` fields inline), TODO-7921 (copy and move of a whole struct), TODO-7922 (passing to inlined calls), TODO-7925 (returning from inlined calls), TODO-7926 (real calls), TODO-7923 (`array<S>`, `Pointer<S>` and `Reference<S>` of them)
+  - blocked_on: TODO-7928
+  - children: TODO-7919 (every whole-value use of a C-layout local is diagnosed, proved by a test), TODO-7920 (nested `layout(c)` fields inline), TODO-7921 (copy and move of a whole struct), TODO-7922 (passing to inlined calls), TODO-7925 (returning from inlined calls), TODO-7926 (real calls), TODO-7923 (`Pointer<S>` and `Reference<S>` of them), TODO-7928 (`array<S>` of them)
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
   - parallel_track: ffi-core
@@ -1183,28 +1183,27 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [~] TODO-7923: `array<S>`, `Pointer<S>` and `Reference<S>` of a C-layout `layout(c)` struct
+- [ ] TODO-7928: `array<S>` of a C-layout `layout(c)` struct stores its elements at stride `totalSizeBytes`
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-17
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
   - parallel_track: ffi-core
-  - scope: Under `--c-layout-structs`, an `array<S>` of `layout(c)` structs stores elements at stride `totalSizeBytes`, `at(values, i).field` reads and writes by `base + i * stride + offset`, and `Pointer<S>`/`Reference<S>` of a C-layout local hold its machine address so `dereference` and field access use the byte forms.
+  - scope: Under `--c-layout-structs`, `array<S>{...}` of flat `layout(c)` structs builds one block of `count * totalSizeBytes` C bytes after the count, `at(items, i)` and `at_unsafe` yield the element address `base + i * stride`, `at(items, i).x` reads and writes through `LoadWidth`/`StoreWidth`, `[S] e{at(items, i)}` copies the bytes and `count()` is unchanged. A first attempt (TODO-7923) found that the literal, `at`, the element copy and the array-of-struct parameter and return paths are all slot-stride code in `compiler/ir/lowerer/operators/IrLowererOperatorCollectionMutationHelpers.cpp` (at the 1200-line cap) and the collection access units, so extract the element-stride logic into a named unit first. `vector<S>` and `map` of them stay slots.
   - acceptance:
-    - array, pointer and reference forms of a `layout(c)` struct read and write the same values as on the VM
+    - an `array<S>` literal, `at(items, i).field` read and write, element copy, `count()` and passing the array to an inlined and a real call give the VM's answers on optexe
     - `./scripts/compile.sh --release` passes
-  - stop_rule: the storage forms named in scope.
-- [~] TODO-7913: Foreign calls and `read`/`write` use the C bytes of a `layout(c)` struct; the marshalling code and `copyFromC`/`copyToC` are deleted
+  - stop_rule: the `array<S>` forms named in scope.
+- [ ] TODO-7913: C layout is the default of `optexe` and `optcpp` for `layout(c)` structs, and the marshalling code and `copyFromC`/`copyToC` are deleted
   - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-17
+  - status: blocked
+  - blocked_on: TODO-7928
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7876
   - parallel_track: ffi-core
-  - scope: A pointer parameter of `layout(c)` struct type passes its address with no copy-in and copy-out, a by-value parameter copies the bytes into the C argument and a by-value result is stored into a `layout(c)` local; `read<S>` and `write<S>` of a `RawPointer<S>` that C returned work, so `RawPointer<S>` names C memory and `readC`/`writeC` become aliases of them (or are deleted, with a migration note). Delete `marshalPointer`'s struct path, `emitCopyThroughC`, the `__ps_` generic extern rule, the `=` and `>` pointee conventions of TODO-7871 and the typed-`RawPointer` construction rule of TODO-7875 where they no longer apply; update `docs/spec/transforms.md` and `stdlib-reference.md`.
+  - scope: Foreign calls and `read<S>`/`write<S>` of a `RawPointer<S>` already pass the C bytes of a flat `layout(c)` struct under `--c-layout-structs` (TODO-7913's first attempt, in `todo_finished.md` under TODO-7923). What is left is that the flag is off by default and the VM, native and Wasm keep slots, so the marshalling stays for the slot path. Make C layout the only layout of `layout(c)` structs on `optexe`/`optcpp` (drop the flag, keep a diagnostic for a non-flat struct), then delete `marshalPointer`'s struct path, `emitCopyThroughC`, the `__ps_` generic extern rule, the `=` and `>` pointee conventions of TODO-7871 and the typed-`RawPointer` construction rule of TODO-7875 where they no longer apply, make `readC`/`writeC` aliases of `read`/`write`, and update `docs/spec/transforms.md` and `stdlib-reference.md`.
   - acceptance:
-    - a C function that fills a `layout(c)` struct through a pointer, one that takes and one that returns it by value, and `read<S>` of a pointer C returned all work on `optexe` with no marshalling code in the emitted C++
+    - the foreign-call and `read`/`write` fixtures pass on `optexe` with no flag and no marshalling code in the emitted C++ or the emitter sources
     - `./scripts/compile.sh --release` passes
   - stop_rule: the deletion of the marshalling path once its cases pass on the C layout.
 - [ ] TODO-7632: Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic)

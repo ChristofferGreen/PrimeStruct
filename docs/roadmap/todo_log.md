@@ -7,6 +7,10 @@ resolution note in `docs/roadmap/todo_finished.md` and delete its section
 here - this file only ever tracks OPEN tasks' history, same
 open-work-only scope rule as `docs/roadmap/todo.md` itself.
 
+## TODO-7928
+
+- 2026-12-17 (attempt of TODO-7923 plus TODO-7913 as one change, `--c-layout-structs`, release build): `Pointer<S>`/`Reference<S>` of a flat `layout(c)` struct, foreign calls (pointer, by value, by-value result) and `read<S>`/`write<S>` of a typed `RawPointer<S>` all run on the C bytes and give the VM's answers (the fixtures `pointers`, `by_value`, `nested`, `c_layout_read_write`, `c_layout_reference`). `array<S>` did not fit: `array<Sample>{...}` followed by `[Sample] e{at(items, 1)}` stops at "a layout(c) struct in C layout is built with ..." because the literal and `at` are slot-stride code, and `IrLowererOperatorCollectionMutationHelpers.cpp` is at the 1200-line cap. Deleting the marshalling needs C layout to be the default (VM, native and Wasm keep slots, so the flag stays until then), which needs arrays too. So the array form is TODO-7928 and the deletion stays in TODO-7913 behind it.
+
 ## TODO-6306
 
 - 2026-11-26 (TODO-6117, release build, macOS arm64, `primec --emit=native`, one program: 3,000,000 times `[StringArena] arena{beginStringArena()}` around `[String] text{stringFromI32(round)}`, then a print; `/usr/bin/time -p`, 5 runs):

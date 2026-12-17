@@ -1,0 +1,31 @@
+[struct layout(c)]
+Sample {
+  [i32] x{0}
+  [i32] y{0}
+}
+
+[effects(none), return<int>]
+bump([Reference<Sample> mut] r) {
+  assign(r.x, 10)
+  return(0)
+}
+
+[effects(none), return<int>]
+read_sum([Reference<Sample>] r) {
+  [Sample] copy{r}
+  [i32] sum{copy.x + copy.y}
+  if(sum > 100) {
+    return(sum - 1)
+  }
+  return(sum)
+}
+
+[effects(none), return<int>]
+main() {
+  [Sample mut] a{Sample{[x] 3, [y] 4}}
+  [Sample mut] b{Sample{}}
+  [Pointer<Sample> mut] p{location(b)}
+  assign(dereference(p), a)
+  bump(location(a))
+  return(a.x * 100 + read_sum(location(a)) + b.x + b.y)
+}

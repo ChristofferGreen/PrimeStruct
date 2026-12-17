@@ -289,6 +289,37 @@ TEST_CASE("a Reference parameter of a layout(c) struct reads the bytes through i
   CHECK(run(quoted(program)) == expected);
 }
 
+TEST_CASE("Reference and Pointer of a layout(c) struct write and read the bytes like the VM") {
+  const int expected =
+      run(quoted(Primec) + " --emit=vm " + quoted(fixture("c_layout_reference.prime")));
+  CHECK(expected == 253);
+  const std::string program = scratch("c_layout_reference");
+  const CompileResult compiled =
+      compile("optexe", fixture("c_layout_reference.prime"), program, " --c-layout-structs");
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program)) == expected);
+}
+
+TEST_CASE("foreign calls pass layout(c) structs in C layout with no marshalling code") {
+  const char *const names[] = {
+      "pointers.prime", "by_value.prime", "nested.prime", "c_layout_read_write.prime"};
+  for (const char *name : names) {
+    CAPTURE(std::string(name));
+    const std::string program = scratch(std::string("c_layout_foreign_") + name);
+    const CompileResult compiled =
+        compile("optexe",
+                fixture(name),
+                program,
+                " --c-layout-structs --link-arg " + quoted(fixture("mylib.cpp")));
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(run(quoted(program)) == 0);
+    const std::string source = scratch(std::string("c_layout_foreign_") + name + ".cpp");
+    REQUIRE(compile("optcpp", fixture(name), source, " --c-layout-structs").status == 0);
+    const std::string text = readFile(source);
+    CHECK(text.find("static_cast<decltype(") == std::string::npos);
+  }
+}
+
 TEST_CASE("nested layout(c) structs give the same answers on the VM and in C layout on optexe") {
   CHECK(run(quoted(Primec) + " --emit=vm " + quoted(fixture("c_layout_nested_flat.prime"))) == 0);
   const std::string on = scratch("c_layout_nested_bytes");

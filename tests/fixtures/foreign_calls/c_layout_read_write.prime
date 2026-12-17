@@ -1,0 +1,32 @@
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+
+  [return<RawPointer<Point>>]
+  c_static_point() {}
+
+  [return<i32>]
+  c_point_x([RawPointer<Point>] point) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [RawPointer</mylib/Point>] p{/mylib/c_static_point()}
+  [/mylib/Point mut] v{read</mylib/Point>(p)}
+  if(v.x != -9) {
+    return(1)
+  }
+  assign(v.x, 41)
+  write</mylib/Point>(p, v)
+  if(/mylib/c_point_x(p) != 41) {
+    return(2)
+  }
+  return(0)
+}

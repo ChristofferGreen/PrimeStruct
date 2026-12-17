@@ -67,7 +67,8 @@ checked<T>([RawPointer<T>] raw) {
 // the C++ emitters and native leave it undefined, so test with `checked` first.
 [public unsafe_api return<T> effects(none)]
 read<T>([RawPointer<T>] raw) {
-  return(dereference(/std/intrinsics/memory/reinterpret<T>(raw.address)))
+  [Pointer<T>] source{/std/intrinsics/memory/reinterpret<T>(raw.address)}
+  return(dereference(source))
 }
 
 [public unsafe_api return<void> effects(none)]
@@ -76,7 +77,9 @@ write<T>([RawPointer<T>] raw, [T] value) {
   assign(dereference(target), value)
 }
 
-// A `RawPointer<T>` with a `T` other than `c_void` always points at a VM value (`rawFrom` of a local): `read`, `write`
+// Under `--c-layout-structs` a flat `[struct layout(c)]` is held as C bytes on the optimized C++ emitters, so a `RawPointer<T>`
+// of one names C memory: a foreign function may return it typed, and `read` and `write` copy the bytes. Otherwise a
+// `RawPointer<T>` with a `T` other than `c_void` always points at a VM value (`rawFrom` of a local): `read`, `write`
 // and a foreign call that takes it go through VM slots (a 16-byte slot per field). Memory C owns has the C layout, where
 // the fields are packed at their own widths, so a foreign function that returns a pointer declares it `RawPointer<c_void>`
 // (a typed result is rejected) and `readC` and `writeC` copy a `[struct layout(c)]` declared in a
