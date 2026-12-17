@@ -1,4 +1,5 @@
 #include "IrToCppForeignImports.h"
+#include "IrToOptCppCallbacks.h"
 #include "IrToOptCppSsaFunction.h"
 
 namespace primec::optcpp {
@@ -166,6 +167,15 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
       declarations += "const uint64_t " + address + " = " + a[i] + ";";
       call += (i == 0 ? "" : ", ") + std::string("PsForeignPointer{") + address +
               " != 0 ? static_cast<void *>(ps_host_bytes(rt, " + address + ", 1)) : nullptr}";
+      continue;
+    }
+    if (!pointee.empty() && pointee.front() == '^') {
+      // A callback: the C function pointer that calls the PrimeStruct function this address names.
+      const std::vector<std::string> signatures = callbackSignatures(module_.foreignImports);
+      const size_t id = static_cast<size_t>(
+          std::find(signatures.begin(), signatures.end(), pointee.substr(1)) - signatures.begin());
+      call += (i == 0 ? "" : ", ") + std::string("PsForeignPointer{") + callbackPointerSymbol(id) +
+              "(rt, " + a[i] + ")}";
       continue;
     }
     if (!pointee.empty() && (pointee.front() == '>' || pointee.front() == '=')) {

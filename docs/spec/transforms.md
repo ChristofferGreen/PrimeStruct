@@ -404,6 +404,16 @@ or a semicolon if you intended to index.
   nothing; a function with a body stays an ordinary definition. The namespace form takes `abi`, `lib` and `header`
   only. `--dump-stage semantic-product` lists the metadata on each foreign definition
   (`extern abi="c" symbol="close" lib="sqlite3" header="sqlite3.h"`), in definition order.
+- **C callbacks (`CFn0<R>` .. `CFn3<R, A0, A1, A2>` of `/std/ffi`):** a parameter of an extern declaration typed `CFn2<c_int,
+  c_int, c_int>` is the C function pointer `int (*)(int, int)`: the type arguments are the C signature, the return type
+  first. The argument is the address of a named PrimeStruct function, a call of a
+  `[function_address("/name") return<u64> effects(none)]` definition; a call of `u64` there converts to the `CFn` as if
+  written `CFn2<...>{[address] value}`. The function takes and returns scalars (`i32`, `i64`, `u64`, `bool`, ...), and a
+  pointer parameter of the C signature (`RawPointer<...>`) arrives as its `u64` address, so a C library can call back
+  with its own state pointer; floats are not passed yet. C calls the function through a trampoline that exists on
+  `optexe` and on arm64 `native`: it may call it only while the foreign call it was passed to runs, and on the calling
+  thread. A callback has no state, so a lambda there is rejected (`a C callback cannot be a lambda or closure ...`),
+  capturing or not: state travels in a pointer argument the library hands back.
 - **`unsafe`:** marks a definition body as an unsafe scope. Aliasing rules are relaxed within the body, and
   `Reference<T>` bindings may use pointer-like initializers (`Pointer<T>`/`Reference<T>` values, including pointer
   arithmetic) when the pointee type matches. References created there must not escape the unsafe scope.

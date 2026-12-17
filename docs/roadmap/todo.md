@@ -180,7 +180,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
-| TODO-7624 | Support non-capturing `[c_fn]` C function-pointer callbacks | blocked | ffi-contracts |
 | TODO-7625 | Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard | blocked | ffi-vm |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
@@ -234,7 +233,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1114,24 +1113,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
-
-
-
-- [~] TODO-7624: Support non-capturing `[c_fn]` C function-pointer callbacks
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
-  - blocked_on: TODO-7622
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-contracts
-  - depends_on: TODO-7622
-  - scope: Support `[c_fn]` C function-pointer types on `[extern]` parameters and passing non-capturing PrimeStruct functions with matching C-ABI signatures (e.g., `qsort`-style comparators), rejecting capturing lambdas with a deterministic diagnostic.
-  - acceptance:
-    - compile-run tests invoke a C library function taking a `[c_fn]` callback on `optexe` (and `arm64` native once `TODO-7632` lands)
-    - negative test verifies capturing lambdas are rejected for `[c_fn]`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: non-capturing `[c_fn]` callback types and lowering only.
 
 - [ ] TODO-7625: Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard
   - owner: ai

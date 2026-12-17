@@ -40,9 +40,24 @@ public:
 
 // A text passed where a `c_str` or `c_str_opt` of /std/ffi is expected (a parameter of an `[extern]` function)
 // converts as if written `cStr(text)` or `cStrOpt(text)`: a `string` goes through `textOf` first, and a `c_str_opt`
-// also takes a `Maybe<StringView>` (docs/spec/host-and-core-library.md, C strings). An argument that already is a
+// also takes a `Maybe<StringView>` (docs/spec/transforms.md, extern declarations). An argument that already is a
 // `cStr(...)` or `cStrOpt(...)` call stays.
 class CStringConversion final : public ExpectedTypeConversion {
+public:
+  bool enabled(const Context &ctx) const override;
+  bool mayBeTarget(const std::string &typeName) const override;
+  bool mayConvert(const Expr &arg, const ExpectedTypeScope &scope) const override;
+  bool convert(Expr &arg,
+               const std::vector<const ExpectedType *> &expected,
+               const ExpectedTypeScope &scope,
+               std::string &error) const override;
+};
+
+// A `u64` function address (a call of a `[function_address("/name")]` definition) passed where a `CFn0<R>` .. `CFn3<..>`
+// of /std/ffi is expected (a parameter of an `[extern]` function) converts as if written `CFn2<R, A0, A1>{[address] value}`.
+// A lambda there is rejected: a C callback has no state, so it must be a named function (docs/spec/
+// transforms.md, C callbacks).
+class CFunctionConversion final : public ExpectedTypeConversion {
 public:
   bool enabled(const Context &ctx) const override;
   bool mayBeTarget(const std::string &typeName) const override;

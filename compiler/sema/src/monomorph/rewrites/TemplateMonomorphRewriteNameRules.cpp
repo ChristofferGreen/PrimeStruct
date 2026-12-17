@@ -80,16 +80,22 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
     const FunctionValueConversion functionValues;
     const TextViewConversion textViews;
     const CStringConversion cStrings;
+    const CFunctionConversion cFunctions;
     const OwnedTextConversion ownedTexts;
     const IntegerLiteralConversion integerLiterals;
     const FloatLiteralConversion floatLiterals;
     const ExpectedTypeScope scope{
         mapping, allowedParams, namespacePrefix, ctx, locals, params, allowMathBare};
-    if (!rewriteExpectedTypeSites(
-            expr,
-            {&functionValues, &textViews, &cStrings, &ownedTexts, &integerLiterals, &floatLiterals},
-            scope,
-            error) ||
+    if (!rewriteExpectedTypeSites(expr,
+                                  {&functionValues,
+                                   &textViews,
+                                   &cStrings,
+                                   &cFunctions,
+                                   &ownedTexts,
+                                   &integerLiterals,
+                                   &floatLiterals},
+                                  scope,
+                                  error) ||
         !rewriteOperandLiterals(expr, scope, error)) {
       return rc.done(false);
     }

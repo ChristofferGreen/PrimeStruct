@@ -270,7 +270,7 @@ inline bool Arm64Emitter::emitForeignCall(const ForeignCallSite &site, std::stri
     argument.reg = next++;
     argument.plan = isFloat ? Plan::Float : Plan::Scalar;
     if (kind != IrForeignValueKind::Pointer || pointee.empty() || pointee.front() == '@' ||
-        pointee.front() == '$') {
+        pointee.front() == '$' || pointee.front() == '^') {
       continue;
     }
     if (foreign_arm64::pointeeScalarKind(pointee, argument.pointee)) {
@@ -351,6 +351,11 @@ inline bool Arm64Emitter::emitForeignCall(const ForeignCallSite &site, std::stri
         emit(0x53001C00u | (static_cast<uint32_t>(reg) << 5) | reg); // UXTB
         emitCompareRegZero(reg);
         emit(0x9A9F07E0u | reg); // CSET x<reg>, NE
+      }
+      if (const std::string &callback =
+              i < import.parameterPointees.size() ? import.parameterPointees[i] : std::string();
+          !callback.empty() && callback.front() == '^') {
+        emitCallbackPointer(reg, callback.substr(1));
       }
       if (argument.plan == Plan::SignedPointee) {
         emit(0xF81F0C00u | (31u << 5) | reg); // STR x<reg>, [sp, #-16]!

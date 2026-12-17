@@ -69,7 +69,7 @@ Boundary transforms lower C idioms directly to safe PrimeStruct types:
 - **`[c_str]` / `[c_str_opt]` / `[c_str_owned(free=...)]`**: borrows NUL-terminated strings (rejecting embedded NULs deterministically, zero-copy when already NUL-terminated), maps `Maybe<StringView>` to nullable `const char*`, or adopts foreign-allocated strings with a named deleter.
 - Implemented surface (TODO-7623): a parameter declared `[c_str]`, `[c_str_opt]`, `[c_ptr_len]`, `[c_len_ptr]`, `[c_ptr_len_int]` or `[c_len_ptr_int]` takes a `string`, `StringView`, `Maybe<StringView>` or (for the last four) `ReadSlice<u8>` / `WriteSlice<u8>` argument and the call converts it (`cStr`, `cStrOpt`, `cPtrLen`, ... in `/std/ffi`); nothing is copied, a text with a NUL byte or not followed by one stops the program. `takeCStr(raw)` copies a returned `char *` into a `String`; the named-deleter form `[c_str_owned(free=...)]` is an opaque handle (below) that a foreign function returns.
 - **`[opaque handle destroy(fn)]`**: non-copyable RAII handle whose `Destroy()` calls `fn` automatically when leaving scope.
-- **`[c_fn]`**: C function pointer type for callbacks.
+- **`[c_fn]`**: C function pointer type for callbacks: `CFn0<R>` .. `CFn3<R, A0, A1, A2>` of `/std/ffi` (docs/spec/transforms.md, C callbacks); the argument is the address of a named function, never a lambda.
 - **Threading transforms**: default `serialized` on `--vm-threads` (matching `HostThreading` in `docs/guides/Embedding.md`), with opt-in `thread_safe` or `main_thread_only`.
 
 ### 3.3 C++ Libraries (`abi="cpp"`)

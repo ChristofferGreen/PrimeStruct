@@ -5,6 +5,7 @@
 
 #include "IrToCppForeignImports.h"
 #include "IrToCppHostImports.h"
+#include "IrToOptCppCallbacks.h"
 #include "IrToOptCppFieldCopies.h"
 #include "IrToOptCppNames.h"
 #include "IrToOptCppRuntime.h"
@@ -212,6 +213,7 @@ bool IrToOptCppEmitter::emitSsaSource(const SsaModule &module,
     source << "\n";
   }
   emitIndirectCallRuntime(source, module);
+  optcpp::emitCallbackRuntime(source, module);
   // The address of local `index` of this frame (its first local follows the caller's last).
   source << "#define PS_L(index) ((psBase + UINT64_C(index)) * PsSlotBytes)\n\n";
   bool definedFieldCopies = false;

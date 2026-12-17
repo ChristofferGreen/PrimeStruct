@@ -165,6 +165,32 @@ cStrOptOf([StringView] text) {
   return(CStrOpt{[address] cStrAddress(text)})
 }
 
+// ---- Callbacks ----------------------------------------------------------------------------------------------------
+// A C function pointer a foreign function takes: `CFn0<R>` .. `CFn3<R, A0, A1, A2>` hold the address of a PrimeStruct
+// function (a call of a `[function_address("/name") return<u64>]` definition, which a parameter of this type converts
+// to by itself) and name the C signature, the return type first: `[CFn2<c_int, RawPointer<c_void>, RawPointer<c_void>>]`
+// is `int (*)(const void *, const void *)`. A callback has no state: it is the function itself, so it may not be a
+// lambda. The C library may call it only while the foreign call it was passed to runs, and from the calling thread.
+[public struct]
+CFn0<R>() {
+  [u64] address{0}
+}
+
+[public struct]
+CFn1<R, A0>() {
+  [u64] address{0}
+}
+
+[public struct]
+CFn2<R, A0, A1>() {
+  [u64] address{0}
+}
+
+[public struct]
+CFn3<R, A0, A1, A2>() {
+  [u64] address{0}
+}
+
 // ---- Owned C strings ----------------------------------------------------------------------------------------------
 // A `char *` a C function returns and expects back to be freed (`c_str_owned(free=...)`): `takeCStr` copies the text
 // into a `String` the program owns, so C's memory is no longer needed; the call that frees it is the caller's

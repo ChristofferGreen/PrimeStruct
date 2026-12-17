@@ -1,0 +1,52 @@
+import /std/ffi/*
+
+[namespace extern(abi="c")]
+mylib {
+  [return<i32>]
+  c_apply([CFn2<c_int, c_int, c_int>] callback, [i32] a, [i32] b) {}
+  [return<i32>]
+  c_fold([CFn2<c_int, c_int, c_int>] callback, [i32] count) {}
+  [return<i32>]
+  c_visit([CFn2<void, c_int, RawPointer<c_void>>] callback, [i32] count, [RawPointer<c_void>] state) {}
+  [return<RawPointer<c_void>>]
+  c_make_counter() {}
+  [return<void>]
+  c_free_counter([RawPointer<c_void>] counter) {}
+}
+
+[struct layout(c)]
+Counter() {
+  [i32] total{0}
+}
+
+[return<i32>]
+add_pair([i32] a, [i32] b) {
+  return(a + b)
+}
+
+[return<i32>]
+weighted([i32] acc, [i32] item) {
+  return(acc + item * 2)
+}
+
+[unsafe effects(ffi), return<void>]
+count_up([i32] index, [u64] state) {
+  [RawPointer<c_void>] counter{RawPointer<c_void>{[address] state}}
+  [Counter] seen{readC<Counter>(counter)}
+  writeC<Counter>(counter, Counter{[total] seen.total + index})
+}
+
+[function_address("/add_pair") return<u64> effects(none)]
+add_pair_address() {}
+
+[function_address("/weighted") return<u64> effects(none)]
+weighted_address() {}
+
+[function_address("/count_up") return<u64> effects(none)]
+count_up_address() {}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [i32] base{10}
+  return(/mylib/c_apply([base]([i32] a, [i32] b) { return(a + b + base) }, 3, 4))
+}

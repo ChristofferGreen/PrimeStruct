@@ -350,4 +350,76 @@ bool CStringConversion::convert(Expr &arg,
   return true;
 }
 
+namespace {
+
+// `CFn0` .. `CFn3`, as a declared name or a monomorphized instance of one.
+bool isCFunctionTypeName(const std::string &typeName) {
+  const std::string leaf = expectedTypePathLeaf(typeName);
+  return leaf.size() >= 4 && leaf.compare(0, 3, "CFn") == 0 && leaf[3] >= '0' && leaf[3] <= '3';
+}
+
+} // namespace
+
+bool CFunctionConversion::enabled(const Context &ctx) const {
+  return ctx.sourceDefs.count("/std/ffi/CFn0") > 0;
+}
+
+bool CFunctionConversion::mayBeTarget(const std::string &typeName) const {
+  return isCFunctionTypeName(typeName);
+}
+
+bool CFunctionConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &) const {
+  return !arg.isSpread && !arg.isBinding;
+}
+
+bool CFunctionConversion::convert(Expr &arg,
+                                  const std::vector<const ExpectedType *> &expected,
+                                  const ExpectedTypeScope &scope,
+                                  std::string &error) const {
+  if (expected.size() != 1 || expected.front() == nullptr || !mayConvert(arg, scope) ||
+      !isCFunctionTypeName(expected.front()->type.name)) {
+    return true;
+  }
+  if (arg.isLambda) {
+    error = arg.lambdaCaptures().empty()
+                ? "a C callback cannot be a lambda: pass the address of a named function (a "
+                  "[function_address(\"/name\")] definition)"
+                : "a C callback cannot capture: it has no state to hold the captured values (a C "
+                  "function pointer "
+                  "is the address of a named function)";
+    return false;
+  }
+  semantics::BindingInfo info;
+  const bool inferred =
+      arg.kind() == Expr::Kind::Name
+          ? (nameBinding(arg, scope) != nullptr && ((info = *nameBinding(arg, scope)), true))
+          : (arg.kind() == Expr::Kind::Call &&
+             inferBindingTypeForMonomorph(
+                 arg, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info));
+  if ((inferred && info.typeName.find("__lambda") != std::string::npos) ||
+      (arg.kind() == Expr::Kind::Call && arg.name().find("__lambda") != std::string::npos)) {
+    error =
+        "a C callback cannot be a lambda or closure: it has no state to hold its captures, and a C "
+        "function "
+        "pointer is the address of a named function (a [function_address(\"/name\")] definition)";
+    return false;
+  }
+  if (arg.kind() != Expr::Kind::Call || arg.isBraceConstructor || arg.isMethodCall || !inferred ||
+      info.typeName != "u64") {
+    return true;
+  }
+  Expr construct;
+  construct.setKind(Expr::Kind::Call);
+  construct.isBraceConstructor = true;
+  construct.setName(expected.front()->type.name);
+  construct.setNamespacePrefix(scope.namespacePrefix);
+  construct.sourceLine = arg.sourceLine;
+  construct.sourceColumn = arg.sourceColumn;
+  construct.mutableTemplateArgs() = expected.front()->type.templateArgs;
+  construct.mutableArgs().push_back(std::move(arg));
+  construct.mutableArgNames().push_back(std::string("address"));
+  arg = std::move(construct);
+  return true;
+}
+
 } // namespace primec

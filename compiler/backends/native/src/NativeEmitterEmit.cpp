@@ -371,6 +371,14 @@ bool buildNativeImage(const IrModule &module,
     }
     emitter.emitIndirectCallRuntime(functionOffsets, parameterCounts, reachable);
   }
+  if (emitter.hasCallbacks()) {
+    std::vector<uint32_t> parameterCounts;
+    parameterCounts.reserve(module.functions.size());
+    for (const IrFunction &function : module.functions) {
+      parameterCounts.push_back(function.parameterCount);
+    }
+    emitter.emitCallbackRuntime(functionOffsets, parameterCounts, reachable);
+  }
   emitter.emitHeapRuntime();
   emitter.emitArenaRuntime();
   registerSlotLoads(emitter.runtimeSlotLoads());

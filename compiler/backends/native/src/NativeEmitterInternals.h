@@ -342,6 +342,15 @@ class Arm64Emitter {
   void emitIndirectCallRuntime(const std::vector<size_t> &functionOffsets,
                                const std::vector<uint32_t> &parameterCounts,
                                const std::vector<bool> &emitted);
+  // C callbacks (NativeEmitterInternalsArm64Callbacks.h): the code that turns a function address in `reg` into the
+  // trampoline C calls, and the trampolines and tables once the functions are emitted.
+  void emitCallbackPointer(uint8_t reg, const std::string &signature);
+  bool hasCallbacks() const {
+    return !callbackSignatures_.empty();
+  }
+  void emitCallbackRuntime(const std::vector<size_t> &functionOffsets,
+                           const std::vector<uint32_t> &parameterCounts,
+                           const std::vector<bool> &emitted);
   void emitTaskWait();
   // Per-thread allocator states (NativeEmitterInternalsArm64RuntimeBlob.h).
   void emitThreadHeapInit();
@@ -907,6 +916,9 @@ class Arm64Emitter {
   std::vector<size_t> taskWaitCalls_;
   // The BL sites of CallIndirect, patched to the dispatch routine by emitIndirectCallRuntime.
   std::vector<size_t> indirectCallSites_;
+  // The distinct signatures of the callbacks, and the ADR of each table load, patched by emitCallbackRuntime.
+  std::vector<std::string> callbackSignatures_;
+  std::vector<std::pair<size_t, size_t>> callbackTableSites_;
   bool threaded_ = false;
   bool sharedText_ = false;
   bool textStats_ = false;
@@ -950,6 +962,7 @@ class Arm64Emitter {
 #include "NativeEmitterInternalsArm64Arena.h"
 #include "NativeEmitterInternalsArm64Tasks.h"
 #include "NativeEmitterInternalsArm64Indirect.h"
+#include "NativeEmitterInternalsArm64Callbacks.h"
 #include "NativeEmitterInternalsArm64Sync.h"
 #include "NativeEmitterInternalsArm64FloatRegisters.h"
 #include "NativeEmitterInternalsArm64RegAlloc.h"

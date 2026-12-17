@@ -496,8 +496,11 @@ TEST_CASE("native on arm64 keeps C layout structs as C bytes, like optexe") {
   }
 }
 TEST_CASE("native on arm64 marshals c_str, byte slices and takeCStr like optexe") {
-  const char *const names[] = {
-      "c_strings.prime", "c_slices.prime", "c_owned.prime", "opaque_handle.prime"};
+  const char *const names[] = {"c_strings.prime",
+                               "c_slices.prime",
+                               "c_owned.prime",
+                               "opaque_handle.prime",
+                               "c_callbacks.prime"};
   for (const char *name : names) {
     CAPTURE(std::string(name));
     const std::string program = scratch(std::string("native_c_boundary_") + name);
@@ -548,6 +551,27 @@ TEST_CASE("an opaque handle cannot be copied and needs a destroy function") {
   CHECK(bare.status != 0);
   CHECK(bare.diagnostics.find("opaque handle needs exactly one destroy(fn): /Text") !=
         std::string::npos);
+}
+
+TEST_CASE("a C library calls back a named PrimeStruct function through a CFn parameter on optexe") {
+  const std::string program = scratch("c_callbacks_optexe");
+  const CompileResult compiled = compile("optexe",
+                                         fixture("c_callbacks.prime"),
+                                         program,
+                                         " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
+TEST_CASE("a C callback cannot be a lambda, capturing or not") {
+  for (const char *name : {"c_callback_capture.prime", "c_callback_lambda.prime"}) {
+    CAPTURE(std::string(name));
+    const CompileResult compiled =
+        compile("optexe", fixture(name), scratch(std::string("rejected_") + name));
+    CHECK(compiled.status != 0);
+    CHECK(compiled.diagnostics.find("a C callback cannot be a lambda or closure") !=
+          std::string::npos);
+  }
 }
 
 TEST_CASE("a c_str argument that holds a NUL byte stops the program before C reads it") {

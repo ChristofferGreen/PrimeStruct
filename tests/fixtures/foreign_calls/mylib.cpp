@@ -195,3 +195,25 @@ extern "C" void c_free_text(char *text) {
 extern "C" int32_t c_text_free_count() {
   return c_text_frees;
 }
+extern "C" int32_t c_apply(int32_t (*callback)(int32_t, int32_t), int32_t a, int32_t b) {
+  return callback(a, b);
+}
+extern "C" int32_t c_fold(int32_t (*callback)(int32_t, int32_t), int32_t count) {
+  int32_t acc = 0;
+  for (int32_t i = 1; i <= count; ++i) {
+    acc = callback(acc, i);
+  }
+  return acc;
+}
+extern "C" int32_t c_visit(void (*callback)(int32_t, void *), int32_t count, void *state) {
+  for (int32_t i = 0; i < count; ++i) {
+    callback(i, state);
+  }
+  return count;
+}
+extern "C" void *c_make_counter(void) {
+  return calloc(1, sizeof(int32_t));
+}
+extern "C" void c_free_counter(void *counter) {
+  free(counter);
+}

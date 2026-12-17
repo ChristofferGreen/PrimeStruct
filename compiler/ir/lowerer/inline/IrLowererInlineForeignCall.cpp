@@ -90,6 +90,43 @@ std::string spelledType(const InlineCallContext &context, const std::string &nam
   return name;
 }
 
+// Whether `typeName` names an instance of `/std/ffi/CFn0` .. `CFn3`.
+bool isCFunctionInstance(const InlineCallContext &context, const std::string &typeName) {
+  const auto found = context.setupStage.defMap.find(typeName);
+  if (found == context.setupStage.defMap.end()) {
+    return false;
+  }
+  const std::string &from = found->second->instanceOfTemplate;
+  return from.size() == 13 && from.rfind("/std/ffi/CFn", 0) == 0;
+}
+
+// The C signature of a `CFn` instance as the import spells it: the kinds of the return type and the parameters (an
+// `IrForeignValueKind` number each), separated by commas. Floats are not passed to a callback yet.
+bool callbackSignature(const InlineCallContext &context,
+                       const std::string &typeName,
+                       std::string &signature) {
+  const Definition &instance = *context.setupStage.defMap.find(typeName)->second;
+  signature.clear();
+  for (size_t i = 0; i < instance.instanceTemplateArgs.size(); ++i) {
+    const std::string argument = spelledType(context, instance.instanceTemplateArgs[i]);
+    std::optional<IrForeignValueKind> kind;
+    if (i == 0 && (argument == "void" || argument == "c_void")) {
+      kind = IrForeignValueKind::Void;
+    } else if (isRawPointerType(argument)) {
+      kind = IrForeignValueKind::Pointer;
+    } else {
+      kind = foreignScalarKind(foreignAliasTarget(argument));
+    }
+    if (!kind.has_value() || *kind == IrForeignValueKind::F32 || *kind == IrForeignValueKind::F64) {
+      context.error =
+          "a C callback cannot take or return " + argument + " yet: " + context.callee.fullPath;
+      return false;
+    }
+    signature += (i == 0 ? "" : ",") + std::to_string(static_cast<int>(*kind));
+  }
+  return true;
+}
+
 // "@" marks a pointee that is a flat `layout(c)` struct held in C layout (--c-layout-structs): its address is the
 // address of the C bytes, so no marshalling is needed.
 std::string cLayoutPointeeMark(const InlineCallContext &context, const std::string &path) {
@@ -278,6 +315,16 @@ bool describeForeignCall(const InlineCallContext &context,
       }
       continue;
     }
+    if (!kind.has_value() && isCFunctionInstance(context, typeName)) {
+      // A callback: the function address a getter returns. "^" tells the emitter to hand C a function pointer that
+      // calls the function; what follows is the C signature, the return kind first.
+      std::string signature;
+      if (!callbackSignature(context, typeName, signature)) {
+        return false;
+      }
+      kind = IrForeignValueKind::Pointer;
+      pointee = "^" + signature;
+    }
     if (!kind.has_value() && isCStringType(typeName)) {
       // The text of a `c_str` or `c_str_opt`: a pointer to NUL-terminated bytes the VM keeps in its byte heap. "$"
       // tells an emitter with a byte heap of its own to turn the address into the machine address of the bytes.
@@ -373,7 +420,8 @@ bool rawPointerLayout(const InlineCallContext &context,
                       const std::string &handleResultPath = "") {
   for (const std::string &path : context.setupStage.structNames) {
     // A `c_str` or `c_str_opt` is a struct of one `u64` `address`, like a RawPointer.
-    const bool named = cString ? (path == "/std/ffi/CStr" || path == "/std/ffi/CStrOpt")
+    const bool named = cString ? (path == "/std/ffi/CStr" || path == "/std/ffi/CStrOpt" ||
+                                  path.rfind("/std/ffi/CFn", 0) == 0)
                                : path.rfind("/std/ffi/RawPointer__t", 0) == 0 ||
                                      (!handleResultPath.empty() && path == handleResultPath);
     if (!named || !context.resolveStructSlotLayout(path, layout)) {
@@ -499,7 +547,8 @@ bool emitForeignArguments(const InlineCallContext &context,
       // The argument is the address of a RawPointer struct: its `address` field is the pointer.
       StructSlotLayoutInfo layout;
       int32_t addressSlot = 0;
-      if (!rawPointerLayout(context, layout, addressSlot, pointeeText == "$")) {
+      if (!rawPointerLayout(
+              context, layout, addressSlot, pointeeText == "$" || pointeeText.rfind('^', 0) == 0)) {
         return false;
       }
       context.function.instructions.push_back(
