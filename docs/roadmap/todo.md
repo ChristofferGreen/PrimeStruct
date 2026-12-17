@@ -150,7 +150,6 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7885 | Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a) | ready | gemini-audit |
-| TODO-7907 | The other `semanticProgramResolveCallTargetString` readers take the path from the HIR (TODO-7885c) | blocked | gemini-audit |
 | TODO-7886 | Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b) | ready | gemini-audit |
 | TODO-7887 | Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c) | ready | gemini-audit |
 | TODO-7888 | Read collection specialization and array extent from the HIR in `compiler/ir/lowerer/` (TODO-7357d) | ready | gemini-audit |
@@ -724,21 +723,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six `examples/apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
-
-- [~] TODO-7907: The other `semanticProgramResolveCallTargetString` readers take the path from the HIR (TODO-7885c)
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
-  - blocked_on: TODO-7906
-  - created_at: 2026-12-16
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7885
-  - parallel_track: gemini-audit
-  - scope: About 110 reads of `semanticProgramResolveCallTargetString` outside the six lookups (`results/IrLowererResultHelpers.cpp` 19, `calls/IrLowererCallResolution.cpp` 14, `emit/IrLowererNativeTailDispatch.cpp` 6, and `pipeline/`, `access/`, `structs/`, `statements/`): each resolves a path id the product carries. Read the HIR path (TODO-7905) or the definition path instead, one directory per commit if one commit is too large.
-  - acceptance:
-    - `rg -n 'semanticProgramResolveCallTargetString' compiler/ir/lowerer` prints nothing (the coverage validators of TODO-7891 excepted)
-    - the six `examples/apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the path-id readers named; other fact families stay for their leaves.
 
 - [ ] TODO-7886: Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b)
   - owner: ai

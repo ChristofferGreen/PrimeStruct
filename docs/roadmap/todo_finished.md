@@ -3456,6 +3456,7 @@ are left unarchived.
 | TODO-7875 | Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7905 | The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7906 | The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7907 | The method-target receiver type text is read from the HIR, and the remaining product-string readers are ass... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7908 | Nested `layout(c)` struct fields in by-value and pointer foreign calls | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7909 | A plain literal compared with a field of a nested struct whose type is spelled relative to its namespace st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7910 | Width-aware indirect load and store opcodes for `i8`, `i16`, `u16`, `u32`, `f32` and `bool` memory | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |

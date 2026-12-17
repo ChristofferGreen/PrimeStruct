@@ -569,7 +569,8 @@ TypeId findExpectedExprTypeIdFromFacts(HirLowerContext &ctx, const Expr &expr) {
 }
 
 HirResolvedCallTargets HirLowerContext::resolveCallTargets(uint64_t semanticNodeId) {
-  return resolvePublishedCallTargets(semanticProgram, module.symbols, semanticNodeId);
+  return resolvePublishedCallTargets(
+      semanticProgram, facts.methodCallByExprId, module.symbols, semanticNodeId);
 }
 
 std::string resolveCallTargetPathFromFacts(const HirLowerContext &ctx,

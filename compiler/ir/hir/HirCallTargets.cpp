@@ -5,7 +5,19 @@
 
 namespace primec {
 
+MethodCallTargetsByNode indexMethodCallTargets(const SemanticProgram &semanticProgram) {
+  MethodCallTargetsByNode out;
+  for (const SemanticProgramMethodCallTarget *entry :
+       semanticProgramMethodCallTargetView(semanticProgram)) {
+    if (entry != nullptr && entry->semanticNodeId != 0) {
+      out.emplace(entry->semanticNodeId, entry);
+    }
+  }
+  return out;
+}
+
 HirResolvedCallTargets resolvePublishedCallTargets(const SemanticProgram &semanticProgram,
+                                                   const MethodCallTargetsByNode &methodTargets,
                                                    SymbolInterner &symbols,
                                                    uint64_t semanticNodeId) {
   HirResolvedCallTargets out;
@@ -31,11 +43,27 @@ HirResolvedCallTargets resolvePublishedCallTargets(const SemanticProgram &semant
       internPath(semanticProgramLookupPublishedBridgePathChoiceId(semanticProgram, semanticNodeId));
   out.bridgeChoiceSurfaceId = semanticProgramLookupPublishedBridgePathChoiceStdlibSurfaceId(
       semanticProgram, semanticNodeId);
+  if (const auto it = methodTargets.find(semanticNodeId);
+      it != methodTargets.end() && it->second != nullptr) {
+    const SemanticProgramMethodCallTarget &entry = *it->second;
+    std::string_view receiverText;
+    if (entry.receiverTypeTextId != InvalidSymbolId) {
+      receiverText =
+          semanticProgramResolveCallTargetString(semanticProgram, entry.receiverTypeTextId);
+    }
+    if (receiverText.empty()) {
+      receiverText = entry.receiverTypeText;
+    }
+    if (!receiverText.empty()) {
+      out.methodReceiverTypeTextId = symbols.intern(receiverText);
+    }
+  }
   return out;
 }
 
 void keepUnplacedCallTargets(HirModule &module,
                              const SemanticProgram &semanticProgram,
+                             const MethodCallTargetsByNode &methodTargets,
                              const std::unordered_set<uint64_t> &placedNodeIds) {
   const auto &lookups = semanticProgram.publishedRoutingLookups;
   const auto keepUnplaced = [&](const auto &byExpr) {
@@ -46,7 +74,7 @@ void keepUnplacedCallTargets(HirModule &module,
         continue;
       }
       HirResolvedCallTargets targets =
-          resolvePublishedCallTargets(semanticProgram, module.symbols, nodeId);
+          resolvePublishedCallTargets(semanticProgram, methodTargets, module.symbols, nodeId);
       if (!targets.empty()) {
         module.unplacedCallTargets.emplace(nodeId, targets);
       }
@@ -62,7 +90,7 @@ void keepUnplacedCallTargets(HirModule &module,
 
 HirModule makeCallTargetsOnlyHirModule(const SemanticProgram &semanticProgram) {
   HirModule module;
-  keepUnplacedCallTargets(module, semanticProgram, {});
+  keepUnplacedCallTargets(module, semanticProgram, indexMethodCallTargets(semanticProgram), {});
   return module;
 }
 

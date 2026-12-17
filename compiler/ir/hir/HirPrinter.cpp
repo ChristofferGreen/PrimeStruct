@@ -122,6 +122,9 @@ void printCallTargets(std::ostringstream &out,
   printOne("direct", targets.directPathId, targets.directSurfaceId);
   printOne("method", targets.methodPathId, targets.methodSurfaceId);
   printOne("bridge", targets.bridgeChoicePathId, targets.bridgeChoiceSurfaceId);
+  if (targets.methodReceiverTypeTextId != InvalidSymbolId) {
+    out << " receiver=" << module.resolveSymbol(targets.methodReceiverTypeTextId);
+  }
   out << "]";
 }
 

@@ -224,8 +224,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         semanticTargetInfo.isVector) {
       return true;
     }
-    const std::string receiverTypeText =
-        semanticMethodReceiverTypeText(semanticProgram, expr);
+    const std::string receiverTypeText = semanticMethodReceiverTypeText(expr);
     return !receiverTypeText.empty() &&
            classifySemanticCountTargetTypeText(receiverTypeText,
                                                semanticTargetInfo) &&
@@ -245,8 +244,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
            expr.args().size() == 1;
   };
   if (isCountLikeCall()) {
-    const std::string receiverTypeText =
-        semanticMethodReceiverTypeText(semanticProgram, expr);
+    const std::string receiverTypeText = semanticMethodReceiverTypeText(expr);
     if (!receiverTypeText.empty()) {
       SemanticCountTargetInfo receiverInfo;
       if (classifySemanticCountTargetTypeText(receiverTypeText, receiverInfo) &&
@@ -502,8 +500,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     if (!isCountLikeCall() || isStaticallyKnownStringCountTarget()) {
       return false;
     }
-    const std::string receiverTypeText =
-        semanticMethodReceiverTypeText(semanticProgram, expr);
+    const std::string receiverTypeText = semanticMethodReceiverTypeText(expr);
     if (!receiverTypeText.empty()) {
       SemanticCountTargetInfo receiverInfo;
       if (classifySemanticCountTargetTypeText(receiverTypeText,

@@ -16,6 +16,7 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererHirScope.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -226,29 +227,19 @@ inline bool isSemanticArrayCountMethodTarget(const Expr &expr,
          findSemanticProductMethodCallTarget(expr) == collection_helpers::kRootedArrayCount;
 }
 
-inline std::string semanticMethodReceiverTypeText(const SemanticProgram *semanticProgram,
-                                           const Expr &expr) {
-  if (semanticProgram == nullptr || expr.kind() != Expr::Kind::Call || !expr.isMethodCall ||
-      expr.semanticNodeId == 0) {
+inline std::string semanticMethodReceiverTypeText(const Expr &expr) {
+  if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.semanticNodeId == 0) {
     return {};
   }
-  const auto methodCallTargets =
-      semanticProgramMethodCallTargetView(*semanticProgram);
-  for (const auto *entry : methodCallTargets) {
-    if (entry == nullptr || entry->semanticNodeId != expr.semanticNodeId) {
-      continue;
-    }
-    if (entry->receiverTypeTextId != InvalidSymbolId) {
-      const std::string_view internedTypeText =
-          semanticProgramResolveCallTargetString(*semanticProgram,
-                                                 entry->receiverTypeTextId);
-      if (!internedTypeText.empty()) {
-        return std::string(internedTypeText);
-      }
-    }
-    return entry->receiverTypeText;
+  const HirIndex *index = currentHirIndex();
+  if (index == nullptr) {
+    return {};
   }
-  return {};
+  const HirResolvedCallTargets *targets = index->findCallTargets(expr.semanticNodeId);
+  if (targets == nullptr || targets->methodReceiverTypeTextId == InvalidSymbolId) {
+    return {};
+  }
+  return std::string(index->module().resolveSymbol(targets->methodReceiverTypeTextId));
 }
 
 inline bool isInternalVectorMetadataCall(const Expr &expr,

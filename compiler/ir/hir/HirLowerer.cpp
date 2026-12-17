@@ -939,7 +939,8 @@ bool lowerAstToHir(const Program &program,
     for (const HirStmt &stmt : outModule.stmts) {
       placedNodeIds.insert(stmt.semanticNodeId);
     }
-    keepUnplacedCallTargets(outModule, ctx.semanticProgram, placedNodeIds);
+    keepUnplacedCallTargets(
+        outModule, ctx.semanticProgram, ctx.facts.methodCallByExprId, placedNodeIds);
   }
 
   return true;

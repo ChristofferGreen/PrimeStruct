@@ -315,11 +315,14 @@ struct HirResolvedCallTargets {
   std::optional<StdlibSurfaceId> methodSurfaceId = std::nullopt;
   SymbolId bridgeChoicePathId = InvalidSymbolId;
   std::optional<StdlibSurfaceId> bridgeChoiceSurfaceId = std::nullopt;
+  // The receiver type text the product published with the method target.
+  SymbolId methodReceiverTypeTextId = InvalidSymbolId;
 
   bool empty() const noexcept {
     return directPathId == InvalidSymbolId && !directSurfaceId.has_value() &&
            methodPathId == InvalidSymbolId && !methodSurfaceId.has_value() &&
-           bridgeChoicePathId == InvalidSymbolId && !bridgeChoiceSurfaceId.has_value();
+           bridgeChoicePathId == InvalidSymbolId && !bridgeChoiceSurfaceId.has_value() &&
+           methodReceiverTypeTextId == InvalidSymbolId;
   }
 };
 
