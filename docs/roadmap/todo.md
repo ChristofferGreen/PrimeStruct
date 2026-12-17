@@ -1118,9 +1118,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 
 
-- [ ] TODO-7633: Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis
+- [~] TODO-7633: Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7622
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
@@ -1128,6 +1129,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - depends_on: TODO-7622
   - scope: Support `[opaque handle destroy(fn)]` definitions that are non-copyable by default, hold a non-null foreign pointer payload, reject implicit copies, and automatically synthesize `Destroy()` invoking `fn` (expanded across scopes, moves, and early returns using existing struct lifecycle rules).
   - acceptance:
+    - compile-run tests verify a `[c_str_owned(free=...)]` result calls its named foreign deleter exactly once and can be read as text
     - compile-run tests verify `fn` is called exactly once on scope exit, early return, and after `move(...)` (not called on moved-from handle), and that copying is rejected at compile time
     - `./scripts/compile.sh --release` passes
   - stop_rule: `[opaque handle destroy(fn)]` RAII synthesis and move/copy enforcement only.
