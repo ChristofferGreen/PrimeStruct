@@ -1,0 +1,66 @@
+// A flat layout(c) struct built, read and written; the answers are the same on the VM and, with --c-layout-structs, on
+// optexe.
+[struct layout(c)]
+Sample {
+  [u8] tag{0}
+  [i16] small{0}
+  [i32] x{0}
+  [u16] wide{0}
+  [i64] big{0}
+  [f32] ratio{0.0f32}
+  [f64] w{0.0}
+  [bool] flag{false}
+}
+
+[effects(none), return<int>]
+check() {
+  [Sample mut] sample{Sample{[tag] 200, [small] -2, [x] -5, [wide] 65000, [big] -9000000000, [ratio] 1.5f32, [w] 2.5, [flag] true}}
+  if(sample.tag != 200) {
+    return(1)
+  }
+  if(sample.small != -2) {
+    return(2)
+  }
+  if(sample.x != -5) {
+    return(3)
+  }
+  if(sample.wide != 65000) {
+    return(4)
+  }
+  if(sample.big != -9000000000) {
+    return(5)
+  }
+  if(sample.ratio != 1.5f32) {
+    return(6)
+  }
+  if(sample.w != 2.5) {
+    return(7)
+  }
+  if(!sample.flag) {
+    return(8)
+  }
+  sample.x = 70000
+  sample.tag = 255
+  sample.flag = false
+  if(sample.x != 70000) {
+    return(9)
+  }
+  if(sample.tag != 255) {
+    return(10)
+  }
+  if(sample.flag) {
+    return(11)
+  }
+  if(sample.small != -2) {
+    return(12)
+  }
+  if(sample.big != -9000000000) {
+    return(13)
+  }
+  return(0)
+}
+
+[effects(none), return<int>]
+main() {
+  return(check())
+}

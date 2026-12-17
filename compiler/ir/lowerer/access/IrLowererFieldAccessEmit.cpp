@@ -1,5 +1,6 @@
 #include "access/IrLowererFieldAccessEmit.h"
 #include "core/IrLowererMadeStructNames.h"
+#include "structs/IrLowererCLayoutStruct.h"
 
 #include <optional>
 #include <utility>
@@ -378,6 +379,17 @@ bool FieldAccessEmitter::emit() {
   if (const RuleResult result = tryEmitFieldOfStatementTemporary(temporaryReceiverStruct);
       result.has_value()) {
     return *result;
+  }
+  if (const LocalInfo *cLayoutReceiver = cLayoutLocalOf(receiver_, localsIn_)) {
+    const CLayoutField *field = findCLayoutField(*cLayoutReceiver->cLayout, expr_.name());
+    if (field == nullptr) {
+      s_.error = "unknown struct field: " + expr_.name();
+      return false;
+    }
+    emitCLayoutFieldAddress(s_.setupStage.function.instructions, *cLayoutReceiver, *field);
+    s_.setupStage.function.instructions.push_back(
+        {IrOpcode::LoadWidth, static_cast<uint64_t>(field->kind)});
+    return true;
   }
   std::string structPath;
   const std::optional<bool> resolvedBySemanticProduct =

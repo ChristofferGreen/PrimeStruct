@@ -1,3 +1,4 @@
+#include "structs/IrLowererCLayoutStruct.h"
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "strings/IrLowererStringPushMarks.h"
@@ -466,6 +467,12 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         error = "assign target must be mutable: " + target.name();
         return false;
       }
+      if (it->second.cLayout != nullptr) {
+        error = "a layout(c) struct in C layout is assigned field by field only for now "
+                "(whole-value copies are TODO-7912): " +
+                target.name();
+        return false;
+      }
       if (it->second.kind == LocalInfo::Kind::Reference) {
         if (!it->second.structTypeName.empty()) {
           return emitAssignToRecordLocal(
@@ -885,6 +892,19 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         return false;
       }
       const Expr &receiverExpr = target.args().front();
+      if (const LocalInfo *cLayoutReceiver = cLayoutLocalOf(receiverExpr, localsIn)) {
+        const CLayoutField *field = findCLayoutField(*cLayoutReceiver->cLayout, target.name());
+        if (field == nullptr || !cLayoutReceiver->isMutable) {
+          error = "assign target must be a mutable binding";
+          return false;
+        }
+        emitCLayoutFieldAddress(instructions, *cLayoutReceiver, *field);
+        if (!emitExpr(expr.args()[1], localsIn)) {
+          return false;
+        }
+        instructions.push_back({IrOpcode::StoreWidth, static_cast<uint64_t>(field->kind)});
+        return true;
+      }
       const std::string receiverStruct = inferStructExprPath(receiverExpr, localsIn);
       if (receiverStruct.empty()) {
         error = "assign target must be a mutable binding";

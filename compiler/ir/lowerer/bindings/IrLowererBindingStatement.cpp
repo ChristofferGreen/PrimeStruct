@@ -1,3 +1,4 @@
+#include "structs/IrLowererCLayoutStruct.h"
 #include "bindings/IrLowererBindingStatement.h"
 
 #include "statements/IrLowererStatementContext.h"
@@ -211,6 +212,11 @@ tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap 
     return lowerSumBinding(s, stmt, init, *sumDef, info, localsIn);
   }
   inferBindingStructType(s, stmt, init, bindingTypeExprRef, info);
+  if (const std::optional<bool> cLayout =
+          tryLowerCLayoutStructBinding(s, stmt, init, info, localsIn);
+      cLayout.has_value()) {
+    return cLayout;
+  }
   if (info.kind == LocalInfo::Kind::Value && !info.structTypeName.empty()) {
     return lowerStructBinding(s, stmt, init, info, localsIn);
   }

@@ -1,0 +1,43 @@
+// A flat layout(c) struct in C layout: C reads and writes the same bytes the program does.
+import /std/ffi/*
+
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [struct layout(c)]
+  Point {
+    [u8] tag{0}
+    [i32] x{0}
+    [f64] w{0.0}
+  }
+
+  [return<i32>]
+  c_point_x([RawPointer<c_void>] point) {}
+
+  [return<void>]
+  c_poke_x([RawPointer<c_void>] point, [i32] value) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [/mylib/Point mut] point{/mylib/Point{[tag] 7, [x] 41, [w] 2.5}}
+  [Pointer</mylib/Point>] where{location(point)}
+  [RawPointer<c_void>] raw{RawPointer<c_void>{[address] convert<u64>(where)}}
+  if(/mylib/c_point_x(raw) != 41) {
+    return(1)
+  }
+  point.x = 1234
+  if(/mylib/c_point_x(raw) != 1234) {
+    return(2)
+  }
+  /mylib/c_poke_x(raw, -77)
+  if(point.x != -77) {
+    return(3)
+  }
+  if(point.tag != 7) {
+    return(4)
+  }
+  if(point.w != 2.5) {
+    return(5)
+  }
+  return(0)
+}

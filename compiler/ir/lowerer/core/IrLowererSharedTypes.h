@@ -2,9 +2,11 @@
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
@@ -12,12 +14,28 @@
 
 namespace primec::ir_lowerer {
 
+// One scalar field of a `layout(c)` struct kept in C layout: its offset in bytes and the width it is read and written at.
+struct CLayoutField {
+  std::string name;
+  IrForeignValueKind kind = IrForeignValueKind::I32;
+  uint32_t offsetBytes = 0;
+};
+
+// A flat `layout(c)` struct local kept in C layout (--c-layout-structs): its fields in declaration order.
+struct CLayoutStructInfo {
+  uint32_t sizeBytes = 0;
+  std::vector<CLayoutField> fields;
+};
+
 struct LocalInfo {
   int32_t index = 0;
   bool isMutable = false;
   enum class Kind { Value, Pointer, Reference, Array, Vector, Buffer } kind = Kind::Value;
   enum class ValueKind { Unknown, Int32, Int64, UInt64, UInt8, Float32, Float64, Bool, String } valueKind = ValueKind::Unknown;
   std::string structTypeName;
+  // Set for a struct local whose bytes are in C layout: `index` then holds the machine address of the bytes (not a
+  // virtual slot address), and only a field read or write, `location` and `Type{...}` know how to use it.
+  std::shared_ptr<const CLayoutStructInfo> cLayout;
   int32_t structFieldCount = 0;
   ValueKind keyValueKeyKind = ValueKind::Unknown;
   ValueKind keyValueValueKind = ValueKind::Unknown;

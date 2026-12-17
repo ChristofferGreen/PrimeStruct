@@ -42,7 +42,10 @@ class IrLowerer {
        bool skipUnloweredLibraryRoots = false,
        // The typed HIR of `program` (CompilePipelineOutput::hirModule). Helpers read a fact of an AST node from it;
        // null for a program that was not lowered to HIR, which then lowers as it always did.
-       const HirModule *hirModule = nullptr) const;
+       const HirModule *hirModule = nullptr,
+       // `--c-layout-structs`: a flat `layout(c)` struct local is built in C layout (docs/spec/vm-design.md). Only for
+       // `IrValidationTarget::OptCpp`, whose emitters run the opcodes that read and write it.
+       bool cLayoutStructs = false) const;
 };
 
 } // namespace primec

@@ -75,6 +75,9 @@ void *c_static_point(void) {
 int32_t c_point_x(const Point *point) {
   return point->x;
 }
+void c_poke_x(Point *point, int32_t value) {
+  point->x = value;
+}
 }
 
 extern "C" Point c_make_point(int32_t x) {

@@ -1065,8 +1065,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       if (vmFlag == VmFlagResult::Error) {
         return false;
       }
-    } else if (arg == "--ir-inline") {
-      out.inlineIrCalls = true;
+    } else if (arg == "--ir-inline" || arg == "--c-layout-structs") {
+      (arg == "--ir-inline" ? out.inlineIrCalls : out.cLayoutStructs) = true;
     } else if (isPrimecMode && arg == "--with-sources") {
       out.libraryWithSources = true;
     } else if (isPrimecMode && arg == "--library" && i + 1 < argc) {

@@ -1,3 +1,4 @@
+#include "structs/IrLowererCLayoutStruct.h"
 #include "statements/IrLowererReturnShapes.h"
 #include "primec/ir/IrLowerer.h"
 #include "flow/IrLowererEntryResultExit.h"
@@ -128,9 +129,15 @@ bool IrLowerer::lower(const Program &program,
                       const std::vector<std::string> *libraryRoots,
                       bool userSourceColumns,
                       bool skipUnloweredLibraryRoots,
-                      const HirModule *hirModule) const {
+                      const HirModule *hirModule,
+                      bool cLayoutStructs) const {
   out = IrModule{};
   error.clear();
+  if (cLayoutStructs && validationTarget != IrValidationTarget::OptCpp) {
+    error = "--c-layout-structs needs --emit=optcpp or --emit=optexe";
+    return false;
+  }
+  const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs);
   const ir_lowerer::HirLoweringScope hirScope(hirModule, program, semanticProgram);
   const SemanticProductIndexCacheScope semanticIndexCacheScope;
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);

@@ -187,7 +187,8 @@ bool prepareIrModule(Program &program,
                      nullptr,
                      options.wantsUserSourceColumns(),
                      false,
-                     hirModule)) {
+                     hirModule,
+                     options.cLayoutStructs)) {
     failure.stage = IrPreparationFailureStage::Lowering;
     failure.message = std::move(error);
     return false;

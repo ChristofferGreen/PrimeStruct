@@ -81,6 +81,10 @@ void printOptimizationSection(std::ostream &err) {
   flagLine(err, "--opt-pass <name>", "Enable one optimization pass");
   flagLine(err, "--no-opt-pass <name>", "Disable one optimization pass");
   flagLine(err, "--opt-list", "List optimization passes and exit");
+  flagLine(err,
+           "--c-layout-structs",
+           "With --emit=optcpp or optexe: keep a flat layout(c) struct local in C layout (fields "
+           "at their C offsets and widths); off by default");
   flagLine(err, "--opt-report", "Print a per-pass report on stderr");
   flagLine(err, "--opt-verify-each", "Re-validate the IR after every pass");
   blankLine(err);

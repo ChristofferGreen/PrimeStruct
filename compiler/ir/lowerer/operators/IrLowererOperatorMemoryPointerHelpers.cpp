@@ -1,6 +1,5 @@
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "access/IrLowererVectorElementLocation.h"
-
 #include "calls/IrLowererCallHelpers.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -17,7 +16,6 @@
 #include <optional>
 #include <string_view>
 #include <vector>
-
 namespace primec::ir_lowerer {
 namespace {
 
@@ -985,6 +983,9 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       }
       if (target.kind() == Expr::Kind::Call && target.isFieldAccess && target.args().size() == 1) {
         const Expr &receiver = target.args().front();
+        if (auto placed = emitCLayoutPlace(target, localsIn, instructions, error)) {
+          return *placed;
+        }
         auto inferArgsPackReceiverStruct = [&](const Expr &candidate) {
           std::string accessName;
           const Expr *accessReceiver = nullptr;

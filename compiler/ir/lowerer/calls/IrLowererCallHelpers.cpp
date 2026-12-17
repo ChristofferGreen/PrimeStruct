@@ -765,6 +765,16 @@ bool buildInlineCallOrderedArguments(const Expr &callExpr,
   if (!buildInlineCallParameterList(callee, structNames, paramsOut, error)) {
     return false;
   }
+  for (const Expr &arg : callExpr.args()) {
+    const auto local =
+        arg.kind() == Expr::Kind::Name ? callerLocals.find(arg.name()) : callerLocals.end();
+    if (local != callerLocals.end() && local->second.cLayout != nullptr) {
+      error = "a layout(c) struct in C layout is read through its fields and location only for now "
+              "(whole-value uses are TODO-7912): " +
+              arg.name();
+      return false;
+    }
+  }
   if (callExpr.isMethodCall && !callExpr.args().empty()) {
     const Expr &receiver = callExpr.args().front();
     if (receiver.kind() == Expr::Kind::Name &&

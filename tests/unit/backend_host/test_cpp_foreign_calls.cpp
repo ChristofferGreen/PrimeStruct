@@ -115,6 +115,59 @@ TEST_CASE("optexe passes a struct with nested layout(c) structs by value, by poi
   CHECK(run(quoted(program)) == 0);
 }
 
+TEST_CASE("a flat layout(c) struct gives the same answers on the VM and in C layout on optexe") {
+  CHECK(run(quoted(Primec) + " --emit=vm " + quoted(fixture("c_layout_flat.prime"))) == 0);
+  const std::string off = scratch("c_layout_flat_slots");
+  const CompileResult slots = compile("optexe", fixture("c_layout_flat.prime"), off);
+  REQUIRE_MESSAGE(slots.status == 0, slots.diagnostics);
+  CHECK(run(quoted(off)) == 0);
+  const std::string on = scratch("c_layout_flat_bytes");
+  const CompileResult bytes =
+      compile("optexe", fixture("c_layout_flat.prime"), on, " --c-layout-structs");
+  REQUIRE_MESSAGE(bytes.status == 0, bytes.diagnostics);
+  CHECK(run(quoted(on)) == 0);
+}
+
+TEST_CASE("a layout(c) struct in C layout is read and written by C through its address") {
+  const std::string program = scratch("c_layout_foreign_optexe");
+  const CompileResult compiled =
+      compile("optexe",
+              fixture("c_layout_foreign.prime"),
+              program,
+              " --c-layout-structs --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program)) == 0);
+}
+
+TEST_CASE("--c-layout-structs reads the fields through LoadWidth and StoreWidth in the C++") {
+  const std::string source = scratch("c_layout_flat_optcpp.cpp");
+  const CompileResult compiled =
+      compile("optcpp", fixture("c_layout_flat.prime"), source, " --c-layout-structs");
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(readFile(source).find("reinterpret_cast<const void *>(static_cast<uintptr_t>(") !=
+        std::string::npos);
+  const std::string slots = scratch("c_layout_flat_slots.cpp");
+  REQUIRE(compile("optcpp", fixture("c_layout_flat.prime"), slots).status == 0);
+  CHECK(readFile(slots).find("reinterpret_cast<const void *>(static_cast<uintptr_t>(") ==
+        std::string::npos);
+}
+
+TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses not built yet") {
+  const CompileResult vm =
+      compile("vm", fixture("c_layout_flat.prime"), scratch("c_layout_vm"), " --c-layout-structs");
+  CHECK(vm.status != 0);
+  CHECK(vm.diagnostics.find("--c-layout-structs needs --emit=optcpp or --emit=optexe") !=
+        std::string::npos);
+  const std::string copyPath = scratch("c_layout_copy.prime");
+  std::ofstream(copyPath) << "[struct layout(c)]\nSample {\n  [i32] x{0}\n}\n"
+                             "[effects(none), return<int>]\nmain() {\n"
+                             "  [Sample mut] a{Sample{[x] 1}}\n  [Sample] b{a}\n  return(b.x)\n}\n";
+  const CompileResult copy =
+      compile("optexe", copyPath, scratch("c_layout_copy"), " --c-layout-structs");
+  CHECK(copy.status != 0);
+  CHECK(copy.diagnostics.find("TODO-7912") != std::string::npos);
+}
+
 TEST_CASE("optcpp copies a by-value struct into C storage and assigns the struct result") {
   const std::string source = scratch("by_value_optcpp.cpp");
   const CompileResult compiled = compile("optcpp", fixture("by_value.prime"), source);

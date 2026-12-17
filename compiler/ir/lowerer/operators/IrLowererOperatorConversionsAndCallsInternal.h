@@ -45,4 +45,11 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
     ConversionsAndCallsOperatorContext &context,
     bool &handled);
 
+// `location(value.field)` of a struct local kept in C layout: pushes the field's machine address and returns true; nothing
+// (and no instruction) for any other target. Defined in structs/IrLowererCLayoutStruct.cpp.
+std::optional<bool> emitCLayoutPlace(const Expr &target,
+                                     const LocalMap &locals,
+                                     std::vector<IrInstruction> &instructions,
+                                     std::string &error);
+
 } // namespace primec::ir_lowerer

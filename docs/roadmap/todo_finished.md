@@ -3462,6 +3462,7 @@ are left unarchived.
 | TODO-7909 | A plain literal compared with a field of a nested struct whose type is spelled relative to its namespace st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7910 | Width-aware indirect load and store opcodes for `i8`, `i16`, `u16`, `u32`, `f32` and `bool` memory | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7914 | An opcode for the machine address of a local's bytes on `optcpp` and `optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7915 | Lower a flat `layout(c)` struct local in C layout behind a lowering option | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 
 <!-- INDEX-END -->
 
