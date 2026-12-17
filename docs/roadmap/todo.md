@@ -1180,9 +1180,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: IR schema, `IrLinker` merge, and `optcpp`/`optexe` C lowering only; native and VM lowering are separate leaves (`TODO-7632`, `TODO-7625`).
   - children: TODO-7830 (the IR record and opcode, schema bump, every backend names it unsupported), TODO-7831 (`IrLinker` merge of foreign imports), TODO-7832 (lower extern calls to `CallForeign`), TODO-7833 (`optcpp`/`optexe` direct C calls, scalars, linked C library), TODO-7834 (`RawPointer<T>` and `layout(c)` pointers through foreign calls).
 
-- [ ] TODO-7908: Nested `layout(c)` struct fields in by-value and pointer foreign calls
+- [~] TODO-7908: Nested `layout(c)` struct fields in by-value and pointer foreign calls
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), left over from TODO-7871
   - parallel_track: ffi-core
