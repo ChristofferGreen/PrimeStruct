@@ -1,0 +1,7 @@
+[opaque handle]
+Text() {}
+
+[return<int>]
+main() {
+  return(0)
+}

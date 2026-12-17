@@ -496,7 +496,8 @@ TEST_CASE("native on arm64 keeps C layout structs as C bytes, like optexe") {
   }
 }
 TEST_CASE("native on arm64 marshals c_str, byte slices and takeCStr like optexe") {
-  const char *const names[] = {"c_strings.prime", "c_slices.prime", "c_owned.prime"};
+  const char *const names[] = {
+      "c_strings.prime", "c_slices.prime", "c_owned.prime", "opaque_handle.prime"};
   for (const char *name : names) {
     CAPTURE(std::string(name));
     const std::string program = scratch(std::string("native_c_boundary_") + name);
@@ -525,6 +526,28 @@ TEST_CASE("c_str, c_str_opt, byte slices and takeCStr cross to C on optexe") {
     REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
     CHECK(run(quoted(program) + " > /dev/null") == 0);
   }
+}
+
+TEST_CASE("an opaque handle frees its foreign resource once: scope exit, early return and move") {
+  const std::string program = scratch("opaque_handle_optexe");
+  const CompileResult compiled = compile("optexe",
+                                         fixture("opaque_handle.prime"),
+                                         program,
+                                         " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
+TEST_CASE("an opaque handle cannot be copied and needs a destroy function") {
+  const CompileResult copied =
+      compile("optexe", fixture("opaque_handle_copy.prime"), scratch("opaque_handle_copy"));
+  CHECK(copied.status != 0);
+  CHECK(copied.diagnostics.find("move-only type /Text cannot be copied") != std::string::npos);
+  const CompileResult bare = compile(
+      "optexe", fixture("opaque_handle_no_destroy.prime"), scratch("opaque_handle_no_destroy"));
+  CHECK(bare.status != 0);
+  CHECK(bare.diagnostics.find("opaque handle needs exactly one destroy(fn): /Text") !=
+        std::string::npos);
 }
 
 TEST_CASE("a c_str argument that holds a NUL byte stops the program before C reads it") {

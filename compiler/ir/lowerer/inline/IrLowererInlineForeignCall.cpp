@@ -202,6 +202,34 @@ bool foreignStructByValue(const InlineCallContext &context,
   return true;
 }
 
+// Whether `typeName` names an opaque handle (a struct the opaque-handle rewrite made), and its path.
+bool isOpaqueHandle(const InlineCallContext &context,
+                    const std::string &typeName,
+                    std::string *pathOut = nullptr) {
+  std::string path;
+  if (!context.resolveStructTypeName(typeName, context.callee.namespacePrefix, path) ||
+      context.setupStage.structNames.count(path) == 0) {
+    return false;
+  }
+  const auto found = context.setupStage.defMap.find(path);
+  if (found == context.setupStage.defMap.end()) {
+    return false;
+  }
+  // The rewrite leaves `handle` on the struct; its `Destroy` and its one `address` field tell it from other handles.
+  StructSlotLayoutInfo layout;
+  for (const auto &transform : found->second->transforms) {
+    if (transform.name == "handle" && context.setupStage.defMap.count(path + "/Destroy") > 0 &&
+        context.resolveStructSlotLayout(path, layout) && layout.fields.size() == 1 &&
+        layout.fields.front().name == "address") {
+      if (pathOut != nullptr) {
+        *pathOut = path;
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
 // The import of the declaration, or false with `error` set when the declaration cannot be called with a C ABI.
 bool describeForeignCall(const InlineCallContext &context,
                          IrForeignImport &import,
@@ -290,6 +318,13 @@ bool describeForeignCall(const InlineCallContext &context,
     }
     resultType = spelledType(context, resultType);
     std::optional<IrForeignValueKind> kind = foreignScalarKind(resultType);
+    std::string handlePath;
+    if (!kind.has_value() && isOpaqueHandle(context, resultType, &handlePath)) {
+      // An opaque handle holds one address, like a RawPointer: C returns it and the handle adopts it.
+      resultType = handlePath;
+      import.returnKind = IrForeignValueKind::Pointer;
+      return true;
+    }
     if (!kind.has_value() && !isRawPointerType(resultType)) {
       std::string structPath;
       bool isStruct = false;
@@ -334,11 +369,13 @@ bool describeForeignCall(const InlineCallContext &context,
 bool rawPointerLayout(const InlineCallContext &context,
                       StructSlotLayoutInfo &layout,
                       int32_t &addressSlot,
-                      bool cString = false) {
+                      bool cString = false,
+                      const std::string &handleResultPath = "") {
   for (const std::string &path : context.setupStage.structNames) {
     // A `c_str` or `c_str_opt` is a struct of one `u64` `address`, like a RawPointer.
     const bool named = cString ? (path == "/std/ffi/CStr" || path == "/std/ffi/CStrOpt")
-                               : path.rfind("/std/ffi/RawPointer__t", 0) == 0;
+                               : path.rfind("/std/ffi/RawPointer__t", 0) == 0 ||
+                                     (!handleResultPath.empty() && path == handleResultPath);
     if (!named || !context.resolveStructSlotLayout(path, layout)) {
       continue;
     }
@@ -577,7 +614,11 @@ bool emitInlineForeignCall(const InlineCallContext &context) {
     // Wrap the returned address in a RawPointer struct in fresh slots.
     StructSlotLayoutInfo layout;
     int32_t addressSlot = 0;
-    if (!rawPointerLayout(context, layout, addressSlot)) {
+    if (!rawPointerLayout(context,
+                          layout,
+                          addressSlot,
+                          false,
+                          resultType.rfind("/std/ffi/", 0) == 0 ? std::string() : resultType)) {
       return false;
     }
     const int32_t baseLocal = context.nextLocal;

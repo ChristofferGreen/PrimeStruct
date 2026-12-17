@@ -302,6 +302,16 @@ or a semicolon if you intended to index.
   - `pod`: stored inline; treated as trivially-copyable for layout.
   - `handle`: stored as an opaque reference token; lifetime is managed by the owning subsystem.
   - `gpu_lane`: stored as a GPU-only handle; CPU access requires explicit staging transforms.
+  - `[opaque handle destroy(fn)] Name() {}` declares a non-copyable handle for a foreign resource (a C `FILE *`, a
+    `char *` that C expects freed). The compiler makes it the struct it stands for: one `u64` field `address` (the null
+    pointer by default), `raw()` returning the address as a `/std/ffi/RawPointer<c_void>`, `text()` copying the
+    NUL-terminated C text at the address into a `String` (it leaves the resource alive), and a `Destroy()` that calls
+    `fn(raw())` once unless the address is null. A struct with `Destroy()` is move-only, so the ordinary lifecycle rules
+    apply: `fn` runs once on scope exit and on every early return, it does not run for a moved-from handle, and
+    `[Name] copy{handle}` is rejected (`move-only type ... cannot be copied`). A foreign function may declare the handle
+    as its result (`[return<Name>] c_make_text() {}`): the handle adopts the returned address, which is the named-deleter
+    form of an owned C string (`[c_str_owned(free=...)]` in `docs/architecture/FfiPlan.md`). `destroy` takes exactly
+    one function name; a body or parameters on the declaration are rejected.
   - Un-tagged fields default to `default`.
   - Conflicts are rejected (`pod` with `handle` or `gpu_lane`, `handle` with `gpu_lane`, and `pod` definitions
     containing `handle`/`gpu_lane` fields).

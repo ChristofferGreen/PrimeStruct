@@ -1,0 +1,38 @@
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+[namespace extern(abi="c")]
+mylib {
+  [return<Text>]
+  c_make_text([i32] count) {}
+  [return<void>]
+  c_free_text([RawPointer<c_void>] text) {}
+  [return<i32>]
+  c_text_free_count() {}
+}
+[opaque handle destroy(/mylib/c_free_text)]
+Text() {}
+
+[unsafe effects(ffi), return<int>]
+early([bool] bail) {
+  [Text] a{/mylib/c_make_text(2)}
+  if(bail) { return(7) }
+  return(8)
+}
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  if(true) {
+    [Text] a{/mylib/c_make_text(3)}
+    [String] s{a.text()}
+    if(s.count() != 3) { return(1) }
+  }
+  if(/mylib/c_text_free_count() != 1) { return(2) }
+  if(early(true) != 7) { return(3) }
+  if(/mylib/c_text_free_count() != 2) { return(4) }
+  if(early(false) != 8) { return(5) }
+  if(/mylib/c_text_free_count() != 3) { return(6) }
+  [Text] b{/mylib/c_make_text(2)}
+  [Text] c{move(b)}
+  if(/mylib/c_text_free_count() != 3) { return(7) }
+  return(0)
+}

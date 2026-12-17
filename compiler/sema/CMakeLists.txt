@@ -107,6 +107,7 @@ set(_primestruct_semantics_sources
   src/rewrites/SemanticsValidateExperimentalGfxConstructors.cpp
   src/rewrites/SemanticsValidateLambdaClosures.cpp
   src/rewrites/SemanticsValidateFunctionTypeRewrite.cpp
+  src/rewrites/SemanticsValidateOpaqueHandles.cpp
   src/rewrites/SemanticsValidateFunctionForwarders.cpp
   src/rewrites/SemanticsValidateFunctionValues.cpp
   src/rewrites/SemanticsValidateTypeAliases.cpp

@@ -24,7 +24,8 @@ const std::vector<SemanticValidationPassManifestEntry> &semanticValidationPassMa
        false,
        "replace each use of an [alias<Type>] definition with its target type, before the "
        "transform pass "
-       "reads `alias<Type>` as a return type"},
+       "reads `alias<Type>` as a return type, and turn each opaque handle into the struct it "
+       "stands for"},
       {"range-for-loops",
        SemanticValidationPassId::RangeForLoops,
        SemanticValidationPassKind::CoreCanonicalization,

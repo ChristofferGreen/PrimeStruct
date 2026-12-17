@@ -1,0 +1,25 @@
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+[namespace extern(abi="c")]
+mylib {
+  [return<Text>]
+  c_make_text([i32] count) {}
+  [return<void>]
+  c_free_text([RawPointer<c_void>] text) {}
+  [return<i32>]
+  c_text_free_count() {}
+}
+[opaque handle destroy(/mylib/c_free_text)]
+Text() {}
+
+[effects(ffi), return<int>]
+duplicate([Text] a) {
+  [Text] b{a}
+  return(0)
+}
+
+[return<int>]
+main() {
+  return(0)
+}
