@@ -3399,6 +3399,7 @@ are left unarchived.
 | TODO-7619 | Add core fixed-width scalars (`i8`, `i16`, `u16`, `u32`) across frontend, IR, and backends | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
+| TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
 | TODO-7642 | Reduce the expression struct inference to the HIR answer, the lowerer's own locals and the `dereference`/`l... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
@@ -3481,6 +3482,7 @@ are left unarchived.
 | TODO-7927 | `assign(b, make())` and `make().field` of a C-layout `layout(c)` struct call result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7928 | `array<S>` of a C-layout `layout(c)` struct stores its elements at stride `totalSizeBytes` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7929 | `assign(at(items, i), s)` and `assign(s, at(items, i))` for a flat `layout(c)` struct in C layout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7930 | `assign(at(items, i), s)` on an `array<S>` of plain structs is silently ignored (VM, native, optexe) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 
 <!-- INDEX-END -->
 
