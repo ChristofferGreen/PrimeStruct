@@ -1225,9 +1225,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [ ] TODO-7920: A `layout(c)` field that is another `layout(c)` struct is inline bytes in C layout
+- [~] TODO-7920: A `layout(c)` field that is another `layout(c)` struct is inline bytes in C layout
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - blocked_on: TODO-7919
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
