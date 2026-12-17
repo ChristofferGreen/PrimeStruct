@@ -7,6 +7,7 @@
 
 #include "core/IrLowererSharedTypes.h"
 #include "statements/IrLowererStatementServices.h"
+#include "structs/IrLowererCLayoutSlotConvert.h"
 
 namespace primec::ir_lowerer {
 
@@ -26,6 +27,21 @@ private:
 };
 
 bool cLayoutStructsEnabled();
+
+// While one is alive, lowering code that has no setup stage at hand (operator emitters) asks it for the C layout of a
+// struct path and for the program's struct names.
+class CLayoutSetupScope {
+public:
+  explicit CLayoutSetupScope(const LowerSetupStageState *setupStage);
+  ~CLayoutSetupScope();
+  CLayoutSetupScope(const CLayoutSetupScope &) = delete;
+  CLayoutSetupScope &operator=(const CLayoutSetupScope &) = delete;
+
+private:
+  const LowerSetupStageState *saved_ = nullptr;
+};
+std::shared_ptr<const CLayoutStructInfo> cLayoutOfPath(const std::string &structPath);
+const std::unordered_set<std::string> &cLayoutStructNames();
 
 // The slot kind a scalar field of the type `envelope` is read and written at, or nothing for a type that is not a
 // scalar (a nested struct, a collection, a string).
@@ -84,6 +100,19 @@ void emitCLayoutCopyFromAddress(std::vector<IrInstruction> &instructions,
                                 uint32_t destinationOffset,
                                 int32_t sourceAddressLocal,
                                 uint32_t sizeBytes);
+
+// `location(target)` of a flat struct that lives in slots (an array element, a field of a slot struct): the pointer would
+// be read as C bytes, so it is an error (returns true with `error` set).
+bool rejectSlotStructLocation(
+    const Expr &target,
+    const LocalMap &locals,
+    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    std::string &error);
+
+// `at(items, i)` / `at_unsafe(items, i)`: an array element keeps its slots, so the address it yields is a virtual slot
+// address, not the address of C bytes. When `slotLayout` is given to `bindCLayoutInlineParameter`, `callAddressLocal`
+// holds such an address and the parameter is converted from it.
+bool isCLayoutSlotElementExpr(const Expr &expr);
 
 // Whether `expr` is a call (not a constructor) yielding a struct of `structPath` held in C layout: its value is the
 // machine address of the bytes.
@@ -144,7 +173,8 @@ bool bindCLayoutInlineParameter(const Expr &param,
                                 int32_t callAddressLocal,
                                 const std::shared_ptr<const CLayoutStructInfo> &paramLayout,
                                 bool &bound,
-                                std::string &error);
+                                std::string &error,
+                                const CLayoutSlotLayout *slotLayout = nullptr);
 
 // `return(value)` in an inlined definition returning the C-layout struct `structPath`: the call's value is the machine
 // address of a byte block that outlives the callee body (a copy, a fresh struct, or a nested call's result). Nothing

@@ -31,6 +31,15 @@ struct ConversionsAndCallsOperatorContext {
   EmitConversionsAndCallsOwnedStructAssignFn emitOwnedStructAssign = {};
 };
 
+// An element `arg` of a struct array literal: stores the slot address on the stack into `destPtrLocal`, then copies the
+// element's slots there (a value held in C layout is converted field by field). Defined in
+// structs/IrLowererCLayoutSlotConvert.cpp.
+bool emitStructLiteralElement(const Expr &arg,
+                              const std::string &structPath,
+                              int32_t slotCount,
+                              int32_t destPtrLocal,
+                              ConversionsAndCallsOperatorContext &context);
+
 // True when `expr` is a pointer (or reference) to u8 element storage: such pointers address single bytes,
 // so their arithmetic steps one byte and their loads and stores are byte accesses.
 bool pointerTargetsBytes(const Expr &expr, ConversionsAndCallsOperatorContext &context);

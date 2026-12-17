@@ -1,3 +1,4 @@
+#include "structs/IrLowererCLayoutStruct.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "access/IrLowererVectorElementLocation.h"
@@ -946,6 +947,9 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
     }
     if (builtin == "location") {
       const Expr &target = expr.args().front();
+      if (rejectSlotStructLocation(target, localsIn, inferStructExprPath, error)) {
+        return false;
+      }
       auto isBorrowedArgsPackAccessTarget = [&](const Expr &candidate) {
         const Expr *receiver = nullptr;
         resolveArgsPackAccessReceiver(candidate, receiver);

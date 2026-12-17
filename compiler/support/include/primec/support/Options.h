@@ -90,7 +90,7 @@ struct Options {
   std::string entryPath = "/main";
   bool inlineIrCalls = false;
   // `--c-layout-structs` (with `--emit=optcpp` or `--emit=optexe`): a flat `layout(c)` struct local is kept in C layout
-  // (its fields at their C offsets and widths) instead of one slot per field. Off by default.
+  // (its fields at their C offsets and widths) instead of one slot per field. It is the default of those two targets, so the flag only restates it.
   bool cLayoutStructs = false;
   // `--emit=lib --with-sources`: the archive also holds the module's `.prime` files.
   bool libraryWithSources = false;

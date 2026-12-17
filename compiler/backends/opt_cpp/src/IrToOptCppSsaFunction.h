@@ -121,9 +121,6 @@ private:
   bool emitHostCall(const SsaInstruction &instruction,
                     const std::vector<std::string> &args,
                     std::string &error);
-  bool emitCopyThroughC(const IrForeignImport &import,
-                        const std::vector<std::string> &a,
-                        std::string &error);
   bool emitForeignCall(const SsaInstruction &instruction,
                        const std::vector<std::string> &args,
                        std::string &error);

@@ -137,7 +137,9 @@ bool IrLowerer::lower(const Program &program,
     error = "--c-layout-structs needs --emit=optcpp or --emit=optexe";
     return false;
   }
-  const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs);
+  // `layout(c)` structs are C bytes on the optimized C++ emitters; every other target keeps slots.
+  const ir_lowerer::CLayoutStructsScope cLayoutScope(
+      cLayoutStructs || validationTarget == IrValidationTarget::OptCpp);
   const ir_lowerer::HirLoweringScope hirScope(hirModule, program, semanticProgram);
   const SemanticProductIndexCacheScope semanticIndexCacheScope;
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);
@@ -182,6 +184,7 @@ bool IrLowerer::lower(const Program &program,
 
   ir_lowerer::LowerSetupStageState setupStage{};
   setupStage.outModule = &out;
+  const ir_lowerer::CLayoutSetupScope cLayoutSetupScope(&setupStage);
   setupStage.errorLocator = &errorLocator;
   if (!ir_lowerer::runLowerSetupStage(
           {

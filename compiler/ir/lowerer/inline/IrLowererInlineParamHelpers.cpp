@@ -576,11 +576,18 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
           }
         }
       }
-      if (parameters.cLayoutOf && isStructValueKind(paramInfo) &&
-          paramInfo.kind != LocalInfo::Kind::Reference &&
-          isCLayoutCallExpr(
-              *orderedArg, paramInfo.structTypeName, callerLocals, inferStructExprPath) &&
-          parameters.cLayoutOf(paramInfo.structTypeName) != nullptr) {
+      const bool slotElementArg =
+          parameters.cLayoutOf && isStructValueKind(paramInfo) &&
+          paramInfo.kind != LocalInfo::Kind::Reference && isCLayoutSlotElementExpr(*orderedArg) &&
+          inferStructExprPath(*orderedArg, callerLocals) == paramInfo.structTypeName &&
+          parameters.cLayoutOf(paramInfo.structTypeName) != nullptr;
+      const CLayoutSlotLayout slotLayout = cLayoutSlotLayoutOf(resolveStructSlotLayout);
+      if (slotElementArg ||
+          (parameters.cLayoutOf && isStructValueKind(paramInfo) &&
+           paramInfo.kind != LocalInfo::Kind::Reference &&
+           isCLayoutCallExpr(
+               *orderedArg, paramInfo.structTypeName, callerLocals, inferStructExprPath) &&
+           parameters.cLayoutOf(paramInfo.structTypeName) != nullptr)) {
         // A call result is the address of its bytes: evaluate it, then copy it into the parameter.
         if (!emitExpr(*orderedArg, callerLocals)) {
           return false;
@@ -599,7 +606,8 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
               callAddressLocal,
               parameters.cLayoutOf ? parameters.cLayoutOf(paramInfo.structTypeName) : nullptr,
               boundCLayout,
-              error)) {
+              error,
+              slotElementArg ? &slotLayout : nullptr)) {
         return false;
       }
       if (boundCLayout) {

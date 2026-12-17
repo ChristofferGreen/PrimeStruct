@@ -1,6 +1,9 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "structs/IrLowererCLayoutSlotConvert.h"
 
 #include <string_view>
+
+#include "primec/support/CollectionHelperNames.h"
 
 #include "calls/IrLowererCallHelpers.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -11,6 +14,7 @@ namespace primec::ir_lowerer {
 namespace {
 
 thread_local bool cLayoutStructsOn = false;
+thread_local const LowerSetupStageState *cLayoutSetup = nullptr;
 
 // The C type alias names of /std/ffi are the same types as their targets.
 std::string_view aliasTarget(std::string_view name) {
@@ -59,6 +63,24 @@ CLayoutStructsScope::~CLayoutStructsScope() {
 
 bool cLayoutStructsEnabled() {
   return cLayoutStructsOn;
+}
+
+CLayoutSetupScope::CLayoutSetupScope(const LowerSetupStageState *setupStage)
+    : saved_(cLayoutSetup) {
+  cLayoutSetup = setupStage;
+}
+
+CLayoutSetupScope::~CLayoutSetupScope() {
+  cLayoutSetup = saved_;
+}
+
+std::shared_ptr<const CLayoutStructInfo> cLayoutOfPath(const std::string &structPath) {
+  return cLayoutSetup == nullptr ? nullptr : flatCLayoutStruct(*cLayoutSetup, structPath);
+}
+
+const std::unordered_set<std::string> &cLayoutStructNames() {
+  static const std::unordered_set<std::string> none;
+  return cLayoutSetup == nullptr ? none : cLayoutSetup->structNames;
 }
 
 std::optional<IrForeignValueKind> cLayoutScalarKind(const std::string &envelope) {
@@ -370,14 +392,57 @@ void emitCLayoutCopyFromAddress(std::vector<IrInstruction> &instructions,
   }
 }
 
+// `at(items, i)`, `location(x)`, `move(x)` and the like yield a struct address that is not the address of C bytes (an
+// element of a collection keeps its slots; `move` of a local is handled as the local).
+static bool isSlotStructAccessor(const Expr &expr) {
+  const std::string &name = expr.name();
+  return name == "move" || name == "at" || name == "at_unsafe" || name == "get" ||
+         name == "location" || name == "take" || name == "borrow" ||
+         name == collection_helpers::kAtRef;
+}
+
+// `at(items, i)` / `at_unsafe(items, i)` of an `array<S>`: the element keeps its slots, so the address it yields is a
+// virtual slot address.
+bool isCLayoutSlotElementExpr(const Expr &expr) {
+  return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && !expr.isBinding &&
+         expr.args().size() == 2 && (expr.name() == "at" || expr.name() == "at_unsafe");
+}
+
+bool rejectSlotStructLocation(
+    const Expr &target,
+    const LocalMap &locals,
+    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    std::string &error) {
+  if (!cLayoutStructsEnabled() || target.kind() != Expr::Kind::Call || target.isBinding) {
+    return false;
+  }
+  CLayoutPlace place;
+  std::string ignored;
+  if (target.isFieldAccess && resolveCLayoutPlace(target, locals, place, ignored)) {
+    return false;
+  }
+  if (!target.isFieldAccess && !isCLayoutSlotElementExpr(target)) {
+    return false;
+  }
+  const std::string path = inferStructExprPath(target, locals);
+  if (path.empty() || cLayoutOfPath(path) == nullptr) {
+    return false;
+  }
+  error = "a pointer to a layout(c) struct in C layout points at its C bytes, so location of a "
+          "struct that "
+          "lives in slots (an element of an array or a field of a slot struct) is not built: " +
+          path;
+  return true;
+}
+
 bool isCLayoutCallExpr(
     const Expr &expr,
     const std::string &structPath,
     const LocalMap &locals,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath) {
   return cLayoutStructsEnabled() && expr.kind() == Expr::Kind::Call && !expr.isBraceConstructor &&
-         !expr.isFieldAccess && !expr.isBinding && expr.name() != "move" && !structPath.empty() &&
-         inferStructExprPath(expr, locals) == structPath;
+         !expr.isFieldAccess && !expr.isBinding && !isSlotStructAccessor(expr) &&
+         !structPath.empty() && inferStructExprPath(expr, locals) == structPath;
 }
 
 bool emitCLayoutStructAssign(const LocalInfo &destination,
@@ -479,15 +544,28 @@ bool bindCLayoutInlineParameter(const Expr &param,
                                 int32_t callAddressLocal,
                                 const std::shared_ptr<const CLayoutStructInfo> &paramLayout,
                                 bool &bound,
-                                std::string &error) {
+                                std::string &error,
+                                const CLayoutSlotLayout *slotLayout) {
   bound = false;
   if (paramInfo.kind == LocalInfo::Kind::Reference) {
     return true;
   }
   if (callAddressLocal >= 0 && paramLayout != nullptr) {
     allocCLayoutCells(instructions, nextLocal, paramLayout, paramInfo);
-    emitCLayoutCopyFromAddress(
-        instructions, paramInfo, 0, callAddressLocal, paramLayout->sizeBytes);
+    if (slotLayout != nullptr) {
+      if (!emitCLayoutFromSlots(instructions,
+                                *slotLayout,
+                                paramInfo.structTypeName,
+                                *paramLayout,
+                                paramInfo,
+                                callAddressLocal,
+                                error)) {
+        return false;
+      }
+    } else {
+      emitCLayoutCopyFromAddress(
+          instructions, paramInfo, 0, callAddressLocal, paramLayout->sizeBytes);
+    }
     calleeLocals.emplace(param.name(), paramInfo);
     bound = true;
     return true;
@@ -791,7 +869,9 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
   CLayoutValue copied;
   const bool isCallResult =
       !isBuild && isCLayoutCallExpr(init, info.structTypeName, localsIn, s.inferStructExprPath);
-  if (!isBuild && !isCallResult &&
+  const bool isSlotElement = !isBuild && !isCallResult && isCLayoutSlotElementExpr(init) &&
+                             s.inferStructExprPath(init, localsIn) == info.structTypeName;
+  if (!isBuild && !isCallResult && !isSlotElement &&
       !(resolveCLayoutStructValue(init, localsIn, copied) &&
         copied.sizeBytes == layout->sizeBytes)) {
     s.error = "a layout(c) struct in C layout is built with " + info.structTypeName +
@@ -812,6 +892,21 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
     const int32_t addressLocal = s.allocTempLocal();
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
     emitCLayoutCopyFromAddress(instructions, info, 0, addressLocal, layout->sizeBytes);
+  } else if (isSlotElement) {
+    if (!s.emitExpr(init, localsIn)) {
+      return false;
+    }
+    const int32_t addressLocal = s.allocTempLocal();
+    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(addressLocal)});
+    if (!emitCLayoutFromSlots(instructions,
+                              cLayoutSlotLayoutOf(s.resolveStructSlotLayout),
+                              info.structTypeName,
+                              *layout,
+                              info,
+                              addressLocal,
+                              s.error)) {
+      return false;
+    }
   } else {
     emitCLayoutCopy(instructions, info, 0, copied);
   }

@@ -77,33 +77,23 @@ write<T>([RawPointer<T>] raw, [T] value) {
   assign(dereference(target), value)
 }
 
-// Under `--c-layout-structs` a flat `[struct layout(c)]` is held as C bytes on the optimized C++ emitters, so a `RawPointer<T>`
-// of one names C memory: a foreign function may return it typed, and `read` and `write` copy the bytes. Otherwise a
-// `RawPointer<T>` with a `T` other than `c_void` always points at a VM value (`rawFrom` of a local): `read`, `write`
-// and a foreign call that takes it go through VM slots (a 16-byte slot per field). Memory C owns has the C layout, where
-// the fields are packed at their own widths, so a foreign function that returns a pointer declares it `RawPointer<c_void>`
-// (a typed result is rejected) and `readC` and `writeC` copy a `[struct layout(c)]` declared in a
-// `[namespace extern(header=...)]` between that memory and a VM value, field by field. They run on the optimized C++
-// emitters only.
-[public unsafe_api extern(abi="c", symbol="__ps_copy_from_c") return<void>]
-copyFromC<T>([RawPointer<c_void>] source, [RawPointer<T>] target) {}
+// A flat `[struct layout(c)]` is held as C bytes on the optimized C++ emitters (`optcpp`, `optexe`), so a `RawPointer<T>`
+// of one names C memory: a foreign function may return it typed, and `read` and `write` copy the bytes. Any other
+// `RawPointer<T>` with a `T` other than `c_void` points at a VM value (`rawFrom` of a local) in VM slots (a 16-byte slot
+// per field).
 
-[public unsafe_api extern(abi="c", symbol="__ps_copy_to_c") return<void>]
-copyToC<T>([RawPointer<c_void>] target, [RawPointer<T>] source) {}
-
-// The struct the C memory at `raw` holds.
+// The struct the C memory at `raw` holds (`read` of a `RawPointer<c_void>` that a C function returned).
 [public unsafe_api return<T> effects(ffi)]
 readC<T>([RawPointer<c_void>] raw) {
-  [T mut] value{T{}}
-  copyFromC<T>(raw, rawFrom<T>(location(value)))
-  return(value)
+  [Pointer<T>] source{/std/intrinsics/memory/reinterpret<T>(raw.address)}
+  return(dereference(source))
 }
 
 // Stores `value` into the C memory at `raw`.
 [public unsafe_api return<void> effects(ffi)]
 writeC<T>([RawPointer<c_void>] raw, [T] value) {
-  [T mut] copy{value}
-  copyToC<T>(raw, rawFrom<T>(location(copy)))
+  [Pointer<T> mut] target{/std/intrinsics/memory/reinterpret<T>(raw.address)}
+  assign(dereference(target), value)
 }
 
 // The error a C++ call that throws becomes (`Result<T, CppError>`): the code is 0 when no code is known.

@@ -3454,6 +3454,7 @@ are left unarchived.
 | TODO-7873 | An unsuffixed integer literal compared with a narrow-typed array element takes the narrow type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7874 | Test the native and Wasm backends with narrow struct fields, array elements and pointer targets | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7875 | Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
+| TODO-7876 | Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7885 | Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7905 | The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7906 | The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
@@ -3461,6 +3462,9 @@ are left unarchived.
 | TODO-7908 | Nested `layout(c)` struct fields in by-value and pointer foreign calls | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7909 | A plain literal compared with a field of a nested struct whose type is spelled relative to its namespace st... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7910 | Width-aware indirect load and store opcodes for `i8`, `i16`, `u16`, `u32`, `f32` and `bool` memory | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7911 | A `layout(c)` struct lives in C layout on `optcpp` and `optexe`: allocation, construction, field read and w... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7912 | Nested `layout(c)` structs, copies, by-value passing and arrays of them in C layout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7913 | C layout is the default of `optexe` and `optcpp` for `layout(c)` structs, and the marshalling code and `cop... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7914 | An opcode for the machine address of a local's bytes on `optcpp` and `optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7915 | Lower a flat `layout(c)` struct local in C layout behind a lowering option | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7916 | HIR binding type lookup plus inference/ and bindings/ readers (TODO-7886 split) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
@@ -3475,6 +3479,7 @@ are left unarchived.
 | TODO-7925 | A C-layout `layout(c)` struct is returned from an inlined PrimeStruct call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7926 | A C-layout `layout(c)` struct crosses a real (not inlined) call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7927 | `assign(b, make())` and `make().field` of a C-layout `layout(c)` struct call result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7928 | `array<S>` of a C-layout `layout(c)` struct stores its elements at stride `totalSizeBytes` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 
 <!-- INDEX-END -->
 

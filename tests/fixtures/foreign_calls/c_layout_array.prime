@@ -1,0 +1,30 @@
+[struct layout(c)]
+Sample {
+  [i32] x{0}
+  [i32] y{0}
+}
+
+[effects(none), return<int>]
+sum([Sample] s) {
+  [i32 mut] total{0}
+  [i32 mut] round{0}
+  while(round < 3) {
+    assign(total, total + s.x + s.y)
+    assign(round, round + 1)
+  }
+  return(total)
+}
+
+[effects(none), return<int>]
+first_and_last([array<Sample>] items) {
+  return(at(items, 0).x + at(items, 1).y)
+}
+
+[effects(none), return<int>]
+main() {
+  [Sample] a{Sample{[x] 1, [y] 2}}
+  [array<Sample>] items{array<Sample>{a, Sample{[x] 3, [y] 4}}}
+  [Sample] e{at(items, 1)}
+  [Sample] f{items[0]}
+  return(e.y * 10 + f.x + items.count() + sum(at(items, 1)) + first_and_last(items))
+}

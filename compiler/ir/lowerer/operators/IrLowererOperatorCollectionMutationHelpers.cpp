@@ -203,13 +203,8 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
             instructions.push_back({IrOpcode::PushI64, offsetBytes});
             instructions.push_back({IrOpcode::AddI64, 0});
           }
-          instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal)});
-          if (!emitExpr(arg, localsIn)) {
-            return false;
-          }
-          const int32_t srcPtrLocal = allocTempLocal();
-          instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-          if (!emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, soaStructSlotCount)) {
+          if (!emitStructLiteralElement(
+                  arg, soaStructPath, soaStructSlotCount, destPtrLocal, context)) {
             return false;
           }
           continue;

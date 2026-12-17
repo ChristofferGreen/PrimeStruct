@@ -139,17 +139,16 @@ TEST_CASE("a layout(c) struct in C layout is read and written by C through its a
   CHECK(run(quoted(program)) == 0);
 }
 
-TEST_CASE("--c-layout-structs reads the fields through LoadWidth and StoreWidth in the C++") {
-  const std::string source = scratch("c_layout_flat_optcpp.cpp");
-  const CompileResult compiled =
-      compile("optcpp", fixture("c_layout_flat.prime"), source, " --c-layout-structs");
-  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
-  CHECK(readFile(source).find("reinterpret_cast<const void *>(static_cast<uintptr_t>(") !=
-        std::string::npos);
-  const std::string slots = scratch("c_layout_flat_slots.cpp");
-  REQUIRE(compile("optcpp", fixture("c_layout_flat.prime"), slots).status == 0);
-  CHECK(readFile(slots).find("reinterpret_cast<const void *>(static_cast<uintptr_t>(") ==
-        std::string::npos);
+TEST_CASE(
+    "optcpp reads layout(c) fields through LoadWidth and StoreWidth, with or without the flag") {
+  for (const char *flag : {"", " --c-layout-structs"}) {
+    CAPTURE(std::string(flag));
+    const std::string source = scratch("c_layout_flat_optcpp.cpp");
+    const CompileResult compiled = compile("optcpp", fixture("c_layout_flat.prime"), source, flag);
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(readFile(source).find("reinterpret_cast<const void *>(static_cast<uintptr_t>(") !=
+          std::string::npos);
+  }
 }
 
 TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses not built yet") {
@@ -199,7 +198,6 @@ TEST_CASE(
   const Use uses[] = {
       {"assign_value", "  assign(a, Sample{[x] 5, [y] 6})\n  return(a.x)\n"},
       {"field_initializer", "  [Holder] h{Holder{[inner] a}}\n  return(h.inner.x)\n"},
-      {"array_element", "  [array<Sample>] v{array<Sample>(a)}\n  return(v.count())\n"},
       {"conditional_value", "  [Sample] b{if(true) { a } else { a }}\n  return(b.x)\n"},
   };
   for (const Use &use : uses) {
@@ -289,6 +287,33 @@ TEST_CASE("a Reference parameter of a layout(c) struct reads the bytes through i
   CHECK(run(quoted(program)) == expected);
 }
 
+TEST_CASE(
+    "an array of layout(c) structs gives the VM's answers: elements convert at the boundary") {
+  const int expected =
+      run(quoted(Primec) + " --emit=vm " + quoted(fixture("c_layout_array.prime")));
+  CHECK(expected == 69);
+  for (const char *flag : {"", " --c-layout-structs"}) {
+    CAPTURE(std::string(flag));
+    const std::string program = scratch("c_layout_array");
+    const CompileResult compiled =
+        compile("optexe", fixture("c_layout_array.prime"), program, flag);
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(run(quoted(program)) == expected);
+  }
+}
+
+TEST_CASE(
+    "location of an array element of a layout(c) struct is a diagnostic, not a wrong pointer") {
+  const std::string source = writeSource(
+      "c_layout_element_location",
+      cLayoutProgram(
+          "  [array<Sample>] items{array<Sample>{a, a}}\n"
+          "  [Pointer<Sample>] p{location(at(items, 1))}\n  return(dereference(p).y)\n"));
+  const CompileResult compiled = compile("optexe", source, scratch("c_layout_element_location"));
+  CHECK(compiled.status != 0);
+  CHECK(compiled.diagnostics.find("points at its C bytes") != std::string::npos);
+}
+
 TEST_CASE("Reference and Pointer of a layout(c) struct write and read the bytes like the VM") {
   const int expected =
       run(quoted(Primec) + " --emit=vm " + quoted(fixture("c_layout_reference.prime")));
@@ -301,8 +326,11 @@ TEST_CASE("Reference and Pointer of a layout(c) struct write and read the bytes 
 }
 
 TEST_CASE("foreign calls pass layout(c) structs in C layout with no marshalling code") {
-  const char *const names[] = {
-      "pointers.prime", "by_value.prime", "nested.prime", "c_layout_read_write.prime"};
+  const char *const names[] = {"pointers.prime",
+                               "by_value.prime",
+                               "nested.prime",
+                               "c_layout_read_write.prime",
+                               "typed_result.prime"};
   for (const char *name : names) {
     CAPTURE(std::string(name));
     const std::string program = scratch(std::string("c_layout_foreign_") + name);
@@ -353,35 +381,45 @@ TEST_CASE("C reads and writes the inner struct of a nested layout(c) struct in C
   CHECK(run(quoted(program)) == 0);
 }
 
-TEST_CASE("optcpp copies a by-value struct into C storage and assigns the struct result") {
+TEST_CASE("optcpp passes a by-value layout(c) struct as its C bytes and stores the struct result "
+          "in place") {
   const std::string source = scratch("by_value_optcpp.cpp");
   const CompileResult compiled = compile("optcpp", fixture("by_value.prime"), source);
   REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
   const std::string text = readFile(source);
-  CHECK(text.find("::c_make_point(") != std::string::npos);
-  CHECK(text.find("::c_point_total(pst0, ") != std::string::npos);
+  CHECK(text.find("(*reinterpret_cast<Point *>(static_cast<uintptr_t>(") != std::string::npos);
+  CHECK(text.find(") = ::c_make_point(") != std::string::npos);
+  CHECK(text.find("::c_point_total((*reinterpret_cast<Point *>(") != std::string::npos);
 }
 
-TEST_CASE("optcpp copies a pointee out of VM slots into C storage around the call") {
+TEST_CASE("optcpp passes a layout(c) pointee by its address and keeps slot copies for scalars") {
   const std::string source = scratch("pointers_optcpp.cpp");
   const CompileResult compiled = compile("optcpp", fixture("pointers.prime"), source);
   REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
   const std::string text = readFile(source);
   CHECK(text.find("struct PsForeignPointer") != std::string::npos);
-  CHECK(text.find("Point pst0{};") != std::string::npos);
-  CHECK(text.find("::c_fill(PsForeignPointer{") != std::string::npos);
+  CHECK(text.find("Point pst0{};") == std::string::npos);
+  CHECK(text.find("::c_fill(PsForeignPointer{reinterpret_cast<void *>(") != std::string::npos);
+  // A scalar pointee still lives in a slot: it is copied to C storage around the call.
+  CHECK(text.find("int32_t pst") != std::string::npos);
   // The header declares the pointer types, so no `void *` prototype is emitted for them.
   CHECK(text.find("c_fill(void *)") == std::string::npos);
 }
 
-TEST_CASE(
-    "a foreign function cannot return a typed RawPointer, which would be read as a VM value") {
-  const CompileResult compiled =
-      compile("optexe", fixture("typed_result.prime"), scratch("typed_result"));
+TEST_CASE("a foreign function cannot return a typed RawPointer of a scalar, which would be read as "
+          "a slot") {
+  const std::string source =
+      writeSource("typed_scalar_result",
+                  "import /std/ffi/*\n[namespace extern(abi=\"c\", header=\"mylib.h\")]\nmylib {\n"
+                  "  [return<RawPointer<i32>>]\n  c_scalar_pointer() {}\n}\n"
+                  "[unsafe, effects(ffi), return<int>]\nmain() {\n  [RawPointer<i32>] "
+                  "p{/mylib/c_scalar_pointer()}\n"
+                  "  return(0)\n}\n");
+  const CompileResult compiled = compile("optexe", source, scratch("typed_scalar_result"));
   CHECK(compiled.status != 0);
   CHECK(compiled.diagnostics.find(
             "would be read as a VM value: declare it RawPointer<c_void> and read it with "
-            "readC<T>: /mylib/c_static_point") != std::string::npos);
+            "readC<T>: /mylib/c_scalar_pointer") != std::string::npos);
 }
 
 TEST_CASE("a typed RawPointer cannot be built from an address") {

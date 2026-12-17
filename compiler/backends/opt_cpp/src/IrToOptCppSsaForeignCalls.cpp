@@ -79,57 +79,7 @@ std::string slotOf(const std::string &address, size_t slot) {
   return "*PS_R(" + address + " + " + std::to_string(slot * IrSlotBytes) + "u)";
 }
 
-bool isCopyPrimitive(const std::string &symbol) {
-  return symbol == "__ps_copy_from_c" || symbol == "__ps_copy_to_c";
-}
-
-const IrStructLayout *findLayout(const SsaModule &module, const std::string &name) {
-  for (const IrStructLayout &candidate : module.structLayouts) {
-    if (candidate.name == name) {
-      return &candidate;
-    }
-  }
-  return nullptr;
-}
-
-// Copies the fields of `layout` between the C lvalue `member` and the slots from `slot` on; a nested `layout(c)` struct
-// is stored inline, its own marker slot first.
-bool marshalFields(const SsaModule &module,
-                   const IrForeignImport &import,
-                   const IrStructLayout &layout,
-                   const std::string &member,
-                   const std::string &address,
-                   size_t &slot,
-                   MarshalledPointer &out,
-                   std::string &error) {
-  for (const IrStructField &field : layout.fields) {
-    if (field.isStatic) {
-      continue;
-    }
-    const std::string path = member + "." + field.name;
-    if (const auto kind = foreignScalarKindOfName(field.envelope)) {
-      out.copyIn += path + " = static_cast<decltype(" + path + ")>(" +
-                    foreignArgument(*kind, "(" + slotOf(address, slot) + ")") + ");";
-      out.copyOut += slotOf(address, slot) + " = " + foreignResult(*kind, path) + ";";
-      ++slot;
-      continue;
-    }
-    const IrStructLayout *nested = findLayout(module, field.envelope);
-    if (nested == nullptr) {
-      error = "optexe cannot pass " + layout.name + " to foreign function " + import.symbol +
-              ": field " + field.name + " is not a scalar or a layout(c) struct";
-      return false;
-    }
-    ++slot;
-    if (!marshalFields(module, import, *nested, path, address, slot, out, error)) {
-      return false;
-    }
-  }
-  return true;
-}
-
-bool marshalPointer(const SsaModule &module,
-                    const IrForeignImport &import,
+bool marshalPointer(const IrForeignImport &import,
                     const std::string &pointee,
                     const std::string &address,
                     const std::string &storage,
@@ -149,68 +99,12 @@ bool marshalPointer(const SsaModule &module,
                   storage + "));";
     return true;
   }
-  const IrStructLayout *layout = findLayout(module, pointee);
-  if (layout == nullptr || (import.header.empty() && !isCopyPrimitive(import.symbol))) {
-    error = "optexe needs the header of foreign function " + import.symbol +
-            " to pass a pointer to " + pointee;
-    return false;
-  }
-  const size_t slash = pointee.rfind('/');
-  out.declaration = pointee.substr(slash + 1) + " " + storage + "{};";
-  size_t slot = 1;
-  return marshalFields(module, import, *layout, storage, address, slot, out, error);
+  error = "optexe passes a struct to foreign function " + import.symbol +
+          " only in C layout: " + pointee + " is not a flat layout(c) struct";
+  return false;
 }
 
 } // namespace
-
-// `copyFromC` and `copyToC` of /std/ffi: the first argument is a C address, the second the address of the VM value. The
-// pointee is copied field by field between the two layouts, with the same code a pointer argument of a foreign call uses.
-bool SsaFunctionEmitter::emitCopyThroughC(const IrForeignImport &import,
-                                          const std::vector<std::string> &a,
-                                          std::string &error) {
-  const bool fromC = import.symbol == "__ps_copy_from_c";
-  const std::string pointee =
-      import.parameterPointees.size() < 2 ? std::string() : import.parameterPointees[1];
-  if (!pointee.empty() && pointee.front() == '@' && a.size() == 2) {
-    // A struct in C layout is the bytes C holds: copy them.
-    const std::string type = pointee.substr(pointee.rfind('/') + 1);
-    line("{");
-    line("const uint64_t psa = " + a[0] + ";");
-    line("const uint64_t psb = " + a[1] + ";");
-    line("if (psa != 0 && psb != 0) {");
-    line(std::string("std::memcpy(reinterpret_cast<void *>(static_cast<uintptr_t>(") +
-         (fromC ? "psb" : "psa") + ")), reinterpret_cast<const void *>(static_cast<uintptr_t>(" +
-         (fromC ? "psa" : "psb") + ")), sizeof(" + type + "));");
-    line("}");
-    line("}");
-    return true;
-  }
-  MarshalledPointer marshalled;
-  if (a.size() != 2 || pointee.empty() ||
-      !marshalPointer(module_, import, pointee, "psb", "(*psc)", marshalled, error)) {
-    if (error.empty()) {
-      error = "optexe cannot copy a value of this type through the C layout in " + function_.name;
-    }
-    return false;
-  }
-  std::string type;
-  if (const auto scalar = foreignScalarKindOfName(pointee)) {
-    type = foreignCType(*scalar);
-  } else if (pointee == "RawPointer") {
-    type = "void *";
-  } else {
-    type = pointee.substr(pointee.rfind('/') + 1);
-  }
-  line("{");
-  line("const uint64_t psa = " + a[0] + ";");
-  line("const uint64_t psb = " + a[1] + ";");
-  line("if (psa != 0 && psb != 0) {");
-  line(type + " *psc = reinterpret_cast<" + type + " *>(static_cast<uintptr_t>(psa));");
-  line(fromC ? marshalled.copyOut : marshalled.copyIn);
-  line("}");
-  line("}");
-  return true;
-}
 
 // The slot value of the `kind` value stored at the machine address expression `address`, read at its real width.
 std::string widthLoadExpression(IrForeignValueKind kind, const std::string &address) {
@@ -245,9 +139,6 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
     error = "optexe found a foreign call with the wrong argument count in " + function_.name;
     return false;
   }
-  if (isCopyPrimitive(import.symbol)) {
-    return emitCopyThroughC(import, a, error);
-  }
   std::string call = "::" + import.symbol + "(";
   std::string copyIn;
   std::string copyOut;
@@ -269,39 +160,17 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
       call += (i == 0 ? "" : ", ") + argument;
       continue;
     }
-    if (!pointee.empty() && pointee.front() == '>') {
-      // The slots that receive a struct result: the C function returns it by value instead of taking an argument.
-      MarshalledPointer marshalled;
-      const std::string storage = "pst" + std::to_string(i);
-      if (i + 1 != a.size() ||
-          !marshalPointer(module_, import, pointee.substr(1), a[i], storage, marshalled, error)) {
-        if (error.empty()) {
-          error = "optexe found a misplaced struct result in foreign function " + import.symbol;
-        }
-        return false;
-      }
-      declarations += marshalled.declaration;
-      copyOut += marshalled.copyOut;
-      resultStorage = storage;
-      continue;
+    if (!pointee.empty() && (pointee.front() == '>' || pointee.front() == '=')) {
+      error = "optexe passes a struct to foreign function " + import.symbol + " only in C layout";
+      return false;
     }
-    if (!pointee.empty() && pointee.front() == '=') {
-      // A struct passed by value: C storage filled from the slots, passed as itself.
-      MarshalledPointer marshalled;
-      const std::string storage = "pst" + std::to_string(i);
-      if (!marshalPointer(module_, import, pointee.substr(1), a[i], storage, marshalled, error)) {
-        return false;
-      }
-      declarations += marshalled.declaration;
-      copyIn += marshalled.copyIn;
-      argument = storage;
-    } else if (import.parameters[i] == IrForeignValueKind::Pointer && !pointee.empty() &&
-               pointee.front() != '@') {
-      // The pointee lives in VM slots, which are not the C layout: copy it to C storage for the call and back.
+    if (import.parameters[i] == IrForeignValueKind::Pointer && !pointee.empty() &&
+        pointee.front() != '@') {
+      // A scalar or pointer pointee lives in a VM slot: copy it to C storage for the call and back.
       const std::string address = "psa" + std::to_string(i);
       const std::string storage = "pst" + std::to_string(i);
       MarshalledPointer marshalled;
-      if (!marshalPointer(module_, import, pointee, address, storage, marshalled, error)) {
+      if (!marshalPointer(import, pointee, address, storage, marshalled, error)) {
         return false;
       }
       declarations += "const uint64_t " + address + " = " + a[i] + ";" + marshalled.declaration;
