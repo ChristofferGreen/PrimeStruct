@@ -3451,6 +3451,7 @@ are left unarchived.
 | TODO-7870 | Drop the unused semantic-product index and `semanticProgram` parameter of `makeBindingTypeAdapters` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7871 | `layout(c)` structs by value through foreign calls on `optcpp` and `optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7872 | Read a `layout(c)` struct a foreign call returned a pointer to | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
+| TODO-7873 | An unsuffixed integer literal compared with a narrow-typed array element takes the narrow type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7875 | Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7905 | The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 

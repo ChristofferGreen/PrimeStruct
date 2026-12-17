@@ -1,0 +1,32 @@
+// A plain literal compared with a narrow array element, dereferenced pointer or call result takes that type.
+[return<i16>]
+lowest() {
+  return(-32768i16)
+}
+
+[return<int>]
+main() {
+  [array<i16>] values{array<i16>(-32768i16, 5i16)}
+  [array<u32>] wide{array<u32>(4000000000u32)}
+  [i16 mut] cell{7i16}
+  [Pointer<i16>] cell_pointer{location(cell)}
+  if(values[0] != -32768) {
+    return(1)
+  }
+  if(values[1] != 5) {
+    return(2)
+  }
+  if(values[1] == 6) {
+    return(3)
+  }
+  if(wide[0] <= 3999999999) {
+    return(4)
+  }
+  if(dereference(cell_pointer) != 7) {
+    return(5)
+  }
+  if(lowest() != -32768) {
+    return(6)
+  }
+  return(0)
+}

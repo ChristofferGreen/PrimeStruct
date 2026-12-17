@@ -118,6 +118,14 @@ bool isTypePreservingMathCall(const Expr &expr, const ExpectedTypeScope &scope) 
          semantics::getBuiltinSaturateName(expr, name, scope.allowMathBare);
 }
 
+// `type` when it is an integer type a plain literal adopts, else empty.
+std::string integerTypeName(const std::string &type) {
+  return type == "u8" || type == "u64" || type == "i64" || type == "i8" || type == "i16" ||
+                 type == "u16" || type == "u32"
+             ? type
+             : std::string();
+}
+
 // The integer type (`u8`, `u64` or `i64`) of an operand, or empty. A builtin arithmetic call of such an operand and a
 // plain literal (`n + 1`) has that operand's type: the literal is retyped when the call itself is visited. A
 // literal already retyped counts as well, so `(x << 40) >> 38` finds `x` through the inner call, and `~x` has the
@@ -153,15 +161,24 @@ std::string integerOperandType(const Expr &operand, const ExpectedTypeScope &sco
     }
   }
   semantics::BindingInfo info;
-  if (!inferBindingTypeForMonomorph(operand, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
+  // An element of an `array<T>` or `vector<T>` (`values[0]`) has the type T.
+  if (operand.kind() == Expr::Kind::Call && !operand.isBinding && !operand.isMethodCall &&
+      operand.args().size() == 2 && (operand.name() == "at" || operand.name() == "at_unsafe") &&
+      inferBindingTypeForMonomorph(operand.args().front(),
+                                   scope.params,
+                                   scope.locals,
+                                   scope.allowMathBare,
+                                   scope.ctx,
+                                   info) &&
+      (info.typeName == "array" || info.typeName == "vector")) {
+    return integerTypeName(semantics::normalizeBindingTypeName(info.typeTemplateArg));
+  }
+  if (!inferBindingTypeForMonomorph(
+          operand, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
       !info.typeTemplateArg.empty()) {
     return {};
   }
-  const std::string type = semantics::normalizeBindingTypeName(info.typeName);
-  return type == "u8" || type == "u64" || type == "i64" || type == "i8" || type == "i16" ||
-                 type == "u16" || type == "u32"
-             ? type
-             : std::string();
+  return integerTypeName(semantics::normalizeBindingTypeName(info.typeName));
 }
 
 // Whether `operand` has the type `f64`. A builtin arithmetic call of an `f64` operand and a plain float literal

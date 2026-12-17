@@ -64,4 +64,18 @@ TEST_CASE("optexe faults on an index past the end of an array of i16") {
   CHECK(readFile(output).find("array index out of bounds") != std::string::npos);
 }
 
+TEST_CASE("a plain literal takes the narrow type of an array element, a pointer target or a call "
+          "result on the VM and optexe") {
+  const std::string source = quoted(fixture("literals.prime"));
+  CHECK(run(quoted(Primec) + " --emit=vm " + source) == 0);
+  CHECK(run(quoted(build("literals"))) == 0);
+}
+
+TEST_CASE("a typed i32 operand still cannot be compared with a narrow array element") {
+  const std::string log = scratch("literal_mix.log");
+  CHECK(run(quoted(Primec) + " --emit=vm " + quoted(fixture("literal_mix.prime")) + " > " +
+            quoted(log) + " 2>&1") != 0);
+  CHECK(readFile(log).find("i8, i16, u16 and u32 operands cannot be mixed") != std::string::npos);
+}
+
 TEST_SUITE_END();

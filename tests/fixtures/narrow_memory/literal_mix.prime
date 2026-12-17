@@ -1,0 +1,9 @@
+// A typed i32 operand still cannot be compared with an i16 array element.
+[return<int>]
+main() {
+  [array<i16>] values{array<i16>(1i16)}
+  if(values[0] != 5i32) {
+    return(1)
+  }
+  return(0)
+}
