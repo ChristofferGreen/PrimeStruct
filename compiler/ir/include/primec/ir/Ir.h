@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 46u;
+constexpr uint32_t IrSchemaVersion = 47u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -40,6 +40,8 @@ constexpr uint32_t IrSchemaVersion = 46u;
 // v44 module loads with every pointee empty. The format is otherwise the same as v44.
 // v46 only appends LoadWidth and StoreWidth, so a v33 to v45 module loads unchanged (it cannot hold them) and a writer
 // always writes v46. Migration: none; the format of a module is otherwise the same as v45.
+// v47 only appends AddressOfLocalBytes, so a v33 to v46 module loads unchanged and a writer always writes v47.
+// Migration: none; the format of a module is otherwise the same as v46.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -275,6 +277,12 @@ enum class IrOpcode : uint8_t {
   // has one.
   LoadWidth,
   StoreWidth,
+  // AddressOfLocalBytes pushes the machine address of the first byte of local `imm` (a host address, unlike
+  // AddressOfLocal's virtual slot address), so LoadWidth and StoreWidth reach a C struct laid out in the frame. The
+  // locals are consecutive 8-byte cells, and the function must name every local the bytes span with LoadLocal or
+  // StoreLocal (the lowering zero-initialises each), which is what sizes the frame. Added in PSIR v47. The optimized
+  // C++ emitters run it; every other backend rejects a module that has one.
+  AddressOfLocalBytes,
 };
 
 enum class IrStructFieldCategory : uint8_t {

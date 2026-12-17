@@ -217,6 +217,7 @@ ssaOpSignature(const SsaModule &module, IrOpcode op, uint64_t imm, SsaOpSignatur
   case IrOpcode::StoreLocal:
     return build.none({SsaMaskAnyValue});
   case IrOpcode::AddressOfLocal:
+  case IrOpcode::AddressOfLocalBytes:
     return build.fixed({}, SsaType::Ptr);
   case IrOpcode::LoadIndirect:
     return build.free({MaskPtr});

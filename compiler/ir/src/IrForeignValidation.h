@@ -24,7 +24,11 @@ std::string foreignCallProblem(const IrModule &module,
 // run it name themselves, and the memory kind must be a value kind other than void.
 std::string widthMemoryProblem(const IrInstruction &instruction, IrValidationTarget target);
 
-// The problem of a CallForeign, LoadWidth or StoreWidth instruction (the two functions above); empty for any other.
+// What is wrong with an AddressOfLocalBytes instruction for `target`: only the optimized C++ emitters run it.
+std::string localBytesProblem(IrValidationTarget target);
+
+// The problem of a CallForeign, LoadWidth, StoreWidth or AddressOfLocalBytes instruction (the functions above); empty
+// for any other.
 std::string foreignOpcodeProblem(const IrModule &module,
                                  const IrInstruction &instruction,
                                  IrValidationTarget target);

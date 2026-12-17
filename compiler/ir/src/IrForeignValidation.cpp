@@ -76,6 +76,19 @@ std::string widthMemoryProblem(const IrInstruction &instruction, IrValidationTar
   return "";
 }
 
+std::string localBytesProblem(IrValidationTarget target) {
+  switch (target) {
+  case IrValidationTarget::Vm:
+    return "AddressOfLocalBytes is not supported on the vm yet";
+  case IrValidationTarget::Native:
+    return "AddressOfLocalBytes is not supported on the native backend yet";
+  case IrValidationTarget::Cpp:
+    return "AddressOfLocalBytes is not supported on the simple C++ emitters yet";
+  default:
+    return "";
+  }
+}
+
 std::string foreignOpcodeProblem(const IrModule &module,
                                  const IrInstruction &instruction,
                                  IrValidationTarget target) {
@@ -85,6 +98,8 @@ std::string foreignOpcodeProblem(const IrModule &module,
   case IrOpcode::LoadWidth:
   case IrOpcode::StoreWidth:
     return widthMemoryProblem(instruction, target);
+  case IrOpcode::AddressOfLocalBytes:
+    return localBytesProblem(target);
   default:
     return "";
   }

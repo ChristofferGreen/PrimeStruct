@@ -119,6 +119,7 @@ std::string formatIrInstruction(const IrModule &module, const IrInstruction &ins
   case IrOpcode::LoadLocal:
   case IrOpcode::StoreLocal:
   case IrOpcode::AddressOfLocal:
+  case IrOpcode::AddressOfLocalBytes:
   case IrOpcode::FileReadByte:
     text += " local " + std::to_string(imm);
     break;

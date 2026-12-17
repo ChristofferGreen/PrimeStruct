@@ -199,7 +199,8 @@ enum class IrOpResult : uint8_t { None, Bool, I32, I64, U64, F32, F64 };
   X(ShrU64, IntBitwise, None, U64, 1, 1, 1)                                                        \
   X(CallForeign, Call, None, None, 0, 0, 0)                                                        \
   X(LoadWidth, Memory, None, None, 0, 0, 0)                                                        \
-  X(StoreWidth, Memory, None, None, 0, 0, 0)
+  X(StoreWidth, Memory, None, None, 0, 0, 0)                                                       \
+  X(AddressOfLocalBytes, Local, None, None, 0, 0, 0)
 
 struct IrOpcodeInfo {
   IrOpcode op;

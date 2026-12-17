@@ -92,6 +92,7 @@ void SsaFunctionEmitter::scanLocals() {
         localCount_ = std::max<uint32_t>(localCount_, static_cast<uint32_t>(instruction.imm) + 1);
         break;
       case IrOpcode::AddressOfLocal:
+      case IrOpcode::AddressOfLocalBytes:
         localCount_ = std::max<uint32_t>(localCount_, static_cast<uint32_t>(instruction.imm) + 1);
         frameMode_ = true;
         addressable_ = true;

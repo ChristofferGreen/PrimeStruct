@@ -11,7 +11,8 @@ namespace {
 
 bool isLocalOpcode(IrOpcode op) {
   return op == IrOpcode::LoadLocal || op == IrOpcode::StoreLocal ||
-         op == IrOpcode::AddressOfLocal || op == IrOpcode::FileReadByte;
+         op == IrOpcode::AddressOfLocal || op == IrOpcode::AddressOfLocalBytes ||
+         op == IrOpcode::FileReadByte;
 }
 
 IrOpcode returnOpcode(SsaType type) {

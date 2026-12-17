@@ -32,7 +32,8 @@ IrLocalEscapeInfo analyzeIrLocalEscape(const IrFunction &function) {
     case IrOpcode::StoreLocal:
       noteSlot(clampSlot(instruction.imm));
       break;
-    case IrOpcode::AddressOfLocal: {
+    case IrOpcode::AddressOfLocal:
+    case IrOpcode::AddressOfLocalBytes: {
       const uint32_t slot = clampSlot(instruction.imm);
       noteSlot(slot);
       info.lowestAddressedSlot =

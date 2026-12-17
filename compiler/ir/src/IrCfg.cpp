@@ -54,6 +54,7 @@ bool computeIrStackEffect(const IrInstruction &instruction,
   case IrOpcode::PushArgc:
   case IrOpcode::LoadLocal:
   case IrOpcode::AddressOfLocal:
+  case IrOpcode::AddressOfLocalBytes:
   case IrOpcode::FileOpenRead:
   case IrOpcode::FileOpenWrite:
   case IrOpcode::FileOpenAppend:

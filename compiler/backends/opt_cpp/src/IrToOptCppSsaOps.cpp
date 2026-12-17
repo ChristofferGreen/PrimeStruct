@@ -171,6 +171,14 @@ bool SsaFunctionEmitter::emitExpression(const SsaInstruction &instruction,
     defineExpression(
         instruction.result, "PS_L(" + std::to_string(instruction.imm + 1) + ")", false, false, {});
     return true;
+  case IrOpcode::AddressOfLocalBytes:
+    defineExpression(instruction.result,
+                     "static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&" +
+                         local(instruction.imm) + "))",
+                     false,
+                     false,
+                     {});
+    return true;
   case IrOpcode::LoadLocal:
     defineExpression(instruction.result, local(instruction.imm), true, false, {});
     return true;

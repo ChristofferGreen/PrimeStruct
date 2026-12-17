@@ -24,7 +24,7 @@
 
 TEST_SUITE_BEGIN("primestruct.ir.width_memory");
 
-// LoadWidth and StoreWidth (PSIR v46) read and write memory at the real width of an IrForeignValueKind. No lowering
+// LoadWidth and StoreWidth (PSIR v46, v47 added AddressOfLocalBytes) read and write memory at the real width of an IrForeignValueKind. No lowering
 // produces them yet, so these tests build the IR by hand.
 
 using optimizer_test::assemble;
@@ -116,6 +116,27 @@ primec::IrModule widthModule(const std::vector<Check> &checks) {
   return module;
 }
 
+// The exit code of `module` run as an optimized C++ executable (-1 when it did not exit).
+int runOptexe(const primec::IrModule &module, const char *name) {
+  std::string error;
+  REQUIRE_MESSAGE(primec::validateIrModule(module, primec::IrValidationTarget::OptCpp, error),
+                  error);
+  std::string source;
+  REQUIRE_MESSAGE(primec::IrToOptCppEmitter().emitSource(module, source, error), error);
+  const std::filesystem::path dir = primec::testing::testScratchPath(name);
+  std::filesystem::create_directories(dir);
+  const std::filesystem::path cppPath = dir / "main.cpp";
+  const std::filesystem::path binary = dir / "main.bin";
+  std::ofstream(cppPath) << source;
+  REQUIRE(primec::compileCppExecutableOptimized(primec::systemProcessRunner(), cppPath, binary, 1));
+  const int status = std::system(("'" + binary.string() + "'").c_str());
+#if defined(__unix__) || defined(__APPLE__)
+  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+#else
+  return status;
+#endif
+}
+
 } // namespace
 
 TEST_CASE("the new opcodes round trip through the serializer and v45 modules still load") {
@@ -126,7 +147,7 @@ TEST_CASE("the new opcodes round trip through the serializer and v45 modules sti
   primec::IrModule back;
   REQUIRE_MESSAGE(primec::deserializeIr(bytes, back, error), error);
   CHECK(back.schemaVersion == primec::IrSchemaVersion);
-  CHECK(primec::IrSchemaVersion >= 46u);
+  CHECK(primec::IrSchemaVersion >= 47u);
   REQUIRE(back.functions[0].instructions.size() == 3);
   CHECK(back.functions[0].instructions[1].op == IrOpcode::LoadWidth);
   CHECK(back.functions[0].instructions[1].imm == 3);
@@ -237,6 +258,94 @@ TEST_CASE("optexe reads and writes every width in place and leaves the neighbour
 #else
   CHECK(status == 0);
 #endif
+}
+
+// The bytes of a struct kept in locals: local 0 and 1 are zeroed so the frame covers 16 bytes, a u8 and a u32 are
+// stored through the machine address of local 0, and the words of the locals show the little-endian layout.
+TEST_CASE("optexe gives the machine address of a local's bytes") {
+  // local 0 = 0, local 1 = 0; u8 7 at byte 1; u32 0x01020304 at byte 8 (local 1).
+  // exit code = (local0 >> 8) + (local1 >> 24) + LoadWidth u8 at byte 9 (= 3): 7 + 1 + 3 = 11.
+  const primec::IrModule module = moduleOf(assemble({"PushI64 0",
+                                                     "StoreLocal 0",
+                                                     "PushI64 0",
+                                                     "StoreLocal 1",
+                                                     "AddressOfLocalBytes 0",
+                                                     "PushI64 1",
+                                                     "AddI64",
+                                                     "PushI64 7",
+                                                     "StoreWidth 5",
+                                                     "Pop",
+                                                     "AddressOfLocalBytes 0",
+                                                     "PushI64 8",
+                                                     "AddI64",
+                                                     "PushI64 16909060",
+                                                     "StoreWidth 7",
+                                                     "Pop",
+                                                     "LoadLocal 0",
+                                                     "PushI64 8",
+                                                     "ShrU64",
+                                                     "LoadLocal 1",
+                                                     "PushI64 24",
+                                                     "ShrU64",
+                                                     "AddI64",
+                                                     "AddressOfLocalBytes 0",
+                                                     "PushI64 9",
+                                                     "AddI64",
+                                                     "LoadWidth 5",
+                                                     "AddI64",
+                                                     "ReturnI32"}));
+  CHECK(runOptexe(module, "local_bytes") == 11);
+}
+
+TEST_CASE("AddressOfLocalBytes is named unsupported off the optimized C++ emitters") {
+  const primec::IrModule module =
+      moduleOf(assemble({"PushI64 0", "StoreLocal 0", "AddressOfLocalBytes 0", "ReturnI64"}));
+  struct Case {
+    primec::IrValidationTarget target;
+    const char *message;
+  };
+  for (const Case &testCase :
+       {Case{primec::IrValidationTarget::Vm, "AddressOfLocalBytes is not supported on the vm yet"},
+        Case{primec::IrValidationTarget::Native,
+             "AddressOfLocalBytes is not supported on the native backend yet"},
+        Case{primec::IrValidationTarget::Cpp,
+             "AddressOfLocalBytes is not supported on the simple C++ emitters yet"},
+        Case{primec::IrValidationTarget::Wasm, "AddressOfLocalBytes"},
+        Case{primec::IrValidationTarget::Glsl, "unsupported opcode"}}) {
+    std::string error;
+    CHECK_FALSE(primec::validateIrModule(module, testCase.target, error));
+    CHECK_MESSAGE(error.find(testCase.message) != std::string::npos, error);
+  }
+  std::string error;
+  CHECK_MESSAGE(primec::validateIrModule(module, primec::IrValidationTarget::OptCpp, error), error);
+}
+
+TEST_CASE("AddressOfLocalBytes keeps its local, prints and serializes") {
+  const primec::IrModule module =
+      moduleOf(assemble({"PushI64 0", "StoreLocal 3", "AddressOfLocalBytes 3", "ReturnI64"}));
+  CHECK(primec::formatIrModule(module).find("AddressOfLocalBytes") != std::string::npos);
+  std::vector<uint8_t> bytes;
+  std::string error;
+  REQUIRE_MESSAGE(primec::serializeIr(module, bytes, error), error);
+  primec::IrModule back;
+  REQUIRE_MESSAGE(primec::deserializeIr(bytes, back, error), error);
+  CHECK(back.functions[0].instructions[2].op == IrOpcode::AddressOfLocalBytes);
+  CHECK(back.functions[0].instructions[2].imm == 3);
+  primec::IrStackEffect effect;
+  REQUIRE(primec::computeIrStackEffect({IrOpcode::AddressOfLocalBytes, 3}, module, effect));
+  CHECK(effect.pops == 0);
+  CHECK(effect.pushes == 1);
+
+  // The same bytes read as v46 are refused (the opcode did not exist), and a v46 module without it loads unchanged.
+  REQUIRE_MESSAGE(primec::serializeIr(module, bytes, error), error);
+  bytes[4] = 46;
+  CHECK_FALSE(primec::deserializeIr(bytes, back, error));
+  CHECK(error.find("unsupported IR opcode") != std::string::npos);
+  const primec::IrModule plain = moduleOf(assemble({"PushI32 7", "ReturnI32"}));
+  REQUIRE_MESSAGE(primec::serializeIr(plain, bytes, error), error);
+  bytes[4] = 46;
+  REQUIRE_MESSAGE(primec::deserializeIr(bytes, back, error), error);
+  CHECK(back.schemaVersion == 46u);
 }
 
 TEST_SUITE_END();

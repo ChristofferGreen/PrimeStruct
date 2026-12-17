@@ -40,8 +40,10 @@
   120 MB (5.17 million lines) to 70.5 MB (2.96 million lines).
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
   these modes emit backend output directly without requiring PSIR serialization.
-- **PSIR versioning:** current portable IR is PSIR v46 (v24 to v46 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
-  comments and the finished TODO log). v46 appends `LoadWidth` and `StoreWidth`, which read and write a value of the
+- **PSIR versioning:** current portable IR is PSIR v47 (v24 to v47 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
+  comments and the finished TODO log). v47 appends `AddressOfLocalBytes`, the machine address of a local's bytes (the
+  base of C-layout structs in the frame); only the optimized C++ emitters run it, every other backend names it
+  unsupported, and a v33 to v46 module loads unchanged. v46 appends `LoadWidth` and `StoreWidth`, which read and write a value of the
   `IrForeignValueKind` in their operand at its real width through a machine address (a C struct in C layout); only the
   optimized C++ emitters run them, every other backend names them unsupported, and the format is otherwise the same as
   v45 (a v33 to v45 module loads unchanged). v45 appends a pointee string per foreign import parameter, so the C++ emitters know

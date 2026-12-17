@@ -14,7 +14,9 @@ uint64_t freeLocalIndex(const IrFunction &function) {
   uint64_t next = 0;
   for (const IrInstruction &instruction : function.instructions) {
     if (instruction.op == IrOpcode::LoadLocal || instruction.op == IrOpcode::StoreLocal ||
-        instruction.op == IrOpcode::AddressOfLocal || instruction.op == IrOpcode::FileReadByte) {
+        instruction.op == IrOpcode::AddressOfLocal ||
+        instruction.op == IrOpcode::AddressOfLocalBytes ||
+        instruction.op == IrOpcode::FileReadByte) {
       next = std::max(next, instruction.imm + 1);
     }
   }

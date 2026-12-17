@@ -554,6 +554,7 @@ bool validateFunction(const IrModule &module,
       case IrOpcode::LoadLocal:
       case IrOpcode::StoreLocal:
       case IrOpcode::AddressOfLocal:
+      case IrOpcode::AddressOfLocalBytes:
       case IrOpcode::FileReadByte:
         if (inst.imm > static_cast<uint64_t>(std::numeric_limits<uint32_t>::max())) {
           return failInstruction(functionIndex, function.name, instructionIndex, "local index exceeds 32-bit limit", error);
@@ -783,12 +784,12 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
   bool takesAddress = false;
   bool returnsValue = false;
   for (const IrInstruction &inst : function.instructions) {
-    if (inst.op == IrOpcode::AddressOfLocal) {
+    if (inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes) {
       takesAddress = true;
     }
     returnsValue = returnsValue || inst.op == IrOpcode::ReturnI32 || inst.op == IrOpcode::ReturnI64;
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
-        inst.op == IrOpcode::AddressOfLocal) {
+        inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes) {
       const uint64_t slotsNeeded = inst.imm == std::numeric_limits<uint64_t>::max()
                                        ? std::numeric_limits<uint64_t>::max()
                                        : inst.imm + 1;
@@ -830,6 +831,7 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
       auto &stack = state.stack;
       switch (inst.op) {
       case IrOpcode::AddressOfLocal:
+      case IrOpcode::AddressOfLocalBytes:
         stack.push_back(true);
         continue;
       case IrOpcode::LoadLocal:
@@ -910,7 +912,7 @@ bool validateTaskWaitOperands(const IrModule &module,
   for (const IrInstruction &inst : function.instructions) {
     waits = waits || inst.op == IrOpcode::TaskWait;
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
-        inst.op == IrOpcode::AddressOfLocal) {
+        inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes) {
       const uint64_t slotsNeeded = inst.imm == std::numeric_limits<uint64_t>::max()
                                        ? std::numeric_limits<uint64_t>::max()
                                        : inst.imm + 1;

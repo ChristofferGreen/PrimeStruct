@@ -404,6 +404,9 @@ bool replaceLocalAddresses(SsaFunction &function, std::string &error) {
       if (instruction.kind != SsaInstructionKind::Op) {
         continue;
       }
+      if (instruction.op == IrOpcode::AddressOfLocalBytes) {
+        return false; // a machine address of the frame is not a slot address this pass can follow
+      }
       if (instruction.op == IrOpcode::LoadLocal || instruction.op == IrOpcode::StoreLocal ||
           instruction.op == IrOpcode::AddressOfLocal) {
         // The frame every backend gives the function (VM, optcpp and native count it this way).

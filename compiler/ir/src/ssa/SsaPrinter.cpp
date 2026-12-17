@@ -80,6 +80,7 @@ std::string immediateText(const SsaModule &module, const SsaInstruction &instruc
   case IrOpcode::LoadLocal:
   case IrOpcode::StoreLocal:
   case IrOpcode::AddressOfLocal:
+  case IrOpcode::AddressOfLocalBytes:
     return "#" + std::to_string(instruction.imm);
   default:
     return instruction.imm == 0 ? std::string() : "#" + std::to_string(instruction.imm);

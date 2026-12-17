@@ -253,7 +253,8 @@ uint64_t firstFreeLocal(const IrFunction &function) {
   uint64_t next = 0;
   for (const IrInstruction &inst : function.instructions) {
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
-        inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::FileReadByte) {
+        inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes ||
+        inst.op == IrOpcode::FileReadByte) {
       next = std::max(next, inst.imm + 1);
     }
   }

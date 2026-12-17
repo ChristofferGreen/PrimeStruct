@@ -185,7 +185,8 @@ enum class IrOperandClass : uint8_t {
   X(ShrU64, None)                                                                                  \
   X(CallForeign, ForeignImport)                                                                    \
   X(LoadWidth, MemoryKind)                                                                         \
-  X(StoreWidth, MemoryKind)
+  X(StoreWidth, MemoryKind)                                                                        \
+  X(AddressOfLocalBytes, Local)
 
 struct IrOperandInfo {
   IrOpcode op;

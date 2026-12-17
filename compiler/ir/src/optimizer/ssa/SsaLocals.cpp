@@ -14,6 +14,7 @@ IrLocalEscapeInfo ssaLocalEscape(const SsaFunction &function) {
       case IrOpcode::LoadLocal:
       case IrOpcode::StoreLocal:
       case IrOpcode::AddressOfLocal:
+      case IrOpcode::AddressOfLocalBytes:
       case IrOpcode::FileReadByte: {
         IrInstruction copy;
         copy.op = instruction.op;

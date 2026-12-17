@@ -8,7 +8,8 @@ namespace {
 
 bool isLocalOperand(IrOpcode op) {
   return op == IrOpcode::LoadLocal || op == IrOpcode::StoreLocal ||
-         op == IrOpcode::AddressOfLocal || op == IrOpcode::FileReadByte;
+         op == IrOpcode::AddressOfLocal || op == IrOpcode::AddressOfLocalBytes ||
+         op == IrOpcode::FileReadByte;
 }
 
 // The IR locals the leading `StoreLocal`s of `function` store its parameters to, in parameter order, or false when
