@@ -1,7 +1,9 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
+#include <unordered_set>
 
 #include "core/IrLowererSharedTypes.h"
 #include "statements/IrLowererStatementServices.h"
@@ -56,6 +58,9 @@ void emitCLayoutFieldAddress(std::vector<IrInstruction> &instructions,
                              const LocalInfo &local,
                              const CLayoutField &field);
 
+// Whether `info` is a struct held by value (a plain, referenced or uniform-field array struct local).
+bool isStructValueKind(const LocalInfo &info);
+
 // A whole struct value held in C layout, as the bytes it covers: a struct local, a nested struct field of one, or
 // `move(...)` of either.
 struct CLayoutValue {
@@ -72,21 +77,55 @@ void emitCLayoutCopy(std::vector<IrInstruction> &instructions,
                      uint32_t destinationOffset,
                      const CLayoutValue &source);
 
+// Copies `sizeBytes` bytes from the machine address held in the local `sourceAddressLocal` to `destinationOffset` bytes
+// into `destination`.
+void emitCLayoutCopyFromAddress(std::vector<IrInstruction> &instructions,
+                                const LocalInfo &destination,
+                                uint32_t destinationOffset,
+                                int32_t sourceAddressLocal,
+                                uint32_t sizeBytes);
+
+// Whether `expr` is a call (not a constructor) yielding a struct of `structPath` held in C layout: its value is the
+// machine address of the bytes.
+bool isCLayoutCallExpr(
+    const Expr &expr,
+    const std::string &structPath,
+    const LocalMap &locals,
+    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath);
+
 // `assign(target, value)` where the target is a struct (or a nested struct field) of `sizeBytes` at `offsetBytes` in
 // `destination`: copies the bytes of `value` and pushes the statement's placeholder result; `value` that is not another
 // C-layout struct value of that size is an error naming `targetName`.
+struct CLayoutAssignServices {
+  const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
+  const std::function<int32_t()> &allocTempLocal;
+  const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath;
+};
+
+// `field` is the nested struct field assigned inside `destination`, or null for the whole local.
 bool emitCLayoutStructAssign(const LocalInfo &destination,
-                             uint32_t offsetBytes,
-                             uint32_t sizeBytes,
+                             const CLayoutField *field,
                              const std::string &targetName,
                              const Expr &value,
                              const LocalMap &locals,
+                             const CLayoutAssignServices &services,
                              std::vector<IrInstruction> &instructions,
                              std::string &error);
 
+// `call().field`, `call().inner.field`: the receiver is a call yielding a C-layout struct, so its value is the machine
+// address of the bytes and the field is read at its offset. Nothing when `expr` is not such a read.
+std::optional<bool> tryEmitCLayoutCallFieldRead(
+    const Expr &expr,
+    const LocalMap &locals,
+    LowerSetupStageState &setupStage,
+    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    std::string &error);
+
 // The parameter `paramInfo` of an inlined call, given the argument `arg`: when `arg` is a whole struct value held in
 // C layout, binds the parameter as a C-layout local of its own holding a copy of the bytes (registered in
-// `calleeLocals`) and sets `bound`; false with `error` when the parameter is not a struct of that type.
+// `calleeLocals`) and sets `bound`; `callAddressLocal` (when not negative) holds the address of a call result of
+// `paramLayout` to copy instead; false with `error` when the parameter is not a struct of that type.
 bool bindCLayoutInlineParameter(const Expr &param,
                                 LocalInfo &paramInfo,
                                 const Expr &arg,
@@ -94,8 +133,41 @@ bool bindCLayoutInlineParameter(const Expr &param,
                                 int32_t &nextLocal,
                                 LocalMap &calleeLocals,
                                 std::vector<IrInstruction> &instructions,
+                                int32_t callAddressLocal,
+                                const std::shared_ptr<const CLayoutStructInfo> &paramLayout,
                                 bool &bound,
                                 std::string &error);
+
+// `return(value)` in an inlined definition returning the C-layout struct `structPath`: the call's value is the machine
+// address of a byte block that outlives the callee body (a copy, a fresh struct, or a nested call's result). Nothing
+// when the option is off or the definition does not return such a struct; an error outside inlined calls.
+std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
+                                         const Expr &returnStmt,
+                                         const std::string &structPath,
+                                         LocalMap &locals);
+
+// What building a C-layout struct needs from the lowering step that asks (a statement, an inlined parameter).
+struct CLayoutBuildServices {
+  const std::unordered_set<std::string> &structNames;
+  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
+  std::function<bool(const Expr &, const LocalMap &)> emitExpr;
+  std::function<int32_t()> allocTempLocal;
+  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::vector<IrInstruction> &instructions;
+  std::string &error;
+};
+
+// Builds the brace constructor `init` (of the struct `layout` describes) into the zeroed cells of `target`, which is
+// registered in `calleeLocals` as the parameter `param` of an inlined or real call.
+bool bindCLayoutParameterFromConstructor(const CLayoutBuildServices &s,
+                                         const Expr &param,
+                                         LocalInfo &paramInfo,
+                                         const Expr &init,
+                                         const LocalMap &callerLocals,
+                                         int32_t &nextLocal,
+                                         LocalMap &calleeLocals,
+                                         const std::shared_ptr<const CLayoutStructInfo> &layout,
+                                         bool &bound);
 
 // The binding of a flat `layout(c)` struct local in C layout: its bytes are locals of the frame, zeroed, and
 // `Type{...}` stores each field at its offset and width. Nothing when the option is off or the struct is not flat

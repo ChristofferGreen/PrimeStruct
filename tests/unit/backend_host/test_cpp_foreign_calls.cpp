@@ -158,16 +158,6 @@ TEST_CASE("--c-layout-structs names the targets that cannot run it and the uses 
   CHECK(vm.status != 0);
   CHECK(vm.diagnostics.find("--c-layout-structs needs --emit=optcpp or --emit=optexe") !=
         std::string::npos);
-  const std::string copyPath = scratch("c_layout_call.prime");
-  std::ofstream(copyPath)
-      << "[struct layout(c)]\nSample {\n  [i32] x{0}\n}\n"
-         "[effects(none), return<Sample>]\nmake() {\n  return(Sample{[x] 1})\n}\n"
-         "[effects(none), return<int>]\nmain() {\n"
-         "  [Sample] b{make()}\n  return(b.x)\n}\n";
-  const CompileResult copy =
-      compile("optexe", copyPath, scratch("c_layout_call"), " --c-layout-structs");
-  CHECK(copy.status != 0);
-  CHECK(copy.diagnostics.find("TODO-7925") != std::string::npos);
 }
 
 // A flat layout(c) local in C layout holds a machine address, so code that reads its slots as a struct value must never
@@ -208,19 +198,12 @@ TEST_CASE(
   };
   const Use uses[] = {
       {"assign_value", "  assign(a, Sample{[x] 5, [y] 6})\n  return(a.x)\n"},
-      {"inline_call", "  return(read_x(a))\n"},
-      {"recursive_call", "  return(read_deep(a, 2))\n"},
-      {"return_value", "  return(make_sample().x)\n"},
       {"field_initializer", "  [Holder] h{Holder{[inner] a}}\n  return(h.inner.x)\n"},
       {"array_element", "  [array<Sample>] v{array<Sample>(a)}\n  return(v.count())\n"},
       {"conditional_value", "  [Sample] b{if(true) { a } else { a }}\n  return(b.x)\n"},
-      {"borrowed_whole", "  [Sample] b{dereference(location(a))}\n  return(b.x)\n"},
-      {"call_initializer", "  [Sample] b{make_sample()}\n  return(b.x)\n"},
-      {"nested_call_initializer",
-       "  [Wrapper mut] w{Wrapper{[inner] make_sample()}}\n  return(w.inner.x)\n"},
   };
   for (const Use &use : uses) {
-    CAPTURE(use.name);
+    CAPTURE(std::string(use.name));
     const std::string source =
         writeSource(std::string("c_layout_use_") + use.name, cLayoutProgram(use.body));
     const CompileResult compiled =
@@ -278,9 +261,16 @@ void checkCLayoutFault(const std::string &name, const std::string &body) {
 }
 } // namespace
 
-TEST_CASE("a typed pointer to a layout(c) struct in C layout faults when read as a struct") {
-  checkCLayoutFault("c_layout_ptr_struct",
-                    "  [Pointer<Sample>] p{location(a)}\n  return(dereference(p).x)\n");
+TEST_CASE("a field of a dereferenced Pointer to a layout(c) struct reads the bytes in C layout") {
+  const std::string source = writeSource(
+      "c_layout_ptr_struct",
+      cLayoutProgram("  [Pointer<Sample>] p{location(a)}\n  return(dereference(p).x)\n"));
+  const int expected = run(quoted(Primec) + " --emit=vm " + quoted(source));
+  const std::string program = scratch("c_layout_ptr_struct");
+  const CompileResult compiled = compile("optexe", source, program, " --c-layout-structs");
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(expected == 3);
+  CHECK(run(quoted(program)) == expected);
 }
 
 TEST_CASE("a typed pointer to a field in C layout faults when read as a slot") {
@@ -288,8 +278,15 @@ TEST_CASE("a typed pointer to a field in C layout faults when read as a slot") {
                     "  [Pointer<i32>] p{location(a.y)}\n  return(dereference(p))\n");
 }
 
-TEST_CASE("a reference to a layout(c) struct in C layout faults when read as a struct") {
-  checkCLayoutFault("c_layout_ref", "  return(read_ref(location(a)))\n");
+TEST_CASE("a Reference parameter of a layout(c) struct reads the bytes through its address") {
+  const std::string source =
+      writeSource("c_layout_ref", cLayoutProgram("  return(read_ref(location(a)))\n"));
+  const int expected = run(quoted(Primec) + " --emit=vm " + quoted(source));
+  const std::string program = scratch("c_layout_ref");
+  const CompileResult compiled = compile("optexe", source, program, " --c-layout-structs");
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(expected == 3);
+  CHECK(run(quoted(program)) == expected);
 }
 
 TEST_CASE("nested layout(c) structs give the same answers on the VM and in C layout on optexe") {
@@ -299,6 +296,19 @@ TEST_CASE("nested layout(c) structs give the same answers on the VM and in C lay
       compile("optexe", fixture("c_layout_nested_flat.prime"), on, " --c-layout-structs");
   REQUIRE_MESSAGE(bytes.status == 0, bytes.diagnostics);
   CHECK(run(quoted(on)) == 0);
+}
+
+TEST_CASE(
+    "layout(c) structs are returned from and passed to calls with the VM's answers in C layout") {
+  for (const char *name : {"c_layout_calls.prime", "c_layout_real_calls.prime"}) {
+    CAPTURE(name);
+    const int expected = run(quoted(Primec) + " --emit=vm " + quoted(fixture(name)));
+    const std::string program = scratch(std::string(name) + ".out");
+    const CompileResult compiled = compile("optexe", fixture(name), program, " --c-layout-structs");
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(expected > 0);
+    CHECK(run(quoted(program)) == expected);
+  }
 }
 
 TEST_CASE("C reads and writes the inner struct of a nested layout(c) struct in C layout") {

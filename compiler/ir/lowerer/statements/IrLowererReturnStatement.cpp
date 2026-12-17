@@ -12,6 +12,7 @@
 #include "core/IrLowererSemanticTypeText.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include "statements/IrLowererStatementCallHelpers.h"
+#include "structs/IrLowererCLayoutStruct.h"
 #include "structs/IrLowererStructReturnPathHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -50,6 +51,20 @@ public:
   }
 
   std::optional<bool> emit() {
+    if (declaredReturnDef != nullptr) {
+      if (const std::optional<bool> cLayout =
+              tryEmitCLayoutReturn(s, stmt, declaredStructReturnPath(s), localsIn);
+          cLayout.has_value()) {
+        if (*cLayout && s.activeInlineContext != nullptr) {
+          cleanNestedScopesBeforeInlineReturn(
+              s.setupStage,
+              s.activeInlineContext->bodyScopeDepth,
+              s.activeInlineContext->returnJumps,
+              [&](const std::vector<int32_t> &scope) { s.emitFileScopeCleanup(scope); });
+        }
+        return cLayout;
+      }
+    }
     if (const std::optional<bool> forwarded = tryEmitVoidForwardingReturn();
         forwarded.has_value()) {
       return forwarded;

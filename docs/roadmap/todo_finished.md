@@ -3471,6 +3471,9 @@ are left unarchived.
 | TODO-7921 | Copy and move of a whole C-layout `layout(c)` struct is a byte copy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7922 | A C-layout `layout(c)` struct is passed to an inlined PrimeStruct call by value | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7924 | `[S mut] b{w.inner}` binds a nested struct field as an alias instead of a copy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7925 | A C-layout `layout(c)` struct is returned from an inlined PrimeStruct call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7926 | A C-layout `layout(c)` struct crosses a real (not inlined) call | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7927 | `assign(b, make())` and `make().field` of a C-layout `layout(c)` struct call result | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 
 <!-- INDEX-END -->
 

@@ -1,0 +1,38 @@
+[struct layout(c)]
+Sample {
+  [i32] x{0}
+  [i32] y{0}
+}
+[struct layout(c)]
+Wrapper {
+  [Sample] inner{Sample{}}
+  [i32] last{0}
+}
+[effects(none), return<Sample>]
+make([i32] x) {
+  return(Sample{[x] x, [y] 4})
+}
+[effects(none), return<Sample>]
+pass_back([Sample] s) {
+  [Sample mut] copy{s}
+  copy.y = 9
+  return(copy)
+}
+[effects(none), return<Sample>]
+twice([i32] x) {
+  return(pass_back(make(x)))
+}
+[effects(none), return<int>]
+read_x([Sample] s) {
+  return(s.x)
+}
+[effects(none), return<int>]
+main() {
+  [Sample] a{make(3)}
+  [Sample] b{twice(5)}
+  [Wrapper mut] w{Wrapper{[inner] make(7), [last] 2}}
+  [Sample mut] e{Sample{}}
+  assign(e, make(6))
+  assign(w.inner, twice(1))
+  return(a.x * 64 + b.x * 8 + b.y + read_x(make(2)) + w.inner.x + e.x + make(9).x + twice(4).y + w.inner.y)
+}

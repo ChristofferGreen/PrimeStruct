@@ -1,0 +1,42 @@
+// layout(c) structs cross calls that are not inlined (recursion): by address in, through a result block out.
+[struct layout(c)]
+Sample {
+  [i32] x{0}
+  [i32] y{0}
+}
+[struct layout(c)]
+Wrapper {
+  [Sample] inner{Sample{}}
+  [i32] last{0}
+}
+[effects(none), return<int>]
+read_deep([Sample] s, [int] n) {
+  if(n > 0) {
+    return(read_deep(s, n - 1))
+  }
+  return(s.x)
+}
+[effects(none), return<Sample>]
+make_rec([int] n) {
+  if(n > 0) {
+    return(make_rec(n - 1))
+  }
+  return(Sample{[x] 3, [y] 4})
+}
+[effects(none), return<Sample>]
+bump([Sample] s, [int] n) {
+  [Sample mut] copy{s}
+  copy.y = copy.y + n
+  if(n > 0) {
+    return(bump(copy, n - 1))
+  }
+  return(copy)
+}
+[effects(none), return<int>]
+main() {
+  [Sample] b{Sample{[x] 3, [y] 4}}
+  [Sample] c{make_rec(2)}
+  [Sample] d{bump(c, 3)}
+  [Wrapper] w{Wrapper{[inner] make_rec(1), [last] 5}}
+  return(read_deep(b, 2) + c.y + d.y * 8 + read_deep(Sample{[x] 2}, 1) + w.inner.y + w.last)
+}

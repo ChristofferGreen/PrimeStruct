@@ -33,6 +33,7 @@
 #include <limits>
 #include <optional>
 #include "inline/IrLowererInlineMapInsert.h"
+#include "structs/IrLowererCLayoutStruct.h"
 
 namespace primec::ir_lowerer {
 
@@ -53,6 +54,7 @@ bool InlineExpansion::emitAddressAbiCall() {
   // returns that address, the value an inlined call leaves. A builtin vector is a 5-slot record the same way.
   constexpr int32_t VectorRecordSlots = 5;
   int32_t resultSlots = 0;
+  bool resultInCLayout = false;
   if (const std::string resultStructPath =
           returnInfo.returnsVoid
               ? std::string{}
@@ -66,6 +68,8 @@ bool InlineExpansion::emitAddressAbiCall() {
       return false;
     }
     resultSlots = resultLayout.totalSlots;
+    // A flat layout(c) struct is returned as C bytes: the block's address is a machine address.
+    resultInCLayout = flatCLayoutStruct(setupStage, resultStructPath) != nullptr;
   } else if (!returnInfo.returnsVoid &&
              !ir_lowerer::declaredBuiltinVectorReturnElementText(callee).empty()) {
     resultSlots = VectorRecordSlots;
@@ -78,7 +82,9 @@ bool InlineExpansion::emitAddressAbiCall() {
   if (structResult) {
     const int32_t blockBase = nextLocal;
     nextLocal += resultSlots;
-    function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(blockBase)});
+    function.instructions.push_back(
+        {resultInCLayout ? IrOpcode::AddressOfLocalBytes : IrOpcode::AddressOfLocal,
+         static_cast<uint64_t>(blockBase)});
   }
   const uint32_t pushedArgSlots =
       static_cast<uint32_t>(callParams.size()) + (structResult ? 1u : 0u);

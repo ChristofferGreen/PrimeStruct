@@ -364,6 +364,11 @@ bool FieldAccessEmitter::emit() {
   if (const RuleResult result = tryEmitStaticField(); result.has_value()) {
     return *result;
   }
+  if (const RuleResult result = tryEmitCLayoutCallFieldRead(
+          expr_, localsIn_, s_.setupStage, s_.emitExpr, s_.inferStructExprPath, s_.error);
+      result.has_value()) {
+    return *result;
+  }
   const std::string temporaryReceiverStruct =
       receiver_.kind() == Expr::Kind::Call && !receiver_.isFieldAccess && !receiver_.isBinding
           ? s_.discardedTemporaryStructPath(receiver_, localsIn_)
@@ -381,7 +386,7 @@ bool FieldAccessEmitter::emit() {
     if (place.field->isStruct) {
       s_.error =
           "a nested layout(c) struct in C layout is read through its fields and location only for "
-          "now (returns and calls that are not inlined are TODO-7925 and TODO-7926): " +
+          "now (whole-value uses other than copies, passing and returning are not built): " +
           place.field->name;
       return false;
     }

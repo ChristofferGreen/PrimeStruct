@@ -8,6 +8,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "core/IrLowererSharedTypes.h"
 #include "flow/IrLowererOnErrorHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "pipeline/IrLowererLowerStatementsSourceMapStep.h"
@@ -112,6 +113,9 @@ struct LowerStatementsCallsStageInput {
   bool *entryReturnsVoidStorage = nullptr;
   // Points at entryReturnConfig.realCallStructReturnLocal (see EntryReturnConfig).
   int32_t *realCallStructReturnStorage = nullptr;
+  // The C layout of a struct under --c-layout-structs, or null: a flat layout(c) struct parameter of a real call arrives
+  // as the machine address of the caller's C-layout copy.
+  std::function<std::shared_ptr<const CLayoutStructInfo>(const std::string &)> cLayoutOf = {};
 };
 
 bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,

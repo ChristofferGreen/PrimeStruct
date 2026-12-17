@@ -548,15 +548,57 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
     if (orderedArg != nullptr) {
       bool boundCLayout = false;
       std::vector<IrInstruction> cLayoutInstructions;
-      if (!bindCLayoutInlineParameter(param,
-                                      paramInfo,
-                                      *orderedArg,
-                                      callerLocals,
-                                      nextLocal,
-                                      calleeLocals,
-                                      cLayoutInstructions,
-                                      boundCLayout,
-                                      error)) {
+      int32_t callAddressLocal = -1;
+      if (parameters.cLayoutOf && parameters.instructions != nullptr &&
+          parameters.structNames != nullptr && isStructValueKind(paramInfo)) {
+        if (const auto layout = parameters.cLayoutOf(paramInfo.structTypeName)) {
+          bool builtFromConstructor = false;
+          const CLayoutBuildServices build{*parameters.structNames,
+                                           resolveDefinitionCall,
+                                           emitExpr,
+                                           allocTempLocal,
+                                           inferStructExprPath,
+                                           *parameters.instructions,
+                                           error};
+          if (!bindCLayoutParameterFromConstructor(build,
+                                                   param,
+                                                   paramInfo,
+                                                   *orderedArg,
+                                                   callerLocals,
+                                                   nextLocal,
+                                                   calleeLocals,
+                                                   layout,
+                                                   builtFromConstructor)) {
+            return false;
+          }
+          if (builtFromConstructor) {
+            continue;
+          }
+        }
+      }
+      if (parameters.cLayoutOf && isStructValueKind(paramInfo) &&
+          isCLayoutCallExpr(
+              *orderedArg, paramInfo.structTypeName, callerLocals, inferStructExprPath) &&
+          parameters.cLayoutOf(paramInfo.structTypeName) != nullptr) {
+        // A call result is the address of its bytes: evaluate it, then copy it into the parameter.
+        if (!emitExpr(*orderedArg, callerLocals)) {
+          return false;
+        }
+        callAddressLocal = allocTempLocal();
+        emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(callAddressLocal));
+      }
+      if (!bindCLayoutInlineParameter(
+              param,
+              paramInfo,
+              *orderedArg,
+              callerLocals,
+              nextLocal,
+              calleeLocals,
+              cLayoutInstructions,
+              callAddressLocal,
+              parameters.cLayoutOf ? parameters.cLayoutOf(paramInfo.structTypeName) : nullptr,
+              boundCLayout,
+              error)) {
         return false;
       }
       if (boundCLayout) {

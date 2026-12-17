@@ -24,6 +24,8 @@ struct CLayoutField {
   bool isStruct = false;
   // The size in bytes of a nested struct field (`isStruct`); zero for a scalar.
   uint32_t sizeBytes = 0;
+  // The struct type path of a nested struct field.
+  std::string structPath;
 };
 
 // A flat `layout(c)` struct local kept in C layout (--c-layout-structs): its fields in declaration order.

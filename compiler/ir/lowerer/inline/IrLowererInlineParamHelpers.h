@@ -99,6 +99,11 @@ struct InlineDefinitionCallParameters {
   std::function<bool(const std::string &)> structOwnsResources = {};
   // A `Result.ok(x)` argument of a stdlib Result parameter is constructed as that sum.
   EmitInlineParameterResultOkArgumentFn emitResultOkArgument = {};
+  // The C layout of a struct under --c-layout-structs, or null (see structs/IrLowererCLayoutStruct.h).
+  std::function<std::shared_ptr<const CLayoutStructInfo>(const std::string &)> cLayoutOf = {};
+  // The instruction vector the bindings append to, and the struct names, for building a C-layout constructor argument.
+  std::vector<IrInstruction> *instructions = nullptr;
+  const std::unordered_set<std::string> *structNames = nullptr;
 };
 
 bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &parameters);

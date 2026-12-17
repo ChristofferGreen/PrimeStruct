@@ -553,6 +553,10 @@ bool IrLowerer::lower(const Program &program,
                             .realCallStructReturnStorage =
                                 &setupStage.setupLocalsOrchestration.entryReturnConfig
                                      .realCallStructReturnLocal,
+                            .cLayoutOf =
+                                [&](const std::string &path) {
+                                  return flatCLayoutStruct(setupStage, path);
+                                },
                         },
                         stageError);
                   },

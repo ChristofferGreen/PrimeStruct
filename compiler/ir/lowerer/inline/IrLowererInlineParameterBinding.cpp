@@ -11,6 +11,7 @@
 #include "inline/IrLowererInlineCallContextHelpers.h"
 #include "inline/IrLowererInlineParamHelpers.h"
 #include "inline/IrLowererInlineStructArgHelpers.h"
+#include "structs/IrLowererCLayoutStruct.h"
 #include "inline/IrLowererLowerInlineCallActiveContextStep.h"
 #include "inline/IrLowererLowerInlineCallCleanupStep.h"
 #include "inline/IrLowererLowerInlineCallContextSetupStep.h"
@@ -191,7 +192,10 @@ bool InlineExpansion::bindParameters() {
                                       const LocalMap &argLocals) -> std::optional<bool> {
             SumHelpersContext argSumHelpers(setupStage, stateOut, callResolutionAdapters, error);
             return argSumHelpers.emitLegacyResultOkAsSumPointer(okArg, structPath, argLocals);
-          }})) {
+          },
+          .cLayoutOf = [&](const std::string &path) { return flatCLayoutStruct(setupStage, path); },
+          .instructions = &function.instructions,
+          .structNames = &structNames})) {
     if (std::string_view(error) == VariadicArgsReferenceForwardingDiagnosticMessage) {
       const Expr *diagnosticAnchor = &callExpr;
       for (const Expr *packedArg : packedArgs) {

@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerStatementsCallsStage.h"
+#include "structs/IrLowererCLayoutStruct.h"
 
 #include "primec/ir/IrOperandTable.h"
 #include "primec/semantics/FunctionAddressDefinitions.h"
@@ -291,6 +292,12 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
             return false;
           }
           LocalInfo &info = localIt->second;
+          // A flat layout(c) struct arrives as the machine address of the caller's C-layout copy.
+          if (isStructValueKind(info) && input.cLayoutOf) {
+            if (auto layout = input.cLayoutOf(info.structTypeName)) {
+              info.cLayout = std::move(layout);
+            }
+          }
           if (info.kind == LocalInfo::Kind::Value && info.structTypeName.empty() &&
               info.valueKind == LocalInfo::ValueKind::String) {
             // The call site passed the string's module-table index: the body reads it as a runtime string.

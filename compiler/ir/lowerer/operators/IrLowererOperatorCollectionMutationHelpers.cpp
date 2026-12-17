@@ -469,11 +469,11 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       if (it->second.cLayout != nullptr) {
         return emitCLayoutStructAssign(it->second,
-                                       0,
-                                       it->second.cLayout->sizeBytes,
+                                       nullptr,
                                        target.name(),
                                        expr.args()[1],
                                        localsIn,
+                                       {emitExpr, allocTempLocal, inferStructExprPath},
                                        instructions,
                                        error);
       }
@@ -904,11 +904,11 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
         }
         if (place.field->isStruct) {
           return emitCLayoutStructAssign(*place.local,
-                                         place.field->offsetBytes,
-                                         place.field->sizeBytes,
+                                         place.field,
                                          place.field->name,
                                          expr.args()[1],
                                          localsIn,
+                                         {emitExpr, allocTempLocal, inferStructExprPath},
                                          instructions,
                                          error);
         }
