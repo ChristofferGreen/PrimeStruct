@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererCountAccessHelpers*.cpp units (split out of
 // IrLowererCountAccessHelpers.cpp without changes, ticket).
+#include "core/IrLowererHirBindingTypes.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 #include <algorithm>
@@ -542,18 +543,10 @@ inline bool classifySemanticStringKeyValueTarget(const Expr &target,
     return classifySemanticStringKeyValueCollectionTarget(
         *semanticProgram, *collectionFact, isStringKeyValueOut);
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, target)) {
-    return classifySemanticStringKeyValueTargetTypeText(*semanticProgram,
-                                                  bindingFact->bindingTypeText,
-                                                  bindingFact->bindingTypeTextId,
-                                                  isStringKeyValueOut);
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFact(semanticProgram, *semanticIndex, target)) {
-    return classifySemanticStringKeyValueTargetTypeText(*semanticProgram,
-                                                  localAutoFact->bindingTypeText,
-                                                  localAutoFact->bindingTypeTextId,
-                                                  isStringKeyValueOut);
+  if (std::string factTypeText; findHirBindingFactTypeText(target, factTypeText) ||
+                                findHirLocalAutoTypeText(target, factTypeText)) {
+    return classifySemanticStringKeyValueTargetTypeText(
+        *semanticProgram, factTypeText, InvalidSymbolId, isStringKeyValueOut);
   }
   if (const auto *queryFact =
           findSemanticProductQueryFact(semanticProgram, *semanticIndex, target)) {
@@ -650,23 +643,9 @@ inline bool classifySemanticCountTarget(const Expr &target,
           findSemanticProductCollectionSpecialization(*semanticIndex, target)) {
     return classifySemanticCollectionTarget(*semanticProgram, *collectionFact, infoOut);
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, target)) {
-    if (classifySemanticCountTargetTypeText(*semanticProgram,
-                                            bindingFact->bindingTypeText,
-                                            bindingFact->bindingTypeTextId,
-                                            infoOut)) {
-      return true;
-    }
-    return true;
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFact(semanticProgram, *semanticIndex, target)) {
-    if (classifySemanticCountTargetTypeText(*semanticProgram,
-                                            localAutoFact->bindingTypeText,
-                                            localAutoFact->bindingTypeTextId,
-                                            infoOut)) {
-      return true;
-    }
+  if (std::string factTypeText; findHirBindingFactTypeText(target, factTypeText) ||
+                                findHirLocalAutoTypeText(target, factTypeText)) {
+    classifySemanticCountTargetTypeText(*semanticProgram, factTypeText, InvalidSymbolId, infoOut);
     return true;
   }
   if (const auto *queryFact =
@@ -696,8 +675,7 @@ inline bool hasPublishedSemanticCountTargetFact(const Expr &target,
     return false;
   }
   return findSemanticProductCollectionSpecialization(*semanticIndex, target) != nullptr ||
-         findSemanticProductBindingFact(*semanticIndex, target) != nullptr ||
-         findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, target) != nullptr ||
+         hasHirBindingFact(target) || hasHirLocalAutoFact(target) ||
          findSemanticProductQueryFactBySemanticId(*semanticIndex, target) != nullptr;
 }
 

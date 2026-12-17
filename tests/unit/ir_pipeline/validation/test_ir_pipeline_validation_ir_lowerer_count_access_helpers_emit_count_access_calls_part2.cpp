@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -358,6 +359,7 @@ TEST_CASE("ir lowerer count access helpers resolve string map access emission by
   addQueryFact(semanticProgram, 9205, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalMap staleStringMapLocals;
   primec::ir_lowerer::LocalInfo staleStringMapInfo;
@@ -596,6 +598,7 @@ TEST_CASE("ir lowerer string literal helper resolves string table targets") {
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr
       .insert_or_assign(nameExpr.semanticNodeId, 0);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   error = "stale";
   CHECK_FALSE(primec::ir_lowerer::resolveStringTableTarget(

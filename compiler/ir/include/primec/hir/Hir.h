@@ -97,6 +97,7 @@ struct HirPublishedBindingType {
   // The binding fact's name and site kind (`local`, `parameter`, `parameter-reference`).
   SymbolId bindingNameId = InvalidSymbolId;
   SymbolId bindingSiteKindId = InvalidSymbolId;
+  SymbolId bindingResolvedPathId = InvalidSymbolId;
   bool hasLocalAutoFact = false;
   SymbolId localAutoTypeTextId = InvalidSymbolId;
 };

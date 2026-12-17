@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 
 #include <string_view>
@@ -75,15 +76,9 @@ SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(
     }
     return classifyTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
   }
-  if (const auto *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, targetExpr);
-      bindingFact != nullptr) {
-    return classifyTypeText(bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, targetExpr);
-      localAutoFact != nullptr) {
-    return classifyTypeText(localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId);
+  if (std::string factTypeText; findHirBindingFactTypeText(targetExpr, factTypeText) ||
+                                findHirLocalAutoTypeText(targetExpr, factTypeText)) {
+    return classifyTypeText(factTypeText, InvalidSymbolId);
   }
   return SemanticStringAccessTargetKind::Unknown;
 }

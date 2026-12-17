@@ -118,6 +118,7 @@ TEST_CASE("ir lowerer conversions helper uses semantic mutation target facts bef
   addBindingFact(9204, "semanticPtr", "Pointer<f64>");
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalMap locals;
   auto addLocal = [&](const std::string &name,
@@ -276,6 +277,7 @@ TEST_CASE("ir lowerer indexed assign consumes semantic collection facts before s
   addBindingFact(9302, "staleVector", "i32");
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   auto makeIndexedAssign = [](const std::string &targetName,
                               uint64_t semanticNodeId,

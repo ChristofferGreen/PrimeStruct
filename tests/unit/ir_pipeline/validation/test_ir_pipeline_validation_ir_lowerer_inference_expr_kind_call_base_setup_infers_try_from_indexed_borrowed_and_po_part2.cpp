@@ -887,6 +887,7 @@ TEST_CASE("ir lowerer inference base-kind helpers resolve parser-shaped canonica
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(
       valuesName.semanticNodeId, 0);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   CHECK_FALSE(primec::ir_lowerer::inferMapTryAtResultValueKind(

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
 #include "core/IrLowererSemanticProductCoverage.h"
 
@@ -36,11 +37,8 @@ namespace primec::ir_lowerer {
                                                  expr.namespacePrefix());
         };
         const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-        if (const SemanticProgramBindingFact *bindingFact =
-                findSemanticProductBindingFact(semanticTargets, expr);
-            bindingFact != nullptr) {
-          sumDef = resolveSemanticTypeText(bindingFact->bindingTypeText,
-                                           bindingFact->bindingTypeTextId);
+        if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText)) {
+          sumDef = resolveSemanticTypeText(factTypeText, InvalidSymbolId);
         }
         if (sumDef == nullptr) {
           if (const SemanticProgramQueryFact *queryFact =
@@ -131,13 +129,8 @@ namespace primec::ir_lowerer {
       };
 
       if (targetExpr.kind() == Expr::Kind::Name) {
-        const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(semanticTargets, targetExpr);
-        const std::string bindingTypeText =
-            bindingFact != nullptr
-                ? resolveSemanticProductTypeText(bindingFact->bindingTypeText,
-                                                 bindingFact->bindingTypeTextId)
-                : std::string{};
+        std::string bindingTypeText;
+        findHirBindingFactTypeText(targetExpr, bindingTypeText);
         if (bindingTypeText.empty()) {
           if (valueLocals.find(targetExpr.name()) != valueLocals.end()) {
             error = "missing semantic-product pick target binding fact: " +
@@ -782,11 +775,8 @@ namespace primec::ir_lowerer {
           candidateTypeTexts.push_back(std::move(resolvedTypeText));
         }
       };
-      if (const SemanticProgramBindingFact *bindingFact =
-              findSemanticProductBindingFact(semanticTargets, valueExpr);
-          bindingFact != nullptr) {
-        addSemanticProductCandidateTypeText(bindingFact->bindingTypeText,
-                                            bindingFact->bindingTypeTextId);
+      if (std::string factTypeText; findHirBindingFactTypeText(valueExpr, factTypeText)) {
+        addSemanticProductCandidateTypeText(factTypeText, InvalidSymbolId);
       }
       if (const SemanticProgramQueryFact *queryFact =
               findSemanticProductQueryFact(semanticTargets, valueExpr);

@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -268,6 +269,7 @@ TEST_CASE("ir lowerer arithmetic helper uses semantic pointer operand facts befo
   addQueryFact(703, "semanticLeftPointer", "Pointer<i64>");
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   auto makeName = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;

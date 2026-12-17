@@ -473,6 +473,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic map receiver fa
   addBindingFact(semanticProgram, 7313, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo staleMapInfo;
   staleMapInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;

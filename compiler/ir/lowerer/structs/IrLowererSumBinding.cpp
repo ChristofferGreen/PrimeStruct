@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererSumBinding.h"
 
 #include "bindings/IrLowererBindingCopyInit.h"
@@ -87,21 +88,14 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
   }
   const auto &semanticTargets = s.callResolutionAdapters.semanticProductTargets;
   if (semanticTargets.hasSemanticProduct) {
-    const SemanticProgramBindingFact *bindingFact = nullptr;
-    if (stmt.semanticNodeId != 0) {
-      bindingFact = findSemanticProductBindingFact(semanticTargets, stmt);
-    }
-    if (bindingFact != nullptr) {
-      if (const Definition *sumDef = resolveSemanticSumTypeText(bindingFact->bindingTypeText,
-                                                                bindingFact->bindingTypeTextId)) {
+    if (std::string factTypeText;
+        stmt.semanticNodeId != 0 && findHirBindingFactTypeText(stmt, factTypeText)) {
+      if (const Definition *sumDef = resolveSemanticSumTypeText(factTypeText, InvalidSymbolId)) {
         return sumDef;
       }
     }
-    if (const SemanticProgramBindingFact *initBindingFact =
-            findSemanticProductBindingFact(semanticTargets, init);
-        initBindingFact != nullptr) {
-      if (const Definition *sumDef = resolveSemanticSumTypeText(
-              initBindingFact->bindingTypeText, initBindingFact->bindingTypeTextId)) {
+    if (std::string initTypeText; findHirBindingFactTypeText(init, initTypeText)) {
+      if (const Definition *sumDef = resolveSemanticSumTypeText(initTypeText, InvalidSymbolId)) {
         return sumDef;
       }
     }

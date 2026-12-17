@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererAccessTargetResolution*.cpp units (split out of
 // IrLowererAccessTargetResolution.cpp without changes, ticket).
+#include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 #include <string_view>
 #include <utility>
@@ -321,17 +322,10 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(
            tryClassifyType(queryFact->receiverBindingTypeText,
                            queryFact->receiverBindingTypeTextId);
   }
-  if (const auto *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, targetExpr);
-      bindingFact != nullptr) {
+  if (std::string factTypeText; findHirBindingFactTypeText(targetExpr, factTypeText) ||
+                                findHirLocalAutoTypeText(targetExpr, factTypeText)) {
     hasSemanticFactOut = true;
-    return tryClassifyType(bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, targetExpr);
-      localAutoFact != nullptr) {
-    hasSemanticFactOut = true;
-    return tryClassifyType(localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId);
+    return tryClassifyType(factTypeText, InvalidSymbolId);
   }
   return false;
 }
@@ -390,20 +384,10 @@ inline bool resolveSemanticCollectionPairTypeInfo(
                            queryFact->receiverBindingTypeTextId,
                            queryFact->receiverBindingTypeId);
   }
-  if (const auto *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, targetExpr);
-      bindingFact != nullptr) {
+  if (std::string factTypeText; findHirBindingFactTypeText(targetExpr, factTypeText) ||
+                                findHirLocalAutoTypeText(targetExpr, factTypeText)) {
     hasSemanticFactOut = true;
-    return tryClassifyType(
-        bindingFact->bindingTypeText, bindingFact->bindingTypeTextId, bindingFact->bindingTypeId);
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, targetExpr);
-      localAutoFact != nullptr) {
-    hasSemanticFactOut = true;
-    return tryClassifyType(localAutoFact->bindingTypeText,
-                           localAutoFact->bindingTypeTextId,
-                           localAutoFact->bindingTypeId);
+    return tryClassifyType(factTypeText, InvalidSymbolId, InvalidTypeId);
   }
   return false;
 }
@@ -429,20 +413,14 @@ inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(
       return kind;
     }
   }
-  if (const auto *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, indexExpr);
-      bindingFact != nullptr) {
-    const LocalInfo::ValueKind kind = valueKindFromTypeName(resolveAccessSemanticTypeText(
-        semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId));
+  if (std::string factTypeText; findHirBindingFactTypeText(indexExpr, factTypeText)) {
+    const LocalInfo::ValueKind kind = valueKindFromTypeName(factTypeText);
     if (kind != LocalInfo::ValueKind::Unknown) {
       return kind;
     }
   }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, indexExpr);
-      localAutoFact != nullptr) {
-    const LocalInfo::ValueKind kind = valueKindFromTypeName(resolveAccessSemanticTypeText(
-        semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId));
+  if (std::string factTypeText; findHirLocalAutoTypeText(indexExpr, factTypeText)) {
+    const LocalInfo::ValueKind kind = valueKindFromTypeName(factTypeText);
     if (kind != LocalInfo::ValueKind::Unknown) {
       return kind;
     }

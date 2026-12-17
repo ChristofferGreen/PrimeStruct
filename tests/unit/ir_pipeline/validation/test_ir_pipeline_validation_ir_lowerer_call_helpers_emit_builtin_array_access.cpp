@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -437,6 +438,7 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
   addBindingFact(7202, "i32");
   const primec::ir_lowerer::SemanticProductIndex semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::Expr indexExpr;
   indexExpr.setKind(primec::Expr::Kind::Name);
@@ -751,6 +753,7 @@ TEST_CASE("ir lowerer call helpers validate non literal string access target") {
       stringFact.semanticNodeId, 1);
   const primec::ir_lowerer::SemanticProductIndex semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   stringNameTarget.semanticNodeId = scalarFact.semanticNodeId;
   error = "unchanged";

@@ -337,6 +337,7 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic dereferenced targ
           primec::semanticProgramInternCallTargetString(semanticProgram, "i32"),
   });
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(7204, 1);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
@@ -553,6 +554,7 @@ TEST_CASE("ir lowerer capacity classifiers prefer semantic target facts") {
           primec::semanticProgramInternCallTargetString(semanticProgram, "map<i32, i32>"),
   });
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(7104, 1);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "access/IrLowererFieldAccessEmit.h"
 #include "core/IrLowererMadeStructNames.h"
 #include "structs/IrLowererCLayoutStruct.h"
@@ -218,14 +219,9 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
   }
   std::vector<SemanticTypeCandidate> candidateTypeTexts;
   if (receiver_.semanticNodeId != 0) {
-    if (const SemanticProgramBindingFact *bindingFact =
-            findSemanticProductBindingFact(semanticTargets, receiver_);
-        bindingFact != nullptr) {
-      appendSemanticProductTypeTextCandidate(semanticTargets,
-                                             candidateTypeTexts,
-                                             bindingFact->bindingTypeText,
-                                             bindingFact->bindingTypeTextId,
-                                             bindingFact->bindingTypeId);
+    if (std::string factTypeText; findHirBindingFactTypeText(receiver_, factTypeText)) {
+      appendSemanticProductTypeTextCandidate(
+          semanticTargets, candidateTypeTexts, factTypeText, InvalidSymbolId, InvalidTypeId);
     }
     if (const SemanticProgramQueryFact *queryFact =
             findSemanticProductQueryFact(semanticTargets, receiver_);

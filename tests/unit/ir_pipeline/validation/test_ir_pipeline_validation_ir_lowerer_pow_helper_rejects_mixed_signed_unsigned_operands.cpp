@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -426,6 +427,7 @@ TEST_CASE("ir lowerer conversions helper sizes memory pointer arithmetic from se
   addQueryFact(3304, "Pointer<QueryPair>");
   const primec::ir_lowerer::SemanticProductTargetAdapter semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   auto makePointerName = [](std::string name, uint64_t semanticNodeId) {
     primec::Expr expr;

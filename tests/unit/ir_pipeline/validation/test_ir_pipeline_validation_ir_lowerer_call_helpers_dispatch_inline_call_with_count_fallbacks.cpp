@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -1120,6 +1121,7 @@ TEST_CASE("ir lowerer call helpers gate canonical map helpers with semantic targ
   staleScalarInfo.valueKind = LocalInfo::ValueKind::Int32;
   staleScalarLocals.emplace("values", staleScalarInfo);
 
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto makeCountCall = [](const primec::Expr &receiver) {
     primec::Expr callExpr;
     callExpr.setKind(primec::Expr::Kind::Call);

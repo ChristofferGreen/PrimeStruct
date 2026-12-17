@@ -3465,6 +3465,7 @@ are left unarchived.
 | TODO-7915 | Lower a flat `layout(c)` struct local in C layout behind a lowering option | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7916 | HIR binding type lookup plus inference/ and bindings/ readers (TODO-7886 split) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7917 | Binding readers in statements/, inline/, emit/, results/ (TODO-7886 split) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7918 | Binding readers in access/, operators/, structs/ (TODO-7886 split) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7919 | Every whole-value use of a C-layout `layout(c)` local is diagnosed, proved by a test; `--c-layout-structs`... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7920 | A `layout(c)` field that is another `layout(c)` struct is inline bytes in C layout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7921 | Copy and move of a whole C-layout `layout(c)` struct is a byte copy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |

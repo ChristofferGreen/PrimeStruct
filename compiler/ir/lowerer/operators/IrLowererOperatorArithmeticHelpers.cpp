@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorArithmeticHelpers.h"
 
@@ -79,15 +80,9 @@ bool classifySemanticPointerOperand(const Expr &expr,
     return false;
   }
   const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticProductTargets, expr)) {
-    isPointerOut = isSemanticPointerOperandTypeText(resolveSemanticProductTypeText(
-        semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId));
-    return true;
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticProductTargets, expr)) {
-    isPointerOut = isSemanticPointerOperandTypeText(resolveSemanticProductTypeText(
-        semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId));
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
+                                findHirLocalAutoTypeText(expr, factTypeText)) {
+    isPointerOut = isSemanticPointerOperandTypeText(factTypeText);
     return true;
   }
   if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {

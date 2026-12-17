@@ -117,6 +117,12 @@ void publishBindingTypes(HirModule &module, const SemanticProgram &semanticProgr
       entry.bindingNameId = fact.name.empty() ? InvalidSymbolId : module.symbols.intern(fact.name);
       entry.bindingSiteKindId =
           fact.siteKind.empty() ? InvalidSymbolId : module.symbols.intern(fact.siteKind);
+      if (fact.resolvedPathId != InvalidSymbolId) {
+        const std::string_view resolvedPath =
+            semanticProgramResolveCallTargetString(semanticProgram, fact.resolvedPathId);
+        entry.bindingResolvedPathId =
+            resolvedPath.empty() ? InvalidSymbolId : module.symbols.intern(resolvedPath);
+      }
     }
     if (fact.sourceLine > 0 && fact.sourceColumn > 0) {
       module.publishedBindingTypesByPosition.emplace(

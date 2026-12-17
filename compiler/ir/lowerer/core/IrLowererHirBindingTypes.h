@@ -77,6 +77,19 @@ inline bool findHirBindingFactSite(const Expr &expr,
   return true;
 }
 
+// The resolved path the product recorded on the binding fact of the node, empty when it has none.
+inline bool findHirBindingFactResolvedPath(const Expr &expr, std::string &pathOut) {
+  pathOut.clear();
+  const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
+  if (entry == nullptr || !entry->hasBindingFact) {
+    return false;
+  }
+  if (entry->bindingResolvedPathId != InvalidSymbolId) {
+    pathOut = std::string(currentHirIndex()->module().resolveSymbol(entry->bindingResolvedPathId));
+  }
+  return true;
+}
+
 // A local-auto fact of the node (a declaration without a spelled type).
 inline bool findHirLocalAutoTypeText(const Expr &expr, std::string &textOut) {
   textOut.clear();

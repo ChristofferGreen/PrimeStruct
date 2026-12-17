@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererOperatorCollectionMutationHelpers*.cpp units (split out of
 // IrLowererOperatorCollectionMutationHelpers.cpp without changes).
+#include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -208,14 +209,10 @@ inline bool resolveSemanticArrayVectorTargetInfo(
     targetInfoOut.elemKind = valueKindFromTypeName(trimTemplateTypeText(elementType));
     return true;
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticProductTargets, expr)) {
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
+                                findHirLocalAutoTypeText(expr, factTypeText)) {
     hasSemanticFactOut = true;
-    return tryClassifyType(bindingFact->bindingTypeTextId, bindingFact->bindingTypeText);
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticProductTargets, expr)) {
-    hasSemanticFactOut = true;
-    return tryClassifyType(localAutoFact->bindingTypeTextId, localAutoFact->bindingTypeText);
+    return tryClassifyType(InvalidSymbolId, factTypeText);
   }
   if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
     hasSemanticFactOut = true;
@@ -259,19 +256,9 @@ inline bool inferSemanticMutationTargetValueKind(
     return false;
   }
   const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticProductTargets, expr)) {
-    kindOut = scalarMutationValueKindFromTypeText(
-        resolveSemanticProductTypeText(
-            semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId),
-        valueKindFromTypeName);
-    return true;
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticProductTargets, expr)) {
-    kindOut = scalarMutationValueKindFromTypeText(
-        resolveSemanticProductTypeText(
-            semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId),
-        valueKindFromTypeName);
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
+                                findHirLocalAutoTypeText(expr, factTypeText)) {
+    kindOut = scalarMutationValueKindFromTypeText(factTypeText, valueKindFromTypeName);
     return true;
   }
   if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "access/IrLowererVectorElementLocation.h"
 #include "calls/IrLowererCallHelpers.h"
@@ -97,16 +98,10 @@ std::string resolveSemanticPointerStructTypePath(
   };
 
   if (expr.semanticNodeId != 0) {
-    if (const auto *bindingFact = findSemanticProductBindingFact(*semanticProductTargets, expr)) {
+    if (findHirBindingFactTypeText(expr, typeText) || findHirLocalAutoTypeText(expr, typeText)) {
       hasSemanticPointerFactOut = true;
-      typeText = resolveSemanticPointerFactTypeText(
-          semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
-    } else if (const auto *localAutoFact =
-                   findSemanticProductLocalAutoFactBySemanticId(*semanticProductTargets, expr)) {
-      hasSemanticPointerFactOut = true;
-      typeText = resolveSemanticPointerFactTypeText(
-          semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId);
-    } else if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
+    } else if (const auto *queryFact =
+                   findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
       assignQueryFactType(*queryFact);
     }
   }
