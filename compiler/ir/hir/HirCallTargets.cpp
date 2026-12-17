@@ -88,8 +88,51 @@ void keepUnplacedCallTargets(HirModule &module,
   keepUnplaced(lookups.bridgePathChoiceStdlibSurfaceIdsByExpr);
 }
 
+std::string bindingTypePositionKey(std::string_view name, int sourceLine, int sourceColumn) {
+  std::string key(name);
+  key += ':';
+  key += std::to_string(sourceLine);
+  key += ':';
+  key += std::to_string(sourceColumn);
+  return key;
+}
+
+void publishBindingTypes(HirModule &module, const SemanticProgram &semanticProgram) {
+  const auto internText = [&](std::string_view text, SymbolId id) -> SymbolId {
+    std::string_view resolved;
+    if (id != InvalidSymbolId) {
+      resolved = semanticProgramResolveCallTargetString(semanticProgram, id);
+    }
+    if (resolved.empty()) {
+      resolved = text;
+    }
+    return resolved.empty() ? InvalidSymbolId : module.symbols.intern(resolved);
+  };
+  for (const SemanticProgramBindingFact &fact : semanticProgram.bindingFacts) {
+    const SymbolId textId = internText(fact.bindingTypeText, fact.bindingTypeTextId);
+    if (fact.semanticNodeId != 0) {
+      HirPublishedBindingType &entry = module.publishedBindingTypes[fact.semanticNodeId];
+      entry.hasBindingFact = true;
+      entry.bindingTypeTextId = textId;
+    }
+    if (fact.sourceLine > 0 && fact.sourceColumn > 0) {
+      module.publishedBindingTypesByPosition.emplace(
+          bindingTypePositionKey(fact.name, fact.sourceLine, fact.sourceColumn), textId);
+    }
+  }
+  for (const SemanticProgramLocalAutoFact &fact : semanticProgram.localAutoFacts) {
+    if (fact.semanticNodeId == 0) {
+      continue;
+    }
+    HirPublishedBindingType &entry = module.publishedBindingTypes[fact.semanticNodeId];
+    entry.hasLocalAutoFact = true;
+    entry.localAutoTypeTextId = internText(fact.bindingTypeText, fact.bindingTypeTextId);
+  }
+}
+
 HirModule makeCallTargetsOnlyHirModule(const SemanticProgram &semanticProgram) {
   HirModule module;
+  publishBindingTypes(module, semanticProgram);
   keepUnplacedCallTargets(module, semanticProgram, indexMethodCallTargets(semanticProgram), {});
   return module;
 }

@@ -164,16 +164,13 @@ inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const Expr &receiver,
 
 inline bool inferDispatchSetupSemanticBindingFactKind(const Expr &expr,
                                                const SemanticProgram *semanticProgram,
-                                               const SemanticProductIndex *semanticIndex,
                                                LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  const auto *bindingFact =
-      findInferenceSemanticBindingFactForExpr(expr, semanticProgram, semanticIndex);
-  if (bindingFact == nullptr || semanticProgram == nullptr) {
+  std::string bindingTypeText;
+  if (!findInferenceSemanticBindingTypeText(expr, semanticProgram, bindingTypeText)) {
     return false;
   }
-  kindOut = valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-      *semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId));
+  kindOut = valueKindFromTypeName(bindingTypeText);
   return kindOut != LocalInfo::ValueKind::Unknown;
 }
 

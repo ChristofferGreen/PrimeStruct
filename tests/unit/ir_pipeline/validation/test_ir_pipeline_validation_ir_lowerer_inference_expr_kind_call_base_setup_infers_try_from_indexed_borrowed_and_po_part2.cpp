@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -86,6 +87,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File rec
   addBindingFact(semanticProgram, 922, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -278,6 +280,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query an
   addLocalAutoFact(semanticProgram, 944, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -662,6 +665,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic map rece
   addBindingFact(semanticProgram, 9933, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo staleMapInfo;
   staleMapInfo.kind = primec::ir_lowerer::LocalInfo::Kind::Value;

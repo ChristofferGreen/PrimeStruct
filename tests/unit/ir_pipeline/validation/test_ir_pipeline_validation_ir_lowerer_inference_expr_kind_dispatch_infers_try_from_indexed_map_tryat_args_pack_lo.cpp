@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -727,6 +728,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic try operand Res
   addQueryTypeFact(semanticProgram, 7406, "at", "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo staleNamedResult;
   staleNamedResult.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
@@ -858,6 +860,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic name facts befo
   addBindingFact(semanticProgram, 7805, "values", "vector<i32>");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   auto makeNameExpr = [](const std::string &name, uint64_t semanticNodeId) {
     primec::Expr expr;
@@ -1170,6 +1173,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic method receiver
   addQueryFact(semanticProgram, 7509, "at", "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo staleFileHandle;
   staleFileHandle.kind = primec::ir_lowerer::LocalInfo::Kind::Value;

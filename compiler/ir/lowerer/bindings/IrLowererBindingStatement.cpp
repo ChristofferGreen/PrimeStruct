@@ -13,6 +13,7 @@
 #include "bindings/IrLowererBindingValueInit.h"
 #include "collections/IrLowererBindingVectorTail.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "core/IrLowererSemanticTypeText.h"
@@ -55,20 +56,8 @@ bool resolveBindingTypeExpr(const StatementServices &s,
   bindingTypeExpr = &stmt;
   if (s.callResolutionAdapters.semanticProgram != nullptr && stmt.semanticNodeId != 0 &&
       isLocalAutoBindingCandidate(stmt)) {
-    const SemanticProgramLocalAutoFact *localAutoFact =
-        findSemanticProductLocalAutoFactBySemanticId(
-            s.callResolutionAdapters.semanticProductTargets.semanticIndex, stmt);
     std::string bindingTypeText;
-    if (localAutoFact != nullptr) {
-      if (localAutoFact->bindingTypeTextId != InvalidSymbolId) {
-        bindingTypeText = std::string(semanticProgramResolveCallTargetString(
-            *s.callResolutionAdapters.semanticProgram, localAutoFact->bindingTypeTextId));
-      }
-      if (bindingTypeText.empty()) {
-        bindingTypeText = localAutoFact->bindingTypeText;
-      }
-      bindingTypeText = trimTemplateTypeText(bindingTypeText);
-    }
+    findHirLocalAutoTypeText(stmt, bindingTypeText);
     if (bindingTypeText.empty()) {
       const std::string scopePath =
           s.activeInlineContext != nullptr ? s.activeInlineContext->defPath : s.function.name;
@@ -80,7 +69,7 @@ bool resolveBindingTypeExpr(const StatementServices &s,
     semanticLocalAutoBindingExpr.markRewritten();
     semanticLocalAutoBindingExpr.mutableTransforms().clear();
     Transform semanticTypeTransform = makeSemanticTypeTransform(
-        s.callResolutionAdapters.semanticProgram, localAutoFact->bindingTypeId, bindingTypeText);
+        s.callResolutionAdapters.semanticProgram, InvalidTypeId, bindingTypeText);
     semanticLocalAutoBindingExpr.mutableTransforms().push_back(std::move(semanticTypeTransform));
     bindingTypeExpr = &semanticLocalAutoBindingExpr;
   }

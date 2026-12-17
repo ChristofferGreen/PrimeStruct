@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -493,6 +494,7 @@ TEST_CASE("ir lowerer inference setup uses semantic pointer facts before stale l
   addBindingFact(804, "notPtr", "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   std::string error;
@@ -877,6 +879,7 @@ TEST_CASE("ir lowerer inference array-kind setup uses semantic collection facts 
   addBindingFact(905, "notCollection", "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   std::string error;

@@ -4,6 +4,7 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
+#include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -44,14 +45,9 @@ std::optional<LocalInfo::ValueKind> inferSemanticBufferElementKind(
     return std::nullopt;
   }
   const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticProductTargets, expr)) {
-    return semanticBufferElementKindFromTypeText(resolveSemanticProductTypeText(
-        semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId));
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticProductTargets, expr)) {
-    return semanticBufferElementKindFromTypeText(resolveSemanticProductTypeText(
-        semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId));
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
+                                findHirLocalAutoTypeText(expr, factTypeText)) {
+    return semanticBufferElementKindFromTypeText(factTypeText);
   }
   if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
     const std::string queryTypeText = resolveSemanticProductTypeText(

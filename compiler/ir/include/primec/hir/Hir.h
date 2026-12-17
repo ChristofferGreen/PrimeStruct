@@ -87,6 +87,17 @@ struct HirSumVariant {
   uint64_t semanticNodeId = 0;
 };
 
+// The type text the semantic product published for a binding node, in the product's own spelling (`String`, `i32`), as
+// opposed to `HirModule::typeText`, which spells a TypeId canonically (`/std/text/String`). The facts of the two kinds are
+// independent: a node may carry a binding fact, a local-auto fact or both. A present fact with an empty text has an
+// invalid id.
+struct HirPublishedBindingType {
+  bool hasBindingFact = false;
+  SymbolId bindingTypeTextId = InvalidSymbolId;
+  bool hasLocalAutoFact = false;
+  SymbolId localAutoTypeTextId = InvalidSymbolId;
+};
+
 struct HirLocalDecl {
   LocalId localId = InvalidLocalId;
   SymbolId nameId = InvalidSymbolId;
@@ -521,6 +532,11 @@ struct HirModule {
   // `then`, `else`, `value` and `do` envelopes of a branch, a loop or a block and similar wrappers the lowering
   // folds into their parent). Keyed by the AST node's semanticNodeId.
   std::unordered_map<uint64_t, HirResolvedCallTargets> unplacedCallTargets;
+
+  // The product spelling of the binding and local-auto type texts, keyed by the AST node's semanticNodeId, and the
+  // binding facts again keyed by `name:line:column` for a node that carries no id (first fact wins).
+  std::unordered_map<uint64_t, HirPublishedBindingType> publishedBindingTypes;
+  std::unordered_map<std::string, SymbolId> publishedBindingTypesByPosition;
 
   std::vector<HirDefRef> defTable;
   std::unordered_map<SymbolId, DefId> defByPath;

@@ -704,8 +704,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       }
 
       LocalInfo::ValueKind semanticBindingKind = LocalInfo::ValueKind::Unknown;
-      if (inferDispatchSetupSemanticBindingFactKind(
-              expr, semanticProgram, semanticIndex, semanticBindingKind)) {
+      if (inferDispatchSetupSemanticBindingFactKind(expr, semanticProgram, semanticBindingKind)) {
         return semanticBindingKind;
       }
 

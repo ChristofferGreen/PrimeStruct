@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -30,7 +32,14 @@ void keepUnplacedCallTargets(HirModule &module,
                              const MethodCallTargetsByNode &methodTargets,
                              const std::unordered_set<uint64_t> &placedNodeIds);
 
-// A module that holds only the published call targets of `semanticProgram`, every node unplaced. For tests of
+// Keeps in `module.publishedBindingTypes` the type text of every binding and local-auto fact of the program, in the
+// product's spelling, and the position key of each binding fact.
+void publishBindingTypes(HirModule &module, const SemanticProgram &semanticProgram);
+
+// The key of `publishedBindingTypesByPosition`.
+std::string bindingTypePositionKey(std::string_view name, int sourceLine, int sourceColumn);
+
+// A module that holds only the published call targets and binding types of `semanticProgram`, every call node unplaced. For tests of
 // lowerer helpers that read call targets from the HIR but build a program by hand instead of lowering one.
 HirModule makeCallTargetsOnlyHirModule(const SemanticProgram &semanticProgram);
 

@@ -12,6 +12,7 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
+#include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -313,24 +314,13 @@ void assignStructFromSemanticBindingFact(const BindingLocalInfoInput &in,
   const Expr &stmt = in.stmt;
   if (info.kind == LocalInfo::Kind::Value && info.structTypeName.empty() &&
       callResolutionAdapters.semanticProgram != nullptr && stmt.semanticNodeId != 0) {
-    if (const SemanticProgramBindingFact *bindingFact = findSemanticProductBindingFact(
-            callResolutionAdapters.semanticProductTargets.semanticIndex, stmt);
-        bindingFact != nullptr) {
-      std::string semanticTypeText;
-      if (bindingFact->bindingTypeTextId != InvalidSymbolId) {
-        semanticTypeText = std::string(semanticProgramResolveCallTargetString(
-            *callResolutionAdapters.semanticProgram, bindingFact->bindingTypeTextId));
-      }
-      if (semanticTypeText.empty()) {
-        semanticTypeText = bindingFact->bindingTypeText;
-      }
-      semanticTypeText = trimTemplateTypeText(semanticTypeText);
+    if (std::string semanticTypeText; findHirBindingFactTypeText(stmt, semanticTypeText)) {
       if (!semanticTypeText.empty() &&
           valueKindFromTypeName(semanticTypeText) == LocalInfo::ValueKind::Unknown) {
         std::string base;
         std::string argText;
         if (splitSemanticTypeRef(callResolutionAdapters.semanticProgram,
-                                 bindingFact->bindingTypeId,
+                                 InvalidTypeId,
                                  semanticTypeText,
                                  base,
                                  argText)) {

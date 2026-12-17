@@ -2,6 +2,7 @@
 
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -11,28 +12,16 @@
 
 namespace primec::ir_lowerer {
 
-inline const SemanticProgramBindingFact *
-findInferenceSemanticBindingFactForExpr(const Expr &expr,
-                                        const SemanticProgram *semanticProgram,
-                                        const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram == nullptr || semanticIndex == nullptr) {
-    return nullptr;
+// The binding type text of the name `expr` in the product's spelling (see IrLowererHirBindingTypes.h), found by node id
+// and, for a node without one, by name, line and column.
+inline bool findInferenceSemanticBindingTypeText(const Expr &expr,
+                                                 const SemanticProgram *semanticProgram,
+                                                 std::string &typeTextOut) {
+  typeTextOut.clear();
+  if (semanticProgram == nullptr) {
+    return false;
   }
-  if (expr.semanticNodeId != 0) {
-    if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, expr)) {
-      return bindingFact;
-    }
-  }
-  if (expr.sourceLine <= 0 || expr.sourceColumn <= 0) {
-    return nullptr;
-  }
-  for (const SemanticProgramBindingFact &candidate : semanticProgram->bindingFacts) {
-    if (candidate.name == expr.name() && candidate.sourceLine == expr.sourceLine &&
-        candidate.sourceColumn == expr.sourceColumn) {
-      return &candidate;
-    }
-  }
-  return nullptr;
+  return findHirBindingFactTypeTextOrAtPosition(expr, typeTextOut);
 }
 
 inline bool isInferenceFileErrorTypeText(const std::string &typeText) {
@@ -92,15 +81,10 @@ inline bool resolveInferenceSemanticReceiverTypeText(const Expr &receiver,
     }
     return true;
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, receiver)) {
-    typeTextOut = resolveInferenceSemanticFactTypeText(
-        *semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId);
+  if (findHirBindingFactTypeText(receiver, typeTextOut)) {
     return true;
   }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, receiver)) {
-    typeTextOut = resolveInferenceSemanticFactTypeText(
-        *semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId);
+  if (findHirLocalAutoTypeText(receiver, typeTextOut)) {
     return true;
   }
   return false;
@@ -250,20 +234,11 @@ inline bool inferInferenceSemanticTryOperandResultKind(const Expr &operand,
     }
     return inferInferenceResultValueKindFromResultTypeText(queryType, kindOut);
   }
-  if (const auto *bindingFact = findSemanticProductBindingFact(*semanticIndex, operand)) {
+  std::string factTypeText;
+  if (findHirBindingFactTypeText(operand, factTypeText) ||
+      findHirLocalAutoTypeText(operand, factTypeText)) {
     hasSemanticOperandOut = true;
-    return inferInferenceResultValueKindFromResultTypeText(
-        resolveInferenceSemanticFactTypeText(
-            *semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId),
-        kindOut);
-  }
-  if (const auto *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, operand)) {
-    hasSemanticOperandOut = true;
-    return inferInferenceResultValueKindFromResultTypeText(
-        resolveInferenceSemanticFactTypeText(
-            *semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId),
-        kindOut);
+    return inferInferenceResultValueKindFromResultTypeText(factTypeText, kindOut);
   }
   return false;
 }

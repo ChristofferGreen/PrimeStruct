@@ -2,6 +2,7 @@
 
 #include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
+#include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -86,22 +87,9 @@ bool inferSemanticElementKindForName(
         semanticProgram, *collectionFact, bufferOnly);
     return true;
   }
-  if (const SemanticProgramBindingFact *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, expr);
-      bindingFact != nullptr) {
-    kindOut = semanticElementKindFromCollectionTypeText(
-        resolveSemanticProductTypeText(
-            semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId),
-        bufferOnly);
-    return true;
-  }
-  if (const SemanticProgramLocalAutoFact *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, expr);
-      localAutoFact != nullptr) {
-    kindOut = semanticElementKindFromCollectionTypeText(
-        resolveSemanticProductTypeText(
-            semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId),
-        bufferOnly);
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
+                                findHirLocalAutoTypeText(expr, factTypeText)) {
+    kindOut = semanticElementKindFromCollectionTypeText(factTypeText, bufferOnly);
     return true;
   }
   if (const SemanticProgramQueryFact *queryFact =

@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -493,6 +494,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try oper
   addQueryTypeFact(semanticProgram, 976, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   primec::ir_lowerer::LocalInfo staleNamedResult;
@@ -732,6 +734,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try file
   addLocalAutoFact(semanticProgram, 984, "autoFile", "/std/file/File<Write>");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   primec::ir_lowerer::LocalInfo staleFileHandle;
@@ -996,6 +999,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic field re
   addFieldQueryFact(semanticProgram, "x", "i32", "ImageError", 42, 7);
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -1469,6 +1473,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic FileErro
   addBindingFact(semanticProgram, 902, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -1527,6 +1532,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup reads a field of a str
   const uint64_t viewNode = addBindingFact("view", "StringView");
   const uint64_t countNode = addBindingFact("count", "i32");
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.semanticProgram = &semanticProgram;

@@ -334,12 +334,10 @@ inline bool inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &exp
   const auto *queryFact =
       findBaseSetupSemanticQueryFactForExpr(expr, semanticProgram, semanticIndex);
   if (queryFact == nullptr) {
-    if (const auto *bindingFact =
-            findInferenceSemanticBindingFactForExpr(expr, semanticProgram, semanticIndex)) {
+    if (std::string bindingTypeText;
+        findInferenceSemanticBindingTypeText(expr, semanticProgram, bindingTypeText)) {
       hasSemanticQueryOut = true;
-      const LocalInfo::ValueKind semanticBindingKind =
-          valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-              *semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId));
+      const LocalInfo::ValueKind semanticBindingKind = valueKindFromTypeName(bindingTypeText);
       if (semanticBindingKind != LocalInfo::ValueKind::Unknown) {
         kindOut = semanticBindingKind;
         return true;
@@ -361,11 +359,9 @@ inline bool inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &exp
     kindOut = bindingKind;
     return true;
   }
-  if (const auto *bindingFact =
-          findInferenceSemanticBindingFactForExpr(expr, semanticProgram, semanticIndex)) {
-    const LocalInfo::ValueKind semanticBindingKind =
-        valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-            *semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId));
+  if (std::string bindingTypeText;
+      findInferenceSemanticBindingTypeText(expr, semanticProgram, bindingTypeText)) {
+    const LocalInfo::ValueKind semanticBindingKind = valueKindFromTypeName(bindingTypeText);
     if (semanticBindingKind != LocalInfo::ValueKind::Unknown) {
       kindOut = semanticBindingKind;
       return true;

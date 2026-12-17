@@ -354,6 +354,59 @@ main() {
   CHECK(index.findCallTargets(0) == nullptr);
 }
 
+TEST_CASE("hir carries method receiver and binding type texts in product spelling") {
+  const std::string source = R"(
+[struct]
+Counter {
+  [i32] count{1}
+
+  [i32]
+  doubled() {
+    return(this.count + this.count)
+  }
+}
+
+[i32]
+main() {
+  [auto] counter{Counter{3}}
+  [i32] total{counter.doubled()}
+  return(total)
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+
+  bool foundMethodReceiver = false;
+  for (const primec::HirExpr &expr : hir.exprs) {
+    const primec::HirResolvedCallTargets *targets = nullptr;
+    const primec::HirIndex index(hir);
+    targets = index.findCallTargets(expr.semanticNodeId);
+    if (targets == nullptr || targets->methodReceiverTypeTextId == primec::InvalidSymbolId) {
+      continue;
+    }
+    foundMethodReceiver = true;
+    CHECK(hir.resolveSymbol(targets->methodReceiverTypeTextId).find("Counter") !=
+          std::string_view::npos);
+  }
+  CHECK(foundMethodReceiver);
+
+  bool foundLocalAuto = false;
+  bool foundBinding = false;
+  for (const auto &entry : hir.publishedBindingTypes) {
+    if (entry.second.hasLocalAutoFact) {
+      foundLocalAuto =
+          foundLocalAuto || hir.resolveSymbol(entry.second.localAutoTypeTextId).find("Counter") !=
+                                std::string_view::npos;
+    }
+    if (entry.second.hasBindingFact) {
+      foundBinding = foundBinding || hir.resolveSymbol(entry.second.bindingTypeTextId) == "i32";
+    }
+  }
+  CHECK(foundLocalAuto);
+  CHECK(foundBinding);
+}
+
 TEST_CASE("hir verifier rejects missing TypeId in HirExpr") {
   const std::string source = R"(
 [i32]

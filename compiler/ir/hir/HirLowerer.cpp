@@ -941,6 +941,7 @@ bool lowerAstToHir(const Program &program,
     }
     keepUnplacedCallTargets(
         outModule, ctx.semanticProgram, ctx.facts.methodCallByExprId, placedNodeIds);
+    publishBindingTypes(outModule, ctx.semanticProgram);
   }
 
   return true;

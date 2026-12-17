@@ -5,6 +5,7 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
+#include "core/IrLowererHirBindingTypes.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -41,18 +42,9 @@ bool inferSemanticPointerTargetKindForName(const Expr &expr,
       expr.semanticNodeId == 0) {
     return false;
   }
-  if (const SemanticProgramBindingFact *bindingFact =
-          findSemanticProductBindingFact(*semanticIndex, expr);
-      bindingFact != nullptr) {
-    kindOut = semanticPointerTargetKindFromTypeText(resolveSemanticProductTypeText(
-        semanticProgram, bindingFact->bindingTypeText, bindingFact->bindingTypeTextId));
-    return true;
-  }
-  if (const SemanticProgramLocalAutoFact *localAutoFact =
-          findSemanticProductLocalAutoFactBySemanticId(*semanticIndex, expr);
-      localAutoFact != nullptr) {
-    kindOut = semanticPointerTargetKindFromTypeText(resolveSemanticProductTypeText(
-        semanticProgram, localAutoFact->bindingTypeText, localAutoFact->bindingTypeTextId));
+  if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
+                                findHirLocalAutoTypeText(expr, factTypeText)) {
+    kindOut = semanticPointerTargetKindFromTypeText(factTypeText);
     return true;
   }
   if (const SemanticProgramQueryFact *queryFact =
