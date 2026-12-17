@@ -1225,9 +1225,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the storage forms named in scope.
 
 
-- [ ] TODO-7919: Every whole-value use of a C-layout `layout(c)` local is diagnosed, proved by a test; `--c-layout-structs` gets its own option branch
+- [~] TODO-7919: Every whole-value use of a C-layout `layout(c)` local is diagnosed, proved by a test; `--c-layout-structs` gets its own option branch
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-15
   - created_at: 2026-12-17
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), children of TODO-7912
   - parallel_track: ffi-core
