@@ -224,4 +224,130 @@ bool OwnedTextConversion::convert(Expr &arg,
   return true;
 }
 
+namespace {
+
+constexpr const char *CStrPath = "/std/ffi/cStr";
+constexpr const char *CStrOptPath = "/std/ffi/cStrOpt";
+constexpr const char *CStrOptOfPath = "/std/ffi/cStrOptOf";
+
+// The conversion function (`cPtrLen`, `cLenPtr`, ...) of a byte-slice parameter type, or empty.
+std::string slicePairFunction(const std::string &leaf) {
+  if (leaf == "c_ptr_len" || leaf == "CPtrLen") {
+    return "cPtrLen";
+  }
+  if (leaf == "c_len_ptr" || leaf == "CLenPtr") {
+    return "cLenPtr";
+  }
+  if (leaf == "c_ptr_len_int" || leaf == "CPtrLenInt") {
+    return "cPtrLenInt";
+  }
+  if (leaf == "c_len_ptr_int" || leaf == "CLenPtrInt") {
+    return "cLenPtrInt";
+  }
+  return "";
+}
+
+// "c_str" for the declared type names of `c_str` and `CStr`, "c_str_opt" for `c_str_opt` and `CStrOpt`, else empty.
+std::string cStringTarget(const std::string &typeName) {
+  const std::string leaf = expectedTypePathLeaf(baseTypeName(typeName));
+  if (leaf == "c_str" || leaf == "CStr") {
+    return "c_str";
+  }
+  if (leaf == "c_str_opt" || leaf == "CStrOpt") {
+    return "c_str_opt";
+  }
+  return slicePairFunction(leaf);
+}
+
+Expr callOf(const char *path, const char *sourceName, Expr arg, const ExpectedTypeScope &scope) {
+  Expr call;
+  call.setKind(Expr::Kind::Call);
+  call.setName(path);
+  call.setSourceName(sourceName);
+  call.setNamespacePrefix(scope.namespacePrefix);
+  call.sourceLine = arg.sourceLine;
+  call.sourceColumn = arg.sourceColumn;
+  call.mutableArgs().push_back(std::move(arg));
+  call.mutableArgNames().push_back(std::nullopt);
+  return call;
+}
+
+} // namespace
+
+bool CStringConversion::enabled(const Context &ctx) const {
+  return ctx.sourceDefs.count(CStrPath) > 0 && ctx.sourceDefs.count(TextOfPath) > 0;
+}
+
+bool CStringConversion::mayBeTarget(const std::string &typeName) const {
+  return !cStringTarget(typeName).empty();
+}
+
+bool CStringConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &) const {
+  return !arg.isSpread && !arg.isLambda && !arg.isBinding;
+}
+
+bool CStringConversion::convert(Expr &arg,
+                                const std::vector<const ExpectedType *> &expected,
+                                const ExpectedTypeScope &scope,
+                                std::string &) const {
+  if (expected.size() != 1 || expected.front() == nullptr || !mayConvert(arg, scope)) {
+    return true;
+  }
+  const std::string target = cStringTarget(expected.front()->type.name);
+  if (target.empty()) {
+    return true;
+  }
+  // Already converted by hand.
+  if (arg.kind() == Expr::Kind::Call && !arg.isMethodCall &&
+      (expectedTypePathLeaf(arg.name()) == "cStr" ||
+       expectedTypePathLeaf(arg.name()) == "cStrOpt")) {
+    return true;
+  }
+  if (target.find("Ptr") == std::string::npos && isStringValue(arg, scope)) {
+    Expr view = callOf(TextOfPath, "textOf", std::move(arg), scope);
+    arg = callOf(target == "c_str" ? CStrPath : CStrOptOfPath,
+                 target == "c_str" ? "cStr" : "cStrOptOf",
+                 std::move(view),
+                 scope);
+    return true;
+  }
+  // A StringView value for c_str, a Maybe<StringView> value for c_str_opt; any other type is left to the type check.
+  semantics::BindingInfo info;
+  bool inferred = false;
+  if (arg.kind() == Expr::Kind::Name) {
+    if (const semantics::BindingInfo *binding = nameBinding(arg, scope)) {
+      info = *binding;
+      inferred = true;
+    }
+  } else if (arg.kind() == Expr::Kind::Call && !arg.isBraceConstructor) {
+    inferred = inferBindingTypeForMonomorph(
+        arg, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info);
+  }
+  if (!inferred && target == "c_str_opt" && arg.kind() == Expr::Kind::Call && !arg.isMethodCall) {
+    // `none<StringView>()` and `some<StringView>(...)` are Maybes whose type inference does not reach.
+    const std::string callee = expectedTypePathLeaf(arg.name());
+    if ((callee == "none" || callee == "some") && !arg.templateArgs().empty()) {
+      arg = callOf(CStrOptPath, "cStrOpt", std::move(arg), scope);
+    }
+    return true;
+  }
+  if (!inferred) {
+    return true;
+  }
+  const std::string leaf = expectedTypePathLeaf(baseTypeName(info.typeName));
+  // A monomorphized instance keeps its template name as a prefix (`ReadSlice__t...`).
+  const bool readSlice = leaf == "ReadSlice" || leaf.rfind("ReadSlice__t", 0) == 0;
+  const bool writeSlice = leaf == "WriteSlice" || leaf.rfind("WriteSlice__t", 0) == 0;
+  if (target.rfind("c", 0) == 0 && target.find("Ptr") != std::string::npos &&
+      (readSlice || writeSlice)) {
+    const std::string function = target + (writeSlice ? "Mut" : "");
+    arg = callOf(("/std/ffi/" + function).c_str(), function.c_str(), std::move(arg), scope);
+  } else if (target == "c_str" && leaf == "StringView") {
+    arg = callOf(CStrPath, "cStr", std::move(arg), scope);
+  } else if (target == "c_str_opt" && leaf == "Maybe") {
+    arg = callOf(CStrOptPath, "cStrOpt", std::move(arg), scope);
+  }
+  return true;
+}
+
 } // namespace primec

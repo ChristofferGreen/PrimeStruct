@@ -160,6 +160,14 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
       call += (i == 0 ? "" : ", ") + argument;
       continue;
     }
+    if (pointee == "$") {
+      // NUL-terminated text in the byte heap: its machine address, or null for the address 0.
+      const std::string address = "psb" + std::to_string(i);
+      declarations += "const uint64_t " + address + " = " + a[i] + ";";
+      call += (i == 0 ? "" : ", ") + std::string("PsForeignPointer{") + address +
+              " != 0 ? static_cast<void *>(ps_host_bytes(rt, " + address + ", 1)) : nullptr}";
+      continue;
+    }
     if (!pointee.empty() && (pointee.front() == '>' || pointee.front() == '=')) {
       error = "optexe passes a struct to foreign function " + import.symbol + " only in C layout";
       return false;
@@ -204,6 +212,13 @@ bool SsaFunctionEmitter::emitForeignCall(const SsaInstruction &instruction,
       return true;
     }
     defineStatement(instruction, value);
+    return true;
+  }
+  if (returns && resultStorage.empty()) {
+    // One expression, so no declaration sits where a `goto` of the function could jump over it.
+    defineStatement(instruction,
+                    "[&]() -> uint64_t { " + declarations + copyIn +
+                        " const uint64_t psv = " + value + "; " + copyOut + " return psv; }()");
     return true;
   }
   const std::string resultName = "psr" + std::to_string(instruction.result);

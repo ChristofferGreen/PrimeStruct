@@ -79,6 +79,7 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
   {
     const FunctionValueConversion functionValues;
     const TextViewConversion textViews;
+    const CStringConversion cStrings;
     const OwnedTextConversion ownedTexts;
     const IntegerLiteralConversion integerLiterals;
     const FloatLiteralConversion floatLiterals;
@@ -86,7 +87,7 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
         mapping, allowedParams, namespacePrefix, ctx, locals, params, allowMathBare};
     if (!rewriteExpectedTypeSites(
             expr,
-            {&functionValues, &textViews, &ownedTexts, &integerLiterals, &floatLiterals},
+            {&functionValues, &textViews, &cStrings, &ownedTexts, &integerLiterals, &floatLiterals},
             scope,
             error) ||
         !rewriteOperandLiterals(expr, scope, error)) {

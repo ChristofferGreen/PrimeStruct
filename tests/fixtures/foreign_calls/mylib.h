@@ -2,6 +2,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -26,6 +27,13 @@ float c_half(float value);
 double c_scale(double value, double factor);
 bool c_not(bool value);
 int32_t c_zero(void);
+int32_t c_strlen(const char *text);
+char *c_make_text(int32_t count);
+void c_free_text(char *text);
+int32_t c_text_free_count();
+int32_t c_sum_bytes(const uint8_t *data, size_t count);
+int32_t c_fill_bytes(int32_t count, uint8_t *data, int32_t value);
+int32_t c_strlen_opt(const char *text);
 void c_note(int32_t value);
 void c_fill(Point *out);
 int32_t c_sum(const Point *point);

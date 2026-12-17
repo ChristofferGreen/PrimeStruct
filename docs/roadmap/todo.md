@@ -180,7 +180,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
-| TODO-7623 | Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts | blocked | ffi-contracts |
 | TODO-7633 | Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis | blocked | ffi-contracts |
 | TODO-7624 | Support non-capturing `[c_fn]` C function-pointer callbacks | blocked | ffi-contracts |
 | TODO-7625 | Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard | blocked | ffi-vm |
@@ -236,7 +235,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 TODO-7623, TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 TODO-7633, TODO-7624, TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1118,20 +1117,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 
 
-
-- [ ] TODO-7623: Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7622
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-contracts
-  - depends_on: TODO-7622
-  - scope: Implement boundary marshaling transforms on `[extern]` parameters/returns: `[c_str]` (NUL-checked borrow, zero-copy when already NUL-terminated), `[c_str_opt]` (`Maybe<StringView>`), `[c_str_owned(free=...)]`, and `[Slice<T> c_ptr_len]` (with optional `order="len_ptr"` and `len_type=...`, enforcing PrimeStruct borrow exclusivity for mutable buffers).
-  - acceptance:
-    - compile-run tests exercise `c_str` embedded-NUL rejection, `c_str_opt` null/non-null round-trips, `c_str_owned` foreign deleter calls, and `Slice<u8>` pointer+length marshaling
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: string and slice boundary marshaling contracts only; opaque RAII handles are `TODO-7633`.
 
 - [ ] TODO-7633: Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis
   - owner: ai

@@ -43,6 +43,24 @@ bool isRawPointerType(std::string_view typeName) {
   return typeName.rfind("RawPointer<", 0) == 0;
 }
 
+// `c_str` and `c_str_opt` of /std/ffi, or the structs they are aliases of: the address of NUL-terminated text.
+bool isCStringType(std::string_view typeName) {
+  const size_t slash = typeName.rfind('/');
+  const std::string_view leaf =
+      slash == std::string_view::npos ? typeName : typeName.substr(slash + 1);
+  return leaf == "c_str" || leaf == "c_str_opt" || leaf == "CStr" || leaf == "CStrOpt";
+}
+
+// `c_ptr_len` and its variants of /std/ffi: a byte slice that crosses as a pointer and a length.
+bool isPtrLenType(std::string_view typeName) {
+  const size_t slash = typeName.rfind('/');
+  const std::string_view leaf =
+      slash == std::string_view::npos ? typeName : typeName.substr(slash + 1);
+  return leaf == "c_ptr_len" || leaf == "c_len_ptr" || leaf == "c_ptr_len_int" ||
+         leaf == "c_len_ptr_int" || leaf == "CPtrLen" || leaf == "CLenPtr" ||
+         leaf == "CPtrLenInt" || leaf == "CLenPtrInt";
+}
+
 // The C type alias names of /std/ffi, which are the same types as their targets.
 std::string_view foreignAliasTarget(std::string_view name) {
   if (name == "c_char")
@@ -215,6 +233,29 @@ bool describeForeignCall(const InlineCallContext &context,
       }
       kind = IrForeignValueKind::Pointer;
     }
+    if (!kind.has_value() && isPtrLenType(typeName)) {
+      // A byte slice crosses as a pointer and a length, in the order and with the length type the name says. "$" is
+      // the pointer (see c_str), "#" the length.
+      const bool lenFirst = typeName.find("c_len_ptr") != std::string::npos ||
+                            typeName.find("CLenPtr") != std::string::npos;
+      const bool intLength =
+          (typeName.size() > 4 && typeName.compare(typeName.size() - 4, 4, "_int") == 0) ||
+          (typeName.size() > 3 && typeName.compare(typeName.size() - 3, 3, "Int") == 0);
+      const IrForeignValueKind lenKind =
+          intLength ? IrForeignValueKind::I32 : IrForeignValueKind::U64;
+      for (int part = 0; part < 2; ++part) {
+        const bool isLength = (part == 0) == lenFirst;
+        import.parameters.push_back(isLength ? lenKind : IrForeignValueKind::Pointer);
+        import.parameterPointees.push_back(isLength ? "#" : "$");
+      }
+      continue;
+    }
+    if (!kind.has_value() && isCStringType(typeName)) {
+      // The text of a `c_str` or `c_str_opt`: a pointer to NUL-terminated bytes the VM keeps in its byte heap. "$"
+      // tells an emitter with a byte heap of its own to turn the address into the machine address of the bytes.
+      kind = IrForeignValueKind::Pointer;
+      pointee = "$";
+    }
     if (!kind.has_value()) {
       std::string structPath;
       bool isStruct = false;
@@ -292,10 +333,13 @@ bool describeForeignCall(const InlineCallContext &context,
 // The slot layout every `RawPointer<T>` instance has: a struct of one `u64` `address`.
 bool rawPointerLayout(const InlineCallContext &context,
                       StructSlotLayoutInfo &layout,
-                      int32_t &addressSlot) {
+                      int32_t &addressSlot,
+                      bool cString = false) {
   for (const std::string &path : context.setupStage.structNames) {
-    if (path.rfind("/std/ffi/RawPointer__t", 0) != 0 ||
-        !context.resolveStructSlotLayout(path, layout)) {
+    // A `c_str` or `c_str_opt` is a struct of one `u64` `address`, like a RawPointer.
+    const bool named = cString ? (path == "/std/ffi/CStr" || path == "/std/ffi/CStrOpt")
+                               : path.rfind("/std/ffi/RawPointer__t", 0) == 0;
+    if (!named || !context.resolveStructSlotLayout(path, layout)) {
       continue;
     }
     for (const StructSlotFieldInfo &field : layout.fields) {
@@ -349,6 +393,45 @@ bool emitForeignArguments(const InlineCallContext &context,
       return false;
     }
     const std::string &pointeeText = import.parameterPointees[argIndex];
+    if (pointeeText == "#" ||
+        (pointeeText == "$" && argIndex + 1 < import.parameterPointees.size() &&
+         import.parameterPointees[argIndex + 1] == "#")) {
+      // The pointer and the length of a CPtrLen: the argument is the address of its record, read twice.
+      StructSlotLayoutInfo layout;
+      bool haveLayout = false;
+      for (const char *path :
+           {"/std/ffi/CPtrLen", "/std/ffi/CLenPtr", "/std/ffi/CPtrLenInt", "/std/ffi/CLenPtrInt"}) {
+        haveLayout = haveLayout || (context.setupStage.structNames.count(path) > 0 &&
+                                    context.resolveStructSlotLayout(path, layout));
+      }
+      if (!context.emitExpr(*argExpr, context.callerLocals) || !haveLayout) {
+        context.error = context.error.empty()
+                            ? "foreign call needs CPtrLen from /std/ffi: " + callee.fullPath
+                            : context.error;
+        return false;
+      }
+      int32_t addressSlot = -1;
+      int32_t countSlot = -1;
+      for (const StructSlotFieldInfo &field : layout.fields) {
+        addressSlot = field.name == "address" ? field.slotOffset : addressSlot;
+        countSlot = field.name == "count" ? field.slotOffset : countSlot;
+      }
+      const int32_t record = context.allocTempLocal();
+      context.function.instructions.push_back(
+          {IrOpcode::StoreLocal, static_cast<uint64_t>(record)});
+      for (size_t part = 0; part < 2; ++part) {
+        const bool isLength = import.parameterPointees[argIndex + part] == "#";
+        context.function.instructions.push_back(
+            {IrOpcode::LoadLocal, static_cast<uint64_t>(record)});
+        context.function.instructions.push_back(
+            {IrOpcode::PushI64,
+             static_cast<uint64_t>(isLength ? countSlot : addressSlot) * IrSlotBytes});
+        context.function.instructions.push_back({IrOpcode::AddI64, 0});
+        context.function.instructions.push_back({IrOpcode::LoadIndirect, 0});
+      }
+      argIndex += 2;
+      continue;
+    }
     if (pointeeText.rfind("@=", 0) == 0) {
       // A C-layout struct passed by value: the argument is the address of its bytes, which C copies.
       const std::string path = pointeeText.substr(2);
@@ -379,7 +462,7 @@ bool emitForeignArguments(const InlineCallContext &context,
       // The argument is the address of a RawPointer struct: its `address` field is the pointer.
       StructSlotLayoutInfo layout;
       int32_t addressSlot = 0;
-      if (!rawPointerLayout(context, layout, addressSlot)) {
+      if (!rawPointerLayout(context, layout, addressSlot, pointeeText == "$")) {
         return false;
       }
       context.function.instructions.push_back(

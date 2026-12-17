@@ -495,7 +495,45 @@ TEST_CASE("native on arm64 keeps C layout structs as C bytes, like optexe") {
     CHECK(run(quoted(program) + " > /dev/null") == expectedStatus);
   }
 }
+TEST_CASE("native on arm64 marshals c_str, byte slices and takeCStr like optexe") {
+  const char *const names[] = {"c_strings.prime", "c_slices.prime", "c_owned.prime"};
+  for (const char *name : names) {
+    CAPTURE(std::string(name));
+    const std::string program = scratch(std::string("native_c_boundary_") + name);
+    const CompileResult compiled = compile(
+        "native", fixture(name), program, " --link-arg " + quoted(PRIMESTRUCT_FOREIGN_MYLIB_DYLIB));
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(run(quoted(program) + " > /dev/null") == 0);
+  }
+  const std::string program = scratch("native_c_str_nul");
+  const CompileResult compiled = compile("native",
+                                         fixture("c_str_nul.prime"),
+                                         program,
+                                         " --link-arg " + quoted(PRIMESTRUCT_FOREIGN_MYLIB_DYLIB));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null 2>&1") != 0);
+}
 #endif
+
+TEST_CASE("c_str, c_str_opt, byte slices and takeCStr cross to C on optexe") {
+  const char *const names[] = {"c_strings.prime", "c_slices.prime", "c_owned.prime"};
+  for (const char *name : names) {
+    CAPTURE(std::string(name));
+    const std::string program = scratch(std::string("c_boundary_") + name);
+    const CompileResult compiled =
+        compile("optexe", fixture(name), program, " --link-arg " + quoted(fixture("mylib.cpp")));
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(run(quoted(program) + " > /dev/null") == 0);
+  }
+}
+
+TEST_CASE("a c_str argument that holds a NUL byte stops the program before C reads it") {
+  const std::string program = scratch("c_str_nul_optexe");
+  const CompileResult compiled = compile(
+      "optexe", fixture("c_str_nul.prime"), program, " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null 2>&1") != 0);
+}
 
 TEST_CASE("the simple C++ emitters and the VM name CallForeign as unsupported") {
   const CompileResult simple =

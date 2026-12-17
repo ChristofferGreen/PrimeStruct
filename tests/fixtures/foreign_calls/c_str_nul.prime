@@ -1,0 +1,17 @@
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+
+[namespace extern(abi="c")]
+mylib {
+  [return<i32>]
+  c_strlen([c_str] text) {}
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [String mut] text{stringFrom("ab")}
+  text.pushByte(0u8)
+  text.pushByte(99u8)
+  return(/mylib/c_strlen(text.view()))
+}

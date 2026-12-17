@@ -3,6 +3,8 @@
 #include "mylib.h"
 
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 extern "C" {
 
@@ -157,4 +159,39 @@ extern "C" Half2 c_half2_make(float x) {
 }
 extern "C" float c_half2_sum(Half2 value) {
   return value.x + value.y;
+}
+extern "C" int32_t c_strlen(const char *text) {
+  return text == nullptr ? -1 : static_cast<int32_t>(std::strlen(text));
+}
+extern "C" int32_t c_strlen_opt(const char *text) {
+  return c_strlen(text);
+}
+extern "C" int32_t c_sum_bytes(const uint8_t *data, size_t count) {
+  int32_t total = 0;
+  for (size_t i = 0; i < count; ++i) {
+    total += data[i];
+  }
+  return total;
+}
+extern "C" int32_t c_fill_bytes(int32_t count, uint8_t *data, int32_t value) {
+  for (int32_t i = 0; i < count; ++i) {
+    data[i] = static_cast<uint8_t>(value + i);
+  }
+  return count;
+}
+static int32_t c_text_frees = 0;
+extern "C" char *c_make_text(int32_t count) {
+  char *text = static_cast<char *>(malloc(static_cast<size_t>(count) + 1));
+  for (int32_t i = 0; i < count; ++i) {
+    text[i] = static_cast<char>('a' + i);
+  }
+  text[count] = 0;
+  return text;
+}
+extern "C" void c_free_text(char *text) {
+  ++c_text_frees;
+  free(text);
+}
+extern "C" int32_t c_text_free_count() {
+  return c_text_frees;
 }

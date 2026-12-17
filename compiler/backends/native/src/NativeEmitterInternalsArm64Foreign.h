@@ -269,7 +269,8 @@ inline bool Arm64Emitter::emitForeignCall(const ForeignCallSite &site, std::stri
     }
     argument.reg = next++;
     argument.plan = isFloat ? Plan::Float : Plan::Scalar;
-    if (kind != IrForeignValueKind::Pointer || pointee.empty() || pointee.front() == '@') {
+    if (kind != IrForeignValueKind::Pointer || pointee.empty() || pointee.front() == '@' ||
+        pointee.front() == '$') {
       continue;
     }
     if (foreign_arm64::pointeeScalarKind(pointee, argument.pointee)) {

@@ -3400,6 +3400,7 @@ are left unarchived.
 | TODO-7620 | Parse and validate `[extern(...)]` envelopes, `effects(ffi)`, `[unsafe_api]` default, and `[trusted]` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7621 | Implement `[struct layout(c)]` target-ABI layout and C++ `static_assert` header ABI checks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7622 | Add `IrForeignImport`/`CallForeign`, `IrLinker` merge, and compact direct C lowering on `optcpp`/`optexe` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7623 | Add C string (`c_str*`) and slice (`Slice<T> c_ptr_len`) boundary marshaling contracts | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7641 | The HIR types `soa<T>(..)` as its first argument and `File<Mode>(..)` as the bare struct `File` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-14 |
@@ -3484,6 +3485,7 @@ are left unarchived.
 | TODO-7928 | `array<S>` of a C-layout `layout(c)` struct stores its elements at stride `totalSizeBytes` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7929 | `assign(at(items, i), s)` and `assign(s, at(items, i))` for a flat `layout(c)` struct in C layout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7930 | `assign(at(items, i), s)` on an `array<S>` of plain structs is silently ignored (VM, native, optexe) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7931 | optexe foreign call with marshalled pointers and a result declared a variable a `goto` jumps over | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 
 <!-- INDEX-END -->
 

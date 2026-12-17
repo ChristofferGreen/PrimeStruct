@@ -1,0 +1,21 @@
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+[namespace extern(abi="c")]
+mylib {
+  [return<i32>]
+  c_strlen([c_str] text) {}
+  [return<i32>]
+  c_strlen_opt([c_str_opt] text) {}
+}
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  if(/mylib/c_strlen("hello") != 5) { return(1) }
+  if(/mylib/c_strlen("") != 0) { return(2) }
+  [String] owned{stringFrom("abcdefg")}
+  if(/mylib/c_strlen(owned.view()) != 7) { return(3) }
+  if(/mylib/c_strlen_opt(/std/maybe/none<StringView>()) != -1) { return(4) }
+  if(/mylib/c_strlen_opt(/std/maybe/some<StringView>(owned.view())) != 7) { return(5) }
+  if(/mylib/c_strlen_opt("xy") != 2) { return(6) }
+  return(0)
+}

@@ -1,0 +1,22 @@
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+[namespace extern(abi="c")]
+mylib {
+  [return<RawPointer<c_void>>]
+  c_make_text([i32] count) {}
+  [return<void>]
+  c_free_text([RawPointer<c_void>] text) {}
+  [return<i32>]
+  c_text_free_count() {}
+}
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [RawPointer<c_void>] raw{/mylib/c_make_text(3)}
+  [String] text{takeCStr(raw)}
+  /mylib/c_free_text(raw)
+  if(text.count() != 3) { return(1) }
+  if(text.view().byteAt(2i32) != 99u8) { return(2) }
+  if(/mylib/c_text_free_count() != 1) { return(3) }
+  return(0)
+}

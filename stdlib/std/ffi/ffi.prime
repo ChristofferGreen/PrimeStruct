@@ -3,6 +3,9 @@
 // targets (macOS arm64 and Linux x86_64): `long` and `size_t` are 64 bits. A target with another model (Windows keeps
 // `long` at 32 bits) needs its own table, not these names.
 import /std/maybe/*
+import /std/text/*
+import /std/text/view/*
+import /std/collections/slice/*
 
 namespace std {
 namespace ffi {
@@ -94,6 +97,179 @@ readC<T>([RawPointer<c_void>] raw) {
 writeC<T>([RawPointer<c_void>] raw, [T] value) {
   [Pointer<T> mut] target{/std/intrinsics/memory/reinterpret<T>(raw.address)}
   assign(dereference(target), value)
+}
+
+
+// ---- C strings ----------------------------------------------------------------------------------------------------
+// A text handed to a C function that takes `const char *`. `c_str` is the borrowed NUL-terminated text of a `string`
+// literal, a `String` view or any StringView that is followed by a NUL byte; `c_str_opt` is the same or the null
+// pointer. A call argument converts to the parameter's type where the declaration says `[c_str]` or `[c_str_opt]`,
+// as if written `cStr(value)` or `cStrOpt(value)`: the text must not hold a NUL byte and must be followed by one (a
+// literal and a `String` are), or the program stops, so C sees exactly the text and never reads past it. Nothing is
+// copied: the address is the text's own and is valid while the text is.
+[public struct]
+CStr() {
+  [u64] address{0}
+}
+
+[public struct]
+CStrOpt() {
+  [u64] address{0}
+}
+
+[public alias<CStr> effects(none)]
+c_str() {}
+
+[public alias<CStrOpt> effects(none)]
+c_str_opt() {}
+
+[public unsafe_api return<CStr> effects(none)]
+cStr([StringView] text) {
+  return(CStr{[address] cStrAddress(text)})
+}
+
+// The address of the text for C, or of a lone NUL byte for the empty text.
+[unsafe return<u64> effects(none)]
+cStrAddress([StringView] text) {
+  [i32] count{text.count()}
+  [i32 mut] index{0}
+  while(index < count) {
+    if(text.byteAt(index) == 0u8) {
+      panic(index)
+    }
+    assign(index, index + 1i32)
+  }
+  if(count == 0i32) {
+    return(convert<u64>(textOf("a").data) + 1u64)
+  }
+  if(!viewFollowedByNul(text)) {
+    panic(count)
+  }
+  return(convert<u64>(text.data))
+}
+
+[public unsafe_api return<CStrOpt> effects(none)]
+cStrOpt([Maybe<StringView>] text) {
+  return(pick(text) {
+    none {
+      return(CStrOpt{})
+    }
+    some(view) {
+      return(CStrOpt{[address] cStrAddress(view)})
+    }
+  })
+}
+
+[public unsafe_api return<CStrOpt> effects(none)]
+cStrOptOf([StringView] text) {
+  return(CStrOpt{[address] cStrAddress(text)})
+}
+
+// ---- Owned C strings ----------------------------------------------------------------------------------------------
+// A `char *` a C function returns and expects back to be freed (`c_str_owned(free=...)`): `takeCStr` copies the text
+// into a `String` the program owns, so C's memory is no longer needed; the call that frees it is the caller's
+// (`/lib/free_text(raw)`), made once after the copy, and nothing here keeps the address.
+[struct layout(c)]
+CByte() {
+  [u8] value{0u8}
+}
+
+[public unsafe_api return<String> effects(ffi, heap_alloc)]
+takeCStr([RawPointer<c_void>] raw) {
+  [String mut] text{stringFrom("")}
+  if(equal(raw.address, 0)) {
+    return(text)
+  }
+  [u64 mut] at{raw.address}
+  [u8 mut] byte{readC<CByte>(RawPointer<c_void>{[address] at}).value}
+  while(byte != 0u8) {
+    text.pushByte(byte)
+    assign(at, at + 1u64)
+    assign(byte, readC<CByte>(RawPointer<c_void>{[address] at}).value)
+  }
+  return(text)
+}
+
+// ---- Byte slices --------------------------------------------------------------------------------------------------
+// A `ReadSlice<u8>` or `WriteSlice<u8>` handed to a C function that takes a buffer and its length: the parameter is
+// declared `c_ptr_len` (the pointer, then the length as a `size_t`), `c_len_ptr` (the length first), or with the
+// length as a C `int`: `c_ptr_len_int` and `c_len_ptr_int`. A call argument converts as if written `cPtrLen(slice)`,
+// and C reads (and, for a WriteSlice, writes) the slice's own bytes: nothing is copied, and the slice stays borrowed
+// for the call, so the borrow rules of the slice hold across it.
+[public struct]
+CPtrLen() {
+  [u64] address{0}
+  [u64] count{0}
+}
+
+[public alias<CPtrLen> effects(none)]
+c_ptr_len() {}
+
+[public unsafe_api return<CPtrLen> effects(none)]
+cPtrLen([ReadSlice<u8>] bytes) {
+  return(CPtrLen{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
+}
+
+[public unsafe_api return<CPtrLen> effects(none)]
+cPtrLenMut([WriteSlice<u8>] bytes) {
+  return(CPtrLen{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
+}
+
+[public struct]
+CLenPtr() {
+  [u64] address{0}
+  [u64] count{0}
+}
+
+[public alias<CLenPtr> effects(none)]
+c_len_ptr() {}
+
+[public unsafe_api return<CLenPtr> effects(none)]
+cLenPtr([ReadSlice<u8>] bytes) {
+  return(CLenPtr{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
+}
+
+[public unsafe_api return<CLenPtr> effects(none)]
+cLenPtrMut([WriteSlice<u8>] bytes) {
+  return(CLenPtr{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
+}
+
+[public struct]
+CPtrLenInt() {
+  [u64] address{0}
+  [u64] count{0}
+}
+
+[public alias<CPtrLenInt> effects(none)]
+c_ptr_len_int() {}
+
+[public unsafe_api return<CPtrLenInt> effects(none)]
+cPtrLenInt([ReadSlice<u8>] bytes) {
+  return(CPtrLenInt{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
+}
+
+[public unsafe_api return<CPtrLenInt> effects(none)]
+cPtrLenIntMut([WriteSlice<u8>] bytes) {
+  return(CPtrLenInt{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
+}
+
+[public struct]
+CLenPtrInt() {
+  [u64] address{0}
+  [u64] count{0}
+}
+
+[public alias<CLenPtrInt> effects(none)]
+c_len_ptr_int() {}
+
+[public unsafe_api return<CLenPtrInt> effects(none)]
+cLenPtrInt([ReadSlice<u8>] bytes) {
+  return(CLenPtrInt{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
+}
+
+[public unsafe_api return<CLenPtrInt> effects(none)]
+cLenPtrIntMut([WriteSlice<u8>] bytes) {
+  return(CLenPtrInt{[address] convert<u64>(bytes.dataUnsafe()), [count] convert<u64>(bytes.count())})
 }
 
 // The error a C++ call that throws becomes (`Result<T, CppError>`): the code is 0 when no code is known.

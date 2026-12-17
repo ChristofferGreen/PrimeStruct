@@ -1433,6 +1433,16 @@ namespace std {
     }
     /std/text/__pstext_print(text.data, convert<u64>(text.fieldLength), flags)
   }
+
+  // Whether a NUL byte follows the text, as it does a literal and a whole `String` (a view of part of a text does
+  // not have one). Reads the byte after the text; an empty view has no byte to read and answers false.
+  [public unsafe_api return<bool> effects(none)]
+  viewFollowedByNul([/std/text/view/StringView] text) {
+    if(text.fieldLength == 0i32) {
+      return(false)
+    }
+    return(textLoad(text.data, text.fieldLength) == 0u8)
+  }
   }
   }
 }

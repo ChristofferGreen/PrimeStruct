@@ -1,0 +1,23 @@
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+import /std/collections/slice/*
+[namespace extern(abi="c")]
+mylib {
+  [return<i32>]
+  c_sum_bytes([c_ptr_len] data) {}
+  [return<i32>]
+  c_fill_bytes([c_len_ptr_int] data, [i32] value) {}
+}
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [String] text{stringFrom("abc")}
+  [ReadSlice<u8>] bytes{text.view().bytes()}
+  if(/mylib/c_sum_bytes(bytes) != 97 + 98 + 99) { return(1) }
+  [String mut] buffer{stringFrom("xxxx")}
+  [WriteSlice<u8>] window{writeSliceMake<u8>(buffer.data, buffer.count())}
+  if(/mylib/c_fill_bytes(window, 65) != 4) { return(2) }
+  if(buffer.view().byteAt(0i32) != 65u8) { return(3) }
+  if(buffer.view().byteAt(3i32) != 68u8) { return(4) }
+  return(0)
+}
