@@ -14,6 +14,10 @@
 #include "primec/runtime/VmTextHeap.h"
 #include "primec/runtime/VmHost.h"
 
+namespace primec {
+class VmForeignBridge;
+}
+
 namespace primec::vm_detail {
 
 // The VM heap and string heap a host call needs to answer the `__pstext_*` functions itself.
@@ -36,7 +40,8 @@ bool executeVmModule(const IrModule &module,
                      const std::atomic<bool> *cancel = nullptr,
                      std::optional<uint64_t> scheduleSeed = std::nullopt,
                      bool taskThreads = false,
-                     const VmSyncLogPaths *syncLog = nullptr);
+                     const VmSyncLogPaths *syncLog = nullptr,
+                     const VmForeignBridge *foreignBridge = nullptr);
 
 // Executes IrOpcode::CallHost against `hostFunctions` (null = nothing bound):
 // pops the import's parameters, invokes the binding and pushes its result. `hostLock`, when set, is held while a

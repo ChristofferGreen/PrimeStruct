@@ -184,7 +184,8 @@ TEST_CASE(
       {"PushI64 0", "PushI64 5", "StoreWidth 3", "Pop", "PushI64 0", "LoadWidth 3", "ReturnI32"}));
   for (const primec::IrValidationTarget target : {primec::IrValidationTarget::Any,
                                                   primec::IrValidationTarget::Serialized,
-                                                  primec::IrValidationTarget::OptCpp}) {
+                                                  primec::IrValidationTarget::OptCpp,
+                                                  primec::IrValidationTarget::Vm}) {
     std::string error;
     CHECK_MESSAGE(primec::validateIrModule(module, target, error), error);
   }
@@ -193,8 +194,7 @@ TEST_CASE(
     const char *message;
   };
   for (const Case &item :
-       {Case{primec::IrValidationTarget::Vm, "StoreWidth is not supported on the vm yet"},
-        Case{primec::IrValidationTarget::Cpp,
+       {Case{primec::IrValidationTarget::Cpp,
              "StoreWidth is not supported on the simple C++ emitters yet"},
         Case{primec::IrValidationTarget::Wasm, "StoreWidth"},
         Case{primec::IrValidationTarget::WasmBrowser, "StoreWidth"},
@@ -295,7 +295,8 @@ TEST_CASE("optexe gives the machine address of a local's bytes") {
   CHECK(runOptexe(module, "local_bytes") == 11);
 }
 
-TEST_CASE("AddressOfLocalBytes is named unsupported off the optimized C++ emitters") {
+TEST_CASE(
+    "AddressOfLocalBytes is named unsupported off the optimized C++ emitters and the VM runs it") {
   const primec::IrModule module =
       moduleOf(assemble({"PushI64 0", "StoreLocal 0", "AddressOfLocalBytes 0", "ReturnI64"}));
   struct Case {
@@ -303,8 +304,7 @@ TEST_CASE("AddressOfLocalBytes is named unsupported off the optimized C++ emitte
     const char *message;
   };
   for (const Case &testCase :
-       {Case{primec::IrValidationTarget::Vm, "AddressOfLocalBytes is not supported on the vm yet"},
-        Case{primec::IrValidationTarget::Cpp,
+       {Case{primec::IrValidationTarget::Cpp,
              "AddressOfLocalBytes is not supported on the simple C++ emitters yet"},
         Case{primec::IrValidationTarget::Wasm, "AddressOfLocalBytes"},
         Case{primec::IrValidationTarget::Glsl, "unsupported opcode"}}) {
@@ -314,6 +314,7 @@ TEST_CASE("AddressOfLocalBytes is named unsupported off the optimized C++ emitte
   }
   std::string error;
   CHECK_MESSAGE(primec::validateIrModule(module, primec::IrValidationTarget::OptCpp, error), error);
+  CHECK_MESSAGE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error), error);
 }
 
 TEST_CASE("AddressOfLocalBytes keeps its local, prints and serializes") {

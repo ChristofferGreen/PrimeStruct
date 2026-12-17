@@ -7,7 +7,7 @@
 namespace primec {
 
 constexpr uint32_t IrSchemaMagic = 0x50534952u; // "PSIR"
-constexpr uint32_t IrSchemaVersion = 47u;
+constexpr uint32_t IrSchemaVersion = 48u;
 // v34 only appends TaskSpawn and TaskWait, v35 only the Atomic* opcodes, v36 only MutexLock and MutexUnlock and v37
 // only ConditionWait and ConditionNotify, so a v33 to v36 module loads unchanged (it cannot hold the opcodes added
 // after it). v38 appends a section after the host imports (the functions that are imports of a library) and
@@ -42,6 +42,8 @@ constexpr uint32_t IrSchemaVersion = 47u;
 // always writes v46. Migration: none; the format of a module is otherwise the same as v45.
 // v47 only appends AddressOfLocalBytes, so a v33 to v46 module loads unchanged and a writer always writes v47.
 // Migration: none; the format of a module is otherwise the same as v46.
+// v48 appends a threading byte to each foreign import (IrForeignImport::threading) after its result kind; a v44 to v47
+// module loads with every import serialized (the default). Migration: a writer always writes v48.
 // The opcode bytes of a marked PushI32 and PushI64 in a serialized module (v39); no opcode may take these values, and
 // lowering uses them for the same pushes until it resolves them into IrInstruction::isStringLiteral.
 constexpr uint8_t IrStringPushI32Code = 0xFEu;
@@ -524,6 +526,11 @@ constexpr const char *irForeignValueKindName(IrForeignValueKind kind) {
 
 // A function the program calls that C or C++ code defines (`[extern(...)]`). `abi` is "c" or "cpp"; `lib` and
 // `header` are the optional library and header of its namespace.
+// How a foreign function takes part in a VM run with task threads (docs/spec/transforms.md, `[thread_safe]` and
+// `[main_thread_only]`). Serialized (the default) runs it behind the one foreign-call lock, ThreadSafe without a lock, and
+// MainThreadOnly faults off the thread that started the run. Added in PSIR v48; other backends ignore it.
+enum class IrForeignThreading : uint8_t { Serialized = 0, ThreadSafe, MainThreadOnly };
+
 struct IrForeignImport {
   std::string abi;
   std::string symbol;
@@ -535,6 +542,7 @@ struct IrForeignImport {
   // makes the C++ emitters copy that value out of its VM slots into C storage for the call and back afterwards.
   std::vector<std::string> parameterPointees;
   IrForeignValueKind returnKind = IrForeignValueKind::Void;
+  IrForeignThreading threading = IrForeignThreading::Serialized;
 };
 
 struct IrHostImport {

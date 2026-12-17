@@ -36,6 +36,7 @@ repeated|primestruct.runtime.vm_threads_host|tests/unit/runtime/test_vm_threads_
 repeated|primestruct.runtime.vm_serve_workers|tests/unit/runtime/test_vm_serve_workers.cpp
 repeated|primestruct.runtime.vm_sync_replay|tests/unit/runtime/test_vm_sync_replay.cpp
 repeated|primestruct.embed.task_threads|tests/unit/embed/test_embed_task_threads.cpp
+exclude|tests/unit/backend_host/test_cpp_foreign_calls.cpp|its two task programs (a main_thread_only fault and a rendezvous of two C calls) run once under --vm-threads and check the exit code and fault text, which the rendezvous makes schedule-independent
 repeated|primestruct.embed.sync_replay|tests/unit/embed/test_embed_sync_replay.cpp
 
 exclude|tests/unit/misc/test_options_optimization.cpp|parses the flags only; it runs no program

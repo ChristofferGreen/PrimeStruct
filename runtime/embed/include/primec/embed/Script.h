@@ -336,6 +336,13 @@ public:
     return hostBindings_.setThreading(name, threading);
   }
   const HostBindings &hostBindings() const { return hostBindings_; }
+  // Lets this script run foreign (C) functions its module calls (ScriptEngine::allowForeignCode does this for the scripts
+  // an engine compiles); a script loaded from bytecode never may unless the host says so here. A script that calls
+  // foreign code and is not allowed to is an error of the run.
+  void allowForeignCode(std::vector<std::string> linkArgs = {}) {
+    foreignCodeAllowed_ = true;
+    foreignLinkArgs_ = std::move(linkArgs);
+  }
 
   // Names the host functions this script declares, with their signatures
   // rendered like "host_add(i32, i32) -> i32".
@@ -381,6 +388,9 @@ private:
   std::vector<std::string> sourceFiles_;
   std::vector<LibraryReference> libraries_;
   HostBindings hostBindings_;
+  // The C++ compile arguments of the foreign bridge (ScriptEngine::allowForeignCode); empty when none is allowed.
+  bool foreignCodeAllowed_ = false;
+  std::vector<std::string> foreignLinkArgs_;
 };
 
 template <class R, class... A> CallResult<R> Script::call(std::string_view name, A... args) const {

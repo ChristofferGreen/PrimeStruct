@@ -582,13 +582,112 @@ TEST_CASE("a c_str argument that holds a NUL byte stops the program before C rea
   CHECK(run(quoted(program) + " > /dev/null 2>&1") != 0);
 }
 
-TEST_CASE("the simple C++ emitters and the VM name CallForeign as unsupported") {
+TEST_CASE("the simple C++ emitters name CallForeign as unsupported and the VM accepts it") {
   const CompileResult simple =
       compile("cpp", fixture("scalars.prime"), scratch("scalars_simple.cpp"));
   CHECK(simple.status != 0);
   CHECK(simple.diagnostics.find("CallForeign is not supported on the simple C++ emitters yet") !=
         std::string::npos);
   const CompileResult vm = compile("ir", fixture("scalars.prime"), scratch("scalars_vm.psir"));
-  CHECK(vm.status != 0);
-  CHECK(vm.diagnostics.find("CallForeign is not supported on the vm yet") != std::string::npos);
+  CHECK_MESSAGE(vm.status == 0, vm.diagnostics);
+}
+
+namespace {
+// Runs a fixture on the VM through its foreign bridge (--emit=vm builds the bridge library from mylib.cpp and loads it);
+// the bridges are cached in the test scratch directory. Returns the exit status, with the output in `out`.
+int runOnVm(const std::string &name, const std::string &out, const std::string &flags = "") {
+  const std::string cache = scratch("vm_bridge_cache");
+  return run("PRIMEC_VM_BRIDGE_DIR=" + quoted(cache) + " " + quoted(Primec) + " --emit=vm " +
+             quoted(fixture(name)) + flags + " --link-arg " + quoted(fixture("mylib.cpp")) + " > " +
+             quoted(out) + " 2>&1");
+}
+} // namespace
+
+TEST_CASE("the VM calls scalar and text C functions through a generated bridge library") {
+  const std::string out = scratch("vm_scalars.out");
+  CHECK(runOnVm("scalars.prime", out) == 0);
+  CHECK(readFile(out) == "note 7\n");
+  for (const char *name :
+       {"c_strings.prime", "c_slices.prime", "c_owned.prime", "c_str_nul.prime"}) {
+    CAPTURE(name);
+    const int expected = std::string(name) == "c_str_nul.prime" ? 3 : 0;
+    CHECK(runOnVm(name, out) == expected);
+  }
+}
+
+TEST_CASE("the VM passes pointers, out parameters and opaque handles to C") {
+  const std::string out = scratch("vm_pointers.out");
+  for (const char *name : {"pointers.prime", "opaque_handle.prime", "typed_result.prime"}) {
+    CAPTURE(name);
+    CHECK_MESSAGE(runOnVm(name, out) == 0, readFile(out));
+  }
+}
+
+TEST_CASE("the VM passes layout(c) structs by value, by pointer and nested") {
+  const std::string out = scratch("vm_structs.out");
+  for (const char *name : {"by_value.prime",
+                           "by_value_classes.prime",
+                           "nested.prime",
+                           "c_layout_flat.prime",
+                           "c_layout_foreign.prime",
+                           "c_layout_nested_flat.prime",
+                           "c_layout_nested_foreign.prime",
+                           "c_layout_read_write.prime"}) {
+    CAPTURE(name);
+    CHECK_MESSAGE(runOnVm(name, out) == 0, readFile(out));
+  }
+}
+
+TEST_CASE("the VM gives the exit codes optexe gives for the layout(c) call fixtures") {
+  const std::string out = scratch("vm_layout_codes.out");
+  CHECK(runOnVm("c_layout_calls.prime", out) == 21);
+  CHECK(runOnVm("c_layout_real_calls.prime", out) == 98);
+  CHECK(runOnVm("c_layout_array.prime", out) == 69);
+}
+
+TEST_CASE("the VM names a C callback it cannot pass yet") {
+  const std::string out = scratch("vm_callbacks.out");
+  CHECK(runOnVm("c_callbacks.prime", out) != 0);
+  CHECK(readFile(out).find("takes a callback, which the VM cannot pass yet") != std::string::npos);
+}
+
+TEST_CASE("the VM reports a bridge that cannot be built before it runs anything") {
+  const std::string out = scratch("vm_no_library.out");
+  // No --link-arg: mylib.h is found next to the source but c_add is defined nowhere.
+  const int status =
+      run("PRIMEC_VM_BRIDGE_DIR=" + quoted(scratch("vm_bridge_cache")) + " " + quoted(Primec) +
+          " --emit=vm " + quoted(fixture("scalars.prime")) + " > " + quoted(out) + " 2>&1");
+  CHECK(status != 0);
+  CHECK(readFile(out).find("foreign bridge library") != std::string::npos);
+}
+
+TEST_CASE("a main_thread_only C function faults in a spawned task and runs on the main thread") {
+  const std::string out = scratch("vm_main_only.out");
+  CHECK(runOnVm("threads_main_thread_only.prime", out, " --vm-threads") != 0);
+  CHECK(readFile(out).find("c_add called off the main thread") != std::string::npos);
+  CHECK(runOnVm("threads_main_thread_only.prime", out) == 0);
+  CHECK(runOnVm("threads_serialized.prime", out, " --vm-threads") == 0);
+  CHECK(runOnVm("threads_thread_safe.prime", out, " --vm-threads") == 0);
+}
+
+TEST_CASE("a thread_safe C function is entered by two tasks at once and a serialized one is not") {
+  const std::string out = scratch("vm_rendezvous.out");
+  // The exit code is the number of tasks that met the other inside the C function.
+  CHECK(runOnVm("rendezvous_thread_safe.prime", out, " --vm-threads") == 2);
+  CHECK(runOnVm("rendezvous_serialized.prime", out, " --vm-threads") == 0);
+}
+
+TEST_CASE("a function cannot be both thread_safe and main_thread_only") {
+  const std::string source = scratch("both_threading.prime");
+  {
+    std::ofstream file(source);
+    file << "[namespace extern(abi=\"c\", header=\"mylib.h\")]\nmylib {\n  [thread_safe "
+            "main_thread_only return<i32>]\n"
+            "  c_add([i32] a, [i32] b) {}\n}\n\n[unsafe, effects(ffi), return<int>]\nmain() {\n"
+            "  return(/mylib/c_add(1, 2))\n}\n";
+  }
+  const CompileResult compiled = compile("vm", source, scratch("both_threading.out"));
+  CHECK(compiled.status != 0);
+  CHECK(compiled.diagnostics.find("cannot be both thread_safe and main_thread_only") !=
+        std::string::npos);
 }

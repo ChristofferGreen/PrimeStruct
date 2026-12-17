@@ -59,6 +59,10 @@ struct ExternMetadata {
   std::string lib = {};
   std::string header = {};
   bool trusted = false;
+  // `[thread_safe]`: the C function may run on several threads at once; `[main_thread_only]`: only on the thread that
+  // started the run (the VM with task threads). Neither: calls from task threads take one lock (IrForeignThreading).
+  bool threadSafe = false;
+  bool mainThreadOnly = false;
 };
 
 inline ExternMetadata externMetadata(const Definition &def) {
@@ -70,6 +74,8 @@ inline ExternMetadata externMetadata(const Definition &def) {
   metadata.symbol = def.name;
   metadata.abi = "c";
   metadata.trusted = findExternTransform(def, "trusted") != nullptr;
+  metadata.threadSafe = findExternTransform(def, "thread_safe") != nullptr;
+  metadata.mainThreadOnly = findExternTransform(def, "main_thread_only") != nullptr;
   for (const auto &argument : findExternTransform(def, "extern")->arguments) {
     std::string key;
     std::string value;

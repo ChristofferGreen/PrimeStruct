@@ -236,4 +236,85 @@ TEST_CASE("embed supports an alternate entry path") {
   CHECK(script.run().exitCode == 9);
 }
 
+#ifdef PRIMESTRUCT_TEST_PRIMEC_PATH
+namespace {
+const std::string ForeignFixtureDir =
+    std::string(PRIMESTRUCT_SOURCE_DIR) + "/tests/fixtures/foreign_calls";
+
+// A library archive whose one function calls C (mylib.cpp's c_add), built by primec.
+std::string buildForeignArchive() {
+  const auto dir = embedTestDir("foreign_archive");
+  const std::string source = embedWriteFile(dir / "clib.prime", R"(
+[namespace extern(abi="c", header="mylib.h")]
+cside {
+  [return<i32>]
+  c_add([i32] a, [i32] b) {}
+}
+
+[namespace summary("A library over C.")]
+tools {
+  [public unsafe effects(ffi) return<i32>]
+  plus([i32] a, [i32] b) {
+    return(/cside/c_add(a, b))
+  }
+}
+)")
+                                 .string();
+  const std::string archive = (dir / "clib.psa").string();
+  const auto built = embedRunPrimec("--emit=lib \"" + source + "\" -o \"" + archive + "\"");
+  REQUIRE_MESSAGE(built.exitCode == 0, built.output);
+  return archive;
+}
+
+const char *ForeignScript = "import</tools>\n\n[unsafe, effects(ffi), return<int>]\nmain() {\n  "
+                            "return(/tools/plus(40i32, 2i32))\n}\n";
+} // namespace
+
+TEST_CASE("embed rejects a library archive that calls C unless the host allows foreign code") {
+  const std::string archive = buildForeignArchive();
+  ScriptEngine refusing;
+  refusing.setAllowEffects({"ffi"});
+  refusing.addLibrary(archive);
+  const Script refused = refusing.compileSource("/embed_foreign_refused.prime", ForeignScript);
+  CHECK_FALSE(refused.valid());
+  CHECK(refused.diagnostics().find("calls foreign (C) functions: c_add") != std::string::npos);
+  CHECK(refused.diagnostics().find("ScriptEngine::allowForeignCode") != std::string::npos);
+}
+
+TEST_CASE("embed runs a library archive that calls C when the host allows foreign code") {
+  const std::string archive = buildForeignArchive();
+  ScriptEngine allowing;
+  allowing.setAllowEffects({"ffi"});
+  allowing.addLibrary(archive);
+  allowing.allowForeignCode({ForeignFixtureDir + "/mylib.cpp", "-I" + ForeignFixtureDir});
+  const Script allowed = allowing.compileSource("/embed_foreign_allowed.prime", ForeignScript);
+  REQUIRE_MESSAGE(allowed.valid(), allowed.diagnostics());
+  const auto result = allowed.run();
+  CHECK_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 42);
+}
+
+TEST_CASE("embed does not run foreign bytecode a host loaded without allowing foreign code") {
+  const std::string archive = buildForeignArchive();
+  ScriptEngine allowing;
+  allowing.setAllowEffects({"ffi"});
+  allowing.addLibrary(archive);
+  allowing.allowForeignCode({ForeignFixtureDir + "/mylib.cpp", "-I" + ForeignFixtureDir});
+  const Script compiled = allowing.compileSource("/embed_foreign_bytecode.prime", ForeignScript);
+  REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
+  std::vector<uint8_t> bytes;
+  std::string error;
+  REQUIRE_MESSAGE(compiled.saveBytecode(bytes, error), error);
+  Script loaded = Script::loadBytecode(bytes);
+  REQUIRE_MESSAGE(loaded.valid(), loaded.diagnostics());
+  const auto refused = loaded.run();
+  CHECK_FALSE(refused.ok);
+  CHECK(refused.diagnostics.find("Script::allowForeignCode") != std::string::npos);
+  loaded.allowForeignCode({ForeignFixtureDir + "/mylib.cpp", "-I" + ForeignFixtureDir});
+  const auto allowed = loaded.run();
+  CHECK_MESSAGE(allowed.ok, allowed.diagnostics);
+  CHECK(allowed.exitCode == 42);
+}
+#endif
+
 TEST_SUITE_END();

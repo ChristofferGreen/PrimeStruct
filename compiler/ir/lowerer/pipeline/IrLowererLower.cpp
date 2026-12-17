@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "primec/semantics/ExternDefinitions.h"
 #include "statements/IrLowererReturnShapes.h"
 #include "primec/ir/IrLowerer.h"
 #include "flow/IrLowererEntryResultExit.h"
@@ -148,7 +149,20 @@ bool IrLowerer::lower(const Program &program,
     return false;
   }
   // `layout(c)` structs are C bytes on the optimized C++ emitters and on arm64 native; every other target keeps slots.
-  const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs || targetHoldsCBytes);
+  // The VM runs C memory opcodes too (calls into C go through its foreign bridge), so a program that declares C functions
+  // keeps its `layout(c)` structs as C bytes there as well; one that does not keeps slots, as every VM program did.
+  bool declaresForeignFunctions = false;
+  if (validationTarget == IrValidationTarget::Vm) {
+    for (const Definition &definition : program.definitions) {
+      if (semantics::isExternDefinition(definition) &&
+          semantics::externMetadata(definition).symbol.rfind("__ps_", 0) != 0) {
+        declaresForeignFunctions = true;
+        break;
+      }
+    }
+  }
+  const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs || targetHoldsCBytes ||
+                                                     declaresForeignFunctions);
   const ir_lowerer::HirLoweringScope hirScope(hirModule, program, semanticProgram);
   const SemanticProductIndexCacheScope semanticIndexCacheScope;
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);

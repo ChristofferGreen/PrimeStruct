@@ -57,8 +57,8 @@ bool sameForeignFunction(const IrForeignImport &a, const IrForeignImport &b) {
     list.resize(import.parameters.size());
     return list;
   };
-  return a.abi == b.abi && a.symbol == b.symbol && a.parameters == b.parameters &&
-         pointees(a) == pointees(b) && a.returnKind == b.returnKind;
+  return a.abi == b.abi && a.symbol == b.symbol && a.threading == b.threading &&
+         a.parameters == b.parameters && pointees(a) == pointees(b) && a.returnKind == b.returnKind;
 }
 
 bool mergeForeignImports(IrModule &module,

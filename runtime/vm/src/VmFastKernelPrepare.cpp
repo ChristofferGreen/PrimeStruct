@@ -473,6 +473,10 @@ bool prepareModule(const IrModule &module, std::vector<FastFunction> &functions,
   if (module.functions[static_cast<size_t>(module.entryIndex)].parameterCount != 0) {
     return false;
   }
+  // Foreign calls and C memory opcodes run on the step kernel, which hands them the frames a callback needs.
+  if (!module.foreignImports.empty()) {
+    return false;
+  }
   functions.assign(module.functions.size(), FastFunction{});
   for (size_t i = 0; i < module.functions.size(); ++i) {
     if (!prepareFunction(module, module.functions[i], functions[i], forTasks)) {

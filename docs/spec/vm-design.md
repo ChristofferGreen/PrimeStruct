@@ -41,14 +41,14 @@
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
   these modes emit backend output directly without requiring PSIR serialization.
 - **PSIR versioning:** current portable IR is PSIR v47 (v24 to v47 are listed in `compiler/ir/include/primec/ir/Ir.h`'s opcode
-  comments and the finished TODO log). v47 appends `AddressOfLocalBytes`, the machine address of a local's bytes (the
-  base of C-layout structs in the frame); only the optimized C++ emitters run it, every other backend names it
+  comments and the finished TODO log). v48 appends a threading byte to each foreign import (`IrForeignThreading`: serialized, thread_safe or main_thread_only; an older module loads as serialized). v47 appends `AddressOfLocalBytes`, the machine address of a local's bytes (the
+  base of C-layout structs in the frame); the optimized C++ emitters, arm64 native and the VM run it, every other backend names it
   unsupported, and a v33 to v46 module loads unchanged. v46 appends `LoadWidth` and `StoreWidth`, which read and write a value of the
   `IrForeignValueKind` in their operand at its real width through a machine address (a C struct in C layout); only the
   optimized C++ emitters run them, every other backend names them unsupported, and the format is otherwise the same as
   v45 (a v33 to v45 module loads unchanged). v45 appends a pointee string per foreign import parameter, so the C++ emitters know
   what a pointer argument points to; a v44 module loads with empty pointees. v44 appends `CallForeign` and a foreign import section (the C functions a
-  program calls, `IrModule::foreignImports`); only the optimized C++ emitters run it, every other backend names it
+  program calls, `IrModule::foreignImports`); the optimized C++ emitters, arm64 native and (through a generated bridge library, docs/spec/transforms.md) the VM run it, every other backend names it
   unsupported, and a v33 to v43 module loads with no foreign imports. v43 appends the bitwise opcodes `AndI32` to `ShrU64` (see Bitwise operations);
   a v33 to v42 module still loads. v42 appends `FunctionAddress`, `CallIndirect` and `CallIndirectVoid` (see
   Function addresses). v40 appends `FmaF32` and `FmaF64` (see Fused multiply-add). Migration: the

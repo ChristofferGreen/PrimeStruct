@@ -1,0 +1,20 @@
+// Two tasks call a C function that returns 1 only when both are inside it at once: that happens when the function is
+// thread_safe, and not when it is serialized (the default), which runs one call at a time. The exit code is the number
+// of tasks that met the other one.
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [thread_safe return<i32>]
+  c_rendezvous([i32] timeout_ms) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+meet() {
+  return(/mylib/c_rendezvous(10000))
+}
+
+[unsafe, effects(ffi, task), return<int>]
+main() {
+  [Task<i32>] first{[spawn] meet()}
+  [Task<i32>] second{[spawn] meet()}
+  return(wait(first) + wait(second))
+}

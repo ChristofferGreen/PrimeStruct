@@ -97,6 +97,9 @@ int64_t c_big_sum(Big big);
 Half2 c_half2_make(float x);
 float c_half2_sum(Half2 value);
 
+// Waits up to `timeout_ms` for a second thread to be inside this function at the same time: 1 when two were, else 0.
+int32_t c_rendezvous(int32_t timeout_ms);
+
 #ifdef __cplusplus
 }
 #endif

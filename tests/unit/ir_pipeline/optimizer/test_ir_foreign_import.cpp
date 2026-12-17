@@ -91,11 +91,12 @@ TEST_CASE("the stack effect of CallForeign follows the import signature") {
   CHECK(effect.pushes == 1);
 }
 
-TEST_CASE("validation accepts a foreign call for any, serialized and optcpp targets") {
+TEST_CASE("validation accepts a foreign call for any, serialized, optcpp and vm targets") {
   const primec::IrModule module = foreignCallModule();
   for (const primec::IrValidationTarget target : {primec::IrValidationTarget::Any,
                                                   primec::IrValidationTarget::Serialized,
-                                                  primec::IrValidationTarget::OptCpp}) {
+                                                  primec::IrValidationTarget::OptCpp,
+                                                  primec::IrValidationTarget::Vm}) {
     std::string error;
     CHECK_MESSAGE(primec::validateIrModule(module, target, error), error);
   }
@@ -108,8 +109,7 @@ TEST_CASE("validation names the backends that do not run CallForeign") {
     const char *message;
   };
   for (const Case &item :
-       {Case{primec::IrValidationTarget::Vm, "CallForeign is not supported on the vm yet"},
-        Case{primec::IrValidationTarget::Cpp,
+       {Case{primec::IrValidationTarget::Cpp,
              "CallForeign is not supported on the simple C++ emitters yet"},
         Case{primec::IrValidationTarget::Wasm, "CallForeign"},
         Case{primec::IrValidationTarget::Glsl, "unsupported opcode for glsl target"}}) {
@@ -156,4 +156,27 @@ TEST_CASE("the pointee of a pointer parameter survives serialization") {
   REQUIRE(back.foreignImports.size() == 1);
   CHECK(back.foreignImports.front().parameterPointees ==
         module.foreignImports.front().parameterPointees);
+}
+
+TEST_CASE("the threading of a foreign import survives serialization and older modules load as "
+          "serialized") {
+  for (const primec::IrForeignThreading threading : {primec::IrForeignThreading::Serialized,
+                                                     primec::IrForeignThreading::ThreadSafe,
+                                                     primec::IrForeignThreading::MainThreadOnly}) {
+    primec::IrModule module = foreignCallModule();
+    module.foreignImports.front().threading = threading;
+    std::vector<uint8_t> bytes;
+    std::string error;
+    REQUIRE_MESSAGE(primec::serializeIr(module, bytes, error), error);
+    primec::IrModule back;
+    REQUIRE_MESSAGE(primec::deserializeIr(bytes, back, error), error);
+    REQUIRE(back.foreignImports.size() == 1);
+    CHECK(back.foreignImports.front().threading == threading);
+    // A v47 module has no threading byte after the result kind of an import: the same bytes without it load as the default.
+    bytes.pop_back();
+    bytes[4] = 47;
+    primec::IrModule older;
+    REQUIRE_MESSAGE(primec::deserializeIr(bytes, older, error), error);
+    CHECK(older.foreignImports.front().threading == primec::IrForeignThreading::Serialized);
+  }
 }

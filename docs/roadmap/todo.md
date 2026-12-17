@@ -179,8 +179,9 @@ of sync with them.
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | blocked | ffi-core |
-| TODO-7625 | Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard | ready | ffi-vm |
+| TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
+| TODO-7933 | Pass C callbacks to foreign functions on the VM | ready | ffi-vm |
+| TODO-7934 | Run foreign calls under the VM debugger and `primevm --debug-json` | ready | ffi-vm |
 | TODO-7932 | Pass non-capturing lambdas and float parameters/results to C callbacks | ready | ffi-contracts |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
@@ -234,7 +235,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 TODO-7625; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 TODO-7626 -> TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1102,12 +1103,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7758: Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred)
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7625
+  - status: ready
   - created_at: 2026-12-15
   - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7718
   - parallel_track: ffi-core
-  - depends_on: TODO-7625
   - scope: The VM can test an address with `VmHeapCore::slotAt` or `byteSpan` and answer `none` for a stale or foreign one (a new `IsLiveAddress` operation), but `optexe` and native hold real machine addresses and can only test for non-null, so the same program would give `some` there and `none` on the VM: the answer would depend on the backend. TODO-7718 therefore makes `some` mean non-null everywhere. Revisit this only when TODO-7625 (the C-ABI bridge for `primevm`) decides how a foreign address is held: if foreign addresses become opaque handles, the VM check and an `optexe`/native equivalent (or a documented VM-only difference) can follow.
   - acceptance:
     - a decision recorded in `docs/spec/pointers-and-references.md` after TODO-7625, with a test that gives the same answer on the VM, `optexe` and native, or names the difference
@@ -1115,20 +1114,31 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [~] TODO-7625: Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_embed` guard
+- [ ] TODO-7933: Pass C callbacks to foreign functions on the VM
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`)
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7625
   - parallel_track: ffi-vm
-  - scope: Generate a compact, reachability-pruned C-ABI bridge `.cpp` -> `.dylib` for `primevm` execution of `CallForeign` (no new third-party dependencies such as `libffi`), cached by symbol + header hash. Add `[thread_safe]` and `[main_thread_only]` transforms on `[extern]` declarations (defaulting to `serialized` on `--vm-threads`, matching `HostThreading`). Enforce that `primec_embed` (`ScriptEngine::addLibrary`) rejects foreign-backed `.psa` archives by default unless the embedder explicitly opts in, preserving the zero-`dlopen` sandbox contract.
+  - scope: A `CFn0..CFn3` argument (`^signature` pointee) makes the VM bridge generation fail with `takes a callback, which the VM cannot pass yet`. Generate the per-signature trampolines in the bridge library (as `IrToOptCppCallbacks` does for `optexe`) that re-enter the interpreter: the bridge access table gets a `call(context, functionIndex, arguments, count, &result)` entry, and the VM host runs the named function on a new frame above the foreign call on the same stack (a fault inside a callback faults the call; a callback may not itself spawn tasks or call foreign functions behind the lock it holds).
   - acceptance:
-    - VM compile-run tests execute the same C `[extern]` fixtures as `optexe` via the generated bridge `.dylib`
-    - threading tests verify `main_thread_only` faults off the main thread and `serialized` vs `thread_safe` dispatch behavior
-    - `PrimeStruct_embed_script_engine` verifies foreign `.psa` rejection by default and explicit host opt-in
+    - `c_callbacks.prime` runs on `--emit=vm` and gives the exit code it gives on `optexe` and native
+    - a callback that faults (a failed bounds check inside it) ends the run with that fault, not a crash
     - `./scripts/compile.sh --release` passes
-  - stop_rule: VM C-ABI bridge execution, foreign threading transforms, and `primec_embed` sandbox guard only.
+  - stop_rule: named-function callbacks with the integer, bool and pointer signatures `optexe` accepts; lambdas and floats stay with TODO-7932.
+
+- [ ] TODO-7934: Run foreign calls under the VM debugger and `primevm --debug-json`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7625
+  - parallel_track: ffi-vm
+  - scope: Repro: `primec --emit=ir tests/fixtures/foreign_calls/scalars.prime -o s.psir` then `primevm s.psir --link-arg tests/fixtures/foreign_calls/mylib.cpp --link-arg -Itests/fixtures/foreign_calls --debug-json` stops with `CallForeign is not supported by this VM host`, while the same module without `--debug-json` runs. The debug session's kernel host (`runtime/vm/src/VmDebugTasks.h`) does not implement `handleForeignCall`; give it the bridge (`Vm::setForeignLinkArgs` reaches debug sessions and the DAP adapter) so a step over a foreign call, a breakpoint after it and `--debug-dap` work.
+  - acceptance:
+    - the repro runs under `--debug-json` and stops at a breakpoint after the foreign call with its result on the operand stack
+    - a step over a `CallForeign` advances one instruction like a `CallHost`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the debugger and DAP hosts only; the bridge itself is unchanged.
 
 - [ ] TODO-7932: Pass non-capturing lambdas and float parameters/results to C callbacks
   - owner: ai
@@ -1208,11 +1218,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7634: Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen`
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7625, TODO-7628, TODO-7629
+  - blocked_on: TODO-7628, TODO-7629
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
-  - depends_on: TODO-7625, TODO-7628, TODO-7629
+  - depends_on: TODO-7628, TODO-7629
   - scope: Extend `primec-bindgen` to extract C++ namespaces, classes (`layout(cpp_opaque)`), constructors/destructors/move/copy, `const`/non-`const` methods, overloads, and explicit template instantiations into `.psa` interfaces, and synthesize compact reachability-pruned `extern "C"` C++ bridge `.dylib` thunks (using one shared exception helper) so the in-repo C++20 fixture and header-only C++ libraries run identically on VM and Native.
   - acceptance:
     - the in-repo C++20 fixture passes identically on `optexe`, `arm64` native, and VM via `make.prime` `b.foreignCpp(...)`

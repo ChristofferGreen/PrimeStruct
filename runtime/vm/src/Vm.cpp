@@ -2,6 +2,8 @@
 
 #include "VmExecution.h"
 
+#include "primec/runtime/VmForeignBridge.h"
+
 namespace primec {
 
 namespace {
@@ -11,6 +13,10 @@ const VmOutputSink *sinkOrNull(const VmOutputSink &sink) {
 } // namespace
 
 bool Vm::execute(const IrModule &module, uint64_t &result, std::string &error, uint64_t argCount) const {
+  std::unique_ptr<VmForeignBridge> bridge;
+  if (!prepareForeignBridge(module, bridge, error)) {
+    return false;
+  }
   return vm_detail::executeVmModule(module,
                                     result,
                                     error,
@@ -21,13 +27,18 @@ bool Vm::execute(const IrModule &module, uint64_t &result, std::string &error, u
                                     cancelFlag_,
                                     scheduleSeed_,
                                     taskThreads_,
-                                    syncLogOrNull());
+                                    syncLogOrNull(),
+                                    bridge.get());
 }
 
 bool Vm::execute(const IrModule &module,
                  uint64_t &result,
                  std::string &error,
                  const std::vector<std::string_view> &args) const {
+  std::unique_ptr<VmForeignBridge> bridge;
+  if (!prepareForeignBridge(module, bridge, error)) {
+    return false;
+  }
   return vm_detail::executeVmModule(module,
                                     result,
                                     error,
@@ -38,7 +49,8 @@ bool Vm::execute(const IrModule &module,
                                     cancelFlag_,
                                     scheduleSeed_,
                                     taskThreads_,
-                                    syncLogOrNull());
+                                    syncLogOrNull(),
+                                    bridge.get());
 }
 
 bool Vm::execute(const IrModule &module,
@@ -46,6 +58,10 @@ bool Vm::execute(const IrModule &module,
                  std::string &error,
                  const std::vector<std::string_view> &args,
                  const VmHostFunctions &hostFunctions) const {
+  std::unique_ptr<VmForeignBridge> bridge;
+  if (!prepareForeignBridge(module, bridge, error)) {
+    return false;
+  }
   return vm_detail::executeVmModule(module,
                                     result,
                                     error,
@@ -56,7 +72,30 @@ bool Vm::execute(const IrModule &module,
                                     cancelFlag_,
                                     scheduleSeed_,
                                     taskThreads_,
-                                    syncLogOrNull());
+                                    syncLogOrNull(),
+                                    bridge.get());
+}
+
+bool Vm::prepareForeignBridge(const IrModule &module,
+                              std::unique_ptr<VmForeignBridge> &bridge,
+                              std::string &error) const {
+  if (module.foreignImports.empty()) {
+    return true;
+  }
+  bool calls = false;
+  for (const IrFunction &function : module.functions) {
+    for (const IrInstruction &instruction : function.instructions) {
+      calls = calls || instruction.op == IrOpcode::CallForeign;
+    }
+  }
+  if (!calls) {
+    return true;
+  }
+  VmForeignBridgeOptions options;
+  options.linkArgs = foreignLinkArgs_;
+  options.cacheDir = foreignBridgeCacheDir_;
+  bridge = VmForeignBridge::build(module, options, error);
+  return bridge != nullptr;
 }
 
 const vm_detail::VmSyncLogPaths *Vm::syncLogOrNull() const {

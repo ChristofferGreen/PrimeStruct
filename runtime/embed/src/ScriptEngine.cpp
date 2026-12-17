@@ -211,6 +211,17 @@ bool ScriptEngine::compileEntry(const std::string &path,
     module.reset();
     return false;
   }
+  if (!foreignCodeAllowed_ && !module->ir.foreignImports.empty()) {
+    std::string symbols;
+    for (const IrForeignImport &import : module->ir.foreignImports) {
+      symbols += (symbols.empty() ? "" : ", ") + import.symbol;
+    }
+    diagnostics =
+        "error: the script or a library it links calls foreign (C) functions: " + symbols +
+        "; the host must allow foreign code with ScriptEngine::allowForeignCode\n";
+    module.reset();
+    return false;
+  }
   return true;
 }
 
@@ -259,6 +270,8 @@ Script ScriptEngine::compile(const std::string &path, const std::string *text) c
     script.module_ = std::move(mainModule);
   }
   script.hostBindings_ = hostBindings_;
+  script.foreignCodeAllowed_ = foreignCodeAllowed_;
+  script.foreignLinkArgs_ = foreignLinkArgs_;
   return script;
 }
 

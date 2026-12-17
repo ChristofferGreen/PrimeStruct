@@ -700,6 +700,7 @@ static int repeatVmRun(const primec::Options &options,
     primec::Vm vm;
     vm.setScheduleSeed(options.vmScheduleSeed);
     vm.setTaskThreads(options.vmThreads);
+    vm.setForeignLinkArgs(options.linkArgs);
     uint64_t result = 0;
     std::string error;
     int exitCode = 0;
@@ -761,6 +762,7 @@ int main(int argc, char **argv) {
   primec::Vm vm;
   vm.setScheduleSeed(options.vmScheduleSeed);
   vm.setTaskThreads(options.vmThreads);
+  vm.setForeignLinkArgs(options.linkArgs);
   vm.setSyncRecordPath(options.vmRecordSyncPath);
   vm.setSyncReplayPath(options.vmReplaySyncPath);
   std::vector<std::string_view> args;

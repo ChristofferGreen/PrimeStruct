@@ -19,6 +19,8 @@ struct VmSyncLogPaths {
   std::string replay;
 };
 
+struct VmKernelFrame;
+
 class VmKernelHost {
 public:
   virtual ~VmKernelHost() = default;
@@ -114,6 +116,20 @@ public:
                                      std::vector<uint64_t> &stack,
                                      std::vector<uint64_t> &locals,
                                      std::string &error) = 0;
+  // Executes IrOpcode::CallForeign: pops the import's parameters from `stack` and pushes its result. `frames` are the
+  // live frames, which resolve the VM addresses of the arguments. A host without a foreign bridge keeps this default.
+  virtual bool handleForeignCall(const IrModule &module,
+                                 const IrInstruction &inst,
+                                 std::vector<uint64_t> &stack,
+                                 std::vector<VmKernelFrame> &frames,
+                                 std::string &error) {
+    (void)module;
+    (void)inst;
+    (void)stack;
+    (void)frames;
+    error = "CallForeign is not supported by this VM host";
+    return false;
+  }
   // Executes IrOpcode::CallHost. Hosts that cannot serve host calls keep this
   // default, which faults with a diagnostic.
   virtual bool handleHostCall(const IrModule &module,

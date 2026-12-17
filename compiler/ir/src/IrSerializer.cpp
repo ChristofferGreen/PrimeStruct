@@ -493,6 +493,7 @@ bool serializeIr(const IrModule &module, std::vector<uint8_t> &out, std::string 
       }
     }
     out.push_back(static_cast<uint8_t>(import.returnKind));
+    out.push_back(static_cast<uint8_t>(import.threading));
   }
   return true;
 }
@@ -887,6 +888,15 @@ bool deserializeIr(const std::vector<uint8_t> &data, IrModule &out, std::string 
         return false;
       }
       import.returnKind = static_cast<IrForeignValueKind>(returnKind);
+      if (version >= 48u) {
+        uint8_t threading = 0;
+        if (!readU8(data, offset, threading) ||
+            threading > static_cast<uint8_t>(IrForeignThreading::MainThreadOnly)) {
+          error = "invalid IR foreign import threading";
+          return false;
+        }
+        import.threading = static_cast<IrForeignThreading>(threading);
+      }
       out.foreignImports.push_back(std::move(import));
     }
   }

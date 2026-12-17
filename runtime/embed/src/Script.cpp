@@ -241,6 +241,12 @@ ScriptResult Script::run(const std::vector<std::string> &args, const RunOptions 
                                               : diagnostics_;
     return result;
   }
+  if (!foreignCodeAllowed_ && !module_->ir.foreignImports.empty()) {
+    result.diagnostics =
+        "VM error: the script calls foreign (C) functions; the host must allow foreign code with "
+        "Script::allowForeignCode";
+    return result;
+  }
   std::vector<std::string_view> views;
   views.reserve(args.size() + 1);
   views.push_back(name_);
@@ -256,6 +262,7 @@ ScriptResult Script::run(const std::vector<std::string> &args, const RunOptions 
     };
     vm.setOutputSink(sink);
   }
+  vm.setForeignLinkArgs(foreignLinkArgs_);
   vm.setCancelFlag(options.cancel);
   vm.setTaskThreads(options.threads);
   vm.setSyncRecordPath(options.syncRecord);
@@ -363,8 +370,15 @@ bool Script::callRaw(std::string_view name,
                                                 return true;
                                               }});
   }
+  if (!foreignCodeAllowed_ && !moduleToRun->foreignImports.empty()) {
+    error =
+        "VM error: the script calls foreign (C) functions; the host must allow foreign code with "
+        "Script::allowForeignCode";
+    return false;
+  }
   const std::vector<std::string_view> views{name_};
   Vm vm;
+  vm.setForeignLinkArgs(foreignLinkArgs_);
   uint64_t exitValue = 0;
   std::string vmError;
   if (!vm.execute(*moduleToRun, exitValue, vmError, views, functions)) {

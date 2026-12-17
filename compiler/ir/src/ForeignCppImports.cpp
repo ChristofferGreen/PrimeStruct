@@ -1,4 +1,4 @@
-#include "IrToCppForeignImports.h"
+#include "primec/ir/ForeignCppImports.h"
 
 #include <algorithm>
 #include <cctype>

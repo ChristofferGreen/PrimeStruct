@@ -92,6 +92,10 @@ std::string externDeclarationProblem(const Definition &def, bool isFreeFunction)
   if (!def.statements.empty() || def.returnExpr.has_value()) {
     return "extern declaration must have an empty body";
   }
+  if (findTransform(def, "thread_safe") != nullptr &&
+      findTransform(def, "main_thread_only") != nullptr) {
+    return "extern declaration cannot be both thread_safe and main_thread_only";
+  }
   if (findTransform(def, "pure") != nullptr && findTransform(def, "trusted") == nullptr) {
     return "extern declaration cannot be pure without trusted";
   }

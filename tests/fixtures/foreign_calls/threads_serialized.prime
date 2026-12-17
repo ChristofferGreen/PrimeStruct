@@ -1,0 +1,21 @@
+// Calls a C function from a spawned task and from the main task. With task threads the function runs under the
+// foreign-call rules of its transform (serialized).
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [return<i32>]
+  c_add([i32] a, [i32] b) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+add_in_task([i32] value) {
+  return(/mylib/c_add(value, 1))
+}
+
+[unsafe, effects(ffi, task), return<int>]
+main() {
+  if(/mylib/c_add(1, 1) != 2) {
+    return(1)
+  }
+  [Task<i32>] task{[spawn] add_in_task(41)}
+  return(wait(task) - 42)
+}

@@ -2,9 +2,12 @@
 // a C compiler produces for these signatures.
 #include "mylib.h"
 
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <thread>
 
 extern "C" {
 
@@ -216,4 +219,17 @@ extern "C" void *c_make_counter(void) {
 }
 extern "C" void c_free_counter(void *counter) {
   free(counter);
+}
+extern "C" int32_t c_rendezvous(int32_t timeout_ms) {
+  static std::atomic<int32_t> inside{0};
+  static std::atomic<bool> met{false};
+  if (inside.fetch_add(1) + 1 >= 2) {
+    met.store(true);
+  }
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+  while (!met.load() && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  inside.fetch_sub(1);
+  return met.load() ? 1 : 0;
 }

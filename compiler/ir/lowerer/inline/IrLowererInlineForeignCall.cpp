@@ -282,6 +282,11 @@ bool describeForeignCall(const InlineCallContext &context,
   import.symbol = metadata.symbol;
   import.lib = metadata.lib;
   import.header = metadata.header;
+  if (metadata.threadSafe) {
+    import.threading = IrForeignThreading::ThreadSafe;
+  } else if (metadata.mainThreadOnly) {
+    import.threading = IrForeignThreading::MainThreadOnly;
+  }
   for (const Expr &param : callee.parameters) {
     std::string typeName = extractParameterTypeNameStatic(param);
     for (const auto &transform : param.transforms()) {
@@ -603,7 +608,7 @@ bool foreignImportIndex(std::vector<IrForeignImport> &imports,
     }
     if (imports[i].parameters != import.parameters ||
         imports[i].parameterPointees != import.parameterPointees ||
-        imports[i].returnKind != import.returnKind) {
+        imports[i].returnKind != import.returnKind || imports[i].threading != import.threading) {
       error = "foreign symbol " + import.symbol + " is declared with two signatures: " + path;
       return false;
     }

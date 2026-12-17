@@ -33,6 +33,16 @@ public:
   // does without any.
   void addLibrary(std::string path);
 
+  // Lets the scripts of this engine, and the library archives they link, call C functions (`[extern]` declarations).
+  // The default is no: a library archive or script that calls foreign code is a compile diagnostic, because that code
+  // runs with the host's full rights, outside the VM's effect checks. `linkArgs` are the arguments of the C++ compile that
+  // builds the bridge the VM calls C through (VmForeignBridge.h): the libraries, sources and include paths of the C
+  // functions, as `--link-arg` gives them to primec. The host chooses this, never a script.
+  void allowForeignCode(std::vector<std::string> linkArgs = {}) {
+    foreignCodeAllowed_ = true;
+    foreignLinkArgs_ = std::move(linkArgs);
+  }
+
   // Declares a script function the host will call with Script::call. Compile
   // generates one entry per export, so each export adds compile time. The
   // function must exist in the script with exactly this signature (primitive
@@ -79,6 +89,8 @@ private:
 
   std::vector<std::string> importPaths_;
   std::vector<std::string> libraryPaths_;
+  bool foreignCodeAllowed_ = false;
+  std::vector<std::string> foreignLinkArgs_;
   std::string entryPath_ = "/main";
   std::string stdlibPath_;
   std::optional<std::vector<std::string>> allowEffects_;

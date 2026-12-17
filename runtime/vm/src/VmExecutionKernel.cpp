@@ -1,4 +1,5 @@
 #include "primec/runtime/VmExecutionKernel.h"
+#include "VmForeignMemory.h"
 
 #include "VmControlFlowOpcodeShared.h"
 #include "VmFastKernel.h"
@@ -60,7 +61,8 @@ size_t computeVmKernelLocalCount(const IrFunction &function) {
     // FileReadByte stores into the local its immediate names, so that local needs a slot even when nothing else
     // touches it.
     if (inst.op == IrOpcode::LoadLocal || inst.op == IrOpcode::StoreLocal ||
-        inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::FileReadByte) {
+        inst.op == IrOpcode::AddressOfLocal || inst.op == IrOpcode::AddressOfLocalBytes ||
+        inst.op == IrOpcode::FileReadByte) {
       localCount = std::max(localCount, static_cast<size_t>(inst.imm) + 1);
     }
   }
@@ -206,6 +208,46 @@ template <bool TrackEvents>
     stack.push_back(
         (static_cast<uint64_t>(frame.localsBase) + static_cast<uint64_t>(inst.imm) + 1) *
         host.slotBytes());
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::AddressOfLocalBytes: {
+    if (static_cast<size_t>(inst.imm) >= locals.size()) {
+      error = "invalid local index in IR";
+      return VmKernelStepOutcome::Fault;
+    }
+    // The machine address of the cell, for C memory opcodes and foreign calls; the frame's locals stay put while it lives.
+    stack.push_back(
+        static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&locals[static_cast<size_t>(inst.imm)])));
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::LoadWidth: {
+    if (stack.empty()) {
+      error = "IR stack underflow on load width";
+      return VmKernelStepOutcome::Fault;
+    }
+    const uint64_t address = stack.back();
+    stack.back() = loadForeignMemory(static_cast<IrForeignValueKind>(inst.imm), address);
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::StoreWidth: {
+    if (stack.size() < 2) {
+      error = "IR stack underflow on store width";
+      return VmKernelStepOutcome::Fault;
+    }
+    const uint64_t value = stack.back();
+    stack.pop_back();
+    storeForeignMemory(static_cast<IrForeignValueKind>(inst.imm), stack.back(), value);
+    stack.back() = value;
+    ip += 1;
+    return VmKernelStepOutcome::Continue;
+  }
+  case IrOpcode::CallForeign: {
+    if (!host.handleForeignCall(module, inst, stack, frames, error)) {
+      return VmKernelStepOutcome::Fault;
+    }
     ip += 1;
     return VmKernelStepOutcome::Continue;
   }

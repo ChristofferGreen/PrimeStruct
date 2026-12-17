@@ -3,7 +3,7 @@
 
 #include "primec/ir/ssa/SsaFromPsir.h"
 
-#include "IrToCppForeignImports.h"
+#include "primec/ir/ForeignCppImports.h"
 #include "IrToCppHostImports.h"
 #include "IrToOptCppCallbacks.h"
 #include "IrToOptCppFieldCopies.h"

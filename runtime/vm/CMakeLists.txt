@@ -3,6 +3,7 @@ primestructUseComponentIncludeDirs()
 set(PRIMESTRUCT_RUNTIME_SOURCES
   src/Vm.cpp
   src/VmNativeJitHost.cpp
+  src/VmForeignBridge.cpp
   src/VmHost.cpp
   src/VmOsHost.cpp
   src/VmDebugHelpers.cpp

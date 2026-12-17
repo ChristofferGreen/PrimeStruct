@@ -379,8 +379,27 @@ or a semicolon if you intended to index.
   `header` named by an import, then declares every called function once as `extern "C"` from its signature (`int32_t`,
   `uint8_t`, `float`, `bool`, ...), so a header that declares a function with other types is a C++ compile error
   (`conflicting types for 'c_add'`). The header is found next to the source file, and the library comes from
-  `--link-arg` (an object, a static or shared library, or a source file). The simple C++ emitters (`cpp`, `exe`), the VM
-  and native backends name `CallForeign` unsupported (`CallForeign is not supported on the vm yet`).
+  `--link-arg` (an object, a static or shared library, or a source file). The simple C++ emitters (`cpp`, `exe`)
+  name `CallForeign` unsupported (`CallForeign is not supported on the simple C++ emitters yet`). The arm64 native
+  backend calls the function through the C calling convention; the x86_64 native backend names it unsupported.
+  **The VM calls C through a generated bridge library:** a run of a module with `CallForeign` (`--emit=vm`, `primevm`, the
+  embed API) first generates one C++ file with an `extern "C"` function per foreign import that the code reachable from
+  the entry calls (the marshalling of pointers, `c_str` text, slices and `layout(c)` structs is the code `optexe` emits,
+  shared as `compiler/ir/include/primec/ir/ForeignCallCode.h`), compiles it with the host C++ compiler into a shared
+  library (`-O1 -shared`, with the `--link-arg` libraries, sources and include paths), caches it under
+  `$PRIMEC_VM_BRIDGE_DIR` (default a `primec-vm-bridge` directory under the system temp directory) by a hash of the source
+  and link arguments, and loads it with `dlopen`; no libffi is involved. A compile failure is an error of the run before
+  the first instruction. A program that declares C functions keeps its flat `layout(c)` structs as C bytes on the VM
+  (`LoadWidth`, `StoreWidth`, `AddressOfLocalBytes` run on it); every other VM program keeps slots. The VM cannot pass a
+  C callback yet (`takes a callback, which the VM cannot pass yet`).
+  **Threads:** a foreign function runs behind the one foreign-call lock when tasks run on threads (`--vm-threads`), as
+  a host function of the embedder does (`serialized`, the default). `[thread_safe]` on the declaration runs it without the lock, so
+  several tasks may be inside it at once (IrForeignThreading::ThreadSafe), and `[main_thread_only]` faults a call off the
+  thread that started the run (`c_add called off the main thread`); both at once is an error (`extern declaration cannot
+  be both thread_safe and main_thread_only`). PSIR v48 stores the choice per import; other backends ignore it.
+  **Embedding:** `ScriptEngine::allowForeignCode(linkArgs)` and `Script::allowForeignCode(linkArgs)` are the host's opt-in
+  to run foreign code; without it a script, a `.psa` library archive or loaded bytecode whose module calls C is a
+  diagnostic (`calls foreign (C) functions: ...`), because the C code runs with the host's full rights.
   A `RawPointer<T>` parameter or result (`/std/ffi`) crosses as the address (kind `Pointer`; a result becomes a
   `RawPointer` struct again). VM slots are not the C layout, so the import records what each pointer parameter points
   to (`IrForeignImport::parameterPointees`, PSIR v45): `c_void` or an opaque handle passes the address through, while a

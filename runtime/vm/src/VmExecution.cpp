@@ -1,4 +1,6 @@
 #include "VmExecution.h"
+#include "primec/runtime/VmForeignBridge.h"
+#include "VmKernelLocalize.h"
 
 #include "VmHeapHelpers.h"
 #include "VmIoHelpers.h"
@@ -285,9 +287,11 @@ public:
                       const std::atomic<bool> *cancel,
                       std::optional<uint64_t> scheduleSeed,
                       bool taskThreads,
-                      const VmSyncLogPaths *syncLog)
+                      const VmSyncLogPaths *syncLog,
+                      const VmForeignBridge *foreignBridge)
       : argCount_(argCount), hostFunctions_(hostFunctions), args_(args), outputSink_(outputSink),
-        cancel_(cancel), scheduleSeed_(scheduleSeed), syncLog_(syncLog) {
+        cancel_(cancel), scheduleSeed_(scheduleSeed), syncLog_(syncLog),
+        foreignBridge_(foreignBridge) {
     if (taskThreads) {
       arenas_ = std::make_unique<VmHeapArenas>();
     }
@@ -376,6 +380,69 @@ public:
     return handleFileOpcode(module, inst, stack, locals, error, outputSink_);
   }
 
+  bool handleForeignCall(const IrModule &module,
+                         const IrInstruction &inst,
+                         std::vector<uint64_t> &stack,
+                         std::vector<VmKernelFrame> &frames,
+                         std::string &error) override {
+    if (inst.imm >= module.foreignImports.size()) {
+      error = "invalid foreign import index in IR";
+      return false;
+    }
+    const IrForeignImport &import = module.foreignImports[static_cast<size_t>(inst.imm)];
+    if (foreignBridge_ == nullptr) {
+      error = "foreign function " + import.symbol + " is called, but this VM has no foreign bridge";
+      return false;
+    }
+    // Task threads: a foreign function runs behind the host lock unless it is thread_safe, and main_thread_only ones
+    // fault off the thread that started the run (the same rules as a host function of the embedder).
+    std::unique_lock<std::mutex> guard;
+    if (arenas_) {
+      if (import.threading == IrForeignThreading::MainThreadOnly) {
+        if (std::this_thread::get_id() != mainThread_) {
+          error = import.symbol + " called off the main thread";
+          return false;
+        }
+      } else if (import.threading == IrForeignThreading::Serialized) {
+        guard = std::unique_lock<std::mutex>(hostLock_);
+      }
+    }
+    const size_t count = import.parameters.size();
+    if (stack.size() < count) {
+      error = "IR stack underflow on foreign call " + import.symbol;
+      return false;
+    }
+    const size_t base = stack.size() - count;
+    struct Access {
+      RuntimeVmKernelHost *host;
+      std::vector<VmKernelFrame> *frames;
+    } access{this, &frames};
+    VmForeignAccess view;
+    view.context = &access;
+    view.bytes = [](void *context, uint64_t address, uint64_t length) -> uint8_t * {
+      auto &self = *static_cast<Access *>(context);
+      return self.host->core().byteSpan(address, length);
+    };
+    view.slot = [](void *context, uint64_t address) -> uint64_t * {
+      auto &self = *static_cast<Access *>(context);
+      std::vector<uint64_t> *locals = nullptr;
+      localizeVmAddress(*self.frames, self.host->slotBytes(), address, locals);
+      uint64_t *cell = nullptr;
+      std::string ignored;
+      return self.host->resolveIndirectAddress(address, *locals, cell, ignored) ? cell : nullptr;
+    };
+    uint64_t result = 0;
+    if (!foreignBridge_->call(
+            static_cast<size_t>(inst.imm), view, stack.data() + base, result, error)) {
+      return false;
+    }
+    stack.resize(base);
+    if (import.returnKind != IrForeignValueKind::Void) {
+      stack.push_back(result);
+    }
+    return true;
+  }
+
   bool handleHostCall(const IrModule &module,
                       const IrInstruction &inst,
                       std::vector<uint64_t> &stack,
@@ -434,6 +501,7 @@ private:
   const std::atomic<bool> *cancel_ = nullptr;
   std::optional<uint64_t> scheduleSeed_;
   const VmSyncLogPaths *syncLog_ = nullptr;
+  const VmForeignBridge *foreignBridge_ = nullptr;
   VmHeapCore heap_;
   VmTextHeap textHeap_;
   // Threads mode only: one arena per task thread (arena 0 is the main task's), and the host lock.
@@ -455,7 +523,8 @@ bool executeVmModule(const IrModule &module,
                      const std::atomic<bool> *cancel,
                      std::optional<uint64_t> scheduleSeed,
                      bool taskThreads,
-                     const VmSyncLogPaths *syncLog) {
+                     const VmSyncLogPaths *syncLog,
+                     const VmForeignBridge *foreignBridge) {
   if (!module.hostImports.empty()) {
     // Not a function-local static: statics must not hold arena-allocated state.
     const VmHostFunctions noBindings;
@@ -464,8 +533,15 @@ bool executeVmModule(const IrModule &module,
       return false;
     }
   }
-  RuntimeVmKernelHost host(
-      argCount, args, hostFunctions, outputSink, cancel, scheduleSeed, taskThreads, syncLog);
+  RuntimeVmKernelHost host(argCount,
+                           args,
+                           hostFunctions,
+                           outputSink,
+                           cancel,
+                           scheduleSeed,
+                           taskThreads,
+                           syncLog,
+                           foreignBridge);
   return executeVmKernel(module, host, result, error);
 }
 

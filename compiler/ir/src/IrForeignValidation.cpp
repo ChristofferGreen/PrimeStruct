@@ -40,7 +40,7 @@ std::string foreignCallProblem(const IrModule &module,
                                IrValidationTarget target) {
   switch (target) {
   case IrValidationTarget::Vm:
-    return "CallForeign is not supported on the vm yet";
+    break; // the VM calls C through the bridge library it builds for the module (runtime/vm VmForeignBridge.h)
   case IrValidationTarget::Native:
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
     break;
@@ -68,7 +68,7 @@ std::string widthMemoryProblem(const IrInstruction &instruction, IrValidationTar
   const char *name = instruction.op == IrOpcode::LoadWidth ? "LoadWidth" : "StoreWidth";
   switch (target) {
   case IrValidationTarget::Vm:
-    return std::string(name) + " is not supported on the vm yet";
+    break;
   case IrValidationTarget::Native:
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
     break;
@@ -89,7 +89,7 @@ std::string widthMemoryProblem(const IrInstruction &instruction, IrValidationTar
 std::string localBytesProblem(IrValidationTarget target) {
   switch (target) {
   case IrValidationTarget::Vm:
-    return "AddressOfLocalBytes is not supported on the vm yet";
+    return "";
   case IrValidationTarget::Native:
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
     return "";

@@ -1,6 +1,6 @@
 #include "IrToOptCppCallbacks.h"
 
-#include "IrToCppForeignImports.h"
+#include "primec/ir/ForeignCppImports.h"
 #include "IrToOptCppNames.h"
 
 #include <algorithm>

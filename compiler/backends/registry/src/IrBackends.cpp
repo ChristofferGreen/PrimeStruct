@@ -312,6 +312,7 @@ public:
     vm.setTaskThreads(options.vmThreads);
     vm.setSyncRecordPath(options.vmRecordSyncPath);
     vm.setSyncReplayPath(options.vmReplaySyncPath);
+    vm.setForeignLinkArgs(hostLinkArgs(options, &module));
     uint64_t vmResult = 0;
     if (!vm.execute(module, vmResult, error, args, vmOsHostFunctions())) {
       return false;

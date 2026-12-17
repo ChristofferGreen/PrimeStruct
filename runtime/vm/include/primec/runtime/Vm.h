@@ -212,6 +212,8 @@ struct VmOutputSink {
   void *userData = nullptr;
 };
 
+class VmForeignBridge;
+
 class Vm {
 public:
   // Applies to the execute() overloads of this object (debug sessions are not covered).
@@ -254,6 +256,17 @@ public:
     syncLog_.replay = std::move(path);
   }
 
+  // The C++ compile of the foreign bridge a module with CallForeign needs (VmForeignBridge.h): the `--link-arg`
+  // libraries, sources and include paths of the C functions it calls. A run of such a module builds the bridge before
+  // its first instruction, so a missing compiler or header is an error of the run, not a fault in the middle of it.
+  void setForeignLinkArgs(std::vector<std::string> linkArgs) {
+    foreignLinkArgs_ = std::move(linkArgs);
+  }
+  // Where compiled bridges are cached (empty: PRIMEC_VM_BRIDGE_DIR, else a directory under the system temp directory).
+  void setForeignBridgeCacheDir(std::string directory) {
+    foreignBridgeCacheDir_ = std::move(directory);
+  }
+
   bool execute(const IrModule &module, uint64_t &result, std::string &error, uint64_t argCount = 0) const;
   bool execute(const IrModule &module,
                uint64_t &result,
@@ -270,7 +283,13 @@ public:
 
 private:
   const vm_detail::VmSyncLogPaths *syncLogOrNull() const;
+  // The bridge of a module that calls foreign functions (null for any other); false with `error` when it cannot be built.
+  bool prepareForeignBridge(const IrModule &module,
+                            std::unique_ptr<VmForeignBridge> &bridge,
+                            std::string &error) const;
 
+  std::vector<std::string> foreignLinkArgs_;
+  std::string foreignBridgeCacheDir_;
   VmOutputSink outputSink_{};
   const std::atomic<bool> *cancelFlag_ = nullptr;
   std::optional<uint64_t> scheduleSeed_;

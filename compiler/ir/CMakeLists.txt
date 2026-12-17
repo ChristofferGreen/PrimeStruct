@@ -43,7 +43,7 @@ set(PRIMESTRUCT_IR_SOURCES
 
 # IR container pieces a runtime-only host needs: bytecode (de)serialization and
 # VM-target validation. Deliberately free of parser/semantics/lowerer code.
-add_library(primec_ir_core_lib src/IrCfg.cpp src/IrForeignLink.cpp src/IrForeignValidation.cpp src/IrLinkFiles.cpp src/IrLinker.cpp src/IrLocalEscape.cpp src/IrModulePrinter.cpp src/IrSerializer.cpp src/IrValidation.cpp
+add_library(primec_ir_core_lib src/IrCfg.cpp src/IrForeignLink.cpp src/ForeignCallCode.cpp src/ForeignCppImports.cpp src/IrForeignValidation.cpp src/IrLinkFiles.cpp src/IrLinker.cpp src/IrLocalEscape.cpp src/IrModulePrinter.cpp src/IrSerializer.cpp src/IrValidation.cpp
             src/IrVirtualRegisterLowering.cpp)
 target_include_directories(primec_ir_core_lib PUBLIC
   ${PRIMESTRUCT_PUBLIC_INCLUDE_DIRS})
