@@ -431,10 +431,13 @@ or a semicolon if you intended to index.
   `[function_address("/name") return<u64> effects(none)]` definition; a call of `u64` there converts to the `CFn` as if
   written `CFn2<...>{[address] value}`. The function takes and returns scalars (`i32`, `i64`, `u64`, `bool`, ...), and a
   pointer parameter of the C signature (`RawPointer<...>`) arrives as its `u64` address, so a C library can call back
-  with its own state pointer; floats are not passed yet. C calls the function through a trampoline that exists on
-  `optexe` and on arm64 `native`: it may call it only while the foreign call it was passed to runs, and on the calling
-  thread. A callback has no state, so a lambda there is rejected (`a C callback cannot be a lambda or closure ...`),
-  capturing or not: state travels in a pointer argument the library hands back.
+  with its own state pointer; `f32` and `f64` parameters and results work too (`CFn2<f64, f64, f64>`). A lambda that captures nothing, written as
+  an argument of an extern function, is a callback: it becomes a function of its own and the argument the address of that
+  function, so `/mylib/c_apply([]([i32] a, [i32] b) { return(a + b) }, 3, 4)` needs no named function. C calls the
+  function through a trampoline that exists on `optexe`, on arm64 `native` and on the VM: it may call it only while the
+  foreign call it was passed to runs, and on the calling thread. A callback has no state, so a lambda that captures
+  anything is rejected (`a C callback cannot be a lambda or closure ...`): state travels in a pointer argument the
+  library hands back.
 - **`unsafe`:** marks a definition body as an unsafe scope. Aliasing rules are relaxed within the body, and
   `Reference<T>` bindings may use pointer-like initializers (`Pointer<T>`/`Reference<T>` values, including pointer
   arithmetic) when the pointee type matches. References created there must not escape the unsafe scope.

@@ -201,6 +201,16 @@ extern "C" int32_t c_text_free_count() {
 extern "C" int32_t c_apply(int32_t (*callback)(int32_t, int32_t), int32_t a, int32_t b) {
   return callback(a, b);
 }
+extern "C" double c_apply_f64(double (*callback)(double, double), double a, double b) {
+  return callback(a, b);
+}
+extern "C" float c_apply_f32(float (*callback)(float, float), float a, float b) {
+  return callback(a, b);
+}
+extern "C" double
+c_apply_mixed(double (*callback)(int32_t, double, float), int32_t a, double b, float d) {
+  return callback(a, b, d);
+}
 extern "C" int32_t c_fold(int32_t (*callback)(int32_t, int32_t), int32_t count) {
   int32_t acc = 0;
   for (int32_t i = 1; i <= count; ++i) {

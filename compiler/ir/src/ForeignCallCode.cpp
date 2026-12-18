@@ -233,6 +233,10 @@ std::string widenCallbackValue(IrForeignValueKind kind, const std::string &expre
   case IrForeignValueKind::I32:
   case IrForeignValueKind::I64:
     return "static_cast<uint64_t>(static_cast<int64_t>(" + expression + "))";
+  case IrForeignValueKind::F32:
+    return "ps_slot_f32(" + expression + ")";
+  case IrForeignValueKind::F64:
+    return "ps_slot_f64(" + expression + ")";
   case IrForeignValueKind::Bool:
     return "(" + expression + " ? 1u : 0u)";
   case IrForeignValueKind::Pointer:
@@ -244,6 +248,10 @@ std::string widenCallbackValue(IrForeignValueKind kind, const std::string &expre
 
 std::string narrowCallbackValue(IrForeignValueKind kind, const std::string &expression) {
   switch (kind) {
+  case IrForeignValueKind::F32:
+    return "ps_f32(" + expression + ")";
+  case IrForeignValueKind::F64:
+    return "ps_f64(" + expression + ")";
   case IrForeignValueKind::Bool:
     return "(" + expression + " != 0)";
   case IrForeignValueKind::Pointer:

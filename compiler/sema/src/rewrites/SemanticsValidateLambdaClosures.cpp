@@ -1,4 +1,5 @@
 #include "rewrites/SemanticsValidateLambdaClosures.h"
+#include "rewrites/SemanticsLambdaNameCollection.h"
 
 #include "definitions/SemanticsFunctionRoutines.h"
 #include "rewrites/SemanticsValidateFunctionForwarders.h"
@@ -98,94 +99,6 @@ bool isResultHelperCall(const Expr &expr) {
     return expr.name() == "map" || expr.name() == "and_then" || expr.name() == "map2";
   }
   return false;
-}
-
-// Variables a lambda body reads (names only, not calls).
-void collectValueNames(const Expr &expr, NameSet &out) {
-  if (expr.kind() == Expr::Kind::Name) {
-    out.insert(expr.name());
-    return;
-  }
-  for (const Expr &arg : expr.args()) {
-    collectValueNames(arg, out);
-  }
-  for (const Expr &arg : expr.bodyArguments()) {
-    collectValueNames(arg, out);
-  }
-}
-
-// Names a lambda body reads (variables and bare calls), for `[=]`/`[&]`.
-void collectUsedNames(const Expr &expr, NameSet &out) {
-  if (expr.kind() == Expr::Kind::Name) {
-    out.insert(expr.name());
-    return;
-  }
-  if (expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding && !expr.isLambda &&
-      expr.name().find('/') == std::string::npos) {
-    out.insert(expr.name());
-  }
-  for (const Expr &arg : expr.args()) {
-    collectUsedNames(arg, out);
-  }
-  for (const Expr &arg : expr.bodyArguments()) {
-    collectUsedNames(arg, out);
-  }
-}
-
-// Identifiers inside a type or template-argument text (`Reference<Pair<T, i32>>` yields Reference, Pair, T, i32).
-void collectTextIdentifiers(const std::string &text, NameSet &out) {
-  size_t start = std::string::npos;
-  for (size_t i = 0; i <= text.size(); ++i) {
-    const bool identChar =
-        i < text.size() && (std::isalnum(static_cast<unsigned char>(text[i])) || text[i] == '_');
-    if (identChar) {
-      if (start == std::string::npos) {
-        start = i;
-      }
-    } else if (start != std::string::npos) {
-      out.insert(text.substr(start, i - start));
-      start = std::string::npos;
-    }
-  }
-}
-
-// Every identifier a lambda writes in a type position: transforms (parameter, local and capture types), template
-// arguments of calls, and names. A lambda in a generic definition needs the definition's type parameters among its
-// own template parameters exactly when it writes one of them.
-void collectTypeIdentifiers(const Expr &expr, NameSet &out) {
-  for (const Transform &transform : expr.transforms()) {
-    collectTextIdentifiers(transform.name, out);
-    for (const std::string &arg : transform.templateArgs) {
-      collectTextIdentifiers(arg, out);
-    }
-  }
-  for (const std::string &arg : expr.templateArgs()) {
-    collectTextIdentifiers(arg, out);
-  }
-  if (expr.kind() == Expr::Kind::Call || expr.kind() == Expr::Kind::Name) {
-    collectTextIdentifiers(expr.name(), out);
-  }
-  for (const Expr &arg : expr.args()) {
-    collectTypeIdentifiers(arg, out);
-  }
-  for (const Expr &arg : expr.bodyArguments()) {
-    collectTypeIdentifiers(arg, out);
-  }
-  for (const Expr &init : expr.lambdaInitCaptures()) {
-    collectTypeIdentifiers(init, out);
-  }
-}
-
-void collectBoundNames(const Expr &expr, NameSet &out) {
-  if (expr.isBinding) {
-    out.insert(expr.name());
-  }
-  for (const Expr &arg : expr.args()) {
-    collectBoundNames(arg, out);
-  }
-  for (const Expr &arg : expr.bodyArguments()) {
-    collectBoundNames(arg, out);
-  }
 }
 
 class LambdaClosureRewriter {
@@ -298,6 +211,13 @@ public:
       return false;
     }
     generateFunctionForwarders(program_, structPaths_, generated_);
+    for (const Definition &def : program_.definitions) {
+      for (const Transform &transform : def.transforms) {
+        if (transform.name == "extern") {
+          externLeaves_.insert(def.name);
+        }
+      }
+    }
     const size_t originalCount = program_.definitions.size();
     for (size_t index = 0; index < originalCount; ++index) {
       // Copy out: generated definitions are appended to program_.definitions while this one is rewritten.
@@ -427,7 +347,17 @@ private:
     }
     const bool resultHelper = isResultHelperCall(expr);
     NameSet scoped = visible;
+    const bool externCall = isExternCall(expr);
     for (Expr &arg : expr.mutableArgsSpan()) {
+      if (externCall && arg.isLambda) {
+        bool converted = false;
+        if (!cCallbackFromLambda(arg, scoped, converted)) {
+          return false;
+        }
+        if (converted) {
+          continue;
+        }
+      }
       if (!rewriteExpr(arg, scoped, resultHelper)) {
         return false;
       }
@@ -459,6 +389,96 @@ private:
       return true;
     }
     return rewriteList(expr.mutableBodyArguments(), scoped);
+  }
+
+  bool isExternCall(const Expr &expr) const {
+    if (expr.kind() != Expr::Kind::Call || expr.isBinding || expr.isMethodCall ||
+        externLeaves_.empty()) {
+      return false;
+    }
+    const size_t slash = expr.name().rfind('/');
+    return externLeaves_.count(slash == std::string::npos ? expr.name()
+                                                          : expr.name().substr(slash + 1)) > 0;
+  }
+
+  // A lambda that captures nothing, passed to an `[extern]` function, is a C callback: it becomes a function of its
+  // own and the argument the address of that function, as if written `[function_address("/name")]` by hand. A
+  // capturing lambda stays a closure, which the callback conversion rejects (a C function pointer has no state).
+  bool cCallbackFromLambda(Expr &lambda, const NameSet &visible, bool &converted) {
+    converted = false;
+    if (!lambda.templateArgs().empty() || !lambda.lambdaInitCaptures().empty() ||
+        !lambda.lambdaCaptures().empty() || !enclosingTypeParamsNamedBy(lambda).empty()) {
+      return true;
+    }
+    std::vector<Capture> captures;
+    if (!collectCaptures(lambda, visible, captures)) {
+      return false;
+    }
+    if (!captures.empty()) {
+      return true;
+    }
+    NameSet inner = visible;
+    for (const Expr &param : lambda.args()) {
+      inner.insert(param.name());
+    }
+    if (!lambda.bodyArguments().empty() && !rewriteList(lambda.mutableBodyArguments(), inner)) {
+      return false;
+    }
+    std::string ownerLeaf = currentDef_->name;
+    for (char &ch : ownerLeaf) {
+      if (!std::isalnum(static_cast<unsigned char>(ch)) && ch != '_') {
+        ch = '_';
+      }
+    }
+    const std::string name = ownerLeaf + "__cfn" + std::to_string(counter_++);
+    Definition function;
+    function.name = name;
+    function.namespacePrefix = closureNamespace_;
+    function.fullPath = closureNamespace_ + "/" + name;
+    function.sourceLine = lambda.sourceLine;
+    function.sourceColumn = lambda.sourceColumn;
+    bool declaresEffects = false;
+    for (const Transform &transform : lambda.transforms()) {
+      declaresEffects = declaresEffects || transform.name == "effects";
+    }
+    if (!declaresEffects) {
+      for (const Transform &transform : currentDef_->transforms) {
+        if (transform.name == "effects" || transform.name == "capabilities" ||
+            transform.name == "unsafe") {
+          function.transforms.push_back(transform);
+        }
+      }
+    }
+    for (const Transform &transform : lambda.transforms()) {
+      if (transform.name == "return" || transform.name == "effects") {
+        function.transforms.push_back(transform);
+      }
+    }
+    function.parameters = lambda.args();
+    function.statements = std::move(lambda.mutableBodyArguments());
+    for (const Expr &stmt : function.statements) {
+      if (stmt.kind() == Expr::Kind::Call && stmt.name() == "return" && !stmt.isMethodCall) {
+        function.hasReturnStatement = true;
+        if (!stmt.args().empty()) {
+          function.returnExpr = stmt.args().front();
+        }
+      }
+    }
+    const std::string getterPath = "/" + name + "_address";
+    if (!parseGeneratedDefinitions(
+            functionAddressGetterText(getterPath, function.fullPath), generated_, error_)) {
+      return false;
+    }
+    generated_.push_back(std::move(function));
+    Expr call;
+    call.setKind(Expr::Kind::Call);
+    call.setName(getterPath);
+    call.setNamespacePrefix(lambda.namespacePrefix());
+    call.sourceLine = lambda.sourceLine;
+    call.sourceColumn = lambda.sourceColumn;
+    lambda = std::move(call);
+    converted = true;
+    return true;
   }
 
   bool fail(const Expr &at, const std::string &message) {
@@ -1133,6 +1153,7 @@ private:
   NameSet mutableNames_;
   NameSet referenceNames_;
   NameSet refCaptures_;
+  NameSet externLeaves_;
   size_t counter_ = 0;
 };
 

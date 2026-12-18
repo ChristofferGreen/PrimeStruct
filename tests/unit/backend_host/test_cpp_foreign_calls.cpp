@@ -500,7 +500,9 @@ TEST_CASE("native on arm64 marshals c_str, byte slices and takeCStr like optexe"
                                "c_slices.prime",
                                "c_owned.prime",
                                "opaque_handle.prime",
-                               "c_callbacks.prime"};
+                               "c_callbacks.prime",
+                               "c_callback_lambda.prime",
+                               "c_callbacks_float.prime"};
   for (const char *name : names) {
     CAPTURE(std::string(name));
     const std::string program = scratch(std::string("native_c_boundary_") + name);
@@ -563,15 +565,30 @@ TEST_CASE("a C library calls back a named PrimeStruct function through a CFn par
   CHECK(run(quoted(program) + " > /dev/null") == 0);
 }
 
-TEST_CASE("a C callback cannot be a lambda, capturing or not") {
-  for (const char *name : {"c_callback_capture.prime", "c_callback_lambda.prime"}) {
-    CAPTURE(std::string(name));
-    const CompileResult compiled =
-        compile("optexe", fixture(name), scratch(std::string("rejected_") + name));
-    CHECK(compiled.status != 0);
-    CHECK(compiled.diagnostics.find("a C callback cannot be a lambda or closure") !=
-          std::string::npos);
-  }
+TEST_CASE(
+    "a lambda that captures nothing is a C callback on optexe, one that captures is rejected") {
+  const std::string program = scratch("c_callback_lambda_optexe");
+  const CompileResult compiled = compile("optexe",
+                                         fixture("c_callback_lambda.prime"),
+                                         program,
+                                         " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+  const CompileResult rejected =
+      compile("optexe", fixture("c_callback_capture.prime"), scratch("rejected_capture"));
+  CHECK(rejected.status != 0);
+  CHECK(rejected.diagnostics.find("a C callback cannot be a lambda or closure") !=
+        std::string::npos);
+}
+
+TEST_CASE("a C callback takes and returns f32 and f64 on optexe") {
+  const std::string program = scratch("c_callbacks_float_optexe");
+  const CompileResult compiled = compile("optexe",
+                                         fixture("c_callbacks_float.prime"),
+                                         program,
+                                         " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
 }
 
 TEST_CASE("a c_str argument that holds a NUL byte stops the program before C reads it") {
@@ -648,6 +665,12 @@ TEST_CASE("the VM gives the exit codes optexe gives for the layout(c) call fixtu
 TEST_CASE("the VM passes named functions to C as callbacks") {
   const std::string out = scratch("vm_callbacks.out");
   CHECK_MESSAGE(runOnVm("c_callbacks.prime", out) == 0, readFile(out));
+}
+
+TEST_CASE("the VM passes lambdas and float callbacks to C") {
+  const std::string out = scratch("vm_callbacks_lambda_float.out");
+  CHECK_MESSAGE(runOnVm("c_callback_lambda.prime", out) == 0, readFile(out));
+  CHECK_MESSAGE(runOnVm("c_callbacks_float.prime", out) == 0, readFile(out));
 }
 
 TEST_CASE("a fault inside a C callback ends the VM run without entering the VM again") {

@@ -3489,6 +3489,7 @@ are left unarchived.
 | TODO-7929 | `assign(at(items, i), s)` and `assign(s, at(items, i))` for a flat `layout(c)` struct in C layout | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7930 | `assign(at(items, i), s)` on an `array<S>` of plain structs is silently ignored (VM, native, optexe) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7931 | optexe foreign call with marshalled pointers and a result declared a variable a `goto` jumps over | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7932 | Pass non-capturing lambdas and float parameters/results to C callbacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7933 | Pass C callbacks to foreign functions on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7934 | Run foreign calls under the VM debugger and `primevm --debug-json` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 

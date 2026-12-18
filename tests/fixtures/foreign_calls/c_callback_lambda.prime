@@ -47,5 +47,7 @@ count_up_address() {}
 
 [unsafe, effects(ffi), return<int>]
 main() {
-  return(/mylib/c_apply([]([i32] a, [i32] b) { return(a + b) }, 3, 4))
+  if(/mylib/c_apply([]([i32] a, [i32] b) { return(a + b) }, 3, 4) != 7) { return(1) }
+  if(/mylib/c_fold([]([i32] acc, [i32] item) { return(acc + item * 2) }, 4) != 20) { return(2) }
+  return(0)
 }

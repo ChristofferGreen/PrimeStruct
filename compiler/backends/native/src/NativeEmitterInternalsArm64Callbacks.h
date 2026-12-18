@@ -104,17 +104,33 @@ inline void Arm64Emitter::emitCallbackRuntime(const std::vector<size_t> &functio
                                             static_cast<uint8_t>(9 + pair * 2),
                                             96 + pair * 16));
       }
+      uint8_t integerRegister = 0;
+      uint8_t floatRegister = 0;
       for (size_t p = 0; p < count; ++p) {
-        if (const uint32_t extend =
-                foreign_arm64::extendWord(kinds[p + 1], static_cast<uint8_t>(p));
-            extend != 0) {
-          emit(extend);
+        const IrForeignValueKind kind = kinds[p + 1];
+        uint8_t source = 15;
+        if (kind == IrForeignValueKind::F32) {
+          emit(0x1E260000u | (static_cast<uint32_t>(floatRegister++) << 5) |
+               source); // FMOV W15, Sn
+        } else if (kind == IrForeignValueKind::F64) {
+          emit(0x9E660000u | (static_cast<uint32_t>(floatRegister++) << 5) |
+               source); // FMOV X15, Dn
+        } else {
+          source = integerRegister++;
+          if (const uint32_t extend = foreign_arm64::extendWord(kind, source); extend != 0) {
+            emit(extend);
+          }
         }
         emitSubRegImm(ValueStack, ValueStack, 16);
-        emit(encodeStrRegBase(static_cast<uint8_t>(p), ValueStack, 0));
+        emit(encodeStrRegBase(source, ValueStack, 0));
       }
       emit(encodeBl(static_cast<int32_t>(functionOffsets[f]) -
                     static_cast<int32_t>(currentWordIndex())));
+      if (kinds.front() == IrForeignValueKind::F32) {
+        emit(0x1E270000u); // FMOV S0, W0
+      } else if (kinds.front() == IrForeignValueKind::F64) {
+        emit(0x9E670000u); // FMOV D0, X0
+      }
       for (uint8_t pair = 0; pair < 4; ++pair) {
         emit(arm64_callbacks::floatPairWord(true,
                                             static_cast<uint8_t>(8 + pair * 2),

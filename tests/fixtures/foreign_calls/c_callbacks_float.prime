@@ -1,0 +1,22 @@
+import /std/ffi/*
+
+[namespace extern(abi="c")]
+mylib {
+  [return<f64>]
+  c_apply_f64([CFn2<f64, f64, f64>] callback, [f64] a, [f64] b) {}
+  [return<f32>]
+  c_apply_f32([CFn2<f32, f32, f32>] callback, [f32] a, [f32] b) {}
+  [return<f64>]
+  c_apply_mixed([CFn3<f64, i32, f64, f32>] callback, [i32] a, [f64] b, [f32] d) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  if(/mylib/c_apply_f64([]([f64] a, [f64] b) { return(a * b + 0.5) }, 3.0, 4.0) != 12.5) { return(1) }
+  if(/mylib/c_apply_f32([]([f32] a, [f32] b) { return(a - b) }, 10.0f32, 2.5f32) != 7.5f32) { return(2) }
+  [f64] mixed{/mylib/c_apply_mixed([]([i32] a, [f64] b, [f32] d) {
+    return(convert<f64>(a) + b * 2.0 + convert<f64>(d))
+  }, 1, 2.5, 0.25f32)}
+  if(mixed != 6.25) { return(3) }
+  return(0)
+}

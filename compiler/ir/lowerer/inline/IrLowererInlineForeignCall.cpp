@@ -101,7 +101,7 @@ bool isCFunctionInstance(const InlineCallContext &context, const std::string &ty
 }
 
 // The C signature of a `CFn` instance as the import spells it: the kinds of the return type and the parameters (an
-// `IrForeignValueKind` number each), separated by commas. Floats are not passed to a callback yet.
+// `IrForeignValueKind` number each), separated by commas.
 bool callbackSignature(const InlineCallContext &context,
                        const std::string &typeName,
                        std::string &signature) {
@@ -117,7 +117,7 @@ bool callbackSignature(const InlineCallContext &context,
     } else {
       kind = foreignScalarKind(foreignAliasTarget(argument));
     }
-    if (!kind.has_value() || *kind == IrForeignValueKind::F32 || *kind == IrForeignValueKind::F64) {
+    if (!kind.has_value()) {
       context.error =
           "a C callback cannot take or return " + argument + " yet: " + context.callee.fullPath;
       return false;
