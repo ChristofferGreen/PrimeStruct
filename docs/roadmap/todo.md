@@ -1127,9 +1127,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: named-function callbacks with the integer, bool and pointer signatures `optexe` accepts; lambdas and floats stay with TODO-7932.
 
-- [ ] TODO-7934: Run foreign calls under the VM debugger and `primevm --debug-json`
+- [~] TODO-7934: Run foreign calls under the VM debugger and `primevm --debug-json`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7625
   - parallel_track: ffi-vm
