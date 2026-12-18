@@ -89,7 +89,9 @@ explicit `utf8`/`ascii` suffix.** `ascii` enforces 7-bit ASCII (the compiler rej
   - `{...}` holds runtime code for definition bodies and value blocks for binding initializers. Binding initializers
     evaluate the block and use its resulting value (last item or `return(value)`); value construction uses brace
     constructor forms, including multi-field construction (e.g., `[T] name{T{arg1, arg2}}`). `Type(...)` is ordinary
-    execution/call syntax and is not construction.
+    execution/call syntax and is not construction. A value block may hold `loop`, `while`, `for` and `repeat`
+    statements before its value (they run in order, then the last item yields the value); a loop as the last item is
+    not a value and is rejected ("loop is only supported as a statement").
   - Bindings are only valid inside definition bodies or parameter lists; top-level bindings are rejected.
 - **Draft variadic argument packs (parser + call semantics + read-only body API + spread call-lowering landed;
   backend/runtime materialization is now partial):** to support stdlib-owned `vector`/`map` implementations without

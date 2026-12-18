@@ -7,9 +7,9 @@ resolution note in `docs/roadmap/todo_finished.md` and delete its section
 here - this file only ever tracks OPEN tasks' history, same
 open-work-only scope rule as `docs/roadmap/todo.md` itself.
 
-## TODO-7954
+## TODO-7956
 
-- 2026-12-18 (split from TODO-7719): the quantifiers and `->` work in bodies, but the contract half did not fit. `require(...)` and `ensure(...)` arguments are strings, and `HirContractClauses.cpp` accepts only one comparison of integer literals, parameters, `count(parameter)` and `result` (`classifyContractOperand`); any other `require` text is dropped without a check and any other `ensure` text is an error. A quantifier clause needs the clause parsed, validated and emitted as an expression, which is a change of the contract subsystem and not of the quantifier feature. Landed: the lexer, parser, `->` operator, `rewriteQuantifiers` and value blocks that hold loops; open: TODO-7954.
+- 2026-12-18 (split from TODO-7719): the quantifiers and `->` work in bodies, but the contract half did not fit. `require(...)` and `ensure(...)` arguments are strings, and `HirContractClauses.cpp` accepts only one comparison of integer literals, parameters, `count(parameter)` and `result` (`classifyContractOperand`); any other `require` text is dropped without a check and any other `ensure` text is an error. A quantifier clause needs the clause parsed, validated and emitted as an expression, which is a change of the contract subsystem and not of the quantifier feature. Landed: the lexer, parser, `->` operator, `rewriteQuantifiers` and value blocks that hold loops; open: TODO-7956.
 
 ## TODO-6306
 

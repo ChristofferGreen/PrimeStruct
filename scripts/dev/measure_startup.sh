@@ -251,7 +251,14 @@ if [[ $OPEN -eq 0 ]]; then
   images_of "$WORK/libraries.txt" "$EXE"
   LIBRARIES="$(wc -l <"$WORK/libraries.txt" | tr -d ' ')"
   if [[ -n "$REFERENCE" ]]; then
-    images_of "$WORK/reference_libraries.txt" "$REFERENCE"
+    # The reference is a program built a moment ago, so its first launch pays the system's first-load assessment of new
+    # code, and a launch that dyld logs only in part (one gate run saw 694 images against 1177 for a complete one, and
+    # counted 483 images "extra") would make the app look heavy. Launch it once and discard that, then count the images
+    # of two launches together: an image the reference loads in either counts as the reference's.
+    images_of "$WORK/reference_warmup.txt" "$REFERENCE"
+    images_of "$WORK/reference_first.txt" "$REFERENCE"
+    images_of "$WORK/reference_second.txt" "$REFERENCE"
+    sort -u "$WORK/reference_first.txt" "$WORK/reference_second.txt" >"$WORK/reference_libraries.txt"
     # The executables themselves differ by name; every other image the app loads and the reference does not counts.
     comm -13 "$WORK/reference_libraries.txt" "$WORK/libraries.txt" | grep -vxF "$EXE" >"$WORK/extra_libraries.txt" || true
     EXTRA="$(wc -l <"$WORK/extra_libraries.txt" | tr -d ' ')"

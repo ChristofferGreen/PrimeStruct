@@ -179,8 +179,7 @@ of sync with them.
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
-| TODO-7954 | Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts | ready | verify-proptest |
-| TODO-7955 | Make `PrimeStruct_native_ui_startup_guard_editor` stable: it failed once in a loaded gate and alone, then passed | ready | native-ui |
+| TODO-7956 | Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts | ready | verify-proptest |
 | TODO-7720 | Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
@@ -1091,7 +1090,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
 
-- [ ] TODO-7954: Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts
+- [ ] TODO-7956: Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts
   - owner: ai
   - status: ready
   - created_at: 2026-12-18
@@ -1103,18 +1102,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a clause that is not `bool` or reads a non-pure call is a semantic error naming the clause
     - the existing comparison clauses keep their messages and tests
   - stop_rule: contract clause parsing, validation and lowering; the `[prove]` transforms are `TODO-7723`.
-
-- [ ] TODO-7955: Make `PrimeStruct_native_ui_startup_guard_editor` stable: it failed once in a loaded gate and alone, then passed
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-18
-  - phase: Native UI startup guard (`cmake/NativeUiStartupGuardTest.cmake`)
-  - scope: In the lang-a gate of 2026-12-18 (macOS 27.3, load average 40 to 70 at the start) the guard failed for PrimeScroll with "the launch loads 483 images the reference does not, more than 4" (1177 images against the reference's roughly 694), failed again when rerun alone minutes later, and passed on a later rerun (hello 17.5 s, editor 27 s) with no source change between. The same test passed in an earlier gate of the same tree. Find what makes a launch load 480 extra images (a Swift or system framework pulled in lazily by an OS background job, a Gatekeeper first-load assessment, or the reference program being measured under different conditions), and make the guard deterministic: measure against the reference in the same conditions, or retry the warm-up, but never raise `maxExtraImages`.
-  - acceptance:
-    - the root cause of the 483-image launch is named in the commit and the guard cannot fail on it
-    - 20 consecutive runs of `ctest -R PrimeStruct_native_ui_startup_guard` pass, also under a parallel build
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the startup guard test and its measurement only; reducing the app's real image count is a separate leaf.
 
 - [ ] TODO-7720: Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner
   - owner: ai
