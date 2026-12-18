@@ -180,6 +180,7 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
+| TODO-7953 | Make `PrimeStruct_acme_pebble_vm` pass under a loaded gate (ACME order fails with "transport error -1") | ready | tests |
 | TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | blocked | ffi-cpp |
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
@@ -1111,6 +1112,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
+
+- [ ] TODO-7953: Make `PrimeStruct_acme_pebble_vm` pass under a loaded gate (ACME order fails with "transport error -1")
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-18
+  - phase: test reliability, found by lang-b in the TODO-7886..7890 gate
+  - parallel_track: tests
+  - scope: In the full `./scripts/compile.sh --release` gate on 2026-12-18 `PrimeStruct_acme_pebble_vm` failed after 42.7 s (`test_acme.cpp:546: REQUIRE(server.waitFor("serving"))`, server log "acme: ordering a certificate failed (code -30): transport error -1", Pebble log "TLS handshake error from 127.0.0.1: EOF"); the same case passes alone in 2.9 s on the same build. Repro: run the full release gate, or `ctest --test-dir build-release -R acme_pebble_vm` while the suite runs in parallel. Find the race (fixed wait, handshake before Pebble is ready, port reuse) and remove it; do not raise a timeout.
+  - acceptance:
+    - `PrimeStruct_acme_pebble_vm` passes in three consecutive full release gates
+    - no timeout or retry limit is raised
+  - stop_rule: the ACME VM test and the VM TLS/transport path it exercises.
 
 - [ ] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
   - owner: ai
