@@ -373,8 +373,8 @@ or a semicolon if you intended to index.
   or no result) lowers to its arguments and one `CallForeign` of an `IrForeignImport` (abi, symbol, `lib`, `header`,
   parameter and result kinds); calls of one function share the import, narrow integer results are cut to their width,
   and a declaration is never lowered as a function. Any other parameter or result type is rejected at lowering
-  (`foreign parameter of type string is not a C-ABI value: /c_len`), as is `abi="cpp"` (`foreign call of abi cpp is
-  not supported yet`) and one symbol declared with two signatures. The optimized C++ emitters (`optcpp`,
+  (`foreign parameter of type string is not a C-ABI value: /c_len`), as is `abi="cpp"` without a `header` (`a foreign C++
+  declaration needs a header`) and one symbol declared with two signatures. The optimized C++ emitters (`optcpp`,
   `optexe`) run `CallForeign` as a direct call of the C function, with no wrapper: the generated source `#include`s each
   `header` named by an import, then declares every called function once as `extern "C"` from its signature (`int32_t`,
   `uint8_t`, `float`, `bool`, ...), so a header that declares a function with other types is a C++ compile error
@@ -422,6 +422,21 @@ or a semicolon if you intended to index.
   at its C offset and width (`StoreWidth`), `value.field` and `value.field = x` read and write them (`LoadWidth`), and
   `location(value)` and `location(value.field)` (also `value.inner.field`) are machine addresses a C function can use through `RawPointer<c_void>`.
   A nested field is built with its own `Type{...}`; `[S] b{a}`, `assign(b, a)` and `move(a)` of a whole struct (or a nested struct field) copy its bytes; a flat struct is passed by value to a call (the parameter is a byte copy, a real call receives the address) and returned from one (a block of bytes, a result block for a real call); `assign(b, make())` and a field of a call result copy or read the returned bytes; `Reference<S>` and `Pointer<S>` hold the machine address of the bytes, so a write through one reaches the referent and `assign(dereference(p), s)` copies bytes; foreign calls pass the address of a flat struct for a pointer parameter, the address a C function copies from for a by-value parameter, and a block C stores a by-value result into, and `read<S>`/`write<S>` of a typed `RawPointer<S>` copy the bytes, all with no marshalling; an `array<S>` keeps its elements as VM slots (the struct slot layout) and converts at the boundary: an element read into a C-layout local, a C-layout value stored into an element (`assign(at(items, i), c)`, also `assign(c, at(items, i))` the other way) and an element passed to a call are copied field by field, and `location` of an element is a diagnostic (a pointer to a flat struct always means its C bytes); a use through a field pointer, which the lowering cannot see, faults at run time on the slot resolver, never reading a wrong value. The VM and Wasm targets reject `--c-layout-structs`. On arm64 `native` a foreign call follows AAPCS64 (scalars, pointers, a struct by value in integer or floating-point registers, by a copy, or returned through x8), a C function comes from a `--link-arg <lib>.dylib`, and `x86_64` native reports that it has no foreign calls.
+- **`abi="cpp"` (C++ libraries, `optcpp`/`optexe`):** a declaration of a C++ function, constructor, method or
+  template instance. The `symbol` is the C++ expression the call becomes, and `header` (required) is included by the
+  generated source. A symbol without `$N` is called with the arguments (`cpplib::twice<int>` becomes
+  `cpplib::twice<int>(x)`); a symbol with `$0`, `$1`, ... places parameter N there, so
+  `static_cast<cpplib::Counter *>($0)->add($1)` is a method call, `new cpplib::Counter($0)` a constructor and
+  `delete static_cast<cpplib::Counter *>($0)` a destructor. A pointer is a `RawPointer<c_void>`; an
+  `[opaque handle destroy(fn)]` over the constructor and destructor declarations is the RAII class
+  (`docs/architecture/FfiPlan.md`, section 3.3). A `c_ptr_len` parameter is a pointer and a length, so
+  `std::string_view(static_cast<const char *>($0), $1)` and `std::span<const unsigned char>(static_cast<const unsigned
+  char *>($0), $1)` view PrimeStruct memory without a copy. A symbol that starts with `try> ` runs the expression
+  inside `ps_cpp_try`, one shared template helper defined once in the generated source: the call returns `0` when it
+  completed, `1` when a `std::exception` was thrown and `-1` for anything else, the expression's value goes to the
+  last parameter (a `RawPointer` to a scalar), and `try ` (no `>`) discards the value. A PrimeStruct function maps that
+  status to `Result<T, CppError>` (`/std/ffi`); a call that cannot throw uses a plain symbol and emits no `try`/`catch`.
+  The VM and native backends reject a C++ call (`a foreign function of abi cpp needs the optcpp or optexe emitters`).
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

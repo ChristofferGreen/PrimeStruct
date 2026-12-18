@@ -180,7 +180,7 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
-| TODO-7629 | Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe` | blocked | ffi-cpp |
+| TODO-7944 | Add the `layout(cpp_opaque)` surface and typed `Result`/view bridging over `abi="cpp"` symbol expressions | ready | ffi-cpp |
 | TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | blocked | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
@@ -229,7 +229,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1108,19 +1108,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [~] TODO-7629: Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe`
+- [ ] TODO-7944: Add the `layout(cpp_opaque)` surface (`cpp_type`, `cpp_ctor`, `cpp_dtor`, `cpp_method`) and typed `Result<T, CppError>` / `StringView` / `Slice<T>` / `Maybe<T>` bridging over the `abi="cpp"` symbol expressions
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-14
+  - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
-  - scope: Add `abi="cpp"` support in `primec` and `optcpp`/`optexe`: `[struct layout(cpp_opaque)]` classes with `cpp_type`, `cpp_ctor`/`cpp_dtor`/`cpp_move`/`cpp_copy` mapped to PrimeStruct lifecycle hooks, `const`/non-`const` methods mapped to non-`mut`/`[mut]`, explicit template instantiations, `Result<T, CppError>` exception marshaling via one shared compact `ps_cpp_try` helper (no per-call `try/catch` bloat), and zero-copy `std::string_view`/`std::span`/`std::optional` bridging. Verify against a deterministic in-repo C++20 fixture.
+  - scope: `abi="cpp"` is callable today through symbol expressions (`new ns::T($0)`, `static_cast<ns::T *>($0)->m($1)`, `try> expr`), an `[opaque handle]` for RAII and a hand-written status-to-`Result` function. Add the plan's declarative surface on top: `[extern(cpp_type="ns::T") struct layout(cpp_opaque)]` with `cpp_ctor`/`cpp_dtor`/`cpp_move`/`cpp_copy` members mapped to lifecycle hooks, `cpp_method="name"` (non-`mut` for `const`, `[mut]` otherwise, explicit template args), a `Result<T, CppError>` return that routes through `ps_cpp_try` and builds the Result in generated code, and `StringView`/`Slice<T>`/`Maybe<T>` parameters and results bridged to `std::string_view`/`std::span`/`std::optional` without the `c_ptr_len` spelling. Each form lowers to the same symbol expression the core uses.
   - acceptance:
-    - in-repo C++20 fixture (classes, RAII, `const`/`mut`, overloads, templates, `std::span`/`std::string_view`, throwing and `noexcept` methods) compiles and passes on `optexe`
-    - generated C++ output uses direct calls and the single shared `ps_cpp_try` helper with no unused symbol wrappers
+    - the `cpp_lib` fixture of the core is rewritten in the declarative surface with no `$N` expression and passes on `optexe`
+    - a method returning `Result<T, CppError>` needs no hand-written status function; a `noexcept` method emits no `try`
     - `./scripts/compile.sh --release` passes
-  - stop_rule: `primec` `abi="cpp"` frontend and compact `optcpp`/`optexe` lowering only; VM/Native C++ bridge and `primec-bindgen` C++ extraction are `TODO-7634`.
+  - stop_rule: the `abi="cpp"` frontend surface over the core's lowering only; VM/Native bridge and bindgen extraction stay in the bridge leaf.
 
 - [ ] TODO-7634: Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen`
   - owner: ai

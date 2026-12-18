@@ -1,3 +1,4 @@
+#include <cctype>
 #include "primec/ir/ForeignCallCode.h"
 
 #include "primec/ir/ForeignCppImports.h"
@@ -110,6 +111,33 @@ bool marshalPointer(const IrForeignImport &import,
 
 } // namespace
 
+std::string foreignCppExpression(const std::string &symbol, const std::vector<std::string> &args) {
+  if (symbol.find('$') == std::string::npos) {
+    std::string call = symbol + "(";
+    for (size_t i = 0; i < args.size(); ++i) {
+      call += (i == 0 ? "" : ", ") + args[i];
+    }
+    return call + ")";
+  }
+  std::string expression;
+  for (size_t i = 0; i < symbol.size(); ++i) {
+    if (symbol[i] != '$' || i + 1 >= symbol.size() ||
+        std::isdigit(static_cast<unsigned char>(symbol[i + 1])) == 0) {
+      expression.push_back(symbol[i]);
+      continue;
+    }
+    size_t end = i + 1;
+    size_t index = 0;
+    while (end < symbol.size() && std::isdigit(static_cast<unsigned char>(symbol[end])) != 0) {
+      index = index * 10 + static_cast<size_t>(symbol[end] - '0');
+      ++end;
+    }
+    expression += index < args.size() ? args[index] : "nullptr";
+    i = end - 1;
+  }
+  return expression;
+}
+
 bool buildForeignCall(const IrForeignImport &import,
                       const std::vector<std::string> &a,
                       bool resultRead,
@@ -120,7 +148,25 @@ bool buildForeignCall(const IrForeignImport &import,
     error = "a foreign call has the wrong argument count: " + import.symbol;
     return false;
   }
-  std::string call = "::" + import.symbol + "(";
+  // The symbol of a C++ declaration is the call expression itself (see foreignCppExpression).
+  const bool cpp = import.abi == "cpp";
+  std::string body = import.symbol;
+  char tryKind = 0;
+  if (cpp && body.rfind("try> ", 0) == 0) {
+    tryKind = '>';
+    body.erase(0, 5);
+  } else if (cpp && body.rfind("try ", 0) == 0) {
+    tryKind = ' ';
+    body.erase(0, 4);
+  }
+  const size_t outIndex = tryKind == '>' && !a.empty() ? a.size() - 1 : std::string::npos;
+  if (tryKind == '>' && a.empty()) {
+    error = "a C++ call that stores its result (try>) needs a last parameter to hold it: " +
+            import.symbol;
+    return false;
+  }
+  std::string outStorage;
+  std::vector<std::string> args;
   for (size_t i = 0; i < a.size(); ++i) {
     std::string argument;
     const std::string pointee =
@@ -134,15 +180,16 @@ bool buildForeignCall(const IrForeignImport &import,
     if (pointee.rfind("@=", 0) == 0) {
       argument = "(*reinterpret_cast<" + pointee.substr(pointee.rfind('/') + 1) +
                  " *>(static_cast<uintptr_t>(" + a[i] + ")))";
-      call += (i == 0 ? "" : ", ") + argument;
+      args.push_back(argument);
       continue;
     }
     if (pointee == "$") {
       // NUL-terminated text in the byte heap: its machine address, or null for the address 0.
       const std::string address = "psb" + std::to_string(i);
       out.declarations += "const uint64_t " + address + " = " + a[i] + ";";
-      call += (i == 0 ? "" : ", ") + std::string("PsForeignPointer{") + address +
-              " != 0 ? static_cast<void *>(ps_host_bytes(rt, " + address + ", 1)) : nullptr}";
+      args.push_back(std::string("PsForeignPointer{") + address +
+                     " != 0 ? static_cast<void *>(ps_host_bytes(rt, " + address +
+                     ", 1)) : nullptr}");
       continue;
     }
     if (!pointee.empty() && pointee.front() == '^') {
@@ -155,7 +202,7 @@ bool buildForeignCall(const IrForeignImport &import,
         }
         return false;
       }
-      call += (i == 0 ? "" : ", ") + std::string("PsForeignPointer{") + expression + "}";
+      args.push_back(std::string("PsForeignPointer{") + expression + "}");
       continue;
     }
     if (!pointee.empty() && (pointee.front() == '>' || pointee.front() == '=')) {
@@ -176,6 +223,10 @@ bool buildForeignCall(const IrForeignImport &import,
       out.copyOut += "if (" + address + " != 0) { " + marshalled.copyOut + " }";
       argument = "PsForeignPointer{" + address + " != 0 ? static_cast<void *>(&" + storage +
                  ") : nullptr}";
+      if (i == outIndex) {
+        outStorage = storage;
+        continue;
+      }
     } else {
       argument = foreignArgumentExpression(import.parameters[i], a[i]);
     }
@@ -183,9 +234,26 @@ bool buildForeignCall(const IrForeignImport &import,
       error = "optexe cannot pass a parameter of foreign function " + import.symbol + " yet";
       return false;
     }
-    call += (i == 0 ? "" : ", ") + argument;
+    if (i == outIndex) {
+      error = "the last parameter of C++ call " + import.symbol +
+              " (try>) must be a pointer to a scalar or a RawPointer, which receives the result";
+      return false;
+    }
+    args.push_back(argument);
   }
-  call += ")";
+  std::string call;
+  if (cpp) {
+    call = foreignCppExpression(body, args);
+    if (tryKind != 0) {
+      call = "ps_cpp_try([&] { " + (outStorage.empty() ? call : outStorage + " = " + call) + "; })";
+    }
+  } else {
+    call = "::" + import.symbol + "(";
+    for (size_t i = 0; i < args.size(); ++i) {
+      call += (i == 0 ? "" : ", ") + args[i];
+    }
+    call += ")";
+  }
   out.call = call;
   const bool returns = import.returnKind != IrForeignValueKind::Void && resultRead;
   if (returns) {

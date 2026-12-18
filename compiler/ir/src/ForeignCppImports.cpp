@@ -80,11 +80,15 @@ const char *foreignCType(IrForeignValueKind kind) {
 
 bool validateForeignImportsForCpp(const std::vector<IrForeignImport> &imports, std::string &error) {
   for (const IrForeignImport &import : imports) {
-    if (import.abi != "c") {
+    if (import.abi != "c" && import.abi != "cpp") {
       error = "optexe cannot call foreign function " + import.symbol + " of abi " + import.abi;
       return false;
     }
-    if (!isCIdentifier(import.symbol)) {
+    if (import.abi == "cpp" && import.header.empty()) {
+      error = "optexe needs a header for foreign C++ function " + import.symbol;
+      return false;
+    }
+    if (import.abi == "c" && !isCIdentifier(import.symbol)) {
       error = "optexe found a foreign symbol that is not a C identifier: " + import.symbol;
       return false;
     }
@@ -135,6 +139,7 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
   std::string prototypes;
   std::set<std::string> symbols;
   bool usesPointer = false;
+  bool usesCppTry = false;
   for (const IrForeignImport &import : imports) {
     const bool pointers = foreignImportHasPointer(import);
     usesPointer = usesPointer || pointers;
@@ -143,6 +148,11 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
     }
     if (import.symbol.rfind("__ps_", 0) == 0) {
       continue; // a primitive the emitter expands in place
+    }
+    if (import.abi == "cpp") {
+      // A C++ declaration is called as the expression it names; the header declares what it calls.
+      usesCppTry = usesCppTry || import.symbol.rfind("try", 0) == 0;
+      continue;
     }
     if (pointers && !import.header.empty()) {
       // The header says which type the pointer points to (`sqlite3 *`), which a `void *` prototype would contradict;
@@ -168,6 +178,14 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
     helper = "struct PsForeignPointer {\n  void *address;\n  template <typename T> operator T *() "
              "const {\n"
              "    return reinterpret_cast<T *>(address);\n  }\n};\n\n";
+  }
+  if (usesCppTry) {
+    // The one place a C++ exception becomes a status: 0, 1 for a std::exception, -1 for anything else thrown.
+    helper += "#include <exception>\n"
+              "template <typename F> int32_t ps_cpp_try(F &&body) {\n"
+              "  try {\n    body();\n    return 0;\n  } catch (const std::exception &) {\n    "
+              "return 1;\n  } catch (...) {\n"
+              "    return -1;\n  }\n}\n\n";
   }
   return includes + helper + "extern \"C\" {\n" + prototypes + "}\n\n";
 }

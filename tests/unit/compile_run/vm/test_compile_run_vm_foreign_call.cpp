@@ -102,11 +102,11 @@ main() {
   CHECK(out.find("  0: c c_twice(i32) -> i32\n") != std::string::npos);
 }
 
-TEST_CASE("a foreign call of abi cpp is rejected with a named diagnostic") {
+TEST_CASE("a foreign call of abi cpp without a header is rejected with a named diagnostic") {
   checkRejected("abi_cpp",
                 "[extern(abi=\"cpp\"), return<i32>]\ncxx_fn([i32] x) {}\n",
                 "cxx_fn(1)",
-                "foreign call of abi cpp is not supported yet: /cxx_fn");
+                "a foreign C++ declaration needs a header");
 }
 
 TEST_CASE("a string parameter of a foreign call is rejected with a named diagnostic") {

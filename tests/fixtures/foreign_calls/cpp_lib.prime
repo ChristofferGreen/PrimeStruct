@@ -1,0 +1,80 @@
+// Calls a C++20 library (cpp_lib.h): a class held by an RAII handle, const and mutating methods, overloads, a template,
+// std::string_view and std::span views over PrimeStruct memory, and a throwing method that becomes a Result.
+import /std/ffi/*
+import /std/result/*
+import /std/text/*
+import /std/text/view/*
+
+[namespace extern(abi="cpp", header="cpp_lib.h")]
+cpplib {
+  [extern(symbol="new cpplib::Counter($0)") return<Counter>]
+  counter_new([i32] start) {}
+
+  [extern(symbol="delete static_cast<cpplib::Counter *>($0)") return<void>]
+  counter_delete([RawPointer<c_void>] counter) {}
+
+  [extern(symbol="static_cast<const cpplib::Counter *>($0)->value()") return<i32>]
+  counter_value([RawPointer<c_void> ] counter) {}
+
+  [extern(symbol="static_cast<cpplib::Counter *>($0)->add($1)") return<void>]
+  counter_add([RawPointer<c_void>] counter, [i32] amount) {}
+
+  [extern(symbol="static_cast<cpplib::Counter *>($0)->add($1, $2)") return<void>]
+  counter_add_times([RawPointer<c_void>] counter, [i32] amount, [i32] times) {}
+
+  [extern(symbol="try> static_cast<const cpplib::Counter *>($0)->checkedDivide($1)") return<i32>]
+  counter_divide([RawPointer<c_void>] counter, [i32] divisor, [RawPointer<i32>] out) {}
+
+  [extern(symbol="cpplib::twice<int>") return<i32>]
+  twice_int([i32] value) {}
+
+  [extern(symbol="cpplib::countByte(std::string_view(static_cast<const char *>($0), $1), static_cast<char>($2))") return<u64>]
+  count_byte([c_ptr_len] text, [i32] byte) {}
+
+  [extern(symbol="cpplib::sumSpan(std::span<const unsigned char>(static_cast<const unsigned char *>($0), $1))") return<i32>]
+  sum_span([c_ptr_len] values) {}
+
+  [extern(symbol="cpplib::liveCount") return<i32>]
+  live_counters() {}
+
+  [opaque handle destroy(/cpplib/counter_delete)]
+  Counter() {}
+}
+
+[unsafe effects(ffi), return<Result<i32, CppError>>]
+checked_divide([RawPointer<c_void>] counter, [i32] divisor) {
+  [i32 mut] quotient{0}
+  [i32] status{/cpplib/counter_divide(counter, divisor, rawFrom<i32>(location(quotient)))}
+  if(status != 0) {
+    return(/std/result/error<i32, CppError>(CppError{[code] status}))
+  }
+  return(/std/result/ok<i32, CppError>(quotient))
+}
+
+[effects(none), return<i32>]
+quotient_or([Result<i32, CppError>] result, [i32] fallback) {
+  return(pick(result) {
+    ok(value) { value }
+    error(err) { fallback }
+  })
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  if(true) {
+    [/cpplib/Counter] counter{/cpplib/counter_new(10)}
+    if(/cpplib/live_counters() != 1) { return(1) }
+    /cpplib/counter_add(counter.raw(), 5)
+    /cpplib/counter_add_times(counter.raw(), 2, 3)
+    if(/cpplib/counter_value(counter.raw()) != 21) { return(2) }
+    if(/cpplib/twice_int(21) != 42) { return(3) }
+    if(quotient_or(checked_divide(counter.raw(), 0), -1) != -1) { return(4) }
+    if(quotient_or(checked_divide(counter.raw(), 3), -1) != 7) { return(6) }
+  }
+  [String] text{stringFrom("banana")}
+  [ReadSlice<u8>] bytes{text.view().bytes()}
+  if(/cpplib/count_byte(bytes, 97) != 3u64) { return(7) }
+  if(/cpplib/sum_span(bytes) != 98 + 97 + 110 + 97 + 110 + 97) { return(8) }
+  if(/cpplib/live_counters() != 0) { return(5) }
+  return(0)
+}

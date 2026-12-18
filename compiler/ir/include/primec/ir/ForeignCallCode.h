@@ -43,6 +43,10 @@ using ForeignCallbackPointer = std::function<bool(const std::string &signature,
 
 // Builds the call of `import` with the argument slot expressions `args` (one per parameter). `resultRead` says whether the
 // caller uses the result.
+// The C++ expression of a call of abi "cpp": `symbol` with each `$N` replaced by argument N (parameter N of the
+// declaration), or `symbol(args...)` when it has no `$N`.
+std::string foreignCppExpression(const std::string &symbol, const std::vector<std::string> &args);
+
 bool buildForeignCall(const IrForeignImport &import,
                       const std::vector<std::string> &args,
                       bool resultRead,

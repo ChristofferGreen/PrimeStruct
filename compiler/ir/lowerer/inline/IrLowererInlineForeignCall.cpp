@@ -274,8 +274,13 @@ bool describeForeignCall(const InlineCallContext &context,
   const Definition &callee = context.callee;
   auto &error = context.error;
   const semantics::ExternMetadata metadata = semantics::externMetadata(callee);
-  if (metadata.abi != "c") {
+  if (metadata.abi != "c" && metadata.abi != "cpp") {
     error = "foreign call of abi " + metadata.abi + " is not supported yet: " + callee.fullPath;
+    return false;
+  }
+  if (metadata.abi == "cpp" && metadata.header.empty()) {
+    error = "a foreign C++ declaration needs a header (the C++ emitters include it): " +
+            callee.fullPath;
     return false;
   }
   import.abi = metadata.abi;

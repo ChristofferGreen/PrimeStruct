@@ -34,6 +34,15 @@ std::string externArgumentsProblem(const Transform &external, bool allowSymbol) 
   if (!external.templateArgs.empty()) {
     return "extern takes named arguments, as in extern(symbol=\"name\", abi=\"c\")";
   }
+  // The symbol of a C++ declaration is the call expression (`ns::f`, `new ns::T($0)`, `static_cast<ns::T *>($0)->m($1)`).
+  bool cppAbi = false;
+  for (const auto &argument : external.arguments) {
+    std::string probeKey;
+    std::string probeValue;
+    if (splitKeyValue(argument, probeKey, probeValue) && probeKey == "abi" && probeValue == "cpp") {
+      cppAbi = true;
+    }
+  }
   std::vector<std::string> seen;
   for (const auto &argument : external.arguments) {
     std::string key;
@@ -46,7 +55,12 @@ std::string externArgumentsProblem(const Transform &external, bool allowSymbol) 
     }
     seen.push_back(key);
     if (key == "symbol" && allowSymbol) {
-      if (!isCIdentifier(value)) {
+      if (cppAbi) {
+        if (value.empty() || value.find_first_of("\n\r\"") != std::string::npos) {
+          return "extern symbol of a C++ declaration must be a non-empty C++ expression without "
+                 "quotes or line breaks";
+        }
+      } else if (!isCIdentifier(value)) {
         return "extern symbol must be a C identifier";
       }
     } else if (key == "abi") {

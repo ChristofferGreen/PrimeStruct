@@ -821,3 +821,38 @@ TEST_CASE("the VM debugger steps through foreign calls and the C function runs")
   CHECK(text.find("\"event\":\"stop\",\"reason\":\"Exit\"") != std::string::npos);
   CHECK(text.find("\"result\":0") != std::string::npos);
 }
+
+TEST_CASE(
+    "optexe calls a C++20 library: RAII class, overloads, template, views and a throwing method") {
+  const std::string program = scratch("cpp_lib_optexe");
+  const CompileResult compiled = compile("optexe", fixture("cpp_lib.prime"), program);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
+TEST_CASE(
+    "optcpp calls a C++ library directly and defines one shared ps_cpp_try, with no C prototype") {
+  const std::string source = scratch("cpp_lib_optcpp.cpp");
+  const CompileResult compiled = compile("optcpp", fixture("cpp_lib.prime"), source);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string text = readFile(source);
+  CHECK(text.find("#include \"cpp_lib.h\"\n") != std::string::npos);
+  CHECK(text.find("new cpplib::Counter(") != std::string::npos);
+  CHECK(text.find("->add(") != std::string::npos);
+  CHECK(text.find("cpplib::twice<int>(") != std::string::npos);
+  CHECK(text.find("std::string_view(static_cast<const char *>(") != std::string::npos);
+  // Exactly one helper definition, used only by the call that can throw; no `extern "C"` prototype for a C++ call.
+  const size_t helper = text.find("int32_t ps_cpp_try(");
+  REQUIRE(helper != std::string::npos);
+  CHECK(text.find("int32_t ps_cpp_try(", helper + 1) == std::string::npos);
+  CHECK(text.find("ps_cpp_try([&]") != std::string::npos);
+  CHECK(text.find("counter_new") == std::string::npos);
+}
+
+TEST_CASE("a C++ call is rejected on the VM and native backends with a named diagnostic") {
+  const std::string output = scratch("cpp_lib_vm.psir");
+  const CompileResult compiled = compile("vm", fixture("cpp_lib.prime"), output);
+  CHECK(compiled.status != 0);
+  CHECK(compiled.diagnostics.find("abi cpp needs the optcpp or optexe emitters") !=
+        std::string::npos);
+}
