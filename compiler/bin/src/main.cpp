@@ -26,6 +26,7 @@
 #include <chrono>
 #include <cstdint>
 #include <atomic>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -591,6 +592,20 @@ int main(int argc, char **argv) {
     options.skipSemanticProductForNonConsumingPath = true;
   }
   primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+  if (options.emitKind != "lib" && !options.libraryPaths.empty()) {
+    // The C code of the linked libraries: their foreign sections add to the program's own --link-arg list. A library
+    // that cannot be read is reported by the compile that loads it.
+    std::vector<primec::LoadedLibrary> libraries;
+    std::string libraryError;
+    if (primec::loadLibraries(options.libraryPaths, libraries, libraryError)) {
+      for (const std::string &arg : primec::libraryForeignLinkArgs(libraries)) {
+        if (std::find(options.linkArgs.begin(), options.linkArgs.end(), arg) ==
+            options.linkArgs.end()) {
+          options.linkArgs.push_back(arg);
+        }
+      }
+    }
+  }
   if (options.formatSource) {
     return primec::runFormatCommand(options, std::cout, std::cerr);
   }

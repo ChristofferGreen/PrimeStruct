@@ -1,0 +1,8 @@
+import</raw>
+
+namespace db {
+  [public unsafe effects(ffi) return<i32>]
+  db_add([i32] a, [i32] b) {
+    return(/raw/c_add(a, b))
+  }
+}

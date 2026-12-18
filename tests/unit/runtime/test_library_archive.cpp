@@ -259,6 +259,33 @@ TEST_CASE("library archive: a file written to disk reads back") {
   CHECK(error.find("cannot read") != std::string::npos);
 }
 
+TEST_CASE("library archive: the foreign section and target round trip, a pure library is any") {
+  LibraryArchiveContent content = sampleContent();
+  LibraryArchiveContent back;
+  std::string error;
+  REQUIRE_MESSAGE(deserializeLibraryArchive(bytesOf(content), expectations(), back, error), error);
+  CHECK(back.manifest.target == "any");
+  CHECK(back.foreignLinkArgs.empty());
+  content.manifest.target = libraryHostTarget();
+  content.foreignLinkArgs = {"/lib/c.cpp", "-I/lib", "-lz"};
+  REQUIRE_MESSAGE(deserializeLibraryArchive(bytesOf(content), expectations(), back, error), error);
+  CHECK(back.manifest.target == libraryHostTarget());
+  CHECK(back.foreignLinkArgs == content.foreignLinkArgs);
+}
+
+TEST_CASE(
+    "library archive: a foreign library of another target is refused with a rebuild message") {
+  LibraryArchiveContent content = sampleContent();
+  content.manifest.target = "riscv64-unknown-elsewhere";
+  content.foreignLinkArgs = {"/lib/c.cpp"};
+  LibraryArchiveContent back;
+  std::string error;
+  CHECK_FALSE(deserializeLibraryArchive(bytesOf(content), expectations(), back, error));
+  CHECK(error.find("built for target riscv64-unknown-elsewhere") != std::string::npos);
+  CHECK(error.find("this compiler targets " + libraryHostTarget()) != std::string::npos);
+  CHECK(error.find("rebuild the library") != std::string::npos);
+}
+
 TEST_CASE("sha256: published digests, whatever the update sizes") {
   CHECK(primec::sha256Hex("") ==
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");

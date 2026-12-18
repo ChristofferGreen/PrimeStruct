@@ -1,0 +1,5 @@
+[namespace extern(abi="c", header="mylib.h")]
+raw {
+  [public return<i32>]
+  c_add([i32] a, [i32] b) {}
+}

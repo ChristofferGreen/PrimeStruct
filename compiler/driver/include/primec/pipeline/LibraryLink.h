@@ -29,6 +29,10 @@ bool loadLibraries(const std::vector<std::string> &paths,
                    std::vector<LoadedLibrary> &out,
                    std::string &error);
 
+// The C++ compiler arguments the foreign code of the libraries needs (each library's foreign section, in library name
+// order, an argument given twice kept once), which a program that links them adds to its own `--link-arg`s.
+std::vector<std::string> libraryForeignLinkArgs(const std::vector<LoadedLibrary> &libraries);
+
 // What the import resolver needs of each loaded library.
 std::vector<LibraryInterfaceUnit>
 libraryInterfaceUnits(const std::vector<LoadedLibrary> &libraries);

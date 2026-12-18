@@ -1,0 +1,6 @@
+import</db>
+
+[unsafe effects(ffi) return<int>]
+main() {
+  return(/db/db_add(40, 2) - 42)
+}

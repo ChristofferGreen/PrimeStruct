@@ -134,6 +134,11 @@ bool functionHeader(const Definition &definition,
   } else if (isOperatorRewriteTargetPath(definition.fullPath)) {
     words.push_back("private");
   }
+  // A foreign function stays a declaration the importing program lowers at each call site: its `extern` transform is
+  // printed instead of the `imported` marker (buildItem).
+  if (const Transform *external = findTransform(definition.transforms, "extern")) {
+    words.push_back(declarationTransformText(*external));
+  }
   // `mut` and `static` decide how a method is called (a `mut` method needs a mutable receiver).
   for (const char *flag : {"static", "mut", "compute", "unsafe"}) {
     if (hasTransform(definition.transforms, flag)) {
@@ -423,7 +428,9 @@ bool buildItem(const Definition &definition,
     return false;
   }
   item.signatureText = functionText(definition, header, definition.fullPath);
-  header.push_back(importedWord(libraryName));
+  if (findTransform(definition.transforms, "extern") == nullptr) {
+    header.push_back(importedWord(libraryName));
+  }
   if (!item.summary.empty()) {
     header.push_back(summaryWord(item.summary));
   }

@@ -15,6 +15,10 @@ namespace primec {
 // The archive container version. A reader refuses another one.
 constexpr uint32_t LibraryArchiveFormatVersion = 1u;
 
+// The target triple of this compiler (`arm64-apple-darwin`), which a library with foreign (C) code records: that code
+// was compiled for one target, a pure PrimeStruct library is `any`.
+std::string libraryHostTarget();
+
 // A library the archive was linked with (a later slice records them; the first version has none).
 struct LibraryManifestDependency {
   std::string name;
@@ -46,6 +50,9 @@ struct LibraryManifest {
   std::string interfaceHash;
   // Sorted by name.
   std::vector<LibraryManifestDependency> libraries;
+  // `any` for a library of PrimeStruct code only; the target triple (libraryHostTarget) of one that holds foreign (C)
+  // declarations or calls. A compiler of another target refuses it with a rebuild diagnostic.
+  std::string target = "any";
 };
 
 // A `.prime` file of the module, for the debugger and the box view. `path` is relative to the root file's directory.
@@ -61,6 +68,10 @@ struct LibraryArchiveContent {
   std::string symbolsText;
   // Unoptimized, no entry point (`entryIndex` -1).
   IrModule code;
+  // The foreign section, present only in a library with foreign code: the C++ compiler arguments (`--link-arg`: C
+  // sources, libraries, include directories) the library was built with. A program that links the library compiles
+  // its foreign calls with them too, so it needs no `--link-arg` of its own for the library's C code.
+  std::vector<std::string> foreignLinkArgs;
   // Present only with `--with-sources`; sorted by path.
   bool hasSources = false;
   std::vector<LibraryArchiveSource> sources;
@@ -69,6 +80,7 @@ struct LibraryArchiveContent {
 // What a reader requires of an archive.
 struct LibraryArchiveExpectations {
   std::string compilerBuildId;
+  std::string target = libraryHostTarget();
   uint32_t irSchemaVersion = IrSchemaVersion;
 };
 

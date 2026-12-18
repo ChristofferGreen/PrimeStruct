@@ -62,6 +62,18 @@ bool loadLibraries(const std::vector<std::string> &paths,
   return true;
 }
 
+std::vector<std::string> libraryForeignLinkArgs(const std::vector<LoadedLibrary> &libraries) {
+  std::vector<std::string> args;
+  for (const LoadedLibrary &library : libraries) {
+    for (const std::string &arg : library.content.foreignLinkArgs) {
+      if (std::find(args.begin(), args.end(), arg) == args.end()) {
+        args.push_back(arg);
+      }
+    }
+  }
+  return args;
+}
+
 std::vector<LibraryInterfaceUnit>
 libraryInterfaceUnits(const std::vector<LoadedLibrary> &libraries) {
   std::vector<LibraryInterfaceUnit> units;

@@ -10,6 +10,26 @@
 #include <string_view>
 
 namespace primec {
+
+std::string libraryHostTarget() {
+#if defined(__aarch64__) || defined(_M_ARM64)
+  const char *arch = "arm64";
+#elif defined(__x86_64__) || defined(_M_X64)
+  const char *arch = "x86_64";
+#else
+  const char *arch = "unknown";
+#endif
+#if defined(__APPLE__)
+  return std::string(arch) + "-apple-darwin";
+#elif defined(__linux__)
+  return std::string(arch) + "-linux-gnu";
+#elif defined(_WIN32)
+  return std::string(arch) + "-windows";
+#else
+  return std::string(arch) + "-unknown";
+#endif
+}
+
 namespace {
 
 // "PSLIBAR" and a line feed.
@@ -96,6 +116,33 @@ bool isWord(const std::string &text) {
   });
 }
 
+std::string foreignBytes(const std::vector<std::string> &args) {
+  std::string out;
+  appendU32(out, static_cast<uint32_t>(args.size()));
+  for (const std::string &arg : args) {
+    appendU32(out, static_cast<uint32_t>(arg.size()));
+    out += arg;
+  }
+  return out;
+}
+
+bool parseForeign(std::string_view bytes, std::vector<std::string> &out) {
+  ByteReader reader(bytes);
+  uint32_t count = 0;
+  if (!reader.readU32(count)) {
+    return false;
+  }
+  for (uint32_t i = 0; i < count; ++i) {
+    uint32_t size = 0;
+    std::string_view arg;
+    if (!reader.readU32(size) || !reader.readBytes(size, arg)) {
+      return false;
+    }
+    out.emplace_back(arg);
+  }
+  return reader.atEnd();
+}
+
 std::string manifestText(const LibraryManifest &manifest) {
   std::string out(ManifestHeader);
   out += "\nname " + manifest.name + "\n";
@@ -112,6 +159,7 @@ std::string manifestText(const LibraryManifest &manifest) {
   out += "irschema " + std::to_string(manifest.irSchemaVersion) + "\n";
   out += "hash " + manifest.hashScheme + "\n";
   out += "interface " + manifest.interfaceHash + "\n";
+  out += "target " + manifest.target + "\n";
   for (const LibraryManifestDependency &library : manifest.libraries) {
     out += "library " + library.name + " " + library.interfaceHash + "\n";
   }
@@ -190,6 +238,7 @@ bool parseManifest(std::string_view text, LibraryManifest &out, std::string &err
   bool sawSchema = false;
   bool sawHash = false;
   bool sawInterface = false;
+  bool sawTarget = false;
   for (size_t i = 1; i < lines.size(); ++i) {
     const std::vector<std::string> parts = words(lines[i]);
     const std::string &key = parts.front();
@@ -229,6 +278,9 @@ bool parseManifest(std::string_view text, LibraryManifest &out, std::string &err
     } else if (key == "interface" && one && !sawInterface) {
       out.interfaceHash = parts[1];
       sawInterface = true;
+    } else if (key == "target" && one && !sawTarget) {
+      out.target = parts[1];
+      sawTarget = true;
     } else if (key == "library" && parts.size() == 3 && !parts[1].empty() && !parts[2].empty()) {
       out.libraries.push_back({parts[1], parts[2]});
     } else {
@@ -257,7 +309,7 @@ bool serializeLibraryArchive(const LibraryArchiveContent &content,
                              std::string &error) {
   LibraryManifest manifest = content.manifest;
   if (!isWord(manifest.name) || !isWord(manifest.compilerBuildId) || !isWord(manifest.hashScheme) ||
-      !isWord(manifest.interfaceHash)) {
+      !isWord(manifest.interfaceHash) || !isWord(manifest.target)) {
     error = "library manifest has an empty field or one with white space";
     return false;
   }
@@ -308,6 +360,9 @@ bool serializeLibraryArchive(const LibraryArchiveContent &content,
   sections.push_back({"interface", content.interfaceText});
   sections.push_back({"manifest", manifestText(manifest)});
   sections.push_back({"symbols", content.symbolsText});
+  if (!content.foreignLinkArgs.empty()) {
+    sections.push_back({"foreign", foreignBytes(content.foreignLinkArgs)});
+  }
   if (content.hasSources) {
     std::vector<LibraryArchiveSource> sources = content.sources;
     std::sort(sources.begin(),
@@ -428,6 +483,11 @@ bool deserializeLibraryArchive(const std::vector<uint8_t> &bytes,
             std::to_string(expected.irSchemaVersion) + RebuildHint;
     return false;
   }
+  if (out.manifest.target != "any" && out.manifest.target != expected.target) {
+    error = "library was built for target " + out.manifest.target + ", this compiler targets " +
+            expected.target + RebuildHint + " for it";
+    return false;
+  }
   if (out.manifest.hashScheme != "sha256") {
     error = "library uses the hash scheme `" + out.manifest.hashScheme +
             "`, which this compiler does not know" + RebuildHint;
@@ -449,6 +509,11 @@ bool deserializeLibraryArchive(const std::vector<uint8_t> &bytes,
   }
   if (out.code.entryIndex != -1) {
     return damaged(error, "its code has an entry point");
+  }
+  if (const Section *foreign = find("foreign")) {
+    if (!parseForeign(foreign->bytes, out.foreignLinkArgs)) {
+      return damaged(error, "its foreign section is cut short");
+    }
   }
   if (const Section *sources = find("sources")) {
     out.hasSources = true;

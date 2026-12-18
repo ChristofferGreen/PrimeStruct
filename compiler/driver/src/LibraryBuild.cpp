@@ -77,6 +77,32 @@ bool computeCompilerBuildId(const std::string &executablePath,
   return executableBuildId(executablePath, BuildIdSource::LinkerIdFirst, id, error);
 }
 
+// The C++ compiler arguments a program that links the library needs for its C code: the `--link-arg`s the library was
+// built with, a relative file or `-I`/`-L` directory made absolute (the program is compiled elsewhere), and the
+// directory of the root file, which is where `header="name.h"` is found.
+static std::vector<std::string> foreignLinkArgsOfBuild(const Options &options) {
+  std::vector<std::string> args;
+  auto absolute = [](const std::string &path) {
+    return std::filesystem::absolute(std::filesystem::path(path)).lexically_normal().string();
+  };
+  for (const std::string &arg : options.linkArgs) {
+    if ((arg.rfind("-I", 0) == 0 || arg.rfind("-L", 0) == 0) && arg.size() > 2) {
+      args.push_back(arg.substr(0, 2) + absolute(arg.substr(2)));
+    } else if (!arg.empty() && arg.front() != '-' && std::filesystem::exists(arg)) {
+      args.push_back(absolute(arg));
+    } else {
+      args.push_back(arg);
+    }
+  }
+  if (!options.inputPath.empty()) {
+    args.push_back("-I" + std::filesystem::absolute(std::filesystem::path(options.inputPath))
+                              .parent_path()
+                              .lexically_normal()
+                              .string());
+  }
+  return args;
+}
+
 bool buildLibraryArchiveContent(CompilePipelineOutput &output,
                                 const Options &options,
                                 const std::string &compilerBuildId,
@@ -108,14 +134,20 @@ bool buildLibraryArchiveContent(CompilePipelineOutput &output,
   }
   std::vector<std::string> roots;
   std::set<std::string> rootNames;
+  bool declaresForeign = false;
   for (const ModuleInterfaceSymbol &symbol : moduleInterface.symbols) {
     rootNames.insert(libraryRootOfPath(symbol.path));
     if (symbol.kind != "function") {
       continue;
     }
     const auto definition = definitions.find(symbol.path);
-    // A host function has no body (it is a host import) and a compute function runs on a GPU: neither is IR code.
+    // A host function has no body (it is a host import), an `extern` declaration is lowered at each call site of the
+    // program that imports it, and a compute function runs on a GPU: none is IR code.
+    if (definition != definitions.end() && hasTransformNamed(*definition->second, "extern")) {
+      declaresForeign = true;
+    }
     if (definition == definitions.end() || hasTransformNamed(*definition->second, "host") ||
+        hasTransformNamed(*definition->second, "extern") ||
         hasTransformNamed(*definition->second, "compute") ||
         isLifecycleHelper(*definition->second)) {
       continue;
@@ -190,6 +222,10 @@ bool buildLibraryArchiveContent(CompilePipelineOutput &output,
   content.interfaceText = std::move(moduleInterface.text);
   content.symbolsText = formatModuleSymbolTable(moduleInterface);
   content.code = std::move(code);
+  if (declaresForeign || !content.code.foreignImports.empty()) {
+    content.manifest.target = libraryHostTarget();
+    content.foreignLinkArgs = foreignLinkArgsOfBuild(options);
+  }
 
   if (options.libraryWithSources) {
     content.hasSources = true;

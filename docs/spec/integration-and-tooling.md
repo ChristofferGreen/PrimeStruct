@@ -418,7 +418,8 @@ the payloads in table order. Integers are little-endian. Sections are sorted by 
 | --- | --- |
 | `code` | The serialized `IrModule` (`PSIR`, `serializeIr`) |
 | `interface` | The text of `primec --emit=interface` |
-| `manifest` | Lines of words: `primestruct-library 1`, `name <name>` (the root file's name without extension), `root <path>` (each owned namespace root, sorted: the first path segment of every public symbol, and below the stdlib the first three, so a stdlib library owns `/std/math/ColorRGB` and not `/std`), `stdlib <file>` and `stdimport <file> <path>` (only for a root file that lies in the stdlib: the file's path from the stdlib directory, `std/math/color.prime`, and the stdlib `import` paths it holds), `compiler <id>`, `irschema <version>`, `hash sha256`, `interface <hash>`, `library <name> <interface hash>` (each library the module imported, sorted by name) |
+| `manifest` | Lines of words: `primestruct-library 1`, `name <name>` (the root file's name without extension), `root <path>` (each owned namespace root, sorted: the first path segment of every public symbol, and below the stdlib the first three, so a stdlib library owns `/std/math/ColorRGB` and not `/std`), `stdlib <file>` and `stdimport <file> <path>` (only for a root file that lies in the stdlib: the file's path from the stdlib directory, `std/math/color.prime`, and the stdlib `import` paths it holds), `compiler <id>`, `irschema <version>`, `hash sha256`, `interface <hash>`, `target <triple>` (`any` for a library of PrimeStruct code only; the compiler's triple, `arm64-apple-darwin`, for a library with `[extern]` declarations or foreign calls), `library <name> <interface hash>` (each library the module imported, sorted by name) |
+| `foreign` | Only in a library with foreign (C) code: the number of arguments (u32), then each `--link-arg` the library was built with (length u32, bytes), a relative file or `-I`/`-L` directory made absolute, and the `-I` of the root file's directory so `header="name.h"` is found. A program that links the library compiles its foreign calls with them, transitively through every library it links, so it needs no `--link-arg` for the library's C code |
 | `sources` | Only with `--with-sources`: the number of files (u32), then for each, sorted by relative path: path length u32, path, size u64, text |
 | `symbols` | The text of `primec --emit=symbols` |
 
@@ -428,8 +429,7 @@ its bytes, in sorted order). The build computes it (`tools/compiler_source_id.cp
 library, so `primec`, an embed host and a test binary built from one source tree carry the same id and agree on which
 archives they load, and loading an archive reads no executable. An archive written under an older id form (`uuid-<hex>`,
 the linker's build identifier of the executable, or `sha256-<hex>`, the hash of the whole executable) is refused as one
-from another compiler build. There is no timestamp, no absolute path
-and no host name in the file: two builds of one source, and builds from two checkouts, are byte-identical. A library is
+from another compiler build. There is no timestamp and no host name in the file, and no absolute path except the `foreign` section's (a library with foreign code names its C sources and include directories): two builds of one source, and builds from two checkouts, are byte-identical. A library is
 usable only by the compiler build and the IR schema version recorded in it; there is no binary compatibility promise.
 
 **Reading.** `primec::readLibraryArchiveFile` (`primec/pipeline/LibraryArchive.h`) loads and verifies an archive. Each
@@ -443,11 +443,18 @@ case has its own message, and the ones about an archive that is stale or damaged
 | a section whose SHA-256 differs from its table entry | `library section <name> changed since the library was built (its hash differs)` |
 | another compiler build | `library was built by another compiler build (<id>, this compiler is <id>)` |
 | another IR schema version | `library was built with IR schema version 39, this compiler uses version 40` |
+| a foreign library of another target | `library was built for target <triple>, this compiler targets <triple>; rebuild the library for it` |
 | another hash scheme | `library uses the hash scheme ..., which this compiler does not know` |
 | manifest and symbol table with different interface hashes | `library manifest and symbol table name different interface hashes` |
 
 The code must have no entry point. The checks run in this order: the container, the section hashes, the manifest, the
-compiler build, the schema version, the interface hash, the code.
+compiler build, the schema version, the interface hash, the code, the target.
+
+**Foreign functions.** A public `[extern(...)]` function of a library is not IR code: the interface prints it with its
+`extern` transform in place of `imported(<library>)`, and the program that imports it lowers each call as a foreign call
+of its own (a library's own code that calls it carries the foreign import, which the link merges by symbol and
+signature). A hybrid chain (`app` -> `db.psa` -> `sqlite_raw.psa`) therefore links with no `--link-arg` on `app`: the
+foreign sections of every linked archive are added to the compile's link arguments.
 
 ### Compiling Against a Library
 `primec [--emit=...] --library <name>.psa [--library ...] <program.prime>` compiles a program against library archives

@@ -691,6 +691,56 @@ TEST_CASE("primec --test gives the program's --link-arg libraries to the VM brid
   CHECK(readFile(out).find("1 passed, 0 failed") != std::string::npos);
 }
 
+namespace {
+// Builds `hybrid_raw` (foreign declarations) and `hybrid_db` (PrimeStruct code that calls them) into .psa archives.
+void buildHybridLibraries(const std::string &raw, const std::string &db) {
+  const std::string link = " --link-arg " + quoted(fixture("mylib.cpp"));
+  REQUIRE(run(quoted(Primec) + " --emit=lib " + quoted(fixture("hybrid_raw.prime")) + " -o " +
+              quoted(raw) + link + " > /dev/null 2>&1") == 0);
+  REQUIRE(run(quoted(Primec) + " --emit=lib " + quoted(fixture("hybrid_db.prime")) + " -o " +
+              quoted(db) + " --library " + quoted(raw) + link + " > /dev/null 2>&1") == 0);
+}
+} // namespace
+
+TEST_CASE("an app links a hybrid .psa library chain without any --link-arg of its own") {
+  const std::string raw = scratch("hybrid_raw.psa");
+  const std::string db = scratch("hybrid_db.psa");
+  buildHybridLibraries(raw, db);
+  const std::string libraries = " --library " + quoted(db) + " --library " + quoted(raw);
+  const std::string out = scratch("hybrid_vm.out");
+  CHECK_MESSAGE(run("PRIMEC_VM_BRIDGE_DIR=" + quoted(scratch("hybrid_bridge_cache")) + " " +
+                    quoted(Primec) + " --emit=vm " + quoted(fixture("hybrid_app.prime")) +
+                    libraries + " > " + quoted(out) + " 2>&1") == 0,
+                readFile(out));
+  const std::string program = scratch("hybrid_optexe");
+  const CompileResult compiled = compile("optexe", fixture("hybrid_app.prime"), program, libraries);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
+TEST_CASE("a foreign .psa library records its target and a pure one stays any") {
+  const std::string raw = scratch("hybrid_target_raw.psa");
+  const std::string db = scratch("hybrid_target_db.psa");
+  buildHybridLibraries(raw, db);
+  const std::string pure = scratch("hybrid_pure.psa");
+  const std::string pureSource = scratch("hybrid_pure.prime");
+  {
+    std::ofstream file(pureSource);
+    file << "namespace pure {\n  [public return<i32>]\n  one() { return(1) }\n}\n";
+  }
+  REQUIRE(run(quoted(Primec) + " --emit=lib " + quoted(pureSource) + " -o " + quoted(pure) +
+              " > /dev/null 2>&1") == 0);
+  const auto manifestOf = [](const std::string &path) {
+    const std::string bytes = readFile(path);
+    const size_t at = bytes.find("\ntarget ");
+    REQUIRE(at != std::string::npos);
+    return bytes.substr(at + 8, bytes.find('\n', at + 1) - at - 8);
+  };
+  CHECK(manifestOf(pure) == "any");
+  CHECK(manifestOf(raw) != "any");
+  CHECK(manifestOf(db) == manifestOf(raw));
+}
+
 TEST_CASE("the VM reports a bridge that cannot be built before it runs anything") {
   const std::string out = scratch("vm_no_library.out");
   // No --link-arg: mylib.h is found next to the source but c_add is defined nowhere.
