@@ -182,7 +182,7 @@ of sync with them.
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7936 | Generate a lambda's C callback function only for a call of an extern function | ready | ffi-contracts |
 | TODO-7938 | Make `ScriptEngine::addLibrary` refuse a library archive with a foreign section unless the host allows foreign code | ready | ffi-modules |
-| TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | blocked | ffi-bindgen |
+| TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | ready | ffi-bindgen |
 | TODO-7629 | Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe` | blocked | ffi-cpp |
 | TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | blocked | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
@@ -1138,9 +1138,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the embed library guard and its link-argument propagation only.
 
-- [ ] TODO-7628: Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests
+- [~] TODO-7628: Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - blocked_on: TODO-7623, TODO-7633, TODO-7627
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
