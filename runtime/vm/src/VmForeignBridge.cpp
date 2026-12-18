@@ -2,6 +2,7 @@
 
 #include "primec/ir/ForeignCallCode.h"
 #include "primec/ir/ForeignCppImports.h"
+#include "primec/ir/ForeignCppThunks.h"
 #include "primec/support/Hash.h"
 #include "primec/support/ProcessRunner.h"
 
@@ -190,13 +191,24 @@ std::string emitCallbackTrampolines(const IrModule &module,
 
 } // namespace
 
-std::string VmForeignBridge::generateSource(const IrModule &module, std::string &error) {
-  const Reachable reachableAll = reachableForeign(module);
+std::string VmForeignBridge::generateSource(const IrModule &original, std::string &error) {
+  const Reachable reachableAll = reachableForeign(original);
   const std::set<size_t> &reachable = reachableAll.imports;
   if (reachable.empty()) {
     error = "the module calls no foreign function";
     return "";
   }
+  // A C++ import becomes a C thunk (defined in this bridge) for the reachable ones only.
+  IrModule lowered;
+  std::string thunkSource;
+  const bool hasCpp = moduleHasCppForeignImports(original);
+  if (hasCpp) {
+    lowered = original;
+    if (!lowerCppImportsToThunks(lowered, &reachable, thunkSource, error)) {
+      return "";
+    }
+  }
+  const IrModule &module = hasCpp ? lowered : original;
   std::vector<IrForeignImport> used;
   for (const size_t index : reachable) {
     if (index >= module.foreignImports.size()) {
@@ -213,6 +225,7 @@ std::string VmForeignBridge::generateSource(const IrModule &module, std::string 
     return "";
   }
   std::string source = "#include <bit>\n#include <cstdint>\n#include <cstring>\n\n";
+  source += thunkSource;
   source += foreignImportDeclarations(used);
   source += BridgePrelude;
   source += "\n";

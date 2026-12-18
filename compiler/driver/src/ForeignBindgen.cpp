@@ -70,6 +70,10 @@ std::vector<std::string> bindgenStepArguments(const BuildStep &step,
     arguments.push_back("--only");
     arguments.push_back(name);
   }
+  for (const std::string &name : step.foreignInstantiations) {
+    arguments.push_back("--instantiate");
+    arguments.push_back(name);
+  }
   for (const std::string &entry : step.foreignEffects) {
     if (entry.find(':') != std::string::npos) {
       arguments.push_back("--effects");

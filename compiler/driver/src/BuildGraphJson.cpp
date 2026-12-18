@@ -719,6 +719,7 @@ bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::st
       step.foreignHandles = stringList(*foreign, "handles");
       step.foreignPure = stringList(*foreign, "pure");
       step.foreignOnly = stringList(*foreign, "only");
+      step.foreignInstantiations = stringList(*foreign, "instantiate");
       step.foreignEffects = stringList(*foreign, "effects");
       step.foreignLinkLibs = stringList(*foreign, "link_libs");
     }

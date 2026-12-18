@@ -245,7 +245,6 @@ std::string effectList(const Member &member, bool heap) {
 struct ClassText {
   std::string externs;
   std::string methods;
-  std::string frees;
 };
 
 bool appendMember(const Member &member,
@@ -324,11 +323,13 @@ bool appendMember(const Member &member,
     wrapperParameters += (wrapperParameters.empty() ? "" : ", ") + std::string("[") + parameter.type + "] " + parameter.name;
   }
   std::string callPassed = callArguments;
-  std::string head = std::string("[") + (member.mutating && member.role == "method" ? "mut " : "") +
-                     "unsafe effects(" + effectList(member, false) + ") return<" +
-                     (member.role == "ctor" ? (isResult ? "Result<" + classPath + ", CppError>" : classPath)
-                                            : member.returnType) +
-                     ">]\n";
+  std::string head =
+      std::string("[") + (member.mutating && member.role == "method" ? "mut " : "") +
+      (member.role == "method" ? "" : "static ") + "unsafe effects(" + effectList(member, false) +
+      ") return<" +
+      (member.role == "ctor" ? (isResult ? "Result<" + classPath + ", CppError>" : classPath)
+                             : member.returnType) +
+      ">]\n";
   // A method calls through `this`; a constructor and a static function have none.
   std::string body;
   const std::string callText = externPath + "(" + callPassed + ")";
@@ -342,7 +343,14 @@ bool appendMember(const Member &member,
               (valueType == "RawPointer<c_void>" ? std::string("RawPointer<c_void>{}") : defaultValue(valueType)) + "}\n";
     }
     body += "  [i32] status{" + callText + "}\n";
-    body += "  if(status != 0i32) {\n    return(/std/result/error<" + resultType + "CppError>(CppError{[code] status}))\n  }\n";
+    if (resultType.empty()) {
+      // `Result<CppError>` has no `error<E>` helper: the sum is built from its variant.
+      body += "  if(status != 0i32) {\n    [Result<CppError>] failed{[error] CppError{[code] "
+              "status}}\n    return(failed)\n  }\n";
+    } else {
+      body += "  if(status != 0i32) {\n    return(/std/result/error<" + resultType +
+              "CppError>(CppError{[code] status}))\n  }\n";
+    }
     if (handleResult) {
       body += "  return(/std/result/ok<" + resultType + "CppError>(" + classPath + "{[address] value.address}))\n";
     } else if (!valueType.empty()) {
@@ -351,11 +359,8 @@ bool appendMember(const Member &member,
       body += "  return(/std/result/ok<CppError>())\n";
     }
   }
-  if (member.role == "method") {
-    out.methods += head + member.name + "(" + wrapperParameters + ") {\n" + body + "}\n";
-  } else {
-    out.frees += head + classPath + "/" + member.name + "(" + wrapperParameters + ") {\n" + body + "}\n";
-  }
+  // A constructor and a static function are `static` helpers of the class: no `this`, called as `/ns/T/name(...)`.
+  out.methods += head + member.name + "(" + wrapperParameters + ") {\n" + body + "}\n";
   return true;
 }
 
@@ -446,7 +451,6 @@ bool rewriteClass(Program &program, size_t index, std::vector<Definition> &gener
   for (size_t i = 0; i < segments.size(); ++i) {
     source += "}\n";
   }
-  source += text.frees;
   // The text goes through the same filters as a source file (string literals get their implicit suffix).
   std::string filtered;
   std::string parseError;

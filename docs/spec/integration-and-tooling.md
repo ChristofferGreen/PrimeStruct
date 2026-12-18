@@ -468,7 +468,18 @@ checks it). Without libclang `primec bind` reports that the tool was not built.
 - **Options:** `-o file` (default standard output), `--namespace name` (default the header's stem), `--lib name`
   (the `lib` key), `--include name` (the `header` key, default the header's file name), `--prefix-strip prefix`,
   `--handle Type:destroy_function`, `--pure function`, `--only name` (repeatable), `--effects function:effect,effect`,
-  `--c++`, `--std name`, `-I dir`, `-D macro`.
+  `--c++`, `--std name`, `--instantiate ns::f<type>` (repeatable), `-I dir`, `-D macro`.
+- **C++ (`--c++`, `b.foreignCpp(header)`):** the tool reads the header as C++ (the system include directories of the host
+  `clang++` are added) and declares `abi="cpp"` instead of `"c"`. A class with a public constructor, destructor or method
+  becomes a `layout(cpp_opaque)` class (docs/spec/transforms.md, C++ classes) named like the class in the namespace: each
+  public constructor is `create` (a later overload `create_<parameter count>`), each method keeps its name (overloads
+  numbered the same way), a `const` method is not `mut`, a static member is `cpp_static`, and the destructor is the
+  handle's. A member declared `noexcept` returns its scalar or `void`; any other returns `Result<T, CppError>` /
+  `Result<CppError>` (a constructor `Result<Class, CppError>`), so the call goes through the shared `ps_cpp_try`. A
+  parameter is a scalar, `std::string_view` (`StringView`) or a byte `std::span` (`ReadSlice<u8>`/`WriteSlice<u8>`); a
+  member with any other type is printed as `// skipped`. Free functions in namespaces are declared with the qualified C++
+  name as `symbol` (scalars only), and `--instantiate ns::f<int>` declares one instance of a function template as
+  `f_int`. Copy and move constructors, deleted members, operators and private members are not declared.
 - **Output:** one `[public namespace extern(abi="c", ...)]` namespace after `import /std/ffi/*`, with the same bytes for
   the same input and options (declarations in source order, no timestamps or absolute paths). Functions map their
   C types: fixed-width and C scalars to `i8`..`u64`/`f32`/`f64`/`bool` or the `/std/ffi` aliases (`c_int`, `c_ulong`,

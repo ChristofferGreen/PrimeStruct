@@ -57,12 +57,6 @@ std::string foreignCallProblem(const IrModule &module,
   if (instruction.imm >= module.foreignImports.size()) {
     return "invalid foreign import index";
   }
-  if (module.foreignImports[static_cast<size_t>(instruction.imm)].abi == "cpp" &&
-      (target == IrValidationTarget::Vm || target == IrValidationTarget::Native)) {
-    return "a foreign function of abi cpp needs the optcpp or optexe emitters: the VM and native "
-           "backends have no "
-           "C++ bridge yet";
-  }
   if (module.foreignImports[static_cast<size_t>(instruction.imm)].parameters.size() >
       MaxForeignParameterCount) {
     return "foreign import parameter count exceeds supported limit";

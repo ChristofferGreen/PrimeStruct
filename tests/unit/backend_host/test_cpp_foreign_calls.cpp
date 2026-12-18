@@ -1,5 +1,7 @@
 #include "tests/support/TestScratch.h"
 
+#include "primec/ir/ForeignCppThunks.h"
+
 #include "third_party/doctest.h"
 
 #include <sys/wait.h>
@@ -8,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <string>
 
 TEST_SUITE_BEGIN("primestruct.backend.cpp_foreign_calls");
@@ -849,12 +852,80 @@ TEST_CASE(
   CHECK(text.find("counter_new") == std::string::npos);
 }
 
-TEST_CASE("a C++ call is rejected on the VM and native backends with a named diagnostic") {
-  const std::string output = scratch("cpp_lib_vm.psir");
-  const CompileResult compiled = compile("vm", fixture("cpp_lib.prime"), output);
-  CHECK(compiled.status != 0);
-  CHECK(compiled.diagnostics.find("abi cpp needs the optcpp or optexe emitters") !=
-        std::string::npos);
+TEST_CASE("the VM runs the C++ fixtures through a bridge thunk, like optexe") {
+  const std::string out = scratch("cpp_vm.out");
+  for (const char *name : {"cpp_lib.prime", "cpp_class.prime"}) {
+    CAPTURE(std::string(name));
+    CHECK_MESSAGE(runOnVm(name, out) == 0, readFile(out));
+  }
+}
+
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+TEST_CASE("arm64 native runs the C++ fixtures through a thunk library next to the executable") {
+  for (const char *name : {"cpp_lib.prime", "cpp_class.prime"}) {
+    CAPTURE(std::string(name));
+    const std::string program = scratch(std::string("cpp_native_") + name);
+    const CompileResult compiled = compile("native", fixture(name), program);
+    REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+    CHECK(std::filesystem::exists(program + ".cppbridge.dylib"));
+    CHECK(run(quoted(program) + " > /dev/null") == 0);
+  }
+}
+#endif
+
+TEST_CASE("a failing C++ check fails the same way on the VM and optexe") {
+  // The same program with a wrong expectation: both backends must report the failing check, not pass or crash.
+  const std::string source = scratch("cpp_wrong.prime");
+  std::string text = readFile(fixture("cpp_lib.prime"));
+  const size_t check = text.find("!= 21)");
+  REQUIRE(check != std::string::npos);
+  text.replace(check, 6, "!= 22)");
+  std::ofstream(source) << text;
+  std::filesystem::copy_file(fixture("cpp_lib.h"),
+                             std::filesystem::path(source).parent_path() / "cpp_lib.h",
+                             std::filesystem::copy_options::overwrite_existing);
+  const std::string program = scratch("cpp_wrong_optexe");
+  const CompileResult wrong = compile("optexe", source, program);
+  REQUIRE_MESSAGE(wrong.status == 0, wrong.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 2);
+  const std::string out = scratch("cpp_wrong_vm.out");
+  const std::string cache = scratch("vm_bridge_cache");
+  CHECK(run("PRIMEC_VM_BRIDGE_DIR=" + quoted(cache) + " " + quoted(Primec) + " --emit=vm " +
+            quoted(source) + " > " + quoted(out) + " 2>&1") == 2);
+}
+
+TEST_CASE("a bridge holds a thunk only for each C++ import the code reaches") {
+  primec::IrModule module;
+  for (const char *symbol :
+       {"cpplib::liveCount", "try> cpplib::twice<int>($0)", "cpplib::unusedFunction"}) {
+    primec::IrForeignImport import;
+    import.abi = "cpp";
+    import.symbol = symbol;
+    import.header = "cpp_lib.h";
+    import.returnKind = primec::IrForeignValueKind::I32;
+    if (std::string(symbol).rfind("try>", 0) == 0) {
+      import.parameters = {primec::IrForeignValueKind::I32, primec::IrForeignValueKind::Pointer};
+      import.parameterPointees = {"", "i32"};
+    }
+    module.foreignImports.push_back(import);
+  }
+  const std::set<size_t> reachable = {0, 1};
+  std::string source;
+  std::string error;
+  REQUIRE_MESSAGE(primec::lowerCppImportsToThunks(module, &reachable, source, error), error);
+  CHECK(source.find("psx_cpp_0(") != std::string::npos);
+  CHECK(source.find("psx_cpp_1(") != std::string::npos);
+  CHECK(source.find("unusedFunction") == std::string::npos);
+  CHECK(source.find("psx_cpp_2") == std::string::npos);
+  // One shared helper, used by the one thunk that can throw, and a single include of the header.
+  const size_t helper = source.find("ps_cpp_try(F &&body)");
+  REQUIRE(helper != std::string::npos);
+  CHECK(source.find("ps_cpp_try(F &&body)", helper + 1) == std::string::npos);
+  CHECK(source.find("#include \"cpp_lib.h\"") == source.rfind("#include \"cpp_lib.h\""));
+  // The imports it did not reach stay C++ (nothing calls them); the reached ones are C imports of the thunks.
+  CHECK(module.foreignImports[0].abi == "c");
+  CHECK(module.foreignImports[1].symbol == "psx_cpp_1");
+  CHECK(module.foreignImports[2].abi == "cpp");
 }
 
 TEST_CASE("a layout(cpp_opaque) class runs on optexe: RAII, mut methods, Result, views") {

@@ -170,6 +170,8 @@ namespace build {
     [public vector<String> mut] handles{vector<String>{}}
     [public vector<String> mut] pureNames{vector<String>{}}
     [public vector<String> mut] onlyNames{vector<String>{}}
+    // "ns::f<int>": a function template instantiation of a C++ header to declare.
+    [public vector<String> mut] instantiations{vector<String>{}}
     [public vector<String> mut] effectNames{vector<String>{}}
     [public bool mut] inferEffectsFlag{false}
     [public bool mut] verifyEffectsFlag{false}
@@ -218,6 +220,11 @@ namespace build {
     [mut effects(heap_alloc)]
     only([StringView] name) {
       this.onlyNames.push(name.toOwned())
+    }
+
+    [mut effects(heap_alloc)]
+    instantiate([StringView] name) {
+      this.instantiations.push(name.toOwned())
     }
 
     [mut effects(heap_alloc)]
@@ -279,6 +286,8 @@ namespace build {
       this.writePure(json)
       json.key("only")
       this.writeOnly(json)
+      json.key("instantiate")
+      this.writeInstantiations(json)
       json.key("effects")
       this.writeEffects(json)
       json.key("infer_effects")
@@ -339,6 +348,15 @@ namespace build {
     json.beginArray()
     for([i32 mut] i{0i32}, i < this.onlyNames.count(), i++) {
       json.stringValue(this.onlyNames[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writeInstantiations([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.instantiations.count(), i++) {
+      json.stringValue(this.instantiations[i].view())
     }
     json.endArray()
     }

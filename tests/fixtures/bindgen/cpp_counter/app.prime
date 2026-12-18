@@ -1,0 +1,55 @@
+import /std/ffi/*
+import /std/result/*
+import /std/text/*
+import /std/text/view/*
+import /std/collections/slice/*
+import</counter>
+
+[effects(none), return<i32>]
+value_or([Result<i32, CppError>] result, [i32] fallback) {
+  return(pick(result) {
+    ok(value) { value }
+    error(err) { fallback }
+  })
+}
+
+[effects(none), return<u64>]
+count_or([Result<u64, CppError>] result) {
+  return(pick(result) {
+    ok(value) { value }
+    error(err) { 0u64 }
+  })
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+check([/counter/Counter mut] counter) {
+  counter.add(5)
+  counter.add_2(2, 3)
+  if(counter.value() != 21) { return(2) }
+  if(/counter/twice_int(21) != 42) { return(3) }
+  if(value_or(counter.checkedDivide(0), -1) != -1) { return(4) }
+  if(value_or(counter.checkedDivide(3), -1) != 7) { return(5) }
+  [String] text{stringFrom("banana")}
+  if(count_or(counter.countByte(text.view(), 97)) != 3u64) { return(6) }
+  return(0)
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [i32 mut] status{1}
+  if(true) {
+    [auto] made{/counter/Counter/create(10)}
+    pick(made) {
+      ok(counter) {
+        if(/counter/liveCount() != 1) { assign(status, 9) } else {
+          [/counter/Counter mut] owned{move(counter)}
+          assign(status, check(owned))
+        }
+      }
+      error(err) { assign(status, 8) }
+    }
+  }
+  if(status != 0) { return(status) }
+  if(/counter/liveCount() != 0) { return(10) }
+  return(0)
+}

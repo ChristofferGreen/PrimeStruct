@@ -436,7 +436,11 @@ or a semicolon if you intended to index.
   completed, `1` when a `std::exception` was thrown and `-1` for anything else, the expression's value goes to the
   last parameter (a `RawPointer` to a scalar), and `try ` (no `>`) discards the value. A PrimeStruct function maps that
   status to `Result<T, CppError>` (`/std/ffi`); a call that cannot throw uses a plain symbol and emits no `try`/`catch`.
-  The VM and native backends reject a C++ call (`a foreign function of abi cpp needs the optcpp or optexe emitters`).
+  On the VM and arm64 native backends each reachable C++ import becomes one `extern "C"` thunk (`psx_cpp_<n>`, a C import of
+  the same parameter and result kinds) that evaluates the expression: the VM compiles the thunks into its bridge library
+  (only the imports the entry reaches), native compiles them into `<output>.cppbridge.dylib` next to the executable and
+  binds it like any C library; both define `ps_cpp_try` once, and only when a thunk uses it. The `-I`, `-l` and library
+  `--link-arg`s reach that compile, and a header found next to the source needs none.
 - **C++ classes (`layout(cpp_opaque)`):** the declarative form of the above. `[public extern(cpp_type="ns::T") struct
   layout(cpp_opaque) non_copyable] T() { ... }` inside a `[namespace extern(abi="cpp", header="...")]` (the class may
   name `header` and `lib` itself) holds body-less members: `[extern(cpp_ctor) T]` or `[extern(cpp_ctor)

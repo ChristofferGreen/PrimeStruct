@@ -1,0 +1,15 @@
+import /std/build/*
+
+[return<Graph> effects(heap_alloc)]
+build([Build mut] b) {
+  [Foreign mut] counter{b.foreignCpp("counter.h")}
+  counter.std("c++20")
+  counter.instantiate("cpplib::twice<int>")
+  b.foreignLibrary("counter", counter)
+
+  [Compiler mut] cc{b.compiler()}
+  cc.emit("optexe")
+  b.executable("app", cc, "app.prime")
+  b.link("app", "counter")
+  return(b.graph())
+}

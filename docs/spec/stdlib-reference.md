@@ -2689,7 +2689,7 @@ directory or starts a process; the module needs only the `heap_alloc` effect (it
 - `Foreign`: the settings of a foreign (C or C++) library, a value like `Compiler`: `Build.foreignC(header)` and
   `foreignCpp(header)` start one, and the setters `source(path)` (a C or C++ file linked in), `includeDir(path)`,
   `linkLib(name)`, `bindings(path)` (the file of `[extern]` declarations the archive is compiled from), `std(name)`,
-  `prefixStrip(text)`, `handle(type, destroy)`, `pure(name)`, `only(name)`, `effects(name)`, `inferEffects(on)` and
+  `prefixStrip(text)`, `handle(type, destroy)`, `pure(name)`, `only(name)`, `instantiate("ns::f<int>")` (a C++ function template instance), `effects(name)`, `inferEffects(on)` and
   `verifyEffects(on)` change it. `Build.foreignLibrary(name, settings)` adds the target `lib:<name>` (kind
   `foreign_library`, output `<name>.psa`): the runner compiles the bindings with `--emit=lib` and the sources, libraries and
   include directories as link arguments, and links like any library (`link`, `linkLibrary`, `watch`, `subproject`). The step

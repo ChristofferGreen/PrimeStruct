@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
+#include <set>
 
 namespace primec_bindgen {
 
@@ -246,9 +248,10 @@ struct Extractor {
     return "";
   }
 
-  void addFunction(CXCursor cursor) {
-    const std::string cName = takeString(clang_getCursorSpelling(cursor));
-    const std::string name = stripName(cName);
+  void addFunction(CXCursor cursor, const std::string &qualifier = "") {
+    const std::string spelled = takeString(clang_getCursorSpelling(cursor));
+    const std::string cName = qualifier + spelled;
+    const std::string name = stripName(spelled);
     if (!options.onlyNames.empty() && options.onlyNames.count(cName) == 0 &&
         options.onlyNames.count(name) == 0) {
       return;
@@ -266,7 +269,8 @@ struct Extractor {
     BindgenFunction fn;
     fn.cName = cName;
     fn.name = name;
-    const MappedType result = mapType(clang_getCursorResultType(cursor), false, true);
+    const MappedType result = options.cpp ? cppResult(clang_getCursorResultType(cursor))
+                                          : mapType(clang_getCursorResultType(cursor), false, true);
     if (!result.ok) {
       skip("result: " + result.why);
       return;
@@ -279,7 +283,7 @@ struct Extractor {
       if (argName.empty()) {
         argName = "arg" + std::to_string(i);
       }
-      if (i + 1 < count) {
+      if (!options.cpp && i + 1 < count) {
         const std::string alias =
             sliceAlias(arg, clang_Cursor_getArgument(cursor, static_cast<unsigned>(i + 1)));
         if (!alias.empty()) {
@@ -291,7 +295,7 @@ struct Extractor {
       const CXType type = clang_getCursorType(arg);
       const CXType canonical = clang_getCanonicalType(type);
       // `const char *` is a borrowed C text.
-      if (canonical.kind == CXType_Pointer) {
+      if (!options.cpp && canonical.kind == CXType_Pointer) {
         const CXType pointee = clang_getCanonicalType(clang_getPointeeType(canonical));
         if ((pointee.kind == CXType_Char_S || pointee.kind == CXType_Char_U) &&
             clang_isConstQualifiedType(clang_getPointeeType(canonical)) != 0) {
@@ -299,9 +303,14 @@ struct Extractor {
           continue;
         }
       }
-      const MappedType mapped = mapType(type, false, false);
+      const MappedType mapped = options.cpp ? cppParameter(type) : mapType(type, false, false);
       if (!mapped.ok) {
         skip("parameter " + argName + ": " + mapped.why);
+        return;
+      }
+      if (options.cpp &&
+          (mapped.text == "StringView" || mapped.text.find("Slice<") != std::string::npos)) {
+        skip("parameter " + argName + ": a view parameter needs a class member");
         return;
       }
       fn.params.push_back({argName, mapped.text});
@@ -309,6 +318,368 @@ struct Extractor {
     item.kind = BindgenItem::Kind::Function;
     item.function = fn;
     module.items.push_back(item);
+  }
+
+  // ---- C++ ----
+
+  // The Prime type of a C++ type spelled with a plain name (`int`, `unsigned long`, `std::size_t`, ...), or "".
+  static std::string cppScalarName(std::string text) {
+    for (const char *word : {"const ", "volatile "}) {
+      for (size_t at = text.find(word); at != std::string::npos; at = text.find(word)) {
+        text.erase(at, std::string(word).size());
+      }
+    }
+    while (!text.empty() && text.back() == ' ') {
+      text.pop_back();
+    }
+    static const std::pair<const char *, const char *> names[] = {{"bool", "bool"},
+                                                                  {"char", "i8"},
+                                                                  {"signed char", "i8"},
+                                                                  {"unsigned char", "u8"},
+                                                                  {"short", "i16"},
+                                                                  {"unsigned short", "u16"},
+                                                                  {"int", "i32"},
+                                                                  {"unsigned", "u32"},
+                                                                  {"unsigned int", "u32"},
+                                                                  {"long", "i64"},
+                                                                  {"unsigned long", "u64"},
+                                                                  {"long long", "i64"},
+                                                                  {"unsigned long long", "u64"},
+                                                                  {"float", "f32"},
+                                                                  {"double", "f64"},
+                                                                  {"size_t", "u64"},
+                                                                  {"std::size_t", "u64"},
+                                                                  {"int8_t", "i8"},
+                                                                  {"int16_t", "i16"},
+                                                                  {"int32_t", "i32"},
+                                                                  {"int64_t", "i64"},
+                                                                  {"uint8_t", "u8"},
+                                                                  {"uint16_t", "u16"},
+                                                                  {"uint32_t", "u32"},
+                                                                  {"uint64_t", "u64"},
+                                                                  {"std::int32_t", "i32"},
+                                                                  {"std::uint8_t", "u8"}};
+    for (const auto &entry : names) {
+      if (text == entry.first) {
+        return entry.second;
+      }
+    }
+    return "";
+  }
+
+  // A parameter of a C++ member: a scalar, `std::string_view` (StringView) or a byte `std::span`.
+  MappedType cppParameter(CXType written) {
+    const std::string spelling = takeString(clang_getTypeSpelling(written));
+    std::string bare = spelling;
+    if (bare.rfind("const ", 0) == 0) {
+      bare.erase(0, 6);
+    }
+    if (bare == "std::string_view" || bare == "string_view" || bare == "std::string_view &") {
+      return {true, "StringView", ""};
+    }
+    if (bare.rfind("std::span<", 0) == 0) {
+      const bool readOnly = bare.rfind("std::span<const ", 0) == 0;
+      const std::string element = bare.substr(readOnly ? 16 : 10);
+      if (element.rfind("unsigned char", 0) == 0 || element.rfind("uint8_t", 0) == 0 ||
+          element.rfind("std::uint8_t", 0) == 0) {
+        return {true, readOnly ? "ReadSlice<u8>" : "WriteSlice<u8>", ""};
+      }
+      return failure("span of " + element + " (only byte spans cross yet)");
+    }
+    const CXType canonical = clang_getCanonicalType(written);
+    if (canonical.kind == CXType_Pointer || canonical.kind == CXType_Record) {
+      return failure("type " + spelling + " has no C++ member mapping");
+    }
+    const std::string named = cppScalarName(spelling);
+    if (!named.empty()) {
+      return {true, named, ""};
+    }
+    return scalar(canonical, spelling, true);
+  }
+
+  MappedType cppResult(CXType written) {
+    const CXType canonical = clang_getCanonicalType(written);
+    if (canonical.kind == CXType_Void) {
+      return {true, "void", ""};
+    }
+    return cppParameter(written);
+  }
+
+  static bool cannotThrow(CXCursor cursor) {
+    const int spec = clang_getCursorExceptionSpecificationType(cursor);
+    return spec == 1 || spec == 4 || spec == 9;
+  }
+
+  // Prime names of overloads: the first keeps the name, the next ones are `name_<parameter count>`, then `name_<n>`.
+  static std::string
+  uniqueName(const std::string &base, size_t parameters, std::set<std::string> &taken) {
+    std::string name = base;
+    if (taken.count(name) != 0) {
+      name = base + "_" + std::to_string(parameters);
+    }
+    for (size_t n = 2; taken.count(name) != 0; ++n) {
+      name = base + "_" + std::to_string(n);
+    }
+    taken.insert(name);
+    return name;
+  }
+
+  void addClass(CXCursor cursor, const std::string &qualifier) {
+    if (clang_isCursorDefinition(cursor) == 0) {
+      return;
+    }
+    BindgenClass entry;
+    entry.name = takeString(clang_getCursorSpelling(cursor));
+    entry.cppType = qualifier + entry.name;
+    struct Visit {
+      Extractor *self;
+      BindgenClass *entry;
+      std::set<std::string> taken;
+      bool hasMembers = false;
+    } visit{this, &entry, {}, false};
+    clang_visitChildren(
+        cursor,
+        [](CXCursor member, CXCursor, void *data) {
+          auto *state = static_cast<Visit *>(data);
+          const CXCursorKind kind = clang_getCursorKind(member);
+          if (kind != CXCursor_Constructor && kind != CXCursor_CXXMethod &&
+              kind != CXCursor_Destructor) {
+            return CXChildVisit_Continue;
+          }
+          state->hasMembers = true;
+          if (clang_getCXXAccessSpecifier(member) != 1 || kind == CXCursor_Destructor ||
+              clang_CXXMethod_isDeleted(member) != 0) {
+            return CXChildVisit_Continue;
+          }
+          const std::string spelled = takeString(clang_getCursorSpelling(member));
+          BindgenMember out;
+          if (kind == CXCursor_Constructor) {
+            if (clang_CXXConstructor_isCopyConstructor(member) != 0 ||
+                clang_CXXConstructor_isMoveConstructor(member) != 0) {
+              return CXChildVisit_Continue;
+            }
+            out.role = "ctor";
+            out.cppName = state->entry->cppType;
+            out.returnType = state->entry->name;
+          } else {
+            if (spelled.rfind("operator", 0) == 0) {
+              return CXChildVisit_Continue;
+            }
+            out.role = clang_CXXMethod_isStatic(member) != 0 ? "static" : "method";
+            out.mutating = out.role == "method" && clang_CXXMethod_isConst(member) == 0;
+            out.cppName = out.role == "static" ? state->entry->cppType + "::" + spelled : spelled;
+            const MappedType result = state->self->cppResult(clang_getCursorResultType(member));
+            if (!result.ok) {
+              BindgenItem skipped;
+              skipped.kind = BindgenItem::Kind::Skipped;
+              skipped.skipped = {state->entry->cppType + "::" + spelled, "result: " + result.why};
+              state->self->module.items.push_back(skipped);
+              return CXChildVisit_Continue;
+            }
+            out.returnType = result.text;
+          }
+          out.canThrow = !cannotThrow(member);
+          bool ok = true;
+          const int count = clang_Cursor_getNumArguments(member);
+          for (int i = 0; i < count && ok; ++i) {
+            const CXCursor arg = clang_Cursor_getArgument(member, static_cast<unsigned>(i));
+            std::string argName = takeString(clang_getCursorSpelling(arg));
+            if (argName.empty()) {
+              argName = "arg" + std::to_string(i);
+            }
+            const MappedType mapped = state->self->cppParameter(clang_getCursorType(arg));
+            if (!mapped.ok) {
+              BindgenItem skipped;
+              skipped.kind = BindgenItem::Kind::Skipped;
+              skipped.skipped = {state->entry->cppType + "::" + spelled,
+                                 "parameter " + argName + ": " + mapped.why};
+              state->self->module.items.push_back(skipped);
+              ok = false;
+              break;
+            }
+            out.params.push_back({argName, mapped.text});
+          }
+          if (!ok) {
+            return CXChildVisit_Continue;
+          }
+          const std::string base = out.role == "ctor" ? "create" : state->self->stripName(spelled);
+          out.name = uniqueName(base, out.params.size(), state->taken);
+          state->entry->members.push_back(std::move(out));
+          return CXChildVisit_Continue;
+        },
+        &visit);
+    if (visit.hasMembers) {
+      module.classes.push_back(std::move(entry));
+    }
+  }
+
+  // `ns::f<int>`: the explicit instantiation of a function template the caller asked for.
+  void addInstantiation(CXCursor cursor, const std::string &qualifier) {
+    const std::string qualified = qualifier + takeString(clang_getCursorSpelling(cursor));
+    for (const std::string &request : options.instantiations) {
+      const size_t open = request.find('<');
+      if (open == std::string::npos || request.back() != '>' ||
+          request.substr(0, open) != qualified) {
+        continue;
+      }
+      std::vector<std::string> arguments;
+      std::string current;
+      int depth = 0;
+      for (const char c : request.substr(open + 1, request.size() - open - 2)) {
+        if (c == '<') {
+          ++depth;
+        } else if (c == '>') {
+          --depth;
+        }
+        if (c == ',' && depth == 0) {
+          arguments.push_back(current);
+          current.clear();
+        } else if (c != ' ' || !current.empty()) {
+          current.push_back(c);
+        }
+      }
+      arguments.push_back(current);
+      std::vector<std::string> parameters;
+      clang_visitChildren(
+          cursor,
+          [](CXCursor child, CXCursor, void *data) {
+            if (clang_getCursorKind(child) == CXCursor_TemplateTypeParameter) {
+              static_cast<std::vector<std::string> *>(data)->push_back(
+                  takeString(clang_getCursorSpelling(child)));
+            }
+            return CXChildVisit_Continue;
+          },
+          &parameters);
+      auto substitute = [&](std::string text) {
+        for (size_t i = 0; i < parameters.size() && i < arguments.size(); ++i) {
+          size_t at = 0;
+          while ((at = text.find(parameters[i], at)) != std::string::npos) {
+            const bool startOk =
+                at == 0 ||
+                (!std::isalnum(static_cast<unsigned char>(text[at - 1])) && text[at - 1] != '_');
+            const size_t end = at + parameters[i].size();
+            const bool endOk =
+                end >= text.size() ||
+                (!std::isalnum(static_cast<unsigned char>(text[end])) && text[end] != '_');
+            if (startOk && endOk) {
+              text.replace(at, parameters[i].size(), arguments[i]);
+              at += arguments[i].size();
+            } else {
+              at = end;
+            }
+          }
+        }
+        return text;
+      };
+      BindgenFunction fn;
+      fn.cName = request;
+      std::string base = takeString(clang_getCursorSpelling(cursor));
+      for (const std::string &argument : arguments) {
+        base += "_";
+        for (const char c : argument) {
+          base += std::isalnum(static_cast<unsigned char>(c)) != 0 ? c : '_';
+        }
+      }
+      fn.name = base;
+      BindgenItem item;
+      auto skip = [&](const std::string &why) {
+        item.kind = BindgenItem::Kind::Skipped;
+        item.skipped = {request, why};
+        module.items.push_back(item);
+      };
+      const CXType resultType = clang_getCursorResultType(cursor);
+      const std::string resultText = substitute(takeString(clang_getTypeSpelling(resultType)));
+      fn.returnType = resultText == "void" ? "void" : cppScalarName(resultText);
+      if (fn.returnType.empty()) {
+        skip("result " + resultText + " has no scalar mapping");
+        continue;
+      }
+      bool ok = true;
+      std::vector<CXCursor> functionParameters;
+      clang_visitChildren(
+          cursor,
+          [](CXCursor child, CXCursor, void *data) {
+            if (clang_getCursorKind(child) == CXCursor_ParmDecl) {
+              static_cast<std::vector<CXCursor> *>(data)->push_back(child);
+            }
+            return CXChildVisit_Continue;
+          },
+          &functionParameters);
+      for (size_t i = 0; i < functionParameters.size(); ++i) {
+        const CXCursor arg = functionParameters[i];
+        std::string argName = takeString(clang_getCursorSpelling(arg));
+        if (argName.empty()) {
+          argName = "arg" + std::to_string(i);
+        }
+        const std::string typeText =
+            substitute(takeString(clang_getTypeSpelling(clang_getCursorType(arg))));
+        const std::string mapped = cppScalarName(typeText);
+        if (mapped.empty()) {
+          skip("parameter " + argName + ": " + typeText + " has no scalar mapping");
+          ok = false;
+          break;
+        }
+        fn.params.push_back({argName, mapped});
+      }
+      if (ok) {
+        item.kind = BindgenItem::Kind::Function;
+        item.function = fn;
+        module.items.push_back(item);
+      }
+    }
+  }
+
+  // Walks a C++ scope: namespaces recurse, free functions, classes and requested template instances are collected.
+  void walkCpp(CXCursor scope, const std::string &qualifier) {
+    struct Visit {
+      Extractor *self;
+      const std::string *qualifier;
+    } visit{this, &qualifier};
+    clang_visitChildren(
+        scope,
+        [](CXCursor cursor, CXCursor, void *data) {
+          auto *state = static_cast<Visit *>(data);
+          Extractor *self = state->self;
+          if (clang_Location_isFromMainFile(clang_getCursorLocation(cursor)) == 0) {
+            return CXChildVisit_Continue;
+          }
+          switch (clang_getCursorKind(cursor)) {
+          case CXCursor_Namespace:
+            self->walkCpp(cursor,
+                          *state->qualifier + takeString(clang_getCursorSpelling(cursor)) + "::");
+            break;
+          case CXCursor_FunctionDecl:
+            self->addFunction(cursor, *state->qualifier);
+            break;
+          case CXCursor_FunctionTemplate:
+            self->addInstantiation(cursor, *state->qualifier);
+            break;
+          case CXCursor_ClassDecl:
+          case CXCursor_StructDecl:
+            self->addClass(cursor, *state->qualifier);
+            break;
+          case CXCursor_MacroDefinition:
+            self->addMacro(cursor);
+            break;
+          case CXCursor_EnumDecl:
+            clang_visitChildren(
+                cursor,
+                [](CXCursor constant, CXCursor, void *inner) {
+                  if (clang_getCursorKind(constant) == CXCursor_EnumConstantDecl) {
+                    static_cast<Extractor *>(inner)->addConstant(
+                        takeString(clang_getCursorSpelling(constant)),
+                        clang_getEnumConstantDeclValue(constant));
+                  }
+                  return CXChildVisit_Continue;
+                },
+                self);
+            break;
+          default:
+            break;
+          }
+          return CXChildVisit_Continue;
+        },
+        &visit);
   }
 
   void addConstant(const std::string &cName, long long value) {
@@ -370,11 +741,59 @@ struct Extractor {
 
 } // namespace
 
+namespace {
+
+// The system include directories of the host C++ compiler (the part of `clang++ -v` between "#include <...> search
+// starts here:" and "End of search list."), which libclang does not know when the tool is not part of a toolchain.
+std::vector<std::string> hostCppIncludeArgs() {
+  std::vector<std::string> args;
+  FILE *pipe = popen("clang++ -x c++ -E -v - < /dev/null 2>&1", "r");
+  if (pipe == nullptr) {
+    return args;
+  }
+  std::string output;
+  char buffer[512];
+  while (fgets(buffer, sizeof buffer, pipe) != nullptr) {
+    output += buffer;
+  }
+  pclose(pipe);
+  bool inList = false;
+  size_t at = 0;
+  while (at < output.size()) {
+    size_t end = output.find('\n', at);
+    if (end == std::string::npos) {
+      end = output.size();
+    }
+    std::string line = output.substr(at, end - at);
+    at = end + 1;
+    if (line.find("#include <...> search starts here:") != std::string::npos) {
+      inList = true;
+    } else if (line.find("End of search list.") != std::string::npos) {
+      break;
+    } else if (inList && line.size() > 1 && line[0] == ' ') {
+      line.erase(0, 1);
+      const size_t framework = line.find(" (framework directory)");
+      if (framework == std::string::npos) {
+        args.push_back("-isystem");
+        args.push_back(line);
+      }
+    }
+  }
+  return args;
+}
+
+} // namespace
+
 bool extractModule(const BindgenOptions &options, BindgenModule &module, std::string &error) {
   CXIndex index = clang_createIndex(0, 0);
   std::vector<std::string> args = options.clangArgs;
   args.insert(args.begin(), options.cpp ? "c++" : "c");
   args.insert(args.begin(), "-x");
+  if (options.cpp) {
+    for (const std::string &arg : hostCppIncludeArgs()) {
+      args.push_back(arg);
+    }
+  }
   if (!options.stdName.empty()) {
     args.push_back("-std=" + options.stdName);
   }
@@ -406,7 +825,10 @@ bool extractModule(const BindgenOptions &options, BindgenModule &module, std::st
     }
     clang_disposeDiagnostic(diagnostic);
   }
-  if (!failed) {
+  if (!failed && options.cpp) {
+    Extractor extractor{options, module, unit};
+    extractor.walkCpp(clang_getTranslationUnitCursor(unit), "");
+  } else if (!failed) {
     Extractor extractor{options, module, unit};
     clang_visitChildren(
         clang_getTranslationUnitCursor(unit),

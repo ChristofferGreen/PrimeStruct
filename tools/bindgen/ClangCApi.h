@@ -47,10 +47,18 @@ enum CXCursorKind {
   CXCursor_StructDecl = 2,
   CXCursor_UnionDecl = 3,
   CXCursor_EnumDecl = 5,
+  CXCursor_ClassDecl = 4,
   CXCursor_FieldDecl = 6,
   CXCursor_EnumConstantDecl = 7,
+  CXCursor_ParmDecl = 10,
   CXCursor_FunctionDecl = 8,
   CXCursor_TypedefDecl = 20,
+  CXCursor_CXXMethod = 21,
+  CXCursor_Namespace = 22,
+  CXCursor_Constructor = 24,
+  CXCursor_Destructor = 25,
+  CXCursor_TemplateTypeParameter = 27,
+  CXCursor_FunctionTemplate = 30,
   CXCursor_MacroDefinition = 501,
 };
 
@@ -133,6 +141,13 @@ CXCursor clang_getTypeDeclaration(CXType type);
 long long clang_Type_getSizeOf(CXType type);
 long long clang_getEnumConstantDeclValue(CXCursor cursor);
 unsigned clang_isCursorDefinition(CXCursor cursor);
+unsigned clang_CXXMethod_isConst(CXCursor cursor);
+unsigned clang_CXXMethod_isStatic(CXCursor cursor);
+unsigned clang_CXXMethod_isDeleted(CXCursor cursor);
+unsigned clang_CXXConstructor_isCopyConstructor(CXCursor cursor);
+unsigned clang_CXXConstructor_isMoveConstructor(CXCursor cursor);
+int clang_getCXXAccessSpecifier(CXCursor cursor);
+int clang_getCursorExceptionSpecificationType(CXCursor cursor);
 unsigned clang_equalTypes(CXType a, CXType b);
 void clang_tokenize(CXTranslationUnit unit,
                     CXSourceRange range,

@@ -44,6 +44,7 @@ struct BuildStep {
   std::vector<std::string> foreignHandles;
   std::vector<std::string> foreignPure;
   std::vector<std::string> foreignOnly;
+  std::vector<std::string> foreignInstantiations;
   std::vector<std::string> foreignEffects;
   std::vector<std::string> foreignLinkLibs;
   // A function step only.

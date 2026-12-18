@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7945 | Bridge `Maybe<T>`, non-byte `Slice<T>`, returned views and free functions in the declarative `abi="cpp"` surface | ready | ffi-cpp |
-| TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | ready | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7719 | Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions | ready | verify-proptest |
@@ -229,7 +228,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1120,20 +1119,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - generated C++ keeps one `ps_cpp_try` and no wrapper for an unused member
     - `./scripts/compile.sh --release` passes
   - stop_rule: the `abi="cpp"` frontend surface and `optcpp`/`optexe` lowering only; VM/Native bridge stays in the bridge leaf.
-
-- [~] TODO-7634: Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-cpp
-  - scope: Extend `primec-bindgen` to extract C++ namespaces, classes (`layout(cpp_opaque)`), constructors/destructors/move/copy, `const`/non-`const` methods, overloads, and explicit template instantiations into `.psa` interfaces, and synthesize compact reachability-pruned `extern "C"` C++ bridge `.dylib` thunks (using one shared exception helper) so the in-repo C++20 fixture and header-only C++ libraries run identically on VM and Native.
-  - acceptance:
-    - the in-repo C++20 fixture passes identically on `optexe`, `arm64` native, and VM via `make.prime` `b.foreignCpp(...)`
-    - bridge `.cpp` emits thunks only for reachable symbols (verified by a golden/symbol-count test)
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: `abi="cpp"` VM/Native bridge generation and `primec-bindgen` C++ extraction only.
 
 - [ ] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
   - owner: ai

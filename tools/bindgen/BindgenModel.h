@@ -15,6 +15,8 @@ struct BindgenOptions {
   std::string libName;
   std::string prefixStrip;
   bool cpp = false;
+  // `ns::f<int>`: the function template instantiations a C++ header's output declares.
+  std::vector<std::string> instantiations;
   std::string stdName;
   std::vector<std::string> clangArgs;
   // "<type>:<destroy function>": the opaque type becomes a handle whose Destroy() calls the C function.
@@ -48,6 +50,24 @@ struct BindgenFunction {
   std::vector<BindgenParam> params;
 };
 
+// One member of a C++ class: `role` is "ctor", "method" or "static"; `canThrow` is false for a `noexcept` one.
+struct BindgenMember {
+  std::string role;
+  std::string cppName;
+  std::string name;
+  bool mutating = false;
+  bool canThrow = true;
+  std::string returnType;
+  std::vector<BindgenParam> params;
+};
+
+// A C++ class held by an RAII handle (`layout(cpp_opaque)`).
+struct BindgenClass {
+  std::string name;
+  std::string cppType;
+  std::vector<BindgenMember> members;
+};
+
 struct BindgenConstant {
   std::string name;
   long long value = 0;
@@ -69,6 +89,7 @@ struct BindgenItem {
 struct BindgenModule {
   std::set<std::string> opaqueTypes;
   std::map<std::string, BindgenStruct> structs;
+  std::vector<BindgenClass> classes;
   std::vector<BindgenItem> items;
 };
 

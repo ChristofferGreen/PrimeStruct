@@ -14,7 +14,8 @@ void usage() {
   std::cerr << "usage: primec-bindgen <header> [-o file] [--namespace name] [--lib name] "
                "[--include name]\n"
                "       [--prefix-strip prefix] [--handle Type:destroy_fn] [--pure fn] [--only fn]\n"
-               "       [--effects fn:effect,effect] [--c++] [--std name] [-I dir] [-D macro]\n";
+               "       [--effects fn:effect,effect] [--c++] [--instantiate ns::f<type>] [--std "
+               "name] [-I dir] [-D macro]\n";
 }
 
 } // namespace
@@ -65,6 +66,8 @@ int main(int argc, char **argv) {
       options.effects[text.substr(0, colon)] = text.substr(colon + 1);
     } else if (arg == "--c++") {
       options.cpp = true;
+    } else if (arg == "--instantiate") {
+      options.instantiations.push_back(value());
     } else if (arg == "--std") {
       options.stdName = value();
     } else if (arg == "-I" || arg == "-D") {

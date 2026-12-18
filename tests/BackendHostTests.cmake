@@ -67,11 +67,11 @@ primestructEnableWarnings(PrimeStruct_cpp_host_call_tests)
 primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call_tests 26 2 600
                             "--test-suite=primestruct.backend.cpp_host_calls,primestruct.backend.cpp_strings")
 # Foreign (C ABI) calls through the C++ emitters: optexe builds against a C library from tests/fixtures/foreign_calls.
-primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 61 2 600
+primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 64 2 600
                             "--test-suite=primestruct.backend.cpp_foreign_calls")
 # `primec bind` and the header-driven foreign libraries (tests/unit/backend_host/test_bindgen.cpp): each end-to-end case
 # runs the VM bridge or the host C++ compiler, so each is an entry of its own.
-primestructAddDoctestShards(PrimeStruct_bindgen PrimeStruct_cpp_host_call_tests 7 1 600
+primestructAddDoctestShards(PrimeStruct_bindgen PrimeStruct_cpp_host_call_tests 8 1 600
                             "--test-suite=primestruct.backend.bindgen")
 # Narrow integers in struct fields, array elements and pointer targets, run through optexe.
 primestructAddDoctestShards(PrimeStruct_cpp_narrow_memory PrimeStruct_cpp_host_call_tests 5 1 600

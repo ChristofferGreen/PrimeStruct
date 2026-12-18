@@ -54,6 +54,8 @@ bool bindgenBuilt() {
 // The flags a project's `Foreign` settings pass for the two fixtures (the make.prime files name the same policies).
 const std::string ZlibFlags = " --namespace zlib --lib z";
 const std::string ThingFlags = " --namespace thing --prefix-strip thing_ --handle thing:thing_free";
+const std::string CppCounterFlags =
+    " --namespace counter --c++ --std c++20 --instantiate 'cpplib::twice<int>'";
 const std::string SqliteFlags = " --namespace sqlite --lib sqlite3 --prefix-strip sqlite3_ "
                                 "--handle sqlite3:sqlite3_close --pure sqlite3_libversion_number";
 
@@ -91,6 +93,18 @@ void buildAndRun(const std::string &name,
                       quoted(optLog) + " 2>&1") == 0,
                   readFile(optLog));
   CHECK(run(quoted(program)) == 0);
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+  // A C++ library also runs natively (through its thunk library); the C ones link their dylib by hand elsewhere.
+  if (name == "cpp_counter") {
+    const std::string native = scratch(name + "_native");
+    const std::string nativeLog = scratch(name + "_native.log");
+    REQUIRE_MESSAGE(run(quoted(Primec) + " --emit=native " + quoted(dir + "/app.prime") +
+                        " --library " + quoted(archive) + " -o " + quoted(native) + " > " +
+                        quoted(nativeLog) + " 2>&1") == 0,
+                    readFile(nativeLog));
+    CHECK(run(quoted(native)) == 0);
+  }
+#endif
 }
 } // namespace
 
@@ -176,12 +190,20 @@ TEST_CASE("bindgen: a handle result and a pointer result cross a generated archi
   buildAndRun("thing", ThingFlags, "thing.h", quoted(FixtureDir + "thing/thing.cpp"));
 }
 
+TEST_CASE("bindgen: a C++ header becomes a layout(cpp_opaque) class that runs on the VM, optexe "
+          "and native") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  buildAndRun("cpp_counter", CppCounterFlags, "counter.h", "-I" + FixtureDir + "cpp_counter");
+}
+
 TEST_CASE("bindgen: primec build declares a foreign library from its header and links an app "
           "against it") {
   if (!bindgenBuilt()) {
     return;
   }
-  for (const char *name : {"zlib", "sqlite3", "thing"}) {
+  for (const char *name : {"zlib", "sqlite3", "thing", "cpp_counter"}) {
     CAPTURE(std::string(name));
     const std::string project = scratch(std::string("project_") + name);
     std::filesystem::remove_all(project);
@@ -195,7 +217,10 @@ TEST_CASE("bindgen: primec build declares a foreign library from its header and 
     CHECK(run(quoted(outDir + "/app")) == 0);
     // The declarations the step generated are the golden ones (the library is named like its namespace).
     const std::string generated =
-        readFile(outDir + "/" + std::string(std::string(name) == "sqlite3" ? "sqlite" : name) +
+        readFile(outDir + "/" +
+                 std::string(std::string(name) == "sqlite3"       ? "sqlite"
+                             : std::string(name) == "cpp_counter" ? "counter"
+                                                                  : name) +
                  ".bindings.prime");
     CHECK(generated == readFile(FixtureDir + name + "/expected.prime"));
   }

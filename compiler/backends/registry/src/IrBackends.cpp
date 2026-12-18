@@ -2,6 +2,7 @@
 
 #include "primec/backend/ExternalTooling.h"
 #include "primec/backend/IrBackendProfiles.h"
+#include "primec/ir/ForeignCppThunks.h"
 #include "primec/ir/IrSerializer.h"
 #include "primec/backend/IrToOptCppEmitter.h"
 #include "primec/backend/IrToGlslEmitter.h"
@@ -379,6 +380,23 @@ private:
                 const IrBackendEmitOptions &options,
                 IrBackendEmitResult &result,
                 std::string &error) const {
+    // A C++ import becomes a C thunk in a shared library built next to the executable, which the executable binds.
+    IrModule loweredStorage;
+    const IrModule *nativeModule = &module;
+    std::string bridgeLibrary;
+    if (moduleHasCppForeignImports(module)) {
+      loweredStorage = module;
+      std::string thunkSource;
+      if (!lowerCppImportsToThunks(loweredStorage, nullptr, thunkSource, error)) {
+        return false;
+      }
+      bridgeLibrary = std::filesystem::absolute(options.outputPath + ".cppbridge.dylib").string();
+      if (!compileCppThunkLibrary(
+              thunkSource, hostLinkArgs(options, &module), bridgeLibrary, error)) {
+        return false;
+      }
+      nativeModule = &loweredStorage;
+    }
     NativeEmitter nativeEmitter;
     NativeEmitterOptions emitterOptions;
     emitterOptions.ssa = ssa;
@@ -391,9 +409,12 @@ private:
         emitterOptions.dylibs.push_back(arg);
       }
     }
+    if (!bridgeLibrary.empty()) {
+      emitterOptions.dylibs.push_back(bridgeLibrary);
+    }
     NativeEmitterInstrumentation instrumentation;
     const bool emitted =
-        nativeEmitter.emitExecutable(module,
+        nativeEmitter.emitExecutable(*nativeModule,
                                      options.outputPath,
                                      error,
                                      options.collectReport ? &instrumentation : nullptr,

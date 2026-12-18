@@ -601,7 +601,12 @@ std::string respellUninterfacedInstances(
         found->second->instanceOfTemplate.empty() || found->second->instanceTemplateArgs.empty()) {
       continue;
     }
-    std::string spelled = found->second->instanceOfTemplate + "<";
+    // A sum's template path carries its arity (`/std/result/Result__arity2`), which is no name a program writes.
+    std::string templateName = found->second->instanceOfTemplate;
+    if (const size_t arity = templateName.rfind("__arity"); arity != std::string::npos) {
+      templateName.erase(arity);
+    }
+    std::string spelled = templateName + "<";
     for (size_t i = 0; i < found->second->instanceTemplateArgs.size(); ++i) {
       spelled += (i == 0 ? "" : ", ") +
                  respellUninterfacedInstances(
@@ -756,8 +761,12 @@ bool buildModuleInterface(const Program &program,
     }
     // A lifecycle helper is printed in full: the consumer expands it where a value is created, copied or destroyed.
     const auto parsedHelper = parsed.find(definition.fullPath);
+    // A member the source declares as a foreign C++ lifecycle hook (`extern(cpp_dtor)`) is not what the program holds:
+    // the handle rewrite generated the helper, so the program's definition is printed.
+    const bool parsedIsForeignHook =
+        parsedHelper != parsed.end() && hasTransform(parsedHelper->second->transforms, "extern");
     const Definition *helperSource =
-        parsedHelper != parsed.end()                                     ? parsedHelper->second
+        parsedHelper != parsed.end() && !parsedIsForeignHook             ? parsedHelper->second
         : (functionBox || isHandleHelper(definition, definitionsByPath)) ? &definition
                                                                          : nullptr;
     if (item.nestedInStruct && isLifecycleHelper(definition) && helperSource != nullptr) {
