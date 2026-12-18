@@ -180,6 +180,7 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
+| TODO-7936 | Generate a lambda's C callback function only for a call of an extern function | ready | ffi-contracts |
 | TODO-7935 | Give `primec --test` and the embed API the program's C link arguments | ready | ffi-vm |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
@@ -1112,9 +1113,23 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7935: Give `primec --test` and the embed API the program's C link arguments
+- [ ] TODO-7936: Generate a lambda's C callback function only for a call of an extern function
   - owner: ai
   - status: ready
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7932
+  - parallel_track: ffi-contracts
+  - scope: Repro: with `[namespace extern(abi="c")] mylib { [return<i32>] apply([i32] a) {} }` and an ordinary `[return<i32>] /other/apply([Function<i32, i32>] f, [i32] x)`, the call `/other/apply([]([i32] v) { return(v + 1) }, 1)` has its lambda turned into a C callback function plus address getter (a Function value is expected) because `isExternCall` in `compiler/sema/src/rewrites/SemanticsValidateLambdaClosures.cpp` matches the callee by its leaf name only. Resolve the callee path (namespace prefix, imports) the way the validator does, or run the rewrite where the callee is known, so only a lambda passed to an extern function parameter typed `CFn0`..`CFn3` is converted and every other lambda stays a closure.
+  - acceptance:
+    - the repro keeps its lambda as a closure (`--dump-stage` shows no `__cfn` function) and runs
+    - a lambda passed to a `CFn` parameter of an extern function still becomes a callback on optexe, native and the VM
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the rewrite's callee selection only.
+
+- [~] TODO-7935: Give `primec --test` and the embed API the program's C link arguments
+  - owner: ai
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7625
   - parallel_track: ffi-vm
