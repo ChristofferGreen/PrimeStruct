@@ -5,6 +5,7 @@
 #include "primec/pipeline/BuildRunner.h"
 #include "primec/pipeline/BuildScriptCache.h"
 #include "primec/pipeline/CliDriver.h"
+#include "primec/pipeline/ForeignBindgen.h"
 #include "primec/support/CompilerSourceId.h"
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/pipeline/LibraryBuild.h"
@@ -480,6 +481,12 @@ static int emitLibraryArchive(primec::Options &options,
 }
 
 int main(int argc, char **argv) {
+  if (argc >= 2 && std::string_view(argv[1]) == "bind") {
+    // `primec bind <header> ...`: the optional primec-bindgen reads the header (it is a separate executable, so primec
+    // itself never links libclang).
+    return primec::runBindCommand(primec::selfExecutablePath(argv[0]),
+                                  std::vector<std::string>(argv + 2, argv + argc));
+  }
   primec::Options options;
   std::string argError;
   // `primec build`: the compile of make.prime under the build profile (compiler/driver/include/primec/pipeline/BuildCommand.h).

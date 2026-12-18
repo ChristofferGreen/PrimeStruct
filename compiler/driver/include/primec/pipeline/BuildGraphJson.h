@@ -38,6 +38,14 @@ struct BuildStep {
   bool foreignCpp = false;
   std::vector<std::string> foreignIncludeDirs;
   std::string foreignStd;
+  // The policies of a foreign library built from its header (`Foreign.prefixStrip`, `handle`, `pure`, `only`, `effects`
+  // and the first `linkLib`), which `primec-bindgen` applies when the step has no bindings file.
+  std::string foreignPrefix;
+  std::vector<std::string> foreignHandles;
+  std::vector<std::string> foreignPure;
+  std::vector<std::string> foreignOnly;
+  std::vector<std::string> foreignEffects;
+  std::vector<std::string> foreignLinkLibs;
   // A function step only.
   std::string function;
   std::vector<std::string> inputs;

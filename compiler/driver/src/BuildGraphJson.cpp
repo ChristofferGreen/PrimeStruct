@@ -715,6 +715,12 @@ bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::st
       step.foreignCpp = stringField(*foreign, "language") == "cpp";
       step.foreignIncludeDirs = stringList(*foreign, "include_dirs");
       step.foreignStd = stringField(*foreign, "std");
+      step.foreignPrefix = stringField(*foreign, "prefix_strip");
+      step.foreignHandles = stringList(*foreign, "handles");
+      step.foreignPure = stringList(*foreign, "pure");
+      step.foreignOnly = stringList(*foreign, "only");
+      step.foreignEffects = stringList(*foreign, "effects");
+      step.foreignLinkLibs = stringList(*foreign, "link_libs");
     }
     graph.steps.push_back(std::move(step));
   }

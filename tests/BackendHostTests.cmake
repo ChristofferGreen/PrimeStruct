@@ -28,6 +28,7 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_function_steps.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_glob_cache.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_library_cutoff.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_bindgen.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_library_graph.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_stages.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_build_options.cpp
@@ -38,6 +39,9 @@ add_executable(PrimeStruct_cpp_host_call_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/backend_host/test_web.cpp
 )
 add_dependencies(PrimeStruct_cpp_host_call_tests primec primevm)
+if(TARGET primec-bindgen)
+  add_dependencies(PrimeStruct_cpp_host_call_tests primec-bindgen)
+endif()
 target_include_directories(PrimeStruct_cpp_host_call_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_compile_definitions(PrimeStruct_cpp_host_call_tests PRIVATE
   PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
@@ -63,8 +67,12 @@ primestructEnableWarnings(PrimeStruct_cpp_host_call_tests)
 primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call_tests 26 2 600
                             "--test-suite=primestruct.backend.cpp_host_calls,primestruct.backend.cpp_strings")
 # Foreign (C ABI) calls through the C++ emitters: optexe builds against a C library from tests/fixtures/foreign_calls.
-primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 53 2 600
+primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 54 2 600
                             "--test-suite=primestruct.backend.cpp_foreign_calls")
+# `primec bind` and the header-driven foreign libraries (tests/unit/backend_host/test_bindgen.cpp): each end-to-end case
+# runs the VM bridge or the host C++ compiler, so each is an entry of its own.
+primestructAddDoctestShards(PrimeStruct_bindgen PrimeStruct_cpp_host_call_tests 6 1 600
+                            "--test-suite=primestruct.backend.bindgen")
 # Narrow integers in struct fields, array elements and pointer targets, run through optexe.
 primestructAddDoctestShards(PrimeStruct_cpp_narrow_memory PrimeStruct_cpp_host_call_tests 5 1 600
                             "--test-suite=primestruct.backend.cpp_narrow_memory")

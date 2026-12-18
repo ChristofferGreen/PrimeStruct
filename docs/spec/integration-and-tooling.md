@@ -456,6 +456,30 @@ of its own (a library's own code that calls it carries the foreign import, which
 signature). A hybrid chain (`app` -> `db.psa` -> `sqlite_raw.psa`) therefore links with no `--link-arg` on `app`: the
 foreign sections of every linked archive are added to the compile's link arguments.
 
+### Generating Bindings
+`primec bind <header> [options]` reads a C header and prints the `[extern]` declarations of it (docs/architecture/FfiPlan.md,
+sections 5 and 6). It starts `primec-bindgen`, a separate executable that CMake builds next to `primec` when it finds the
+libclang shared library (`primec` and the embedding library never link libclang or LLVM; `PrimeStruct_bindgen_isolation`
+checks it). Without libclang `primec bind` reports that the tool was not built.
+
+- **Options:** `-o file` (default standard output), `--namespace name` (default the header's stem), `--lib name`
+  (the `lib` key), `--include name` (the `header` key, default the header's file name), `--prefix-strip prefix`,
+  `--handle Type:destroy_function`, `--pure function`, `--only name` (repeatable), `--effects function:effect,effect`,
+  `--c++`, `--std name`, `-I dir`, `-D macro`.
+- **Output:** one `[public namespace extern(abi="c", ...)]` namespace after `import /std/ffi/*`, with the same bytes for
+  the same input and options (declarations in source order, no timestamps or absolute paths). Functions map their
+  C types: fixed-width and C scalars to `i8`..`u64`/`f32`/`f64`/`bool` or the `/std/ffi` aliases (`c_int`, `c_ulong`,
+  `c_size`), `const char *` parameters to `c_str`, a byte pointer (`unsigned char *`, `void *`) followed by an integer
+  named like a length to one `c_ptr_len`/`c_ptr_len_int` parameter, other pointers to `RawPointer<T>`, an incomplete struct
+  to `c_void` (a handle type when `--handle` names it: the generated `[opaque handle destroy(...)]` struct, and pointers
+  to it cross as `RawPointer<c_void>`), a complete struct to a `[struct layout(c)]`, and a pointer result to its
+  address as `u64` (or the handle, for a handle type). `--prefix-strip` removes a prefix from names and the declaration
+  keeps the C name as `extern(symbol=...)`. Enum constants and object-like integer macros become `effects(none)`
+  functions that return the value. A declaration the surface cannot spell (a variadic function, a function pointer) is
+  printed as a `// skipped name: reason` comment, never dropped silently.
+- **Build graph:** a `Foreign` library with a header and no `bindings(path)` runs the tool inside its step (stdlib-reference,
+  `Foreign`), so `make.prime` can say `b.foreignC("zlib.h")`, `linkLib("z")` and nothing else.
+
 ### Compiling Against a Library
 `primec [--emit=...] --library <name>.psa [--library ...] <program.prime>` compiles a program against library archives
 (docs/architecture/ModulesAndLibrariesPlan.md, sections 8 and 9) and links it with their code. Each archive is loaded and verified

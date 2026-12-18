@@ -182,7 +182,9 @@ of sync with them.
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7936 | Generate a lambda's C callback function only for a call of an extern function | ready | ffi-contracts |
 | TODO-7938 | Make `ScriptEngine::addLibrary` refuse a library archive with a foreign section unless the host allows foreign code | ready | ffi-modules |
-| TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | ready | ffi-bindgen |
+| TODO-7939 | Let a library interface spell the `RawPointer<T>` result of an extern function | ready | ffi-modules |
+| TODO-7940 | Make the parameter types of a library function resolve in a program that does not import `/std/ffi` | ready | ffi-modules |
+| TODO-7941 | Carry an `[opaque handle]` struct through a library interface | ready | ffi-modules |
 | TODO-7629 | Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe` | blocked | ffi-cpp |
 | TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | blocked | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
@@ -232,7 +234,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1138,19 +1140,43 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the embed library guard and its link-argument propagation only.
 
-- [~] TODO-7628: Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests
+- [ ] TODO-7939: Let a library interface spell the `RawPointer<T>` result of an extern function
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-bindgen
-  - scope: Implement an optional standalone `primec-bindgen` binary (built when `libclang` is found by CMake, never linked into `primec` or `primec_embed_runtime_lib`) plus `primec bind` CLI forwarding. Extract C structs, enums, constant macros, opaque handles, and function signatures into deterministic canonical PrimeStruct interface text / `.psa` archives honoring `[Foreign]` policies (`prefixStrip`, `handle`, `only`, `pure`). Validate end-to-end against `zlib` (`crc32` + `Slice<u8>`) and `sqlite3` (opaque RAII handles, `c_str`, `layout(c)` structs).
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`), found while building TODO-7628
+  - parallel_track: ffi-modules
+  - scope: Repro: `primec bind` a header with `const char *zlibVersion(void);` and declare it `[extern(symbol="zlibVersion") return<RawPointer<c_void>>]`; `primec --emit=lib` accepts it, but a program that imports the archive fails with `unknown return type: /std/ffi/RawPointer__t<hash> on /zlib/zlibVersion` because `functionHeader` in `compiler/driver/src/ModuleInterface.cpp` prints the resolved name of the template instance, which the importing compile cannot read back (the written `return<RawPointer<c_void>>` is already rewritten to the instance name there). Print an instance of a template in the interface in a spelling that reads back (or declare the instance in the interface), then let `primec-bindgen` return `RawPointer<c_void>` for a pointer result instead of the address as `u64` (compiler/tools: `tools/bindgen/BindgenExtract.cpp`, `mapType`).
   - acceptance:
-    - `primec` and `primec_embed_runtime_lib` have zero `libclang`/LLVM link dependencies
-    - deterministic golden tests verify identical output across runs; `zlib` and `sqlite3` end-to-end tests build and pass via `make.prime`
+    - the repro imports from a `.psa` and calls the function on the VM and optexe
+    - `primec-bindgen` returns `RawPointer<c_void>` for pointer results and the zlib/sqlite3 golden files and tests follow
     - `./scripts/compile.sh --release` passes
-  - stop_rule: C header extraction via `primec-bindgen` and `zlib`/`sqlite3` golden tests only; C++ interop and LLVM-IR effect inference follow in Phase 4.
+  - stop_rule: the interface spelling of template-instance types of foreign declarations, plus the bindgen mapping.
+
+- [ ] TODO-7940: Make the parameter types of a library function resolve in a program that does not import `/std/ffi`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`), found while building TODO-7628
+  - parallel_track: ffi-modules
+  - scope: Repro: build the archive of `tests/fixtures/bindgen/zlib/expected.prime` and compile a program that has `import</zlib>` but not `import /std/ffi/*` and calls `/zlib/crc32(0, bytes)`: `unsupported binding type: /std/ffi/CPtrLenInt` (the interface prints the resolved parameter type of `[c_ptr_len_int] buf`). The consumer should not need the import (`tests/fixtures/bindgen/zlib/app.prime` and `sqlite3/app.prime` carry `import /std/ffi/*` only for this). Make the interface carry what its own declarations reference, or load the referenced stdlib module for the consumer.
+  - acceptance:
+    - the repro compiles and runs without `import /std/ffi/*`
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: how an importing program sees the stdlib types a library interface names.
+
+- [ ] TODO-7941: Carry an `[opaque handle]` struct through a library interface
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`), found while building TODO-7628
+  - parallel_track: ffi-modules
+  - scope: Repro: a library source `[public namespace extern(abi="c", header="h.h")] th { [public opaque handle destroy(/th/free)] thing() {} [public extern(symbol="thing_make") return<thing>] make([c_int] n) {} [public extern(symbol="thing_free") return<void>] free([RawPointer<c_void>] t) {} }` builds with `--emit=lib`, but `[/th/thing] t{/th/make(7)}` in a program that imports the archive fails with `unknown return type: /th/thing on /th/make`: the interface (`buildModuleInterface`, `compiler/driver/src/ModuleInterface.cpp`) has no `struct` item for `/th/thing`, whose synthesized body (`raw`, `text`, `Destroy`) comes from the generated text of `rewriteOpaqueHandles` (`compiler/sema/src/rewrites/SemanticsValidateOpaqueHandles.cpp`) and has source positions of that text, so `inModuleSources` or the category filter drops it. `primec-bindgen` emits a handle type for a result `T *` of a `--handle` type, which is unusable through a `.psa` until this is fixed.
+  - acceptance:
+    - the repro runs on the VM and with optexe, and the handle's `Destroy()` runs once when the value goes out of scope
+    - a golden/e2e case in `test_bindgen.cpp` adopts a handle result from a generated archive
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the interface item of an opaque handle struct and its generated helpers.
 
 - [ ] TODO-7629: Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe`
   - owner: ai

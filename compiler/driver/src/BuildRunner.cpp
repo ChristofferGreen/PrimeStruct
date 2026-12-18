@@ -1,5 +1,6 @@
 #include "primec/pipeline/BuildRunner.h"
 #include "primec/pipeline/BuildForeignHeaders.h"
+#include "primec/pipeline/ForeignBindgen.h"
 
 #include "primec/pipeline/BuildCache.h"
 #include "primec/pipeline/BuildCopyStep.h"
@@ -490,8 +491,26 @@ int runBuildGraph(const BuildGraphData &given,
   }
 
   auto execute = [&](size_t index) {
-    const BuildStep &step = graph.steps[index];
+    const BuildStep &declared = graph.steps[index];
     Result &result = results[index];
+    // A foreign library with a header and no bindings file is read by primec-bindgen first; the generated file is the
+    // source of the step, and the directory of the header is an include directory of its C code.
+    BuildStep generated;
+    const bool fromHeader =
+        declared.foreign && declared.source.empty() && !declared.foreignHeader.empty();
+    if (fromHeader) {
+      generated = declared;
+      if (!generateForeignBindings(declared, settings, generated.source, result.diagnostics)) {
+        result.state = State::Failed;
+        return;
+      }
+      const std::string headerDir =
+          std::filesystem::path(declared.foreignHeader).parent_path().string();
+      if (!headerDir.empty()) {
+        generated.linkArgs.push_back("-I" + headerDir);
+      }
+    }
+    const BuildStep &step = fromHeader ? generated : declared;
     if (step.kind == "function") {
       // Settled above (up to date) or compiled and waiting to run on this thread.
       if (prepared[index] == nullptr) {

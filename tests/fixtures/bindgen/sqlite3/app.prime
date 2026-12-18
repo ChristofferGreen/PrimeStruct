@@ -1,0 +1,23 @@
+import /std/ffi/*
+import</sqlite>
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  if(/sqlite/libversion_number() < 3000000) {
+    return(1)
+  }
+  [RawPointer<c_void> mut] db{RawPointer<c_void>{}}
+  if(/sqlite/open(":memory:", rawFrom<RawPointer<c_void>>(location(db))) != /sqlite/SQLITE_OK()) {
+    return(2)
+  }
+  if(db.address == 0) {
+    return(3)
+  }
+  if(/sqlite/last_insert_rowid(db) != 0) {
+    return(4)
+  }
+  if(/sqlite/errcode(db) != /sqlite/SQLITE_OK()) {
+    return(5)
+  }
+  return(0)
+}

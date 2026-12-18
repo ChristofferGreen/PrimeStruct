@@ -519,6 +519,13 @@ add_test(
 )
 set_tests_properties(PrimeStruct_source_file_sizes_self_test PROPERTIES TIMEOUT 60)
 
+# primec and the embedding library never link libclang or LLVM; only tools/bindgen does (primec-bindgen).
+add_test(
+  NAME PrimeStruct_bindgen_isolation
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/checks/check_bindgen_isolation.py
+)
+set_tests_properties(PrimeStruct_bindgen_isolation PROPERTIES TIMEOUT 60)
+
 # The machine code of the native runtime (compiler/backends/native/src/NativeRuntimeBlobData.h) matches the C sources
 # it is generated from.
 add_test(

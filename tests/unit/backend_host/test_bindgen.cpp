@@ -1,0 +1,195 @@
+// `primec bind` and the header-driven foreign library (docs/architecture/FfiPlan.md, sections 5 and 6): primec-bindgen
+// reads a C header with libclang and prints the `[extern]` declarations. The golden files hold the output for
+// tests/fixtures/bindgen/zlib (crc32 over a byte slice) and tests/fixtures/bindgen/sqlite3 (an opaque handle, out
+// parameters, text, a layout(c) struct); the end-to-end cases build the archive from the generated declarations, link
+// an app against it on the VM and with optexe, and run `primec build` on the two projects. The tool is optional: a build
+// without libclang has no primec-bindgen and every case here returns without checking anything.
+#include "tests/support/TestScratch.h"
+
+#include "third_party/doctest.h"
+
+#include <sys/wait.h>
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+TEST_SUITE_BEGIN("primestruct.backend.bindgen");
+
+namespace {
+const std::string Primec = PRIMESTRUCT_PRIMEC_PATH;
+const std::string FixtureDir = std::string(PRIMESTRUCT_SOURCE_DIR) + "/tests/fixtures/bindgen/";
+
+std::string scratch(const std::string &name) {
+  const std::filesystem::path dir = primec::testing::testScratchDir("bindgen");
+  std::filesystem::create_directories(dir);
+  return (dir / name).string();
+}
+
+std::string readFile(const std::string &path) {
+  std::ifstream file(path, std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+std::string quoted(const std::string &text) {
+  return "'" + text + "'";
+}
+
+int run(const std::string &command) {
+  const int status = std::system(command.c_str());
+  return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+
+bool bindgenBuilt() {
+  const bool built =
+      std::filesystem::exists(std::filesystem::path(Primec).parent_path() / "primec-bindgen");
+  if (!built) {
+    MESSAGE("primec-bindgen was not built (no libclang): nothing checked");
+  }
+  return built;
+}
+
+// The flags a project's `Foreign` settings pass for the two fixtures (the make.prime files name the same policies).
+const std::string ZlibFlags = " --namespace zlib --lib z";
+const std::string SqliteFlags = " --namespace sqlite --lib sqlite3 --prefix-strip sqlite3_ "
+                                "--handle sqlite3:sqlite3_close --pure sqlite3_libversion_number";
+
+int bind(const std::string &dir,
+         const std::string &header,
+         const std::string &flags,
+         const std::string &out) {
+  return run("cd " + quoted(dir) + " && " + quoted(Primec) + " bind " + header + flags + " -o " +
+             quoted(out) + " 2> " + quoted(out + ".err"));
+}
+
+// Builds `<name>.psa` from the generated declarations, then compiles and runs `app.prime` of the fixture against it.
+void buildAndRun(const std::string &name,
+                 const std::string &flags,
+                 const std::string &header,
+                 const std::string &linkLib) {
+  const std::string dir = FixtureDir + name;
+  const std::string bindings = scratch(name + "_bindings.prime");
+  REQUIRE_MESSAGE(bind(dir, header, flags, bindings) == 0, readFile(bindings + ".err"));
+  const std::string archive = scratch(name + ".psa");
+  const std::string log = scratch(name + "_lib.log");
+  REQUIRE_MESSAGE(run(quoted(Primec) + " --emit=lib " + quoted(bindings) + " -o " +
+                      quoted(archive) + " --link-arg -I" + dir + " --link-arg -l" + linkLib +
+                      " > " + quoted(log) + " 2>&1") == 0,
+                  readFile(log));
+  const std::string vmLog = scratch(name + "_vm.log");
+  CHECK_MESSAGE(run("PRIMEC_VM_BRIDGE_DIR=" + quoted(scratch(name + "_bridge")) + " " +
+                    quoted(Primec) + " --emit=vm " + quoted(dir + "/app.prime") + " --library " +
+                    quoted(archive) + " > " + quoted(vmLog) + " 2>&1") == 0,
+                readFile(vmLog));
+  const std::string program = scratch(name + "_optexe");
+  const std::string optLog = scratch(name + "_optexe.log");
+  REQUIRE_MESSAGE(run(quoted(Primec) + " --emit=optexe " + quoted(dir + "/app.prime") +
+                      " --library " + quoted(archive) + " -o " + quoted(program) + " > " +
+                      quoted(optLog) + " 2>&1") == 0,
+                  readFile(optLog));
+  CHECK(run(quoted(program)) == 0);
+}
+} // namespace
+
+TEST_CASE("bindgen: the zlib header gives the golden declarations, the same bytes on every run") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  const std::string first = scratch("zlib_first.prime");
+  const std::string second = scratch("zlib_second.prime");
+  REQUIRE_MESSAGE(bind(FixtureDir + "zlib", "zlib_subset.h", ZlibFlags, first) == 0,
+                  readFile(first + ".err"));
+  REQUIRE(bind(FixtureDir + "zlib", "zlib_subset.h", ZlibFlags, second) == 0);
+  CHECK(readFile(first) == readFile(FixtureDir + "zlib/expected.prime"));
+  CHECK(readFile(first) == readFile(second));
+}
+
+TEST_CASE("bindgen: the sqlite3 header gives handles, text, out parameters, constants and structs, "
+          "deterministically") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  const std::string first = scratch("sqlite_first.prime");
+  const std::string second = scratch("sqlite_second.prime");
+  REQUIRE_MESSAGE(bind(FixtureDir + "sqlite3", "sqlite3_subset.h", SqliteFlags, first) == 0,
+                  readFile(first + ".err"));
+  REQUIRE(bind(FixtureDir + "sqlite3", "sqlite3_subset.h", SqliteFlags, second) == 0);
+  const std::string text = readFile(first);
+  CHECK(text == readFile(FixtureDir + "sqlite3/expected.prime"));
+  CHECK(text == readFile(second));
+  // A policy shows in the text: the handle, the pure function and the stripped prefix.
+  CHECK(text.find("[public opaque handle destroy(/sqlite/close)]") != std::string::npos);
+  CHECK(text.find("trusted pure return<c_int>]\n  libversion_number()") != std::string::npos);
+  // A declaration the surface cannot spell is named and skipped instead of dropped.
+  CHECK(text.find("// skipped sqlite3_exec: parameter callback: function pointer") !=
+        std::string::npos);
+  CHECK(text.find("// skipped sqlite3_trace: variadic function") != std::string::npos);
+}
+
+TEST_CASE(
+    "bindgen: --only keeps the named functions and a header that does not parse is a diagnostic") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  const std::string only = scratch("zlib_only.prime");
+  REQUIRE(bind(FixtureDir + "zlib", "zlib_subset.h", ZlibFlags + " --only crc32", only) == 0);
+  const std::string text = readFile(only);
+  CHECK(text.find("crc32([c_ulong] crc, [c_ptr_len_int] buf)") != std::string::npos);
+  CHECK(text.find("adler32") == std::string::npos);
+  CHECK(text.find("Z_OK") == std::string::npos);
+
+  const std::string broken = scratch("broken.h");
+  {
+    std::ofstream file(broken);
+    file << "#include <not_a_real_header.h>\nint f(int);\n";
+  }
+  const std::string out = scratch("broken.prime");
+  CHECK(run(quoted(Primec) + " bind " + quoted(broken) + " -o " + quoted(out) + " 2> " +
+            quoted(out + ".err")) != 0);
+  CHECK(readFile(out + ".err").find("not_a_real_header.h") != std::string::npos);
+}
+
+TEST_CASE("bindgen: an app calls zlib crc32 on a slice through the generated archive, on the VM "
+          "and with optexe") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  buildAndRun("zlib", ZlibFlags, "zlib_subset.h", "z");
+}
+
+TEST_CASE("bindgen: an app opens and closes a sqlite3 database through the generated archive, on "
+          "the VM and with optexe") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  buildAndRun("sqlite3", SqliteFlags, "sqlite3_subset.h", "sqlite3");
+}
+
+TEST_CASE("bindgen: primec build declares a foreign library from its header and links an app "
+          "against it") {
+  if (!bindgenBuilt()) {
+    return;
+  }
+  for (const char *name : {"zlib", "sqlite3"}) {
+    CAPTURE(std::string(name));
+    const std::string project = scratch(std::string("project_") + name);
+    std::filesystem::remove_all(project);
+    std::filesystem::copy(FixtureDir + name, project, std::filesystem::copy_options::recursive);
+    const std::string outDir = scratch(std::string("out_") + name);
+    std::filesystem::remove_all(outDir);
+    const std::string log = scratch(std::string("build_") + name + ".txt");
+    REQUIRE_MESSAGE(run(quoted(Primec) + " build " + quoted(project) + " --jobs 2 --out-dir " +
+                        quoted(outDir) + " > " + quoted(log) + " 2>&1") == 0,
+                    readFile(log));
+    CHECK(run(quoted(outDir + "/app")) == 0);
+    // The declarations the step generated are the golden ones (the library is named like its namespace).
+    const std::string generated =
+        readFile(outDir + "/" + std::string(std::string(name) == "zlib" ? "zlib" : "sqlite") +
+                 ".bindings.prime");
+    CHECK(generated == readFile(FixtureDir + name + "/expected.prime"));
+  }
+}
+
+TEST_SUITE_END();

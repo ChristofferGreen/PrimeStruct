@@ -1,0 +1,21 @@
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+import /std/collections/slice/*
+import</zlib>
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [String] text{stringFrom("abc")}
+  [ReadSlice<u8>] bytes{text.view().bytes()}
+  if(/zlib/crc32(0, bytes) != 891568578) {
+    return(1)
+  }
+  if(/zlib/Z_BUF_ERROR() != -5) {
+    return(2)
+  }
+  if(/zlib/compressBound(100) < 100) {
+    return(3)
+  }
+  return(0)
+}

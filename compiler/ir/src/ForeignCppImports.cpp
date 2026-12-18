@@ -104,6 +104,23 @@ bool validateForeignImportsForCpp(const std::vector<IrForeignImport> &imports, s
   return true;
 }
 
+namespace {
+bool foreignImportHasWideInteger(const IrForeignImport &import) {
+  const auto wide = [](IrForeignValueKind kind) {
+    return kind == IrForeignValueKind::I64 || kind == IrForeignValueKind::U64;
+  };
+  if (wide(import.returnKind)) {
+    return true;
+  }
+  for (const IrForeignValueKind kind : import.parameters) {
+    if (wide(kind)) {
+      return true;
+    }
+  }
+  return false;
+}
+} // namespace
+
 std::string foreignImportDeclarations(const std::vector<IrForeignImport> &imports) {
   if (imports.empty()) {
     return "";
@@ -130,6 +147,12 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
     if (pointers && !import.header.empty()) {
       // The header says which type the pointer points to (`sqlite3 *`), which a `void *` prototype would contradict;
       // the call converts to whatever the header declares.
+      continue;
+    }
+    if (!import.header.empty() && foreignImportHasWideInteger(import)) {
+      // `long` and `long long` are both 64 bits wide but different C types: a prototype of `uint64_t` contradicts a
+      // header that says `unsigned long` where `uint64_t` is `unsigned long long` (macOS). The header's declaration
+      // stands, and the call converts to what it declares.
       continue;
     }
     prototypes += std::string(foreignCType(import.returnKind)) + " " + import.symbol + "(";

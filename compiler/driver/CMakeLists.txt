@@ -6,6 +6,7 @@ set(PRIMESTRUCT_DRIVER_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildFunctionSteps.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildLibraryCutoff.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildForeignHeaders.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/ForeignBindgen.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildLibraryLinks.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildStepScheduler.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/BuildCommand.cpp

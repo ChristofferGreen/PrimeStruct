@@ -1,0 +1,26 @@
+// The same handle declared inside the extern namespace that holds its functions.
+import /std/ffi/*
+import /std/text/*
+import /std/text/view/*
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [return<Text>]
+  c_make_text([i32] count) {}
+  [return<void>]
+  c_free_text([RawPointer<c_void>] text) {}
+  [return<i32>]
+  c_text_free_count() {}
+  [opaque handle destroy(/mylib/c_free_text)]
+  Text() {}
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  if(true) {
+    [/mylib/Text] a{/mylib/c_make_text(3)}
+    [String] s{a.text()}
+    if(s.count() != 3) { return(1) }
+  }
+  if(/mylib/c_text_free_count() != 1) { return(2) }
+  return(0)
+}

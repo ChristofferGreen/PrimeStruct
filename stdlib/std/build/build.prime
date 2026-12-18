@@ -1072,7 +1072,9 @@ namespace build {
     // A foreign library target (id "lib:<name>", output "<name>.psa", kind "foreign_library"): the runner compiles the
     // bindings file of `settings` with `--emit=lib`, with the C sources, libraries and include directories as link
     // arguments, and records the header and everything it includes as inputs of the step (`.deps`). It links like a
-    // library: `link` and `linkLibrary` name it by `name`. A foreign library without bindings is a problem of the export.
+    // library: `link` and `linkLibrary` name it by `name`. A library with a header and no `bindings(path)` is declared by
+    // `primec-bindgen`, which reads the header (`handle`, `pure`, `only`, `prefixStrip` and `effects("fn:effect,effect")`
+    // apply); a library with neither is a problem of the export.
     [mut effects(heap_alloc)]
     foreignLibrary([StringView] name, [Foreign copy] settings) {
       [Node mut] node{Node{}}
@@ -1085,7 +1087,7 @@ namespace build {
       [Compiler] compiler{settings.compilerSettings()}
       node.compilerJson = compiler.toJson()
       node.foreignJson = settings.toJson()
-      if(settings.bindingsPath.count() == 0i32) {
+      if(settings.bindingsPath.count() == 0i32 && settings.headerPath.count() == 0i32) {
         this.collected.buildProblems.push(problem_text("foreign library ", name, " has no bindings: pass bindings(path) with its [extern] declarations", ""))
       }
       this.collected.add(node)

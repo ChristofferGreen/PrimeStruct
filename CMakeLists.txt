@@ -149,6 +149,7 @@ add_subdirectory(runtime/embed)
 add_subdirectory(runtime/ui)
 if(NOT PRIMESTRUCT_EMBED_ONLY)
   add_subdirectory(compiler/bin)
+  add_subdirectory(tools/bindgen)
 endif()
 
 # Install rules + CMake package so a host project can

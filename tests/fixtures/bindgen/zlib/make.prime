@@ -1,0 +1,14 @@
+import /std/build/*
+
+[return<Graph> effects(heap_alloc)]
+build([Build mut] b) {
+  [Foreign mut] z{b.foreignC("zlib_subset.h")}
+  z.linkLib("z")
+  b.foreignLibrary("zlib", z)
+
+  [Compiler mut] cc{b.compiler()}
+  cc.emit("optexe")
+  b.executable("app", cc, "app.prime")
+  b.link("app", "zlib")
+  return(b.graph())
+}

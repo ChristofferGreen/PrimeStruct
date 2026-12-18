@@ -2696,7 +2696,11 @@ directory or starts a process; the module needs only the `heap_alloc` effect (it
   depends on the header and every file it includes (the host compiler's `-MM` list), so editing a watched header
   rebuilds the archive and, because the downstream steps compare the symbols they used, not the downstream program. The
   archive carries the link arguments (Library Archive, `foreign`), so a program that links it needs none. A foreign
-  library without `bindings` is a problem of the export (header-driven generation belongs to `primec bind`).
+  library with a header and no `bindings` is declared by `primec-bindgen` (`primec bind`, Integration and Tooling,
+  "Generating Bindings"): the step writes `<name>.bindings.prime` into the output directory and compiles that, with the
+  header's directory as an include directory; `prefixStrip`, `handle(type, destroy)`, `pure`, `only` and
+  `effects("function:effect,effect")` are the generator's policies, and the first `linkLib` names the `lib` key. A
+  library with neither a header nor `bindings` is a problem of the export.
 - `Build`: `compiler()` returns a `Compiler` with the defaults; `compile(name, cc, source)`, `executable(name, cc,
   source)` and `library(name, cc, source)` add a target with the settings `cc` has at the call; `link(executableName,
   libraryName)` adds the dependency edge of an executable on a library and `linkLibrary(libraryName, dependencyName)` the

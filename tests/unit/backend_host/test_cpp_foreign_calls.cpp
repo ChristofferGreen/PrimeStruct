@@ -543,6 +543,16 @@ TEST_CASE("an opaque handle frees its foreign resource once: scope exit, early r
   CHECK(run(quoted(program) + " > /dev/null") == 0);
 }
 
+TEST_CASE("an opaque handle declared inside a namespace frees its resource once") {
+  const std::string program = scratch("opaque_handle_namespace_optexe");
+  const CompileResult compiled = compile("optexe",
+                                         fixture("opaque_handle_namespace.prime"),
+                                         program,
+                                         " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
 TEST_CASE("an opaque handle cannot be copied and needs a destroy function") {
   const CompileResult copied =
       compile("optexe", fixture("opaque_handle_copy.prime"), scratch("opaque_handle_copy"));

@@ -86,6 +86,10 @@ bool synthesizeHandle(Program &program, size_t index, std::vector<Definition> &g
   for (Definition &part : parsed.definitions) {
     if (part.fullPath == def.fullPath) {
       def.statements = std::move(part.statements);
+    } else if (def.fullPath.size() > part.fullPath.size() &&
+               def.fullPath.compare(0, part.fullPath.size() + 1, part.fullPath + "/") == 0) {
+      // A namespace the generated text wrapped the struct in: the program already holds it.
+      continue;
     } else {
       generated.push_back(std::move(part));
     }

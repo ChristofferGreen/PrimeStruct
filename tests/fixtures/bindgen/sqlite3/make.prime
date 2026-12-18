@@ -1,0 +1,17 @@
+import /std/build/*
+
+[return<Graph> effects(heap_alloc)]
+build([Build mut] b) {
+  [Foreign mut] db{b.foreignC("sqlite3_subset.h")}
+  db.linkLib("sqlite3")
+  db.prefixStrip("sqlite3_")
+  db.handle("sqlite3", "sqlite3_close")
+  db.pure("sqlite3_libversion_number")
+  b.foreignLibrary("sqlite", db)
+
+  [Compiler mut] cc{b.compiler()}
+  cc.emit("optexe")
+  b.executable("app", cc, "app.prime")
+  b.link("app", "sqlite")
+  return(b.graph())
+}
