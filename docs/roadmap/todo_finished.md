@@ -3505,6 +3505,7 @@ are left unarchived.
 | TODO-7941 | Carry an `[opaque handle]` struct through a library interface | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7942 | Allow an `[opaque handle]` inside a namespace | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7943 | Do not declare a foreign prototype that contradicts the header for 64-bit integers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7944 | Add the `layout(cpp_opaque)` surface (`cpp_type`, `cpp_ctor`, `cpp_dtor`, `cpp_method`) and typed `Result<T... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 
 <!-- INDEX-END -->
 

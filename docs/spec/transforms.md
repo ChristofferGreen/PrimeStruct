@@ -437,6 +437,19 @@ or a semicolon if you intended to index.
   last parameter (a `RawPointer` to a scalar), and `try ` (no `>`) discards the value. A PrimeStruct function maps that
   status to `Result<T, CppError>` (`/std/ffi`); a call that cannot throw uses a plain symbol and emits no `try`/`catch`.
   The VM and native backends reject a C++ call (`a foreign function of abi cpp needs the optcpp or optexe emitters`).
+- **C++ classes (`layout(cpp_opaque)`):** the declarative form of the above. `[public extern(cpp_type="ns::T") struct
+  layout(cpp_opaque) non_copyable] T() { ... }` inside a `[namespace extern(abi="cpp", header="...")]` (the class may
+  name `header` and `lib` itself) holds body-less members: `[extern(cpp_ctor) T]` or `[extern(cpp_ctor)
+  Result<T, CppError>] create(params)` (called as `/ns/T/create(...)`), `[extern(cpp_dtor)] Destroy()`,
+  `[extern(cpp_method="name") R]` (a method of the handle; `mut` for a non-`const` C++ method) and
+  `[extern(cpp_static="ns::f<int>") R]` (called as `/ns/T/name(...)`). A parameter is a scalar, a `StringView`
+  (`std::string_view`), a `ReadSlice<u8>` (`std::span<const unsigned char>`) or a `WriteSlice<u8>`
+  (`std::span<unsigned char>`), all views of PrimeStruct memory without a copy. A result is a scalar, `void`, or
+  `Result<R, CppError>` / `Result<CppError>`: only such a member runs inside the shared `ps_cpp_try` helper and the
+  generated wrapper builds the `Result` (error code 1 for a `std::exception`, -1 for anything else); every other member
+  is a direct call with no `try`. The class becomes an `[opaque handle]` whose destroy function is the generated
+  `delete` expression, so scope exit, early return and `move(...)` free it once; `cpp_move`, `cpp_copy` and a member
+  that is none of the kinds above are errors. The rewrite writes the same `abi="cpp"` declarations as the symbol form.
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

@@ -20,6 +20,8 @@ public:
   int value() const noexcept { return value_; }
   void add(int amount) { value_ += amount; }
   void add(int amount, int times) { value_ += amount * times; }
+  std::size_t countByte(std::string_view text, char byte) const;
+  int sumSpan(std::span<const unsigned char> values) const;
   int checkedDivide(int divisor) const {
     if (divisor == 0) {
       throw std::runtime_error("division by zero");
@@ -30,6 +32,22 @@ public:
 private:
   int value_;
 };
+
+inline std::size_t Counter::countByte(std::string_view text, char byte) const {
+  std::size_t count = 0;
+  for (char c : text) {
+    count += c == byte ? 1 : 0;
+  }
+  return count;
+}
+
+inline int Counter::sumSpan(std::span<const unsigned char> values) const {
+  int sum = 0;
+  for (unsigned char v : values) {
+    sum += v;
+  }
+  return sum;
+}
 
 template <typename T> T twice(T value) { return value + value; }
 

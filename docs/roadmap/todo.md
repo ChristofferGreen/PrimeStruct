@@ -180,7 +180,7 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
-| TODO-7944 | Add the `layout(cpp_opaque)` surface and typed `Result`/view bridging over `abi="cpp"` symbol expressions | ready | ffi-cpp |
+| TODO-7945 | Bridge `Maybe<T>`, non-byte `Slice<T>`, returned views and free functions in the declarative `abi="cpp"` surface | ready | ffi-cpp |
 | TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | ready | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
@@ -1108,19 +1108,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [~] TODO-7944: Add the `layout(cpp_opaque)` surface (`cpp_type`, `cpp_ctor`, `cpp_dtor`, `cpp_method`) and typed `Result<T, CppError>` / `StringView` / `Slice<T>` / `Maybe<T>` bridging over the `abi="cpp"` symbol expressions
+- [ ] TODO-7945: Bridge `Maybe<T>`, `Slice<T>` of non-byte elements, returned views and free functions in the declarative `abi="cpp"` surface
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
-  - scope: `abi="cpp"` is callable today through symbol expressions (`new ns::T($0)`, `static_cast<ns::T *>($0)->m($1)`, `try> expr`), an `[opaque handle]` for RAII and a hand-written status-to-`Result` function. Add the plan's declarative surface on top: `[extern(cpp_type="ns::T") struct layout(cpp_opaque)]` with `cpp_ctor`/`cpp_dtor`/`cpp_move`/`cpp_copy` members mapped to lifecycle hooks, `cpp_method="name"` (non-`mut` for `const`, `[mut]` otherwise, explicit template args), a `Result<T, CppError>` return that routes through `ps_cpp_try` and builds the Result in generated code, and `StringView`/`Slice<T>`/`Maybe<T>` parameters and results bridged to `std::string_view`/`std::span`/`std::optional` without the `c_ptr_len` spelling. Each form lowers to the same symbol expression the core uses.
+  - scope: The `layout(cpp_opaque)` members of TODO-7944 take scalars, `StringView`, `ReadSlice<u8>` and `WriteSlice<u8>` and return scalars, `void` or `Result<T, CppError>`. Add the rest of plan section 3.3: `Maybe<T>` parameters and results (`std::optional<T>`), `Slice<T>`/`ReadSlice<T>`/`WriteSlice<T>` of any scalar element (`std::span<T>`), `StringView`/`Slice<T>` results that view C++-owned memory, `Result<T, CppError>` with a non-scalar payload, free `[extern(cpp_function="ns::f")]` declarations with the same bridging, `std="c++20"` on a `[namespace extern(...)]`, and `cpp_move`/`cpp_copy` lifecycle members.
   - acceptance:
-    - the `cpp_lib` fixture of the core is rewritten in the declarative surface with no `$N` expression and passes on `optexe`
-    - a method returning `Result<T, CppError>` needs no hand-written status function; a `noexcept` method emits no `try`
+    - the `cpp_lib` fixture gains an `std::optional<int>` method, a `std::span<const float>` method, a `std::string_view` result and a free function, and passes on `optexe` through the declarative surface
+    - generated C++ keeps one `ps_cpp_try` and no wrapper for an unused member
     - `./scripts/compile.sh --release` passes
-  - stop_rule: the `abi="cpp"` frontend surface over the core's lowering only; VM/Native bridge and bindgen extraction stay in the bridge leaf.
+  - stop_rule: the `abi="cpp"` frontend surface and `optcpp`/`optexe` lowering only; VM/Native bridge stays in the bridge leaf.
 
 - [~] TODO-7634: Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen`
   - owner: ai

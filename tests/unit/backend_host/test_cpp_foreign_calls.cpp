@@ -856,3 +856,70 @@ TEST_CASE("a C++ call is rejected on the VM and native backends with a named dia
   CHECK(compiled.diagnostics.find("abi cpp needs the optcpp or optexe emitters") !=
         std::string::npos);
 }
+
+TEST_CASE("a layout(cpp_opaque) class runs on optexe: RAII, mut methods, Result, views") {
+  const std::string program = scratch("cpp_class_optexe");
+  const CompileResult compiled = compile("optexe", fixture("cpp_class.prime"), program);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
+TEST_CASE(
+    "a layout(cpp_opaque) class emits direct calls and one ps_cpp_try, only for a Result member") {
+  const std::string source = scratch("cpp_class_optcpp.cpp");
+  const CompileResult compiled = compile("optcpp", fixture("cpp_class.prime"), source);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string text = readFile(source);
+  CHECK(text.find("#include \"cpp_lib.h\"\n") != std::string::npos);
+  CHECK(text.find("new cpplib::Counter(") != std::string::npos);
+  CHECK(text.find("delete static_cast<cpplib::Counter *>(") != std::string::npos);
+  CHECK(text.find("std::string_view(static_cast<const char *>(") != std::string::npos);
+  CHECK(text.find("std::span<const unsigned char>(") != std::string::npos);
+  CHECK(text.find("->value()") != std::string::npos);
+  const size_t helper = text.find("int32_t ps_cpp_try(");
+  REQUIRE(helper != std::string::npos);
+  CHECK(text.find("int32_t ps_cpp_try(", helper + 1) == std::string::npos);
+  // The constructor and `divide` return a Result, so exactly two calls sit in the helper; the others are direct.
+  size_t tries = 0;
+  for (size_t at = text.find("ps_cpp_try([&]"); at != std::string::npos;
+       at = text.find("ps_cpp_try([&]", at + 1)) {
+    ++tries;
+  }
+  CHECK(tries == 2);
+}
+
+TEST_CASE(
+    "a layout(cpp_opaque) class with a member of no kind or an unsupported parameter is rejected") {
+  const std::string head =
+      "import /std/ffi/*\nimport /std/result/*\n[namespace extern(abi=\"cpp\", "
+      "header=\"cpp_lib.h\")]\ncpplib {\n"
+      "  [extern(cpp_type=\"cpplib::Counter\") struct layout(cpp_opaque)]\n  Counter() {\n";
+  const std::string tail =
+      "  }\n}\n[unsafe, effects(ffi), return<int>]\nmain() {\n  return(0)\n}\n";
+  const struct {
+    const char *name;
+    const char *member;
+    const char *message;
+  } cases[] = {
+      {"no_kind", "    [extern(symbol=\"f\") i32]\n    value() {}\n", "needs extern(cpp_ctor)"},
+      {"bad_parameter",
+       "    [extern(cpp_method=\"m\") i32]\n    value([f64x] v) {}\n",
+       "scalar, StringView, ReadSlice<u8> or WriteSlice<u8>"},
+      {"bad_return",
+       "    [extern(cpp_method=\"m\") string]\n    value() {}\n",
+       "returns a scalar, void or Result<T, CppError>"},
+      {"move",
+       "    [extern(cpp_move) void]\n    Move() {}\n",
+       "cpp_move and cpp_copy are not supported"},
+  };
+  for (const auto &entry : cases) {
+    CAPTURE(std::string(entry.name));
+    const std::string source = scratch(std::string("cpp_class_") + entry.name + ".prime");
+    std::ofstream(source) << head << entry.member << tail;
+    const CompileResult compiled =
+        compile("optexe", source, scratch(std::string("cpp_class_") + entry.name));
+    CHECK(compiled.status != 0);
+    CHECK_MESSAGE(compiled.diagnostics.find(entry.message) != std::string::npos,
+                  compiled.diagnostics);
+  }
+}

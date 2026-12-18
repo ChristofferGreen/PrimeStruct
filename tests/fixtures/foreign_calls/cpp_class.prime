@@ -1,0 +1,81 @@
+// The declarative form of cpp_lib.prime: a class declared with layout(cpp_opaque) and no C++ expression written out.
+import /std/ffi/*
+import /std/result/*
+import /std/text/*
+import /std/text/view/*
+
+[namespace extern(abi="cpp", header="cpp_lib.h")]
+cpplib {
+  [public extern(cpp_type="cpplib::Counter") struct layout(cpp_opaque) non_copyable]
+  Counter() {
+    [extern(cpp_ctor) Result<Counter, CppError> effects(heap_alloc)]
+    create([i32] start) {}
+
+    [extern(cpp_dtor) void effects(heap_alloc)]
+    Destroy() {}
+
+    [extern(cpp_method="value") i32]
+    value() {}
+
+    [extern(cpp_method="add") mut void]
+    add([i32] amount) {}
+
+    [extern(cpp_method="add") mut void]
+    add_times([i32] amount, [i32] times) {}
+
+    [extern(cpp_method="checkedDivide") Result<i32, CppError>]
+    divide([i32] divisor) {}
+
+    [extern(cpp_method="countByte") u64]
+    count_byte([StringView] text, [i32] byte) {}
+
+    [extern(cpp_method="sumSpan") i32]
+    sum_bytes([ReadSlice<u8>] bytes) {}
+
+    [extern(cpp_static="cpplib::twice<int>") i32]
+    twice([i32] value) {}
+
+    [extern(cpp_static="cpplib::liveCount") i32]
+    live() {}
+  }
+}
+
+[effects(none), return<i32>]
+quotient_or([Result<i32, CppError>] result, [i32] fallback) {
+  return(pick(result) {
+    ok(value) { value }
+    error(err) { fallback }
+  })
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+check([/cpplib/Counter mut] counter) {
+  counter.add(5)
+  counter.add_times(2, 3)
+  if(counter.value() != 21) { return(2) }
+  if(/cpplib/Counter/twice(21) != 42) { return(3) }
+  if(quotient_or(counter.divide(0), -1) != -1) { return(4) }
+  if(quotient_or(counter.divide(3), -1) != 7) { return(5) }
+  [String] text{stringFrom("banana")}
+  if(counter.count_byte(text.view(), 97) != 3u64) { return(6) }
+  if(counter.sum_bytes(text.view().bytes()) != 98 + 97 + 110 + 97 + 110 + 97) { return(7) }
+  return(0)
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  [i32 mut] status{1}
+  if(true) {
+    [auto] made{/cpplib/Counter/create(10)}
+    pick(made) {
+      ok(counter) {
+        if(/cpplib/Counter/live() != 1) { assign(status, 9) } else { [/cpplib/Counter mut] owned{move(counter)}
+          assign(status, check(owned)) }
+      }
+      error(err) { assign(status, 8) }
+    }
+  }
+  if(status != 0) { return(status) }
+  if(/cpplib/Counter/live() != 0) { return(10) }
+  return(0)
+}

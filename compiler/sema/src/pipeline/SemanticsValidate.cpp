@@ -24,6 +24,7 @@
 #include "rewrites/SemanticsValidateKeyValueRewrites.h"
 #include "rewrites/SemanticsValidateOmittedStructInitializers.h"
 #include "reflection/SemanticsValidateReflectionGeneratedHelpers.h"
+#include "rewrites/SemanticsValidateCppClasses.h"
 #include "rewrites/SemanticsValidateOpaqueHandles.h"
 #include "reflection/SemanticsValidateReflectionMetadata.h"
 #include "soa/SemanticsValidateSoaBindingExtraction.h"
@@ -396,6 +397,9 @@ bool runSemanticValidationManifestPass(
       return semantics::applySemanticTransforms(
           state.program, state.semanticTransforms, state.error);
     case PassId::TypeAliases:
+      if (!semantics::rewriteCppClasses(state.program, state.error)) {
+        return false;
+      }
       if (!semantics::rewriteOpaqueHandles(state.program, state.error)) {
         return false;
       }
