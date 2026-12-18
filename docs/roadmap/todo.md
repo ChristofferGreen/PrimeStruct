@@ -1032,9 +1032,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7953: Make `PrimeStruct_acme_pebble_vm` pass under a loaded gate (ACME order fails with "transport error -1")
+- [~] TODO-7953: Make `PrimeStruct_acme_pebble_vm` pass under a loaded gate (ACME order fails with "transport error -1")
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-18
   - phase: test reliability, found by lang-b in the TODO-7886..7890 gate
   - parallel_track: tests
