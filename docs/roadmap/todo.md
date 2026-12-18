@@ -1108,14 +1108,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7629: Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe`
+- [~] TODO-7629: Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7623, TODO-7633
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
-  - depends_on: TODO-7623, TODO-7633
   - scope: Add `abi="cpp"` support in `primec` and `optcpp`/`optexe`: `[struct layout(cpp_opaque)]` classes with `cpp_type`, `cpp_ctor`/`cpp_dtor`/`cpp_move`/`cpp_copy` mapped to PrimeStruct lifecycle hooks, `const`/non-`const` methods mapped to non-`mut`/`[mut]`, explicit template instantiations, `Result<T, CppError>` exception marshaling via one shared compact `ps_cpp_try` helper (no per-call `try/catch` bloat), and zero-copy `std::string_view`/`std::span`/`std::optional` bridging. Verify against a deterministic in-repo C++20 fixture.
   - acceptance:
     - in-repo C++20 fixture (classes, RAII, `const`/`mut`, overloads, templates, `std::span`/`std::string_view`, throwing and `noexcept` methods) compiles and passes on `optexe`
