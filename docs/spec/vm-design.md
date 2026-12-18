@@ -35,7 +35,7 @@
   `Reference<Self>` argument are addresses, unless it is a tiny leaf (a body of one or two short statements), which is
   expanded inline. On the other targets a lifecycle helper is expanded inline, except when its expansion reaches the
   same helper again (a `Function` box whose closure holds a `Function` of its own type): the second reach is a real
-  call. Measured on examples/apps/hsk1_tutor under `--emit=optcpp`: `String.Destroy` (24,000 call sites) and
+  call. Measured on apps/hsk1_tutor under `--emit=optcpp`: `String.Destroy` (24,000 call sites) and
   `String.Copy` (9,000) had added 2.0 million IR instructions inline and add 159,000 as calls; the C++ went from
   120 MB (5.17 million lines) to 70.5 MB (2.96 million lines).
 - **GLSL note:** GLSL/SPIR-V emission routes through canonical IR (`glsl-ir`/`spirv-ir`) and `IrValidationTarget::Glsl`;
@@ -886,7 +886,7 @@
   itself where the reference is kept, its value where the result is read as a value); semantic validation already
   limits the referent to a place reached through a parameter or the receiver, so the address never names the callee's
   frame. The functions of a library, a spawned call and a `function_address` target keep refusing it. Measured on
-  examples/apps/hsk1_tutor under `--emit=optcpp`: the 59 calls of `Sessions.openAt` had added 445,745 IR instructions
+  apps/hsk1_tutor under `--emit=optcpp`: the 59 calls of `Sessions.openAt` had added 445,745 IR instructions
   inline and add 708 as calls; the C++ went from 70.5 MB (2.96 million lines) to 57.2 MB (2.36 million lines).
   A definition that stays inline at every call site has no function in the module: the module holds
   the entry and the bodies of real calls only. A scalar or struct parameter taken by
@@ -964,7 +964,7 @@
   `realCallBlocker` (`compiler/ir/lowerer/core/IrLowererRecursionAnalysis.cpp`); the counts come from the lowerer's call sites
   (`InlineExpansionCounter`). The report changes no decision.
   Measured for the web examples under `--emit=optcpp` in docs/architecture/OptimizingBackendsPlan.md (section 9, Real calls for web
-  apps): `examples/apps/todo_web` went from 12.7 MB of C++ to under 1.4 MB.
+  apps): `apps/todo_web` went from 12.7 MB of C++ to under 1.4 MB.
 - Shared exit paths: a body (the entry or a real call's function) that holds two or more `return` statements (counted
   syntactically, nested blocks included) shares the destruction of its owning locals between them. A `return` whose
   live scope entries include a drop entry (an owning struct, sum or builtin vector local) stores its value in a local

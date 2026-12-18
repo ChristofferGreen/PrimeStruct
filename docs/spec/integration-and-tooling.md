@@ -367,7 +367,7 @@ of an object and changes `outlineVersion` only when a key is removed, renamed or
 are read as parsed (as for `--emit=interface`), so a generic that nothing instantiates is listed too; its `callees` and
 `effects.inferred` come from its instances and are empty without one.
 
-The goldens are `tests/fixtures/outline/*.outline.json` (small programs and `examples/apps/todo_web`); the test
+The goldens are `tests/fixtures/outline/*.outline.json` (small programs and `apps/todo_web`); the test
 `emit-outline ... matches the golden` rewrites them when `PRIMESTRUCT_UPDATE_OUTLINE_GOLDENS` is set, so a change of the
 format shows as a diff of the JSON.
 

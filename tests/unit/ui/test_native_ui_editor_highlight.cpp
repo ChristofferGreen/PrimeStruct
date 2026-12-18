@@ -27,7 +27,7 @@ using primec::ui::Language;
 TEST_SUITE_BEGIN("primestruct.ui.editor_acceptance");
 
 namespace {
-// Command ids of examples/apps/text_editor/main.prime (`EditorCommands`).
+// Command ids of apps/text_editor/main.prime (`EditorCommands`).
 constexpr int32_t CommandNew = 1000000;
 constexpr int32_t CommandOpen = 1000001;
 constexpr uint64_t EditorWindow = 1;
@@ -38,8 +38,7 @@ Script compiledEditor() {
   static const Script compiled = [] {
     ScriptEngine engine;
     primec::ui::bindNativeUi(engine);
-    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
-                              "/examples/apps/text_editor/main.prime");
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/text_editor/main.prime");
   }();
   REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
   return compiled;

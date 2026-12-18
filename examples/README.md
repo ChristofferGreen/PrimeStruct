@@ -59,12 +59,12 @@ From `build-debug/`:
 - `examples/4.Transforms/trace_calls_consumer.prime`: imports the hook module and attaches `[trace_calls return<int>]`.
 
 ### apps
-- `examples/apps/http_hello/main.prime`: single-threaded HTTP hello-world server on `/std/http` (`Router`, `serve`, `withRequestLog`)
+- `apps/http_hello/main.prime`: single-threaded HTTP hello-world server on `/std/http` (`Router`, `serve`, `withRequestLog`)
   (`--emit=optexe` with both POSIX shims linked; see the comment at the top of the file).
-- `examples/apps/web_app/main.prime`: single-threaded web app on `/std/http` serving `GET /healthz`, `GET /hello?name=`, `POST /echo` and `GET /static/<path>` with request logging; stops with exit code 0 on SIGTERM/SIGINT (build line in the file header)
+- `apps/web_app/main.prime`: single-threaded web app on `/std/http` serving `GET /healthz`, `GET /hello?name=`, `POST /echo` and `GET /static/<path>` with request logging; stops with exit code 0 on SIGTERM/SIGINT (build line in the file header)
 
 ### borrow_checker_negative
-- `examples/borrow_checker_negative/`: intentionally non-compiling borrow-checker examples.
+- `tests/fixtures/borrow_checker_negative/`: intentionally non-compiling borrow-checker examples.
 - Each `.prime` file has a matching `.expected.txt` with required diagnostics JSON fragments.
 - These files are validated by the compile-run test suite and excluded from the regular
   "compile all examples to IR" sweep.

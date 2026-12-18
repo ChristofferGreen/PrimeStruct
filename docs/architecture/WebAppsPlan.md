@@ -11,13 +11,13 @@ vocabulary) exist and run on the VM and `--emit=optexe` (docs/spec/stdlib-refere
 waits on all of its open connections at once with `poll`, so an idle connection does not stall the others
 (TODO-5705). One file may import both `/std/html` and `/std/json`; both export `Writer`, so each is
 named by its full path. `queryParam` and `formParam` give the first value of a repeated parameter (`queryParamCount`/`queryParamAt` and the form pair give all), and `pathParam` is not decoded (`pathParamDecoded` decodes `%XX`; TODO-5718).
-`examples/apps/todo_web/main.prime` is the first app with pages, forms and buttons: an `AppRouter<TodoList>` whose
+`apps/todo_web/main.prime` is the first app with pages, forms and buttons: an `AppRouter<TodoList>` whose
 POST routes change the list and redirect back (TODO-5704), since moved to a `WebApp<TodoList>` for fragments.
 `/std/ui/events` holds the event values handlers receive, `PointerEvent`, `KeyEvent`, `ChangeEvent` with
 `PointerButton`, `Key` and `Modifiers`, which compare with `==` and `!=` (TODO-5723).
 `/std/web` has `WebApp<State>`, an `AppRouter<State>` whose buttons take their click closures:
 `app.button(id, title, handler)` registers one at setup under `POST /_on/<id>/click` and returns the `Control` a page
-writes as a form; `examples/apps/hello_button/main.prime` uses it (TODO-5722).
+writes as a form; `apps/hello_button/main.prime` uses it (TODO-5722).
 Fragments work without user JavaScript (TODO-5706): `app.region(id, render)` registers one function that writes a
 region's contents, for the page and for the fragment; a form names the region with `page.fragmentTarget(id)` (or a
 control with `swapping(id)`), and the fixed script `stdlib/std/web/app.js` (5120-byte budget), served at
@@ -206,14 +206,14 @@ with plain HTTP on 80; without a domain it serves plain HTTP, as before. The nex
 
 ## Deploying with HTTPS
 
-`examples/apps/todo_web` is the pattern for any app: the deployment is one optexe binary, built where it runs or copied
+`apps/todo_web` is the pattern for any app: the deployment is one optexe binary, built where it runs or copied
 to a machine of the same kind. No container, image or orchestrator is involved, and none is planned.
 
 Build it with the shims and OpenSSL 3 (`scripts/dev/openssl3_flags.sh` prints the flags; the machine needs the OpenSSL 3
 runtime library, nothing else):
 
 ```
-primec --emit=optexe examples/apps/todo_web/main.prime -o todo_web \
+primec --emit=optexe apps/todo_web/main.prime -o todo_web \
   --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/net/native/tls_shim.cpp \
   --link-arg stdlib/std/net/native/acme_shim.cpp --link-arg stdlib/std/os/os_posix.cpp $(scripts/dev/openssl3_flags.sh)
 ```

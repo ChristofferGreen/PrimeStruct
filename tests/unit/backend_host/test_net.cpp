@@ -167,7 +167,7 @@ TEST_CASE("the http_hello example answers GET / over loopback, logs it and exits
   REQUIRE(probe >= 0);
   close(probe);
 
-  const std::string example = std::string(PRIMESTRUCT_SOURCE_DIR) + "/examples/apps/http_hello/main.prime";
+  const std::string example = std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/http_hello/main.prime";
   const std::string osShim = std::string(PRIMESTRUCT_SOURCE_DIR) + "/stdlib/std/os/os_posix.cpp";
   const std::string exe = scratch("http_hello");
   const std::string log = exe + ".log";
@@ -267,7 +267,7 @@ TEST_CASE("the web_app example serves /healthz, /hello and /echo, logs requests 
   REQUIRE(probe >= 0);
   close(probe);
 
-  const std::string example = std::string(PRIMESTRUCT_SOURCE_DIR) + "/examples/apps/web_app/main.prime";
+  const std::string example = std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/web_app/main.prime";
   const std::string osShim = std::string(PRIMESTRUCT_SOURCE_DIR) + "/stdlib/std/os/os_posix.cpp";
   const std::string exe = scratch("web_app");
   const std::string log = exe + ".log";
@@ -413,8 +413,7 @@ TEST_CASE("the todo_web example adds, toggles and deletes todos through forms ov
   REQUIRE(probe >= 0);
   close(probe);
 
-  const std::string example =
-      std::string(PRIMESTRUCT_SOURCE_DIR) + "/examples/apps/todo_web/main.prime";
+  const std::string example = std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/todo_web/main.prime";
   const std::string osShim = std::string(PRIMESTRUCT_SOURCE_DIR) + "/stdlib/std/os/os_posix.cpp";
   const std::string exe = scratch("todo_web");
   const std::string log = exe + ".log";
@@ -598,8 +597,7 @@ TEST_CASE(
   REQUIRE(probe >= 0);
   close(probe);
 
-  const std::string example =
-      std::string(PRIMESTRUCT_SOURCE_DIR) + "/examples/apps/hello_button/main.prime";
+  const std::string example = std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/hello_button/main.prime";
   const std::string osShim = std::string(PRIMESTRUCT_SOURCE_DIR) + "/stdlib/std/os/os_posix.cpp";
   const std::string exe = scratch("hello_button");
   const std::string log = exe + ".log";

@@ -105,7 +105,9 @@ void checkScenario(const std::string &example,
   CHECK_MESSAGE(readFile(output) == vmLog, actions);
 }
 
-std::string editor() { return SourceDir + "/examples/apps/text_editor/main.prime"; }
+std::string editor() {
+  return SourceDir + "/apps/text_editor/main.prime";
+}
 
 std::string writeScratch(const std::string &name, const std::string &contents) {
   const std::string path = scratch(name);

@@ -3710,7 +3710,7 @@ Total: 12777 test cases across 759 files.
 - emit-outline gives each definition its purity level and the definition responsible
 - emit-outline reports a namespace of pure definitions and a local write as pure
 - emit-outline publishes [pure] and the transform lowers to the same IR as the plain 
-- emit-outline of examples/apps/todo_web matches the golden
+- emit-outline of apps/todo_web matches the golden
 - a file of an outline's program folder that changes during the run is reported
 - emit-outline of generic definitions matches the golden
 - emit-outline gives no instance types and no template parameters to what is not generic

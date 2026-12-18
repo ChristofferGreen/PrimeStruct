@@ -1342,7 +1342,7 @@ two-word conditional branches are TODO-5771.
 
 `runIrModuleDump` takes the validation target of the backend `--emit` selects (`IrBackend::validationTarget`), and
 lowering, validation and the pass pipeline run for it; without `--emit` (and in `primevm`) the target stays `Any`.
-`primec --emit=native -O2 --dump-stage=ir-optimized examples/apps/text_editor/main.prime` now prints PrimeScroll's
+`primec --emit=native -O2 --dump-stage=ir-optimized apps/text_editor/main.prime` now prints PrimeScroll's
 module (245 functions, 46,180 instructions, the `instructions_after` of its native `--opt-report`) where it failed on
 host calls before. `primestruct.ir.optimizer_cli` pins it on a loop with a stepped local: the native dump has the
 `if-convert` multiply and one branch fewer, the VM and target-neutral dumps do not, and the native dump's instruction
@@ -1550,7 +1550,7 @@ and that returns an address of its own frame (a forward analysis from `AddressOf
 `AddI*`/`SubI*`; addresses stored in memory and read back are not followed), so the use-after-return shape the
 dropped bodies had cannot come back in a called function.
 
-PrimeScroll (`examples/apps/text_editor/main.prime`), release `primec` of 6aa47b811 and after:
+PrimeScroll (`apps/text_editor/main.prime`), release `primec` of 6aa47b811 and after:
 
 | | before | after |
 | --- | --- | --- |

@@ -680,7 +680,7 @@ void runsUnits(Backend backend) {
 
 // ---- the todo_web example ----
 
-const std::string TodoWebExample = SourceDir + "/examples/apps/todo_web/main.prime";
+const std::string TodoWebExample = SourceDir + "/apps/todo_web/main.prime";
 
 // The number after the first `marker` of the program's log ("listening on 40123"), or 0 while it has not been logged.
 int loggedPort(RunningProgram &program, const std::string &marker) {

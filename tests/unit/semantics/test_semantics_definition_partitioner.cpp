@@ -1411,14 +1411,12 @@ main() {
 // The merge keyed the fact by position and path only, so the worker's receiver text (`/std/http/Route`) survived
 // where the single worker publishes `Reference<Route>`.
 TEST_CASE("the semantic product of the http hello app is equivalent across worker counts 1,2") {
-  checkWholeProductAcrossWorkerCounts(readRepoText("examples/apps/http_hello/main.prime"),
-                                      {1u, 2u});
+  checkWholeProductAcrossWorkerCounts(readRepoText("apps/http_hello/main.prime"), {1u, 2u});
 }
 
 // The app takes a second compile per worker count, so the count of 4 is a case of its own.
 TEST_CASE("the semantic product of the http hello app is equivalent across worker counts 1,4") {
-  checkWholeProductAcrossWorkerCounts(readRepoText("examples/apps/http_hello/main.prime"),
-                                      {1u, 4u});
+  checkWholeProductAcrossWorkerCounts(readRepoText("apps/http_hello/main.prime"), {1u, 4u});
 }
 
 // The text stack of doctest's failed-assertion contexts (`tlssPush`) is thread-local state that outlives every

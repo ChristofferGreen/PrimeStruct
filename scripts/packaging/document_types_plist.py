@@ -2,7 +2,7 @@
 """Prints the Info.plist keys for the document types of an app (scripts/packaging/bundle_macos_app.sh puts them in the plist).
 
 The input is a file_types.txt: one `name|extensions|optional type identifier` per line, extensions separated by
-commas, `#` comment lines and blank lines skipped (see examples/apps/text_editor/file_types.txt). The output is the
+commas, `#` comment lines and blank lines skipped (see apps/text_editor/file_types.txt). The output is the
 `CFBundleDocumentTypes` array (an alternate handler for every type, the owner for a type the app exports, and a
 catch-all entry for any other file that is never a default) and, for the
 lines with a type identifier, a `UTExportedTypeDeclarations` array that declares them as source code.

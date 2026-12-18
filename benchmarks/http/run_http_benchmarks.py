@@ -3,7 +3,7 @@
 
     python3 benchmarks/http/run_http_benchmarks.py --build-dir build-release
 
-Builds examples/apps/todo_web, a copy of it that calls `serve`, and benchmarks/http/bench_server.prime with
+Builds apps/todo_web, a copy of it that calls `serve`, and benchmarks/http/bench_server.prime with
 `primec --emit=optexe` and the compiled load generator benchmarks/http/http_load.c with `cc` (`--python-load` uses
 scripts/dev/http_load.py instead), then runs the generator against each scenario on `serve`, 1 worker and --workers
 workers, back to back, and prints a Markdown table with the load average before each scenario.
@@ -76,11 +76,11 @@ def make_certificate(out: Path) -> tuple[Path, Path]:
 
 
 def serve_copy(out: Path) -> Path:
-    """examples/apps/todo_web with `serve` where the example calls `serveWorkers`; everything else is the same."""
-    source = (Repo / "examples/apps/todo_web/main.prime").read_text(encoding="utf-8")
+    """apps/todo_web with `serve` where the example calls `serveWorkers`; everything else is the same."""
+    source = (Repo / "apps/todo_web/main.prime").read_text(encoding="utf-8")
     call = "  serveWorkers(withRequestLog("
     if source.count(call) < 1:
-        raise SystemExit("examples/apps/todo_web/main.prime no longer calls serveWorkers(withRequestLog(...")
+        raise SystemExit("apps/todo_web/main.prime no longer calls serveWorkers(withRequestLog(...")
     copy = out / "todo_web_serve.prime"
     copy.write_text(source.replace(call, "  serve(withRequestLog("), encoding="utf-8")
     return copy
@@ -151,11 +151,11 @@ def main() -> int:
     todo_tls, todo_serve_tls = out / "todo_web_tls", out / "todo_web_serve_tls"
     if not options.skip_build:
         primec = build_dir / "primec"
-        build(primec, Repo / "examples/apps/todo_web/main.prime", todo)
+        build(primec, Repo / "apps/todo_web/main.prime", todo)
         build(primec, serve_copy(out), todo_serve)
         build(primec, Repo / "benchmarks/http/bench_server.prime", bench)
         if https:
-            build(primec, Repo / "examples/apps/todo_web/main.prime", todo_tls, tls=True)
+            build(primec, Repo / "apps/todo_web/main.prime", todo_tls, tls=True)
             build(primec, serve_copy(out), todo_serve_tls, tls=True)
     certificate, key = make_certificate(out) if https else (None, None)
 

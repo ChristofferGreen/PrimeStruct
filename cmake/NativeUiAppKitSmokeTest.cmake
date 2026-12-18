@@ -65,7 +65,7 @@ function(smoke_bundle_editor)
   endif()
   execute_process(
     COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
-            "${SOURCE_DIR}/examples/apps/text_editor/main.prime" EditorSmoke "${EDITOR_DIR}" "${BUILD_DIR}"
+            "${SOURCE_DIR}/apps/text_editor/main.prime" EditorSmoke "${EDITOR_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
     message(FATAL_ERROR "editor bundle failed (${rc}): ${out}${err}")
@@ -348,7 +348,7 @@ if(PART STREQUAL "all" OR PART STREQUAL "run")
   endforeach()
   execute_process(
     COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh" --native
-            "${SOURCE_DIR}/examples/apps/text_editor/main.prime" EditorRun "${WORK_DIR}" "${BUILD_DIR}"
+            "${SOURCE_DIR}/apps/text_editor/main.prime" EditorRun "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
     message(FATAL_ERROR "native editor bundle failed (${rc}): ${out}${err}")
@@ -630,7 +630,7 @@ endif()
 if(PART STREQUAL "all" OR PART STREQUAL "file_types")
   # A program that reports the declared file types, the app's path and the default application of .txt files into
   # a file, and the files the system asks it to open (the harness stands in for the Finder).
-  set(ENV{PS_DOCUMENT_TYPES} "${SOURCE_DIR}/examples/apps/text_editor/file_types.txt")
+  set(ENV{PS_DOCUMENT_TYPES} "${SOURCE_DIR}/apps/text_editor/file_types.txt")
   execute_process(
     COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
             "${SOURCE_DIR}/tests/fixtures/ui/screenshot/file_types_demo.prime" FileTypesDemo "${WORK_DIR}" "${BUILD_DIR}"

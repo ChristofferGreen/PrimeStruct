@@ -204,8 +204,7 @@ TEST_CASE("primec --emit=ir saves a threaded program as VM bytecode that loads")
   // calls the serialized target refused) is saved, and `Script::loadBytecode` validates it for the VM.
   const auto dir = embedTestDir("emit_ir_threaded");
   const std::string output = (dir / "todo_web.psir").string();
-  const std::string source =
-      std::string(PRIMESTRUCT_SOURCE_DIR) + "/examples/apps/todo_web/main.prime";
+  const std::string source = std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/todo_web/main.prime";
   const EmbedProcessResult result =
       embedRunPrimec("--emit=ir \"" + source + "\" -o \"" + output + "\"");
   REQUIRE_MESSAGE(result.exitCode == 0, result.output);

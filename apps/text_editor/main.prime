@@ -1,0 +1,3090 @@
+import /std/collections/*
+import /std/inspector/*
+import /std/json/*
+import /std/outline/*
+import /std/outline_metadata/*
+import /std/text/*
+import /std/text/view/*
+import /std/ui/events/*
+import /std/ui/native/*
+
+// PrimeScroll: a plain-text editor with one native tab per document
+// (docs/architecture/NativeUiPlan.md section 6). Editing, selection, clipboard and undo come
+// from the platform's own text view. This program owns the documents' life
+// cycle: Open/Save/Save As, and asking before unsaved text is discarded. Each
+// tab is a window whose document path the backend stores, so the program keeps
+// no per-document variables and works on the active tab. Every menu item, toolbar
+// button and control has its own handler (`AppHandlers<Editor>`, docs/architecture/NativeUiPlan.md
+// section 5); `app.run(handlers)` dispatches the events.
+//
+//   primestruct_app apps/text_editor/main.prime
+//
+// A file named after the program on the command line opens in the first tab.
+
+// The editor's commands, which `AppHandlers` hands out in the order `main` registers them (from 1000000); a menu item
+// and a toolbar button that do the same share one. A range is a row of commands with one handler, which gets the
+// offset of the chosen one:
+// - `scroll`: View > Scroll Preview, the scroll modes (independently, linearly, by block, with the cursor); the chosen
+//   one carries a check mark and is the `scrollMode` preference.
+// - `mode`: View > Editor, Split View and Preview, and the markdown toolbar's segments (docs/architecture/NativeUiPlan.md
+//   section 17).
+// - `format`: the operation of ps_ui_text_view_markdown_edit (bold 0, italic 1, ... table format 14); `heading`: the
+//   level, 0 for a paragraph; `table`: Insert Table 2 by 2, 3 by 3, 4 by 3, 5 by 4; `align`: left, center, right.
+// - `tab`: Cmd+1 ... Cmd+8 and Cmd+9, the last tab; `recent`: File > Open Recent, most recent first.
+// With the ids in this order, tests and the snapshot harness (`PRIMESTRUCT_UI_COMMANDS`) name a command by number:
+// New 1000000, Open 1000001, Save 1000002, Save As 1000003, Close 1000004, Show Line Numbers 1000005, Settings
+// 1000006, Wrap Lines 1000007, Show Markdown Preview 1000008, `scroll` 1000009, `mode` 1000013, `format` 1000016,
+// `heading` 1000038, `table` 1000042, `align` 1000046, `tab` 1000049, Run 1000058, Stop 1000059, Show Output 1000060,
+// `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073, Reload 1000074, Inspect Program 1000075,
+// Continue 1000076, Step 1000077, Stop Debugging 1000078, Format Document 1000079, Run Tests 1000080,
+// Toggle Breakpoint 1000081.
+// Reload: File > Reload reads the file of the current tab again from disk and shows it (text, colours, preview, and no
+// "changed on disk" mark). A tab with unsaved edits first asks whether to discard them (Reload or Cancel); the item is
+// greyed for a tab with no file, and a file that cannot be read leaves the tab as it was.
+// Opening a file a tab already holds (Finder, File > Open, Open Recent, the folder tree) selects that tab and checks the
+// file against the disk: unchanged does nothing, changed reloads a clean tab, and a tab with unsaved edits asks Save,
+// Reload or Cancel (Cancel keeps the tab marked as changed on disk).
+// Open Folder (docs/architecture/NativeUiPlan.md section 19): File > Open Folder... shows a folder as a tree of files and folders in a
+// sidebar at the left of every tab, with the system's own icons, listed as the user opens folders. Choosing a file opens
+// it as a tab. The folder is watched: the tree follows what changes on disk, a tab with no unsaved edits shows the new
+// text of its file, and a tab with unsaved edits is marked as changed on disk (its text is never overwritten). The folder
+// joins File > Open Recent and comes back with the last session. Nothing of it exists until a folder is opened.
+// Running a script (docs/architecture/NativeUiPlan.md section 18): `run` executes the tab's text on the embedded interpreter and
+// shows its output in the pane under the editor, `stop` ends a run that does not end, `output` toggles the pane, and
+// the end of a run arrives as `scriptDone` (the pane already shows how it ended).
+[struct]
+EditorCommands() {
+  [public Command] newTab{Command{}}
+  [public Command] open{Command{}}
+  [public Command] save{Command{}}
+  [public Command] saveAs{Command{}}
+  [public Command] close{Command{}}
+  // View > Show Line Numbers toggles the bar of line numbers in every tab; the application menu's Settings...
+  // (Command-Comma) opens the settings window, where that and the other preferences live; View > Wrap Lines is on by
+  // default.
+  [public Command] lineNumbers{Command{}}
+  [public Command] settings{Command{}}
+  [public Command] wrap{Command{}}
+  // View > Show Markdown Preview (Command-Shift-M) splits the active tab into its text and the rendered markdown; the
+  // item's check mark follows the active tab, and the preview follows the text.
+  [public Command] preview{Command{}}
+  [public CommandRange] scroll{CommandRange{}}
+  [public CommandRange] mode{CommandRange{}}
+  [public CommandRange] format{CommandRange{}}
+  [public CommandRange] heading{CommandRange{}}
+  [public CommandRange] table{CommandRange{}}
+  [public CommandRange] align{CommandRange{}}
+  [public CommandRange] tab{CommandRange{}}
+  [public Command] run{Command{}}
+  [public Command] stop{Command{}}
+  [public Command] output{Command{}}
+  [public Command] scriptDone{Command{}}
+  [public CommandRange] recent{CommandRange{}}
+  [public Command] recentClear{Command{}}
+  [public Command] openFolder{Command{}}
+  [public Command] reload{Command{}}
+  [public Command] inspect{Command{}}
+  [public Command] debugContinue{Command{}}
+  [public Command] debugStep{Command{}}
+  [public Command] debugStop{Command{}}
+  [public Command] formatDocument{Command{}}
+  [public Command] runTests{Command{}}
+  [public Command] toggleBreakpoint{Command{}}
+}
+
+// 0 = Save, 1 = Don't Save, 2 = Cancel.
+[i32 effects(heap_alloc)]
+ask_to_save([App] app) {
+  return(app.alert("Do you want to save the changes?",
+                   stringFrom("Your changes will be lost if you do not save them."),
+                   "Save\nDon't Save\nCancel"))
+}
+
+// Selects the number-th tab (1 to 9) of the tab's group; 9 is the last tab, as in
+// other macOS apps. Numbers past the last tab do nothing.
+[bool effects(none)]
+select_tab([Window] tab, [i32] number) {
+  [i32] count{tab.tabCount()}
+  [i32 mut] index{number - 1}
+  if(number == 9) {
+    index = count - 1
+  }
+  [bool mut] selected{false}
+  if(index >= 0 && index < count) {
+    [Window] target{tab.tabAt(index)}
+    selected = target.select()
+  }
+  return(selected)
+}
+
+// The preferences, kept between runs (the settings window changes them): the first value of each is the
+// default of a first launch. Every text view shows the editor ones.
+[bool effects(none)]
+apply_preferences([App] app, [TextView] view) {
+  view.setLineNumbers(app.boolPref("lineNumbers", false))
+  view.setWrapping(app.boolPref("wrapLines", true))
+  view.setFontSize(app.intPref("fontSize", 13))
+  view.setMarkdownEditing(true)
+  // The selection moving is an event (`afterEvent` follows the cursor on it).
+  view.watchSelection(true)
+  return(true)
+}
+
+// The sizes the settings window's pop-up offers, in its order.
+[i32 effects(none)]
+font_size_at([i32] index) {
+  [i32 mut] size{13}
+  if(index == 0) {
+    size = 11
+  }
+  if(index == 1) {
+    size = 12
+  }
+  if(index == 3) {
+    size = 14
+  }
+  if(index == 4) {
+    size = 16
+  }
+  if(index == 5) {
+    size = 18
+  }
+  if(index == 6) {
+    size = 20
+  }
+  if(index == 7) {
+    size = 24
+  }
+  return(size)
+}
+
+[i32 effects(none)]
+font_size_index([i32] size) {
+  [i32 mut] index{2}
+  if(size == 11) {
+    index = 0
+  }
+  if(size == 12) {
+    index = 1
+  }
+  if(size == 14) {
+    index = 3
+  }
+  if(size == 16) {
+    index = 4
+  }
+  if(size == 18) {
+    index = 5
+  }
+  if(size == 20) {
+    index = 6
+  }
+  if(size == 24) {
+    index = 7
+  }
+  return(index)
+}
+
+// True when both texts are the same bytes.
+[bool effects(none)]
+same_text([String] a, [String] b) {
+  [bool mut] same{a.count() == b.count()}
+  [i32 mut] index{0}
+  while(same && index < a.count()) {
+    if(a.byteAt(index) != b.byteAt(index)) {
+      same = false
+    }
+    index = index + 1
+  }
+  return(same)
+}
+
+// "/Applications/Xcode.app" is "Xcode".
+[/std/text/String effects(heap_alloc)]
+application_name([String] path) {
+  [i32] size{path.count()}
+  [i32 mut] start{0}
+  [i32 mut] index{0}
+  while(index < size) {
+    if(convert<i32>(path.byteAt(index)) == 47) {
+      start = index + 1
+    }
+    index = index + 1
+  }
+  [i32 mut] end{size}
+  if(size - start > 4) {
+    [String] tail{path.substr(size - 4, size)}
+    if(tail.equalsText(".app")) {
+      end = size - 4
+    }
+  }
+  [String mut] name{path.substr(start, end)}
+  if(name.empty()) {
+    name = stringFrom("this app")
+  }
+  return(name)
+}
+
+// "md,markdown" starts with "md".
+[/std/text/String effects(heap_alloc)]
+first_extension([String] list) {
+  [i32] size{list.count()}
+  [i32 mut] end{0}
+  while(end < size && convert<i32>(list.byteAt(end)) != 44) {
+    end = end + 1
+  }
+  return(list.substr(0, end))
+}
+
+// The row of a file type in the Files list: "✓ Markdown (.md, .markdown) - TextEdit": a check mark when the chosen
+// application already is the default of the type's first extension, then the application that is.
+[/std/text/String effects(heap_alloc)]
+type_line([App] app, [i32] index, [String] chosen) {
+  [String] extensionList{app.documentTypeExtensions(index)}
+  [String] current{app.defaultApp(first_extension(extensionList))}
+  [String mut] line{String{}}
+  if(!current.empty() && same_text(current, chosen)) {
+    line.append("✓ ")
+  } else {
+    line.append("  ")
+  }
+  [String] typeName{app.documentTypeName(index)}
+  line.appendString(typeName)
+  line.append(" (.")
+  [i32 mut] at{0}
+  while(at < extensionList.count()) {
+    if(convert<i32>(extensionList.byteAt(at)) == 44) {
+      line.append(", .")
+    } else {
+      line.pushByte(extensionList.byteAt(at))
+    }
+    at = at + 1
+  }
+  line.append(") - ")
+  if(current.empty()) {
+    line.append("no default")
+  } else {
+    [String] currentName{application_name(current)}
+    line.appendString(currentName)
+  }
+  return(line)
+}
+
+// Shows, for every file type, which application is its default (a check mark when it is PrimeScroll). These are the
+// only system lookups of the file types, and they happen when the settings window is built or its button was pressed.
+[bool effects(heap_alloc)]
+refresh_files([App] app, [u64] listHandle) {
+  [String] thisApp{app.appPath()}
+  [ItemList] list{[handle] listHandle}
+  [i32] count{app.documentTypeCount()}
+  [i32 mut] index{0}
+  while(index < count) {
+    list.setItem(index, type_line(app, index, thisApp))
+    index = index + 1
+  }
+  return(true)
+}
+
+// The settings window and the controls the program reads back; every handle is 0 while it is closed.
+[struct]
+Settings() {
+  [public u64] window{0u64}
+  [public u64] restore{0u64}
+  [public u64] numbers{0u64}
+  [public u64] wrap{0u64}
+  [public u64] size{0u64}
+  [public u64] preview{0u64}
+  [public u64] lock{0u64}
+  [public u64] list{0u64}        // the file types
+  [public u64] apply{0u64}       // the button that makes the application the default of the selected types
+}
+
+// Builds the settings window (tabs General, Editor and Markdown) from the current preferences.
+[Settings effects(heap_alloc)]
+build_settings([App] app) {
+  [Window] created{app.window("Settings", 420, 260)}
+  created.setSettingsStyle()
+
+  [Form] general{app.form()}
+  general.heading("Startup")
+  [CheckBox] restore{app.checkBox("Reopen the files of the last session", app.boolPref("restoreSession", true))}
+  general.control(restore.widget())
+
+  [Form] editor{app.form()}
+  editor.heading("Text")
+  [CheckBox] numbers{app.checkBox("Show line numbers", app.boolPref("lineNumbers", false))}
+  editor.control(numbers.widget())
+  [CheckBox] wrap{app.checkBox("Wrap long lines", app.boolPref("wrapLines", true))}
+  editor.control(wrap.widget())
+  [Popup] size{app.popup()}
+  size.addItem("11")
+  size.addItem("12")
+  size.addItem("13")
+  size.addItem("14")
+  size.addItem("16")
+  size.addItem("18")
+  size.addItem("20")
+  size.addItem("24")
+  size.select(font_size_index(app.intPref("fontSize", 13)))
+  editor.row("Font size", size.widget())
+
+  [Form] markdown{app.form()}
+  markdown.heading("Preview")
+  [CheckBox] preview{app.checkBox("Show the preview when a markdown file opens", app.boolPref("previewMarkdown", false))}
+  markdown.control(preview.widget())
+  [Popup] lock{app.popup()}
+  lock.addItem("Independently")
+  lock.addItem("Linearly")
+  lock.addItem("By block")
+  lock.addItem("With the cursor")
+  lock.select(app.intPref("scrollMode", 2))
+  markdown.row("Scroll source and preview", lock.widget())
+
+  [Tabs] tabs{app.tabs()}
+
+  [Form] files{app.form()}
+  files.heading("File types")
+  [Label] hint{app.label("Select file types, then press Make Default. macOS asks you to confirm each type.")}
+  files.control(hint.widget())
+  [ItemList] types{app.itemList()}
+  [String] chosenNow{app.appPath()}
+  [i32] typeCount{app.documentTypeCount()}
+  [i32 mut] typeIndex{0}
+  while(typeIndex < typeCount) {
+    types.addItem(type_line(app, typeIndex, chosenNow))
+    typeIndex = typeIndex + 1
+  }
+  files.control(types.widget())
+  [Button] apply{app.button("Make Default")}
+  files.control(apply.widget())
+
+  tabs.add("General", general.widget())
+  tabs.add("Editor", editor.widget())
+  tabs.add("Markdown", markdown.widget())
+  tabs.add("Files", files.widget())
+  created.setContentWidget(tabs.widget())
+  created.show()
+  return(Settings{[window] created.handle, [restore] restore.handle, [numbers] numbers.handle,
+                  [wrap] wrap.handle, [size] size.handle, [preview] preview.handle, [lock] lock.handle,
+                  [list] types.handle, [apply] apply.handle})
+}
+
+// Documents are the windows other than the settings window.
+[i32 effects(none)]
+count_documents([App] app, [u64] settingsWindow) {
+  [i32 mut] count{0}
+  [i32 mut] index{0}
+  while(index < app.windowCount()) {
+    [Window] each{app.windowAt(index)}
+    if(each.handle != settingsWindow) {
+      count = count + 1
+    }
+    index = index + 1
+  }
+  return(count)
+}
+
+// The window the user works on: the active one, or the first document while the settings window is active.
+[Window effects(none)]
+document_window([App] app, [u64] settingsWindow) {
+  [Window mut] found{app.activeWindow()}
+  if(found.handle == settingsWindow) {
+    [i32 mut] index{app.windowCount() - 1}
+    while(index >= 0) {
+      [Window] each{app.windowAt(index)}
+      if(each.handle != settingsWindow) {
+        found = each
+      }
+      index = index - 1
+    }
+  }
+  return(found)
+}
+
+// A file named *.md or *.markdown shows its preview when the preference asks for it.
+[bool effects(heap_alloc)]
+ends_with_text([String] text, [string] suffix, [i32] length) {
+  [i32] size{text.count()}
+  [bool mut] same{false}
+  if(size >= length) {
+    [String] tail{text.substr(size - length, size)}
+    same = tail.equalsText(suffix)
+  }
+  return(same)
+}
+
+[bool effects(heap_alloc)]
+preview_if_markdown([App] app, [Window] tab, [String] path) {
+  [bool mut] shown{false}
+  if(app.boolPref("previewMarkdown", false)) {
+    if(ends_with_text(path, ".md", 3) || ends_with_text(path, ".markdown", 9)) {
+      shown = tab.setPreview(true)
+    }
+  }
+  return(shown)
+}
+
+// The Heading and Table menus, built once for the toolbar and once for the Format menu (a menu has one parent).
+[bool effects(none)]
+add_heading_items([Menu] menu, [CommandRange] heading) {
+  menu.commandItem("Heading 1", "", heading.at(1))
+  menu.commandItem("Heading 2", "", heading.at(2))
+  menu.commandItem("Heading 3", "", heading.at(3))
+  menu.separator()
+  menu.commandItem("Paragraph", "", heading.at(0))
+  return(true)
+}
+
+[bool effects(none)]
+add_block_items([Menu] menu, [CommandRange] format) {
+  menu.commandItem("Bulleted List", "", format.at(7))
+  menu.commandItem("Numbered List", "", format.at(8))
+  menu.commandItem("Task List", "", format.at(9))
+  menu.separator()
+  menu.commandItem("Quote", "", format.at(10))
+  menu.commandItem("Code Block", "", format.at(11))
+  menu.commandItem("Horizontal Rule", "", format.at(12))
+  return(true)
+}
+
+[bool effects(none)]
+add_table_items([Menu] menu, [EditorCommands] commands) {
+  menu.commandItem("Insert 2 by 2", "", commands.table.at(0))
+  menu.commandItem("Insert 3 by 3", "", commands.table.at(1))
+  menu.commandItem("Insert 4 by 3", "", commands.table.at(2))
+  menu.commandItem("Insert 5 by 4", "", commands.table.at(3))
+  menu.separator()
+  menu.commandItem("Format Table", "", commands.format.at(14))
+  menu.commandItem("Add Row", "", commands.format.at(15))
+  menu.commandItem("Add Column", "", commands.format.at(16))
+  menu.commandItem("Delete Row", "", commands.format.at(17))
+  menu.commandItem("Delete Column", "", commands.format.at(18))
+  menu.separator()
+  menu.commandItem("Align Left", "", commands.align.at(0))
+  menu.commandItem("Align Center", "", commands.align.at(1))
+  menu.commandItem("Align Right", "", commands.align.at(2))
+  return(true)
+}
+
+// The toolbar of a markdown window, built when the first one needs it: the view mode, the inline marks, a heading menu,
+// a menu of block formats and the tables (menus keep it short enough for a window of the default width).
+[Toolbar effects(none)]
+build_toolbar([App] app, [EditorCommands] commands) {
+  [Toolbar] bar{app.toolbar()}
+  bar.commandSegments("Editor|Split|Preview", commands.mode)
+  bar.separator()
+  bar.commandButton("Bold", "bold", commands.format.at(0))
+  bar.commandButton("Italic", "italic", commands.format.at(1))
+  bar.commandButton("Strikethrough", "strikethrough", commands.format.at(2))
+  bar.commandButton("Code", "chevron.left.forwardslash.chevron.right", commands.format.at(3))
+  bar.commandButton("Link", "link", commands.format.at(4))
+  bar.commandButton("Image", "photo", commands.format.at(5))
+  bar.separator()
+  [Menu] headings{app.menu("Heading")}
+  [bool] headingItems{add_heading_items(headings, commands.heading)}
+  bar.menu("Heading", "textformat.size", headings)
+  [Menu] blocks{app.menu("Blocks")}
+  [bool] blockItems{add_block_items(blocks, commands.format)}
+  bar.menu("Blocks", "list.bullet", blocks)
+  bar.separator()
+  [Menu] tables{app.menu("Table")}
+  [bool] tableItems{add_table_items(tables, commands)}
+  bar.menu("Table", "tablecells", tables)
+  return(bar)
+}
+
+// The toolbar of a script window: Run and Stop, and a button that hides or shows the output pane.
+[Toolbar effects(none)]
+build_script_toolbar([App] app, [EditorCommands] commands) {
+  [Toolbar] bar{app.toolbar()}
+  bar.commandButton("Run", "play.fill", commands.run)
+  bar.commandButton("Stop", "stop.fill", commands.stop)
+  bar.separator()
+  bar.commandButton("Output", "rectangle.bottomhalf.inset.filled", commands.output)
+  return(bar)
+}
+
+// Which toolbar a window shows: 1 the markdown one (a markdown file, or its preview is on), 2 the script one (a
+// PrimeStruct file), 0 none.
+[i32 effects(heap_alloc)]
+toolbar_kind([Window] tab) {
+  [i32 mut] kind{0}
+  if(tab.hasPreview()) {
+    kind = 1
+  }
+  if(kind == 0 && tab.hasPath()) {
+    [String] path{tab.path()}
+    if(ends_with_text(path, ".md", 3) || ends_with_text(path, ".markdown", 9)) {
+      kind = 1
+    }
+    if(ends_with_text(path, ".prime", 6)) {
+      kind = 2
+    }
+  }
+  return(kind)
+}
+
+// Shows the toolbar of kind `wanted` (1 markdown, 2 script) on the document windows that want it (building it on the
+// first) and takes the toolbar off the windows that want none; returns the toolbar, which is built once. Call it once
+// for each kind.
+[Toolbar effects(heap_alloc)]
+sync_toolbars([App] app, [u64] settingsWindow, [Toolbar] known, [i32] wanted, [EditorCommands] commands) {
+  [Toolbar mut] bar{known}
+  [i32 mut] index{0}
+  while(index < app.windowCount()) {
+    [Window] each{app.windowAt(index)}
+    if(each.handle != settingsWindow) {
+      [i32] kind{toolbar_kind(each)}
+      if(kind == wanted) {
+        if(bar.handle == 0u64) {
+          if(wanted == 1) {
+            bar = build_toolbar(app, commands)
+          } else {
+            bar = build_script_toolbar(app, commands)
+          }
+        }
+        [bool] shown{each.setToolbar(bar)}
+        if(wanted == 1) {
+          [Command] mode{commands.mode.at(each.previewMode())}
+          [bool] selected{each.selectToolbarCommand(mode)}
+        }
+      }
+      if(kind == 0) {
+        [bool] hidden{each.hideToolbar()}
+      }
+    }
+    index = index + 1
+  }
+  return(bar)
+}
+
+// Runs the tab's text as a script; the pane under the editor shows the output, and the end of the run is the command
+// `done`.
+[bool effects(heap_alloc)]
+run_script([Window] tab, [Command] done) {
+  [TextView] view{tab.content()}
+  [String] source{view.text()}
+  [bool mut] started{false}
+  if(tab.hasPath()) {
+    [String] path{tab.path()}
+    started = tab.runScriptCommand(path, source, done)
+  } else {
+    [String mut] untitled{String{}}
+    untitled.append("untitled.prime")
+    started = tab.runScriptCommand(untitled, source, done)
+  }
+  return(started)
+}
+
+// A format command acts on the text; in the preview-only mode there is no text to see, so the window shows both first.
+[bool effects(none)]
+format_text([Window] tab, [i32] operation, [i32] a, [i32] b) {
+  if(tab.previewMode() == 2) {
+    [bool] split{tab.setPreviewMode(1)}
+  }
+  [TextView] view{tab.content()}
+  return(view.markdownEdit(operation, a, b))
+}
+
+// A new document: a window with its own text view, joined to host's tabs.
+[Window effects(none)]
+new_tab([App] app, [Window] host) {
+  [Window] created{app.window("Untitled", 880, 480)}
+  [TextView] view{app.textView()}
+  view.setMonospace(true)
+  apply_preferences(app, view)
+  created.setContent(view)
+  host.addTab(created)
+  created.show()
+  return(created)
+}
+
+// A document of a restored session: a tab right after `host`, behind the selected one, so nothing of it is laid out
+// or built (its toolbar, its preview's page) until the user picks it.
+[Window effects(none)]
+background_tab([App] app, [Window] host) {
+  [Window] created{app.window("Untitled", 880, 480)}
+  [TextView] view{app.textView()}
+  view.setMonospace(true)
+  apply_preferences(app, view)
+  created.setContent(view)
+  [bool] joined{host.addBackgroundTab(created)}
+  return(created)
+}
+
+// Writes the tab's text to its file (asking for one with Save As, or when it has
+// none yet). True when the text was saved.
+[bool effects(none)]
+save_document([App] app, [Window] tab, [bool] chooseFile) {
+  [TextView] view{tab.content()}
+  [bool mut] saved{false}
+  if(chooseFile || !tab.hasPath()) {
+    [String] chosen{app.savePanel("Save", "Untitled.txt")}
+    if(app.panelChosen()) {
+      if(view.saveFile(chosen)) {
+        tab.setPath(chosen)
+        saved = true
+      } else {
+        app.alert("The file could not be saved.", app.lastError(), "OK")
+      }
+    }
+  } else {
+    if(view.saveFile(tab.path())) {
+      saved = true
+    } else {
+      app.alert("The file could not be saved.", app.lastError(), "OK")
+    }
+  }
+  if(saved) {
+    tab.setTitle(tab.path())
+    app.addRecent(tab.path())
+    view.highlight(tab.path())
+    view.clearModified()
+    tab.setEdited(false)
+  }
+  return(saved)
+}
+
+// True when the tab's unsaved text is dealt with (saved or given up).
+[bool effects(heap_alloc)]
+confirm_discard([App] app, [Window] tab) {
+  [TextView] view{tab.content()}
+  [bool mut] go{true}
+  if(view.isModified()) {
+    [i32] answer{ask_to_save(app)}
+    if(answer == 2) {
+      go = false
+    }
+    if(answer == 0) {
+      go = save_document(app, tab, false)
+    }
+  }
+  return(go)
+}
+
+[bool effects(heap_alloc)]
+close_tab([App] app, [Window] tab) {
+  [bool] go{confirm_discard(app, tab)}
+  if(go) {
+    tab.close()
+  }
+  return(go)
+}
+
+// Opens `chosen` in a new tab, or in this one while it is still an untouched
+// untitled document; a file that opened joins the recent files.
+[bool effects(heap_alloc)]
+open_path([App] app, [Window] tab, [String] chosen) {
+  if(!chosen.empty()) {
+    [TextView] current{tab.content()}
+    [bool] reuse{!tab.hasPath() && !current.isModified()}
+    [Window mut] target{tab}
+    if(!reuse) {
+      target = new_tab(app, tab)
+    }
+    [TextView] view{target.content()}
+    if(view.loadFile(chosen)) {
+      target.setPath(chosen)
+      target.setTitle(chosen)
+      app.addRecent(chosen)
+      view.highlight(chosen)
+      target.setEdited(false)
+      target.refreshPreview()
+      [bool] previewed{preview_if_markdown(app, target, chosen)}
+    } else {
+      app.alert("The file could not be opened.", app.lastError(), "OK")
+      if(!reuse) {
+        target.close()
+      }
+    }
+  }
+  return(true)
+}
+
+// Asks for a file and opens it.
+[bool effects(heap_alloc)]
+open_document([App] app, [Window] tab, [u64] settingsWindow) {
+  [String] chosen{app.openPanel("Open")}
+  [bool mut] opened{false}
+  if(app.panelChosen()) {
+    opened = open_or_select(app, tab, chosen, settingsWindow)
+  }
+  return(opened)
+}
+
+// Remembers the files the tabs hold (in tab-bar order) and which tab is active, so the next launch
+// brings them back, with the preview mode of each tab ("0" the text alone, "1" split, "2" the preview alone, in the
+// order of the files). Untitled tabs have nothing to reopen.
+[bool effects(heap_alloc)]
+save_session([App] app, [Window] current) {
+  app.listClear("session.files")
+  app.listClear("session.previews")
+  [i32] count{current.tabCount()}
+  [i32 mut] active{0}
+  [i32 mut] saved{0}
+  [i32 mut] index{0}
+  while(index < count) {
+    [Window] each{current.tabAt(index)}
+    if(each.hasPath()) {
+      app.listAdd("session.files", each.path())
+      if(each.previewMode() == 2) {
+        app.listAdd("session.previews", stringFrom("2"))
+      } else {
+        if(each.previewMode() == 1) {
+          app.listAdd("session.previews", stringFrom("1"))
+        } else {
+          app.listAdd("session.previews", stringFrom("0"))
+        }
+      }
+      if(each.handle == current.handle) {
+        active = saved
+      }
+      saved = saved + 1
+    }
+    index = index + 1
+  }
+  app.setIntPref("session.active", active)
+  return(true)
+}
+
+// Shows the preview of a restored tab when the last session had it on.
+[bool effects(none)]
+restore_preview([App] app, [Window] tab, [i32] position) {
+  [bool mut] shown{false}
+  if(position < app.listCount("session.previews")) {
+    [String] flag{app.listGet("session.previews", position)}
+    if(flag.equalsText("0")) {
+      shown = tab.setPreviewMode(0)
+    }
+    if(flag.equalsText("1")) {
+      shown = tab.setPreviewMode(1)
+    }
+    if(flag.equalsText("2")) {
+      shown = tab.setPreviewMode(2)
+    }
+  }
+  return(shown)
+}
+
+// `folder/name`.
+[String effects(heap_alloc)]
+folder_entry([String] folder, [string] name) {
+  [String mut] entry{String{}}
+  entry.appendString(folder)
+  entry.append("/")
+  entry.append(name)
+  return(entry)
+}
+
+// True when `folder` looks like a PrimeStruct project: a `main.prime` or `make.prime` at its root, or a `.ps` folder.
+// Opening such a folder turns on the editor's development mode.
+[bool effects(heap_alloc)]
+is_project_folder([App] app, [String] folder) {
+  if(app.isFile(folder_entry(folder, "main.prime")) || app.isFile(folder_entry(folder, "make.prime"))) {
+    return(true)
+  }
+  return(app.isFolder(folder_entry(folder, ".ps")))
+}
+
+// True when `path` is a file under `folder` (not the folder itself).
+[bool effects(heap_alloc)]
+is_inside_folder([String] path, [String] folder) {
+  [i32] size{folder.count()}
+  [bool mut] inside{false}
+  if(path.count() > size + 1) {
+    [String] head{path.substr(0, size)}
+    inside = same_text(head, folder) && convert<i32>(path.byteAt(size)) == 47
+  }
+  return(inside)
+}
+
+// Opens the files the last session had open, one tab each in the same order, and selects the tab that was active. A
+// file that is gone is skipped. It runs after the first frame, so the window is on screen first: when the first window
+// holds a document by then (the file the system asked the app to open at launch), the session's tabs open behind it,
+// without that file twice, and the first window stays selected. Returns how many tabs hold a file of the session.
+[i32 effects(heap_alloc)]
+restore_session([App] app, [Window] first) {
+  [TextView] firstView{first.content()}
+  [bool] keepFirst{first.hasPath() || firstView.isModified()}
+  [i32] saved{app.listCount("session.files")}
+  [i32 mut] opened{0}
+  // Each tab opens right after the one before it, behind the selected one.
+  [Window mut] last{first}
+  // The place among the opened tabs of the file at the saved active place: a skipped file shifts the tabs after it.
+  [i32] savedActive{app.intPref("session.active", 0)}
+  [i32 mut] chosenIndex{0}
+  [i32 mut] position{0}
+  while(position < saved) {
+    [String] path{app.listGet("session.files", position)}
+    [bool mut] already{false}
+    if(first.hasPath()) {
+      already = same_text(first.path(), path)
+    }
+    if(already) {
+      opened = opened + 1
+      if(position == savedActive) {
+        chosenIndex = opened - 1
+      }
+    } else {
+      if(opened == 0 && !keepFirst) {
+        if(firstView.loadFile(path)) {
+          first.setPath(path)
+          first.setTitle(path)
+          firstView.highlight(path)
+          [bool] firstPreviewed{preview_if_markdown(app, first, path)}
+          [bool] firstRestored{restore_preview(app, first, position)}
+          opened = 1
+          if(position == savedActive) {
+            chosenIndex = opened - 1
+          }
+        }
+      } else {
+        [Window] extra{background_tab(app, last)}
+        [TextView] extraView{extra.content()}
+        if(extraView.loadFile(path)) {
+          extra.setPath(path)
+          extra.setTitle(path)
+          extraView.highlight(path)
+          [bool] extraPreviewed{preview_if_markdown(app, extra, path)}
+          [bool] extraRestored{restore_preview(app, extra, position)}
+          opened = opened + 1
+          if(position == savedActive) {
+            chosenIndex = opened - 1
+          }
+          last = extra
+        } else {
+          extra.close()
+        }
+      }
+    }
+    position = position + 1
+  }
+  // The session's tabs open behind the first one: a document opened at launch keeps the selection, otherwise the
+  // tab that was active is selected.
+  if(!keepFirst) {
+    if(opened > 1 && chosenIndex < first.tabCount()) {
+      [Window] chosen{first.tabAt(chosenIndex)}
+      chosen.select()
+    }
+  }
+  return(opened)
+}
+
+// `view` reads `path` again and shows the line it had at the top, or the last line when the new text is shorter. False
+// when the file cannot be read; the view is then as it was.
+[bool effects(none)]
+load_keeping_scroll([TextView] view, [String] path) {
+  [i32] first{view.firstLine()}
+  [bool mut] loaded{view.loadFile(path)}
+  if(loaded) {
+    [bool] scrolled{view.setFirstLine(first)}
+  }
+  return(loaded)
+}
+
+// The tab shows `path` again as another program changed it: a tab with no unsaved edits loads the new text, a tab with
+// unsaved edits keeps its text and says in its title that the file changed on disk (saving clears it). True when the tab
+// loaded the new text.
+[bool effects(heap_alloc)]
+follow_disk([Window] tab, [String] path) {
+  [TextView] view{tab.content()}
+  [bool mut] reloaded{false}
+  if(view.changedOnDisk(path)) {
+    if(view.isModified()) {
+      [String mut] marked{String{}}
+      marked.appendString(path)
+      marked.append(" - changed on disk")
+      tab.setTitle(marked)
+    } else {
+      if(load_keeping_scroll(view, path)) {
+        view.highlight(path)
+        tab.refreshPreview()
+        reloaded = true
+      }
+    }
+  }
+  return(reloaded)
+}
+
+// File > Reload: `tab` shows its file again as it is on disk, with the colours and the preview of it, and no mark of a
+// change on disk. A tab with unsaved edits first asks whether to throw them away (0 Reload, 1 Cancel). A file that cannot
+// be read leaves the tab as it was and says so. True when the tab shows the text of the disk.
+[bool effects(heap_alloc)]
+reload_document([App] app, [Window] tab) {
+  [bool mut] reloaded{false}
+  if(tab.hasPath()) {
+    [TextView] view{tab.content()}
+    [bool mut] go{true}
+    if(view.isModified()) {
+      [i32] answer{app.alert("Do you want to reload the file?",
+                             stringFrom("Your changes will be lost and the file will be read again from disk."),
+                             "Reload\nCancel")}
+      go = answer == 0
+    }
+    if(go) {
+      reloaded = reload_from_disk(app, tab)
+    }
+  }
+  return(reloaded)
+}
+
+// `tab` shows its file again as it is on disk, dropping unsaved edits, with the colours and the preview of it and no
+// mark of a change on disk. A file that cannot be read leaves the tab as it was and says so. True when the tab shows
+// the text of the disk.
+[bool effects(heap_alloc)]
+reload_from_disk([App] app, [Window] tab) {
+  [TextView] view{tab.content()}
+  [String] path{tab.path()}
+  [bool mut] reloaded{false}
+  if(load_keeping_scroll(view, path)) {
+    tab.setTitle(path)
+    view.highlight(path)
+    tab.setEdited(false)
+    tab.refreshPreview()
+    reloaded = true
+  } else {
+    app.alert("The file could not be reloaded.", app.lastError(), "OK")
+  }
+  return(reloaded)
+}
+
+// The tab that already holds a file the user asked to open is checked against the disk. A file as the tab last loaded
+// or saved it changes nothing. A changed file replaces the text of a tab with no unsaved edits. A tab with unsaved
+// edits asks: Save writes its text over the disk version, Reload shows the disk version, Cancel keeps the edits and
+// leaves the tab marked as changed on disk.
+[bool effects(heap_alloc)]
+check_open_tab([App] app, [Window] tab) {
+  [TextView] view{tab.content()}
+  [bool mut] handled{false}
+  if(tab.hasPath() && view.changedOnDisk(tab.path())) {
+    if(view.isModified()) {
+      [bool] marked{follow_disk(tab, tab.path())}
+      [i32] answer{app.alert("The file changed on disk and this tab has unsaved changes.",
+                             stringFrom("Save writes your text over the disk version; Reload discards your changes."),
+                             "Save\nReload\nCancel")}
+      if(answer == 0) {
+        handled = save_document(app, tab, false)
+      }
+      if(answer == 1) {
+        handled = reload_from_disk(app, tab)
+      }
+    } else {
+      handled = follow_disk(tab, tab.path())
+    }
+  }
+  return(handled)
+}
+
+// Opens `requested` (a file the system asks the app to open, or one chosen in File > Open, Open Recent or the folder
+// tree), or selects the tab that already holds it and checks it against the disk: macOS also reports a file named on
+// the command line as such a request.
+[bool effects(heap_alloc)]
+open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow) {
+  [bool mut] found{false}
+  [i32 mut] index{0}
+  while(!found && index < app.windowCount()) {
+    [Window] each{app.windowAt(index)}
+    if(each.handle != settingsWindow && each.hasPath()) {
+      if(same_text(each.path(), requested)) {
+        found = each.select()
+        if(found) {
+          [bool] checked{check_open_tab(app, each)}
+        }
+      }
+    }
+    index = index + 1
+  }
+  [bool mut] opened{found}
+  if(!found) {
+    opened = open_path(app, tab, requested)
+  }
+  return(opened)
+}
+
+// The width, in layout units, the box view is described for when its area is `area` wide (0 while the area has no width
+// yet): the area's own width, but never narrower than the boxes can use, so a narrower area scrolls sideways.
+[i32 effects(none)]
+box_view_width([i32] area) {
+  if(area <= 0) {
+    return(640)
+  }
+  if(area < 320) {
+    return(320)
+  }
+  return(area)
+}
+
+// `view` as an owned `String`.
+[String effects(heap_alloc)]
+owned_text([StringView] view) {
+  [String mut] copy{String{}}
+  appendView(copy, view)
+  return(copy)
+}
+
+// The path of the box that holds the box at `path` (`/app/Port` for `/app/Port/open`), empty for a top-level box.
+[String effects(heap_alloc)]
+parent_path([String] path) {
+  [i32 mut] at{path.count() - 1}
+  while(at >= 0 && convert<i32>(path.byteAt(at)) != 47) {
+    at = at - 1
+  }
+  if(at <= 0) {
+    return(String{})
+  }
+  return(path.substr(0, at))
+}
+
+// Draws a display description (`/std/outline` `describe`) with the display's native boxes, labels and badges: one node
+// per node of the description, `offsetY` layout units lower, a node inside the box it lies in.
+[struct]
+BoxPainter() {
+  [public Document mut] description{Document{}}
+  [public Display mut] display{Display{}}
+  [public i32 mut] offsetY{0}
+  [public i32 mut] nodes{0}
+
+  [i32 effects(none)]
+  number([i32] node, [StringView] key) {
+    return(convert<i32>(this.description.asI64Or(this.description.get(node, key), 0)))
+  }
+
+  // The node of the description's view box.
+  [i32 effects(none)]
+  top() {
+    [i32] document{this.description.root()}
+    return(this.description.get(document, "root"))
+  }
+
+  [mut effects(heap_alloc)]
+  paint([i32] node, [u64] parent, [i32] depth) {
+    if(depth > 64) {
+      return()
+    }
+    [bool] isBox{this.description.text(this.description.get(node, "type")).equalsText("box")}
+    [bool] isBadge{this.description.text(this.description.get(node, "type")).equalsText("badge")}
+    [i32] x{this.number(node, "x")}
+    [i32] y{this.number(node, "y") + this.offsetY}
+    [i32] width{this.number(node, "width")}
+    [i32] height{this.number(node, "height")}
+    [String] color{owned_text(this.description.text(this.description.get(node, "color")))}
+    if(isBox) {
+      [String] id{owned_text(this.description.text(this.description.get(node, "id")))}
+      [u64] box{this.display.addBox(parent, x, y, width, height, color, id)}
+      this.nodes = this.nodes + 1
+      this.tooltip(node, box)
+      [i32 mut] child{this.description.firstChild(this.description.get(node, "children"))}
+      while(box != 0u64 && child >= 0) {
+        this.paint(child, box, depth + 1)
+        child = this.description.nextSibling(child)
+      }
+      return()
+    }
+    [String] text{owned_text(this.description.text(this.description.get(node, "text")))}
+    this.nodes = this.nodes + 1
+    if(isBadge) {
+      [u64] badge{this.display.addBadge(parent, x, y, width, height, color, text)}
+      this.tooltip(node, badge)
+    } else {
+      [u64] label{this.display.addLabel(parent, x, y, width, height, color, text)}
+      this.tooltip(node, label)
+    }
+  }
+
+  // The hover text of the description's `node` (the structure lens gives every box one), set on the drawn `shown`.
+  [mut effects(heap_alloc)]
+  tooltip([i32] node, [u64] shown) {
+    [i32] tip{this.description.get(node, "tooltip")}
+    if(shown != 0u64 && this.description.isString(tip)) {
+      [String] text{owned_text(this.description.text(tip))}
+      [bool] set{this.display.setTooltip(shown, text)}
+    }
+  }
+}
+
+// The description of the box view for one outline version, kept so that every window that draws that version paints the
+// same parsed description instead of making its own: it is made again when the version, the width of the area, the lens
+// or the box entered differ from what it was made for.
+[struct]
+BoxPicture() {
+  [public i32 mut] version{-1}
+  [public i32 mut] areaWidth{-1}
+  [public i32 mut] offset{0}
+  [public String mut] lens{String{}}
+  [public String mut] entered{String{}}
+  [public Document mut] description{Document{}}
+  [public i32 mut] width{0}
+  [public i32 mut] height{0}
+
+  [bool effects(none)]
+  matches([i32] forVersion, [i32] forWidth, [i32] forOffset, [StringView] forLens, [StringView] forEntered) {
+    return(this.version == forVersion && this.areaWidth == forWidth && this.offset == forOffset &&
+           this.lens.view().equals(forLens) && this.entered.view().equals(forEntered))
+  }
+}
+
+// The state the handlers share: the app, the menus and toolbars that follow the documents and the preferences, the
+// settings window, and the commands whose items they mark. Each tab keeps its own document path in the backend, so
+// there are no per-document fields. A handler does its own work and says what else it changed; `afterEvent` then
+// brings the menus, toolbars and session up to date once.
+[struct]
+Editor() {
+  [public App] app{App{}}
+  [public EditorCommands] commands{EditorCommands{}}
+  [public Menu] viewMenu{Menu{}}
+  [public Menu] fileMenu{Menu{}}
+  // Whether File > Reload is enabled: it follows whether the document window has a file.
+  [public bool mut] reloadEnabled{true}
+  [public Menu] scrollMenu{Menu{}}
+  [public Menu] recentMenu{Menu{}}
+  [public Settings mut] settings{Settings{}}
+  // The toolbars, each built when the first window needs it.
+  [public Toolbar mut] markdownBar{Toolbar{}}
+  [public Toolbar mut] scriptBar{Toolbar{}}
+  // What the last event changed: a command ran (the toolbars follow the windows, the session is saved), a file opened
+  // by request (the toolbars follow), the preferences, the recent files.
+  [public bool mut] commanded{false}
+  [public bool mut] documentsChanged{false}
+  [public bool mut] preferencesChanged{false}
+  [public bool mut] recentChanged{false}
+  // Quit was asked for: the tabs close after the event.
+  [public bool mut] quitRequested{false}
+  // The last session comes back after the first frame; until then the session is not saved over.
+  [public bool mut] sessionPending{false}
+  // False once the last document has closed: the app ends then.
+  [public bool mut] running{true}
+  // The folder of File > Open Folder...: its tree (made when the first folder opens), the watch on it, and whether one is
+  // shown. The folder's path is kept as the "session.folder" list so the next launch can bring it back.
+  [public FolderTree mut] folderTree{FolderTree{}}
+  [public FolderWatch mut] folderWatch{FolderWatch{}}
+  [public bool mut] folderShown{false}
+  // Development mode: on while the folder looks like a PrimeStruct project (`is_project_folder`). The windows show the
+  // development area beside the tree; `developmentApplied` is what they were last told.
+  [public bool mut] developmentMode{false}
+  [public bool mut] developmentApplied{false}
+  // The project's folder, and its outline: `primec --emit=outline` runs in a background process when a project opens,
+  // when a source file in it is saved and when one changes on disk (`rebuildOutline`). `outline.latest()` is the JSON of
+  // the last run that worked (a failing run leaves it), `outline.runs` says when it changed; nothing here is touched
+  // for a folder that is no project or when no folder is open.
+  [public String mut] projectFolder{String{}}
+  [public BackgroundRun mut] outline{BackgroundRun{}}
+  // The box view (docs/architecture/AiWorkflowPlan.md section 4): the box it has entered ("" for the whole program), and what it
+  // shows. `boxVersion` goes up whenever the picture should change (a new outline, another box entered, a project
+  // opened); `boxWindows[i]` drew version `boxVersions[i]`, so a window that opens later draws too, and `boxSeenKey`
+  // is the state of the outline run the view last saw. All of it stays idle outside development mode.
+  [public String mut] boxEntered{String{}}
+  // The lens the boxes are colored by (`effects`, the default while this is empty, `structure`, `purity` or `change`); a
+  // click on its choice at the top of the view sets it, and a new outline keeps it.
+  [public String mut] boxLens{String{}}
+  // The level lens (docs/architecture/AiWorkflowPlan.md section 5.4): `primec --emit=outline --lint=raise` in a background process that
+  // starts only once the lens is chosen (and again with every new outline while it is), whose outline carries the raisable
+  // and low-level counts and the lint's findings that `Fix all` applies. `levelNote` says why the last `Fix all` did nothing.
+  [public BackgroundRun mut] levelOutline{BackgroundRun{}}
+  [public String mut] levelNote{String{}}
+  // The coverage lens (docs/architecture/AiWorkflowPlan.md section 5.3): Run > Run Tests runs `primec --test --emit-coverage` on the project's
+  // entry in a background process, on that action only; the document of the last run that passed is kept (`testRun.latest()`),
+  // written to `.ps/coverage.json`, and `primec --emit=outline --coverage` in `coverageOutline` merges it into the outline.
+  [public BackgroundRun mut] testRun{BackgroundRun{}}
+  [public BackgroundRun mut] coverageOutline{BackgroundRun{}}
+  // The run of `testRun` whose document was last written (`testRun.runs`).
+  [public i32 mut] coverageWrittenRuns{0}
+  // The change lens (docs/architecture/AiWorkflowPlan.md section 5.5): the outline of the last commit (`BaseOutline`, background
+  // processes that start only once the lens is chosen) and the comparison of the current outline with it, made again when
+  // either changes (`changesKey` is the outline run and base version it was made for).
+  [public BaseOutline mut] baseOutline{BaseOutline{}}
+  [public String mut] changesText{String{}}
+  // The lowered pane (docs/architecture/AiWorkflowPlan.md section 5.6): the lowered form of the definition last chosen in the box view,
+  // in place of the boxes while it is on; `loweredSeen` is the version of it the windows last drew.
+  [public LoweredPane mut] lowered{LoweredPane{}}
+  [public i32 mut] loweredSeen{0}
+  // The file and line the text cursor was last seen at, so the pane follows it only when it moves.
+  [public String mut] cursorSeenFile{String{}}
+  [public i32 mut] cursorSeenLine{0}
+  [public i32 mut] changesKey{-1}
+  // The project metadata (`.ps/metadata.json`, docs/architecture/AiWorkflowPlan.md section 4.3): read when the first outline of a project
+  // arrives, written only when a person marks a definition reviewed or a summary stamp changes. `reviewNotes` is what
+  // the box view draws of it for the last outline (`review_notes`), `reviewSeenRuns` the outline run it was made for.
+  [public Metadata mut] projectMetadata{Metadata{}}
+  [public bool mut] metadataLoaded{false}
+  // The text of the metadata file as it was read or written last, so a save that changes nothing writes nothing.
+  [public String mut] metadataText{String{}}
+  [public String mut] reviewNotes{String{}}
+  [public i32 mut] reviewSeenRuns{-1}
+  [public i32 mut] boxVersion{0}
+  [public i32 mut] boxSeenKey{-1}
+  [public vector<u64> mut] boxWindows{vector<u64>()}
+  [public vector<i32> mut] boxVersions{vector<i32>()}
+  // The width of its area that `boxWindows[i]` drew for: the window draws again when the user changes the area's width
+  // (a drag of the sidebar divider), the display reports it once per run-loop turn at most.
+  [public vector<i32> mut] boxWidths{vector<i32>()}
+  // The description the windows share for the current version of the box view.
+  [public BoxPicture mut] boxPicture{BoxPicture{}}
+  // The same for the VM inspector: its description for one version, area width and selected item (kept in `lens`).
+  [public BoxPicture mut] inspectorPicture{BoxPicture{}}
+  // The VM inspector (docs/architecture/VmInspectorPlan.md), part of development mode: Run > Inspect Program runs the project's entry under
+  // `primevm --debug-dap` in a process of its own (`debugProcess`), `debug` is the client that speaks the protocol, and
+  // while `inspecting` the development area shows the stopped program's state in place of the box view. A crash of the
+  // program ends only the session. `inspectorSelected` is the key of the item chosen in the tree.
+  [public DebugClient mut] debug{DebugClient{}}
+  [public Process mut] debugProcess{Process{}}
+  [public bool mut] inspecting{false}
+  [public String mut] inspectorSelected{String{}}
+  // Run > Format Document runs `primec --format` on the saved file of the active tab in a process of its own
+  // (`formatProcess`): `formatSource` is the file, `formatOutput` the formatted text and `formatError` what the compiler
+  // reported.
+  [public Process mut] formatProcess{Process{}}
+  [public String mut] formatSource{String{}}
+  [public String mut] formatOutput{String{}}
+  [public String mut] formatError{String{}}
+  // The line breakpoints a person set (Run > Toggle Breakpoint), kept apart from the session: each new session starts with
+  // them. The client sends the breakpoints of one file at a time, so a new session starts with those of the file toggled last.
+  [public BreakpointSet mut] breakpoints{BreakpointSet{}}
+
+  // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
+  [i32 effects(none)]
+  boxStateKey() {
+    [i32 mut] key{((this.outline.runs + this.levelOutline.runs * 7 + this.coverageOutline.runs * 13) * 1024 +
+                   this.baseOutline.version) * 16}
+    if(this.outline.running()) {
+      key = key + 1
+    }
+    if(this.outline.failedLast) {
+      key = key + 2
+    }
+    if(this.testRun.running()) {
+      key = key + 4
+    }
+    if(this.testRun.failedLast) {
+      key = key + 8
+    }
+    return(key)
+  }
+
+  // Starts the box view over for the project that just opened: the whole program, drawn again in every window.
+  [mut effects(heap_alloc)]
+  resetBoxView() {
+    this.boxEntered = String{}
+    this.boxVersion = this.boxVersion + 1
+    this.boxWindows = vector<u64>()
+    this.boxVersions = vector<i32>()
+    this.boxWidths = vector<i32>()
+    this.boxPicture = BoxPicture{}
+    this.inspectorPicture = BoxPicture{}
+    this.projectMetadata = Metadata{}
+    this.metadataLoaded = false
+    this.metadataText = String{}
+    this.reviewNotes = String{}
+    this.reviewSeenRuns = -1
+    this.baseOutline.reset()
+    this.levelOutline.forget()
+    this.levelNote = String{}
+    [bool] testsStopped{this.testRun.cancel()}
+    this.testRun = BackgroundRun{}
+    this.coverageOutline.forget()
+    this.coverageWrittenRuns = 0
+    this.lowered.reset()
+    this.cursorSeenFile = String{}
+    this.cursorSeenLine = 0
+    this.changesText = String{}
+    this.changesKey = -1
+  }
+
+  // The comparison the change lens draws: the current outline against the base when there is one, else a text that says
+  // why there is no base (the lens then shows that one line and the other lenses are untouched).
+  [mut effects(heap_alloc)]
+  refreshChanges() {
+    [i32] key{this.outline.runs * 1024 + this.baseOutline.version}
+    if(key == this.changesKey) {
+      return()
+    }
+    this.changesKey = key
+    if(this.baseOutline.ready()) {
+      [String] latest{this.outline.latest()}
+      this.changesText = changes(this.baseOutline.text.view(), latest.view())
+      return()
+    }
+    [String mut] note{stringFrom("{\"changesVersion\":1,\"problem\":\"")}
+    if(this.baseOutline.problem.count() > 0) {
+      note.appendString(this.baseOutline.problem)
+    } else {
+      note.append("reading the last commit")
+    }
+    note.append("\"}")
+    this.changesText = note
+  }
+
+  [String effects(heap_alloc)]
+  metadataFile() {
+    [String mut] path{String{}}
+    path.appendString(this.projectFolder)
+    path.append("/.ps/metadata.json")
+    return(path)
+  }
+
+  // Reads the metadata file of the project (a missing one is an empty value; a file of another version is a value with a
+  // `problem`, which `saveMetadata` never overwrites).
+  [mut effects(heap_alloc)]
+  loadMetadata() {
+    [String] path{this.metadataFile()}
+    this.projectMetadata = Metadata{}
+    this.metadataText = String{}
+    if(this.app.isFile(path)) {
+      this.metadataText = this.app.readText(path)
+      this.projectMetadata = parse_metadata(this.metadataText.view())
+    }
+    this.metadataLoaded = true
+  }
+
+  // Writes the metadata file when the text differs from the one read or written last.
+  [mut effects(heap_alloc)]
+  saveMetadata() {
+    if(!this.projectMetadata.problem.empty()) {
+      return()
+    }
+    [String] text{this.projectMetadata.toJson()}
+    if(!same_text(text, this.metadataText) && this.app.writeText(this.metadataFile(), text)) {
+      this.metadataText = text
+    }
+  }
+
+  // The review facts follow the outline: when a new outline has arrived, the metadata is read (once per project), the
+  // stamp of every summary whose text changed is recorded and saved, and the notes the view draws are made again.
+  [mut effects(heap_alloc)]
+  refreshReview() {
+    [String] latest{this.outline.latest()}
+    if(latest.empty() || this.reviewSeenRuns == this.outline.runs) {
+      return()
+    }
+    this.reviewSeenRuns = this.outline.runs
+    if(!this.metadataLoaded) {
+      this.loadMetadata()
+    }
+    if(stamp_summaries(this.projectMetadata, latest.view())) {
+      this.saveMetadata()
+    }
+    this.reviewNotes = review_notes(this.projectMetadata, latest.view())
+  }
+
+  // A person marked the definition `path` reviewed: the mark is stored at the hash of the last outline, with today's date,
+  // and the view is drawn again. Nothing changes for a metadata file that could not be read (it is never overwritten) or a
+  // path that is no definition of the project.
+  [mut effects(heap_alloc)]
+  markReviewed([StringView] path) {
+    [String] latest{this.outline.latest()}
+    if(!this.metadataLoaded || !this.projectMetadata.problem.empty() || latest.empty()) {
+      return()
+    }
+    [String] today{this.app.today()}
+    if(mark_definition_reviewed(this.projectMetadata, latest.view(), path, today.view())) {
+      this.saveMetadata()
+      this.reviewNotes = review_notes(this.projectMetadata, latest.view())
+      this.boxVersion = this.boxVersion + 1
+    }
+  }
+
+  // One muted line in place of the view: the outline is not there yet.
+  [mut effects(heap_alloc)]
+  drawBoxNote([Display] shown) {
+    [String mut] note{String{}}
+    if(this.outline.running()) {
+      note.append("Building the outline...")
+    } else {
+      if(this.outline.failedLast) {
+        note.append("The outline could not be built.")
+      } else {
+        note.append("There is no .prime file to build at the top of the project, so there is no outline.")
+      }
+    }
+    [u64] noted{shown.addLabel(0u64, 8, 8, note.count() * 8, 16, stringFrom("muted"), note)}
+    [bool] sized{shown.setSize(note.count() * 8 + 16, 32)}
+  }
+
+  // The name of the lens in use.
+  [String effects(heap_alloc)]
+  lensName() {
+    if(this.boxLens.empty()) {
+      return(owned_text("effects"))
+    }
+    return(this.boxLens)
+  }
+
+  // One choice of the lens row at the top of the view: a box with the id `lens-<name>` that holds the name, drawn as the
+  // title when it is the lens in use. Gives the x of the next choice.
+  [mut effects(heap_alloc), i32]
+  drawLensChoice([Display] shown, [StringView] name, [bool] chosen, [i32] x) {
+    [String mut] id{String{}}
+    id.append("lens-")
+    appendView(id, name)
+    [String] label{owned_text(name)}
+    [i32] width{label.count() * 8 + 16}
+    [u64] choice{shown.addBox(0u64, x, 8, width, 20, owned_text("link"), id)}
+    [String mut] tone{owned_text("link")}
+    if(chosen) {
+      tone = owned_text("title")
+    }
+    [u64] text{shown.addLabel(choice, x + 8, 10, label.count() * 8, 16, tone, label)}
+    return(x + width + 8)
+  }
+
+  // The row of choices at the top of the view: the lenses, then the lowered pane.
+  [mut effects(heap_alloc)]
+  drawChoices([Display] shown, [String] lens) {
+    [i32 mut] choiceX{8}
+    choiceX = this.drawLensChoice(shown, "effects", lens.equalsText("effects"), choiceX)
+    choiceX = this.drawLensChoice(shown, "structure", lens.equalsText("structure"), choiceX)
+    choiceX = this.drawLensChoice(shown, "purity", lens.equalsText("purity"), choiceX)
+    choiceX = this.drawLensChoice(shown, "change", lens.equalsText("change"), choiceX)
+    choiceX = this.drawLensChoice(shown, "level", lens.equalsText("level"), choiceX)
+    choiceX = this.drawLensChoice(shown, "coverage", lens.equalsText("coverage"), choiceX)
+    choiceX = this.drawLensChoice(shown, "trust", lens.equalsText("trust"), choiceX)
+    choiceX = this.drawLensChoice(shown, "queue", lens.equalsText("queue"), choiceX)
+    [String mut] id{owned_text("lowered-toggle")}
+    [String] label{owned_text("lowered")}
+    [i32] width{label.count() * 8 + 16}
+    [u64] choice{shown.addBox(0u64, choiceX, 8, width, 20, owned_text("link"), id)}
+    [String mut] tone{owned_text("link")}
+    if(this.lowered.on) {
+      tone = owned_text("title")
+    }
+    [u64] text{shown.addLabel(choice, choiceX + 8, 10, label.count() * 8, 16, tone, label)}
+    [String mut] status{String{}}
+    if(this.testRun.running()) {
+      status.append("running tests...")
+    } else {
+      if(this.testRun.failedLast) {
+        status.append("tests failed")
+        if(this.testRun.runs > 0) {
+          status.append(", coverage of the last good run")
+        }
+      }
+    }
+    if(status.count() > 0) {
+      [u64] noted{shown.addLabel(0u64, choiceX + width + 16, 10, status.count() * 8, 16, owned_text("muted"), status)}
+    }
+  }
+
+  // Draws the box view in `shown`: the outline's description of the box entered, with a row at the top that goes back up
+  // when a box is entered (the description has its header report on top); until the first outline arrives, a note.
+  [mut effects(heap_alloc)]
+  drawBoxView([Display] shown) {
+    [bool] cleared{shown.clear()}
+    [String] latest{this.outline.latest()}
+    if(latest.empty()) {
+      this.drawBoxNote(shown)
+      return()
+    }
+    if(!this.boxEntered.empty()) {
+      [Location] entered{locate(latest.view(), this.boxEntered.view())}
+      if(!entered.found) {
+        this.boxEntered = String{}
+      }
+    }
+    if(this.lowered.on) {
+      this.drawChoices(shown, this.lensName())
+      this.lowered.draw(shown, instanceCount(latest.view(), this.lowered.path.view()))
+      return()
+    }
+    // The lens choice is the first row; the row that goes back up, when a box is entered, is the second.
+    [i32 mut] offset{28}
+    [i32 mut] rowWidth{0}
+    if(!this.boxEntered.empty()) {
+      [String mut] label{String{}}
+      label.append("< ")
+      [String] up{parent_path(this.boxEntered)}
+      if(up.empty()) {
+        label.append("program")
+      } else {
+        label.appendString(up)
+      }
+      rowWidth = label.count() * 8 + 8
+      [u64] row{shown.addBox(0u64, 8, 36, rowWidth, 20, stringFrom("link"), stringFrom(".."))}
+      [u64] rowLabel{shown.addLabel(row, 12, 38, label.count() * 8, 16, stringFrom("link"), label)}
+      offset = 64
+    }
+    [String] lens{this.lensName()}
+    [i32] viewWidth{box_view_width(shown.areaWidth())}
+    if(!this.boxPicture.matches(this.boxVersion, viewWidth, offset, lens.view(), this.boxEntered.view())) {
+      this.describeBoxView(latest, lens, viewWidth, offset)
+    }
+    [BoxPainter mut] painter{BoxPainter{}}
+    painter.display = shown
+    painter.offsetY = offset
+    painter.description = this.boxPicture.description
+    [i32] root{painter.top()}
+    painter.paint(root, 0u64, 0)
+    [i32] width{this.boxPicture.width}
+    [i32] height{this.boxPicture.height}
+    this.drawChoices(shown, lens)
+    [bool] sized{shown.setSize(width, height + offset)}
+  }
+
+  // Describes the box view of the latest outline in `lens` for an area `viewWidth` wide and keeps the parsed description
+  // in `boxPicture`, so the windows that draw this version of the view share it. One step is noted for each description.
+  [mut effects(heap_alloc)]
+  describeBoxView([String] latest, [String copy] lens, [i32] viewWidth, [i32] offset) {
+    if(lens.equalsText("change")) {
+      this.refreshChanges()
+    }
+    [String] levelText{this.levelOutline.latest()}
+    [String mut] shownOutline{latest}
+    if(lens.equalsText("level") && !levelText.empty()) {
+      shownOutline = levelText
+    }
+    [String] coverageText{this.coverageOutline.latest()}
+    if(this.usesCoverage(lens) && !coverageText.empty()) {
+      shownOutline = coverageText
+    }
+    [String] description{describe(shownOutline.view(), this.boxEntered.view(), viewWidth, lens.view(),
+                                  this.reviewNotes.view(), this.changesText.view())}
+    [bool] noted{this.app.noteStep(stringFrom("describe box view"))}
+    [BoxPainter mut] sizer{BoxPainter{}}
+    sizer.description = parse(description.view())
+    [i32] root{sizer.top()}
+    this.boxPicture.version = this.boxVersion
+    this.boxPicture.areaWidth = viewWidth
+    this.boxPicture.offset = offset
+    this.boxPicture.lens = lens
+    this.boxPicture.entered = this.boxEntered
+    this.boxPicture.description = sizer.description
+    this.boxPicture.width = sizer.number(root, "width")
+    this.boxPicture.height = sizer.number(root, "height")
+  }
+
+  // The box view follows the project: in development mode every document window draws it when its picture is out of
+  // date (the outline run changed, a box was entered, a project opened, the window is new); outside it, nothing is
+  // drawn, and nothing runs.
+  [mut effects(heap_alloc)]
+  syncBoxView() {
+    if(!this.developmentMode) {
+      if(this.boxWindows.count() > 0) {
+        this.boxWindows = vector<u64>()
+        this.boxVersions = vector<i32>()
+        this.boxWidths = vector<i32>()
+      }
+      return()
+    }
+    this.refreshReview()
+    [i32] key{this.boxStateKey()}
+    if(this.lowered.version != this.loweredSeen) {
+      this.loweredSeen = this.lowered.version
+      this.boxVersion = this.boxVersion + 1
+    }
+    if(key != this.boxSeenKey) {
+      this.boxSeenKey = key
+      this.boxVersion = this.boxVersion + 1
+    }
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window) {
+        [i32 mut] slot{-1}
+        for([i32 mut] seen{0}; seen < this.boxWindows.count(); ++seen) {
+          if(this.boxWindows[seen] == each.handle) {
+            slot = seen
+          }
+        }
+        [Display] shown{each.developmentDisplay()}
+        if(shown.started()) {
+          [i32] areaWidth{shown.areaWidth()}
+          if(slot < 0 || this.boxVersions[slot] != this.boxVersion || this.boxWidths[slot] != areaWidth) {
+            if(this.inspecting) {
+              this.drawInspector(shown)
+            } else {
+              this.drawBoxView(shown)
+            }
+            if(slot < 0) {
+              this.boxWindows.push(each.handle)
+              this.boxVersions.push(this.boxVersion)
+              this.boxWidths.push(areaWidth)
+            } else {
+              this.boxVersions[slot] = this.boxVersion
+              this.boxWidths[slot] = areaWidth
+            }
+          }
+        }
+      }
+      index = index + 1
+    }
+  }
+
+  // The state of the debug session in words, for the line under the controls.
+  [String effects(heap_alloc)]
+  inspectorStatus() {
+    [String mut] status{String{}}
+    if(this.debug.phase == DebugPhase.idle) {
+      status.append("No program is running. Run starts the project under the VM; it stops at the start.")
+      return(status)
+    }
+    status.appendString(this.debug.reason)
+    return(status)
+  }
+
+  // Draws the inspector in `shown`: the controls the session allows, the reason it is stopped, and the state of the
+  // stopped program (`describe_inspector`), painted with the box view's painter.
+  [mut effects(heap_alloc)]
+  drawInspector([Display] shown) {
+    [bool] cleared{shown.clear()}
+    [i32] viewWidth{box_view_width(shown.areaWidth())}
+    [String] none{String{}}
+    if(!this.inspectorPicture.matches(this.boxVersion, viewWidth, 0, this.inspectorSelected.view(), none.view())) {
+      this.describeInspector(viewWidth)
+    }
+    [BoxPainter mut] painter{BoxPainter{}}
+    painter.display = shown
+    painter.offsetY = 0
+    painter.description = this.inspectorPicture.description
+    [i32] root{painter.top()}
+    painter.paint(root, 0u64, 0)
+    [bool] sized{shown.setSize(this.inspectorPicture.width, this.inspectorPicture.height)}
+  }
+
+  // Describes the inspector for an area `viewWidth` wide and keeps the parsed description in `inspectorPicture`, so the
+  // windows that draw this version of the session share it. One step is noted for each description.
+  [mut effects(heap_alloc)]
+  describeInspector([i32] viewWidth) {
+    [i32] phase{this.debug.phase}
+    [ControlState mut] controls{ControlState{}}
+    controls.run = phase == DebugPhase.idle || phase == DebugPhase.exited || phase == DebugPhase.failed
+    controls.continueRun = phase == DebugPhase.paused
+    controls.step = phase == DebugPhase.paused
+    controls.stop = phase == DebugPhase.starting || phase == DebugPhase.paused || phase == DebugPhase.running
+    [String] status{this.inspectorStatus()}
+    [String mut] folderPrefix{String{}}
+    folderPrefix.appendString(this.projectFolder)
+    folderPrefix.append("/")
+    [String] listed{this.breakpoints.rows(folderPrefix.view())}
+    [String] description{describe_inspector_with_breakpoints(this.debug.snapshot.view(), status.view(), phase == DebugPhase.failed,
+                                                             controls, this.inspectorSelected.view(),
+                                                             viewWidth, listed.view())}
+    [bool] noted{this.app.noteStep(stringFrom("describe inspector"))}
+    [BoxPainter mut] sizer{BoxPainter{}}
+    sizer.description = parse(description.view())
+    [i32] root{sizer.top()}
+    this.inspectorPicture.version = this.boxVersion
+    this.inspectorPicture.areaWidth = viewWidth
+    this.inspectorPicture.offset = 0
+    this.inspectorPicture.lens = this.inspectorSelected
+    this.inspectorPicture.entered = String{}
+    this.inspectorPicture.description = sizer.description
+    this.inspectorPicture.width = sizer.number(root, "width")
+    this.inspectorPicture.height = sizer.number(root, "height")
+  }
+
+  // Ends the session: the adapter is asked to disconnect, then its process is stopped.
+  [mut effects(heap_alloc)]
+  stopDebug() {
+    if(this.debugProcess.started()) {
+      this.debug.finish()
+      [String] farewell{this.debug.takeOutput()}
+      if(farewell.count() > 0) {
+        [bool] written{this.debugProcess.write(farewell)}
+      }
+      [bool] stopped{this.debugProcess.stop()}
+      this.debugProcess = Process{}
+    }
+    this.debug = DebugClient{}
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // Run > Inspect Program: runs the project's entry under `primevm --debug-dap` (the program stops at its start) and
+  // shows the inspector. Only a PrimeStruct project (development mode) with an entry file has a program to inspect;
+  // while a session goes the command only brings the inspector back.
+  [mut effects(heap_alloc)]
+  startDebug() {
+    this.commanded = true
+    if(!this.developmentMode) {
+      return()
+    }
+    if(this.debugProcess.started() && !this.inspecting) {
+      this.inspecting = true
+      this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    [String] chosen{this.app.projectEntry(this.projectFolder)}
+    if(chosen.count() == 0) {
+      return()
+    }
+    this.stopDebug()
+    [String mut] arguments{String{}}
+    arguments.appendString(this.projectFolder)
+    arguments.append("/")
+    arguments.appendString(chosen)
+    arguments.append("\n--import-path\n")
+    arguments.appendString(this.projectFolder)
+    arguments.append("\n--debug-dap")
+    this.debugProcess = this.app.startProcess(stringFrom("primevm"), arguments, this.projectFolder, 0)
+    this.inspecting = true
+    this.inspectorSelected = String{}
+    // A new session starts with the breakpoints of every file the editor lists, one request per file at `initialized`.
+    this.debug.clearBreakpoints()
+    [vector<String>] breakpointFiles{this.breakpoints.distinctFiles()}
+    for([i32 mut] at{0}; at < breakpointFiles.count(); ++at) {
+      this.debug.setBreakpoints(breakpointFiles[at].view(), this.breakpoints.linesOf(breakpointFiles[at].view()))
+    }
+    if(this.debugProcess.started()) {
+      this.debug.begin()
+      [bool] sent{this.debugProcess.write(this.debug.takeOutput())}
+    } else {
+      this.debug.phase = DebugPhase.failed
+      this.debug.reason = stringFrom("The VM (primevm) could not be started.")
+    }
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // Run > Toggle Breakpoint: sets the line breakpoint at the caret line of the current tab, or removes it, and gives the
+  // session (when one goes) the lines of that file. Nothing happens outside development mode or for a tab with no file.
+  [mut effects(heap_alloc)]
+  toggleBreakpoint() {
+    this.commanded = true
+    [Window] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window) {
+      return()
+    }
+    [TextView] view{tab.content()}
+    this.toggleBreakpointAt(view.cursorLine())
+  }
+
+  // The same for `line` (from 1) of the current tab: a click in its gutter.
+  [mut effects(heap_alloc)]
+  toggleBreakpointAt([i32] line) {
+    if(!this.developmentMode || line < 1) {
+      return()
+    }
+    [Window] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window || !tab.hasPath()) {
+      return()
+    }
+    [String] file{tab.path()}
+    [bool] added{this.breakpoints.toggle(file.view(), line)}
+    this.sendBreakpoints()
+  }
+
+  // Shows the breakpoints in the gutter of every tab that has a file: a dot beside each line that has one.
+  [mut effects(heap_alloc)]
+  syncGutterMarks() {
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window && each.hasPath()) {
+        [String] file{each.path()}
+        [vector<i32>] marked{this.breakpoints.linesOf(file.view())}
+        [String mut] list{String{}}
+        for([i32 mut] at{0}; at < marked.count(); ++at) {
+          if(at > 0) {
+            list.append(",")
+          }
+          list.appendI64(convert<i64>(marked[at]))
+        }
+        [TextView] eachView{each.content()}
+        [bool] shown{eachView.setGutterMarks(list)}
+      }
+      index = index + 1
+    }
+  }
+
+  // Gives the client the breakpoints of the file toggled last and writes the request when a session goes.
+  [mut effects(heap_alloc)]
+  sendBreakpoints() {
+    [String] file{this.breakpoints.activeFile()}
+    if(file.count() > 0) {
+      this.debug.setBreakpoints(file.view(), this.breakpoints.linesOf(file.view()))
+      this.sendDebugRequests()
+    }
+    this.syncGutterMarks()
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // Writes what the client queued to the adapter.
+  [mut effects(heap_alloc)]
+  sendDebugRequests() {
+    [String] queued{this.debug.takeOutput()}
+    if(queued.count() > 0 && this.debugProcess.started()) {
+      [bool] sent{this.debugProcess.write(queued)}
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  debugContinue() {
+    this.commanded = true
+    this.debug.resume()
+    this.sendDebugRequests()
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  [mut effects(heap_alloc)]
+  debugStep() {
+    this.commanded = true
+    this.debug.stepLine()
+    this.sendDebugRequests()
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // The output or end of the adapter's process: the client reads it, answers what it needs (the state at each stop),
+  // and the inspector draws again. The end of the process, a crash included, only ends the session.
+  [mut effects(heap_alloc)]
+  debugEvent([ProcessEvent] event) {
+    if(event.kind == ProcessEventKind.output) {
+      if(event.stream == ProcessStream.standardOutput) {
+        this.debug.feed(event.text.view())
+      } else {
+        this.debug.feedErrors(event.text.view())
+      }
+      this.sendDebugRequests()
+    } else {
+      this.debug.processEnded(event.status, event.timedOut)
+      this.debugProcess = Process{}
+    }
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // A click on a control or an item of the inspector (the ids `describe_inspector` gives).
+  [mut effects(heap_alloc)]
+  inspectorClicked([String] id) {
+    if(id.equalsText("dbg-run")) {
+      this.startDebug()
+      return()
+    }
+    if(id.equalsText("dbg-continue")) {
+      this.debugContinue()
+      return()
+    }
+    if(id.equalsText("dbg-step")) {
+      this.debugStep()
+      return()
+    }
+    if(id.equalsText("dbg-stop")) {
+      this.stopDebug()
+      return()
+    }
+    if(id.equalsText("dbg-close")) {
+      this.inspecting = false
+      this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    if(id.view().startsWith(textOf("dbg-bp:"))) {
+      [i32 mut] number{0}
+      if(id.view().slice(7, id.count()).parseI32Into(number)) {
+        this.breakpoints.removeAt(number)
+        this.sendBreakpoints()
+      }
+      return()
+    }
+    if(id.view().startsWith(textOf("dbg-sel:"))) {
+      this.inspectorSelected = id.substr(8, id.count())
+      this.boxVersion = this.boxVersion + 1
+    }
+  }
+
+  // The user clicked the box `id` of the box view: the row at the top goes up one box, a box that holds others is entered,
+  // a leaf opens its source file at its line.
+  [mut effects(heap_alloc)]
+  boxClicked([String] id) {
+    if(!this.developmentMode) {
+      return()
+    }
+    if(id.view().startsWith(textOf("dbg-"))) {
+      this.inspectorClicked(id)
+      return()
+    }
+    if(id.equalsText("..")) {
+      this.boxEntered = parent_path(this.boxEntered)
+      this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    if(id.view().startsWith(textOf("mark-reviewed"))) {
+      this.markReviewed(id.view().slice(13, id.count()))
+      return()
+    }
+    if(id.view().startsWith(textOf("fix-all"))) {
+      this.fixAll(id.view().slice(7, id.count()))
+      return()
+    }
+    if(id.equalsText("lowered-toggle")) {
+      this.lowered.toggle(this.app, this.projectFolder)
+      return()
+    }
+    if(id.view().startsWith(textOf("instance-"))) {
+      this.lowered.chooseInstance(this.app, this.projectFolder, id.view().slice(9, id.count()).parseI32Or(0))
+      return()
+    }
+    if(id.view().startsWith(textOf("lens-"))) {
+      [String] chosen{id.substr(5, id.count())}
+      if(chosen.equalsText("effects") || chosen.equalsText("structure") || chosen.equalsText("purity") ||
+         chosen.equalsText("change") || chosen.equalsText("level") || chosen.equalsText("coverage") ||
+         chosen.equalsText("trust") || chosen.equalsText("queue")) {
+        this.boxLens = chosen
+        this.boxVersion = this.boxVersion + 1
+        if(chosen.equalsText("level")) {
+          this.rebuildLevel()
+        }
+        if(this.usesCoverage(chosen)) {
+          this.rebuildCoverage()
+        }
+        if(chosen.equalsText("change")) {
+          this.baseOutline.request(this.app, this.projectFolder)
+        }
+      }
+      return()
+    }
+    [String] latest{this.outline.latest()}
+    [Location] place{locate(latest.view(), id.view())}
+    if(!place.found) {
+      return()
+    }
+    if(!place.leaf) {
+      this.boxEntered = String{}
+      this.boxEntered.appendString(id)
+      this.boxVersion = this.boxVersion + 1
+      return()
+    }
+    this.lowered.choose(this.app, this.projectFolder, id)
+    [String mut] source{String{}}
+    if(place.file.count() > 0 && convert<i32>(place.file.byteAt(0)) == 47) {
+      source.appendString(place.file)
+    } else {
+      source.appendString(this.projectFolder)
+      source.append("/")
+      source.appendString(place.file)
+    }
+    if(!place.file.empty() && this.app.isFile(source)) {
+      this.openRequested(source)
+      [Window] shown{document_window(this.app, this.settings.window)}
+      [TextView] view{shown.content()}
+      [bool] moved{view.gotoLine(place.line)}
+    }
+  }
+
+  // A command starts: the toolbars follow and the session is saved after it. Gives the window the command acts on: the
+  // active one, or the first document while the settings window is active (the commands of its menu act on a
+  // document), except that Close (`closing`) closes the settings window itself.
+  [mut effects(heap_alloc) Window]
+  startCommand([bool] closing) {
+    this.commanded = true
+    [Window mut] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window && !closing) {
+      tab = document_window(this.app, this.settings.window)
+    }
+    return(tab)
+  }
+
+  // Every document shows the editor preferences; the View menu and the settings window show them too.
+  [bool effects(none)]
+  refreshPreferences() {
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window) {
+        [TextView] eachView{each.content()}
+        apply_preferences(this.app, eachView)
+      }
+      index = index + 1
+    }
+    this.viewMenu.setCommandChecked(this.commands.lineNumbers, this.app.boolPref("lineNumbers", false))
+    this.viewMenu.setCommandChecked(this.commands.wrap, this.app.boolPref("wrapLines", true))
+    [CheckBox] numbersBox{[handle] this.settings.numbers}
+    numbersBox.setChecked(this.app.boolPref("lineNumbers", false))
+    [CheckBox] wrapBox{[handle] this.settings.wrap}
+    wrapBox.setChecked(this.app.boolPref("wrapLines", true))
+    [i32] mode{this.app.intPref("scrollMode", 2)}
+    [i32 mut] choice{0}
+    while(choice < 4) {
+      [Command] scrollItem{this.commands.scroll.at(choice)}
+      this.scrollMenu.setCommandChecked(scrollItem, choice == mode)
+      choice = choice + 1
+    }
+    [Popup] scrollChoice{[handle] this.settings.lock}
+    scrollChoice.select(mode)
+    return(true)
+  }
+
+  // Rebuilds File > Open Recent from the recent files list; returns how many files it shows.
+  [i32 effects(none)]
+  refreshRecent() {
+    this.recentMenu.clear()
+    [i32] shown{this.recentMenu.addRecentFileCommands(this.commands.recent)}
+    if(shown > 0) {
+      this.recentMenu.separator()
+    }
+    this.recentMenu.commandItem("Clear Menu", "", this.commands.recentClear)
+    return(shown)
+  }
+
+  // The toolbars follow what each window holds: a markdown file or its preview, or a script.
+  [mut effects(heap_alloc)]
+  syncToolbars() {
+    this.markdownBar = sync_toolbars(this.app, this.settings.window, this.markdownBar, 1, this.commands)
+    this.scriptBar = sync_toolbars(this.app, this.settings.window, this.scriptBar, 2, this.commands)
+  }
+
+  // File > Reload is enabled while the document the commands act on has a file; the menu is told only when that changes.
+  [mut effects(heap_alloc)]
+  syncReloadItem() {
+    [Window mut] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window) {
+      tab = document_window(this.app, this.settings.window)
+    }
+    [bool] wanted{tab.hasPath()}
+    if(wanted != this.reloadEnabled) {
+      [bool] changed{this.fileMenu.setEnabled(this.commands.reload, wanted)}
+      this.reloadEnabled = wanted
+    }
+  }
+
+  // After every event: what the handlers changed shows, and the session is saved after a command. Closing the last
+  // tab ends the app like Quit does, so the session stays as it was before it closed; the settings window is not a
+  // document and goes with the last one. False when the app ends.
+  [mut effects(heap_alloc) bool]
+  afterEvent() {
+    if(this.preferencesChanged) {
+      [bool] shown{this.refreshPreferences()}
+    }
+    if(this.recentChanged) {
+      [i32] listed{this.refreshRecent()}
+    }
+    if(this.commanded || this.documentsChanged || this.quitRequested) {
+      this.syncToolbars()
+      if(this.folderShown) {
+        this.syncSidebars()
+      }
+    }
+    this.followCursor()
+    this.syncBoxView()
+    this.syncReloadItem()
+    if(this.commanded && !this.sessionPending && count_documents(this.app, this.settings.window) > 0) {
+      [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
+    }
+    if(this.quitRequested) {
+      this.stopDebug()
+      this.closeAll()
+    }
+    this.commanded = false
+    this.documentsChanged = false
+    this.preferencesChanged = false
+    this.recentChanged = false
+    this.quitRequested = false
+    if(count_documents(this.app, this.settings.window) == 0) {
+      if(this.settings.window != 0u64) {
+        [Window] leaving{[handle] this.settings.window}
+        leaving.close()
+      }
+      this.running = false
+    }
+    return(this.running)
+  }
+
+  // The lowered pane follows the text cursor: when the cursor of the active tab is in another definition than the one the pane
+  // shows, the pane shows that one (nothing else of the box view changes). Checked after every event, among them the
+  // selection of a text view moving; a cursor that did not move since the last check starts nothing, and neither does one that
+  // moves inside the definition shown or outside every definition.
+  [mut effects(heap_alloc)]
+  followCursor() {
+    if(!this.developmentMode || !this.lowered.on || this.projectFolder.count() == 0) {
+      return()
+    }
+    [Window] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window || !tab.hasPath()) {
+      return()
+    }
+    [String mut] prefix{String{}}
+    prefix.appendString(this.projectFolder)
+    prefix.append("/")
+    [String] full{tab.path()}
+    if(!full.view().startsWith(prefix.view())) {
+      return()
+    }
+    [String mut] relative{String{}}
+    appendView(relative, full.view().slice(prefix.count(), full.count()))
+    [TextView] view{tab.content()}
+    [i32] line{view.cursorLine()}
+    if(same_text(relative, this.cursorSeenFile) && line == this.cursorSeenLine) {
+      return()
+    }
+    this.cursorSeenFile = relative
+    this.cursorSeenLine = line
+    [String] found{definition_at(this.outline.latest().view(), relative.view(), line)}
+    if(found.count() > 0 && !same_text(found, this.lowered.path)) {
+      this.lowered.choose(this.app, this.projectFolder, found)
+    }
+  }
+
+  // The first frame is on screen: the last session comes back now, when the launch asked for it (the folder too).
+  [mut effects(heap_alloc)]
+  restoreSession([Window] first) {
+    if(this.sessionPending) {
+      this.sessionPending = false
+      [i32] restored{restore_session(this.app, first)}
+      if(this.app.listCount("session.folder") > 0) {
+        [String] saved{this.app.listGet("session.folder", 0)}
+        [bool] reopened{this.showFolder(saved)}
+      }
+      this.documentsChanged = true
+    }
+  }
+
+  // Shows `path` as the folder: its tree in the sidebar of every document, a watch on it (the one on the folder before
+  // is stopped), a place in the recent files and in the session. False, and nothing changed, for a path that is not a
+  // folder that can be read.
+  [mut effects(heap_alloc) bool]
+  showFolder([String] path) {
+    [bool mut] shown{false}
+    if(this.app.isFolder(path)) {
+      if(!this.folderTree.started()) {
+        this.folderTree = this.app.folderTree()
+      }
+      shown = this.folderTree.setRoot(path)
+    }
+    if(shown) {
+      if(this.folderWatch.started()) {
+        [bool] stopped{this.folderWatch.stop()}
+      }
+      this.folderWatch = this.app.watchFolder(path)
+      this.folderShown = true
+      this.developmentMode = is_project_folder(this.app, path)
+      this.stopDebug()
+      this.inspecting = false
+      if(this.developmentMode) {
+        if(!same_text(this.projectFolder, path)) {
+          this.outline.forget()
+        }
+        this.projectFolder = String{}
+        this.projectFolder.appendString(path)
+        this.resetBoxView()
+        this.rebuildOutline()
+      } else {
+        this.projectFolder = String{}
+        this.outline.forget()
+      }
+      this.app.listClear("session.folder")
+      this.app.listAdd("session.folder", path)
+      this.app.addRecent(path)
+      this.recentChanged = true
+      this.documentsChanged = true
+      this.syncSidebars()
+    }
+    return(shown)
+  }
+
+  // Starts the compiler on the project's entry file (`main.prime`, else the file `make.prime` names, else the first
+  // `.prime` file at the top: `projectEntry`) in a background process, with the folder as an import root; a run still
+  // going is replaced. A project with no `.prime` file has nothing to compile (starts nothing).
+  [mut effects(heap_alloc)]
+  rebuildOutline() {
+    if(this.developmentMode) {
+      [String] chosen{this.app.projectEntry(this.projectFolder)}
+      if(chosen.count() > 0) {
+        [String mut] entry{String{}}
+        entry.appendString(this.projectFolder)
+        entry.append("/")
+        entry.appendString(chosen)
+        [String mut] arguments{String{}}
+        arguments.append("--emit=outline\n--import-path\n")
+        arguments.appendString(this.projectFolder)
+        arguments.append("\n")
+        arguments.appendString(entry)
+        [bool] started{this.outline.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 60000)}
+      }
+    }
+  }
+
+  // Starts the compiler with the raise lint on the project's entry, like `rebuildOutline`, for the level lens; a run still
+  // going is replaced.
+  [mut effects(heap_alloc)]
+  rebuildLevel() {
+    if(this.developmentMode) {
+      [String] chosen{this.app.projectEntry(this.projectFolder)}
+      if(chosen.count() > 0) {
+        [String mut] entry{String{}}
+        entry.appendString(this.projectFolder)
+        entry.append("/")
+        entry.appendString(chosen)
+        [String mut] arguments{String{}}
+        arguments.append("--emit=outline\n--lint=raise\n--import-path\n")
+        arguments.appendString(this.projectFolder)
+        arguments.append("\n")
+        arguments.appendString(entry)
+        [bool] started{this.levelOutline.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 180000)}
+      }
+    }
+  }
+
+  // True for the lenses that read the outline made with the coverage of the last test run: `coverage`, `trust` and `queue`.
+  [bool effects(none)]
+  usesCoverage([String] lens) {
+    return(lens.equalsText("coverage") || lens.equalsText("trust") || lens.equalsText("queue"))
+  }
+
+  // Run > Run Tests: runs the project's tests with the instruction counts in a background process (a run still going is
+  // replaced). Nothing runs until a person asks, so opening a project and choosing the lens cost no test run.
+  [mut effects(heap_alloc)]
+  runTests() {
+    if(this.developmentMode) {
+      [String] chosen{this.app.projectEntry(this.projectFolder)}
+      if(chosen.count() > 0) {
+        [String mut] entry{String{}}
+        entry.appendString(this.projectFolder)
+        entry.append("/")
+        entry.appendString(chosen)
+        [String mut] arguments{String{}}
+        arguments.append("--test\n--emit-coverage\n--import-path\n")
+        arguments.appendString(this.projectFolder)
+        arguments.append("\n")
+        arguments.appendString(entry)
+        [bool] started{this.testRun.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 600000)}
+        this.boxVersion = this.boxVersion + 1
+      }
+    }
+  }
+
+  // The coverage document of the last good test run as `.ps/coverage.json`, then the outline with it merged in (a run still
+  // going is replaced), for the coverage lens; nothing without a test run.
+  [mut effects(heap_alloc)]
+  rebuildCoverage() {
+    if(!this.developmentMode || this.testRun.latest().empty()) {
+      return()
+    }
+    [String mut] file{String{}}
+    file.appendString(this.projectFolder)
+    file.append("/.ps/coverage.json")
+    if(this.coverageWrittenRuns != this.testRun.runs) {
+      if(!this.app.writeText(file, this.testRun.latest())) {
+        return()
+      }
+      this.coverageWrittenRuns = this.testRun.runs
+    }
+    [String] chosen{this.app.projectEntry(this.projectFolder)}
+    if(chosen.count() > 0) {
+      [String mut] entry{String{}}
+      entry.appendString(this.projectFolder)
+      entry.append("/")
+      entry.appendString(chosen)
+      [String mut] arguments{String{}}
+      arguments.append("--emit=outline\n--coverage\n")
+      arguments.appendString(file)
+      arguments.append("\n--import-path\n")
+      arguments.appendString(this.projectFolder)
+      arguments.append("\n")
+      arguments.appendString(entry)
+      [bool] started{this.coverageOutline.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 180000)}
+    }
+  }
+
+  // The path a file of the outline is read from: as it is when absolute, else inside the project folder.
+  [String effects(heap_alloc)]
+  projectFile([StringView] file) {
+    [String mut] source{String{}}
+    if(file.count() > 0 && file.byteAt(0) == 47u8) {
+      appendView(source, file)
+    } else {
+      source.appendString(this.projectFolder)
+      source.append("/")
+      appendView(source, file)
+    }
+    return(source)
+  }
+
+  // The tab that holds `source`, or none (handle 0).
+  [Window effects(none)]
+  tabHolding([String] source) {
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window && each.hasPath() && same_text(each.path(), source)) {
+        return(each)
+      }
+      index = index + 1
+    }
+    [Window] none{[handle] 0u64}
+    return(none)
+  }
+
+  // `Fix all` of the box `box` (the path of the entered box, "" for the program): the lint's replacements inside it are applied
+  // to the files that hold them, one range replacement per file through the tab's own edit path (so one undo step each), and
+  // each file is saved so the outline can be built again. A file whose tab has unsaved edits, or whose text is not what the
+  // lint read, refuses the whole action and nothing changes; `levelNote` says so.
+  [mut effects(heap_alloc)]
+  fixAll([StringView] box) {
+    [String] latest{this.levelOutline.latest()}
+    [vector<String>] files{fix_files(latest.view(), box)}
+    this.levelNote = String{}
+    if(files.count() == 0) {
+      return()
+    }
+    for([i32 mut] i{0}, i < files.count(), i++) {
+      [Window] held{this.tabHolding(this.projectFile(files[i].view()))}
+      if(held.handle != 0u64) {
+        [TextView] heldView{held.content()}
+        if(heldView.isModified()) {
+          this.levelNote.append("unsaved edits in ")
+          this.levelNote.appendString(files[i])
+          this.boxVersion = this.boxVersion + 1
+          return()
+        }
+      }
+    }
+    for([i32 mut] i{0}, i < files.count(), i++) {
+      [String] source{this.projectFile(files[i].view())}
+      this.openRequested(source)
+      [Window] tab{this.tabHolding(source)}
+      if(tab.handle == 0u64) {
+        this.levelNote.append("could not open ")
+        this.levelNote.appendString(files[i])
+        this.boxVersion = this.boxVersion + 1
+        return()
+      }
+      [TextView] view{tab.content()}
+      [String] text{view.text()}
+      [RangeEdit] edit{fix_edit(latest.view(), box, files[i].view(), text.view())}
+      if(!edit.ok) {
+        this.levelNote.append("changed since the lint: ")
+        this.levelNote.appendString(files[i])
+        this.boxVersion = this.boxVersion + 1
+        return()
+      }
+      if(view.replaceRange(edit.startLine, edit.startColumn, edit.endLine, edit.endColumn, edit.text)) {
+        [bool] saved{save_document(this.app, tab, false)}
+      }
+    }
+    // The new outline run ends in a new lint run while the level lens is chosen.
+    this.rebuildOutline()
+    this.boxVersion = this.boxVersion + 1
+  }
+
+  // Run > Format Document (development mode): the file of the active tab is formatted by `primec --format` and the text
+  // replaces the tab's text as one edit, so one undo step brings the old text back. The compiler reads the file, so a tab
+  // with unsaved edits is refused. A format that fails (the program does not compile, the file has a comment) keeps the
+  // text and shows the compiler's message.
+  [mut effects(heap_alloc)]
+  formatDocument() {
+    [Window] tab{this.startCommand(false)}
+    if(!this.developmentMode || tab.handle == 0u64 || !tab.hasPath() || this.formatProcess.started()) {
+      return()
+    }
+    [String] source{tab.path()}
+    if(!ends_with_text(source, ".prime", 6)) {
+      return()
+    }
+    [TextView] view{tab.content()}
+    if(view.isModified()) {
+      this.app.alert("Save the document before formatting it.",
+                     stringFrom("Format Document formats the file on disk, so unsaved edits would not be part of it."),
+                     "OK")
+      return()
+    }
+    [String mut] arguments{stringFrom("--format\n--import-path\n")}
+    arguments.appendString(this.projectFolder)
+    arguments.append("\n")
+    arguments.appendString(source)
+    this.formatSource = source
+    this.formatOutput = String{}
+    this.formatError = String{}
+    this.formatProcess = this.app.startProcess(stringFrom("primec"), arguments, this.projectFolder, 60000)
+    if(!this.formatProcess.started()) {
+      this.app.alert("The document could not be formatted.", stringFrom("The compiler (primec) could not be started."), "OK")
+    }
+  }
+
+  // The output or end of the format run: the output is collected and the end applies it or reports the failure.
+  [mut effects(heap_alloc)]
+  formatEvent([ProcessEvent] event) {
+    if(event.kind == ProcessEventKind.output) {
+      if(event.stream == ProcessStream.standardOutput) {
+        this.formatOutput.appendString(event.text)
+      } else {
+        this.formatError.appendString(event.text)
+      }
+      return()
+    }
+    [bool] succeeded{event.status == 0 && !event.timedOut}
+    [String] source{this.formatSource}
+    [String] formatted{this.formatOutput}
+    [String mut] problem{this.formatError}
+    this.formatProcess = Process{}
+    this.formatSource = String{}
+    this.formatOutput = String{}
+    this.formatError = String{}
+    if(!succeeded) {
+      if(problem.count() == 0) {
+        problem = stringFrom("The compiler did not finish.")
+      }
+      this.app.alert("The document could not be formatted.", problem, "OK")
+      return()
+    }
+    [Window] tab{this.tabHolding(source)}
+    if(tab.handle == 0u64) {
+      return()
+    }
+    [TextView] view{tab.content()}
+    if(view.isModified()) {
+      this.app.alert("The document changed while it was formatted.", stringFrom("Its text was left as it is."), "OK")
+      return()
+    }
+    [String] current{view.text()}
+    if(same_text(current, formatted)) {
+      return()
+    }
+    [bool] replaced{view.replaceRange(1, 1, 2000000000, 2000000000, formatted)}
+  }
+
+  // The output or end of a process the editor started: the debug session, then the runs that rebuild the outline.
+  [mut effects(heap_alloc)]
+  processEvent([ProcessEvent] event) {
+    if(this.formatProcess.started() && event.process == this.formatProcess.handle) {
+      this.formatEvent(event)
+      return()
+    }
+    if(this.debugProcess.started() && event.process == this.debugProcess.handle) {
+      this.debugEvent(event)
+      return()
+    }
+    [i32] before{this.outline.runs}
+    [bool mut] mine{this.outline.take(event)}
+    if(mine) {
+      // A new current outline: the lens that compares reads the last commit again (one process; a new commit also builds).
+      if(this.outline.runs != before && this.lensName().equalsText("change")) {
+        this.baseOutline.request(this.app, this.projectFolder)
+      }
+      if(this.outline.runs != before && this.lensName().equalsText("level")) {
+        this.rebuildLevel()
+      }
+      if(this.outline.runs != before && this.usesCoverage(this.lensName())) {
+        this.rebuildCoverage()
+      }
+    } else {
+      mine = this.levelOutline.take(event)
+      if(!mine) {
+        [i32] testsBefore{this.testRun.runs}
+        mine = this.testRun.take(event)
+        if(mine && this.testRun.runs != testsBefore) {
+          // A test run that passed: its coverage is the one the lens shows, whatever lens is chosen now.
+          this.rebuildCoverage()
+        }
+      }
+      if(!mine) {
+        mine = this.coverageOutline.take(event)
+      }
+      if(!mine) {
+        mine = this.baseOutline.take(this.app, event)
+      }
+      if(!mine) {
+        mine = this.lowered.take(event)
+      }
+    }
+  }
+
+  // True when a change to `path` can change the outline: a `.prime` file inside the project.
+  [bool effects(heap_alloc)]
+  affectsOutline([String] path) {
+    if(!this.developmentMode || !ends_with_text(path, ".prime", 6) || !is_inside_folder(path, this.projectFolder)) {
+      return(false)
+    }
+    // The committed trees the change lens unpacks under `.ps` are not the project's sources.
+    [String mut] scratch{String{}}
+    scratch.appendString(this.projectFolder)
+    scratch.append("/.ps/")
+    return(!path.view().startsWith(scratch.view()))
+  }
+
+  // True when the file at `path` is what a tab holding it last loaded or saved: the watch reports the editor's own save,
+  // whose run the save already started. A file no tab holds, or one another program changed, is not.
+  [bool effects(heap_alloc)]
+  isOwnWrite([String] path) {
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window && each.hasPath()) {
+        if(same_text(each.path(), path)) {
+          [TextView] view{each.content()}
+          if(!view.changedOnDisk(path)) {
+            return(true)
+          }
+        }
+      }
+      index = index + 1
+    }
+    return(false)
+  }
+
+  // The tree is the sidebar of every document window (the settings window has none); the window that holds it already
+  // changes nothing.
+  [mut effects(heap_alloc)]
+  syncSidebars() {
+    [i32 mut] index{0}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window) {
+        [bool] shown{each.setSidebar(this.folderTree)}
+        if(this.developmentMode || this.developmentApplied) {
+          [bool] developing{each.setDevelopmentArea(this.developmentMode)}
+        }
+      }
+      index = index + 1
+    }
+    this.developmentApplied = this.developmentMode
+  }
+
+  // File > Open Folder...: asks for a folder and shows it.
+  [mut effects(heap_alloc)]
+  openFolderCommand() {
+    this.commanded = true
+    [String] chosen{this.app.chooseFolder("Open Folder")}
+    if(this.app.panelChosen()) {
+      [bool] opened{this.showFolder(chosen)}
+      if(!opened) {
+        this.app.alert("The folder could not be opened.", stringFrom("It is not a folder that can be read."), "OK")
+      }
+    }
+  }
+
+  // A change under the watched folder: the tree follows, and so do the tabs that hold the changed file.
+  [mut effects(heap_alloc)]
+  folderChanged([FolderChange] change) {
+    [bool] listed{this.folderTree.itemChanged(change.path)}
+    if(this.affectsOutline(change.path)) {
+      // The editor's own save started its run already; only a change by another program, or a deleted file, starts
+      // another.
+      [bool] written{change.kind == FolderChangeKind.changed || change.kind == FolderChangeKind.created}
+      [bool] ownSave{written && this.isOwnWrite(change.path)}
+      if(!ownSave) {
+        this.rebuildOutline()
+      }
+    }
+    if(change.kind == FolderChangeKind.created || change.kind == FolderChangeKind.changed) {
+      [i32 mut] index{0}
+      while(index < this.app.windowCount()) {
+        [Window] each{this.app.windowAt(index)}
+        if(each.handle != this.settings.window && each.hasPath()) {
+          if(same_text(each.path(), change.path)) {
+            [bool] followed{follow_disk(each, change.path)}
+          }
+        }
+        index = index + 1
+      }
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  showSettings() {
+    this.commanded = true
+    if(this.settings.window == 0u64) {
+      this.settings = build_settings(this.app)
+    } else {
+      [Window] again{[handle] this.settings.window}
+      again.show()
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  newTab() {
+    [Window] tab{this.startCommand(false)}
+    new_tab(this.app, tab)
+  }
+
+  [mut effects(heap_alloc)]
+  openDocument() {
+    [Window] tab{this.startCommand(false)}
+    [bool] opened{open_document(this.app, tab, this.settings.window)}
+    this.recentChanged = true
+  }
+
+  // File > Open Recent: `index` is the file's place in the list, most recent first.
+  [mut effects(heap_alloc)]
+  openRecent([i32] index) {
+    [Window] tab{this.startCommand(false)}
+    [String] picked{this.app.recentPath(index)}
+    if(this.app.isFolder(picked)) {
+      [bool] shown{this.showFolder(picked)}
+    } else {
+      [bool] reopened{open_or_select(this.app, tab, picked, this.settings.window)}
+    }
+    this.recentChanged = true
+  }
+
+  [mut effects(heap_alloc)]
+  clearRecent() {
+    this.commanded = true
+    this.app.clearRecent()
+    this.recentChanged = true
+  }
+
+  // Save, or Save As (`chooseFile`).
+  [mut effects(heap_alloc)]
+  saveDocument([bool] chooseFile) {
+    [Window] tab{this.startCommand(false)}
+    [bool] saved{save_document(this.app, tab, chooseFile)}
+    this.recentChanged = true
+    if(saved && this.affectsOutline(tab.path())) {
+      this.rebuildOutline()
+    }
+  }
+
+  // File > Close: the active window closes, the settings window too.
+  // File > Reload: the active tab reads its file again (after asking, when it holds unsaved edits).
+  [mut effects(heap_alloc) bool]
+  reloadDocument() {
+    [Window] tab{this.startCommand(false)}
+    return(reload_document(this.app, tab))
+  }
+
+  [mut effects(heap_alloc)]
+  closeActive() {
+    [Window] tab{this.startCommand(true)}
+    this.closeWindow(tab)
+  }
+
+  // File > Close and a window's close button: `tab` asks about its unsaved text and closes.
+  [mut effects(heap_alloc)]
+  closeWindow([Window] tab) {
+    this.commanded = true
+    [bool] closed{close_tab(this.app, tab)}
+    if(closed && tab.handle == this.settings.window) {
+      this.settings = Settings{}
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  togglePreview() {
+    [Window] tab{this.startCommand(false)}
+    tab.setPreview(!tab.hasPreview())
+  }
+
+  // View > Editor, Split View or Preview: `mode` 0, 1 or 2.
+  [mut effects(heap_alloc)]
+  showMode([i32] mode) {
+    [Window] tab{this.startCommand(false)}
+    [bool] moded{tab.setPreviewMode(mode)}
+  }
+
+  [mut effects(heap_alloc)]
+  runScript() {
+    [Window] tab{this.startCommand(false)}
+    run_script(tab, this.commands.scriptDone)
+  }
+
+  [mut effects(heap_alloc)]
+  stopScript() {
+    [Window] tab{this.startCommand(false)}
+    tab.stopScript()
+  }
+
+  [mut effects(heap_alloc)]
+  toggleOutput() {
+    [Window] tab{this.startCommand(false)}
+    tab.setOutputVisible(!tab.outputVisible())
+  }
+
+  // Cmd+1 ... Cmd+9: `number` 1 to 9.
+  [mut effects(heap_alloc)]
+  selectTab([i32] number) {
+    [Window] tab{this.startCommand(false)}
+    [bool] switched{select_tab(tab, number)}
+  }
+
+  // A command that needs no window: the end of a script run (the pane already shows how it ended).
+  [mut effects(none)]
+  noteCommand() {
+    this.commanded = true
+  }
+
+  // A markdown edit of ps_ui_text_view_markdown_edit on the tab's text.
+  [mut effects(heap_alloc)]
+  formatText([i32] operation, [i32] a, [i32] b) {
+    [Window] tab{this.startCommand(false)}
+    [bool] formatted{format_text(tab, operation, a, b)}
+  }
+
+  // Insert Table: `size` 0 to 3 is 2 by 2, 3 by 3, 4 by 3 or 5 by 4 (columns by rows).
+  [mut effects(heap_alloc)]
+  insertTable([i32] size) {
+    [i32 mut] columns{2}
+    [i32 mut] rows{2}
+    if(size == 1) {
+      columns = 3
+      rows = 3
+    }
+    if(size == 2) {
+      columns = 4
+      rows = 3
+    }
+    if(size == 3) {
+      columns = 5
+      rows = 4
+    }
+    this.formatText(13, columns, rows)
+  }
+
+  // The scroll mode 0 to 3: the settings window's choice, or View > Scroll Preview (`command`).
+  [mut effects(heap_alloc)]
+  chooseScrollMode([i32] mode, [bool] command) {
+    if(command) {
+      this.commanded = true
+    }
+    this.app.setIntPref("scrollMode", mode)
+    this.app.setPreviewScrollMode(mode)
+    this.preferencesChanged = true
+  }
+
+  // View > Show Line Numbers and Wrap Lines flip their preference (`fallback` before the first choice).
+  [mut effects(heap_alloc)]
+  togglePreference([string] name, [bool] fallback) {
+    this.commanded = true
+    this.setBoolPreference(name, !this.app.boolPref(name, fallback))
+  }
+
+  // A preference of the settings window, or of a View item that flips it.
+  [mut effects(heap_alloc)]
+  setBoolPreference([string] name, [bool] value) {
+    this.app.setBoolPref(name, value)
+    this.preferencesChanged = true
+  }
+
+  [mut effects(heap_alloc)]
+  chooseFontSize([i32] index) {
+    this.app.setIntPref("fontSize", font_size_at(index))
+    this.preferencesChanged = true
+  }
+
+  // The system asks the app to open `requested`: a file dropped on its icon, opened with it, or named on the command
+  // line.
+  [mut effects(heap_alloc)]
+  openRequested([String] requested) {
+    [Window] target{document_window(this.app, this.settings.window)}
+    [bool] opened{open_or_select(this.app, target, requested, this.settings.window)}
+    this.recentChanged = true
+    this.documentsChanged = true
+  }
+
+  // Quit: the session is what the tabs hold now; every tab gets its say, and Cancel stops the quit (the app ends when
+  // no document is left).
+  [mut effects(heap_alloc)]
+  closeAll() {
+    if(!this.sessionPending) {
+      [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
+    }
+    [bool mut] go{true}
+    while(go && count_documents(this.app, this.settings.window) > 0) {
+      [Window] next{document_window(this.app, this.settings.window)}
+      go = close_tab(this.app, next)
+    }
+    if(!this.sessionPending && count_documents(this.app, this.settings.window) > 0) {
+      [bool] again{save_session(this.app, document_window(this.app, this.settings.window))}
+    }
+  }
+
+  // A request to quit: `afterEvent` closes the tabs and ends the app when none is left, so the handler itself keeps
+  // it running.
+  [mut bool effects(none)]
+  requestQuit() {
+    this.quitRequested = true
+    return(false)
+  }
+
+  // Make Default: the application becomes the default of the file types selected in the Files list.
+  [mut effects(heap_alloc)]
+  makeDefault() {
+    [String] chosenApp{this.app.appPath()}
+    [ItemList] picks{[handle] this.settings.list}
+    [i32] pickCount{picks.count()}
+    [i32 mut] pickAt{0}
+    [String mut] pickedExtensions{String{}}
+    while(pickAt < pickCount) {
+      if(picks.isSelected(pickAt)) {
+        [String] typeExtensions{this.app.documentTypeExtensions(pickAt)}
+        if(!pickedExtensions.empty()) {
+          pickedExtensions.append(",")
+        }
+        pickedExtensions.appendString(typeExtensions)
+      }
+      pickAt = pickAt + 1
+    }
+    if(!pickedExtensions.empty()) {
+      this.app.setDefaultApp(pickedExtensions, chosenApp)
+    }
+    [bool] listed{refresh_files(this.app, this.settings.list)}
+    this.preferencesChanged = true
+  }
+}
+
+[int effects(heap_alloc)]
+main([array<string>] args) {
+  [App] app{start_app("PrimeScroll")}
+
+  // The commands, in the order of their ids (EditorCommands); each handler gets the editor.
+  [AppHandlers<Editor> mut] handlers{AppHandlers<Editor>{[state] Editor{}}}
+  [EditorCommands mut] commands{EditorCommands{}}
+  commands.newTab = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.newTab() })
+  commands.open = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.openDocument() })
+  commands.save = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.saveDocument(false) })
+  commands.saveAs = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.saveDocument(true) })
+  commands.close = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.closeActive() })
+  commands.lineNumbers = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.togglePreference("lineNumbers", false)
+  })
+  commands.settings = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.showSettings() })
+  commands.wrap = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.togglePreference("wrapLines", true)
+  })
+  commands.preview = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.togglePreview() })
+  commands.scroll = handlers.commandRange(4, []([Reference<Editor>] editor, [i32] mode) {
+    editor.chooseScrollMode(mode, true)
+  })
+  commands.mode = handlers.commandRange(3, []([Reference<Editor>] editor, [i32] mode) { editor.showMode(mode) })
+  commands.format = handlers.commandRange(22, []([Reference<Editor>] editor, [i32] operation) {
+    editor.formatText(operation, 0, 0)
+  })
+  commands.heading = handlers.commandRange(4, []([Reference<Editor>] editor, [i32] level) {
+    editor.formatText(6, level, 0)
+  })
+  commands.table = handlers.commandRange(4, []([Reference<Editor>] editor, [i32] size) { editor.insertTable(size) })
+  commands.align = handlers.commandRange(3, []([Reference<Editor>] editor, [i32] side) {
+    editor.formatText(19, side + 1, 0)
+  })
+  commands.tab = handlers.commandRange(9, []([Reference<Editor>] editor, [i32] index) {
+    editor.selectTab(index + 1)
+  })
+  commands.run = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.runScript() })
+  commands.stop = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.stopScript() })
+  commands.output = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.toggleOutput() })
+  commands.scriptDone = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.noteCommand() })
+  commands.recent = handlers.commandRange(10, []([Reference<Editor>] editor, [i32] index) {
+    editor.openRecent(index)
+  })
+  commands.recentClear = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.clearRecent()
+  })
+  commands.openFolder = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.openFolderCommand()
+  })
+
+  commands.reload = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    [bool] reloaded{editor.reloadDocument()}
+  })
+  commands.inspect = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.startDebug() })
+  commands.debugContinue = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.debugContinue()
+  })
+  commands.debugStep = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.debugStep() })
+  commands.debugStop = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.commanded = true
+    editor.stopDebug()
+  })
+  commands.formatDocument = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.formatDocument()
+  })
+  commands.runTests = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) { editor.runTests() })
+  handlers.onGutterClick([]([Reference<Editor>] editor, [GutterEvent] event) { editor.toggleBreakpointAt(event.line) })
+  commands.toggleBreakpoint = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.toggleBreakpoint()
+  })
+
+  // The settings window is built when it is first opened, so its controls are found in the editor.
+  handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.restore) },
+                              []([Reference<Editor>] editor, [ChangeEvent] event) {
+    editor.setBoolPreference("restoreSession", event.checked)
+  })
+  handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.numbers) },
+                              []([Reference<Editor>] editor, [ChangeEvent] event) {
+    editor.setBoolPreference("lineNumbers", event.checked)
+  })
+  handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.wrap) },
+                              []([Reference<Editor>] editor, [ChangeEvent] event) {
+    editor.setBoolPreference("wrapLines", event.checked)
+  })
+  handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.preview) },
+                              []([Reference<Editor>] editor, [ChangeEvent] event) {
+    editor.setBoolPreference("previewMarkdown", event.checked)
+  })
+  handlers.onPopupChangeOf([]([Reference<Editor>] editor) { return(editor.settings.lock) },
+                           []([Reference<Editor>] editor, [ChangeEvent] event) {
+    editor.chooseScrollMode(event.index, false)
+  })
+  handlers.onPopupChangeOf([]([Reference<Editor>] editor) { return(editor.settings.size) },
+                           []([Reference<Editor>] editor, [ChangeEvent] event) { editor.chooseFontSize(event.index) })
+  // Every change in the settings window shows the preferences again, a new selection of file types too.
+  handlers.onListChangeOf([]([Reference<Editor>] editor) { return(editor.settings.list) },
+                          []([Reference<Editor>] editor, [ChangeEvent] event) { editor.preferencesChanged = true })
+  handlers.onClickOf([]([Reference<Editor>] editor) { return(editor.settings.apply) },
+                     []([Reference<Editor>] editor, [PointerEvent] event) { editor.makeDefault() })
+
+  handlers.onWindowClose([]([Reference<Editor>] editor, [Window] closing) { editor.closeWindow(closing) })
+  handlers.onTextChange([]([Reference<Editor>] editor, [Window] changed) {
+    changed.setEdited(true)
+    [TextView] view{changed.content()}
+    view.highlight(changed.path())
+    changed.refreshPreview()
+  })
+  handlers.onOpenFile([]([Reference<Editor>] editor, [String] requested) { editor.openRequested(requested) })
+  handlers.onTreeFile([]([Reference<Editor>] editor, [String] chosen) { editor.openRequested(chosen) })
+  handlers.onDisplayClick([]([Reference<Editor>] editor, [String] id) { editor.boxClicked(id) })
+  handlers.onFolderChange([]([Reference<Editor>] editor, [FolderChange] change) { editor.folderChanged(change) })
+  handlers.onProcessEvent([]([Reference<Editor>] editor, [ProcessEvent] event) { editor.processEvent(event) })
+  handlers.onFirstFrame([]([Reference<Editor>] editor, [Window] drawn) { editor.restoreSession(drawn) })
+  handlers.onQuit([]([Reference<Editor>] editor) {
+    [bool] quitting{editor.requestQuit()}
+    return(quitting)
+  })
+  handlers.afterEvent([]([Reference<Editor>] editor) {
+    [bool] going{editor.afterEvent()}
+    return(going)
+  })
+
+  app.setPreviewScrollMode(app.intPref("scrollMode", 2))
+  [Window] first{app.window("Untitled", 880, 480)}
+  first.setAutosaveName("PrimeScroll")
+  [TextView] firstView{app.textView()}
+  firstView.setMonospace(true)
+  apply_preferences(app, firstView)
+  first.setContent(firstView)
+
+  [Menu] application{app.menu("PrimeScroll")}
+  application.about()
+  application.separator()
+  application.commandItem("Settings...", "cmd+,", commands.settings)
+  application.separator()
+  application.hide()
+  application.hideOthers()
+  application.separator()
+  application.quit()
+  application.addToBarAsApp()
+
+  [Menu] file{app.menu("File")}
+  file.commandItem("New Tab", "cmd+t", commands.newTab)
+  file.commandItem("New", "cmd+n", commands.newTab)
+  file.commandItem("Open...", "cmd+o", commands.open)
+  file.commandItem("Open Folder...", "cmd+shift+o", commands.openFolder)
+  [Menu] recentMenu{app.menu("Open Recent")}
+  file.submenu("Open Recent", recentMenu)
+  file.separator()
+  file.commandItem("Save", "cmd+s", commands.save)
+  file.commandItem("Save As...", "cmd+shift+s", commands.saveAs)
+  file.commandItem("Reload", "", commands.reload)
+  file.separator()
+  file.commandItem("Close", "cmd+w", commands.close)
+  file.addToBar()
+
+  [Menu] edit{app.menu("Edit")}
+  edit.undo()
+  edit.redo()
+  edit.separator()
+  edit.cut()
+  edit.copy()
+  edit.paste()
+  edit.selectAll()
+  edit.separator()
+  edit.find()
+  edit.addToBar()
+
+  [Menu] formatMenu{app.menu("Format")}
+  formatMenu.commandItem("Bold", "cmd+b", commands.format.at(0))
+  formatMenu.commandItem("Italic", "cmd+i", commands.format.at(1))
+  formatMenu.commandItem("Strikethrough", "cmd+shift+x", commands.format.at(2))
+  formatMenu.commandItem("Code", "cmd+e", commands.format.at(3))
+  formatMenu.separator()
+  formatMenu.commandItem("Link", "cmd+k", commands.format.at(4))
+  formatMenu.commandItem("Image", "", commands.format.at(5))
+  formatMenu.separator()
+  [Menu] headingMenu{app.menu("Heading")}
+  [bool] headingItems{add_heading_items(headingMenu, commands.heading)}
+  formatMenu.submenu("Heading", headingMenu)
+  formatMenu.commandItem("Bulleted List", "", commands.format.at(7))
+  formatMenu.commandItem("Numbered List", "", commands.format.at(8))
+  formatMenu.commandItem("Task List", "", commands.format.at(9))
+  formatMenu.commandItem("Quote", "", commands.format.at(10))
+  formatMenu.commandItem("Code Block", "", commands.format.at(11))
+  formatMenu.commandItem("Horizontal Rule", "", commands.format.at(12))
+  formatMenu.separator()
+  [Menu] tableMenu{app.menu("Table")}
+  [bool] tableItems{add_table_items(tableMenu, commands)}
+  formatMenu.submenu("Table", tableMenu)
+  formatMenu.addToBar()
+
+  [Menu] runMenu{app.menu("Run")}
+  runMenu.commandItem("Run", "cmd+r", commands.run)
+  runMenu.commandItem("Stop", "cmd+.", commands.stop)
+  runMenu.separator()
+  runMenu.commandItem("Show Output", "cmd+alt+o", commands.output)
+  // The VM inspector shares the Run menu: a menu of its own would take a handle before the first window.
+  runMenu.separator()
+  runMenu.commandItem("Inspect Program", "cmd+shift+d", commands.inspect)
+  runMenu.commandItem("Continue", "cmd+shift+g", commands.debugContinue)
+  runMenu.commandItem("Step", "cmd+shift+j", commands.debugStep)
+  runMenu.commandItem("Stop Debugging", "cmd+shift+k", commands.debugStop)
+  runMenu.separator()
+  runMenu.commandItem("Format Document", "cmd+alt+f", commands.formatDocument)
+  runMenu.commandItem("Run Tests", "cmd+alt+t", commands.runTests)
+  runMenu.commandItem("Toggle Breakpoint", "cmd+shift+b", commands.toggleBreakpoint)
+  runMenu.addToBar()
+
+  [Menu] viewMenu{app.menu("View")}
+  viewMenu.fullScreen()
+  viewMenu.showTabBar()
+  viewMenu.commandItem("Show Line Numbers", "cmd+shift+l", commands.lineNumbers)
+  viewMenu.commandItem("Wrap Lines", "", commands.wrap)
+  viewMenu.commandItem("Show Markdown Preview", "cmd+shift+m", commands.preview)
+  viewMenu.followPreviewCommand(commands.preview)
+  viewMenu.commandItem("Editor", "cmd+alt+1", commands.mode.at(0))
+  viewMenu.commandItem("Split View", "cmd+alt+2", commands.mode.at(1))
+  viewMenu.commandItem("Preview", "cmd+alt+3", commands.mode.at(2))
+  [Menu] scrollMenu{app.menu("Scroll Preview")}
+  scrollMenu.commandItem("Independently", "", commands.scroll.at(0))
+  scrollMenu.commandItem("Linearly", "", commands.scroll.at(1))
+  scrollMenu.commandItem("By Block", "", commands.scroll.at(2))
+  scrollMenu.commandItem("With the Cursor", "", commands.scroll.at(3))
+  viewMenu.submenu("Scroll Preview", scrollMenu)
+  viewMenu.addToBar()
+
+  [Menu] windowMenu{app.menu("Window")}
+  windowMenu.minimize()
+  windowMenu.zoom()
+  windowMenu.separator()
+  windowMenu.nextTab()
+  windowMenu.previousTab()
+  windowMenu.moveTabToNewWindow()
+  windowMenu.mergeAllWindows()
+  windowMenu.separator()
+  windowMenu.commandItem("Show Tab 1", "cmd+1", commands.tab.at(0))
+  windowMenu.commandItem("Show Tab 2", "cmd+2", commands.tab.at(1))
+  windowMenu.commandItem("Show Tab 3", "cmd+3", commands.tab.at(2))
+  windowMenu.commandItem("Show Tab 4", "cmd+4", commands.tab.at(3))
+  windowMenu.commandItem("Show Tab 5", "cmd+5", commands.tab.at(4))
+  windowMenu.commandItem("Show Tab 6", "cmd+6", commands.tab.at(5))
+  windowMenu.commandItem("Show Tab 7", "cmd+7", commands.tab.at(6))
+  windowMenu.commandItem("Show Tab 8", "cmd+8", commands.tab.at(7))
+  windowMenu.commandItem("Show Last Tab", "cmd+9", commands.tab.at(8))
+  windowMenu.separator()
+  windowMenu.bringAllToFront()
+  windowMenu.addToBarAsWindow()
+
+  [Menu] helpMenu{app.menu("Help")}
+  helpMenu.help()
+  helpMenu.addToBarAsHelp()
+
+  [Editor mut] editor{Editor{[app] app, [commands] commands, [viewMenu] viewMenu, [fileMenu] file, [scrollMenu] scrollMenu,
+                             [recentMenu] recentMenu}}
+
+  // A file named on the command line opens in the first tab.
+  if(args.count() > 1) {
+    [String] named{argumentText(1)}
+    if(firstView.loadFile(named)) {
+      first.setPath(named)
+      first.setTitle(named)
+      app.addRecent(named)
+      firstView.highlight(named)
+      [bool] namedPreviewed{preview_if_markdown(app, first, named)}
+    } else {
+      app.alert("The file could not be opened.", app.lastError(), "OK")
+    }
+  }
+
+  [bool] shown{editor.refreshPreferences()}
+  [i32] recentShown{editor.refreshRecent()}
+
+  // Without a file on the command line the last session comes back after the first frame (`restoreSession`), unless the
+  // preferences say no: the window is on screen before the session's tabs, toolbars and previews are built.
+  editor.sessionPending = args.count() <= 1 && app.boolPref("restoreSession", true)
+  first.show()
+  editor.syncToolbars()
+
+  handlers.state = editor
+  app.run(handlers)
+  return(0)
+}

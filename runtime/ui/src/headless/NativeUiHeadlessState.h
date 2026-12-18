@@ -466,7 +466,7 @@ inline std::string quote(const std::string &text) { return quote(text.c_str()); 
 
 inline std::string flag(bool value) { return value ? "true" : "false"; }
 
-// The file types the headless "app" declares: the same list as examples/apps/text_editor/file_types.txt (a test keeps
+// The file types the headless "app" declares: the same list as apps/text_editor/file_types.txt (a test keeps
 // them equal).
 struct DocumentType {
   const char *name;

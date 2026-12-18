@@ -38,12 +38,12 @@ set(PRIMESTRUCT_COMPILED_EDITOR ${CMAKE_BINARY_DIR}/native_ui_compiled/editor_he
 add_custom_command(
   OUTPUT ${PRIMESTRUCT_COMPILED_EDITOR}
   COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/packaging/build_native_app.sh
-          ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime ${PRIMESTRUCT_COMPILED_EDITOR}
+          ${CMAKE_SOURCE_DIR}/apps/text_editor/main.prime ${PRIMESTRUCT_COMPILED_EDITOR}
           --backend headless --build-dir ${CMAKE_BINARY_DIR}
           --link-arg ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp
   DEPENDS primec primec_ui_headless_lib primec_ui_highlight_lib
           ${CMAKE_SOURCE_DIR}/scripts/packaging/build_native_app.sh
-          ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime
+          ${CMAKE_SOURCE_DIR}/apps/text_editor/main.prime
           ${PRIMESTRUCT_STDLIB_PRIME_FILES}
           ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp
           ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/scenario.h
@@ -93,10 +93,10 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
   set(PRIMESTRUCT_COMPILED_EDITOR_NATIVE ${CMAKE_BINARY_DIR}/native_ui_compiled/editor_headless_native)
   add_custom_command(
     OUTPUT ${PRIMESTRUCT_COMPILED_EDITOR_NATIVE}
-    COMMAND $<TARGET_FILE:primec> --emit=native ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime
+    COMMAND $<TARGET_FILE:primec> --emit=native ${CMAKE_SOURCE_DIR}/apps/text_editor/main.prime
             -o ${PRIMESTRUCT_COMPILED_EDITOR_NATIVE} --link-arg $<TARGET_FILE:primec_ui_headless_dylib>
     DEPENDS primec primec_ui_headless_dylib
-            ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime
+            ${CMAKE_SOURCE_DIR}/apps/text_editor/main.prime
             ${PRIMESTRUCT_STDLIB_PRIME_FILES}
     VERBATIM
   )

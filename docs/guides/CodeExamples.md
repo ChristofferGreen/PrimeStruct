@@ -1142,7 +1142,7 @@ When routes share the app's state, keep it in a `WebApp<State>` (`/std/web`; an 
 way): each handler gets the state as its first parameter. A button that changes the state is a form that posts to its
 own route, which redirects back to the page. When the change shows in one part of the page, register that part as a
 region and let the form name it: with the stdlib's fragment script the click then swaps only that part.
-`examples/apps/todo_web/main.prime` is the whole app; this is its core.
+`apps/todo_web/main.prime` is the whole app; this is its core.
 
 ```prime
 [struct]
@@ -1217,7 +1217,7 @@ Why this is good:
 ### A Button That Takes Its Click Handler
 
 When a page has a button with one reaction, register the button with its handler closure on a `WebApp<State>`
-(`/std/web`) and let the app route the click. `examples/apps/hello_button/main.prime` is the whole app; this is its
+(`/std/web`) and let the app route the click. `apps/hello_button/main.prime` is the whole app; this is its
 core.
 
 ```prime

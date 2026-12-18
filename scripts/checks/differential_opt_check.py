@@ -73,8 +73,9 @@ def collect_sources(root: Path) -> list[tuple[str, str]]:
             add(f"{path.name}#{index}", match.group(1))
     for path in sorted((root / "benchmarks").glob("*.prime")):
         add(path.name, path.read_text(encoding="utf-8", errors="replace"))
-    for path in sorted((root / "examples").rglob("*.prime")):
-        add(str(path.relative_to(root)), path.read_text(encoding="utf-8", errors="replace"))
+    for corpus in ("examples", "apps"):
+        for path in sorted((root / corpus).rglob("*.prime")):
+            add(str(path.relative_to(root)), path.read_text(encoding="utf-8", errors="replace"))
     return sources
 
 

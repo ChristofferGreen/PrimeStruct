@@ -68,7 +68,7 @@ const std::string &optexeOf(const std::string &path, const std::string &name) {
 // The web example `name` for the VM: the same program with `serve` where it calls `serveWorkers`, because the VM's
 // tasks run one at a time and a poller that waits on a real socket would never let a worker run.
 std::string vmExampleOf(const std::string &name) {
-  const std::string path = SourceDir + "/examples/apps/" + name + "/main.prime";
+  const std::string path = SourceDir + "/apps/" + name + "/main.prime";
   std::string source = readFile(path);
   const std::string workers = "serveWorkers(";
   size_t at = source.find(workers);
@@ -540,8 +540,9 @@ class ExampleServer {
 public:
   ExampleServer(Backend backend, const std::string &name)
       : server_(backend,
-                backend == Backend::Vm ? vmExampleOf(name)
-                                       : optexeOf(SourceDir + "/examples/apps/" + name + "/main.prime", name),
+                backend == Backend::Vm
+                    ? vmExampleOf(name)
+                    : optexeOf(SourceDir + "/apps/" + name + "/main.prime", name),
                 environmentFor(name)) {
     const std::vector<int> ports = server_.announcedPorts(2);
     if (ports.size() == 2) {

@@ -812,7 +812,7 @@ answering `tlsUnavailableCode()`. An embedding that binds host functions to the 
 to (`tls_client_context_new` and `tls_connect` for the client, `net_connect_host` for `connectHost`);
 `tests/unit/backend_host/tls_test_support.h` binds the whole set.
 
-`examples/apps/http_hello/main.prime` is a complete server on `/std/http/server`: a `Router` behind
+`apps/http_hello/main.prime` is a complete server on `/std/http/server`: a `Router` behind
 `withRequestLog`, served until SIGTERM, with the port and bind address taken from the environment.
 
 ```prime
@@ -1013,7 +1013,7 @@ no chunked encoding and no TLS; `Connection: keep-alive` and `close` are honored
 
   A lambda or a named definition converts to the handler `Function` at `get`, `post` and the others, as for
   `Router`: the implicit conversion happens at a method of a generic struct instance, whose parameter types are known
-  once the struct is instantiated. `examples/apps/todo_web/main.prime` is a whole app on it.
+  once the struct is instantiated. `apps/todo_web/main.prime` is a whole app on it.
 - `routeMatches(pattern, path)` tells whether a path matches a route pattern by the rules above, for page layers that
   keep their own route table, such as `WebApp<State>` of `/std/web`.
 - A definition with plain struct parameters and a plain struct result (such as `parseRequest`) is one real call on the
@@ -1052,7 +1052,7 @@ directly (docs/architecture/WebAppsPlan.md, principle 7). Code that uses it also
 Controls are registered once, when the app is set up, never while a page renders: the closure lives in the app, so
 its `mut` captures last from request to request, while a closure made during rendering would start again every
 request. The page gets the control from registration, so a page can only write a control that has a handler. A
-button that acts on one of many records, such as the Done button of each todo in `examples/apps/todo_web`, is still a
+button that acts on one of many records, such as the Done button of each todo in `apps/todo_web`, is still a
 form posting to a route with the record's id in its path: a control is one button with one handler.
 
 ```prime
@@ -1073,7 +1073,7 @@ hello_app() {
 
 `WebApp` is its own type in its own module rather than more methods on `AppRouter`, so that `/std/http` keeps
 depending on neither `/std/html` nor `/std/ui/events`, and the page layer, where routes, HTML and events meet, has one
-place to grow (fragments and hover and key handlers, below). `examples/apps/hello_button/main.prime` is a
+place to grow (fragments and hover and key handlers, below). `apps/hello_button/main.prime` is a
 whole app on it.
 
 **Fragments.** A click can replace part of a page instead of loading the page again, with no JavaScript written by
@@ -1117,7 +1117,7 @@ app.region("todos", write_todos)                   // at setup; the page writes 
 ```
 
 The region's id travels in the request, rather than in a table from route to region in the app, so that any POST
-route can answer a fragment, such as the Done button of each todo in `examples/apps/todo_web`, which is an ordinary
+route can answer a fragment, such as the Done button of each todo in `apps/todo_web`, which is an ordinary
 route with the todo's id in its path rather than a control. Turning the redirect into the fragment, rather than
 letting handlers answer fragments themselves, keeps one handler for the plain form and the script. `render` writes
 the contents rather than the element, so the page chooses the element (a `ul` for a list) and the function needs no
@@ -1404,7 +1404,7 @@ needs no OpenSSL; one that serves HTTPS adds `tls_shim.cpp` and the flags of `sc
 functions replace the stand-ins. The VM runs `serve` over HTTPS when the embedding binds the `net_*`, `tls_*` and
 `/std/os` host functions (tests/unit/backend_host/test_https.cpp does); its `serveWorkers` tasks are cooperative, so a
 poller that waits on a real socket never lets a worker run, and the worker loop over sockets is for optexe.
-`examples/apps/todo_web` and `examples/apps/hello_button` serve HTTPS when `TLS_CERT_FILE` and `TLS_KEY_FILE` name PEM
+`apps/todo_web` and `apps/hello_button` serve HTTPS when `TLS_CERT_FILE` and `TLS_KEY_FILE` name PEM
 files (`REDIRECT_PORT` adds the redirect listener).
 
 #### HTTPS client (`/std/http/client`)
@@ -1562,7 +1562,7 @@ router.get("/static/*", []([Request] request, [Reference<Response>] response) {
 })
 ```
 
-`examples/apps/web_app/main.prime` serves `$STATIC_DIR` this way.
+`apps/web_app/main.prime` serves `$STATIC_DIR` this way.
 
 ### Sessions (`/std/http/sessions`)
 
@@ -1627,7 +1627,7 @@ main() {
 ```
 
 In a web app the `Sessions<Data>` lives in the app's state and the handlers use `open` and `find`
-(`examples/apps/todo_web` counts the visits of each visitor this way; `Sessions<Visits>{Visits{}}` takes `initial`, the
+(`apps/todo_web` counts the visits of each visitor this way; `Sessions<Visits>{Visits{}}` takes `initial`, the
 value a new session starts with). The first request has no cookie, so `open` makes a session and sets it:
 
 ```prime
@@ -1736,7 +1736,7 @@ main() {
 In a server the `FileWriter` lives in the handler's state, `runFileWriter` is spawned before `serveWorkers` and the
 writer is closed and its task waited for when `serveWorkers` returns (tests/fixtures/http/file_writes.prime queues 80
 writes from two tasks under an `RwLock` write). Queueing needs the `lock` and `channel` effects in the handler (the writer keeps its record of queued and failed writes in a
-`Mutex`), which `serveWorkers` already requires of its caller. examples/apps/hsk1_tutor/main.prime saves its learners this way: a
+`Mutex`), which `serveWorkers` already requires of its caller. apps/hsk1_tutor/main.prime saves its learners this way: a
 `secret` writer, `unwritten` before every read of a state file and `failed` for the warning on the next page.
 
 ### Shared state (`/std/sync`)
@@ -2532,7 +2532,7 @@ committed with the project; `.ps/cache` is not.
 
 `import /std/inspector/*` is the part of the VM inspector (docs/architecture/VmInspectorPlan.md) that does not draw: a client of the
 debug session of `primevm --debug-dap` and the description of a stopped program's state. It needs `heap_alloc`, starts no
-process and draws nothing; the editor's development mode (`examples/apps/text_editor/main.prime`) starts the process with
+process and draws nothing; the editor's development mode (`apps/text_editor/main.prime`) starts the process with
 `App.startProcess`, gives the module what the process writes and draws the description with the box view's painter.
 
 - `DebugClient` is a state machine over the Debug Adapter Protocol (docs/spec/integration-and-tooling.md, `Content-Length`

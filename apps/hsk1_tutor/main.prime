@@ -1,0 +1,1579 @@
+// StepByStep: an HSK 1 Mandarin tutor in the browser (apps/hsk1_tutor/docs/Hsk1TutorPlan.md): Today, Skill Map, the Tutor and Find my level
+// screens, the final Assessment and the coverage audit, on the engine (engine_*.prime) and the course data (course_*.prime).
+// Build and run:
+//   primec --emit=optexe apps/hsk1_tutor/main.prime -o hsk1_tutor \
+//     --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp
+//   PORT=8080 DATA_DIR=state COURSE_DIR=apps/hsk1_tutor/course ./hsk1_tutor     (PORT=0 picks a free port; BIND=loopback listens on 127.0.0.1 only)
+// The course is data: the JSON files in COURSE_DIR (default apps/hsk1_tutor/course, /course in the container) are
+// read and validated at startup, and a file that is missing, malformed or invalid stops the server with a message naming
+// the file and the entry (course_load.prime). Deployed, `primec --emit=optcpp` makes src/app.cpp and deploy/Dockerfile
+// compiles it statically (deploy/README.md).
+// Routes:
+//   GET  /                  the learning path map (the home page)   GET  /progress      Progress: the assessment entry, the Skill Map (?skill=P1 selects a skill) and the history; /map redirects here
+//                           a serpentine SVG road, a stop per word group, the review camp and the Continue bar, what Today used to show, then the same as a list
+//   GET  /path              redirects to /
+//   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
+//   POST /tutor/tile        a tile tap, the Type / Tap words toggle or the pinyin switch of a sentence question
+//   POST /tutor/chip /placement/chip /assessment/chip /gate/chip   a word button of an order question without a script
+//   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
+//   GET  /placement         Find my level: the introduction, or the pending question    GET /placement/result  the end page
+//   POST /placement/start /placement/answer /placement/dont-know /placement/cant-listen   (no feedback until the last one)
+//   GET  /assessment        the final assessment: the overview, the pending question, or the last result (?overview=1 forces the overview)
+//   POST /assessment/start /assessment/answer /assessment/dont-know /assessment/cant-listen   (no feedback until the last question)
+//   POST /assessment/preview   on=1 or on=0: the labelled preview switch that skips the unlock rules (testing only)
+//   GET  /gate?region=ID    a region gate: what its check asks and the way in; /gate alone shows the check under way or its last result
+//   POST /gate/start region=ID  /gate/answer /gate/dont-know   the check (no feedback until the last question); passing opens the next region
+//   GET  /start/pinyin      the first-step guide to pinyin, tones and typing (?next=placement or beginning picks where Done goes)
+//   POST /start/pinyin/check  grades one of its three warm-up questions (not recorded)   POST /start/pinyin/seen  marks the guide seen or skipped
+//   GET  /words             every vocabulary entry with its recognition and recall status (?q=, ?status=due|learning|mastered|unseen); /tutor?word=N practises one
+//   GET  /characters        the course characters grouped by shared parts and the part drill (?drill=K&n=N&pick=C, never recorded)
+//   GET  /stories           the word groups that have a story    GET /story?group=ID  one story: every word a button, then its questions
+//   GET  /reading?id=ID     an everyday reading piece (chat, menu, sign, timetable): every word a link, then its questions
+//   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with its popover open (&open=)
+//   GET  /roleplays         the conversations (multi-turn text roleplays, TODO-6950)   GET /roleplay?id=ID  one conversation
+//   POST /roleplay/answer   grades one turn (rp, path, marks, saidN, miss, answer or show=1); records nothing
+//   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback of it and of the kept-ID answers
+//   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
+//   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
+//   POST /sync/new /sync/cancel   makes (or revokes) this learner's sync code, shown once on Save and restore (TODO-6967)
+//   GET  /sync              the form for a sync code (the link's `#code` fills it)   POST /sync/redeem (code, confirm=1)  this browser continues that learner
+//   POST /import            checks the pasted state (or a JSON body), then replaces the learner's
+//   POST /session /target /focus /save     session length (5, 10 or 20), mastery target (4 or 5), focus skill, save now
+//   GET  /static/style.css /static/app.js  the stylesheet and the one script, static files compiled into the program     GET /healthz  "ok"
+//   GET  /own?w=N  POST /own (w, sentence)   the learner's own sentence with a word whose use track is mastered (frame J): graded, never recorded
+//   GET  /word?w=N          the introduction page of one vocabulary entry (reads the course only)   GET /groups  the word groups
+//   GET  /group?id=ID       enters a group: the short card of the learner's place in its batch, or its exercises (/tutor)
+//   POST /group/next        step=N: Got it on a card; the word's exercises follow in the Tutor, then the next card
+//   GET  /strokes/<char>    the strokes and median lines of one character as JSON (strokes.json is read once at startup and kept in memory)
+//   GET  /static/strokes.js the stroke animation script, loaded only by the word page
+//   GET  /images/<file>.svg the word picture course/images/<file>.svg (image/svg+xml, cached 30 days; 404 for any other name)
+// A visitor gets a session cookie ("sid", in memory, 30 minutes idle) and a persistent cookie ("learner", one year): the
+// learner's state is written to DATA_DIR/<learner>.json after every change, and a visitor whose session is gone (a
+// restart, an expired session) is loaded from that file again. In a container DATA_DIR is a mounted volume. The files are
+// written readable by the owner only (0600). SECURE_COOKIES=1, for a server behind an HTTPS proxy, adds `Secure` to both
+// cookies. Every HTML page carries a Content-Security-Policy (scripts and styles from this server only) and nosniff,
+// no-framing and same-origin referrer headers, and a GET from another site to a page that would change progress (/tutor,
+// /story, /group) gets a page with a Continue link instead. A HEAD on a GET route is answered as the GET without the body
+// (`/std/http`) and changes nothing: it gets that same Continue page on those three, and keeps a pending warning.
+import<"./engine_course.prime">
+import<"./course_read_os.prime">
+import<"./web_style.prime">
+import<"./web_path_style.prime">
+import<"./web_path.prime">
+import<"./web_path_continue.prime">
+import<"./web_pages.prime">
+import<"./web_progress.prime">
+import<"./web_script.prime">
+import<"./web_tutor.prime">
+import<"./web_use.prime">
+import<"./web_own.prime">
+import<"./web_assessment.prime">
+import<"./web_gate.prime">
+import<"./web_coverage.prime">
+import<"./web_words.prime">
+import<"./web_characters.prime">
+import<"./web_ask.prime">
+import<"./web_story.prime">
+import<"./web_reading.prime">
+import<"./web_roleplay.prime">
+import<"./web_sync.prime">
+import<"./web_pinyin.prime">
+import<"./web_images.prime">
+import<"./web_strokes.prime">
+import<"./web_word.prime">
+import<"./web_about.prime">
+import<"./web_flagged.prime">
+import<"./web_explain.prime">
+import /std/collections/*
+import /std/file/*
+import /std/http/*
+import /std/http/server/*
+import /std/http/sessions/*
+import /std/http/writes/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+import /std/web/*
+
+// The app's state: the visitors' sessions, the course, where the learners' files live and the syllabus coverage figures.
+[struct]
+HskApp() {
+  [Sessions<Learner> mut] sessions{Sessions<Learner>{Learner{}}}
+  [Course mut] course{Course{}}
+  [String mut] dataDir{stringFrom("state")}
+  [String mut] courseDir{stringFrom("apps/hsk1_tutor/course")}
+  // course/strokes.json, read once at startup (TODO-6961): /strokes/<char> answers from memory.
+  [String mut] strokesText{String{}}
+  // SECURE_COOKIES=1 (behind an HTTPS proxy): the "sid" and "learner" cookies carry `Secure` (TODO-6962).
+  [bool mut] secureCookies{false}
+  // The open sync codes, the revisions of the learners' state files and the wrong-code window (TODO-6967), in memory only.
+  [SyncStore mut] sync{SyncStore{}}
+  // The queue of the learners' state files: a save is written by the writer's task (`runFileWriter`, spawned in `main`
+  // on the writer `hsk_app` puts here) after the handler has left the write lock, so no disk flush holds up the other
+  // requests.
+  [FileWriter mut] saves{FileWriter{}}
+}
+
+[String effects(heap_alloc)]
+state_path([HskApp] app, [StringView] pid) {
+  [String mut] path{String{}}
+  path.appendString(app.dataDir)
+  path.append("/")
+  path.appendBytes(pid.data, pid.count())
+  path.append(".json")
+  return(path)
+}
+
+// Queues the learner's state for its file on the app's writer (`saves`), which writes it after the handler has left the
+// write lock; saves of one learner are written in the order they were queued. A learner without an id (the random source
+// failed) is not saved, and neither is one whose file exists but could not be read (`saveBlocked`, see `prepare`). A
+// failed write is logged by the writer and a later page warns the learner (`warn_failed_save`) instead of losing the
+// answer silently. A copy older than the file (another browser that shares the file saved since this copy was read) is
+// not written: it is read again and the learner is told, so a stale tab or device never overwrites newer turns. A save
+// raises the file's revision when it is queued.
+[effects(heap_alloc, file_read, lock, channel)]
+save_learner([Reference<HskApp>] app, [Reference<Learner> mut] learner) {
+  if(learner.pid.count() == 0 || learner.saveBlocked) {
+    return()
+  }
+  [i32] current{sync_revision(app.sync, learner.pid.view())}
+  if(current > learner.revision) {
+    reload_learner(app, learner, current)
+    learner.notice = stringFrom("Your progress changed on another device or tab, so this last step was not saved. The page now shows your latest progress.")
+    return()
+  }
+  app.saves.write(state_path(app, learner.pid.view()), export_state(learner, app.course))
+  learner.revision = current + 1
+  sync_set_revision(app.sync, learner.pid.view(), current + 1)
+}
+
+// Warns the learner when the last write of their state file failed (the writer logged it). The warning comes back on
+// every page until a later save of the file succeeds.
+[effects(heap_alloc, lock, channel)]
+warn_failed_save([HskApp] app, [Reference<Learner> mut] learner) {
+  if(learner.pid.count() > 0 && learner.notice.count() == 0 && app.saves.failed(state_path(app, learner.pid.view()))) {
+    learner.notice = stringFrom("Your progress could not be saved on the server just now. Keep a copy from Save and restore until this message stops appearing.")
+  }
+}
+
+// Reads a learner's state file at `path` into `text`, or the newest save of it that the writer has not written yet, so
+// a page never reads a file older than a save that was queued. Returns 0 or the error code of `readFile`.
+[i32 effects(heap_alloc, file_read, lock, channel)]
+read_state([HskApp] app, [String] path, [String mut] text) {
+  if(app.saves.unwritten(path, text)) {
+    return(0)
+  }
+  return(readFile(path, text, 4194304))
+}
+
+// Reads the learner's state file again into the session's copy (its id kept), at the file's revision `revision`. A file
+// that cannot be read or imported leaves the copy as it is and blocks saving for the session.
+[effects(heap_alloc, file_read, lock, channel)]
+reload_learner([HskApp] app, [Reference<Learner> mut] learner, [i32] revision) {
+  [String mut] text{String{}}
+  if(read_state(app, state_path(app, learner.pid.view()), text) == 0) {
+    [ImportResult] loaded{import_state(text.view(), app.course)}
+    if(loaded.ok) {
+      [Learner mut] fresh{loaded.learner}
+      fresh.pid = learner.pid
+      fresh.revision = revision
+      learner = fresh
+      return()
+    }
+  }
+  learner.saveBlocked = true
+}
+
+// Keeps an unreadable state file as `<file>.corrupt.<seconds>` before the learner starts again, so that the next save
+// cannot destroy it. Returns whether the copy was written.
+[bool effects(heap_alloc, file_write)]
+quarantine_state([String] path, [String] text) {
+  [String mut] kept{path.view().toOwned()}
+  kept.append(".corrupt.")
+  kept.appendI64(wallSeconds())
+  [i32] code{writeFileAtomic(kept, text.view().bytes(), true)}
+  [String mut] line{stringFrom("unreadable learner state ")}
+  line.appendString(path)
+  if(code == 0) {
+    line.append(" kept as ")
+    line.appendString(kept)
+  } else {
+    line.append(" could not be copied: error ")
+    line.appendI64(convert<i64>(code))
+  }
+  logLine(line)
+  return(code == 0)
+}
+
+// Makes the session's learner usable: a new session has none yet, so it is loaded from the visitor's file (named by the
+// "learner" cookie) or started fresh with a new cookie. A file that is there but cannot be used is never overwritten: one
+// that reads but does not import is copied aside first (`quarantine_state`), and one that cannot be read at all, or not
+// copied, blocks saving for the session. Either way the learner is told (`notice`), as when the last save failed.
+[effects(heap_alloc, file_read, file_write, lock, channel)]
+prepare([HskApp] app, [Reference<Learner> mut] learner, [Request] request, [Reference<Response>] response) {
+  warn_failed_save(app, learner)
+  if(learner.skills.count() > 0) {
+    // Another browser that shares this state file saved since this copy was read (TODO-6967): read it again first, so this
+    // request acts on the latest progress.
+    if(!sync_stale(app.sync, learner)) {
+      return()
+    }
+    reload_learner(app, learner, sync_revision(app.sync, learner.pid.view()))
+    if(request.method.equalsText("POST") && learner.notice.count() == 0) {
+      learner.notice = stringFrom("Your progress changed on another device, so this page uses your latest progress.")
+    }
+    return()
+  }
+  [StringView] cookie{request.cookie("learner")}
+  [String mut] pid{String{}}
+  if(session_id_valid(cookie)) {
+    pid = cookie.toOwned()
+  } else {
+    pid = randomHex(16)
+    [bool] wasSecure{response.secure}
+    response.secure = wasSecure || app.secureCookies
+    response.setCookie("learner", pid.view(), 31536000)
+    response.secure = wasSecure
+  }
+  [Learner mut] fresh{new_learner(app.course)}
+  if(pid.count() > 0) {
+    [String] path{state_path(app, pid.view())}
+    [String mut] text{String{}}
+    [i32] read{read_state(app, path, text)}
+    if(read == 0) {
+      [ImportResult] loaded{import_state(text.view(), app.course)}
+      if(loaded.ok) {
+        fresh = loaded.learner
+      } else {
+        [String mut] line{stringFrom("learner state ")}
+        line.appendString(path)
+        line.append(" does not import: ")
+        line.appendString(loaded.error)
+        logLine(line)
+        if(quarantine_state(path, text)) {
+          fresh.notice = stringFrom("Your saved progress could not be read, so you are starting again. The server kept a copy of it; if you have a backup, restore it from Save and restore.")
+        } else {
+          fresh.saveBlocked = true
+        }
+      }
+    } else {
+      // -102 is "no such file" (ENOENT): a new learner. Anything else is a file that is there but cannot be read now.
+      if(read != -102) {
+        [String mut] line{stringFrom("cannot read learner state ")}
+        line.appendString(path)
+        line.append(": error ")
+        line.appendI64(convert<i64>(read))
+        logLine(line)
+        fresh.saveBlocked = true
+      }
+    }
+  }
+  if(fresh.saveBlocked) {
+    fresh.notice = stringFrom("Your saved progress could not be read just now. Nothing you do in this visit is saved; please come back later, or restore a backup from Save and restore.")
+  }
+  fresh.pid = pid
+  fresh.revision = sync_revision(app.sync, pid.view())
+  learner = fresh
+  warn_failed_save(app, learner)
+}
+
+// The headers of every HTML page (TODO-6962): every script and stylesheet is a file of this server (/static/*), so the
+// policy allows scripts from here only; `style` attributes (bar widths, positions on the map) need 'unsafe-inline' for
+// styles. No framing, no MIME sniffing, and the full address goes to this site only.
+[effects(heap_alloc)]
+send_html([Reference<Response>] response, [String] page) {
+  response.header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+  response.header("X-Frame-Options", "DENY")
+  response.header("Referrer-Policy", "same-origin")
+  harden(response)
+  response.html(page)
+}
+
+// The headers of every answer this file writes, pages and files alike (TODO-7016): no MIME sniffing, and HTTPS only
+// for a year. The proxy used to add both; with its header hardening off for this route (deploy/README.md) they must
+// come from here. A browser ignores Strict-Transport-Security on plain HTTP, so a local run is unaffected.
+[effects(heap_alloc)]
+harden([Reference<Response>] response) {
+  response.header("X-Content-Type-Options", "nosniff")
+  response.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+}
+
+// A stylesheet, script, JSON or plain-text answer with the headers of `harden`.
+[effects(heap_alloc)]
+send_text([Reference<Response>] response, [StringView] text, [StringView] type) {
+  harden(response)
+  response.text(text, type)
+}
+
+// Whether the browser says a request comes from another site (`Sec-Fetch-Site: cross-site`, or `same-site` for another
+// host of the same domain). A browser that does not send the header is treated as this site.
+[bool effects(none)]
+cross_site([Request] request) {
+  [StringView] site{request.header("Sec-Fetch-Site")}
+  return(site.equalsText("cross-site") || site.equalsText("same-site"))
+}
+
+// Whether `request` is a HEAD: `/std/http` answers it with the GET route of its path, without the body (a link checker,
+// an uptime monitor, `curl -I`). It must change nothing, so the routes below keep the learner as it is for one.
+[bool effects(none)]
+head_request([Request] request) {
+  return(request.method.equalsText("HEAD"))
+}
+
+// Answers a GET from another site, or a HEAD, to a page that would change the learner's progress (starting a session, a
+// group or a story) with a page that changes nothing and links to the same address. Returns whether it answered.
+[bool effects(heap_alloc)]
+refuse_cross_site([Request] request, [Reference<Response>] response, [Reference<Learner> mut] learner) {
+  if(!cross_site(request) && !head_request(request)) {
+    return(false)
+  }
+  [StringView] target{request.target}
+  // Only a path on this server: "/..." but not "//host".
+  [bool] local{target.count() > 0 && target.byteAt(0) == 47u8 && (target.count() == 1 || target.byteAt(1) != 47u8)}
+  send_page(request, response, learner, cross_site_page(learner, today_number(), if(local, then() { target }, else() { textOf("/") })))
+  return(true)
+}
+
+// Sends a page of the learner's session with the learner's pending warning (`notice`) at the top of `<main>`. The warning
+// is shown once: the answer to a HEAD, which has no body, keeps it for the next page.
+[effects(heap_alloc)]
+send_page([Request] request, [Reference<Response>] response, [Reference<Learner> mut] learner, [String] page) {
+  if(learner.notice.count() == 0) {
+    send_html(response, page)
+    return()
+  }
+  [i32] mainAt{page.view().indexOf("<main")}
+  if(mainAt < 0) {
+    send_html(response, page)
+    return()
+  }
+  [i32] closeAt{page.view().slice(mainAt, page.count()).indexOf(">")}
+  if(closeAt < 0) {
+    send_html(response, page)
+    return()
+  }
+  [i32] cut{mainAt + closeAt + 1}
+  [/std/html/Writer mut] banner{/std/html/Writer{}}
+  open_tag(banner, "p", "error")
+  banner.attribute("role", "alert")
+  banner.text(learner.notice.view())
+  banner.endElement("p")
+  [String mut] shown{page.view().slice(0, cut).toOwned()}
+  shown.appendString(banner.out)
+  [StringView] rest{page.view().slice(cut, page.count())}
+  shown.appendBytes(rest.data, rest.count())
+  if(!head_request(request)) {
+    learner.notice = String{}
+  }
+  send_html(response, shown)
+}
+
+// The learner for a read-only route (`app.view`, TODO-6961) when no session holds it in memory: the state file named by
+// the "learner" cookie, else a new learner. It only reads: no session is opened, no cookie is set and nothing is
+// written, so it runs under the read lock beside other readers. A view reads a learner in memory through the
+// `Reference` of `sessions.read` and never copies it: copying it on two workers at once faults (TODO-6983).
+[Learner effects(heap_alloc, file_read, lock, channel)]
+saved_learner([HskApp] app, [Request] request) {
+  [StringView] cookie{request.cookie("learner")}
+  if(session_id_valid(cookie)) {
+    [String mut] text{String{}}
+    if(read_state(app, state_path(app, cookie), text) == 0) {
+      [ImportResult] loaded{import_state(text.view(), app.course)}
+      if(loaded.ok) {
+        return(loaded.learner)
+      }
+    }
+  }
+  return(new_learner(app.course))
+}
+
+// The Practice badge for a page that opens no session (/about, /ask, a standalone /word): the number of skill reviews due
+// today for the visitor's session in memory, or else in the saved state (the file is read only when no session holds the
+// learner). A visitor with no cookie, or whose file is missing or unreadable, has no badge.
+[i32 effects(heap_alloc, file_read, lock, channel)]
+saved_due_count([HskApp] app, [Request] request) {
+  [i32] slot{app.sessions.find(request)}
+  if(slot >= 0) {
+    [Reference<Learner>] held{app.sessions.read(slot)}
+    // A copy older than the file (another browser saved since, TODO-6967) is not used: the file is read instead.
+    if(held.skills.count() > 0 && !sync_stale(app.sync, held)) {
+      return(due_count(held, today_number()))
+    }
+  }
+  [StringView] cookie{request.cookie("learner")}
+  if(!session_id_valid(cookie)) {
+    return(0)
+  }
+  [String mut] text{String{}}
+  if(read_state(app, state_path(app, cookie), text) != 0) {
+    return(0)
+  }
+  [ImportResult] loaded{import_state(text.view(), app.course)}
+  if(!loaded.ok) {
+    return(0)
+  }
+  return(due_count(loaded.learner, today_number()))
+}
+
+// The unlock rules of the assessment for this learner, from the course and a fresh coverage audit.
+[AssessmentGate effects(heap_alloc)]
+gate_for([HskApp] app, [Learner] learner) {
+  [CoverageReport] report{course_coverage(app.course)}
+  return(assessment_gate(learner, app.course, report))
+}
+
+// The stylesheet and the scripts are compiled into the program and change with each deploy, so a browser revalidates them
+// (`no-cache`): with a lifetime it kept the old stylesheet for up to an hour after a deploy.
+[effects(heap_alloc)]
+serve_style([Reference<Response>] response) {
+  response.header("Cache-Control", "no-cache")
+  send_text(response, stylesheet_text().view(), "text/css; charset=utf-8")
+}
+
+// The page after an answer: when the answer closed its question, the next question follows the feedback in the same page.
+// The answer is counted in the session tally for the end page.
+[String effects(heap_alloc)]
+tutor_view_after([Course] course, [Reference<Learner> mut] learner, [TutorTurn] turn, [i64] day) {
+  tutor_tally(learner, turn)
+  if(learner.phase.view().equalsText("done")) {
+    [TutorTurn] next{tutor_next(learner, course, day)}
+    return(tutor_view(course, learner, turn, next))
+  }
+  return(tutor_view(course, learner, turn, TutorTurn{}))
+}
+
+[WebApp<HskApp> effects(heap_alloc, io_err, file_read, file_write, lock, channel)]
+hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course, [bool] secureCookies, [FileWriter] saves) {
+  [HskApp mut] state{HskApp{[sessions] Sessions<Learner>{[initial] Learner{}, [config] SessionConfig{[secure] secureCookies}},
+                            [secureCookies] secureCookies, [saves] saves}}
+  state.course = course
+  state.dataDir = dataDir
+  state.courseDir = courseDir
+  state.strokesText = read_strokes(courseDir.view())
+  [WebApp<HskApp> mut] app{WebApp<HskApp>{[state] state}}
+  app.get("/", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(!head_request(request)) {
+      learner.wordRun = false
+    }
+    send_page(request, response, learner, path_page(app.course, learner, today_number()))
+  })
+  // The old address of the learning path map: the map is the home page now (TODO-6745).
+  app.get("/path", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    response.redirect("/")
+  })
+  // A quick question reads the course only: no session is opened, so nothing about the learner can change. The menu's
+  // Practice badge comes from the saved state, read without writing (saved_due_count).
+  app.view("/ask", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    [String] query{request.queryParam("q")}
+    send_html(response, ask_page(app.course, query.view(), saved_due_count(app, request)))
+  })
+  // The credits read nothing about the learner: no session is opened.
+  app.view("/about", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    send_html(response, about_page(saved_due_count(app, request)))
+  })
+  app.get("/start/pinyin",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] next{request.queryParam("next")}
+    [String] syllable{request.queryParam("syl")}
+    send_page(request, response, learner, pinyin_guide_page(app.course, learner, today_number(), 0, "", Grade{}, next.view(), syllable.view()))
+  })
+  // A warm-up question is graded and shown; nothing is recorded, so the learner is not saved.
+  app.post("/start/pinyin/check", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] number{request.formParam("q").view().parseI32Or(0)}
+    [String] answer{request.formParam("answer")}
+    [String] next{request.formParam("next")}
+    if(number < 1 || number > 3) {
+      response.redirect("/start/pinyin")
+      return()
+    }
+    [Grade] grade{warmup_grade(number, answer.view())}
+    send_page(request, response, learner, pinyin_guide_page(app.course, learner, today_number(), number, answer.view(), grade, next.view(), ""))
+  })
+  app.post("/start/pinyin/seen", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] next{request.formParam("next")}
+    learner.guideSeen = true
+    save_learner(app, learner)
+    response.redirect(guide_target(app.course, next.view()).view())
+  })
+  // The old Skill Map address: it moved to /progress so that "map" means the path only (TODO-6753).
+  app.get("/map", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [String] skill{request.queryParam("skill")}
+    [String mut] target{stringFrom("/progress")}
+    // Only a skill of the course is carried over (TODO-6962); anything else goes to /progress alone.
+    if(skill_index(app.course.skills, skill.view()) >= 0) {
+      target.append("?skill=")
+      target.appendString(skill)
+    }
+    response.redirect(target.view())
+  })
+  app.get("/progress", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(!head_request(request)) {
+      learner.wordRun = false
+    }
+    [String] selected{request.queryParam("skill")}
+    [AssessmentGate] gate{gate_for(app, learner)}
+    send_page(request, response, learner, progress_page(app.course, learner, today_number(), gate, selected.view()))
+  })
+  app.get("/tutor", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(refuse_cross_site(request, response, learner)) {
+      return()
+    }
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [i64] day{today_number()}
+    [TutorTurn mut] turn{TutorTurn{}}
+    [i32] wordIndex{request.queryParam("word").view().parseI32Or(-1)}
+    [bool] wordChosen{wordIndex >= 0 && wordIndex < app.course.vocabulary.count()}
+    [String] introParam{request.queryParam("intro")}
+    [bool mut] unmet{false}
+    if(wordChosen && introParam.count() == 0) {
+      unmet = word_unintroduced(learner, app.course, wordIndex)
+    }
+    if(unmet) {
+      // A word never shown gets its introduction page first; its Practise link comes back here with `intro`.
+      [String mut] intro{stringFrom("/word?w=")}
+      intro.appendI64(convert<i64>(wordIndex))
+      response.redirect(intro.view())
+      return()
+    }
+    if(wordChosen) {
+      // Practise this word: any open question is set aside and the word is asked in the direction that needs it most. This
+      // starts a word run: Next goes on with the following words of the Words list (engine_words.prime).
+      // The run stays on the word through its steps (engine_word_run.prime); a word with nothing to ask gets the direction
+      // that needs it most.
+      tutor_park(learner)
+      learner.wordRun = true
+      turn = word_run_start(learner, app.course, wordIndex, day)
+      if(turn.kind.count() == 0) {
+        learner.wordRunAt = wordIndex
+        turn = word_ask_step(learner, app.course, wordIndex, practice_step(learner, app.course, wordIndex, day))
+      }
+    }
+    // Next word, at the end of a run's steps on one word, goes on with the next word of the Words list.
+    [bool] runNext{!wordChosen && learner.wordRun && !word_pending(learner) && request.queryParam("run").view().equalsText("next")}
+    if(runNext) {
+      turn = word_run_next(learner, app.course, day)
+    }
+    [String] skill{request.queryParam("skill")}
+    [bool] chosen{skill_pos(learner, skill.view()) >= 0}
+    // Opening the Tutor for a skill or for a session (not a reload of the open word question, not Next word) ends a word run.
+    if(chosen || (!wordChosen && !runNext && !(learner.wordRun && word_pending(learner)))) {
+      learner.wordRun = false
+    }
+    // A batch waiting at the card of its next word shows that card, not another question (engine_groups.prime).
+    if(!wordChosen && !chosen && !runNext && !learner.phase.view().equalsText("asking") && group_intro_active(learner, app.course)) {
+      [String mut] card{stringFrom("/group?id=")}
+      card.appendString(learner.groupId)
+      response.redirect(card.view())
+      return()
+    }
+    // A chosen skill takes effect at once: an open question of another skill is set aside, a finished one is not continued.
+    if(chosen && tutor_open(learner) && !pending_skill(learner, app.course).equals(skill.view())) {
+      tutor_park(learner)
+    }
+    if(chosen && learner.phase.view().equalsText("done")) {
+      learner.phase = stringFrom("idle")
+    }
+    if(learner.phase.view().equalsText("done")) {
+      turn = tutor_next(learner, app.course, day)
+    }
+    // The check of a word group batch comes before any other question (engine_groups.prime).
+    if(!learner.phase.view().equalsText("asking") && turn.kind.count() == 0 && group_check_active(learner, app.course)) {
+      turn = group_check_next(learner, app.course)
+    }
+    if(!learner.phase.view().equalsText("asking") && turn.kind.count() == 0) {
+      [NextTask mut] task{choose_task(learner, app.course, day)}
+      if(chosen) {
+        task = task_for_skill(learner, app.course, skill.view(), false, "you chose it", "")
+      }
+      turn = tutor_begin(learner, app.course, task)
+    }
+    [String mut] picked{String{}}
+    if(chosen) {
+      picked = skill
+    }
+    [String] html{tutor_start_view(app.course, learner, turn, picked.view())}
+    save_learner(app, learner)
+    send_page(request, response, learner, html)
+  })
+  app.post("/tutor/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    [i64] day{today_number()}
+    // A sentence built from tiles (the mode field says so) is graded like a typed one but counts half as much.
+    [TutorTurn mut] turn{TutorTurn{}}
+    if(request.formParam("mode").view().equalsText("tiles")) {
+      [String] builtText{request.formParam("built")}
+      turn = tutor_answer_tiles(learner, app.course, turnNumber, builtText.view(), day)
+    } else {
+      turn = tutor_answer(learner, app.course, turnNumber, request.formParam("answer"), day)
+    }
+    learner.draftTurn = -1
+    [String] html{tutor_view_after(app.course, learner, turn, day)}
+    save_learner(app, learner)
+    send_page(request, response, learner, html)
+  })
+  // Tiles, the Type / Tap words toggle and the pinyin switch of a sentence question (TODO-6585). The form posts here from the
+  // buttons themselves, so the tiles work without the script; `do` is "pick N" or "remove N" (a tile in the bank, a placed
+  // tile's position), "type" or "tiles" (the answer mode, remembered for the learner) or "hide" or "show" (pinyin under the
+  // tiles). The page comes back with the new state. The script sends the last two with `quiet` and does not need the page.
+  app.post("/tutor/tile", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [String] action{request.formParam("do")}
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    [i32] index{pending_index(learner, app.course)}
+    if(action.view().equalsText("type") || action.view().equalsText("tiles")) {
+      learner.inputMode = action
+      learner.draftTurn = -1
+    }
+    if(action.view().equalsText("hide") || action.view().equalsText("show")) {
+      learner.hidePinyin = action.view().equalsText("hide")
+    }
+    [bool] picking{action.view().startsWith("pick ")}
+    [bool] removing{action.view().startsWith("remove ")}
+    [i32] count{pending_tile_count(learner, app.course)}
+    if(count > 0 && turnNumber == learner.turn && (picking || removing)) {
+      [i32] number{list_piece(action.view(), " ", 1).parseI32Or(-1)}
+      [i32] pick{if(picking, then() { number }, else() { -1 })}
+      [i32] remove{if(removing, then() { number }, else() { -1 })}
+      [String] builtText{request.formParam("built")}
+      learner.draftBuilt = built_after_tap(builtText.view(), count, pick, remove)
+      learner.draftTurn = learner.turn
+      learner.inputMode = stringFrom("tiles")
+    }
+    save_learner(app, learner)
+    if(request.formParam("quiet").count() > 0) {
+      send_text(response, "ok", "text/plain; charset=utf-8")
+      return()
+    }
+    send_page(request, response, learner, tutor_view(app.course, learner, TutorTurn{}, TutorTurn{}))
+  })
+  // The word buttons of an order question without a script (TODO-6615): the tapped word is added to the typed answer, or
+  // Clear empties it, and the question comes back with the field filled. Placement, the assessment and the gate have the
+  // same route, which show no feedback.
+  app.post("/tutor/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    remember_chip(learner, request)
+    save_learner(app, learner)
+    send_page(request, response, learner, tutor_view(app.course, learner, TutorTurn{}, TutorTurn{}))
+  })
+  app.post("/tutor/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    [i64] day{today_number()}
+    [TutorTurn] turn{tutor_dont_know(learner, app.course, turnNumber, day)}
+    [String] html{tutor_view_after(app.course, learner, turn, day)}
+    save_learner(app, learner)
+    send_page(request, response, learner, html)
+  })
+  app.post("/tutor/cant-listen", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    [i64] day{today_number()}
+    [TutorTurn] turn{tutor_cant_listen(learner, app.course, turnNumber, day)}
+    [String] html{tutor_view_after(app.course, learner, turn, day)}
+    save_learner(app, learner)
+    send_page(request, response, learner, html)
+  })
+  app.post("/tutor/just-tell-me", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    [i64] day{today_number()}
+    [TutorTurn] turn{tutor_just_tell_me(learner, app.course, turnNumber, day)}
+    [String] html{tutor_view_after(app.course, learner, turn, day)}
+    save_learner(app, learner)
+    send_page(request, response, learner, html)
+  })
+  app.post("/tutor/easier", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [TutorTurn] turn{tutor_adjust(learner, app.course, -1)}
+    [String] html{tutor_view(app.course, learner, turn, TutorTurn{})}
+    save_learner(app, learner)
+    send_page(request, response, learner, html)
+  })
+  app.post("/tutor/harder", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [TutorTurn] turn{tutor_adjust(learner, app.course, 1)}
+    [String] html{tutor_view(app.course, learner, turn, TutorTurn{})}
+    save_learner(app, learner)
+    send_page(request, response, learner, html)
+  })
+  app.get("/placement", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      send_page(request, response, learner, placement_page(app.course, learner))
+      return()
+    }
+    send_page(request, response, learner, placement_intro_page(learner))
+  })
+  app.get("/placement/result", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    send_page(request, response, learner, placement_result_page(app.course, learner, today_number()))
+  })
+  app.post("/placement/start", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(!placement_active(learner)) {
+      placement_begin(learner, app.course)
+      save_learner(app, learner)
+    }
+    response.redirect("/placement")
+  })
+  app.post("/placement/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    placement_answer(learner, app.course, turnNumber, request.formParam("answer"), today_number())
+    save_learner(app, learner)
+    response.redirect(if(placement_active(learner), then() { "/placement" }, else() { "/placement/result" }))
+  })
+  app.post("/placement/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    remember_chip(learner, request)
+    save_learner(app, learner)
+    response.redirect("/placement")
+  })
+  app.post("/placement/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    placement_dont_know(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect(if(placement_active(learner), then() { "/placement" }, else() { "/placement/result" }))
+  })
+  app.post("/placement/cant-listen", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    placement_cant_listen(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect(if(placement_active(learner), then() { "/placement" }, else() { "/placement/result" }))
+  })
+  app.get("/assessment", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [AssessmentGate] gate{gate_for(app, learner)}
+    [String] overview{request.queryParam("overview")}
+    if(assessment_active(learner)) {
+      send_page(request, response, learner, assessment_page(app.course, learner))
+      return()
+    }
+    if(assessment_finished(learner) && learner.assessItems.count() > 0 && !overview.view().equalsText("1")) {
+      send_page(request, response, learner, assessment_result_page(app.course, learner, gate, today_number()))
+      return()
+    }
+    send_page(request, response, learner, assessment_intro_page(app.course, learner, today_number(), gate))
+  })
+  app.post("/assessment/start", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [AssessmentGate] gate{gate_for(app, learner)}
+    if(!assessment_active(learner) && assessment_available(learner, gate)) {
+      assessment_begin(learner, app.course, !gate_open(gate))
+      save_learner(app, learner)
+    }
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    assessment_answer(learner, app.course, turnNumber, request.formParam("answer"), today_number())
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    remember_chip(learner, request)
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    assessment_dont_know(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/cant-listen", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    assessment_cant_listen(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/preview", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    learner.assessUnlocked = request.formParam("on").view().equalsText("1")
+    save_learner(app, learner)
+    response.redirect("/assessment?overview=1")
+  })
+  app.get("/gate", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] wanted{request.queryParam("region")}
+    [i32 mut] region{gate_region_index(app.course, wanted.view())}
+    if(wanted.count() == 0) {
+      region = gate_region_index(app.course, learner.gateRegion.view())
+      if(region >= 0 && gate_active(learner)) {
+        send_page(request, response, learner, gate_question_page(app.course, learner))
+        return()
+      }
+      if(region >= 0 && gate_finished(learner)) {
+        send_page(request, response, learner, gate_result_page(app.course, learner, today_number(), region))
+        return()
+      }
+      response.redirect("/")
+      return()
+    }
+    if(region < 0) {
+      response.redirect("/")
+      return()
+    }
+    if(gate_active(learner) && learner.gateRegion.view().equals(wanted.view())) {
+      send_page(request, response, learner, gate_question_page(app.course, learner))
+      return()
+    }
+    send_page(request, response, learner, gate_intro_page(app.course, learner, today_number(), region))
+  })
+  app.post("/gate/start", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] region{gate_region_index(app.course, request.formParam("region").view())}
+    if(region < 0) {
+      response.redirect("/")
+      return()
+    }
+    if(!(gate_active(learner) && learner.gateRegion.view().equals(app.course.pathRegions[region].id.view()))) {
+      gate_begin(learner, app.course, region)
+      save_learner(app, learner)
+    }
+    response.redirect("/gate")
+  })
+  app.post("/gate/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    gate_answer(learner, app.course, turnNumber, request.formParam("answer"), today_number())
+    save_learner(app, learner)
+    response.redirect("/gate")
+  })
+  app.post("/gate/chip", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    remember_chip(learner, request)
+    save_learner(app, learner)
+    response.redirect("/gate")
+  })
+  app.post("/gate/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    gate_dont_know(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect("/gate")
+  })
+  app.get("/words", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] query{request.queryParam("q")}
+    [String] group{request.queryParam("group")}
+    [String] status{request.queryParam("status")}
+    send_page(request, response, learner, words_group_page(app.course, learner, today_number(), query.view(), group.view(), status.view()))
+  })
+  // An everyday reading piece (TODO-6964): `open` is the word whose popover shows, `a0`..`a3` the chosen answers and
+  // `check` says they were sent. Nothing is recorded.
+  app.get("/reading", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] id{request.queryParam("id")}
+    [i32] at{artifact_index(app.course.artifacts, id.view())}
+    if(at < 0) {
+      response.redirect("/stories#reading")
+      return()
+    }
+    [vector<String> mut] answers{vector<String>()}
+    for([i32 mut] n{0}; n < app.course.artifacts[at].questions.count(); ++n) {
+      [String mut] name{stringFrom("a")}
+      name.appendString(number_string(n))
+      answers.push(request.queryParam(name.view()))
+    }
+    [String] openSlot{request.queryParam("open")}
+    [String] check{request.queryParam("check")}
+    send_page(request, response, learner, reading_page(app.course, learner, today_number(), at, openSlot.view(), answers, check.count() > 0))
+  })
+  app.get("/stories", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    send_page(request, response, learner, stories_page(app.course, learner, today_number()))
+  })
+  app.get("/story", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(refuse_cross_site(request, response, learner)) {
+      return()
+    }
+    [String] id{request.queryParam("group")}
+    [i32] at{group_index(app.course.groups, id.view())}
+    if(at < 0 || app.course.groups[at].story.count() == 0) {
+      response.redirect("/stories")
+      return()
+    }
+    if(group_story_read(learner, app.course, at)) {
+      save_learner(app, learner)
+    }
+    [String] openSlot{request.queryParam("open")}
+    send_page(request, response, learner, story_page_plain(app.course, learner, at, today_number(), openSlot.view()))
+  })
+  app.post("/story/lookup", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] id{request.formParam("group")}
+    [i32] at{group_index(app.course.groups, id.view())}
+    if(at < 0 || app.course.groups[at].story.count() == 0) {
+      response.redirect("/stories")
+      return()
+    }
+    [String] tap{request.formParam("tap")}
+    [i32] dash{tap.view().indexOf("-")}
+    [String mut] back{stringFrom("/story?group=")}
+    back.appendString(app.course.groups[at].id)
+    if(dash > 0) {
+      [i32] line{tap.view().slice(0, dash).parseI32Or(-1)}
+      [i32] position{tap.view().slice(dash + 1, tap.count()).parseI32Or(-1)}
+      [StringView] word{story_token(app.course.groups[at], line, position)}
+      if(story_lookup(learner, app.course, app.course.groups[at], word, today_number()) > 0) {
+        save_learner(app, learner)
+      }
+      // The page comes back with the popover of this word open (TODO-6958); the slot is rebuilt from the parsed numbers.
+      if(word.count() > 0) {
+        [String] slot{story_slot("", line, position)}
+        back.append("&open=")
+        back.appendString(slot)
+        back.append("#w")
+        back.appendString(slot)
+      }
+    }
+    response.redirect(back.view())
+  })
+  app.post("/story/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] id{request.formParam("group")}
+    [i32] at{group_index(app.course.groups, id.view())}
+    if(at < 0 || app.course.groups[at].story.count() == 0) {
+      response.redirect("/stories")
+      return()
+    }
+    [String] question{request.formParam("question")}
+    [String] answer{request.formParam("answer")}
+    [i32] graded{story_question_pos(app.course.groups[at], question.view())}
+    if(graded < 0) {
+      response.redirect("/stories")
+      return()
+    }
+    if(story_answer(learner, app.course, app.course.groups[at], graded, answer.view(), today_number()) == 1) {
+      save_learner(app, learner)
+    }
+    // The answers to the questions graded before come back in `kept-ID` fields and are shown again, not recorded again.
+    [vector<String> mut] answers{vector<String>()}
+    [vector<i32> mut] shown{vector<i32>()}
+    for([i32 mut] n{0}; n < app.course.groups[at].questions.count(); ++n) {
+      if(n == graded) {
+        answers.push(answer.view().toOwned())
+        shown.push(1)
+      } else {
+        [String] name{story_kept_field(app.course.groups[at].questions[n].id.view())}
+        [String] kept{request.formParam(name.view())}
+        shown.push(if(kept.count() > 0, then() { 1 }, else() { 0 }))
+        answers.push(kept)
+      }
+    }
+    send_page(request, response, learner, story_page(app.course, learner, at, today_number(), answers, shown, ""))
+  })
+  // The conversations (TODO-6950) read the course only: no session is opened, no cookie is set and nothing is saved. The
+  // conversation so far comes back in the answer form's hidden fields (web_roleplay.prime); a state that does not fit the
+  // roleplay starts it again.
+  app.view("/roleplays", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    send_html(response, roleplays_page(app.course, saved_due_count(app, request)))
+  })
+  app.view("/roleplay", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    [String] id{request.queryParam("id")}
+    [i32] at{roleplay_index(app.course, id.view())}
+    if(at < 0) {
+      response.redirect("/roleplays")
+      return()
+    }
+    send_html(response, roleplay_page(app.course, at, saved_due_count(app, request), RoleView{}))
+  })
+  app.post("/roleplay/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [String] id{request.formParam("rp")}
+    [i32] at{roleplay_index(app.course, id.view())}
+    if(at < 0) {
+      response.redirect("/roleplays")
+      return()
+    }
+    [String mut] restart{stringFrom("/roleplay?id=")}
+    restart.appendString(app.course.roleplays[at].id)
+    [RoleView mut] view{RoleView{}}
+    view.path = request.formParam("path")
+    view.marks = request.formParam("marks")
+    [vector<String>] keys{roleplay_path_keys(view.path.view())}
+    [i32] turn{keys.count()}
+    if(turn >= app.course.roleplays[at].turns.count() || !roleplay_keys_valid(app.course, at, keys) ||
+       !roleplay_marks_valid(view.marks.view(), turn)) {
+      response.redirect(restart.view())
+      return()
+    }
+    for([i32 mut] t{0}; t < turn; ++t) {
+      [String] field{roleplay_said_field(t)}
+      [String] said{request.formParam(field.view())}
+      view.said.push(cut_text(said.view(), roleplay_answer_limit()).toOwned())
+    }
+    view.miss = min_i32(max_i32(request.formParam("miss").view().parseI32Or(0), 0), 9)
+    [String] answer{request.formParam("answer")}
+    view.answer = cut_text(answer.view(), roleplay_answer_limit()).toOwned()
+    if(request.formParam("show").view().equalsText("1")) {
+      view.show = true
+    } else {
+      [StringView] before{roleplay_key_before(keys, turn)}
+      view.grade = roleplay_grade(app.course, at, turn, before, view.answer.view())
+      view.graded = true
+      if(role_passed(view.grade.verdict)) {
+        [RoleReply] reply{app.course.roleplays[at].turns[turn].replies[view.grade.reply]}
+        view.path = roleplay_path_add(view.path.view(), reply.key.view())
+        view.marks.append(if(view.miss > 0, then() { "t" }, else() { roleplay_verdict_mark(view.grade.verdict) }))
+        view.said.push(view.answer.view().toOwned())
+        view.miss = 0
+      } else {
+        if(view.grade.verdict == RoleVerdict.wrong) {
+          view.miss = view.miss + 1
+        }
+      }
+    }
+    send_html(response, roleplay_page(app.course, at, saved_due_count(app, request), view))
+  })
+  app.post("/tutor/flag", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] item{request.formParam("item")}
+    [String] answer{request.formParam("answer")}
+    [i32] added{appeal_add(learner, app.course, item.view(), answer.view(), today_number())}
+    save_learner(app, learner)
+    [String mut] target{stringFrom("/flagged")}
+    if(added == 1) {
+      target = stringFrom("/flagged?added=1")
+    }
+    if(added == 2) {
+      target = stringFrom("/flagged?added=2")
+    }
+    response.redirect(target.view())
+  })
+  app.get("/explain", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] skill{request.queryParam("skill")}
+    [i32] pos{explain_skill_pos(app.course, learner, skill.view())}
+    if(pos < 0) {
+      response.redirect("/progress")
+      return()
+    }
+    send_page(request, response, learner, explain_page(app.course, learner, today_number(), pos, textOf(""), textOf("")))
+  })
+  app.post("/explain/check", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] skill{request.formParam("skill")}
+    [String] text{request.formParam("text")}
+    [i32] pos{explain_skill_pos(app.course, learner, skill.view())}
+    if(pos < 0) {
+      response.redirect("/progress")
+      return()
+    }
+    [String] problem{explain_text_problem(app.course, pos, text.view())}
+    if(problem.count() > 0) {
+      response.status = 400
+      send_page(request, response, learner, explain_page(app.course, learner, today_number(), pos, problem.view(), text.view()))
+      return()
+    }
+    send_page(request, response, learner, explain_check_page(app.course, learner, today_number(), pos, text.view(), textOf("")))
+  })
+  app.post("/explain/mark", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] skill{request.formParam("skill")}
+    [String] text{request.formParam("text")}
+    [String] met{request.formParam("met")}
+    [i32] pos{explain_skill_pos(app.course, learner, skill.view())}
+    if(pos < 0 || text.count() == 0) {
+      response.redirect("/progress")
+      return()
+    }
+    [String] problem{explain_mark_problem(app.course, pos, text.view(), met.view().equalsText("1"), explain_confirmed(app.course, pos, request))}
+    if(problem.count() > 0) {
+      response.status = 400
+      send_page(request, response, learner, explain_check_page(app.course, learner, today_number(), pos, text.view(), problem.view()))
+      return()
+    }
+    explain_record(learner, skill.view(), text.view(), met.view().equalsText("1"), textOf(self_checked_basis()), today_number())
+    save_learner(app, learner)
+    [String mut] target{stringFrom("/progress?skill=")}
+    target.appendString(skill)
+    response.redirect(target.view())
+  })
+  app.get("/flagged", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] added{request.queryParam("added")}
+    [bool] first{added.view().equalsText("1")}
+    [bool] again{added.view().equalsText("2")}
+    [String mut] message{String{}}
+    if(first) {
+      message = stringFrom("Flagged. Your answer is saved below for review; it gave no credit.")
+    }
+    if(again) {
+      message = stringFrom("That answer was already flagged.")
+    }
+    send_page(request, response, learner, flagged_page(app.course, learner, today_number(), message.view()))
+  })
+  // The characters by their parts and the part drill (TODO-6965): read-only, so the learner is never saved here.
+  app.get("/characters", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] drill{request.queryParam("drill").view().parseI32Or(-1)}
+    [i32] number{request.queryParam("n").view().parseI32Or(0)}
+    [i32] pick{request.queryParam("pick").view().parseI32Or(-1)}
+    send_page(request, response, learner, characters_page(app.course, learner, today_number(), drill, number, pick))
+  })
+  // The coverage audit reads the course and the learner only (the session's, else `saved_learner`): a view, under the
+  // read lock.
+  app.view("/coverage", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    [CoverageReport] report{course_coverage(app.course)}
+    [String] query{request.queryParam("q")}
+    [i32] slot{app.sessions.find(request)}
+    if(slot >= 0) {
+      [Reference<Learner>] held{app.sessions.read(slot)}
+      if(held.skills.count() > 0 && !sync_stale(app.sync, held)) {
+        [AssessmentGate] gate{assessment_gate(held, app.course, report)}
+        send_html(response, coverage_page(app.course, held, today_number(), report, gate, query.view()))
+        return()
+      }
+    }
+    [Learner] learner{saved_learner(app, request)}
+    [AssessmentGate] gate{assessment_gate(learner, app.course, report)}
+    send_html(response, coverage_page(app.course, learner, today_number(), report, gate, query.view()))
+  })
+  app.get("/export", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] done{request.queryParam("imported")}
+    [bool] imported{done.view().equalsText("1")}
+    [bool] synced{request.queryParam("synced").view().equalsText("1")}
+    [StringView] message{if(imported, then() { textOf("State imported.") }, else() {
+      if(synced, then() { textOf("This browser now continues your progress from the other device.") }, else() { textOf("") }) })}
+    send_page(request, response, learner, export_page(app.course, learner, today_number(), message, false, textOf(""), textOf(""),
+                                             sync_code_expiry(app.sync, learner.pid.view(), wallSeconds())))
+  })
+  // The state as a file, read-only (the session's, else `saved_learner`): the script's backup copy asks for it, so it
+  // must not take the write lock.
+  app.view("/export.json", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    response.header("Content-Disposition", "attachment; filename=\"stepbystep-state.json\"")
+    [i32] slot{app.sessions.find(request)}
+    if(slot >= 0) {
+      [Reference<Learner>] held{app.sessions.read(slot)}
+      if(held.skills.count() > 0 && !sync_stale(app.sync, held)) {
+        send_text(response, export_state(held, app.course).view(), "application/json")
+        return()
+      }
+    }
+    [Learner] learner{saved_learner(app, request)}
+    send_text(response, export_state(learner, app.course).view(), "application/json")
+  })
+  app.post("/import", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    // The form field `state`, or the saved JSON itself as the body (`Content-Type: application/json`, the file as it is).
+    [bool] raw{request.header("Content-Type").startsWith("application/json")}
+    [String] text{if(raw, then() { request.body.toOwned() }, else() { request.formParam("state") })}
+    [ImportResult] loaded{import_state(text.view(), app.course)}
+    if(!loaded.ok) {
+      response.status = 400
+      send_page(request, response, learner, export_page(app.course, learner, today_number(), loaded.error.view(), true, textOf(""), textOf(""),
+                                               sync_code_expiry(app.sync, learner.pid.view(), wallSeconds())))
+      return()
+    }
+    [Learner mut] replaced{loaded.learner}
+    replaced.pid = learner.pid
+    // The file's revision as this session read it (prepare reads a newer file first), so the import is saved (TODO-6967).
+    replaced.revision = learner.revision
+    learner = replaced
+    save_learner(app, learner)
+    response.redirect("/export?imported=1")
+  })
+  // Moving to another device (TODO-6967, web_sync.prime). A post from another site is refused, so a page elsewhere cannot
+  // switch this browser to someone else's progress. The code is shown only on the page that answers /sync/new, never
+  // logged and never put in an address the server sees (the link carries it after `#`).
+  app.post("/sync/new", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    if(sync_foreign_post(request)) {
+      response.status = 403
+      send_text(response, "Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      return()
+    }
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    // The file must hold this browser's latest progress before another browser reads it.
+    save_learner(app, learner)
+    [i64] now{wallSeconds()}
+    [String mut] code{String{}}
+    if(learner.pid.count() > 0 && !learner.saveBlocked) {
+      code = sync_open_code(app.sync, learner.pid.view(), now)
+    }
+    response.header("Cache-Control", "no-store")
+    if(code.count() == 0) {
+      send_page(request, response, learner, export_page(app.course, learner, today_number(), textOf("A sync code cannot be made just now. Try again later."), true,
+                                               textOf(""), textOf(""), 0))
+      return()
+    }
+    [String] link{sync_link(request, app.secureCookies, code.view())}
+    send_page(request, response, learner, export_page(app.course, learner, today_number(), textOf(""), false, code.view(), link.view(),
+                                             now + sync_code_lifetime()))
+  })
+  app.post("/sync/cancel", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    if(sync_foreign_post(request)) {
+      response.status = 403
+      send_text(response, "Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      return()
+    }
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    sync_cancel_code(app.sync, learner.pid.view(), wallSeconds())
+    response.redirect("/export#sync")
+  })
+  app.view("/sync", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    send_html(response, sync_page(saved_due_count(app, request), textOf(""), false))
+  })
+  app.post("/sync/redeem", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    if(sync_foreign_post(request)) {
+      response.status = 403
+      send_text(response, "Refused: this form must be sent from this site.", "text/plain; charset=utf-8")
+      return()
+    }
+    [i64] now{wallSeconds()}
+    if(!request.formParam("confirm").view().equalsText("1")) {
+      response.status = 400
+      send_html(response, sync_page(0, textOf("Tick the box to confirm that this browser switches to the other device's progress."), true))
+      return()
+    }
+    if(sync_locked(app.sync, now)) {
+      response.status = 429
+      send_html(response, sync_page(0, textOf("Too many wrong codes were tried on this server. Wait 10 minutes and try again."), true))
+      return()
+    }
+    [String] typed{request.formParam("code")}
+    [String] pid{sync_take_code(app.sync, typed.view(), now)}
+    if(pid.count() == 0) {
+      response.status = 400
+      send_html(response, sync_page(0, textOf("That code does not work. A code works once, for 10 minutes: make a new one on the other device."), true))
+      return()
+    }
+    [Learner mut] moved{new_learner(app.course)}
+    [String mut] text{String{}}
+    [i32] read{read_state(app, state_path(app, pid.view()), text)}
+    if(read == 0) {
+      [ImportResult] loaded{import_state(text.view(), app.course)}
+      if(!loaded.ok) {
+        response.status = 500
+        send_html(response, sync_page(0, textOf("The other device's progress cannot be read just now. Nothing changed here."), true))
+        return()
+      }
+      moved = loaded.learner
+    } else {
+      if(read != -102) {
+        response.status = 500
+        send_html(response, sync_page(0, textOf("The other device's progress cannot be read just now. Nothing changed here."), true))
+        return()
+      }
+    }
+    moved.pid = pid
+    moved.revision = sync_revision(app.sync, pid.view())
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    learner = moved
+    [bool] wasSecure{response.secure}
+    response.secure = wasSecure || app.secureCookies
+    response.setCookie("learner", pid.view(), 31536000)
+    response.secure = wasSecure
+    response.redirect("/export?synced=1")
+  })
+  app.post("/session", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] minutes{request.formParam("minutes").view().parseI32Or(0)}
+    if(minutes == 5 || minutes == 10 || minutes == 20) {
+      learner.minutes = minutes
+      save_learner(app, learner)
+    }
+    response.redirect("/")
+  })
+  app.post("/target", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] target{request.formParam("target").view().parseI32Or(0)}
+    if(target == 4 || target == 5) {
+      learner.target = target
+      save_learner(app, learner)
+    }
+    response.redirect("/progress")
+  })
+  app.post("/focus", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] skill{request.formParam("skill")}
+    [String mut] back{stringFrom("/progress")}
+    if(skill_pos(learner, skill.view()) >= 0) {
+      learner.focus = skill
+      // The new focus applies to the next question, even while a session is open.
+      tutor_park(learner)
+      save_learner(app, learner)
+      back.append("?skill=")
+      back.appendString(skill)
+    }
+    response.redirect(back.view())
+  })
+  app.post("/save", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    save_learner(app, learner)
+    response.redirect("/export")
+  })
+  app.view("/static/style.css", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    serve_style(response)
+  })
+  app.view("/static/app.js", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    response.header("Cache-Control", "no-cache")
+    send_text(response, script_text().view(), "text/javascript; charset=utf-8")
+  })
+  app.view("/images/:name", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    serve_image(response, app.courseDir.view(), request.pathParam("name"))
+  })
+  // The strokes of one character, from strokes.json in memory; no session is opened.
+  app.view("/strokes/:name", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    [String] hanzi{request.pathParamDecoded("name")}
+    serve_strokes(response, app.course, app.strokesText.view(), hanzi.view())
+  })
+  app.view("/static/strokes.js", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    response.header("Cache-Control", "no-cache")
+    send_text(response, strokes_script_text().view(), "text/javascript; charset=utf-8")
+  })
+  // One word's introduction page (the Words page links it); it reads the course only, so no session is opened.
+  app.view("/word", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    [i32] index{request.queryParam("w").view().parseI32Or(-1)}
+    if(index < 0 || index >= app.course.vocabulary.count()) {
+      response.redirect("/words")
+      return()
+    }
+    [String] eyebrow{standalone_eyebrow(app.course, app.course.vocabulary[index].hanzi.view())}
+    send_html(response, word_intro_page(app.course, index, eyebrow.view(), saved_due_count(app, request)))
+  })
+  // The learner's own sentence (frame J, TODO-6594): read-only, so the learner is never saved here.
+  app.get("/own", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] index{request.queryParam("w").view().parseI32Or(-1)}
+    if(index < 0 || index >= app.course.vocabulary.count()) {
+      response.redirect("/words")
+      return()
+    }
+    send_page(request, response, learner, own_sentence_page(app.course, learner, today_number(), index, textOf(""), false))
+  })
+  app.post("/own", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] word{request.formParam("w")}
+    [i32] index{word.view().parseI32Or(-1)}
+    if(index < 0 || index >= app.course.vocabulary.count()) {
+      response.redirect("/words")
+      return()
+    }
+    [String] sentence{request.formParam("sentence")}
+    send_page(request, response, learner, own_sentence_page(app.course, learner, today_number(), index, sentence.view(), true))
+  })
+  app.get("/groups", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    send_page(request, response, learner, groups_page(app.course, learner, today_number()))
+  })
+  // Enters a group (or continues its batch): the card of the learner's place, or the exercises when the card is read.
+  app.get("/group", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(refuse_cross_site(request, response, learner)) {
+      return()
+    }
+    [String] wanted{request.queryParam("id")}
+    [i32] pos{group_position(app.course, wanted.view())}
+    if(pos < 0) {
+      response.redirect("/groups")
+      return()
+    }
+    learner.wordRun = false
+    group_start(learner, app.course, pos)
+    save_learner(app, learner)
+    if(group_check_active(learner, app.course)) {
+      response.redirect("/tutor")
+      return()
+    }
+    [String] html{group_intro_view(app.course, learner, TutorTurn{})}
+    if(html.count() == 0) {
+      response.redirect("/groups")
+      return()
+    }
+    send_page(request, response, learner, html)
+  })
+  app.post("/group/next", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    group_intro_next(learner, app.course, request.formParam("step").view().parseI32Or(-1))
+    save_learner(app, learner)
+    if(group_check_active(learner, app.course)) {
+      response.redirect("/tutor")
+      return()
+    }
+    if(group_intro_active(learner, app.course)) {
+      [String mut] back{stringFrom("/group?id=")}
+      back.appendString(learner.groupId)
+      response.redirect(back.view())
+      return()
+    }
+    response.redirect("/#here")
+  })
+  app.view("/healthz", []([HskApp] app, [Request] request, [Reference<Response>] response) {
+    send_text(response, "ok", "text/plain; charset=utf-8")
+  })
+  return(app)
+}
+
+[effects(io_err)]
+log_file_error([FileError] err) {
+  print_line_error(FileError.why(err))
+}
+
+// Writes `text` and a newline to standard error through /dev/stderr (print_line_error takes only literals).
+[Result<FileError> effects(file_write) on_error<FileError, log_file_error>]
+write_stderr([String] text) {
+  [File<Write>] out{File<Write>("/dev/stderr")?}
+  for([i32 mut] i{0}, i < text.count(), i++) {
+    [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
+    if(Result.error(wrote)) {
+      return(wrote)
+    }
+  }
+  out.write_byte(10)?
+  out.close()?
+  return(Result.ok())
+}
+
+// Prints why the server could not start; `main` then exits with the error code.
+[effects(io_err)]
+log_serve_error([ServeError] err) {
+  print_line_error(err.why())
+}
+
+// The environment variable `name`, or `fallback` when it is not set.
+[String effects(heap_alloc)]
+setting([string] name, [string] fallback) {
+  return(envOr(stringFrom(name), stringFrom(fallback)))
+}
+
+[int effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+main() {
+  [String] portText{setting("PORT", "8080")}
+  [String] bind{setting("BIND", "all")}
+  [String] workers{setting("WORKERS", "0")}
+  [String] dataDir{setting("DATA_DIR", "state")}
+  if(makeDirectories(dataDir) != 0) {
+    print_line_error("cannot create DATA_DIR")
+    return(1)
+  }
+  [String] courseDir{course_folder()}
+  [CourseLoad] loaded{load_valid_course(courseDir.view())}
+  if(!loaded.ok) {
+    write_stderr(loaded.error)
+    return(1)
+  }
+  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback"),
+                                     [workers] workers.view().parseI32Or(0), [maxRequestBytes] 4194304}}
+  // The learners' state files are written by a task of their own (`saves`), after the handler that saved has left the
+  // write lock; what is still queued when the server returns is written before the program ends.
+  [FileWriter] saves{FileWriter{[secret] true}}
+  [Task<i32>] saving{[spawn] runFileWriter(saves)}
+  [Result<ServeError>] served{serveWorkers(withRequestLog(hsk_app(dataDir, courseDir, loaded.course,
+                                                                  setting("SECURE_COOKIES", "0").equalsText("1"), saves)), config)}
+  saves.close()
+  wait(saving)
+  served?
+  return(0)
+}

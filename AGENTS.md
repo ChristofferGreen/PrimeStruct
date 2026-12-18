@@ -91,7 +91,7 @@ Coding agents have repeatedly misread the language by copying the canonical spel
 or judging PrimeStruct code, read the README sections "Reading The Surface" and "Easy To Get Wrong" and
 `docs/guides/CodeExamples.md`. In short:
 - Plain literals (`0`, `-1`, `"text"`), never `0i32`-style suffixes, and `[T]` instead of `[return<T>]`; the compiler
-  adds both. Many existing files (older `examples/apps`, the stdlib) still use the canonical spelling: do not copy it.
+  adds both. Many existing files (older `apps`, the stdlib) still use the canonical spelling: do not copy it.
 - Return types may be omitted when the body shows them.
 - Effects are deliberate, not noise: no `[effects]` means the default set (`io_out`); a function that allocates must
   say `effects(heap_alloc)` so no call hides an allocation; `effects(none)` is a checked purity claim. Do not propose

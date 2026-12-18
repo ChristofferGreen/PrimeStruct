@@ -142,8 +142,8 @@ TEST_CASE(
   std::vector<std::filesystem::path> files;
   for (const std::filesystem::path &directory : {repoRoot() / "examples" / "2.Inference",
                                                  repoRoot() / "examples" / "4.Transforms",
-                                                 repoRoot() / "examples" / "apps" / "todo_web",
-                                                 repoRoot() / "examples" / "apps" / "hello_button",
+                                                 repoRoot() / "apps" / "todo_web",
+                                                 repoRoot() / "apps" / "hello_button",
                                                  repoRoot() / "examples" / "native_ui"}) {
     for (const auto &entry : std::filesystem::directory_iterator(directory)) {
       if (entry.path().extension() == ".prime") {

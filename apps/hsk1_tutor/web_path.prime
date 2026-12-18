@@ -1,0 +1,1345 @@
+// The learning path map (`GET /path`, TODO-6741, apps/hsk1_tutor/docs/Hsk1PathPlan.md): the course as one serpentine road, a server-rendered
+// SVG with no script. One stop per word group in course/path.json order, starting at "Me and you". Each stop is a link, shows the group's first word as its big character, a number and a short title,
+// and one of five states worked out from the learner's progress:
+//
+//  * locked: a group or skill the group requires is not reached (group_state 0);
+//  * ready: open, nothing started (group_state 1);
+//  * in progress: a batch is finished or begun (group_state 2); the ring fills with finished batches over all batches;
+//  * done: every batch is finished (group_state 3);
+//  * mastered: done, and every word of the group has both its recognition and its recall track mastered (two delayed
+//    passes each, engine_words.prime). The "use" track is left out: not every word has a use question.
+//
+// The pinyin guide is a side quest (TODO-6769): a small optional stop off the road above the first stop (`side` in
+// path.json, `write_path_side`), on a short dotted branch with a "Side quest" board. It is ready until the guide is seen,
+// then done, and never locks anything. A locked stop links to its row on the groups list (which says what it requires);
+// every other stop enters the group (`/group?id=`). "You are here" stands at the group the learner is in the middle of,
+// else at the group Today offers (stop 1 for a new learner). The road behind that stop (and behind any started stop) is
+// drawn brighter, with one stroke-dasharray on the same path.
+// Regions are flat coloured bands with a sign and landscape art (web_path_art.prime, `write_path_scenery`); step dots and forks TODO-6742, gates
+// TODO-6743; the review camp beside the "here" stop (web_path_camp.prime) and the Continue bar (web_path_continue.prime,
+// which also holds `path_page`) are TODO-6744. The same stops follow as an ordered list for screen readers.
+//
+// Layout (one phone-width layout, 375 units, scaled by the page): one stop per row, rows joined by half-circle turns on
+// alternating sides; a row that opens a region has a taller turn so the region sign fits in the gap.
+
+import<"./web_pages.prime">
+import<"./web_path_camp.prime">
+import<"./web_path_art.prime">
+import<"./web_path_scene.prime">
+import<"./web_path_wall.prime">
+import<"./engine_groups.prime">
+import<"./engine_words.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+PathStop() {
+  [i32 mut] group{-1}
+  [i32 mut] region{0}
+  [i32 mut] number{0}
+  [i32 mut] state{0}
+  [i32 mut] done{0}
+  [i32 mut] total{0}
+  [i32 mut] extra{0}
+  [i32 mut] x{0}
+  [i32 mut] y{0}
+  [i32 mut] distance{0}
+  [i32 mut] row{0}
+  [i32 mut] fork{0}
+  [i32 mut] start100{0}
+  [i32 mut] lane{0}
+  [i32 mut] side{1}
+  [i32 mut] low{14}
+  [i32 mut] high{300}
+  [String mut] title{String{}}
+  [String mut] href{String{}}
+  [String mut] icon{String{}}
+}
+
+// The numbers that tell the two layouts apart (TODO-6773): the phone layout is 375 units wide with one stop per row, the wide one
+// (above 720 px) 960 units with two. The defaults are the phone's. `left` and `right` are where the rows turn, `half` is half the
+// width of a fork's loop (it leaves the road `half` left of the fork's tile and rejoins `half` right of it).
+[struct]
+PathFrame() {
+  [i32 mut] width{375}
+  [i32 mut] left{105}
+  [i32 mut] right{270}
+  [i32 mut] half{75}
+  [bool mut] wide{false}
+}
+
+[PathFrame effects(none)]
+path_frame_phone() {
+  return(PathFrame{})
+}
+
+[PathFrame effects(none)]
+path_frame_wide() {
+  [PathFrame mut] frame{PathFrame{}}
+  frame.width = 960
+  frame.left = 220
+  frame.right = 740
+  frame.half = 130
+  frame.wide = true
+  return(frame)
+}
+
+[i32 effects(none)]
+path_left() {
+  return(105)
+}
+
+[i32 effects(none)]
+path_right() {
+  return(270)
+}
+
+[i32 effects(none)]
+path_row_height() {
+  return(160)
+}
+
+// The extra height of the row that opens a region: room for the garden wall with its gate (TODO-6772) and the sign below it.
+[i32 effects(none)]
+path_region_gap() {
+  return(150)
+}
+
+// The road past the last stop, after its bend: the closing gate's wall stands `path_end_wall()` below the last row and the map
+// ends `path_end_height()` below it.
+[i32 effects(none)]
+path_end_wall() {
+  return(158)
+}
+
+[i32 effects(none)]
+path_end_height() {
+  return(215)
+}
+
+// The height of the map: the last row and room for the closing gate's wall.
+[i32 effects(none)]
+path_map_height([vector<PathStop>] stops) {
+  return(stops[stops.count() - 1].row + path_end_height())
+}
+
+[i32 effects(none)]
+path_top() {
+  return(220)
+}
+
+// A fork (TODO-6742): the group's tile hangs on a side loop `path_fork_drop()` below the road's row; the next row is
+// `path_fork_extra()` lower (and `path_fork_region_extra()` more when a region follows) so the loop and its label fit.
+[i32 effects(none)]
+path_fork_drop() {
+  return(120)
+}
+
+[i32 effects(none)]
+path_fork_extra() {
+  return(100)
+}
+
+[i32 effects(none)]
+path_fork_region_extra() {
+  return(40)
+}
+
+// A stop's place along its row, varied so the road does not look ruled.
+[i32 effects(none)]
+path_stop_x([i32] row) {
+  [i32] slot{row - (row / 4) * 4}
+  if(slot == 0) {
+    return(215)
+  }
+  if(slot == 1) {
+    return(150)
+  }
+  return(if(slot == 2, then() { 230 }, else() { 125 }))
+}
+
+[effects(heap_alloc)]
+path_put([Reference<String> mut] out, [i32] value) {
+  out.appendI64(convert<i64>(value))
+}
+
+[effects(heap_alloc)]
+path_attribute_number([/std/html/Writer mut] page, [StringView] name, [i32] value) {
+  [String] text{number_string(value)}
+  page.attribute(name, text.view())
+}
+
+// ---- state ----
+
+[string effects(none)]
+path_state_class([i32] state) {
+  if(state == 1) {
+    return("ready")
+  }
+  if(state == 2) {
+    return("progress")
+  }
+  if(state == 3) {
+    return("done")
+  }
+  return(if(state == 4, then() { "mastered" }, else() { "locked" }))
+}
+
+// Whether every word of group `pos` has both its recognition and its recall track mastered.
+[bool effects(heap_alloc)]
+path_group_mastered([Course] course, [Learner] learner, [i32] pos) {
+  [String] words{group_words(course.groups[pos])}
+  [i32] count{list_count(words.view(), " ")}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [StringView] word{list_piece(words.view(), " ", n)}
+    if(!track_mastered(learner, word, 0) || !track_mastered(learner, word, 1)) {
+      return(false)
+    }
+  }
+  return(count > 0)
+}
+
+// 0 locked, 1 ready, 2 in progress, 3 done, 4 mastered.
+[i32 effects(heap_alloc)]
+path_group_state([Course] course, [Learner] learner, [i32] pos) {
+  [i32] state{group_state(learner, course, pos)}
+  if(state == 3 && path_group_mastered(course, learner, pos)) {
+    return(4)
+  }
+  return(state)
+}
+
+// The state on the stop itself, short: "Ready", "2 of 4 batches".
+[String effects(heap_alloc)]
+path_state_short([i32] state, [i32] done, [i32] total) {
+  if(state == 2) {
+    if(done == 0) {
+      return(stringFrom("Started"))
+    }
+    [String mut] text{String{}}
+    path_put(text, done)
+    text.append(" of ")
+    path_put(text, total)
+    text.append(if(total == 1, then() { " batch" }, else() { " batches" }))
+    return(text)
+  }
+  if(state == 1) {
+    return(stringFrom("Ready"))
+  }
+  if(state == 3) {
+    return(stringFrom("Done"))
+  }
+  return(stringFrom(if(state == 4, then() { "Mastered" }, else() { "Locked" })))
+}
+
+// The state in words for the list and the link's label.
+[String effects(heap_alloc)]
+path_state_phrase([i32] state, [i32] done, [i32] total) {
+  if(state == 2) {
+    [String mut] text{stringFrom("In progress")}
+    if(done > 0) {
+      text.append(", ")
+      text.appendString(path_state_short(state, done, total))
+    }
+    return(text)
+  }
+  if(state == 1) {
+    return(stringFrom("Ready to start"))
+  }
+  return(path_state_short(state, done, total))
+}
+
+// ---- the stops ----
+
+// Whether the course has a side quest (the first region's `side`).
+[bool effects(none)]
+path_has_side([Course] course) {
+  return(course.pathRegions.count() > 0 && course.pathRegions[0].sideLink.count() > 0)
+}
+
+// The side quest stop: done once the guide is seen, else ready. It stands above the first stop and is not part of the road.
+[PathStop effects(heap_alloc)]
+path_side_stop([Course] course, [Learner] learner, [vector<PathStop>] stops, [i32] x) {
+  [PathStop mut] stop{PathStop{}}
+  stop.region = 0
+  stop.state = if(learner.guideSeen, then() { 3 }, else() { 1 })
+  stop.title = course.pathRegions[0].sideTitle.view().toOwned()
+  stop.href = course.pathRegions[0].sideLink.view().toOwned()
+  stop.icon = course.pathRegions[0].sideIcon.view().toOwned()
+  stop.x = x
+  stop.y = stops[0].y - 96
+  return(stop)
+}
+
+[PathStop effects(heap_alloc)]
+path_group_stop([Course] course, [Learner] learner, [i32] region, [i32] pos, [i32] number) {
+  [PathStop mut] stop{PathStop{}}
+  stop.group = pos
+  stop.region = region
+  stop.number = number
+  stop.state = path_group_state(course, learner, pos)
+  stop.done = group_batches_done(learner, course.groups[pos].id.view())
+  stop.total = group_batch_count(course.groups[pos])
+  stop.extra = group_extra_code(learner, course.groups[pos])
+  stop.title = course.groups[pos].title.view().toOwned()
+  [String] words{group_words(course.groups[pos])}
+  stop.icon = list_piece(words.view(), " ", 0).toOwned()
+  [String mut] href{String{}}
+  if(stop.state == 0) {
+    href.append("/groups#g-")
+  } else {
+    href.append("/group?id=")
+  }
+  href.appendString(course.groups[pos].id)
+  stop.href = href
+  return(stop)
+}
+
+// Puts each stop on its row: `row` (the road's y) from the row heights (a region's first row is taller, and the row after a
+// fork is taller to hold the loop), y (the tile; a fork's tile hangs `path_fork_drop()` below its row), x varied, and
+// `distance`, how far along the road (in whole units) the stop stands. The road starts 20 units left of the map, runs
+// right along row 0 to the right bend and then alternates; a bend is two quarter circles of radius 75 (235.62 units) and
+// a straight piece. `start100` is the distance, in hundredths, at which the stop's row begins.
+[effects(heap_alloc)]
+path_place([Reference<vector<PathStop>> mut] stops) {
+  [i32 mut] row{path_top()}
+  [i32 mut] start{0}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(n > 0) {
+      [i32 mut] extra{if(stops[n].region != stops[n - 1].region, then() { path_region_gap() }, else() { 0 })}
+      if(stops[n - 1].fork == 1) {
+        extra = extra + path_fork_extra()
+        if(stops[n].region != stops[n - 1].region) {
+          extra = extra + path_fork_region_extra()
+        }
+      }
+      [i32] previousRow{if(n == 1, then() { path_right() + 20 }, else() { path_right() - path_left() })}
+      row = row + path_row_height() + extra
+      start = start + previousRow * 100 + 23562 + (path_row_height() + extra - 150) * 100
+    }
+    [i32] x{if(stops[n].fork == 1, then() { 187 }, else() { path_stop_x(n) })}
+    [i32 mut] along{0}
+    if(n == 0) {
+      along = x + 20
+    } else {
+      along = if(n - (n / 2) * 2 == 0, then() { x - path_left() }, else() { path_right() - x })
+    }
+    stops[n].x = x
+    stops[n].row = row
+    stops[n].lane = n
+    stops[n].side = if(path_banner_right(x, n), then() { 1 }, else() { -1 })
+    [bool] evenLane{n - (n / 2) * 2 == 0}
+    stops[n].low = if(evenLane, then() { 14 }, else() { 75 })
+    stops[n].high = if(evenLane, then() { 300 }, else() { 361 })
+    stops[n].y = row + (if(stops[n].fork == 1, then() { path_fork_drop() }, else() { 0 }))
+    stops[n].start100 = start
+    stops[n].distance = (start + along * 100) / 100
+  }
+}
+
+// Whether the stop at `n` may be done out of road order: it does not require the stop before it on the road, and the stop
+// after it does not require it (so the road can run past it while it sits on a side loop). Never two forks in a row, never
+// the first or the last stop.
+[bool effects(none)]
+path_fork_at([Course] course, [vector<PathStop>] stops, [i32] n) {
+  if(n < 1 || n + 1 >= stops.count() || stops[n - 1].fork == 1) {
+    return(false)
+  }
+  [WordGroup] before{course.groups[stops[n - 1].group]}
+  [WordGroup] group{course.groups[stops[n].group]}
+  [WordGroup] after{course.groups[stops[n + 1].group]}
+  return(!list_has(group.requires.view(), " ", before.id.view()) && !list_has(after.requires.view(), " ", group.id.view()))
+}
+
+// Every stop in walking order, not yet placed on a layout: the groups of each region that path.json names and groups.json has.
+[vector<PathStop> effects(heap_alloc)]
+path_stops_unplaced([Course] course, [Learner] learner) {
+  [vector<PathStop> mut] stops{vector<PathStop>()}
+  [i32 mut] number{0}
+  for([i32 mut] r{0}; r < course.pathRegions.count(); ++r) {
+    [StringView] ids{course.pathRegions[r].groups.view()}
+    for([i32 mut] n{0}; n < list_count(ids, " "); ++n) {
+      [i32] pos{group_index(course.groups, list_piece(ids, " ", n))}
+      if(pos >= 0) {
+        number = number + 1
+        stops.push(path_group_stop(course, learner, r, pos, number))
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    stops[n].fork = if(path_fork_at(course, stops, n), then() { 1 }, else() { 0 })
+  }
+  return(stops)
+}
+
+// The stops placed for the phone layout (web_path_wide.prime has `path_stops_wide` for the other).
+[vector<PathStop> effects(heap_alloc)]
+path_stops([Course] course, [Learner] learner) {
+  [vector<PathStop> mut] stops{path_stops_unplaced(course, learner)}
+  path_place(stops)
+  return(stops)
+}
+
+[i32 effects(none)]
+path_stop_of_group([vector<PathStop>] stops, [i32] pos) {
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].group == pos) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The index of the stop "you are here" stands at, or -1.
+[i32 effects(none)]
+path_here([vector<PathStop>] stops, [Course] course, [Learner] learner) {
+  [i32] offer{group_next_offer(learner, course)}
+  if(offer >= 0 && group_state(learner, course, offer) == 2) {
+    return(path_stop_of_group(stops, offer))
+  }
+  return(if(offer >= 0, then() { path_stop_of_group(stops, offer) }, else() { -1 }))
+}
+
+// How far the bright road runs: to the furthest started stop and to "you are here" (a fork's tile stands on its loop, which
+// is bright on its own, so it does not count).
+[i32 effects(none)]
+path_travelled([vector<PathStop>] stops, [i32] here) {
+  [i32 mut] furthest{0}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].fork == 0 && (stops[n].state >= 2 || n == here) && stops[n].distance > furthest) {
+      furthest = stops[n].distance
+    }
+  }
+  return(furthest)
+}
+
+// ---- the road and the regions ----
+
+// The road as one path: it starts 20 units left of the map, runs right along the first row to `right`, and every next row
+// (a new `row` value; a wide row holds two stops) is joined to the one above by two quarter circles of radius 75 and a straight
+// piece, alternately on the right (rows run left) and on the left (rows run right).
+[String effects(heap_alloc)]
+path_road_data([vector<PathStop>] stops, [i32] left, [i32] right) {
+  [String mut] d{stringFrom("M-20,")}
+  path_put(d, stops[0].row)
+  d.append("H")
+  path_put(d, right)
+  [i32 mut] above{stops[0].row}
+  [i32 mut] lane{0}
+  for([i32 mut] n{1}; n < stops.count(); ++n) {
+    if(stops[n].row != above) {
+      lane = lane + 1
+      [i32] straight{stops[n].row - above - 150}
+      [bool] rightBend{lane - (lane / 2) * 2 == 1}
+      d.append(if(rightBend, then() { "A75,75 0 0 1 " }, else() { "A75,75 0 0 0 " }))
+      path_put(d, if(rightBend, then() { right + 75 }, else() { left - 75 }))
+      d.append(",")
+      path_put(d, above + 75)
+      d.append("V")
+      path_put(d, above + 75 + straight)
+      d.append(if(rightBend, then() { "A75,75 0 0 1 " }, else() { "A75,75 0 0 0 " }))
+      path_put(d, if(rightBend, then() { right }, else() { left }))
+      d.append(",")
+      path_put(d, stops[n].row)
+      d.append("H")
+      path_put(d, if(rightBend, then() { left }, else() { right }))
+      above = stops[n].row
+    }
+  }
+  [bool] endBend{lane + 1 - ((lane + 1) / 2) * 2 == 1}
+  d.append(if(endBend, then() { "A75,75 0 0 1 " }, else() { "A75,75 0 0 0 " }))
+  path_put(d, if(endBend, then() { right + 75 }, else() { left - 75 }))
+  d.append(",")
+  path_put(d, above + 75)
+  d.append("V")
+  path_put(d, above + path_end_wall() + 40)
+  return(d)
+}
+
+[effects(heap_alloc)]
+write_path_road([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFrame] frame, [i32] travelled) {
+  [String] d{path_road_data(stops, frame.left, frame.right)}
+  open_tag(page, "path", "rd-o")
+  page.attribute("d", d.view())
+  page.endElement("path")
+  write_path_loops(page, stops, frame, false)
+  open_tag(page, "path", "rd-new")
+  page.attribute("d", d.view())
+  page.endElement("path")
+  write_path_loops(page, stops, frame, true)
+  open_tag(page, "path", "rd-done")
+  page.attribute("d", d.view())
+  [String mut] dash{String{}}
+  path_put(dash, travelled)
+  dash.append(" 99999")
+  page.attribute("stroke-dasharray", dash.view())
+  page.endElement("path")
+  write_path_loop_dashes(page, stops, frame)
+}
+
+// The top of the band of the region that stop `n` opens.
+[i32 effects(none)]
+path_band_top([vector<PathStop>] stops, [i32] n) {
+  return(if(n == 0, then() { 0 }, else() { stops[n].row - 152 }))
+}
+
+[String effects(heap_alloc)]
+path_sign_kicker([i32] region) {
+  [String mut] text{stringFrom("REGION ")}
+  path_put(text, region + 1)
+  return(text)
+}
+
+// The width of a region sign: 13 units a letter and 44 for the board's ends, at least 148 so "Groups X to Y" fits cleanly.
+[i32 effects(none)]
+path_sign_width([StringView] title) {
+  return(if(title.count() * 13 + 44 > 148, then() { title.count() * 13 + 44 }, else() { 148 }))
+}
+
+[String effects(heap_alloc)]
+path_sign_sub([i32] firstGroup, [i32] lastGroup) {
+  [String mut] text{stringFrom("Groups ")}
+  path_put(text, firstGroup)
+  text.append(" to ")
+  path_put(text, lastGroup)
+  return(text)
+}
+
+// The region sign: a planted two-post wooden board with the region's number, title, and group range, at the top of its band.
+[effects(heap_alloc)]
+write_path_sign([/std/html/Writer mut] page, [Course] course, [i32] region, [i32] top, [i32] centre, [i32] firstGroup, [i32] lastGroup) {
+  [StringView] title{course.pathRegions[region].title.view()}
+  [i32] width{path_sign_width(title)}
+  [i32] left{centre - width / 2}
+  [String] kicker{path_sign_kicker(region)}
+  [String] sub{path_sign_sub(firstGroup, lastGroup)}
+  page.beginElement("g")
+  page.attribute("class", "sign")
+  path_rect(page, "signpost", left + 16, top + 46, 8, 12, 3)
+  path_rect(page, "signpost", left + width - 24, top + 46, 8, 12, 3)
+  path_rect(page, "boardsh", left, top + 3, width, 50, 14)
+  path_rect(page, "board", left, top, width, 50, 14)
+  path_text(page, "kick", centre, top + 14, kicker.view())
+  path_text(page, "title", centre, top + 32, title)
+  path_text(page, "signsub", centre, top + 44, sub.view())
+  page.endElement("g")
+}
+
+[effects(heap_alloc)]
+path_rect([/std/html/Writer mut] page, [StringView] cls, [i32] x, [i32] y, [i32] width, [i32] height, [i32] radius) {
+  open_tag(page, "rect", cls)
+  path_attribute_number(page, "x", x)
+  path_attribute_number(page, "y", y)
+  path_attribute_number(page, "width", width)
+  path_attribute_number(page, "height", height)
+  path_attribute_number(page, "rx", radius)
+  page.endElement("rect")
+}
+
+[effects(heap_alloc)]
+path_text([/std/html/Writer mut] page, [StringView] cls, [i32] x, [i32] y, [StringView] text) {
+  open_tag(page, "text", cls)
+  path_attribute_number(page, "x", x)
+  path_attribute_number(page, "y", y)
+  page.attribute("text-anchor", "middle")
+  page.text(text)
+  page.endElement("text")
+}
+
+// The index of the first stop after the region that stop `n` opens, or the stop count.
+[i32 effects(none)]
+path_region_end([vector<PathStop>] stops, [i32] n) {
+  [i32 mut] next{n + 1}
+  while(next < stops.count() && stops[next].region == stops[n].region) {
+    next = next + 1
+  }
+  return(next)
+}
+
+// The x of the sign of the region that stop `n` opens: the middle of the phone map; on the wide one the middle for the first
+// region and else on the side away from the road that comes down through the wall above it.
+[i32 effects(none)]
+path_sign_centre([vector<PathStop>] stops, [i32] n, [PathFrame] frame) {
+  if(!frame.wide) {
+    return(187)
+  }
+  if(n == 0) {
+    return(frame.width / 2)
+  }
+  return(if(path_wall_x(stops[n - 1].lane, frame) > frame.width / 2, then() { 330 }, else() { 630 }))
+}
+
+// The background bands, one per region, each with biome ground texture and its sign.
+[effects(heap_alloc)]
+write_path_bands([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [PathFrame] frame, [i32] height) {
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(n == 0 || stops[n].region != stops[n - 1].region) {
+      [i32] next{path_region_end(stops, n)}
+      [i32] top{path_band_top(stops, n)}
+      [i32] bottom{if(next < stops.count(), then() { path_band_top(stops, next) }, else() { height })}
+      [String mut] cls{stringFrom("band band")}
+      path_put(cls, stops[n].region + 1 - ((stops[n].region + 1) / 7) * 7)
+      path_rect(page, cls.view(), 0, top, frame.width, bottom - top, 0)
+      if(n == 0) {
+        [String] sky{art_sky_band(frame.width)}
+        page.raw(sky.view())
+      }
+      [StringView] landscape{course.pathRegions[stops[n].region].landscape.view()}
+      [String] ground{art_ground_texture(landscape, if(n == 0, then() { 140 }, else() { top }), bottom, stops[n].region, frame.width)}
+      page.raw(ground.view())
+      write_path_sign(page, course, stops[n].region, if(n == 0, then() { 14 }, else() { stops[n].row - 122 }), path_sign_centre(stops, n, frame), stops[n].number, stops[next - 1].number)
+    }
+  }
+}
+
+// ---- one stop ----
+
+// The byte where a title wraps onto a second line: its end when it fits in `limit` bytes (22; 14 under a fork's tile).
+[i32 effects(none)]
+path_break([StringView] title, [i32] limit) {
+  if(title.count() <= limit) {
+    return(title.count())
+  }
+  for([i32 mut] n{limit}; n > 0; --n) {
+    if(title.byteAt(n) == 32u8) {
+      return(n)
+    }
+  }
+  return(limit)
+}
+
+[StringView effects(none)]
+path_second_line([StringView] title, [i32] limit) {
+  [i32] cut{path_break(title, limit)}
+  if(cut >= title.count()) {
+    return(title.slice(0, 0))
+  }
+  return(title.slice(if(title.byteAt(cut) == 32u8, then() { cut + 1 }, else() { cut }), title.count()))
+}
+
+[i32 effects(none)]
+path_wider([i32] a, [i32] b) {
+  return(if(a > b, then() { a }, else() { b }))
+}
+
+// The tile: rings, the coloured disc and its gloss. The big character and the badges are added around it.
+[String effects(heap_alloc)]
+path_tile_base([i32] state, [i32] done, [i32] total) {
+  [String mut] out{String{}}
+  if(state == 1) {
+    out.append("<circle cy=\"2\" r=\"47\" class=\"ringready\"></circle><circle cy=\"2\" r=\"41\" class=\"ringready2\"></circle>")
+  }
+  if(state == 2) {
+    [i32] filled{if(total > 0, then() { path_wider(done * 264 / total, 24) }, else() { 24 })}
+    out.append("<circle cy=\"2\" r=\"42\" class=\"ringout\"></circle><circle cy=\"2\" r=\"42\" class=\"ringtrack\"></circle>")
+    out.append("<circle cy=\"2\" r=\"42\" class=\"ringfill\" transform=\"rotate(-90 0 2)\" stroke-dasharray=\"")
+    path_put(out, filled)
+    out.append(" 264\"></circle>")
+  }
+  out.append("<circle cy=\"7\" r=\"32\" class=\"tile2\"></circle><circle r=\"32\" class=\"tile\"></circle>")
+  out.append("<path d=\"M-23,-8a25,25 0 0 1 15,-15\" class=\"gloss\"></path>")
+  return(out)
+}
+
+// A lock on a locked tile, a flag on a done one, a crown and sparks on a mastered one.
+[string effects(none)]
+path_tile_badge([i32] state) {
+  if(state == 0) {
+    return("<circle cx=\"24\" cy=\"24\" r=\"11.5\" class=\"labelbg\"></circle><path d=\"M20.5,23v-3a3.5,3.5 0 0 1 7,0v3\" class=\"shackle\"></path><rect x=\"18.5\" y=\"22.5\" width=\"11\" height=\"8.5\" rx=\"2\" class=\"lockbody n\"></rect>")
+  }
+  if(state == 3) {
+    return("<path d=\"M22,-18v-46\" class=\"pole\"></path><path d=\"M22,-63l25,9l-25,10z\" class=\"flag\"></path><circle cx=\"22\" cy=\"-66\" r=\"3.5\" class=\"gold\"></circle>")
+  }
+  if(state == 4) {
+    return("<path d=\"M-19,-33l-4,-24l12,10l11,-16l11,16l12,-10l-4,24z\" class=\"crown\"></path><circle cy=\"-40\" r=\"3\" class=\"flag n\"></circle><path d=\"M-40,-40q1,5 6,6q-5,1 -6,6q-1,-5 -6,-6q5,-1 6,-6z\" class=\"spark\"></path><path d=\"M41,-23q1,4 5,5q-4,1 -5,5q-1,-4 -5,-5q4,-1 5,-5z\" class=\"spark\"></path>")
+  }
+  return("")
+}
+
+// Which side of its tile the "You are here" banner flies: right when the tile stands on the left half; the first stop's too,
+// because the river, its bridge and the Start post (TODO-6774) take the road's left end.
+[bool effects(none)]
+path_banner_right([i32] x, [i32] n) {
+  return(x <= 187 || n == 0)
+}
+
+// The "You are here" banner on a pole beside the tile, on the side that has room (`side` 1 right, -1 left).
+[String effects(heap_alloc)]
+path_here_banner([i32] side) {
+  [i32] pole{side * 53}
+  [String mut] out{stringFrom("<g class=\"here\"><path d=\"M")}
+  path_put(out, pole)
+  out.append(",22V-56\" class=\"pole\"></path><circle cx=\"")
+  path_put(out, pole)
+  out.append("\" cy=\"-59\" r=\"4.5\" class=\"gold\"></circle><path d=\"M")
+  path_put(out, pole)
+  out.append(",-54h")
+  path_put(out, side * 96)
+  out.append("l")
+  path_put(out, 0 - side * 9)
+  out.append(",13l")
+  path_put(out, side * 9)
+  out.append(",13h")
+  path_put(out, 0 - side * 96)
+  out.append("z\" class=\"flag\"></path></g>")
+  return(out)
+}
+
+[effects(heap_alloc)]
+write_path_pill([/std/html/Writer mut] page, [PathStop] stop) {
+  [StringView] title{stop.title.view()}
+  [i32] limit{if(stop.fork == 1, then() { 14 }, else() { 22 })}
+  [StringView] second{path_second_line(title, limit)}
+  [String] sub{path_state_short(stop.state, stop.done, stop.total)}
+  [i32] firstEnd{path_break(title, limit)}
+  [i32] longest{path_wider(path_wider(firstEnd, second.count()), sub.count())}
+  [i32] width{longest * 73 / 10 + 48}
+  [i32] lines{if(second.count() > 0, then() { 2 }, else() { 1 })}
+  [i32] height{25 + 15 * lines}
+  [i32] lowest{stop.low + width / 2}
+  [i32] highest{stop.high - width / 2}
+  [i32] centre{if(stop.x < lowest, then() { lowest }, else() { if(stop.x > highest, then() { highest }, else() { stop.x }) })}
+  [i32] shift{centre - stop.x}
+  page.beginElement("g")
+  page.attribute("class", "pill")
+  [String mut] move{stringFrom("translate(")}
+  path_put(move, shift)
+  move.append(" 0)")
+  page.attribute("transform", move.view())
+  path_rect(page, "labelbg", 0 - width / 2, 47, width, height, 12)
+  open_tag(page, "circle", "numbg n")
+  path_attribute_number(page, "cx", 17 - width / 2)
+  path_attribute_number(page, "cy", 47 + height / 2)
+  page.attribute("r", "10")
+  page.endElement("circle")
+  [String] label{number_string(stop.number)}
+  path_text(page, "numink", 17 - width / 2, 51 + height / 2, label.view())
+  path_text(page, "pt", 11, 63, title.slice(0, firstEnd))
+  if(lines == 2) {
+    path_text(page, "pt", 11, 78, second)
+  }
+  path_text(page, "ps", 11, 63 + 15 * lines, sub.view())
+  page.endElement("g")
+}
+
+[String effects(heap_alloc)]
+path_stop_label([PathStop] stop) {
+  [String mut] text{String{}}
+  text.append("Group ")
+  path_put(text, stop.number)
+  text.append(": ")
+  text.appendString(stop.title)
+  text.append(". ")
+  text.appendString(path_state_phrase(stop.state, stop.done, stop.total))
+  return(text)
+}
+
+[effects(heap_alloc)]
+write_path_stop([/std/html/Writer mut] page, [vector<PathStop>] stops, [i32] n, [bool] here) {
+  [PathStop] stop{stops[n]}
+  [String mut] cls{stringFrom("stop ")}
+  cls.append(path_state_class(stop.state))
+  [String] label{path_stop_label(stop)}
+  open_tag(page, "a", cls.view())
+  page.attribute("href", stop.href.view())
+  page.attribute("aria-label", label.view())
+  if(here) {
+    page.attribute("aria-current", "step")
+  }
+  page.beginElement("g")
+  [String mut] move{stringFrom("translate(")}
+  path_put(move, stop.x)
+  move.append(" ")
+  path_put(move, stop.y)
+  move.append(")")
+  page.attribute("transform", move.view())
+  page.attribute("class", "o")
+  [String] base{path_tile_base(stop.state, stop.done, stop.total)}
+  page.raw(base.view())
+  [i32] bytes{stop.icon.view().count()}
+  [string] size{if(bytes <= 3, then() { "ch ch1" }, else() { if(bytes <= 6, then() { "ch ch2" }, else() { "ch ch3" }) })}
+  open_tag(page, "text", size)
+  path_attribute_number(page, "y", if(bytes <= 3, then() { 13 }, else() { if(bytes <= 6, then() { 9 }, else() { 7 }) }))
+  page.attribute("text-anchor", "middle")
+  page.attribute("lang", "zh-Hans")
+  page.text(stop.icon.view())
+  page.endElement("text")
+  page.raw(textOf(path_tile_badge(stop.state)))
+  write_path_pill(page, stop)
+  if(here && stop.fork == 1) {
+    page.raw("<g class=\"here\"><path d=\"M-48,-88h96l-9,13l9,13h-96l9,-13z\" class=\"flag\"></path></g>")
+    open_tag(page, "text", "onflag")
+    page.attribute("x", "0")
+    page.attribute("y", "-71")
+    page.attribute("text-anchor", "middle")
+    page.text("You are here")
+    page.endElement("text")
+  } else {
+    if(here) {
+      [String] banner{path_here_banner(stop.side)}
+      page.raw(banner.view())
+      open_tag(page, "text", "onflag")
+      path_attribute_number(page, "x", stop.side * 101)
+      page.attribute("y", "-37")
+      page.attribute("text-anchor", "middle")
+      page.text("You are here")
+      page.endElement("text")
+    }
+  }
+  page.endElement("g")
+  page.endElement("a")
+}
+
+// The side quest: a short dotted branch leaves the road at the first stop and leads up to a small tile (the guide's
+// characters) with a "Side quest" board beside it. Lighter and smaller than the stops, so it reads as optional.
+[effects(heap_alloc)]
+write_path_side([/std/html/Writer mut] page, [PathStop] side, [PathStop] first) {
+  [String mut] trail{stringFrom("<path class=\"sidetrail\" d=\"M")}
+  path_put(trail, side.x)
+  trail.append(",")
+  path_put(trail, first.y - 30)
+  trail.append("V")
+  path_put(trail, side.y + 20)
+  trail.append("\"></path>")
+  page.raw(trail.view())
+  [String mut] cls{stringFrom("stop side ")}
+  cls.append(path_state_class(side.state))
+  [String mut] label{stringFrom("Side quest, optional: ")}
+  label.appendString(side.title)
+  label.append(". ")
+  label.append(if(side.state == 3, then() { "Done" }, else() { "Ready to read" }))
+  open_tag(page, "a", cls.view())
+  page.attribute("href", side.href.view())
+  page.attribute("aria-label", label.view())
+  page.beginElement("g")
+  [String mut] move{stringFrom("translate(")}
+  path_put(move, side.x)
+  move.append(" ")
+  path_put(move, side.y)
+  move.append(")")
+  page.attribute("transform", move.view())
+  page.attribute("class", "o")
+  page.raw("<g transform=\"scale(.72)\">")
+  [String] base{path_tile_base(if(side.state == 3, then() { 3 }, else() { 1 }), 0, 0)}
+  page.raw(base.view())
+  open_tag(page, "text", "ch ch2")
+  page.attribute("y", "9")
+  page.attribute("text-anchor", "middle")
+  page.attribute("lang", "zh-Hans")
+  page.text(side.icon.view())
+  page.endElement("text")
+  page.raw(textOf(path_tile_badge(side.state)))
+  page.raw("</g>")
+  page.raw("<rect class=\"board n\" x=\"32\" y=\"-20\" width=\"106\" height=\"40\" rx=\"10\"></rect>")
+  path_text(page, "kick", 85, -5, "SIDE QUEST")
+  [String mut] line{String{}}
+  line.appendString(side.title)
+  line.append(if(side.state == 3, then() { " · Done" }, else() { " · Ready" }))
+  path_text(page, "pt2", 85, 12, line.view())
+  page.endElement("g")
+  page.endElement("a")
+}
+
+// ---- step dots, forks and the garden walls (TODO-6742, TODO-6772) ----
+
+// One step dot on the road: how far along it stands, and 0 to do, 1 done, 2 of a locked group.
+[struct]
+PathDot() {
+  [i32 mut] at{0}
+  [i32 mut] kind{0}
+}
+
+// The next stop after `n` that stands on the road (not on a fork's loop), or -1.
+[i32 effects(none)]
+path_next_road_stop([vector<PathStop>] stops, [i32] n) {
+  for([i32 mut] m{n + 1}; m < stops.count(); ++m) {
+    if(stops[m].fork == 0) {
+      return(m)
+    }
+  }
+  return(-1)
+}
+
+// Where the road crosses the garden wall that closes the region of stop `n` (the stop after it opens a region): the
+// distance of the wall's centre, 152 above the next row.
+[i32 effects(none)]
+path_wall_distance([vector<PathStop>] stops, [i32] n) {
+  [i32] gap{stops[n + 1].row - stops[n].row}
+  [i32] begin{stops[n + 1].start100 - (23562 + (gap - 150) * 100)}
+  return((begin + 11781) / 100 + (stops[n + 1].row - 152 - (stops[n].row + 75)))
+}
+
+// Where the road crosses a wall, x: 345 when the bend after lane `n` turns right (the next lane is odd), else 30 (the bends of
+// the frame: `right` + 75 and `left` - 75).
+[i32 effects(none)]
+path_wall_x([i32] n, [PathFrame] frame) {
+  return(if(n + 1 - ((n + 1) / 2) * 2 == 1, then() { frame.right + 75 }, else() { frame.left - 75 }))
+}
+
+[i32 effects(none)]
+path_nudge_zone([i32] at, [i32] centre, [i32] half) {
+  if(at > centre - half && at < centre + half) {
+    return(if(at < centre, then() { centre - half }, else() { centre + half }))
+  }
+  return(at)
+}
+
+// Moves a dot off the places the road is busy: the two junctions of a fork's loop and the gate of a wall.
+[i32 effects(none)]
+path_nudge([vector<PathStop>] stops, [i32] at, [i32] half) {
+  [i32 mut] p{at}
+  for([i32 mut] pass{0}; pass < 2; ++pass) {
+    for([i32 mut] n{0}; n < stops.count(); ++n) {
+      if(stops[n].fork == 1) {
+        p = path_nudge_zone(p, stops[n].distance - half, 26)
+        p = path_nudge_zone(p, stops[n].distance + half, 26)
+      }
+      if(n + 1 < stops.count() && stops[n + 1].region != stops[n].region) {
+        p = path_nudge_zone(p, path_wall_distance(stops, n), 50)
+      }
+    }
+  }
+  return(p)
+}
+
+// The state of step `n` after the word batches (0 sentences, 1 story, 2 questions) from the digits of `extra`: 0 the group
+// has none, 1 not done, 2 done.
+[i32 effects(none)]
+path_extra_digit([i32] extra, [i32] n) {
+  [i32 mut] rest{extra}
+  for([i32 mut] k{0}; k < 2 - n; ++k) {
+    rest = rest / 10
+  }
+  return(rest - (rest / 10) * 10)
+}
+
+// How many of the three steps after the word batches the group has.
+[i32 effects(none)]
+path_extra_count([PathStop] stop) {
+  [i32 mut] count{0}
+  for([i32 mut] n{0}; n < 3; ++n) {
+    if(path_extra_digit(stop.extra, n) > 0) {
+      count = count + 1
+    }
+  }
+  return(count)
+}
+
+// How many step dots the group's road piece has: a dot for each word batch, then one for each of sentences, story, questions
+// the group has.
+[i32 effects(none)]
+path_dot_count([PathStop] stop) {
+  return(stop.total + path_extra_count(stop))
+}
+
+// Whether dot `k` of the stop's road piece is to do (0), done (1) or of a locked group (2).
+[i32 effects(none)]
+path_dot_kind([PathStop] stop, [i32] k) {
+  if(stop.state == 0) {
+    return(2)
+  }
+  if(k < stop.total) {
+    return(if(k < stop.done || stop.state >= 3, then() { 1 }, else() { 0 }))
+  }
+  [i32 mut] wanted{k - stop.total}
+  for([i32 mut] n{0}; n < 3; ++n) {
+    [i32] digit{path_extra_digit(stop.extra, n)}
+    if(digit > 0) {
+      if(wanted == 0) {
+        return(if(digit == 2, then() { 1 }, else() { 0 }))
+      }
+      wanted = wanted - 1
+    }
+  }
+  return(0)
+}
+
+// The step dots along the road after each stop on it: one per word batch of its group, then one each for its sentences, story
+// and questions, spread evenly between the stop and the next stop on the road.
+[vector<PathDot> effects(heap_alloc)]
+path_road_dots([vector<PathStop>] stops, [i32] half) {
+  [vector<PathDot> mut] dots{vector<PathDot>()}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    [i32] next{path_next_road_stop(stops, n)}
+    if(stops[n].fork == 0 && next >= 0) {
+      [i32] first{stops[n].distance + 66}
+      [i32] last{stops[next].distance - 66}
+      [i32] total{path_dot_count(stops[n])}
+      [i32 mut] previous{0}
+      for([i32 mut] k{0}; k < total; ++k) {
+        [PathDot mut] dot{PathDot{}}
+        dot.at = path_nudge(stops, first + (last - first) * (2 * k + 1) / (2 * total), half)
+        if(dot.at < previous) {
+          dot.at = previous
+        }
+        previous = dot.at
+        dot.kind = path_dot_kind(stops[n], k)
+        dots.push(dot)
+      }
+    }
+  }
+  return(dots)
+}
+
+// The dash pattern that puts a zero-length round dash (a dot) at each distance of the dots of kinds `a`, `b`, `c`: the first
+// dash is at the start of the road, off the map.
+[String effects(heap_alloc)]
+path_dash([vector<PathDot>] dots, [i32] a, [i32] b, [i32] c) {
+  [String mut] out{stringFrom("0")}
+  [i32 mut] last{0}
+  for([i32 mut] n{0}; n < dots.count(); ++n) {
+    if(dots[n].kind == a || dots[n].kind == b || dots[n].kind == c) {
+      out.append(" ")
+      path_put(out, dots[n].at - last)
+      out.append(" 0")
+      last = dots[n].at
+    }
+  }
+  out.append(" 99999")
+  return(out)
+}
+
+[effects(heap_alloc)]
+write_path_dash_layer([/std/html/Writer mut] page, [StringView] d, [StringView] cls, [String] pattern) {
+  open_tag(page, "path", cls)
+  page.attribute("d", d)
+  page.attribute("stroke-dasharray", pattern.view())
+  page.endElement("path")
+}
+
+// The step dots on the road itself: an outline layer, then white (to do), grey (locked group) and red (done) dots, all by
+// one stroke-dasharray on the road's own path.
+[effects(heap_alloc)]
+write_path_dots([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFrame] frame) {
+  [vector<PathDot>] dots{path_road_dots(stops, frame.half)}
+  [String] d{path_road_data(stops, frame.left, frame.right)}
+  write_path_dash_layer(page, d.view(), "dsh dsh-o", path_dash(dots, 0, 1, 2))
+  write_path_dash_layer(page, d.view(), "dsh dsh-off", path_dash(dots, 0, 1, -1))
+  write_path_dash_layer(page, d.view(), "dsh dsh-lock", path_dash(dots, 2, -1, -1))
+  write_path_dash_layer(page, d.view(), "dsh dsh-on", path_dash(dots, 1, -1, -1))
+}
+
+// ---- forks ----
+
+// The loop a fork's tile sits on: it leaves the road `half` left of the tile (x = 112 on the phone), runs down to the tile
+// and rejoins `half` right of it.
+[String effects(heap_alloc)]
+path_loop_data([PathStop] stop, [i32] half) {
+  [String mut] d{stringFrom("M")}
+  path_put(d, stop.x - half)
+  d.append(",")
+  path_put(d, stop.row)
+  d.append("C")
+  path_put(d, stop.x - half)
+  d.append(",")
+  path_put(d, stop.row + 62)
+  d.append(" ")
+  path_put(d, stop.x - 62)
+  d.append(",")
+  path_put(d, stop.y)
+  d.append(" ")
+  path_put(d, stop.x)
+  d.append(",")
+  path_put(d, stop.y)
+  d.append("C")
+  path_put(d, stop.x + 62)
+  d.append(",")
+  path_put(d, stop.y)
+  d.append(" ")
+  path_put(d, stop.x + half)
+  d.append(",")
+  path_put(d, stop.row + 62)
+  d.append(" ")
+  path_put(d, stop.x + half)
+  d.append(",")
+  path_put(d, stop.row)
+  return(d)
+}
+
+// A point of a cubic curve, t in hundredths (the products stay below 2^31).
+[i32 effects(none)]
+path_bezier([i32] a, [i32] b, [i32] c, [i32] d, [i32] t) {
+  [i32] u{100 - t}
+  return((u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d) / 1000000)
+}
+
+// The loop of every fork in one class (`rd-lo` outline, `rd-ln` surface), drawn with the road; a started fork is brighter.
+[effects(heap_alloc)]
+write_path_loops([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFrame] frame, [bool] surface) {
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].fork == 1) {
+      [String] d{path_loop_data(stops[n], frame.half)}
+      if(!surface) {
+        open_tag(page, "path", "rd-lo")
+      } else {
+        open_tag(page, "path", if(stops[n].state >= 2, then() { "rd-ln rd-lb" }, else() { "rd-ln" }))
+      }
+      page.attribute("d", d.view())
+      page.endElement("path")
+    }
+  }
+}
+
+// Subtle centre dashes along each fork loop (from the mockup's `.rd-dash`).
+[effects(heap_alloc)]
+write_path_loop_dashes([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFrame] frame) {
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].fork == 1) {
+      [String] d{path_loop_data(stops[n], frame.half)}
+      open_tag(page, "path", "rd-dash")
+      page.attribute("d", d.view())
+      page.endElement("path")
+    }
+  }
+}
+
+// One step dot of a fork's group on its loop, as a circle: the first half on the way back to the road, the rest on the way
+// in, clear of the tile and of the road.
+[effects(heap_alloc)]
+write_path_loop_dot([Reference<String> mut] out, [PathStop] stop, [PathFrame] frame, [i32] k, [i32] total) {
+  [i32] half{(total + 1) / 2}
+  [bool] backSide{k < half}
+  [i32] index{if(backSide, then() { k }, else() { k - half })}
+  [i32] count{if(backSide, then() { half }, else() { total - half })}
+  [i32] t{if(frame.wide, then() { 40 + 40 * (2 * index + 1) / (2 * count) }, else() { 54 + 26 * (2 * index + 1) / (2 * count) })}
+  [i32] x{if(backSide, then() { path_bezier(stop.x, stop.x + 62, stop.x + frame.half, stop.x + frame.half, t) }, else() { path_bezier(stop.x, stop.x - 62, stop.x - frame.half, stop.x - frame.half, t) })}
+  [i32] y{path_bezier(stop.y, stop.y, stop.row + 62, stop.row, t)}
+  [i32] kind{path_dot_kind(stop, k)}
+  out.append("<circle class='")
+  out.append(if(kind == 1, then() { "dotonc" }, else() { if(kind == 2, then() { "dotlock" }, else() { "dotoff" }) }))
+  out.append("' r='6.2' cx='")
+  path_put(out, x)
+  out.append("' cy='")
+  path_put(out, y)
+  out.append("'/>")
+}
+
+// The "Any order" signpost beside the junction where the loop leaves the road, in the margin outside the loop: it points
+// along the road's direction of travel (right on even rows, left on odd ones).
+[String effects(heap_alloc)]
+path_fork_signpost([PathStop] stop, [PathFrame] frame) {
+  [bool] even{stop.lane - (stop.lane / 2) * 2 == 0}
+  [i32] phoneX{if(even, then() { 46 }, else() { 329 })}
+  [i32] wideX{if(even, then() { stop.x - frame.half - 70 }, else() { stop.x + frame.half + 70 })}
+  [i32] kx{if(frame.wide, then() { wideX }, else() { phoneX })}
+  [i32] ky{stop.row + 50}
+  [String mut] out{stringFrom("<path class='pole' d='M")}
+  path_put(out, kx)
+  out.append(",")
+  path_put(out, ky + 44)
+  out.append("v-40'/><path class='board n' d='M")
+  path_put(out, if(even, then() { kx - 34 }, else() { kx + 34 }))
+  out.append(",")
+  path_put(out, ky - 10)
+  out.append(if(even, then() { "h62l9,10l-9,10h-62z" }, else() { "h-62l-9,10l9,10h62z" }))
+  out.append("'/><text class='pt2' x='")
+  path_put(out, if(even, then() { kx - 1 }, else() { kx + 1 }))
+  out.append("' y='")
+  path_put(out, ky + 4)
+  out.append("'>Any order</text>")
+  return(out)
+}
+
+// Signposts and loop dots of every fork.
+[effects(heap_alloc)]
+write_path_fork_marks([/std/html/Writer mut] page, [vector<PathStop>] stops, [PathFrame] frame) {
+  [String mut] out{stringFrom("<g class='o'>")}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].fork == 1) {
+      [String] sign{path_fork_signpost(stops[n], frame)}
+      out.appendString(sign)
+      for([i32 mut] k{0}; k < path_dot_count(stops[n]); ++k) {
+        write_path_loop_dot(out, stops[n], frame, k, path_dot_count(stops[n]))
+      }
+    }
+  }
+  out.append("</g>")
+  page.raw(out.view())
+}
+
+// The garden wall with its gate at every region border, closing the region before it with that region's gate skills, and a last one
+// across the end of the road after the final stop, closing the last region (TODO-6803).
+[effects(heap_alloc)]
+write_path_walls([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [PathFrame] frame) {
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    [bool] closing{n + 1 == stops.count()}
+    if(closing || stops[n + 1].region != stops[n].region) {
+      [i32] region{stops[n].region}
+      [i32] wy{if(closing, then() { stops[n].row + path_end_wall() }, else() { stops[n + 1].row - 152 })}
+      write_path_wall(page, learner, region_gate_open(learner, course, region), closing, course.pathRegions[region].id.view(), course.pathRegions[region].title.view(), course.pathRegions[region].gates.view(), path_wall_x(stops[n].lane, frame), wy, frame.width, frame.wide)
+    }
+  }
+}
+
+// ---- the landscape art ----
+
+// Scenery (web_path_scene.prime) in the margins the serpentine leaves free: below each row, on the side its bend does not
+// use (left after even rows, right after odd ones), one list of parts per row of a region, then a part in the pocket under
+// the stop's label, the region's end above its wall and its start under that wall. The margin that holds the review camp stays
+// bare, and so does the pocket above the "here" stop's banner. The art around the first stop (sky, sun, arch, river) comes
+// first. Drawn before the road and the stops, so it never covers them.
+[effects(heap_alloc)]
+write_path_scenery([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [i32] here, [i32] due) {
+  [String mut] out{String{}}
+  art_header(out, stops[0].row)
+  out.append("<g class='o'>")
+  [i32 mut] row{0}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(n == 0 || stops[n].region != stops[n - 1].region) {
+      row = 0
+    }
+    [StringView] landscape{course.pathRegions[stops[n].region].landscape.view()}
+    [i32] r{stops[n].row}
+    [SceneSide] flip{scene_side(n - (n / 2) * 2 == 1)}
+    [bool] camp{n == here && due > 0}
+    [bool] fork{stops[n].fork == 1}
+    if(n + 1 == stops.count()) {
+      if(!camp) {
+        scene_tail(out, landscape, r, flip)
+      }
+    } else {
+      [bool] ends{stops[n + 1].region != stops[n].region}
+      if(!camp) {
+        if(fork) {
+          scene_margin(out, landscape, row, r + (if(ends, then() { 70 }, else() { 100 })), flip)
+        } else {
+          if(ends) {
+            scene_end(out, landscape, r, flip)
+          } else {
+            scene_margin(out, landscape, row, r, flip)
+          }
+        }
+      }
+      if(!fork && !ends && n + 1 != here) {
+        scene_strip(out, landscape, row, r, flip)
+      }
+      if(ends) {
+        [i32] signWidth{path_sign_width(course.pathRegions[stops[n + 1].region].title.view())}
+        [StringView] next{course.pathRegions[stops[n + 1].region].landscape.view()}
+        [bool] onRight{n + 1 - ((n + 1) / 2) * 2 == 0}
+        scene_start(out, next, stops[n + 1].row, scene_side(onRight),187 - signWidth / 2 - 8 >= 100)
+      }
+    }
+    row = row + 1
+  }
+  out.append("</g>")
+  art_closing_clouds(out, 375, path_map_height(stops), false)
+  page.raw(out.view())
+}
+
+// ---- the page ----
+
+// The phone layout of the map: one svg, 375 units wide (web_path_wide.prime has the wide one and the wrapper around both).
+[effects(heap_alloc)]
+write_path_map_phone([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [i32] here, [i32] due) {
+  [i32] height{path_map_height(stops)}
+  open_tag(page, "svg", "pathmap pathphone")
+  [String mut] box{stringFrom("0 0 375 ")}
+  path_put(box, height)
+  page.attribute("viewBox", box.view())
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Learning path map")
+  write_path_bands(page, course, stops, path_frame_phone(), height)
+  write_path_scenery(page, course, stops, here, due)
+  write_path_road(page, stops, path_frame_phone(), path_travelled(stops, here))
+  [String mut] landmarks{String{}}
+  art_landmarks(landmarks, stops[0].row)
+  page.raw(landmarks.view())
+  write_path_walls(page, course, learner, stops, path_frame_phone())
+  write_path_dots(page, stops, path_frame_phone())
+  write_path_fork_marks(page, stops, path_frame_phone())
+  if(path_has_side(course)) {
+    [PathStop] side{path_side_stop(course, learner, stops, 42)}
+    write_path_side(page, side, stops[0])
+  }
+  if(here >= 0) {
+    write_path_camp(page, stops[here].x, stops[here].y, here, due)
+  }
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    write_path_stop(page, stops, n, n == here)
+  }
+  page.endElement("svg")
+}
+
+[string effects(none)]
+path_tag_class([i32] state) {
+  if(state == 1) {
+    return("tag focus")
+  }
+  if(state == 2) {
+    return("tag pending")
+  }
+  return(if(state >= 3, then() { "tag good" }, else() { "tag" }))
+}
+
+[effects(heap_alloc)]
+write_path_list_item([/std/html/Writer mut] page, [PathStop] stop, [bool] here) {
+  open_tag(page, "li", "")
+  if(here) {
+    page.attribute("aria-current", "step")
+  }
+  open_tag(page, "a", "")
+  page.attribute("href", stop.href.view())
+  open_tag(page, "span", "")
+  page.attribute("lang", "zh-Hans")
+  page.text(stop.icon.view())
+  page.endElement("span")
+  page.text(stop.title.view())
+  [String] phrase{path_state_phrase(stop.state, stop.done, stop.total)}
+  text_tag(page, "span", path_tag_class(stop.state), phrase.view())
+  if(here) {
+    text_tag(page, "span", "tag focus", "You are here")
+  }
+  page.endElement("a")
+  page.endElement("li")
+}
+
+// The side quest as a list item: its tile characters, its title and "Side quest, optional" with its state.
+[effects(heap_alloc)]
+write_path_side_item([/std/html/Writer mut] page, [PathStop] side) {
+  open_tag(page, "li", "side")
+  open_tag(page, "a", "")
+  page.attribute("href", side.href.view())
+  open_tag(page, "span", "")
+  page.attribute("lang", "zh-Hans")
+  page.text(side.icon.view())
+  page.endElement("span")
+  page.text(side.title.view())
+  text_tag(page, "span", "tag", "Side quest, optional")
+  text_tag(page, "span", path_tag_class(side.state), if(side.state == 3, then() { "Done" }, else() { "Ready to read" }))
+  page.endElement("a")
+  page.endElement("li")
+}
+
+// The same stops as an ordered list, one section per region, for screen readers and keyboards.
+[effects(heap_alloc)]
+write_path_list([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [i32] here) {
+  open_tag(page, "section", "pathlist")
+  page.attribute("id", "pathlist")
+  page.attribute("aria-labelledby", "pathlist-h")
+  page.beginElement("h2")
+  page.attribute("id", "pathlist-h")
+  page.text("The path as a list")
+  page.endElement("h2")
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(n == 0 || stops[n].region != stops[n - 1].region) {
+      page.beginElement("section")
+      text_tag(page, "h3", "", course.pathRegions[stops[n].region].title.view())
+      open_tag(page, "ol", "plain pathstops")
+      if(stops[n].number > 0) {
+        path_attribute_number(page, "start", stops[n].number)
+      }
+    }
+    write_path_list_item(page, stops[n], n == here)
+    if(n == 0 && path_has_side(course)) {
+      write_path_side_item(page, path_side_stop(course, learner, stops, 42))
+    }
+    if(n == stops.count() - 1 || stops[n + 1].region != stops[n].region) {
+      page.endElement("ol")
+      page.endElement("section")
+    }
+  }
+  page.endElement("section")
+}

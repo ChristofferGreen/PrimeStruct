@@ -18,7 +18,7 @@ namespace headless = primec::ui::headless;
 using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
-// The editor rebuilds the outline of an opened project in a background process (examples/apps/text_editor/main.prime,
+// The editor rebuilds the outline of an opened project in a background process (apps/text_editor/main.prime,
 // docs/architecture/AiWorkflowPlan.md section 4.1): the compiler starts when a project opens, when a source file in it is saved and when
 // one changes on disk; a newer run replaces an older one; a folder that is no project starts nothing. The headless backend
 // starts no process: it answers each start with a scripted answer, and the log shows the calls. Every case runs the editor on
@@ -34,8 +34,7 @@ Script compileEditor() {
   static const Script compiled = [] {
     ScriptEngine engine;
     primec::ui::bindNativeUi(engine);
-    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
-                              "/examples/apps/text_editor/main.prime");
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/text_editor/main.prime");
   }();
   REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
   return compiled;

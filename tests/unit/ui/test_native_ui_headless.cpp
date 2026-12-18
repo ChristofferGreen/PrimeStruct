@@ -1200,9 +1200,9 @@ struct FileTypeLine {
   std::string extensions;
 };
 
-// The lines of examples/apps/text_editor/file_types.txt (comments and blank lines skipped).
+// The lines of apps/text_editor/file_types.txt (comments and blank lines skipped).
 std::vector<FileTypeLine> declaredFileTypes() {
-  std::ifstream file(std::string(PRIMESTRUCT_SOURCE_DIR) + "/examples/apps/text_editor/file_types.txt");
+  std::ifstream file(std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/text_editor/file_types.txt");
   std::vector<FileTypeLine> lines;
   for (std::string line; std::getline(file, line);) {
     if (line.empty() || line.front() == '#') {

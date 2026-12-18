@@ -82,7 +82,7 @@ This file is the live open-work queue for PrimeStruct.
 
 HSK 1 tutor (hsk1-tutor lane): the VM check programs (`course_check`, `load_check`, `engine_check`, `web_check`,
 `web_tutor_check`, `assessment_check`) were removed on 2026-12-04 by the owner's decision. An acceptance line that names
-one of them is met by `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` for data, `primec --emit=optcpp main.prime` for the code,
+one of them is met by `python3 apps/hsk1_tutor/scripts/check_hsk1_course.py` for data, `primec --emit=optcpp main.prime` for the code,
 and a check of the behaviour in the browser against the deployed app.
 
 ## Task Template
@@ -172,7 +172,6 @@ of sync with them.
 | TODO-7546 | x86_64 native calls an embedded runtime blob for heap, text and sync | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
-| TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | blocked | ffi-cpp |
@@ -232,7 +231,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Test stability (deferred): TODO-6393 (ctest abort, waits for a second occurrence), TODO-6153 (twelve gate tests hit the hard cap together)
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
-- Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
+- Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
@@ -304,7 +303,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-11-17
   - phase: Build system (acceptance of TODO-5920 that needs a window; see docs/roadmap/todo_log.md)
   - parallel_track: build-dogfood
-  - scope: A person builds both executables (`./scripts/packaging/build_native_app.sh examples/apps/text_editor/main.prime /path/script_primescroll` and `primec build examples/apps/text_editor`, which writes `examples/apps/text_editor/out/primescroll`) from one commit and runs `scripts/dev/measure_startup.sh` on each, which shows a window; the agent that wrote make.prime may not open windows. The generated C++ of the two is byte-identical and the dynamic library lists equal (docs/roadmap/todo_log.md), so the expected result is "within noise".
+  - scope: A person builds both executables (`./scripts/packaging/build_native_app.sh apps/text_editor/main.prime /path/script_primescroll` and `primec build apps/text_editor`, which writes `apps/text_editor/out/primescroll`) from one commit and runs `scripts/dev/measure_startup.sh` on each, which shows a window; the agent that wrote make.prime may not open windows. The generated C++ of the two is byte-identical and the dynamic library lists equal (docs/roadmap/todo_log.md), so the expected result is "within noise".
   - acceptance:
     - the medians of both executables are recorded in docs/roadmap/todo_log.md and are within noise
     - the executable from `primec build` launches and opens a document
@@ -326,7 +325,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - owner: ai
   - status: deferred
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor (apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
   - scope: audio was deferred (2026-12-03), so listening and speech modalities stay pending and a skill that needs them never reaches its target, which keeps the final assessment locked for real learners (only the labelled preview opens it). Add Mandarin audio (a configured source or recordings) and local microphone capture, so those modalities can earn levels and the assessment's audio questions can be answered.
   - acceptance:
@@ -340,7 +339,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - status: deferred
   - decision: 2026-12-03, the owner skips audio for now; keep this as the cheapest first audio slice for when it is picked up.
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - phase: HSK 1 tutor (apps/hsk1_tutor/docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
   - parallel_track: hsk1-tutor
   - scope: the brief (section 7) accepts browser Mandarin TTS "when it speaks the intended prompt accurately". The alternate app plays each listening prompt with `speechSynthesis` and a `zh-CN` voice at rate 0.86, requires one play before the answer is accepted, counts replays, and says "No Mandarin voice available: skip without penalty" when the browser has none. Do the same in web_script.prime for items with `modality: listening`: a Play and a Slower button, the transcript hidden until submission, and the item left pending (as today) when no Mandarin voice exists. Give each listening item an `audio` text (the sentence to speak) in course/*.json instead of the "Play ..." prompt text, and keep a list of high-risk readings (homographs, tone contrasts, 一/不 sandhi) checked by ear. This is the first slice of TODO-6438; the microphone stays there.
   - acceptance:
@@ -355,7 +354,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - status: deferred
   - deferred_reason: needs a native speaker of Mandarin
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 5)
+  - phase: HSK 1 tutor word groups (apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 5)
   - parallel_track: hsk1-tutor
   - scope: course/groups.json groups me-and-you, greetings, people, very-also-all and numbers carry examples, a story and questions written without a native speaker. Spots to check first: 认识你们，高兴！ (a bare 高兴 without 很, which comes in group 4), 对不起，请问！, 我见他。, 我们再见他吧。, 你高兴一点儿。, 我好一点儿。 and 小朋友不是学生。 Set reviewedBy and reviewedOn on each group once read; correct whatever sounds wrong.
   - acceptance:
@@ -363,7 +362,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the coverage page's review list no longer names them
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
-  - notes: TODO-6948 (2026-12-07, sbs-c) rewrote the stories and story questions of groups 1 to 15 as 15 to 20 line graded dialogues and narratives with speakers; the full text is in examples/apps/hsk1_tutor/docs/review/stories-2026-12.md and waits for the same reader.
+  - notes: TODO-6948 (2026-12-07, sbs-c) rewrote the stories and story questions of groups 1 to 15 as 15 to 20 line graded dialogues and narratives with speakers; the full text is in apps/hsk1_tutor/docs/review/stories-2026-12.md and waits for the same reader.
 
 - [ ] TODO-6888: A native speaker reads the contrast pairs, usage notes and templates of 2026-12-07
   - owner: human
@@ -372,26 +371,26 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - created_at: 2026-12-07
   - phase: HSK 1 tutor content gaps
   - parallel_track: hsk1-tutor
-  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report. sbs-a TODO-6965 commit: /characters component index and part drill, per-learner recognition character tracking. sbs-a d718c93d0 (2026-12-08): 你们都是真好朋友！ in group very-also-all is now 你们都是好朋友！. sbs-a TODO-6966 commit (2026-12-08): assessment scenarios SC3 and SC4 (course/items_reading.json) and 10 medium-band lines in groups greetings and people; full text with glosses in examples/apps/hsk1_tutor/docs/review/content-2026-12.md. sbs-a TODO-6952 commit (2026-12-08): 33 templates (course/templates.json, T-pronoun-at-home to T-tomorrow-do), 14 difficulty-4 check items, the C2-c1, C2-r1 and L2-w2 fixes and imageFillers for 11 actions with no picture; every template fill and item is in the same review file. sbs-a TODO-6953 commit (2026-12-08): 23 register notes in course/usage.json (岁 to 没事) and 20 confusable groups in course/confusables.json (午 牛 to 有 友), listed in the same review file. sbs-c TODO-6964 commit (2026-12-08): 12 everyday reading pieces (chats, a card, signs, a menu, timetables, a weather report) in course/artifacts.json; every piece with its English gloss, questions and answers is in examples/apps/hsk1_tutor/docs/review/artifacts-2026-12.md. sbs-b TODO-6950 commit (2026-12-08): 7 text conversations in course/roleplays.json (RP-classmate to RP-dinner), every turn, accepted answer and gloss in examples/apps/hsk1_tutor/docs/review/roleplay-2026-12.md. sbs-b TODO-6951 commit (2026-12-08): 8 more conversations (RP-trip to RP-baozi) in the same file and review sheet.
+  - scope: 140 contrast pairs (course/groups.json, groups 6 to 29), 4 comparisons and 10 usage notes (course/usage.json: ta-tamen, wo-women, youxie-yixie, bian; 大家 它 这个 这些 那些 外边 口 些 遍 真) and 10 templates (course/templates.json, T-speak-language to T-class-today) were written without a native reader. TODO-6716 covers the group sentences, stories and questions, not the contrast pairs or the templates. Points to judge first: 这个歌很好 (首 is not a course word), 他们一半是学生, 现在很早, 我女儿两岁 and the 这个书 note. TODO-6946 (2026-12-07, sbs-a) adds 41 items and lessons 26 to 31 in course/items_sentence.json, items_reading.json and lessons.json and 309 grammar tags on group lines; its new sentences are listed in that commit's report and wait for the same reader. TODO-6947 (2026-12-07, sbs-a) adds 19 items and lessons 32 and 33 and 2066 rule-derived grammar tags (the same caveat as TODO-6612); its new sentences are listed in that commit's report. sbs-a TODO-6965 commit: /characters component index and part drill, per-learner recognition character tracking. sbs-a d718c93d0 (2026-12-08): 你们都是真好朋友！ in group very-also-all is now 你们都是好朋友！. sbs-a TODO-6966 commit (2026-12-08): assessment scenarios SC3 and SC4 (course/items_reading.json) and 10 medium-band lines in groups greetings and people; full text with glosses in apps/hsk1_tutor/docs/review/content-2026-12.md. sbs-a TODO-6952 commit (2026-12-08): 33 templates (course/templates.json, T-pronoun-at-home to T-tomorrow-do), 14 difficulty-4 check items, the C2-c1, C2-r1 and L2-w2 fixes and imageFillers for 11 actions with no picture; every template fill and item is in the same review file. sbs-a TODO-6953 commit (2026-12-08): 23 register notes in course/usage.json (岁 to 没事) and 20 confusable groups in course/confusables.json (午 牛 to 有 友), listed in the same review file. sbs-c TODO-6964 commit (2026-12-08): 12 everyday reading pieces (chats, a card, signs, a menu, timetables, a weather report) in course/artifacts.json; every piece with its English gloss, questions and answers is in apps/hsk1_tutor/docs/review/artifacts-2026-12.md. sbs-b TODO-6950 commit (2026-12-08): 7 text conversations in course/roleplays.json (RP-classmate to RP-dinner), every turn, accepted answer and gloss in apps/hsk1_tutor/docs/review/roleplay-2026-12.md. sbs-b TODO-6951 commit (2026-12-08): 8 more conversations (RP-trip to RP-baozi) in the same file and review sheet.
   - acceptance:
-    - every pair, note and template is read, wrong lines are corrected or removed, and the reader is named in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md
+    - every pair, note and template is read, wrong lines are corrected or removed, and the reader is named in apps/hsk1_tutor/docs/Hsk1ContentGaps.md
   - stop_rule: the content of 2026-12-07 only.
-  - repro: `git log --oneline -- examples/apps/hsk1_tutor/course/groups.json examples/apps/hsk1_tutor/course/usage.json examples/apps/hsk1_tutor/course/templates.json` shows the three commits of 2026-12-07; no field records a reader.
+  - repro: `git log --oneline -- apps/hsk1_tutor/course/groups.json apps/hsk1_tutor/course/usage.json apps/hsk1_tutor/course/templates.json` shows the three commits of 2026-12-07; no field records a reader.
 
 - [ ] TODO-6716: A native speaker reads word groups 6 to 29 and fills reviewed_by
   - owner: human
   - status: deferred
   - deferred_reason: needs a native speaker of Mandarin; the groups' content is written (TODO-6561, TODO-6706 to TODO-6709)
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 5; follow-up of TODO-6563)
+  - phase: HSK 1 tutor content gaps (apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 5; follow-up of TODO-6563)
   - parallel_track: hsk1-tutor
   - scope: TODO-6563 says later groups get their own review leaf. When groups 6 to 29 are written, a native speaker reads their sentences, stories and questions, the usage notes of TODO-6713 and TODO-6714 and the sentence tags (TODO-6612), corrects what sounds wrong and sets reviewedBy and reviewedOn on each group.
   - acceptance:
     - reviewedBy and reviewedOn are set for groups 6 to 29, or each correction is made
   - stop_rule: groups 6 to 29; do not start before their content is complete.
-  - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
-  - notes: TODO-6948 (2026-12-07, sbs-c) rewrote the stories and story questions of groups 1 to 15 as 15 to 20 line graded dialogues and narratives with speakers; the full text is in examples/apps/hsk1_tutor/docs/review/stories-2026-12.md and waits for the same reader.
-  - notes: TODO-6949 (2026-12-08, sbs-c) replaced the stories of groups 16 to 29 with graded dialogues and narratives of 16 to 20 lines and 4 or 5 questions; their full text and the points to judge first are in examples/apps/hsk1_tutor/docs/review/stories-2026-12.md.
+  - repro: `python3 apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
+  - notes: TODO-6948 (2026-12-07, sbs-c) rewrote the stories and story questions of groups 1 to 15 as 15 to 20 line graded dialogues and narratives with speakers; the full text is in apps/hsk1_tutor/docs/review/stories-2026-12.md and waits for the same reader.
+  - notes: TODO-6949 (2026-12-08, sbs-c) replaced the stories of groups 16 to 29 with graded dialogues and narratives of 16 to 20 lines and 4 or 5 questions; their full text and the points to judge first are in apps/hsk1_tutor/docs/review/stories-2026-12.md.
 
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human
@@ -403,7 +402,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
-  - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
+  - repro: `grep patterns apps/hsk1_tutor/course/items_sentence.json | head`.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human
@@ -567,10 +566,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a library built once is not regenerated when only its consumer changes, and the link of the final executable is a real link
   - stop_rule: tracker; the work is in TODO-6275, TODO-6276 and TODO-6277.
   - notes: split 2026-11-26 into a measurement, an `optexe` leaf and a native leaf, as the owner's 2026-11-22 decision orders (A done as TODO-6174; B only if a real library measures more than 1 s of back-end compile; C not before B).
-  - measured: 2026-11-21 (release build, macOS arm64; numbers in docs/roadmap/todo_log.md under TODO-5932). `--emit=optexe` of an empty `main` takes 0.91 s, of which the front end is 0.02 s (69M instructions) and `clang++` parsing the runtime preamble's standard headers alone is 0.64 s (`-fsyntax-only`); a program of 24k generated lines (examples/apps/http_hello) takes 4.18 s, 1.29 s of it the front end (14.6G instructions) and about 2.9 s the C++ compile and link. So the back end is 98 percent of a small program (a fixed cost every translation unit pays) and about 70 percent of an http-sized one. The emitter writes one translation unit with the runtime in an unnamed namespace, passing the runtime as `Rt &rt` (compiler/backends/opt_cpp/src/IrToOptCppRuntime.h), so a library unit could share it; a string table, host import declarations and struct layouts are per unit, and the optimizer's inlining across the library boundary is lost. The native back end writes executables directly (compiler/backends/native/src/NativeEmitterMachO.cpp, NativeEmitterElf.cpp) and has no object writer.
+  - measured: 2026-11-21 (release build, macOS arm64; numbers in docs/roadmap/todo_log.md under TODO-5932). `--emit=optexe` of an empty `main` takes 0.91 s, of which the front end is 0.02 s (69M instructions) and `clang++` parsing the runtime preamble's standard headers alone is 0.64 s (`-fsyntax-only`); a program of 24k generated lines (apps/http_hello) takes 4.18 s, 1.29 s of it the front end (14.6G instructions) and about 2.9 s the C++ compile and link. So the back end is 98 percent of a small program (a fixed cost every translation unit pays) and about 70 percent of an http-sized one. The emitter writes one translation unit with the runtime in an unnamed namespace, passing the runtime as `Rt &rt` (compiler/backends/opt_cpp/src/IrToOptCppRuntime.h), so a library unit could share it; a string table, host import declarations and struct layouts are per unit, and the optimizer's inlining across the library boundary is lost. The native back end writes executables directly (compiler/backends/native/src/NativeEmitterMachO.cpp, NativeEmitterElf.cpp) and has no object writer.
   - options_to_decide: (A) cut the fixed cost first, without libraries: a precompiled header of the runtime preamble (measured: an empty `main` 0.70 s to 0.39 s), which every optexe and `exe` compile gains and which needs no library ABI. (B) optexe only: a library carries a C++ unit emitted from its own IR (roots with external linkage, names from their paths), the consumer unit declares them, a cache of the object files keyed by archive hash, compiler build id and flags; costs at least one translation unit of compile per library (0.4 s with the header above) and the loss of cross-library inlining, so it pays only for a library whose body is large. (C) native: an object writer for Mach-O and ELF plus a system linker step, also giving C callers an `.a`; large, and only after B proves out.
   - decision: 2026-11-22 (owner): option A first: TODO-6174 (precompiled header or trimmed includes), which every optexe and `exe` compile gains. B (a C++ unit per library) only if a real library measures more than 1 s of back-end compile of a typical program; C not before B. This block stays deferred until that measurement exists.
-  - decision: 2026-11-26 (TODO-6275, numbers in docs/roadmap/todo_log.md under TODO-5932): B does not pay yet. Of the 1.63 s CPU C++ compile of examples/apps/http_hello (27k generated lines, with the precompiled header) the 41 `/std/http*` functions are 0.55 to 0.6 s (35 percent; their own unit with a copy of the runtime is 1.0 to 1.08 s, and the two units together 2.3 to 2.8 s against 1.63 s as one), under the owner's 1 s trigger. Deferred, not dropped: it is reopened when a library measures above 1 s of its own functions.
+  - decision: 2026-11-26 (TODO-6275, numbers in docs/roadmap/todo_log.md under TODO-5932): B does not pay yet. Of the 1.63 s CPU C++ compile of apps/http_hello (27k generated lines, with the precompiled header) the 41 `/std/http*` functions are 0.55 to 0.6 s (35 percent; their own unit with a copy of the runtime is 1.0 to 1.08 s, and the two units together 2.3 to 2.8 s against 1.63 s as one), under the owner's 1 s trigger. Deferred, not dropped: it is reopened when a library measures above 1 s of its own functions.
 
 - [ ] TODO-6276: `optexe` libraries carry a C++ unit
   - owner: ai
@@ -713,7 +712,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - acceptance:
     - `rg -l 'findSemanticProduct|semanticProgramResolve|SemanticProductIndex' compiler/ir/lowerer` prints nothing
     - `IrLowerer::lower` takes no `SemanticProgram *` and has no fallback AST type, overload or template re-inference
-    - the six `examples/apps` are byte-identical before and after
+    - the six `apps` are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs and the coverage validators only.
 
@@ -729,7 +728,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - scope: Last step of TODO-6859. After the family leaves, the remaining readers of `Program`/`SemanticProgram` facts in `compiler/ir/lowerer/` (`rg -l 'semanticProgram|SemanticProductIndex' compiler/ir/lowerer`, 153 files when this was filed) are moved to HIR reads in the same way, and the `IrLowerer::lower` signature loses the `SemanticProgram *` and the AST inference inputs.
   - acceptance:
     - `IrLowerer::lower` takes `const HirModule &` and has no fallback AST type, overload or template re-inference
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `examples/apps` are byte-identical before and after
+    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `apps` are byte-identical before and after
     - `rg -l 'findSemanticProduct|semanticProgramResolve' compiler/ir/lowerer` prints nothing
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
@@ -993,20 +992,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
   - notes: split 2026-12-12 into TODO-7493 (pthread init calls), TODO-7494 (`pthread_self` lock token, held with TODO-7495) and TODO-7495 (the shared runtime library, blocked on a decision on how the executable reaches it). TODO-7493 landed.
-
-- [~] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-19
-  - created_at: 2026-12-06
-  - phase: Repo architecture moonshot — Phase 1 (domain decoupling)
-  - parallel_track: repo-architecture
-  - scope: `examples/` currently mixes small runnable language samples with full standalone applications (`examples/apps/{text_editor,hsk1_tutor,todo_web,hello_button,http_hello,web_app}`) and 63 negative compiler test cases (`examples/borrow_checker_negative/`). Move `examples/apps/*` to self-contained top-level `apps/*` via `git mv` (coordinating with `TODO-6869` so each app owns its own `docs/`, `scripts/`, and `assets/`), and move `examples/borrow_checker_negative/` under `tests/fixtures/borrow_checker_negative/` (or `tests/negative/`), updating all CMake/test/script/doc path references.
-  - acceptance:
-    - showcase apps live under top-level `apps/` with no stale `examples/apps/` references in build, tests, or scripts
-    - `examples/borrow_checker_negative/` lives under `tests/` and all borrow-checker negative tests still execute and pass
-    - `scripts/checks/check_spec_docs.py` and `./scripts/compile.sh --release` pass cleanly
-  - stop_rule: directory relocation and path updates only; no app or compiler behavior changes.
 
 - [ ] TODO-7334: Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant
   - owner: ai

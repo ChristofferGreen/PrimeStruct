@@ -17,7 +17,7 @@ namespace headless = primec::ui::headless;
 using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
-// File > Reload of the editor (examples/apps/text_editor/main.prime): the current tab reads its file again from disk.
+// File > Reload of the editor (apps/text_editor/main.prime): the current tab reads its file again from disk.
 // Opening a file that a tab already holds checks it against the disk the same way.
 // Every case runs the editor on the VM and again as the compiled programs (the mirror).
 TEST_SUITE_BEGIN("primestruct.ui.editor_reload");
@@ -33,8 +33,7 @@ Script compileEditor() {
   static const Script compiled = [] {
     ScriptEngine engine;
     primec::ui::bindNativeUi(engine);
-    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
-                              "/examples/apps/text_editor/main.prime");
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/text_editor/main.prime");
   }();
   REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
   return compiled;

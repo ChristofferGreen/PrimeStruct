@@ -6,7 +6,7 @@ import /std/ui/native/*
 //
 //   primestruct_app examples/native_ui/hello_button.prime
 //
-// The handler has the same type as the web button's in examples/apps/hello_button/main.prime, so the same closure
+// The handler has the same type as the web button's in apps/hello_button/main.prime, so the same closure
 // could be attached to either.
 
 // The app's state: the button, whose title shows the latest greeting.

@@ -541,18 +541,18 @@ add_test(
 )
 set_tests_properties(PrimeStruct_native_runtime_blob_self_test PROPERTIES TIMEOUT 60)
 
-# TODO-6469: the StepByStep word pictures (examples/apps/hsk1_tutor/course/images/*.svg) are small inert SVG files that
+# TODO-6469: the StepByStep word pictures (apps/hsk1_tutor/course/images/*.svg) are small inert SVG files that
 # the vocabulary names, and their contact sheet is current.
 add_test(
   NAME PrimeStruct_hsk1_images
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_images.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/hsk1_tutor/scripts/check_hsk1_images.py
 )
 set_tests_properties(PrimeStruct_hsk1_images PROPERTIES TIMEOUT 60)
-# The StepByStep course data (examples/apps/hsk1_tutor/course/*.json): every file parses, ids are unique and references
+# The StepByStep course data (apps/hsk1_tutor/course/*.json): every file parses, ids are unique and references
 # resolve. It replaced the VM check programs on 2026-12-04 (owner's decision: fast JSON checks only).
 add_test(
   NAME PrimeStruct_hsk1_course
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_course.py)
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/apps/hsk1_tutor/scripts/check_hsk1_course.py)
 set_tests_properties(PrimeStruct_hsk1_course PROPERTIES TIMEOUT 60)
 # TODO-6995, TODO-6998, TODO-7018: the compiled StepByStep checks. One entry builds engine_check_native (primec
 # --emit=optcpp and clang++ -O0, about a minute alone; a stamp of the inputs skips an unchanged build, and clang++ is
@@ -567,7 +567,7 @@ foreach(primestructHsk1Action build course engine)
     set(primestructHsk1Timeout 600)
   endif()
   primestructWatchedCommand(testCommand ${primestructHsk1Timeout} ${Python3_EXECUTABLE}
-            ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_native.py
+            ${CMAKE_SOURCE_DIR}/apps/hsk1_tutor/scripts/check_hsk1_native.py
             --primec $<TARGET_FILE:primec> --build-dir ${PRIMESTRUCT_HSK1_NATIVE_DIR} ${primestructHsk1Action})
   add_test(NAME PrimeStruct_hsk1_native_${primestructHsk1Action} COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_hsk1_native_${primestructHsk1Action} PROPERTIES TIMEOUT ${primestructHsk1Timeout})
@@ -576,7 +576,7 @@ set_tests_properties(PrimeStruct_hsk1_native_build PROPERTIES FIXTURES_SETUP hsk
 set_tests_properties(PrimeStruct_hsk1_native_course PrimeStruct_hsk1_native_engine PROPERTIES FIXTURES_REQUIRED hsk1_native)
 # TODO-6999: builds the StepByStep app (main.prime, optcpp and clang++ -O0, stamped as above), starts it on a free loopback port with a scratch DATA_DIR and checks its core routes, then stops it.
 primestructWatchedCommand(testCommand 1800 ${Python3_EXECUTABLE}
-          ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_routes.py
+          ${CMAKE_SOURCE_DIR}/apps/hsk1_tutor/scripts/check_hsk1_routes.py
           --primec $<TARGET_FILE:primec> --build-dir ${CMAKE_BINARY_DIR}/.primec_test_scratch/hsk1_routes)
 add_test(NAME PrimeStruct_hsk1_routes COMMAND ${testCommand})
 set_tests_properties(PrimeStruct_hsk1_routes PROPERTIES TIMEOUT 1800)

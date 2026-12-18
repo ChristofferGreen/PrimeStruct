@@ -302,10 +302,9 @@ TEST_CASE("emit-outline publishes [pure] and the transform lowers to the same IR
   CHECK_FALSE(readFile(irPlain).empty());
 }
 
-TEST_CASE("emit-outline of examples/apps/todo_web matches the golden") {
-  checkOutlineGolden(repoRoot() / "examples" / "apps" / "todo_web" / "main.prime",
-                     "todo_web",
-                     "todo_web.outline.json");
+TEST_CASE("emit-outline of apps/todo_web matches the golden") {
+  checkOutlineGolden(
+      repoRoot() / "apps" / "todo_web" / "main.prime", "todo_web", "todo_web.outline.json");
 }
 
 TEST_CASE("a file of an outline's program folder that changes during the run is reported") {

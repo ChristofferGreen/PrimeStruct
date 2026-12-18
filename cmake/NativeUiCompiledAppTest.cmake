@@ -127,7 +127,7 @@ endif()
 endif()
 
 if(PART MATCHES "^(all|editor_build)$")
-build_app("${SOURCE_DIR}/examples/apps/text_editor/main.prime" EditorNative)
+build_app("${SOURCE_DIR}/apps/text_editor/main.prime" EditorNative)
 
 # WebKit is loaded when a preview turns on, never linked: neither the compiled editor nor the AppKit dylib
 # lists it, so a session that does not preview pays nothing for it.
@@ -240,7 +240,7 @@ if(PART MATCHES "^(all|bundle)$")
 unset(ENV{PS_NO_WARMUP})
 execute_process(
   COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh" --native
-          "${SOURCE_DIR}/examples/apps/text_editor/main.prime" NativeBundle "${WORK_DIR}" "${BUILD_DIR}"
+          "${SOURCE_DIR}/apps/text_editor/main.prime" NativeBundle "${WORK_DIR}" "${BUILD_DIR}"
   RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
 if(NOT rc EQUAL 0)
   message(FATAL_ERROR "native bundle failed (${rc}): ${out}${err}")

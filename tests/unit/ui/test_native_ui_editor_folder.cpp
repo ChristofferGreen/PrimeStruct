@@ -19,7 +19,7 @@ namespace headless = primec::ui::headless;
 using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
-// File > Open Folder... of the editor (examples/apps/text_editor/main.prime): the folder as a file tree beside the tabs,
+// File > Open Folder... of the editor (apps/text_editor/main.prime): the folder as a file tree beside the tabs,
 // watched for changes. Every case runs the editor on the VM and again as the compiled programs (the mirror).
 TEST_SUITE_BEGIN("primestruct.ui.editor_folder");
 
@@ -35,8 +35,7 @@ Script compileEditor() {
   static const Script compiled = [] {
     ScriptEngine engine;
     primec::ui::bindNativeUi(engine);
-    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
-                              "/examples/apps/text_editor/main.prime");
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/text_editor/main.prime");
   }();
   REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
   return compiled;

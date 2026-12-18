@@ -36,7 +36,7 @@ the program, and the UI programs stop at their first host call because `primevm`
 | --- | --- | --- |
 | 3-line program (`benchmarks/startup/small.prime`) | 266 bytes | 14 ms |
 | `examples/native_ui/hello_button.prime` (medium) | 203,265 bytes | 14 ms |
-| `examples/apps/text_editor/main.prime` (the large app) | 901,880 bytes | 18 ms |
+| `apps/text_editor/main.prime` (the large app) | 901,880 bytes | 18 ms |
 | PNG reader (`benchmarks/startup/png.prime`) | 366,115 bytes | 15 ms |
 
 The table of 2026-10-08 above lists 12.7 MB for the PNG decoder; the same program with the VM lowering target and the
@@ -476,7 +476,7 @@ the same call logs.
 
 ## 6. The text editor example
 
-`examples/apps/text_editor/main.prime` is a single-window plain-text editor:
+`apps/text_editor/main.prime` is a single-window plain-text editor:
 
 - **File menu:** New, Open… (⌘O), Save (⌘S), Save As… (⇧⌘S), Reload (reads the current tab's file again from disk; with unsaved edits it first asks Reload or Cancel, is greyed for a tab with no file, and says so when the file cannot be read; `ps_ui_menu_set_enabled` greys the item), Close (⌘W). **Edit menu:** the standard items.
 - The window title is the file name (or `Untitled`), and the window shows the platform's unsaved-changes marker once
@@ -705,7 +705,7 @@ Hand checks on a Mac (typing, shortcuts, real panels, cursor stepping over graph
   whose Liquid Glass backdrop does not draw offscreen, so the picture draws a rounded backdrop and then each real
   menu row (`NSContextMenuItemView`) on it: the text, shortcuts and separators are AppKit's own rendering, the
   backdrop is ours. Example: `PRIMESTRUCT_UI_OPEN=$PWD/tests/fixtures/ui/screenshot/showcase.prime
-  PRIMESTRUCT_UI_MENU=File PRIMESTRUCT_UI_SNAPSHOT=/path/out.png primestruct_app examples/apps/text_editor/main.prime`.
+  PRIMESTRUCT_UI_MENU=File PRIMESTRUCT_UI_SNAPSHOT=/path/out.png primestruct_app apps/text_editor/main.prime`.
   The editor's menu structure is asserted exactly by the headless gate; the picture is a visual check.
   `PRIMESTRUCT_UI_TRACE=1` logs the document and styling calls to the unified log (subsystem `com.primestruct.ui`).
   `PRIMESTRUCT_UI_OPEN_PANEL=file` makes the Open panel answer with that path, and `PRIMESTRUCT_UI_TARGET_LAST=1`
@@ -826,7 +826,7 @@ step with it.
 window, including `.prime`; choosing another editor is the system's own way (Open With, Change All), which the declared types
 support.**
 
-- **What the app declares.** `examples/apps/text_editor/file_types.txt` lists the file types as `name|extensions|optional
+- **What the app declares.** `apps/text_editor/file_types.txt` lists the file types as `name|extensions|optional
   type identifier`: Plain text, Markdown, PrimeStruct source (`.prime`, with the exported identifier
   `org.primestruct.prime-source`), JSON, YAML, Configuration, C and C++, Shell scripts, Python, Web scripts and styles,
   and Logs. `scripts/packaging/bundle_macos_app.sh` turns the file next to a program into `CFBundleDocumentTypes` (ranked as an
@@ -975,7 +975,7 @@ that opens windows is an app of its own.
 **Goal (2026-12-01, TODO-6341, done 2026-12-02): File > Open Folder... shows a folder as a file tree beside the tabs.**
 The first step of the development mode of the editor (docs/architecture/AiWorkflowPlan.md section 4.1); the mode itself is TODO-6335.
 
-How it is read: the editor (`examples/apps/text_editor`) asks for a folder (`App.chooseFolder`, the panel of
+How it is read: the editor (`apps/text_editor`) asks for a folder (`App.chooseFolder`, the panel of
 `ps_ui_open_folder_panel`), shows it as a tree in a sidebar at the left of every tab, with the operating system's own
 file icons, and watches it (`App.watchFolder`).
 

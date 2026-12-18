@@ -353,8 +353,8 @@ first time, collected from real first attempts:
 - Check the spec and `docs/guides/CodeExamples.md` before deciding a feature is
   missing; if it really is, file it in `docs/roadmap/todo.md`.
 
-For a larger program, `examples/apps/` has web apps built on `/std/web`
-(`todo_web`, `hello_button`) and `examples/apps/hsk1_tutor`, a full
+For a larger program, `apps/` has web apps built on `/std/web`
+(`todo_web`, `hello_button`) and `apps/hsk1_tutor`, a full
 server-rendered app.
 
 ## What PrimeStruct Emphasizes

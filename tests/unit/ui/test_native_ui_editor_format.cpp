@@ -16,7 +16,7 @@ namespace headless = primec::ui::headless;
 using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
-// Run > Format Document of the editor's development mode (examples/apps/text_editor/main.prime, TODO-7141): the active
+// Run > Format Document of the editor's development mode (apps/text_editor/main.prime, TODO-7141): the active
 // tab's saved file is formatted by `primec --format` in a process, and the output replaces the text as one edit. The
 // headless backend starts no process: each start gets a scripted answer (the formatted text, or a failure with the
 // compiler's message). Every case runs the editor on the VM and again as the compiled programs (the mirror); no window is
@@ -36,8 +36,7 @@ Script compileEditor() {
   static const Script compiled = [] {
     ScriptEngine engine;
     primec::ui::bindNativeUi(engine);
-    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
-                              "/examples/apps/text_editor/main.prime");
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/text_editor/main.prime");
   }();
   REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
   return compiled;

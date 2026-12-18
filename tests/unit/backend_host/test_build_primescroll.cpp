@@ -1,4 +1,4 @@
-// examples/apps/text_editor/make.prime (TODO-5920) builds PrimeScroll the way scripts/packaging/build_native_app.sh does. The
+// apps/text_editor/make.prime (TODO-5920) builds PrimeScroll the way scripts/packaging/build_native_app.sh does. The
 // case runs `primec build --dry-run` on a copy of that folder and compares the graph with
 // tests/fixtures/build/primescroll_dry_run.golden.json, then checks the headless backend's link arguments. Nothing
 // is built: linking the editor needs the UI backend libraries.
@@ -42,7 +42,7 @@ TEST_CASE("the PrimeScroll make.prime prints the graph of the script's optexe bu
   const std::filesystem::path dir = primec::testing::testScratchDir("build_primescroll");
   std::filesystem::remove_all(dir);
   std::filesystem::create_directories(dir);
-  std::filesystem::copy_file(SourceDir + "/examples/apps/text_editor/make.prime", dir / "make.prime");
+  std::filesystem::copy_file(SourceDir + "/apps/text_editor/make.prime", dir / "make.prime");
 
   const std::string out = (dir / "dry_run.json").string();
   const int status = dryRun(dir.string(), "", out);
@@ -56,7 +56,7 @@ TEST_CASE("the PrimeScroll make.prime prints the graph of the script's optexe bu
   const std::string text = readFile(headless);
   CHECK(contains(
       text,
-      "\"link_args\":[\"-I../../../runtime/ui/include\",\"out_libs/libprimec_ui_headless_lib.a\","
+      "\"link_args\":[\"-I../../runtime/ui/include\",\"out_libs/libprimec_ui_headless_lib.a\","
       "\"out_libs/libprimec_ui_highlight_lib.a\"]"));
   CHECK_FALSE(contains(text, "-framework"));
 }
@@ -68,8 +68,7 @@ TEST_CASE(
   const std::filesystem::path dir = primec::testing::testScratchDir("build_primescroll_direct");
   std::filesystem::remove_all(dir);
   std::filesystem::create_directories(dir);
-  std::filesystem::copy_file(SourceDir + "/examples/apps/text_editor/make.prime",
-                             dir / "make.prime");
+  std::filesystem::copy_file(SourceDir + "/apps/text_editor/make.prime", dir / "make.prime");
 
   const std::string out = (dir / "direct.json").string();
   const int status = dryRun(dir.string(), "--option direct=true", out);

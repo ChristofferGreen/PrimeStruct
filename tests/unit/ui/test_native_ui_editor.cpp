@@ -23,7 +23,7 @@ using primec::embed::ScriptEngine;
 TEST_SUITE_BEGIN("primestruct.ui.editor");
 
 namespace {
-// Command ids of examples/apps/text_editor/main.prime: `AppHandlers` hands them out from 1000000
+// Command ids of apps/text_editor/main.prime: `AppHandlers` hands them out from 1000000
 // in the order the editor registers them (`EditorCommands`).
 constexpr int32_t CommandNew = 1000000;
 constexpr int32_t CommandOpen = 1000001;
@@ -44,8 +44,7 @@ Script compileEditor() {
   static const Script compiled = [] {
     ScriptEngine engine;
     primec::ui::bindNativeUi(engine);
-    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
-                              "/examples/apps/text_editor/main.prime");
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) + "/apps/text_editor/main.prime");
   }();
   REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
   return compiled;
@@ -501,7 +500,7 @@ constexpr uint64_t MakeDefaultButton = 29;
 constexpr uint64_t TabAfterSettings = 30; // a New command after the settings window: window 30, view 31
 constexpr int32_t CommandSettings = 1000006;
 
-// The file types of the headless backend (examples/apps/text_editor/file_types.txt) and the buttons of the Files tab.
+// The file types of the headless backend (apps/text_editor/file_types.txt) and the buttons of the Files tab.
 struct HeadlessFileType {
   const char *name;
   const char *extensions;

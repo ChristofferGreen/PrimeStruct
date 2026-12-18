@@ -39,7 +39,7 @@ speed baseline; `primestruct_cpp` is the old C++ emitter at `-O3` and is not):
 ## Startup (bytecode size and load time)
 
 `benchmarks/startup/` holds a 3-line program and the PNG reader; `scripts/dev/benchmark.sh` also compiles
-`examples/native_ui/hello_button.prime` (medium) and `examples/apps/text_editor/main.prime` (the large app) with
+`examples/native_ui/hello_button.prime` (medium) and `apps/text_editor/main.prime` (the large app) with
 `primec --emit=ir`. The `startup` rows record the bytecode size (`artifact_size_bytes`, deterministic apart from the
 length of the checkout path, and checked with `--size-regression-ratio`) and the mean time of `primevm file.psir` over
 `--runs`. The UI programs end at their first host call (exit code 3), which opens no window.

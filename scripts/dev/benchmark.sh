@@ -336,7 +336,7 @@ done
 # The size of the file and the time `primevm` takes to load and start it are recorded (benchmarks/startup/).
 STARTUP_SMALL_SRC="$ROOT_DIR/benchmarks/startup/small.prime"
 STARTUP_MEDIUM_SRC="$ROOT_DIR/examples/native_ui/hello_button.prime"
-STARTUP_LARGE_SRC="$ROOT_DIR/examples/apps/text_editor/main.prime"
+STARTUP_LARGE_SRC="$ROOT_DIR/apps/text_editor/main.prime"
 STARTUP_PNG_SRC="$ROOT_DIR/benchmarks/startup/png.prime"
 for startup in small medium large png; do
   case "$startup" in

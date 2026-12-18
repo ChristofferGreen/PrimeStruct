@@ -28,4 +28,4 @@ __pycache__/
 !stdlib/std/build_step/
 !tests/fixtures/build/
 **/.ps/cache/
-examples/apps/text_editor/out/
+apps/text_editor/out/

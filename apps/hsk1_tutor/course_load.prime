@@ -1,0 +1,947 @@
+// Turns the text of the HSK 1 tutor's JSON course files (apps/hsk1_tutor/course/) into the structs of
+// course_types.prime. A file that is not valid JSON or has an entry of the wrong shape stops the load with one readable
+// message that names the file and the entry ("items_location.json: entry 2 (L1-c2): field "prompt" is missing or not a
+// string"). The rules about what the data means (graph, vocabulary, tags) are course_validate_*.prime. This file does no
+// I/O, so the VM runs its checks: course_read_os.prime reads the files for the server, the checks read them with /std/file.
+//
+// Files (all in the folder): course.json {syllabus, branches, skills}, vocabulary.json, lessons.json, points.json, the
+// item banks items_sound.json, items_sentence.json, items_location.json, items_reading.json, placement.json, groups.json (an
+// object {complete, groups}, see course_types.prime WordGroup), characters.json (see CharacterEntry), slots.json and
+// approved_pairs.json (see SlotRule and ApprovedPair; the attested pairs are derived by course_pairs.prime). Each of the
+// others is one array of objects whose fields are strings (and, for lesson, difficulty and number, integers).
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The result of loading: the course, or the first problem found.
+[struct]
+CourseLoad() {
+  [bool mut] ok{false}
+  [String mut] error{String{}}
+  [Course mut] course{Course{}}
+}
+
+// The text of the twenty files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes`,
+// `confusables`, `path`, `taiwan`, `usage` and `artifacts` may stay empty: no rules, no templates, no traditional forms, no
+// notes, no everyday reading).
+[struct]
+CourseTexts() {
+  [String mut] course{String{}}
+  [String mut] vocabulary{String{}}
+  [String mut] lessons{String{}}
+  [String mut] points{String{}}
+  [String mut] sound{String{}}
+  [String mut] sentence{String{}}
+  [String mut] location{String{}}
+  [String mut] reading{String{}}
+  [String mut] placement{String{}}
+  [String mut] groups{String{}}
+  [String mut] characters{String{}}
+  [String mut] slots{String{}}
+  [String mut] approved{String{}}
+  [String mut] templates{String{}}
+  [String mut] traditional{String{}}
+  [String mut] scriptNotes{String{}}
+  [String mut] confusables{String{}}
+  [String mut] path{String{}}
+  [String mut] taiwan{String{}}
+  [String mut] usage{String{}}
+  [String mut] artifacts{String{}}
+  [String mut] roleplays{String{}}
+}
+
+// "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
+[String effects(heap_alloc)]
+entry_problem([Document] doc, [i32] entry, [StringView] file, [i32] index, [StringView] problem) {
+  [String mut] text{file.toOwned()}
+  text.append(": entry ")
+  text.appendI64(convert<i64>(index + 1))
+  [i32 mut] label{doc.get(entry, "id")}
+  if(!doc.isString(label)) {
+    label = doc.get(entry, "hanzi")
+  }
+  if(doc.isString(label) || doc.isNumber(doc.get(entry, "number"))) {
+    text.append(" (")
+    if(doc.isString(label)) {
+      text.appendBytes(doc.text(label).data, doc.text(label).count())
+    } else {
+      text.appendBytes(doc.text(doc.get(entry, "number")).data, doc.text(doc.get(entry, "number")).count())
+    }
+    text.append(")")
+  }
+  text.append(": ")
+  text.appendBytes(problem.data, problem.count())
+  return(text)
+}
+
+// Reads the string field `name` of `entry` into `out`. Does nothing once `error` is set, so a reader can read every field
+// and look at `error` once.
+[effects(heap_alloc)]
+read_text([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] index, [Reference<String> mut] out,
+          [Reference<String> mut] error) {
+  if(error.count() > 0) {
+    return()
+  }
+  [i32] node{doc.get(entry, textOf(name))}
+  if(!doc.isString(node)) {
+    [String mut] problem{stringFrom("field \"")}
+    problem.append(name)
+    problem.append("\" is missing or not a string")
+    error = entry_problem(doc, entry, file, index, problem.view())
+    return()
+  }
+  out = doc.text(node).toOwned()
+}
+
+// The string field `name` of `entry` into `out` when it is there; a missing field leaves `out` empty (an optional field).
+[effects(heap_alloc)]
+read_optional_text([Document] doc, [i32] entry, [string] name, [Reference<String> mut] out) {
+  [i32] node{doc.get(entry, textOf(name))}
+  if(doc.isString(node)) {
+    out = doc.text(node).toOwned()
+  }
+}
+
+// The integer field `name` of `entry` (0 and an `error` when it is missing). A result instead of a reference parameter:
+// a reference to a struct field of integer type does not write through (docs/todo.md, TODO-6431).
+[i32 effects(heap_alloc)]
+read_number([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  if(error.count() > 0) {
+    return(0)
+  }
+  [i32] node{doc.get(entry, textOf(name))}
+  if(!doc.isNumber(node)) {
+    [String mut] problem{stringFrom("field \"")}
+    problem.append(name)
+    problem.append("\" is missing or not a number")
+    error = entry_problem(doc, entry, file, index, problem.view())
+    return(0)
+  }
+  return(doc.asI32Or(node, 0))
+}
+
+// Parses the text of `file`; sets `error` when it is not valid JSON.
+[Document effects(heap_alloc)]
+parse_text([String] text, [StringView] file, [Reference<String> mut] error) {
+  if(error.count() > 0) {
+    return(Document{})
+  }
+  [Document] doc{parse(text.view())}
+  if(!doc.parsed()) {
+    error = file.toOwned()
+    error.append(": not valid JSON: ")
+    error.appendString(doc.describeError())
+    return(Document{})
+  }
+  return(doc)
+}
+
+// Whether `node` is an array of objects; sets `error` otherwise.
+[bool effects(heap_alloc)]
+need_list([Document] doc, [i32] node, [StringView] file, [Reference<String> mut] error) {
+  if(error.count() > 0) {
+    return(false)
+  }
+  if(!doc.isArray(node)) {
+    error = file.toOwned()
+    error.append(": must be a JSON array")
+    return(false)
+  }
+  for([i32 mut] n{0}; n < doc.count(node); ++n) {
+    if(!doc.isObject(doc.at(node, n))) {
+      error = entry_problem(doc, doc.at(node, n), file, n, textOf("is not a JSON object"))
+      return(false)
+    }
+  }
+  return(true)
+}
+
+[effects(heap_alloc)]
+read_syllabus([Document] doc, [i32] node, [StringView] file, [Reference<Syllabus> mut] out, [Reference<String> mut] error) {
+  if(!doc.isObject(node)) {
+    error = file.toOwned()
+    error.append(": \"syllabus\" must be an object")
+    return()
+  }
+  read_text(doc, node, "name", file, 0, out.name, error)
+  read_text(doc, node, "edition", file, 0, out.edition, error)
+  read_text(doc, node, "source", file, 0, out.source, error)
+  read_text(doc, node, "checked", file, 0, out.checked, error)
+  read_text(doc, node, "sampleSource", file, 0, out.sampleSource, error)
+  read_text(doc, node, "verification", file, 0, out.verification, error)
+  out.vocabularyTotal = read_number(doc, node, "vocabularyTotal", file, 0, error)
+}
+
+[vector<Branch> effects(heap_alloc)]
+read_branches([Document] doc, [i32] list, [StringView] file, [Reference<String> mut] error) {
+  [vector<Branch> mut] branches{vector<Branch>()}
+  if(!need_list(doc, list, file, error)) {
+    return(branches)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [Branch mut] branch{Branch{}}
+    read_text(doc, doc.at(list, n), "id", file, n, branch.id, error)
+    read_text(doc, doc.at(list, n), "name", file, n, branch.name, error)
+    branches.push(branch)
+  }
+  return(branches)
+}
+
+[vector<SkillNode> effects(heap_alloc)]
+read_skills([Document] doc, [i32] list, [StringView] file, [Reference<String> mut] error) {
+  [vector<SkillNode> mut] skills{vector<SkillNode>()}
+  if(!need_list(doc, list, file, error)) {
+    return(skills)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [SkillNode mut] skill{SkillNode{}}
+    read_text(doc, entry, "id", file, n, skill.id, error)
+    read_text(doc, entry, "branch", file, n, skill.branch, error)
+    read_text(doc, entry, "name", file, n, skill.name, error)
+    read_text(doc, entry, "prerequisites", file, n, skill.prerequisites, error)
+    read_text(doc, entry, "summary", file, n, skill.summary, error)
+    read_optional_text(doc, entry, "explain", skill.explainPrompt)
+    read_optional_text(doc, entry, "criteria", skill.explainCriteria)
+    read_optional_text(doc, entry, "model", skill.explainModel)
+    skills.push(skill)
+  }
+  return(skills)
+}
+
+[vector<VocabEntry> effects(heap_alloc)]
+read_vocabulary([Document] doc, [i32] list, [StringView] file, [Reference<String> mut] error) {
+  [vector<VocabEntry> mut] words{vector<VocabEntry>()}
+  if(!need_list(doc, list, file, error)) {
+    return(words)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [VocabEntry mut] word{VocabEntry{}}
+    read_text(doc, entry, "hanzi", file, n, word.hanzi, error)
+    read_text(doc, entry, "pinyin", file, n, word.pinyin, error)
+    read_text(doc, entry, "gloss", file, n, word.gloss, error)
+    read_text(doc, entry, "topic", file, n, word.topic, error)
+    read_optional_text(doc, entry, "categories", word.categories)
+    read_optional_text(doc, entry, "pos", word.pos)
+    read_text(doc, entry, "status", file, n, word.status, error)
+    read_optional_text(doc, entry, "illustration", word.illustration)
+    read_optional_text(doc, entry, "image", word.image)
+    read_optional_text(doc, entry, "imageAlt", word.imageAlt)
+    read_optional_text(doc, entry, "imageFillers", word.imageFillers)
+    words.push(word)
+  }
+  return(words)
+}
+
+[vector<Lesson> effects(heap_alloc)]
+read_lessons([Document] doc, [i32] list, [StringView] file, [Reference<String> mut] error) {
+  [vector<Lesson> mut] lessons{vector<Lesson>()}
+  if(!need_list(doc, list, file, error)) {
+    return(lessons)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [Lesson mut] lesson{Lesson{}}
+    lesson.number = read_number(doc, entry, "number", file, n, error)
+    read_text(doc, entry, "id", file, n, lesson.id, error)
+    read_text(doc, entry, "skill", file, n, lesson.skill, error)
+    read_text(doc, entry, "objective", file, n, lesson.objective, error)
+    read_text(doc, entry, "model", file, n, lesson.model, error)
+    read_text(doc, entry, "introduces", file, n, lesson.introduces, error)
+    read_text(doc, entry, "grammar", file, n, lesson.grammar, error)
+    lessons.push(lesson)
+  }
+  return(lessons)
+}
+
+[vector<SyllabusPoint> effects(heap_alloc)]
+read_points([Document] doc, [i32] list, [StringView] file, [Reference<String> mut] error) {
+  [vector<SyllabusPoint> mut] points{vector<SyllabusPoint>()}
+  if(!need_list(doc, list, file, error)) {
+    return(points)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [SyllabusPoint mut] point{SyllabusPoint{}}
+    read_text(doc, entry, "id", file, n, point.id, error)
+    read_text(doc, entry, "kind", file, n, point.kind, error)
+    read_text(doc, entry, "text", file, n, point.text, error)
+    read_text(doc, entry, "status", file, n, point.status, error)
+    read_optional_text(doc, entry, "skill", point.skill)
+    points.push(point)
+  }
+  return(points)
+}
+
+// Appends the items of one item-bank file to `items`.
+[effects(heap_alloc)]
+read_items([String] text, [string] name, [Reference<vector<Item>> mut] items, [Reference<String> mut] error) {
+  [StringView] file{textOf(name)}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  [i32] list{doc.root()}
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    items.push(Item{})
+    [i32] at{items.count() - 1}
+    read_text(doc, entry, "id", file, n, items[at].id, error)
+    read_text(doc, entry, "skill", file, n, items[at].skill, error)
+    read_text(doc, entry, "role", file, n, items[at].role, error)
+    read_optional_text(doc, entry, "form", items[at].form)
+    items[at].lesson = read_number(doc, entry, "lesson", file, n, error)
+    read_text(doc, entry, "modality", file, n, items[at].modality, error)
+    read_text(doc, entry, "format", file, n, items[at].format, error)
+    items[at].difficulty = read_number(doc, entry, "difficulty", file, n, error)
+    read_text(doc, entry, "scoring", file, n, items[at].scoring, error)
+    read_text(doc, entry, "prompt", file, n, items[at].prompt, error)
+    read_text(doc, entry, "answers", file, n, items[at].answers, error)
+    read_text(doc, entry, "words", file, n, items[at].words, error)
+    read_text(doc, entry, "glossed", file, n, items[at].glossed, error)
+    read_text(doc, entry, "probed", file, n, items[at].probed, error)
+    read_text(doc, entry, "grammar", file, n, items[at].grammar, error)
+    read_text(doc, entry, "tasks", file, n, items[at].tasks, error)
+    read_text(doc, entry, "rationales", file, n, items[at].rationales, error)
+    read_optional_text(doc, entry, "script", items[at].script)
+    // The sentence tags of an item that has a sentence answer (apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6).
+    read_optional_text(doc, entry, "sentence", items[at].sentence)
+    read_optional_text(doc, entry, "targets", items[at].targets)
+    read_optional_text(doc, entry, "patterns", items[at].patterns)
+    read_optional_text(doc, entry, "band", items[at].band)
+    read_optional_text(doc, entry, "meaning", items[at].meaning)
+  }
+}
+
+// The array field `name` of `entry` as a list of objects; sets `error` when it is missing or not an array of objects.
+[bool effects(heap_alloc)]
+need_field_list([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  if(error.count() > 0) {
+    return(false)
+  }
+  if(!doc.isArray(doc.get(entry, textOf(name)))) {
+    [String mut] problem{stringFrom("field \"")}
+    problem.append(name)
+    problem.append("\" is missing or not an array")
+    error = entry_problem(doc, entry, file, index, problem.view())
+    return(false)
+  }
+  return(need_list(doc, doc.get(entry, textOf(name)), file, error))
+}
+
+// One sentence, story line or contrast line: the object `node`, the `index`-th entry of the array described by `where`.
+[GroupLine effects(heap_alloc)]
+read_group_line([Document] doc, [i32] node, [StringView] where, [i32] index, [Reference<String> mut] error) {
+  [GroupLine mut] line{GroupLine{}}
+  read_text(doc, node, "text", where, index, line.text, error)
+  read_text(doc, node, "words", where, index, line.words, error)
+  read_text(doc, node, "meaning", where, index, line.meaning, error)
+  read_optional_text(doc, node, "targets", line.targets)
+  read_optional_text(doc, node, "patterns", line.patterns)
+  read_optional_text(doc, node, "band", line.band)
+  read_optional_text(doc, node, "kind", line.kind)
+  read_optional_text(doc, node, "speaker", line.speaker)
+  line.difficulty = convert<i32>(doc.asI64Or(doc.get(node, textOf("difficulty")), 0))
+  return(line)
+}
+
+// The sentences or story lines in the array field `name` of the group `entry`.
+[vector<GroupLine> effects(heap_alloc)]
+read_group_lines([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<GroupLine> mut] lines{vector<GroupLine>()}
+  if(!need_field_list(doc, entry, name, file, index, error)) {
+    return(lines)
+  }
+  [i32] list{doc.get(entry, textOf(name))}
+  [String mut] where{file.toOwned()}
+  where.append(" (")
+  where.append(name)
+  where.append(")")
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    lines.push(read_group_line(doc, doc.at(list, n), where.view(), n, error))
+  }
+  return(lines)
+}
+
+// The contrast pairs in the optional array field "contrasts" of the group `entry`: objects {word, a, b} whose `a` and `b`
+// are lines (TODO-6556). A group without the field has none.
+[vector<GroupContrast> effects(heap_alloc)]
+read_group_contrasts([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<GroupContrast> mut] pairs{vector<GroupContrast>()}
+  if(!doc.isArray(doc.get(entry, textOf("contrasts")))) {
+    return(pairs)
+  }
+  if(!need_field_list(doc, entry, "contrasts", file, index, error)) {
+    return(pairs)
+  }
+  [i32] list{doc.get(entry, textOf("contrasts"))}
+  [String mut] where{file.toOwned()}
+  where.append(" (contrasts)")
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [GroupContrast mut] pair{GroupContrast{}}
+    read_text(doc, doc.at(list, n), "word", where.view(), n, pair.word, error)
+    pair.a = read_group_line(doc, doc.get(doc.at(list, n), textOf("a")), where.view(), n, error)
+    pair.b = read_group_line(doc, doc.get(doc.at(list, n), textOf("b")), where.view(), n, error)
+    pairs.push(pair)
+  }
+  return(pairs)
+}
+
+// The comprehension questions in the array field "questions" of the group `entry`.
+[vector<GroupQuestion> effects(heap_alloc)]
+read_group_questions([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}
+  if(!need_field_list(doc, entry, "questions", file, index, error)) {
+    return(questions)
+  }
+  [i32] list{doc.get(entry, textOf("questions"))}
+  [String mut] where{file.toOwned()}
+  where.append(" (questions)")
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [GroupQuestion mut] question{GroupQuestion{}}
+    read_text(doc, doc.at(list, n), "id", where.view(), n, question.id, error)
+    read_text(doc, doc.at(list, n), "kind", where.view(), n, question.kind, error)
+    read_text(doc, doc.at(list, n), "prompt", where.view(), n, question.prompt, error)
+    read_text(doc, doc.at(list, n), "options", where.view(), n, question.options, error)
+    read_text(doc, doc.at(list, n), "answers", where.view(), n, question.answers, error)
+    read_text(doc, doc.at(list, n), "words", where.view(), n, question.words, error)
+    read_text(doc, doc.at(list, n), "why", where.view(), n, question.why, error)
+    questions.push(question)
+  }
+  return(questions)
+}
+
+// Reads artifacts.json, an object {artifacts: [{id, region, kind, title, place, lines, questions}]}, into `course`.
+[effects(heap_alloc)]
+read_artifacts([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("artifacts.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(error.count() > 0) {
+    return()
+  }
+  [i32] list{doc.get(doc.root(), textOf("artifacts"))}
+  if(!need_list(doc, list, file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [ReadingArtifact mut] piece{ReadingArtifact{}}
+    read_text(doc, entry, "id", file, n, piece.id, error)
+    read_text(doc, entry, "region", file, n, piece.region, error)
+    read_text(doc, entry, "kind", file, n, piece.kind, error)
+    read_text(doc, entry, "title", file, n, piece.title, error)
+    read_text(doc, entry, "place", file, n, piece.place, error)
+    piece.lines = read_group_lines(doc, entry, "lines", file, n, error)
+    piece.questions = read_group_questions(doc, entry, file, n, error)
+    course.artifacts.push(piece)
+  }
+}
+
+[vector<WordGroup> effects(heap_alloc)]
+read_groups([Document] doc, [i32] list, [StringView] file, [Reference<String> mut] error) {
+  [vector<WordGroup> mut] groups{vector<WordGroup>()}
+  if(!need_list(doc, list, file, error)) {
+    return(groups)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [WordGroup mut] group{WordGroup{}}
+    read_text(doc, entry, "id", file, n, group.id, error)
+    read_text(doc, entry, "title", file, n, group.title, error)
+    read_text(doc, entry, "goal", file, n, group.goal, error)
+    read_text(doc, entry, "batches", file, n, group.batches, error)
+    read_text(doc, entry, "requires", file, n, group.requires, error)
+    read_text(doc, entry, "skills", file, n, group.skills, error)
+    read_optional_text(doc, entry, "borrows", group.borrows)
+    read_text(doc, entry, "reviewedBy", file, n, group.reviewedBy, error)
+    read_text(doc, entry, "reviewedOn", file, n, group.reviewedOn, error)
+    [i32] done{doc.get(entry, textOf("contentComplete"))}
+    group.contentComplete = doc.isBool(done) && doc.boolValue(done)
+    group.sentences = read_group_lines(doc, entry, "sentences", file, n, error)
+    group.story = read_group_lines(doc, entry, "story", file, n, error)
+    group.questions = read_group_questions(doc, entry, file, n, error)
+    group.contrasts = read_group_contrasts(doc, entry, file, n, error)
+    groups.push(group)
+  }
+  return(groups)
+}
+
+// Reads characters.json, an array of {hanzi, kind, parts, hint, strokes}, into `course`.
+[effects(heap_alloc)]
+read_characters([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("characters.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [CharacterEntry mut] character{CharacterEntry{}}
+    read_text(doc, entry, "hanzi", file, n, character.hanzi, error)
+    read_text(doc, entry, "kind", file, n, character.kind, error)
+    read_text(doc, entry, "parts", file, n, character.parts, error)
+    read_text(doc, entry, "hint", file, n, character.hint, error)
+    character.strokes = read_number(doc, entry, "strokes", file, n, error)
+    course.characters.push(character)
+  }
+}
+
+// Reads groups.json, an object {"complete": true or false, "groups": [...]}, into `course`.
+[effects(heap_alloc)]
+read_group_file([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("groups.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(error.count() > 0) {
+    return()
+  }
+  if(!doc.isObject(doc.root())) {
+    error = file.toOwned()
+    error.append(": must be a JSON object with \"complete\" and \"groups\"")
+    return()
+  }
+  [i32] complete{doc.get(doc.root(), "complete")}
+  if(!doc.isBool(complete)) {
+    error = file.toOwned()
+    error.append(": field \"complete\" is missing or not true or false")
+    return()
+  }
+  course.groupsComplete = doc.boolValue(complete)
+  course.groups = read_groups(doc, doc.get(doc.root(), "groups"), file, error)
+}
+
+// Reads slots.json, an array of {words, before, beforeNot, after, afterNot, beforeHint, afterHint, phrase} (only `words` is
+// required), into `course`.
+[effects(heap_alloc)]
+read_slots([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("slots.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [SlotRule mut] rule{SlotRule{}}
+    read_text(doc, entry, "words", file, n, rule.words, error)
+    read_optional_text(doc, entry, "before", rule.before)
+    read_optional_text(doc, entry, "beforeNot", rule.beforeNot)
+    read_optional_text(doc, entry, "after", rule.after)
+    read_optional_text(doc, entry, "afterNot", rule.afterNot)
+    read_optional_text(doc, entry, "beforeHint", rule.beforeHint)
+    read_optional_text(doc, entry, "afterHint", rule.afterHint)
+    read_optional_text(doc, entry, "phrase", rule.phrase)
+    course.slots.push(rule)
+  }
+}
+
+// Reads templates.json, an array of {id, frame, english, band, patterns, excluded, note} (`id`, `frame`, `english` and `band`
+// are required), into `course`.
+[effects(heap_alloc)]
+read_templates([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("templates.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [SentenceTemplate mut] row{SentenceTemplate{}}
+    read_text(doc, entry, "id", file, n, row.id, error)
+    read_text(doc, entry, "frame", file, n, row.frame, error)
+    read_text(doc, entry, "english", file, n, row.english, error)
+    read_text(doc, entry, "band", file, n, row.band, error)
+    read_optional_text(doc, entry, "patterns", row.patterns)
+    read_optional_text(doc, entry, "excluded", row.excluded)
+    read_optional_text(doc, entry, "note", row.note)
+    course.templates.push(row)
+  }
+}
+
+// Reads traditional.json, an object {source, words, characters, strokes}, into `course`: `words` are {hanzi, traditional,
+// taiwanWord} (`taiwanWord` may be missing), `characters` are {hanzi, traditional, others} and `strokes` are {traditional,
+// strokes}.
+[effects(heap_alloc)]
+read_traditional([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("traditional.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(error.count() > 0) {
+    return()
+  }
+  if(!doc.isObject(doc.root())) {
+    error = file.toOwned()
+    error.append(": must be a JSON object with \"words\" and \"characters\"")
+    return()
+  }
+  [i32] wordList{doc.get(doc.root(), "words")}
+  if(need_list(doc, wordList, file, error)) {
+    for([i32 mut] n{0}; n < doc.count(wordList); ++n) {
+      [i32] entry{doc.at(wordList, n)}
+      [TraditionalWord mut] row{TraditionalWord{}}
+      read_text(doc, entry, "hanzi", file, n, row.hanzi, error)
+      read_text(doc, entry, "traditional", file, n, row.traditional, error)
+      read_optional_text(doc, entry, "taiwanWord", row.taiwanWord)
+      course.traditionalWords.push(row)
+    }
+  }
+  [i32] characterList{doc.get(doc.root(), "characters")}
+  if(need_list(doc, characterList, file, error)) {
+    for([i32 mut] n{0}; n < doc.count(characterList); ++n) {
+      [i32] entry{doc.at(characterList, n)}
+      [TraditionalChar mut] row{TraditionalChar{}}
+      read_text(doc, entry, "hanzi", file, n, row.hanzi, error)
+      read_text(doc, entry, "traditional", file, n, row.traditional, error)
+      read_optional_text(doc, entry, "others", row.others)
+      course.traditionalChars.push(row)
+    }
+  }
+  [i32] strokeList{doc.get(doc.root(), "strokes")}
+  if(need_list(doc, strokeList, file, error)) {
+    for([i32 mut] n{0}; n < doc.count(strokeList); ++n) {
+      [i32] entry{doc.at(strokeList, n)}
+      [TraditionalStrokes mut] row{TraditionalStrokes{}}
+      read_text(doc, entry, "traditional", file, n, row.traditional, error)
+      row.strokes = read_number(doc, entry, "strokes", file, n, error)
+      course.traditionalStrokes.push(row)
+    }
+  }
+}
+
+// Reads script_notes.json, an array of {kind, note, id, simplified, traditional, chars} (`kind` and `note` are required), into
+// `course`.
+[effects(heap_alloc)]
+read_script_notes([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("script_notes.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [ScriptNote mut] row{ScriptNote{}}
+    read_text(doc, entry, "kind", file, n, row.kind, error)
+    read_text(doc, entry, "note", file, n, row.note, error)
+    read_optional_text(doc, entry, "id", row.id)
+    read_optional_text(doc, entry, "simplified", row.simplified)
+    read_optional_text(doc, entry, "traditional", row.traditional)
+    read_optional_text(doc, entry, "chars", row.chars)
+    course.scriptNotes.push(row)
+  }
+}
+
+// Reads taiwan.json, an array of {hanzi, kind, taiwan, pinyin, note} (`pinyin` may be missing), into `course`.
+[effects(heap_alloc)]
+read_taiwan([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("taiwan.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [TaiwanNote mut] row{TaiwanNote{}}
+    read_text(doc, entry, "hanzi", file, n, row.hanzi, error)
+    read_text(doc, entry, "kind", file, n, row.kind, error)
+    read_text(doc, entry, "taiwan", file, n, row.taiwan, error)
+    read_optional_text(doc, entry, "pinyin", row.pinyin)
+    read_text(doc, entry, "note", file, n, row.note, error)
+    course.taiwanNotes.push(row)
+  }
+}
+
+// Reads confusables.json, an array of {kind, chars, note}, into `course`.
+[effects(heap_alloc)]
+read_confusables([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("confusables.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [Confusable mut] row{Confusable{}}
+    read_text(doc, entry, "kind", file, n, row.kind, error)
+    read_text(doc, entry, "chars", file, n, row.chars, error)
+    read_text(doc, entry, "note", file, n, row.note, error)
+    course.confusables.push(row)
+  }
+}
+
+// Reads path.json, an array of {id, title, landscape, groups, gates}, into `course`; an entry may have a `side` object
+// {after, title, icon, link}: its side quest.
+[effects(heap_alloc)]
+read_path([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("path.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [PathRegion mut] row{PathRegion{}}
+    read_text(doc, entry, "id", file, n, row.id, error)
+    read_text(doc, entry, "title", file, n, row.title, error)
+    read_text(doc, entry, "landscape", file, n, row.landscape, error)
+    read_text(doc, entry, "groups", file, n, row.groups, error)
+    read_text(doc, entry, "gates", file, n, row.gates, error)
+    [i32] side{doc.get(entry, textOf("side"))}
+    if(doc.isObject(side)) {
+      read_text(doc, side, "after", file, n, row.sideAfter, error)
+      read_text(doc, side, "title", file, n, row.sideTitle, error)
+      read_text(doc, side, "icon", file, n, row.sideIcon, error)
+      read_text(doc, side, "link", file, n, row.sideLink, error)
+    }
+    course.pathRegions.push(row)
+  }
+}
+
+// The pairs of wrong and right sentences in the array field "mistakes" of the usage note `entry` (the field may be missing).
+[vector<UsageMistake> effects(heap_alloc)]
+read_usage_mistakes([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<UsageMistake> mut] pairs{vector<UsageMistake>()}
+  [i32] list{doc.get(entry, textOf("mistakes"))}
+  if(!doc.isArray(list)) {
+    return(pairs)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] item{doc.at(list, n)}
+    [UsageMistake mut] pair{UsageMistake{}}
+    read_text(doc, item, "wrong", file, index, pair.wrong, error)
+    read_text(doc, item, "wrongWords", file, index, pair.wrongWords, error)
+    read_text(doc, item, "right", file, index, pair.right, error)
+    read_text(doc, item, "rightWords", file, index, pair.rightWords, error)
+    read_text(doc, item, "why", file, index, pair.why, error)
+    pairs.push(pair)
+  }
+  return(pairs)
+}
+
+// Reads usage.json, an object {"compare": [{id, words, title, note}], "notes": [{word, mistakes, sound, register}]} (every
+// field of a note but `word` is optional), into `course`.
+[effects(heap_alloc)]
+read_usage([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("usage.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(error.count() > 0) {
+    return()
+  }
+  if(!doc.isObject(doc.root())) {
+    error = file.toOwned()
+    error.append(": must be a JSON object with \"compare\" and \"notes\"")
+    return()
+  }
+  [i32] compare{doc.get(doc.root(), "compare")}
+  if(!need_list(doc, compare, file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(compare); ++n) {
+    [i32] entry{doc.at(compare, n)}
+    [UsageCompare mut] row{UsageCompare{}}
+    read_text(doc, entry, "id", file, n, row.id, error)
+    read_text(doc, entry, "words", file, n, row.words, error)
+    read_text(doc, entry, "title", file, n, row.title, error)
+    read_text(doc, entry, "note", file, n, row.note, error)
+    course.usageCompare.push(row)
+  }
+  [i32] notes{doc.get(doc.root(), "notes")}
+  if(!need_list(doc, notes, file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(notes); ++n) {
+    [i32] entry{doc.at(notes, n)}
+    [UsageNote mut] row{UsageNote{}}
+    read_text(doc, entry, "word", file, n, row.word, error)
+    read_optional_text(doc, entry, "sound", row.sound)
+    read_optional_text(doc, entry, "register", row.registerNote)
+    row.mistakes = read_usage_mistakes(doc, entry, file, n, error)
+    course.usageNotes.push(row)
+  }
+}
+
+// Reads approved_pairs.json, an array of {left, right, note} (only `note` may be missing), into `course`.
+[effects(heap_alloc)]
+read_approved_pairs([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("approved_pairs.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [ApprovedPair mut] pair{ApprovedPair{}}
+    read_text(doc, entry, "left", file, n, pair.left, error)
+    read_text(doc, entry, "right", file, n, pair.right, error)
+    read_optional_text(doc, entry, "note", pair.note)
+    course.approvedPairs.push(pair)
+  }
+}
+
+// Builds the course from the text of its files. Stops at the first problem: `ok` is false and `error` names the file and
+// the entry.
+[CourseLoad effects(heap_alloc)]
+parse_course([CourseTexts] texts) {
+  [CourseLoad mut] loaded{CourseLoad{}}
+  [String mut] error{String{}}
+  [Document] courseDoc{parse_text(texts.course, textOf("course.json"), error)}
+  if(error.count() == 0) {
+    read_syllabus(courseDoc, courseDoc.get(courseDoc.root(), "syllabus"), textOf("course.json"), loaded.course.syllabus, error)
+    loaded.course.branches = read_branches(courseDoc, courseDoc.get(courseDoc.root(), "branches"), textOf("course.json"), error)
+    loaded.course.skills = read_skills(courseDoc, courseDoc.get(courseDoc.root(), "skills"), textOf("course.json"), error)
+  }
+  [Document] words{parse_text(texts.vocabulary, textOf("vocabulary.json"), error)}
+  if(error.count() == 0) {
+    loaded.course.vocabulary = read_vocabulary(words, words.root(), textOf("vocabulary.json"), error)
+  }
+  [Document] lessons{parse_text(texts.lessons, textOf("lessons.json"), error)}
+  if(error.count() == 0) {
+    loaded.course.lessons = read_lessons(lessons, lessons.root(), textOf("lessons.json"), error)
+  }
+  [Document] points{parse_text(texts.points, textOf("points.json"), error)}
+  if(error.count() == 0) {
+    loaded.course.points = read_points(points, points.root(), textOf("points.json"), error)
+  }
+  if(error.count() == 0) {
+    read_items(texts.sound, "items_sound.json", loaded.course.items, error)
+  }
+  if(error.count() == 0) {
+    read_items(texts.sentence, "items_sentence.json", loaded.course.items, error)
+  }
+  if(error.count() == 0) {
+    read_items(texts.location, "items_location.json", loaded.course.items, error)
+  }
+  if(error.count() == 0) {
+    read_items(texts.reading, "items_reading.json", loaded.course.items, error)
+  }
+  if(error.count() == 0) {
+    read_items(texts.placement, "placement.json", loaded.course.items, error)
+  }
+  if(error.count() == 0) {
+    read_group_file(texts.groups, loaded.course, error)
+  }
+  if(error.count() == 0) {
+    read_characters(texts.characters, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.slots.count() > 0) {
+    read_slots(texts.slots, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.templates.count() > 0) {
+    read_templates(texts.templates, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.traditional.count() > 0) {
+    read_traditional(texts.traditional, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.scriptNotes.count() > 0) {
+    read_script_notes(texts.scriptNotes, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.taiwan.count() > 0) {
+    read_taiwan(texts.taiwan, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.confusables.count() > 0) {
+    read_confusables(texts.confusables, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.path.count() > 0) {
+    read_path(texts.path, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.usage.count() > 0) {
+    read_usage(texts.usage, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.approved.count() > 0) {
+    read_approved_pairs(texts.approved, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.artifacts.count() > 0) {
+    read_artifacts(texts.artifacts, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.roleplays.count() > 0) {
+    read_roleplays(texts.roleplays, loaded.course, error)
+  }
+  if(error.count() == 0) {
+    loaded.course.attested = derive_attested_pairs(loaded.course.items, loaded.course.groups, loaded.course.approvedPairs)
+  }
+  loaded.error = error
+  loaded.ok = error.count() == 0
+  return(loaded)
+}
+
+// The file a validator problem belongs to, from the kind its message starts with ("vocabulary", "skill", "lesson", "item" or
+// "placement"); an item may be in any of the item files, so the id in the message is the way to find it there.
+[String effects(heap_alloc)]
+problem_file([StringView] message) {
+  if(message.startsWith(textOf("vocabulary "))) {
+    return(stringFrom("vocabulary.json"))
+  }
+  if(message.startsWith(textOf("skill "))) {
+    return(stringFrom("course.json or an items file"))
+  }
+  if(message.startsWith(textOf("lesson "))) {
+    return(stringFrom("lessons.json"))
+  }
+  if(message.startsWith(textOf("character "))) {
+    return(stringFrom("characters.json"))
+  }
+  if(message.startsWith(textOf("group "))) {
+    return(stringFrom("groups.json"))
+  }
+  if(message.startsWith(textOf("slot "))) {
+    return(stringFrom("slots.json"))
+  }
+  if(message.startsWith(textOf("template "))) {
+    return(stringFrom("templates.json"))
+  }
+  if(message.startsWith(textOf("traditional "))) {
+    return(stringFrom("traditional.json"))
+  }
+  if(message.startsWith(textOf("script note "))) {
+    return(stringFrom("script_notes.json"))
+  }
+  if(message.startsWith(textOf("taiwan note "))) {
+    return(stringFrom("taiwan.json"))
+  }
+  if(message.startsWith(textOf("confusable "))) {
+    return(stringFrom("confusables.json"))
+  }
+  if(message.startsWith(textOf("path region "))) {
+    return(stringFrom("path.json"))
+  }
+  if(message.startsWith(textOf("usage "))) {
+    return(stringFrom("usage.json"))
+  }
+  if(message.startsWith(textOf("reading "))) {
+    return(stringFrom("artifacts.json"))
+  }
+  if(message.startsWith(textOf("approved "))) {
+    return(stringFrom("approved_pairs.json"))
+  }
+  if(message.startsWith(textOf("roleplay "))) {
+    return(stringFrom("roleplays.json"))
+  }
+  if(message.startsWith(textOf("item ")) || message.startsWith(textOf("placement "))) {
+    return(stringFrom("items_*.json or placement.json"))
+  }
+  return(stringFrom("the course files"))
+}
+
+// Builds the course and runs the validator over it: every problem found, each on a line of its own naming its file and
+// entry, comes back as `error`.
+[CourseLoad effects(heap_alloc)]
+parse_valid_course([CourseTexts] texts) {
+  [CourseLoad mut] loaded{parse_course(texts)}
+  if(!loaded.ok) {
+    return(loaded)
+  }
+  [Problems] problems{validate_course(loaded.course)}
+  if(problems.count() > 0) {
+    loaded.ok = false
+    [String mut] lines{String{}}
+    for([i32 mut] n{0}; n < problems.count(); ++n) {
+      if(n > 0) {
+        lines.append("\n")
+      }
+      lines.appendString(problem_file(problems.messages[n].view()))
+      lines.append(": ")
+      lines.appendString(problems.messages[n])
+    }
+    loaded.error = lines
+  }
+  return(loaded)
+}

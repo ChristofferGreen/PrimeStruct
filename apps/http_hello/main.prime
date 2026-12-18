@@ -1,0 +1,50 @@
+// A single-threaded HTTP hello-world server on /std/http. Build and run:
+//   primec --emit=optexe apps/http_hello/main.prime -o http_hello \
+//     --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp
+//   PORT=8080 ./http_hello        (PORT=0 picks a free port; BIND=loopback listens on 127.0.0.1 only)
+// `GET /` answers 200 with "hello\n", `GET /greet?<name>` greets <name> and counts visitors, and any other path 404.
+// Malformed requests get 400 from the server loop without reaching a handler. Every request is logged to stderr, and
+// the server exits with 0 on SIGTERM or SIGINT.
+import /std/http/*
+import /std/http/server/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+// The routes of the app.
+[Router effects(heap_alloc)]
+hello_routes() {
+  [Router mut] router{Router{}}
+  router.get("/", []([Request] request, [Reference<Response>] response) {
+    response.text("hello\n", "text/plain")
+  })
+  // The visitor count lives in the closure, so the route's handler keeps it between requests.
+  [mut] greet{[mut greeted{0}]([Request] request, [Reference<Response>] response) {
+    greeted = greeted + 1
+    response.body.append("hello, ")
+    response.body.appendBytes(request.query.data, request.query.count())
+    response.body.append(" (visitor ")
+    response.body.appendI64(convert<i64>(greeted))
+    response.body.append(")\n")
+    response.header("Content-Type", "text/plain")
+  }}
+  router.get("/greet", greet)
+  return(router)
+}
+
+// Prints why the server could not start; `main` then exits with the error code.
+[effects(io_err)]
+log_serve_error([ServeError] err) {
+  print_line_error(err.why())
+}
+
+[int effects(heap_alloc, io_err, net_io, file_read) on_error<ServeError, log_serve_error>]
+main() {
+  [String] portText{envOr(stringFrom("PORT"), stringFrom("8080"))}
+  [String] bind{envOr(stringFrom("BIND"), stringFrom("all"))}
+  // BIND=loopback keeps the server on 127.0.0.1 (tests, local use); a container needs every interface.
+  [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback")}}
+  [Router mut] router{hello_routes()}
+  serve(withRequestLog(router), config)?
+  return(0)
+}

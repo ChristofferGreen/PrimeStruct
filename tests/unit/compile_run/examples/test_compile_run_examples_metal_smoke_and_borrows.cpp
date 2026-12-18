@@ -246,9 +246,11 @@ TEST_CASE("spinning cube metal software surface bridge smoke") {
 }
 
 TEST_CASE("borrow checker negative examples fail with expected diagnostics") {
-  std::filesystem::path examplesDir = std::filesystem::path("..") / "examples" / "borrow_checker_negative";
+  std::filesystem::path examplesDir =
+      std::filesystem::path("..") / "tests" / "fixtures" / "borrow_checker_negative";
   if (!std::filesystem::exists(examplesDir)) {
-    examplesDir = std::filesystem::current_path() / "examples" / "borrow_checker_negative";
+    examplesDir =
+        std::filesystem::current_path() / "tests" / "fixtures" / "borrow_checker_negative";
   }
   REQUIRE(std::filesystem::exists(examplesDir));
 

@@ -40,7 +40,7 @@ else()
   set(ENV{PS_NO_DOCUMENT_TYPES} "1")
   execute_process(
     COMMAND bash "${SOURCE_DIR}/scripts/packaging/bundle_macos_app.sh"
-            "${SOURCE_DIR}/examples/apps/text_editor/main.prime" ScrollSmoke "${WORK_DIR}" "${BUILD_DIR}"
+            "${SOURCE_DIR}/apps/text_editor/main.prime" ScrollSmoke "${WORK_DIR}" "${BUILD_DIR}"
     RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
   if(NOT rc EQUAL 0)
     message(FATAL_ERROR "editor bundle failed (${rc}): ${out}${err}")
