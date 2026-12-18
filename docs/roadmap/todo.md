@@ -760,9 +760,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the facts named in scope; another fact family's reads stay for their leaf.
 
-- [ ] TODO-7890: Read struct and type metadata from the HIR in `compiler/ir/lowerer/` (TODO-7357f)
+- [~] TODO-7890: Read struct and type metadata from the HIR in `compiler/ir/lowerer/` (TODO-7357f)
   - owner: ai
   - status: ready
+  - claimed_by: lang-b (worktree-agent-ab94d719054c6e4f2), 2026-12-13
   - created_at: 2026-12-16
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
   - parallel_track: gemini-audit
