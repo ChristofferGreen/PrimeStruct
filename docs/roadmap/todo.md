@@ -1108,9 +1108,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7944: Add the `layout(cpp_opaque)` surface (`cpp_type`, `cpp_ctor`, `cpp_dtor`, `cpp_method`) and typed `Result<T, CppError>` / `StringView` / `Slice<T>` / `Maybe<T>` bridging over the `abi="cpp"` symbol expressions
+- [~] TODO-7944: Add the `layout(cpp_opaque)` surface (`cpp_type`, `cpp_ctor`, `cpp_dtor`, `cpp_method`) and typed `Result<T, CppError>` / `StringView` / `Slice<T>` / `Maybe<T>` bridging over the `abi="cpp"` symbol expressions
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
