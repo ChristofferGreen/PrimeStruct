@@ -188,6 +188,7 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for unresolved
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(771, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::ResultExprInfo out;
   std::string error;
@@ -209,6 +210,7 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for unresolved
   primec::SemanticProgram missingSemanticProgram;
   const auto missingTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   out = {};
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveResultExprInfoFromLocals(mapExpr,
@@ -242,6 +244,7 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for unresolved
       771, 0);
   const auto incompleteTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&incompleteSemanticProgram);
+  hirCallTargets.refresh(incompleteSemanticProgram);
   out = {};
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveResultExprInfoFromLocals(mapExpr,
@@ -1116,6 +1119,7 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
   addQueryTypeFact(semanticProgram, 8804, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LocalInfo staleResultPack;
   staleResultPack.kind = primec::ir_lowerer::LocalInfo::Kind::Array;
@@ -1193,6 +1197,7 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
   CHECK(error.empty());
 
   addQueryTypeFact(semanticProgram, 8805, "Reference<Result<bool, FileError>>");
+  hirCallTargets.refresh(semanticProgram);
   const auto semanticIndexWithPointerLikeResult =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
   out = {};

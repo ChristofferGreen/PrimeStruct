@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "pipeline/IrLowererLowerStatementsCallsStage.h"
 #include "structs/IrLowererCLayoutStruct.h"
 
@@ -217,8 +218,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       // definition's body actually does (e.g. via effects an inlined callee
       // contributes), a soundness gap for target effect-mask enforcement
       // (see IrValidation.cpp's wasm/browser allowed-mask check).
-      if (const auto *callableSummary =
-              findSemanticProductCallableSummary(input.semanticProgram, def.fullPath);
+      if (const auto *callableSummary = findHirCallableSummary(def.fullPath);
           callableSummary != nullptr) {
         input.function->metadata.effectMask = 0;
         for (const auto &effect : callableSummary->activeEffects) {

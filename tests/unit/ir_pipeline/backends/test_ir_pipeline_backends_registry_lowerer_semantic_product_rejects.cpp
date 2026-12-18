@@ -1,6 +1,7 @@
 #include "third_party/doctest.h"
 
 #include "test_ir_pipeline_backends_registry_shared.h"
+#include "tests/unit/ir_pipeline/validation/test_ir_pipeline_validation_hir_locals_scope.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.backends.registry");
 
@@ -340,6 +341,7 @@ TEST_CASE("ir lowerer effect validation skips semantic-product sum definitions")
   publishFixtureCallableAndReturnRouting(semanticProgram);
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::validateProgramEffectsForBackendSurface(
       program, &semanticProgram, "/main", {}, {}, "native backend", error));
   CHECK(error.empty());
@@ -535,12 +537,14 @@ TEST_CASE("ir lowerer callable result metadata uses interned value ids") {
   });
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error.empty());
 
   semanticProgram.callableSummaries.back().resultValueTypeId =
       static_cast<primec::SymbolId>(semanticProgram.callTargetStringTable.size() + 1u);
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "missing semantic-product callable result metadata: /main");
@@ -856,6 +860,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product return facts") {
   publishFixtureCallableAndReturnRouting(semanticProgram);
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error.empty());
@@ -863,12 +868,14 @@ TEST_CASE("ir lowerer rejects stale semantic-product return facts") {
   semanticProgram.returnFacts.back().bindingTypeTextId =
       static_cast<primec::SymbolId>(semanticProgram.callTargetStringTable.size() + 1u);
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "missing semantic-product return binding type id: /main");
 
   semanticProgram.returnFacts.back().bindingTypeText = "i32";
   error.clear();
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "missing semantic-product return binding type id: /main");
@@ -877,6 +884,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product return facts") {
       primec::semanticProgramInternCallTargetString(semanticProgram, "i64");
   error.clear();
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "stale semantic-product return binding type metadata: /main");
@@ -887,6 +895,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product return facts") {
       primec::semanticProgramInternCallTargetString(semanticProgram, "/Other");
   error.clear();
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "stale semantic-product return struct path metadata: /main");
@@ -898,6 +907,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product return facts") {
       primec::semanticProgramInternCallTargetString(semanticProgram, "return");
   error.clear();
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "stale semantic-product return fact: /main");

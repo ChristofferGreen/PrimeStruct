@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererNativeTailArrayVectorTarget.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -190,9 +191,8 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
             targetInfo);
       };
   auto tryPopulateNativeTailArrayVectorTargetFromSemanticCollection =
-      [&](const SemanticProductIndex &semanticIndex) {
-        const auto *collectionFact =
-            ir_lowerer::findSemanticProductCollectionSpecialization(semanticIndex, targetCallExpr);
+      [&]() {
+        const auto *collectionFact = ir_lowerer::findHirCollectionSpecialization(targetCallExpr);
         if (collectionFact == nullptr) {
           return false;
         }
@@ -218,12 +218,10 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
     if (semanticProgram == nullptr || tailDispatchSemanticIndexPtr == nullptr) {
       return false;
     }
-    const SemanticProductIndex &semanticIndex = *tailDispatchSemanticIndexPtr;
-    if (tryPopulateNativeTailArrayVectorTargetFromSemanticCollection(semanticIndex)) {
+    if (tryPopulateNativeTailArrayVectorTargetFromSemanticCollection()) {
       return true;
     }
-    const auto *queryFact =
-        ir_lowerer::findSemanticProductQueryFact(semanticProgram, semanticIndex, targetCallExpr);
+    const auto *queryFact = ir_lowerer::findHirQueryFact(targetCallExpr);
     if (queryFact != nullptr) {
       if (tryPopulateNativeTailArrayVectorTargetFromSemanticTypeText(queryFact->bindingTypeText,
                                                                      queryFact->bindingTypeTextId,

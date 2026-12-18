@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -44,8 +45,7 @@ bool isSumDefinitionForReturnInfo(const Definition &definition,
   if (semanticProgram == nullptr) {
     return false;
   }
-  if (const auto *typeMetadata =
-          semanticProgramLookupTypeMetadata(*semanticProgram, definition.fullPath);
+  if (const auto *typeMetadata = findHirTypeMetadata(definition.fullPath);
       typeMetadata != nullptr && typeMetadata->category == "sum") {
     return true;
   }
@@ -177,7 +177,6 @@ bool applySemanticResultValueTypeText(const LowerInferenceReturnInfoSetupInput &
 
 bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &input,
                                     const SemanticProgram &semanticProgram,
-                                    const SemanticProductIndex &semanticIndex,
                                     const Definition &definition,
                                     ReturnInfo &infoOut,
                                     std::string &errorOut) {
@@ -193,14 +192,13 @@ bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &in
     return false;
   }
 
-  const auto *callableSummary =
-      findSemanticProductCallableSummary(&semanticProgram, definition.fullPath);
+  const auto *callableSummary = findHirCallableSummary(definition.fullPath);
   if (callableSummary == nullptr) {
     errorOut = "missing semantic-product callable summary: " + definition.fullPath;
     return false;
   }
 
-  const auto *returnFact = findSemanticProductReturnFact(&semanticProgram, semanticIndex, definition);
+  const auto *returnFact = findHirReturnFact(definition);
   if (returnFact == nullptr) {
     errorOut = "missing semantic-product return fact: " + definition.fullPath;
     return false;
@@ -308,8 +306,7 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
   auto &returnInfoCache = *input.returnInfoCache;
   returnInfoCache.clear();
 
-  const auto callableSummaries =
-      semanticProgramCallableSummaryView(*input.semanticProgram);
+  const auto callableSummaries = hirCallableSummaryView();
   for (const auto *entry : callableSummaries) {
     if (entry == nullptr) {
       continue;
@@ -357,7 +354,6 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
     if (!buildSemanticProductReturnInfo(
             returnInfoSetupInput,
             *input.semanticProgram,
-            *input.semanticIndex,
             *definition,
             info,
             errorOut)) {
@@ -726,7 +722,6 @@ bool runLowerInferenceGetReturnInfoStep(const LowerInferenceGetReturnInfoStepInp
     if (!buildSemanticProductReturnInfo(
             *input.returnInfoSetupInput,
             *input.semanticProgram,
-            *input.semanticIndex,
             *defIt->second,
             info,
             errorOut)) {

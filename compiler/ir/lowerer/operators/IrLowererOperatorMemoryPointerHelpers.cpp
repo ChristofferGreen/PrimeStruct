@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "access/IrLowererVectorElementLocation.h"
@@ -101,8 +102,7 @@ std::string resolveSemanticPointerStructTypePath(
   if (expr.semanticNodeId != 0) {
     if (findHirBindingFactTypeText(expr, typeText) || findHirLocalAutoTypeText(expr, typeText)) {
       hasSemanticPointerFactOut = true;
-    } else if (const auto *queryFact =
-                   findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
+    } else if (const auto *queryFact = findHirQueryFact(expr)) {
       assignQueryFactType(*queryFact);
     }
   }
@@ -460,8 +460,7 @@ bool resolveAggregatePointerLikeCallExpr(
   if (semanticProductTargets != nullptr &&
       semanticProductTargets->hasSemanticProduct &&
       expr.semanticNodeId != 0) {
-    const SemanticProgramReturnFact *returnFact =
-        findSemanticProductReturnFactByPath(*semanticProductTargets, callee->fullPath);
+    const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(callee->fullPath);
     std::string returnBindingType;
     if (returnFact != nullptr) {
       returnBindingType = resolveSemanticReturnFactBindingTypeText(
@@ -511,8 +510,7 @@ bool resolveReferenceReturnCallExpr(
   if (semanticProductTargets != nullptr &&
       semanticProductTargets->hasSemanticProduct &&
       expr.semanticNodeId != 0) {
-    const SemanticProgramReturnFact *returnFact =
-        findSemanticProductReturnFactByPath(*semanticProductTargets, callee->fullPath);
+    const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(callee->fullPath);
     std::string returnBindingType;
     if (returnFact != nullptr) {
       returnBindingType = resolveSemanticReturnFactBindingTypeText(

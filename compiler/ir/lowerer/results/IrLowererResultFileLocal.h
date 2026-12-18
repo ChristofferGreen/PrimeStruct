@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererResultHelpers*.cpp units (split out of
 // IrLowererResultHelpers.cpp without changes, ticket).
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -231,7 +232,7 @@ inline bool applySemanticQueryFactResultInfo(const Expr &expr,
   if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
     return false;
   }
-  const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
+  const auto *queryFact = findHirQueryFact(expr);
   if (queryFact == nullptr) {
     assignSemanticResultError(
         errorOut, "missing semantic-product query fact: " + describeSemanticResultCall(expr));
@@ -268,7 +269,7 @@ inline bool resolveSemanticQueryResultInfoWithPresence(const Expr &expr,
   if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
     return false;
   }
-  const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
+  const auto *queryFact = findHirQueryFact(expr);
   if (queryFact == nullptr) {
     hasSemanticQueryOut = true;
     assignSemanticResultError(

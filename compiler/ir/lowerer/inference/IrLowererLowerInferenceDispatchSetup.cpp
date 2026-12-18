@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -208,8 +209,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         return trimTemplateTypeText(tryFact.valueType);
       };
       if (semanticProgram != nullptr && semanticIndex != nullptr && tryExpr.semanticNodeId != 0) {
-        const auto *tryFact =
-            findSemanticProductTryFactBySemanticId(*semanticIndex, tryExpr);
+        const auto *tryFact = findHirTryFact(tryExpr);
         if (tryFact != nullptr) {
           const std::string valueTypeText = resolveTryFactValueTypeText(*tryFact);
           kindOut = valueKindFromTypeName(valueTypeText);
@@ -655,7 +655,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           if (semanticProgram == nullptr) {
             return false;
           }
-          const auto *summary = findSemanticProductCallableSummary(semanticProgram, path);
+          const auto *summary = findHirCallableSummary(path);
           if (summary == nullptr) {
             return false;
           }

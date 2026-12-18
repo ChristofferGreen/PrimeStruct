@@ -1,6 +1,7 @@
 #include "third_party/doctest.h"
 
 #include "test_ir_pipeline_backends_registry_shared.h"
+#include "tests/unit/ir_pipeline/validation/test_ir_pipeline_validation_hir_locals_scope.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.backends.registry");
 
@@ -65,6 +66,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product query result metadata") {
   publishFixtureCallableAndReturnRouting(semanticProgram);
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error.empty());
@@ -72,6 +74,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product query result metadata") {
   semanticProgram.queryFacts.back().resultValueType.clear();
   error.clear();
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error.empty());
@@ -80,6 +83,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product query result metadata") {
   semanticProgram.queryFacts.back().resultValueTypeId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "i64");
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "stale semantic-product query result metadata: lookup");
@@ -90,6 +94,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product query result metadata") {
   semanticProgram.queryFacts.back().resultTypeHasValue = false;
   error.clear();
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "stale semantic-product query result metadata: lookup");
@@ -335,6 +340,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product try result metadata") {
   publishFixtureCallableAndReturnRouting(semanticProgram);
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error.empty());
@@ -342,6 +348,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product try result metadata") {
   semanticProgram.tryFacts.back().valueType = "i64";
   semanticProgram.tryFacts.back().errorType = "OtherError";
   error.clear();
+  hirCallTargets.refresh(semanticProgram);
   CHECK(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error.empty());
@@ -350,6 +357,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product try result metadata") {
   semanticProgram.tryFacts.back().valueTypeId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "i64");
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "stale semantic-product try result metadata: try");
@@ -362,6 +370,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product try result metadata") {
       primec::semanticProgramInternCallTargetString(semanticProgram, "OtherError");
   error.clear();
 
+  hirCallTargets.refresh(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductResultMetadataCompleteness(
       &semanticProgram, error));
   CHECK(error == "stale semantic-product try result metadata: try");
@@ -444,6 +453,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product try context return kind") {
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): stale semantic-product try context "
@@ -555,6 +565,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product try on_error facts") {
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product try "

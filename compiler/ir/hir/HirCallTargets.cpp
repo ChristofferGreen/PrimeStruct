@@ -139,9 +139,82 @@ void publishBindingTypes(HirModule &module, const SemanticProgram &semanticProgr
   }
 }
 
+namespace {
+
+template <typename Key, typename Fact, typename Out>
+void copyFactsByKey(const std::unordered_map<Key, std::size_t> &indices,
+                    const std::vector<Fact> &facts,
+                    Out &out) {
+  out.reserve(indices.size());
+  for (const auto &[key, index] : indices) {
+    if (index < facts.size()) {
+      out.insert_or_assign(key, facts[index]);
+    }
+  }
+}
+
+} // namespace
+
+void publishFactCopies(HirModule &module, const SemanticProgram &semanticProgram) {
+  const auto &lookups = semanticProgram.publishedRoutingLookups;
+  HirPublishedFacts &out = module.publishedFacts;
+  copyFactsByKey(lookups.queryFactIndicesByExpr, semanticProgram.queryFacts, out.queryFactsByExpr);
+  out.queryFactList = semanticProgram.queryFacts;
+  copyFactsByKey(lookups.tryFactIndicesByExpr, semanticProgram.tryFacts, out.tryFactsByExpr);
+  copyFactsByKey(lookups.collectionSpecializationIndicesByExpr,
+                 semanticProgram.collectionSpecializations,
+                 out.collectionSpecializationsByExpr);
+  copyFactsByKey(lookups.arrayExtentFactIndicesByExpr,
+                 semanticProgram.arrayExtentFacts,
+                 out.arrayExtentFactsByExpr);
+  copyFactsByKey(lookups.onErrorFactIndicesByDefinitionId,
+                 semanticProgram.onErrorFacts,
+                 out.onErrorFactsByDefinitionId);
+  copyFactsByKey(lookups.returnFactIndicesByDefinitionId,
+                 semanticProgram.returnFacts,
+                 out.returnFactsByDefinitionId);
+  for (const auto &[pathId, index] : lookups.returnFactIndicesByDefinitionPathId) {
+    if (index >= semanticProgram.returnFacts.size()) {
+      continue;
+    }
+    const std::string_view path = semanticProgramResolveCallTargetString(semanticProgram, pathId);
+    if (!path.empty()) {
+      out.returnFactsByPath.insert_or_assign(std::string(path), semanticProgram.returnFacts[index]);
+    }
+  }
+  for (const SemanticProgramCallableSummary *summary :
+       semanticProgramCallableSummaryView(semanticProgram)) {
+    if (summary != nullptr) {
+      out.callableSummaryView.push_back(*summary);
+    }
+  }
+  for (const auto &[pathId, index] : lookups.callableSummaryIndicesByPathId) {
+    if (index >= semanticProgram.callableSummaries.size()) {
+      continue;
+    }
+    const std::string_view path = semanticProgramResolveCallTargetString(semanticProgram, pathId);
+    if (!path.empty()) {
+      out.callableSummariesByPath.insert_or_assign(std::string(path),
+                                                   semanticProgram.callableSummaries[index]);
+    }
+  }
+  out.typeMetadata = semanticProgram.typeMetadata;
+  for (std::size_t index = 0; index < out.typeMetadata.size(); ++index) {
+    const SemanticProgramTypeMetadata &entry = out.typeMetadata[index];
+    if (!entry.fullPath.empty()) {
+      out.typeMetadataIndexByPath.emplace(entry.fullPath, index);
+    }
+    if (entry.category == "struct" || entry.category == "pod" || entry.category == "handle" ||
+        entry.category == "gpu_lane") {
+      out.structTypeMetadataIndices.push_back(index);
+    }
+  }
+}
+
 HirModule makeCallTargetsOnlyHirModule(const SemanticProgram &semanticProgram) {
   HirModule module;
   publishBindingTypes(module, semanticProgram);
+  publishFactCopies(module, semanticProgram);
   keepUnplacedCallTargets(module, semanticProgram, indexMethodCallTargets(semanticProgram), {});
   return module;
 }

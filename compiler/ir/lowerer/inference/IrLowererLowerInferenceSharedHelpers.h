@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirBindingTypes.h"
@@ -72,7 +73,7 @@ inline bool resolveInferenceSemanticReceiverTypeText(const Expr &receiver,
   if (semanticProgram == nullptr || semanticIndex == nullptr || receiver.semanticNodeId == 0) {
     return false;
   }
-  if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, receiver)) {
+  if (const auto *queryFact = findHirQueryFact(receiver)) {
     typeTextOut = resolveInferenceSemanticFactTypeText(
         *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeTextOut.empty()) {
@@ -162,7 +163,7 @@ inline bool inferInferenceSemanticFileHandleCallKind(const Expr &expr,
       expr.semanticNodeId == 0) {
     return false;
   }
-  const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
+  const auto *queryFact = findHirQueryFact(expr);
   if (queryFact == nullptr) {
     return false;
   }
@@ -214,7 +215,7 @@ inline bool inferInferenceSemanticTryOperandResultKind(const Expr &operand,
   if (semanticProgram == nullptr || semanticIndex == nullptr || operand.semanticNodeId == 0) {
     return false;
   }
-  if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, operand)) {
+  if (const auto *queryFact = findHirQueryFact(operand)) {
     hasSemanticOperandOut = true;
     if (queryFact->hasResultType) {
       if (!queryFact->resultTypeHasValue) {

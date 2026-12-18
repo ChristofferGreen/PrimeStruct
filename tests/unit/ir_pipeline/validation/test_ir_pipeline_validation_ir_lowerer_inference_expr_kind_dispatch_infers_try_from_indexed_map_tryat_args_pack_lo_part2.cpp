@@ -118,6 +118,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
   addQueryFact(semanticProgram, 7602, "i32");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::string inferenceError;

@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererCountAccessHelpers*.cpp units (split out of
 // IrLowererCountAccessHelpers.cpp without changes, ticket).
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
@@ -538,8 +539,7 @@ inline bool classifySemanticStringKeyValueTarget(const Expr &target,
       semanticIndex == nullptr || target.semanticNodeId == 0) {
     return false;
   }
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, target)) {
+  if (const auto *collectionFact = findHirCollectionSpecialization(target)) {
     return classifySemanticStringKeyValueCollectionTarget(
         *semanticProgram, *collectionFact, isStringKeyValueOut);
   }
@@ -548,8 +548,7 @@ inline bool classifySemanticStringKeyValueTarget(const Expr &target,
     return classifySemanticStringKeyValueTargetTypeText(
         *semanticProgram, factTypeText, InvalidSymbolId, isStringKeyValueOut);
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndex, target)) {
+  if (const auto *queryFact = findHirQueryFact(target)) {
     if (classifySemanticStringKeyValueTargetTypeText(*semanticProgram,
                                                queryFact->queryTypeText,
                                                queryFact->queryTypeTextId,
@@ -639,8 +638,7 @@ inline bool classifySemanticCountTarget(const Expr &target,
       semanticIndex == nullptr || target.semanticNodeId == 0) {
     return false;
   }
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, target)) {
+  if (const auto *collectionFact = findHirCollectionSpecialization(target)) {
     return classifySemanticCollectionTarget(*semanticProgram, *collectionFact, infoOut);
   }
   if (std::string factTypeText; findHirBindingFactTypeText(target, factTypeText) ||
@@ -648,8 +646,7 @@ inline bool classifySemanticCountTarget(const Expr &target,
     classifySemanticCountTargetTypeText(*semanticProgram, factTypeText, InvalidSymbolId, infoOut);
     return true;
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndex, target)) {
+  if (const auto *queryFact = findHirQueryFact(target)) {
     if (classifySemanticCountTargetTypeText(*semanticProgram,
                                             queryFact->queryTypeText,
                                             queryFact->queryTypeTextId,
@@ -674,9 +671,8 @@ inline bool hasPublishedSemanticCountTargetFact(const Expr &target,
   if (semanticIndex == nullptr || target.semanticNodeId == 0) {
     return false;
   }
-  return findSemanticProductCollectionSpecialization(*semanticIndex, target) != nullptr ||
-         hasHirBindingFact(target) || hasHirLocalAutoFact(target) ||
-         findSemanticProductQueryFactBySemanticId(*semanticIndex, target) != nullptr;
+  return findHirCollectionSpecialization(target) != nullptr || hasHirBindingFact(target) ||
+         hasHirLocalAutoFact(target) || findHirQueryFact(target) != nullptr;
 }
 
 inline SemanticDereferencedCountTargetResolution classifySemanticDereferencedCountTarget(
@@ -724,9 +720,7 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(
     return nullptr;
   }
   if (semanticIndex != nullptr) {
-    if (const auto *queryFact =
-            findSemanticProductQueryFact(semanticProgram, *semanticIndex, target);
-        queryFact != nullptr) {
+    if (const auto *queryFact = findHirQueryFact(target); queryFact != nullptr) {
       return queryFact;
     }
   }
@@ -810,14 +804,7 @@ inline bool publishedKeyValueAccessHelperReturnsString(const SemanticProgram *se
   }
   const std::string helperPath =
       canonicalKeyValueHelperPath(accessName);
-  const auto helperPathId =
-      semanticProgramLookupCallTargetStringId(*semanticProgram, helperPath);
-  if (!helperPathId.has_value()) {
-    return false;
-  }
-  const auto *returnFact =
-      semanticProgramLookupPublishedReturnFactByDefinitionPathId(
-          *semanticProgram, *helperPathId);
+  const auto *returnFact = findHirReturnFactByPath(helperPath);
   if (returnFact == nullptr) {
     return false;
   }

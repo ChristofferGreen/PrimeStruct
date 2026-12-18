@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
 
 #include <algorithm>
@@ -329,10 +330,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
             }
             return std::string{};
           }
-          const auto *collectionFact =
-              ir_lowerer::findSemanticProductCollectionSpecialization(
-                  callResolutionAdapters.semanticProductTargets.semanticIndex,
-                  receiverExpr);
+          const auto *collectionFact = ir_lowerer::findHirCollectionSpecialization(receiverExpr);
           if (collectionFact == nullptr && receiverExpr.sourceLine != 0 &&
               receiverExpr.sourceColumn != 0) {
             for (const auto &candidate :

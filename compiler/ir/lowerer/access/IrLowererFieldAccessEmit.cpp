@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "access/IrLowererFieldAccessEmit.h"
 #include "core/IrLowererMadeStructNames.h"
@@ -179,8 +180,7 @@ std::string FieldAccessEmitter::describeFieldReceiver() const {
 const SemanticProgramQueryFact *FieldAccessEmitter::findFieldAccessQueryFact() const {
   const auto &semanticTargets = s_.callResolutionAdapters.semanticProductTargets;
   if (expr_.semanticNodeId != 0) {
-    if (const SemanticProgramQueryFact *fieldQueryFact =
-            findSemanticProductQueryFact(semanticTargets, expr_);
+    if (const SemanticProgramQueryFact *fieldQueryFact = findHirQueryFact(expr_);
         fieldQueryFact != nullptr) {
       return fieldQueryFact;
     }
@@ -223,8 +223,7 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
       appendSemanticProductTypeTextCandidate(
           semanticTargets, candidateTypeTexts, factTypeText, InvalidSymbolId, InvalidTypeId);
     }
-    if (const SemanticProgramQueryFact *queryFact =
-            findSemanticProductQueryFact(semanticTargets, receiver_);
+    if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(receiver_);
         queryFact != nullptr) {
       appendSemanticProductTypeTextCandidate(semanticTargets,
                                              candidateTypeTexts,

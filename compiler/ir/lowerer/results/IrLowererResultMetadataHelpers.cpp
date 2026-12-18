@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 
@@ -360,8 +361,7 @@ bool applySemanticDirectValueMetadataFact(const Expr &valueExpr,
       return true;
     }
   }
-  if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, valueExpr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(valueExpr); queryFact != nullptr) {
     std::string bindingTypeText =
         resolveSemanticDirectValueTypeText(semanticProgram,
                                            queryFact->bindingTypeText,

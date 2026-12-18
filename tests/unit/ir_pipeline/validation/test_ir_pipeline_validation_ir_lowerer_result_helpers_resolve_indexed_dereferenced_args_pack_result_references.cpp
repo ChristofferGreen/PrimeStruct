@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -642,6 +643,7 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(91, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   std::vector<primec::IrInstruction> instructions;
   int resolverCalls = 0;
@@ -694,6 +696,7 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
   staleSemanticProgram.queryFacts.front().resultErrorType = "OtherError";
   const auto staleSemanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&staleSemanticProgram);
+  hirCallTargets.refresh(staleSemanticProgram);
   instructions.clear();
   resolverCalls = 0;
   emitCalls = 0;
@@ -729,6 +732,7 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
   primec::SemanticProgram missingSemanticProgram;
   const auto missingSemanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   error.clear();
   const EmitResult missingResult = primec::ir_lowerer::tryEmitResultErrorCall(
       expr,

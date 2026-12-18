@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "primec/support/CallNames.h"
 
@@ -637,8 +638,7 @@ bool isStructDefinition(const Definition &def) {
 
 bool isStructDefinition(const Definition &def, const SemanticProgram *semanticProgram) {
   if (semanticProgram != nullptr) {
-    if (const auto *typeMetadata = semanticProgramLookupTypeMetadata(*semanticProgram, def.fullPath);
-        typeMetadata != nullptr) {
+    if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath); typeMetadata != nullptr) {
       return typeMetadata->category == "struct" || typeMetadata->category == "pod" ||
              typeMetadata->category == "handle" || typeMetadata->category == "gpu_lane";
     }

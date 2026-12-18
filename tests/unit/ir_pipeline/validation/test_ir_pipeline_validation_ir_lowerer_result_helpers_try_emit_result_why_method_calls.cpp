@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 namespace {
@@ -215,6 +216,7 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
         semanticProgram.queryFacts.push_back(queryFact);
         semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr
             .insert_or_assign(valueExpr.semanticNodeId, 0);
+        HirCallTargetsScope hirCallTargets(semanticProgram);
         const primec::ir_lowerer::SemanticProductTargetAdapter targets =
             primec::ir_lowerer::buildSemanticProductTargetAdapter(
                 &semanticProgram);
@@ -366,6 +368,7 @@ TEST_CASE("ir lowerer Result.error source queries prefer interned error ids") {
         semanticProgram.queryFacts.push_back(queryFact);
         semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr
             .insert_or_assign(valueExpr.semanticNodeId, 0);
+        HirCallTargetsScope hirCallTargets(semanticProgram);
         const primec::ir_lowerer::SemanticProductTargetAdapter targets =
             primec::ir_lowerer::buildSemanticProductTargetAdapter(
                 &semanticProgram);

@@ -407,6 +407,7 @@ TEST_CASE("ir lowerer inference get-return-info step uses semantic-product retur
   semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId
       .insert_or_assign(91, 0);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   const primec::ir_lowerer::LowerInferenceGetReturnInfoStepInput input = {
       .defMap = &defMap,
@@ -485,6 +486,7 @@ TEST_CASE("ir lowerer inference get-return-info setup precomputes semantic-produ
   semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId
       .insert_or_assign(97, 0);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> getReturnInfo;
   std::string inferenceError;
@@ -577,6 +579,7 @@ TEST_CASE("ir lowerer inference get-return-info setup requires published callabl
       .returnKindId = primec::semanticProgramInternCallTargetString(semanticProgram, "void"),
   });
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> getReturnInfo;
   std::string inferenceError;
@@ -1229,6 +1232,7 @@ TEST_CASE(
   });
   semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId.insert_or_assign(51, 0);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   const primec::ir_lowerer::LowerInferenceGetReturnInfoStepInput input = {
       .defMap = &defMap,

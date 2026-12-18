@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 #include "primec/frontend/FrontendSyntax.h"
 
@@ -321,6 +322,7 @@ TEST_CASE("ir lowerer struct type helpers build definition map and struct names"
       .fullPath = "/pkg/SemanticOnly",
       .category = "struct",
   });
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   primec::ir_lowerer::buildDefinitionMapAndStructNames(
       definitions, defMap, structNames, &semanticProgram);
   CHECK(structNames.count("/pkg/SemanticOnly") == 1u);

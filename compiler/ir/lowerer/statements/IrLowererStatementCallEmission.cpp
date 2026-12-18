@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementCallHelpers.h"
 
@@ -103,8 +104,7 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
   };
 
   if (receiverExpr.semanticNodeId != 0) {
-    if (const auto *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndex, receiverExpr);
+    if (const auto *collectionFact = findHirCollectionSpecialization(receiverExpr);
         collectionFact != nullptr) {
       hasSemanticSoaVectorFactOut = true;
       const std::string collectionFamily = resolveStatementCallSemanticTypeText(
@@ -114,9 +114,7 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
       return normalizeCollectionBindingTypeName(collectionFamily) == "soa";
     }
 
-    if (const auto *queryFact =
-            findSemanticProductQueryFact(semanticProgram, *semanticIndex, receiverExpr);
-        queryFact != nullptr) {
+    if (const auto *queryFact = findHirQueryFact(receiverExpr); queryFact != nullptr) {
       hasSemanticSoaVectorFactOut = true;
       return tryResolveSemanticTypeText(queryFact->bindingTypeTextId,
                                         queryFact->bindingTypeText) ||
@@ -237,9 +235,7 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSem
   };
 
   if (bufferExpr.semanticNodeId != 0) {
-    if (const auto *queryFact =
-            findSemanticProductQueryFact(semanticProgram, *semanticIndex, bufferExpr);
-        queryFact != nullptr) {
+    if (const auto *queryFact = findHirQueryFact(bufferExpr); queryFact != nullptr) {
       hasSemanticBufferFactOut = true;
       if (auto resolvedKind =
               tryResolveSemanticTypeText(queryFact->bindingTypeTextId, queryFact->bindingTypeText);
@@ -369,8 +365,7 @@ static std::optional<LocalInfo::ValueKind> resolveStatementValueKindFromSemantic
     return tryResolveSemanticTypeText(InvalidSymbolId, factTypeText);
   }
 
-  if (const auto *queryFact = findSemanticProductQueryFact(semanticProgram, *semanticIndex, expr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(expr); queryFact != nullptr) {
     hasSemanticValueFactOut = true;
     if (auto valueKind =
             tryResolveSemanticTypeText(queryFact->bindingTypeTextId, queryFact->bindingTypeText);

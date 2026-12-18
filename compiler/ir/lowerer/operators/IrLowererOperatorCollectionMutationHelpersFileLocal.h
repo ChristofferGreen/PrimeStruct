@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererOperatorCollectionMutationHelpers*.cpp units (split out of
 // IrLowererOperatorCollectionMutationHelpers.cpp without changes).
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "core/IrLowererSemanticProductCoverage.h"
@@ -192,8 +193,7 @@ inline bool resolveSemanticArrayVectorTargetInfo(
     return classifyArrayVectorTypeText(resolvedTypeText, valueKindFromTypeName, targetInfoOut);
   };
 
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticProductTargets, expr)) {
+  if (const auto *collectionFact = findHirCollectionSpecialization(expr)) {
     hasSemanticFactOut = true;
     const std::string family = resolveSemanticProductTypeText(
         semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
@@ -214,7 +214,7 @@ inline bool resolveSemanticArrayVectorTargetInfo(
     hasSemanticFactOut = true;
     return tryClassifyType(InvalidSymbolId, factTypeText);
   }
-  if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
+  if (const auto *queryFact = findHirQueryFact(expr)) {
     hasSemanticFactOut = true;
     return tryClassifyType(queryFact->bindingTypeTextId, queryFact->bindingTypeText) ||
            tryClassifyType(queryFact->queryTypeTextId, queryFact->queryTypeText) ||
@@ -261,7 +261,7 @@ inline bool inferSemanticMutationTargetValueKind(
     kindOut = scalarMutationValueKindFromTypeText(factTypeText, valueKindFromTypeName);
     return true;
   }
-  if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
+  if (const auto *queryFact = findHirQueryFact(expr)) {
     std::string typeText = resolveSemanticProductTypeText(
         semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeText.empty()) {

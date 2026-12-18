@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 
@@ -74,8 +75,7 @@ bool isSoaFieldAccess(const Expr &target,
   if (semanticProgram == nullptr || semanticIndex == nullptr) {
     return false;
   }
-  const SemanticProgramQueryFact *fact =
-      findSemanticProductQueryFact(semanticProgram, *semanticIndex, target);
+  const SemanticProgramQueryFact *fact = findHirQueryFact(target);
   if (fact == nullptr) {
     return false;
   }

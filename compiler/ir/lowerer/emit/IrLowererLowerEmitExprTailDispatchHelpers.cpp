@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererLowerEmitExprTailDispatchHelpers.h"
 
@@ -396,11 +397,8 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
             return semanticProgram != nullptr &&
                    canonicalKeyValueHelperSemanticIndexPtr != nullptr &&
                    receiverExpr.semanticNodeId != 0 &&
-                   (ir_lowerer::findSemanticProductCollectionSpecialization(
-                        *canonicalKeyValueHelperSemanticIndexPtr, receiverExpr) != nullptr ||
-                    ir_lowerer::findSemanticProductQueryFact(
-                        semanticProgram, *canonicalKeyValueHelperSemanticIndexPtr, receiverExpr) !=
-                        nullptr ||
+                   (ir_lowerer::findHirCollectionSpecialization(receiverExpr) != nullptr ||
+                    ir_lowerer::findHirQueryFact(receiverExpr) != nullptr ||
                     ir_lowerer::hasHirBindingFact(receiverExpr) ||
                     ir_lowerer::hasHirLocalAutoFact(receiverExpr));
           };
@@ -510,14 +508,8 @@ bool TailDispatchContext::publishedKeyValueAccessHelperReturnsString(std::string
           }
           const std::string helperPath =
               ir_lowerer::canonicalKeyValueHelperPath(helperName);
-          const auto helperPathId =
-              semanticProgramLookupCallTargetStringId(*semanticProgram, helperPath);
-          if (!helperPathId.has_value()) {
-            return false;
-          }
           const SemanticProgramReturnFact *returnFact =
-              semanticProgramLookupPublishedReturnFactByDefinitionPathId(
-                  *semanticProgram, *helperPathId);
+              ir_lowerer::findHirReturnFactByPath(helperPath);
           if (returnFact == nullptr) {
             return false;
           }
@@ -720,8 +712,7 @@ bool TailDispatchContext::rewriteSameFamilyKeyValueCountExpr(const Expr &callExp
           std::string family = keyValueFamilyName();
           if (semanticProgram != nullptr && keyValueCountSemanticIndexPtr != nullptr) {
             if (const auto *collectionFact =
-                    ir_lowerer::findSemanticProductCollectionSpecialization(
-                        *keyValueCountSemanticIndexPtr, callExpr.args().front());
+                    ir_lowerer::findHirCollectionSpecialization(callExpr.args().front());
                 collectionFact != nullptr) {
               family = collectionFact->collectionFamilyId != InvalidSymbolId
                            ? trimTemplateTypeText(std::string(
@@ -993,9 +984,7 @@ bool TailDispatchContext::isInternalSoaMetadataReceiver(const Expr &receiverExpr
                    normalized == collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView");
           };
           if (semanticProgram != nullptr && semanticIndexPtr() != nullptr) {
-            const auto *queryFact =
-                ir_lowerer::findSemanticProductQueryFact(
-                    semanticProgram, *semanticIndexPtr(), callExpr);
+            const auto *queryFact = ir_lowerer::findHirQueryFact(callExpr);
             if (queryFact != nullptr) {
               const std::string receiverType = resolveSemanticReceiverTypeText(
                   queryFact->receiverBindingTypeText,

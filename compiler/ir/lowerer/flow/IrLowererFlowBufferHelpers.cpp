@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "flow/IrLowererFlowHelpers.h"
 
 #include "core/IrLowererSemanticProductCoverage.h"
@@ -49,7 +50,7 @@ std::optional<LocalInfo::ValueKind> inferSemanticBufferElementKind(
                                 findHirLocalAutoTypeText(expr, factTypeText)) {
     return semanticBufferElementKindFromTypeText(factTypeText);
   }
-  if (const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticProductTargets, expr)) {
+  if (const auto *queryFact = findHirQueryFact(expr)) {
     const std::string queryTypeText = resolveSemanticProductTypeText(
         semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
     LocalInfo::ValueKind kind = semanticBufferElementKindFromTypeText(queryTypeText);

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "effects/IrLowererLowerEffects.h"
 
 #include "calls/IrLowererCallHelpers.h"
@@ -27,8 +28,7 @@ bool isDefinitionCallableForEffectMetadata(const Definition &def,
   if (semanticProgram == nullptr) {
     return true;
   }
-  if (const auto *typeMetadata =
-          semanticProgramLookupTypeMetadata(*semanticProgram, def.fullPath);
+  if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath);
       typeMetadata != nullptr && typeMetadata->category == "sum") {
     return false;
   }
@@ -277,8 +277,7 @@ bool validateProgramEffectsForBackendSurface(const Program &program,
           bool isEntry,
           const std::string &context) -> bool {
     if (semanticProgram != nullptr) {
-      if (const auto *callableSummary =
-              findSemanticProductCallableSummary(semanticProgram, fullPath);
+      if (const auto *callableSummary = findHirCallableSummary(fullPath);
           callableSummary != nullptr) {
         for (const auto &effect : callableSummary->activeEffects) {
           if (!isSupportedEffect(effect)) {
@@ -379,7 +378,7 @@ bool resolveEntryMetadataMasks(const Definition &entryDef,
                                uint64_t &entryCapabilityMaskOut,
                                std::string &error) {
   if (semanticProgram != nullptr) {
-    if (const auto *callableSummary = findSemanticProductCallableSummary(semanticProgram, entryPath);
+    if (const auto *callableSummary = findHirCallableSummary(entryPath);
         callableSummary != nullptr) {
       entryEffectMaskOut = 0;
       for (const auto &effect : callableSummary->activeEffects) {

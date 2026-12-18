@@ -1556,6 +1556,7 @@ TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer c
       .insert_or_assign(returnPathId, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -1623,6 +1624,7 @@ TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer c
   primec::SemanticProgram missingSemanticProgram;
   const auto missingSemanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   instructions.clear();
   error.clear();
   handled = false;
@@ -1709,6 +1711,7 @@ TEST_CASE("ir lowerer conversions helper locations direct reference calls from s
       .insert_or_assign(returnPathId, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   std::vector<primec::IrInstruction> instructions;
   std::string error;
@@ -1770,6 +1773,7 @@ TEST_CASE("ir lowerer conversions helper locations direct reference calls from s
   primec::SemanticProgram missingSemanticProgram;
   const auto missingSemanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   instructions.clear();
   error.clear();
   handled = false;

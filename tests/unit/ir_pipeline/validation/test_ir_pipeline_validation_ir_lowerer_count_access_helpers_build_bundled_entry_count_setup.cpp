@@ -455,6 +455,7 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic indexed target fa
 
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
   CHECK(error.empty());
 

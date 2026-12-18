@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "inline/IrLowererInlineCallDispatcher.h"
 
 #include <algorithm>
@@ -66,7 +67,7 @@ bool InlineCallDispatcher::isRewrittenSlashMethodKeyValueAccess() {
   }
   const SemanticProgramQueryFact *queryFact = nullptr;
   if (semanticIndexPtr != nullptr) {
-    queryFact = findSemanticProductQueryFact(semanticProgram, *semanticIndexPtr, expr);
+    queryFact = findHirQueryFact(expr);
   }
   if (queryFact == nullptr) {
     std::vector<std::pair<int, int>> sourcePositions;

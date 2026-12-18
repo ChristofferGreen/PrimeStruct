@@ -577,6 +577,7 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for generic ca
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(63, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::ResultExprInfo out;
   std::string error;
@@ -598,6 +599,7 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for generic ca
   primec::SemanticProgram missingSemanticProgram;
   const auto missingTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   out = {};
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::resolveResultExprInfoFromLocals(queryExpr,
@@ -667,6 +669,7 @@ TEST_CASE("ir lowerer result helpers use semantic query facts for direct Result 
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(263, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   bool fallbackCalled = false;
   const primec::ir_lowerer::ExprLocalsValueKindFn inferExprKind =
@@ -694,6 +697,7 @@ TEST_CASE("ir lowerer result helpers use semantic query facts for direct Result 
   primec::SemanticProgram missingSemanticProgram;
   const auto missingTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   out = {};
   fallbackCalled = false;
   resolveDefinitionCalls = 0;
@@ -1020,7 +1024,9 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
   semanticProgram.publishedRoutingLookups.tryFactIndicesByExpr.insert_or_assign(64, 0);
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   state.semanticProgram = &semanticProgram;
+  hirCallTargets.refresh(semanticProgram);
   state.semanticIndex = &semanticIndex;
 
   std::string error;
@@ -1065,6 +1071,7 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
       primec::ir_lowerer::buildSemanticProductIndex(
           &staleValueTextSemanticProgram);
   state.semanticProgram = &staleValueTextSemanticProgram;
+  hirCallTargets.refresh(staleValueTextSemanticProgram);
   state.semanticIndex = &staleValueTextSemanticIndex;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1083,6 +1090,7 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
   const auto missingSemanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&missingSemanticProgram);
   state.semanticProgram = &missingSemanticProgram;
+  hirCallTargets.refresh(missingSemanticProgram);
   state.semanticIndex = &missingSemanticIndex;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1131,6 +1139,7 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
   const auto incompleteSemanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&incompleteSemanticProgram);
   state.semanticProgram = &incompleteSemanticProgram;
+  hirCallTargets.refresh(incompleteSemanticProgram);
   state.semanticIndex = &incompleteSemanticIndex;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1494,6 +1503,7 @@ TEST_CASE("ir lowerer result helpers emit Result.ok payloads from semantic query
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(913, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::Definition staleCallee;
   staleCallee.fullPath = "/StalePayload";
@@ -1558,6 +1568,7 @@ TEST_CASE("ir lowerer result helpers emit Result.ok payloads from semantic query
   queryTypeSemanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(913, 0);
   const auto queryTypeSemanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&queryTypeSemanticProgram);
+  hirCallTargets.refresh(queryTypeSemanticProgram);
   resolveDefinitionCalls = 0;
   inferCalled = false;
   emitCalled = false;
@@ -1599,6 +1610,7 @@ TEST_CASE("ir lowerer result helpers emit Result.ok payloads from semantic query
   primec::SemanticProgram missingSemanticProgram;
   const auto missingSemanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&missingSemanticProgram);
+  hirCallTargets.refresh(missingSemanticProgram);
   resolveDefinitionCalls = 0;
   inferCalled = false;
   emitCalled = false;
@@ -1725,6 +1737,7 @@ TEST_CASE("ir lowerer result metadata resolves Result.ok payload query type ids"
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(971, 0);
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   bool inferCalled = false;
   bool resolveDefinitionCalled = false;

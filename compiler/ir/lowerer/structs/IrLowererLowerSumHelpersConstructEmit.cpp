@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
 
@@ -265,13 +266,11 @@ namespace primec::ir_lowerer {
               typeTextResolvesToTargetSum(factTypeText, InvalidSymbolId)) {
             return true;
           }
-          if (const SemanticProgramQueryFact *queryFact =
-                  findSemanticProductQueryFact(semanticTargets, valueExpr);
+          if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr);
               queryFact != nullptr &&
               (typeTextResolvesToTargetSum(queryFact->bindingTypeText,
                                            queryFact->bindingTypeTextId) ||
-               typeTextResolvesToTargetSum(queryFact->queryTypeText,
-                                           queryFact->queryTypeTextId))) {
+               typeTextResolvesToTargetSum(queryFact->queryTypeText, queryFact->queryTypeTextId))) {
             return true;
           }
         }
@@ -536,8 +535,7 @@ namespace primec::ir_lowerer {
         if (!semanticTargets.hasSemanticProduct || sourceExpr.semanticNodeId == 0) {
           return std::nullopt;
         }
-        const SemanticProgramQueryFact *queryFact =
-            findSemanticProductQueryFact(semanticTargets, sourceExpr);
+        const SemanticProgramQueryFact *queryFact = findHirQueryFact(sourceExpr);
         if (queryFact == nullptr) {
           return std::nullopt;
         }

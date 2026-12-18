@@ -36,6 +36,10 @@ void keepUnplacedCallTargets(HirModule &module,
 // product's spelling, and the position key of each binding fact.
 void publishBindingTypes(HirModule &module, const SemanticProgram &semanticProgram);
 
+// Keeps in `module.publishedFacts` a copy of the query, try, collection, array-extent, on-error, return, callable-summary and
+// type-metadata facts of the program, under the keys the product publishes them by.
+void publishFactCopies(HirModule &module, const SemanticProgram &semanticProgram);
+
 // The key of `publishedBindingTypesByPosition`.
 std::string bindingTypePositionKey(std::string_view name, int sourceLine, int sourceColumn);
 

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "results/IrLowererResultInternal.h"
 #include "core/IrLowererSemanticProductCoverage.h"
 
@@ -27,7 +28,7 @@ bool validateSemanticProductResultMetadataCompleteness(const SemanticProgram *se
     return true;
   }
 
-  const auto callableSummaries = semanticProgramCallableSummaryView(*semanticProgram);
+  const auto callableSummaries = hirCallableSummaryView();
   for (const auto *summary : callableSummaries) {
     const std::string_view callablePath =
         semanticProgramCallableSummaryFullPath(*semanticProgram, *summary);
@@ -86,8 +87,7 @@ bool validateSemanticProductResultMetadataCompleteness(const SemanticProgram *se
       return false;
     }
     if (returnFact->returnKindId != InvalidSymbolId) {
-      const auto *summary =
-          semanticProgramLookupPublishedCallableSummary(*semanticProgram, definitionPath);
+      const auto *summary = findHirCallableSummary(std::string(definitionPath));
       if (summary != nullptr) {
         const std::string_view returnKind =
             semanticProgramResolveCallTargetString(*semanticProgram, returnFact->returnKindId);
@@ -167,9 +167,8 @@ bool validateSemanticProductResultMetadataCompleteness(const SemanticProgram *se
                                               error)) {
       return false;
     }
-    const auto *queryTargetSummary =
-        semanticProgramLookupPublishedCallableSummaryByPathId(*semanticProgram,
-                                                              queryFact->resolvedPathId);
+    const auto *queryTargetSummary = findHirCallableSummary(std::string(
+        semanticProgramResolveCallTargetString(*semanticProgram, queryFact->resolvedPathId)));
     const bool hasInternedQueryResultMetadata =
         queryFact->resultValueTypeId != InvalidSymbolId ||
         queryFact->resultErrorTypeId != InvalidSymbolId;
@@ -249,9 +248,8 @@ bool validateSemanticProductResultMetadataCompleteness(const SemanticProgram *se
                                               error)) {
       return false;
     }
-    const auto *tryOperandSummary =
-        semanticProgramLookupPublishedCallableSummaryByPathId(*semanticProgram,
-                                                              tryFact->operandResolvedPathId);
+    const auto *tryOperandSummary = findHirCallableSummary(std::string(
+        semanticProgramResolveCallTargetString(*semanticProgram, tryFact->operandResolvedPathId)));
     const bool hasInternedTryResultMetadata =
         tryFact->valueTypeId != InvalidSymbolId || tryFact->errorTypeId != InvalidSymbolId;
     if (tryOperandSummary != nullptr && tryOperandSummary->hasResultType &&
@@ -284,8 +282,7 @@ bool validateSemanticProductResultMetadataCompleteness(const SemanticProgram *se
         tryFact->scopePathId != InvalidSymbolId
             ? semanticProgramResolveCallTargetString(*semanticProgram, tryFact->scopePathId)
             : std::string_view(tryFact->scopePath);
-    const auto *scopeSummary =
-        semanticProgramLookupPublishedCallableSummary(*semanticProgram, tryScopePath);
+    const auto *scopeSummary = findHirCallableSummary(std::string(tryScopePath));
     if (scopeSummary != nullptr && tryFact->contextReturnKindId != InvalidSymbolId) {
       const std::string_view tryContextReturnKind =
           semanticProgramResolveCallTargetString(*semanticProgram, tryFact->contextReturnKindId);
@@ -1008,7 +1005,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
   }
   if (expr.kind() == Expr::Kind::Call && semanticProgram != nullptr && semanticIndex != nullptr &&
       expr.semanticNodeId != 0) {
-    const auto *queryFact = findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
+    const auto *queryFact = findHirQueryFact(expr);
     if (queryFact == nullptr) {
       assignSemanticResultError(
           errorOut, "missing semantic-product query fact: " + describeSemanticResultCall(expr));

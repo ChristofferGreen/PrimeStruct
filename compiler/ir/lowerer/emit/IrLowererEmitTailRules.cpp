@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "emit/IrLowererEmitTailRules.h"
 
 #include <string_view>
@@ -320,8 +321,7 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const Expr &inlineDispatchExp
     if (semanticProgram == nullptr || tailDispatchSemanticIndexPtr == nullptr) {
       return std::nullopt;
     }
-    if (const auto *queryFact = ir_lowerer::findSemanticProductQueryFact(
-            semanticProgram, *tailDispatchSemanticIndexPtr, inlineDispatchExpr);
+    if (const auto *queryFact = ir_lowerer::findHirQueryFact(inlineDispatchExpr);
         queryFact != nullptr) {
       return isInternalSoaType(tailDispatchHelpers.resolveSemanticReceiverTypeText(
           queryFact->receiverBindingTypeText, queryFact->receiverBindingTypeTextId));

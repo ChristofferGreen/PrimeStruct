@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "flow/IrLowererTryResultInfo.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -107,8 +108,7 @@ public:
         operandExpr.semanticNodeId == 0) {
       return false;
     }
-    const auto *queryFact = findSemanticProductQueryFactBySemanticId(
-        callResolutionAdapters.semanticProductTargets.semanticIndex, operandExpr);
+    const auto *queryFact = findHirQueryFact(operandExpr);
     if (queryFact == nullptr || !queryFact->hasResultType) {
       return false;
     }
@@ -441,8 +441,7 @@ public:
   bool run() {
     if (callResolutionAdapters.semanticProductTargets.hasSemanticProduct &&
         expr.semanticNodeId != 0) {
-      const auto *tryFact = findSemanticProductTryFactBySemanticId(
-          callResolutionAdapters.semanticProductTargets.semanticIndex, expr);
+      const auto *tryFact = findHirTryFact(expr);
       if (tryFact != nullptr) {
         resultInfo.isResult = true;
         resultInfo.hasValue = true;

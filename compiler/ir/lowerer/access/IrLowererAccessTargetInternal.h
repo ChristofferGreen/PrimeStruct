@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererAccessTargetResolution*.cpp units (split out of
 // IrLowererAccessTargetResolution.cpp without changes, ticket).
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 #include <string_view>
@@ -276,8 +277,7 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(
     return classifySemanticArrayVectorAccessTypeText(resolvedTypeText, targetInfoOut);
   };
 
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, targetExpr);
+  if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
       collectionFact != nullptr) {
     hasSemanticFactOut = true;
     const std::string rawFamily = resolveAccessSemanticTypeText(
@@ -313,9 +313,7 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(
     }
     return true;
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndex, targetExpr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
     hasSemanticFactOut = true;
     return tryClassifyType(queryFact->queryTypeText, queryFact->queryTypeTextId) ||
            tryClassifyType(queryFact->bindingTypeText, queryFact->bindingTypeTextId) ||
@@ -348,8 +346,7 @@ inline bool resolveSemanticCollectionPairTypeInfo(
         resolvedTypeText, targetInfoOut, semanticProgram, typeId);
   };
 
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, targetExpr);
+  if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
       collectionFact != nullptr) {
     hasSemanticFactOut = true;
     const std::string family = normalizeAccessCollectionFamily(
@@ -371,9 +368,7 @@ inline bool resolveSemanticCollectionPairTypeInfo(
         semanticProgram, collectionFact->structPath, collectionFact->structPathId);
     return true;
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndex, targetExpr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
     hasSemanticFactOut = true;
     return tryClassifyType(
                queryFact->queryTypeText, queryFact->queryTypeTextId, queryFact->queryTypeId) ||
@@ -399,9 +394,7 @@ inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(
   if (semanticProgram == nullptr || semanticIndex == nullptr || indexExpr.semanticNodeId == 0) {
     return LocalInfo::ValueKind::Unknown;
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndex, indexExpr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(indexExpr); queryFact != nullptr) {
     LocalInfo::ValueKind kind = valueKindFromTypeName(resolveAccessSemanticTypeText(
         semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId));
     if (kind != LocalInfo::ValueKind::Unknown) {

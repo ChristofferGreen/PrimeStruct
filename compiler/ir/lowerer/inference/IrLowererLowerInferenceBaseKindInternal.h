@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererLowerInferenceBaseKindHelpers*.cpp units (split out of
 // IrLowererLowerInferenceBaseKindHelpers.cpp without changes, ticket).
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
@@ -157,26 +158,16 @@ inline bool hasSemanticProductResultMethodFactContext(const Expr &expr,
          expr.args().size() > 1 && expr.args()[1].semanticNodeId != 0;
 }
 
-
-
-
-inline const SemanticProgramQueryFact *findBaseSetupSemanticQueryFactForExpr(
-    const Expr &expr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram == nullptr || semanticIndex == nullptr) {
+// The query fact of the node, else the first query fact with the node's call name, line and column.
+inline const SemanticProgramQueryFact *findBaseSetupSemanticQueryFactForExpr(const Expr &expr) {
+  if (const auto *queryFact = findHirQueryFact(expr)) {
+    return queryFact;
+  }
+  const HirPublishedFacts *facts = currentHirPublishedFacts();
+  if (facts == nullptr || expr.sourceLine <= 0 || expr.sourceColumn <= 0) {
     return nullptr;
   }
-  if (expr.semanticNodeId != 0) {
-    if (const auto *queryFact =
-            findSemanticProductQueryFactBySemanticId(*semanticIndex, expr)) {
-      return queryFact;
-    }
-  }
-  if (expr.sourceLine <= 0 || expr.sourceColumn <= 0) {
-    return nullptr;
-  }
-  for (const SemanticProgramQueryFact &candidate : semanticProgram->queryFacts) {
+  for (const SemanticProgramQueryFact &candidate : facts->queryFactList) {
     if (candidate.callName == expr.name() && candidate.sourceLine == expr.sourceLine &&
         candidate.sourceColumn == expr.sourceColumn) {
       return &candidate;
@@ -184,7 +175,6 @@ inline const SemanticProgramQueryFact *findBaseSetupSemanticQueryFactForExpr(
   }
   return nullptr;
 }
-
 
 inline bool isBaseSetupMapFamilyText(const std::string &familyText) {
   std::string normalized = trimTemplateTypeText(familyText);
@@ -228,8 +218,7 @@ inline bool inferBaseSetupSemanticMapTryAtReceiverKind(
       receiver.semanticNodeId == 0) {
     return false;
   }
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, receiver)) {
+  if (const auto *collectionFact = findHirCollectionSpecialization(receiver)) {
     hasSemanticReceiverOut = true;
     const std::string familyText = resolveInferenceSemanticFactTypeText(
         *semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
@@ -324,15 +313,15 @@ inline bool inferBaseSetupSemanticFieldAccessKind(const Expr &receiver,
   return false;
 }
 
-inline bool inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &expr,
-                                                          const SemanticProgram *semanticProgram,
-                                                          const SemanticProductIndex *semanticIndex,
-                                                          LocalInfo::ValueKind &kindOut,
-                                                          bool &hasSemanticQueryOut) {
+inline bool
+inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &expr,
+                                                     const SemanticProgram *semanticProgram,
+                                                     const SemanticProductIndex *,
+                                                     LocalInfo::ValueKind &kindOut,
+                                                     bool &hasSemanticQueryOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticQueryOut = false;
-  const auto *queryFact =
-      findBaseSetupSemanticQueryFactForExpr(expr, semanticProgram, semanticIndex);
+  const auto *queryFact = findBaseSetupSemanticQueryFactForExpr(expr);
   if (queryFact == nullptr) {
     if (std::string bindingTypeText;
         findInferenceSemanticBindingTypeText(expr, semanticProgram, bindingTypeText)) {
@@ -406,7 +395,7 @@ inline bool inferBaseSetupSemanticTryFactValueKind(const Expr &expr,
     return false;
   }
   hasSemanticTrySiteOut = true;
-  const auto *tryFact = findSemanticProductTryFactBySemanticId(*semanticIndex, expr);
+  const auto *tryFact = findHirTryFact(expr);
   if (tryFact == nullptr) {
     return false;
   }

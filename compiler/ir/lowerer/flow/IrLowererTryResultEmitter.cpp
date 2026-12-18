@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "flow/IrLowererTryResultEmitter.h"
 #include "core/IrLowererSemanticProductCoverage.h"
 
@@ -441,8 +442,7 @@ public:
     }
     const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
     if (semanticTargets.hasSemanticProduct) {
-      const SemanticProgramReturnFact *returnFact =
-          findSemanticProductReturnFactByPath(semanticTargets, definitionPath);
+      const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(definitionPath);
       if (returnFact != nullptr) {
         auto resolveSemanticReturnSum = [&](const std::string &typeText,
                                             SymbolId typeTextId) -> const Definition * {

@@ -8,6 +8,7 @@
 #include <variant>
 #include <vector>
 
+#include "primec/frontend/SemanticProduct.h"
 #include "primec/frontend/SymbolInterner.h"
 #include "primec/frontend/TypeTable.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -100,6 +101,30 @@ struct HirPublishedBindingType {
   SymbolId bindingResolvedPathId = InvalidSymbolId;
   bool hasLocalAutoFact = false;
   SymbolId localAutoTypeTextId = InvalidSymbolId;
+};
+
+// Copies of the semantic-product facts the lowerer reads through the HIR, keyed the way the product publishes them (by the
+// AST node's semanticNodeId, by the definition's semanticNodeId, or by definition path text). The copies keep the product's
+// own spelling and string-table ids, which resolve against the program's string table until the lowerer stops taking one.
+struct HirPublishedFacts {
+  std::unordered_map<uint64_t, SemanticProgramQueryFact> queryFactsByExpr;
+  // Every query fact in publication order, for the lookup by call name and source position.
+  std::vector<SemanticProgramQueryFact> queryFactList;
+  std::unordered_map<uint64_t, SemanticProgramTryFact> tryFactsByExpr;
+  std::unordered_map<uint64_t, SemanticProgramCollectionSpecialization>
+      collectionSpecializationsByExpr;
+  std::unordered_map<uint64_t, SemanticProgramArrayExtentFact> arrayExtentFactsByExpr;
+  std::unordered_map<uint64_t, SemanticProgramOnErrorFact> onErrorFactsByDefinitionId;
+  std::unordered_map<uint64_t, SemanticProgramReturnFact> returnFactsByDefinitionId;
+  std::unordered_map<std::string, SemanticProgramReturnFact> returnFactsByPath;
+  // The callable summaries in the product's module order, and by full path text.
+  std::vector<SemanticProgramCallableSummary> callableSummaryView;
+  std::unordered_map<std::string, SemanticProgramCallableSummary> callableSummariesByPath;
+  // Every type metadata entry of the product in publication order, the first index per full path, and the indices of the
+  // struct-like entries (struct, pod, handle, gpu_lane).
+  std::vector<SemanticProgramTypeMetadata> typeMetadata;
+  std::unordered_map<std::string, std::size_t> typeMetadataIndexByPath;
+  std::vector<std::size_t> structTypeMetadataIndices;
 };
 
 struct HirLocalDecl {
@@ -541,6 +566,8 @@ struct HirModule {
   // binding facts again keyed by `name:line:column` for a node that carries no id (first fact wins).
   std::unordered_map<uint64_t, HirPublishedBindingType> publishedBindingTypes;
   std::unordered_map<std::string, SymbolId> publishedBindingTypesByPosition;
+
+  HirPublishedFacts publishedFacts;
 
   std::vector<HirDefRef> defTable;
   std::unordered_map<SymbolId, DefId> defByPath;

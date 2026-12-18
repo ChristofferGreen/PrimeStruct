@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "access/IrLowererCountAccessCalls.h"
 
 #include <algorithm>
@@ -254,8 +255,7 @@ private:
       if (semanticProgram == nullptr) {
         return false;
       }
-      const auto *queryFact =
-          ir_lowerer::findSemanticProductQueryFact(semanticProgram, (*semanticIndex), candidate);
+      const auto *queryFact = ir_lowerer::findHirQueryFact(candidate);
       if (queryFact == nullptr) {
         return false;
       }
@@ -335,8 +335,7 @@ private:
         if (semanticProgram == nullptr) {
           return false;
         }
-        const auto *queryFact = ir_lowerer::findSemanticProductQueryFact(
-            semanticProgram, (*semanticIndex), stringCountTarget);
+        const auto *queryFact = ir_lowerer::findHirQueryFact(stringCountTarget);
         if (queryFact == nullptr) {
           return false;
         }
@@ -494,8 +493,7 @@ private:
         isEntryArgsName,
         [&](const Expr &targetExpr, const LocalMap &targetLocals) {
           if (semanticProgram != nullptr) {
-            if (const auto *queryFact = ir_lowerer::findSemanticProductQueryFact(
-                    semanticProgram, (*semanticIndex), targetExpr);
+            if (const auto *queryFact = ir_lowerer::findHirQueryFact(targetExpr);
                 queryFact != nullptr) {
               auto resolveFactTypeText = [&](SymbolId typeTextId, const std::string &fallback) {
                 if (typeTextId != InvalidSymbolId) {

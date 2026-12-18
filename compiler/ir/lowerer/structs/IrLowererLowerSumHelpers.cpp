@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
 
@@ -136,10 +137,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
            resolvedBindingPath == "/result/" + variantName)) {
         return true;
       }
-      if (const SemanticProgramQueryFact *queryFact =
-              findSemanticProductQueryFact(semanticTargets, expr);
-          queryFact != nullptr &&
-          semanticResolvedPathMatches(queryFact->resolvedPathId)) {
+      if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr);
+          queryFact != nullptr && semanticResolvedPathMatches(queryFact->resolvedPathId)) {
         return true;
       }
       const Definition *callee = resolveDefinitionCall(expr);
@@ -779,8 +778,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         if (std::string factTypeText; findHirBindingFactTypeText(initializer, factTypeText)) {
           addSemanticProductCandidateTypeText(factTypeText, InvalidSymbolId);
         }
-        if (const SemanticProgramQueryFact *queryFact =
-                findSemanticProductQueryFact(semanticTargets, initializer);
+        if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(initializer);
             queryFact != nullptr) {
           addSemanticProductCandidateTypeText(queryFact->bindingTypeText,
                                               queryFact->bindingTypeTextId);

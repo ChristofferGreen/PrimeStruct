@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "results/IrLowererResultInternal.h"
 #include "strings/IrLowererStringPushMarks.h"
 
@@ -131,8 +132,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     if (semanticProductTargets != nullptr &&
         semanticProductTargets->hasSemanticProduct &&
         valueExpr.semanticNodeId != 0) {
-      const SemanticProgramQueryFact *queryFact =
-          findSemanticProductQueryFact(*semanticProductTargets, valueExpr);
+      const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr);
       if (queryFact == nullptr) {
         error = "missing semantic-product Result.why source query fact: " + valueExpr.name();
         return false;

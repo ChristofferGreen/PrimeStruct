@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererPackedResultPayload.h"
 
@@ -268,8 +269,7 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
     appendSemanticProductTypeTextCandidate(
         semanticTargets, candidateTypeTexts, factTypeText, InvalidSymbolId, InvalidTypeId);
   }
-  if (const SemanticProgramQueryFact *queryFact =
-          findSemanticProductQueryFact(semanticTargets, valueExpr_);
+  if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr_);
       queryFact != nullptr) {
     appendSemanticProductTypeTextCandidate(semanticTargets,
                                            candidateTypeTexts,

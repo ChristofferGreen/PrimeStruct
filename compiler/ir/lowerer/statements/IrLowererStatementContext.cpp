@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "statements/IrLowererStatementContext.h"
 #include "core/IrLowererSemanticProductCoverage.h"
 
@@ -91,8 +92,7 @@ const Definition *declaredSumReturnDefinition(const StatementServices &s) {
   }
   const auto &semanticTargets = s.callResolutionAdapters.semanticProductTargets;
   if (semanticTargets.hasSemanticProduct) {
-    const SemanticProgramReturnFact *returnFact =
-        findSemanticProductReturnFactByPath(semanticTargets, definitionPath);
+    const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(definitionPath);
     if (returnFact != nullptr) {
       auto resolveSemanticReturnSum = [&](const std::string &typeText,
                                           SymbolId typeTextId) -> const Definition * {

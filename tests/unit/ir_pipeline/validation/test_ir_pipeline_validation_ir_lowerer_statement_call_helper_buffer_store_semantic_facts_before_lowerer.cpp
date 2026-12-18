@@ -76,6 +76,7 @@ TEST_CASE("ir lowerer statement call helper validates buffer_store diagnostics")
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(7101, 0);
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   stmt.mutableArgs()[1].semanticNodeId = 7101;
   int inferCalls = 0;

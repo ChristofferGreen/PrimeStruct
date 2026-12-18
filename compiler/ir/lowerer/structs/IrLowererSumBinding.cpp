@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererSumBinding.h"
 
@@ -99,8 +100,7 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
         return sumDef;
       }
     }
-    if (const SemanticProgramQueryFact *initQueryFact =
-            findSemanticProductQueryFact(semanticTargets, init);
+    if (const SemanticProgramQueryFact *initQueryFact = findHirQueryFact(init);
         initQueryFact != nullptr) {
       if (const Definition *sumDef = resolveSemanticSumTypeText(initQueryFact->bindingTypeText,
                                                                 initQueryFact->bindingTypeTextId)) {

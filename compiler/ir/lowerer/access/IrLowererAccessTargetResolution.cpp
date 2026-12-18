@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 
@@ -56,8 +57,7 @@ SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(
                : SemanticStringAccessTargetKind::NonString;
   };
 
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, targetExpr);
+  if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
       collectionFact != nullptr) {
     const std::string collectionFamily = resolveAccessSemanticTypeText(
         semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
@@ -66,9 +66,7 @@ SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(
     }
     return SemanticStringAccessTargetKind::NonString;
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndex, targetExpr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
     SemanticStringAccessTargetKind kind =
         classifyTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (kind != SemanticStringAccessTargetKind::Unknown) {

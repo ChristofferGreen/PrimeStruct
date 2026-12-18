@@ -3467,6 +3467,11 @@ are left unarchived.
 | TODO-7875 | Reject a typed `RawPointer<T>` built from a C address, so every typed raw pointer names a VM value | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7876 | Store `layout(c)` structs in the C layout on `optexe`, so `RawPointer<S>` means C memory everywhere | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7885 | Read call targets from the HIR in `compiler/ir/lowerer/` (TODO-7357a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
+| TODO-7886 | Read binding and local-auto facts from the HIR in `compiler/ir/lowerer/` (TODO-7357b) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7887 | Read query, try and on-error facts from the HIR in `compiler/ir/lowerer/` (TODO-7357c) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7888 | Read collection specialization and array extent from the HIR in `compiler/ir/lowerer/` (TODO-7357d) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7889 | Read return facts and callable summaries from the HIR in `compiler/ir/lowerer/` (TODO-7357e) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7890 | Read struct and type metadata from the HIR in `compiler/ir/lowerer/` (TODO-7357f) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7905 | The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7906 | The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7907 | The method-target receiver type text is read from the HIR, and the remaining product-string readers are ass... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |

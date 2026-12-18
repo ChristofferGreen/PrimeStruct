@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererLowerInferenceDispatchSetup*.cpp units (split out of
 // IrLowererLowerInferenceDispatchSetup.cpp without changes).
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
@@ -126,8 +127,7 @@ inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const Expr &receiver,
       receiver.semanticNodeId == 0) {
     return false;
   }
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, receiver)) {
+  if (const auto *collectionFact = findHirCollectionSpecialization(receiver)) {
     hasSemanticReceiverOut = true;
     const std::string familyText = resolveInferenceSemanticFactTypeText(
         *semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);

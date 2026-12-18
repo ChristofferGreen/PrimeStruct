@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
 #include "core/IrLowererSemanticProductCoverage.h"
@@ -81,7 +82,7 @@ bool inferSemanticElementKindForName(
     return false;
   }
   if (const SemanticProgramCollectionSpecialization *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, expr);
+          findHirCollectionSpecialization(expr);
       collectionFact != nullptr) {
     kindOut = semanticElementKindFromCollectionFact(
         semanticProgram, *collectionFact, bufferOnly);
@@ -92,9 +93,7 @@ bool inferSemanticElementKindForName(
     kindOut = semanticElementKindFromCollectionTypeText(factTypeText, bufferOnly);
     return true;
   }
-  if (const SemanticProgramQueryFact *queryFact =
-          findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
-      queryFact != nullptr) {
+  if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr); queryFact != nullptr) {
     std::string typeText = resolveSemanticProductTypeText(
         semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeText.empty()) {

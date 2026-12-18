@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_helpers.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -96,6 +97,7 @@ TEST_CASE("ir lowerer return inference helper reads semantic product return fact
 
   primec::ir_lowerer::EntryReturnConfig out;
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   REQUIRE(primec::ir_lowerer::analyzeEntryReturnTransforms(entryDef, &semanticProgram, "/main", out, error));
   CHECK(error.empty());
   CHECK(out.hasReturnTransform);

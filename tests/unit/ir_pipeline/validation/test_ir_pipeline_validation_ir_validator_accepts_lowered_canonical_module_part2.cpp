@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -1008,6 +1009,7 @@ TEST_CASE("ir lowerer effects unit prefers semantic product callable summaries")
       semanticProgram.callableSummaries.size() - 1;
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, &semanticProgram, "/main", {}, {}, error));
   CHECK(error.empty());
 }
@@ -1059,6 +1061,7 @@ TEST_CASE("ir lowerer effects unit skips semantic callable summaries for sum typ
       semanticProgram.callableSummaries.size() - 1;
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, &semanticProgram, "/main", {}, {}, error));
   CHECK(error.empty());
 }
@@ -1166,6 +1169,7 @@ TEST_CASE("ir lowerer effects unit keeps nested expression effect checks syntax 
       semanticProgram.callableSummaries.size() - 1;
 
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateNativeProgramEffects(program, &semanticProgram, "/main", {}, {}, error));
   CHECK(error == "native backend does not support effect: unsupported_effect on /main");
 }
@@ -1229,6 +1233,7 @@ TEST_CASE("ir lowerer effects unit resolves entry metadata masks from semantic p
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::resolveEntryMetadataMasks(
       entryDef, &semanticProgram, "/main", {"io_err"}, {"io_out"}, entryEffectMask, entryCapabilityMask, error));
   CHECK(error.empty());

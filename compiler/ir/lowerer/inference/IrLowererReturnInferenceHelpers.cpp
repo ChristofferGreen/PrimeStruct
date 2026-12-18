@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererReturnInferenceHelpers.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
@@ -67,9 +68,7 @@ bool analyzeEntryReturnTransforms(const Definition &entryDef,
                                   std::string &error) {
   out = {};
   if (semanticProgram != nullptr) {
-    const auto semanticIndexHolder = acquireSemanticProductIndex(semanticProgram);
-    const SemanticProductIndex &semanticIndex = *semanticIndexHolder;
-    const auto *callableSummary = findSemanticProductCallableSummary(semanticProgram, entryPath);
+    const auto *callableSummary = findHirCallableSummary(entryPath);
     if (callableSummary == nullptr) {
       error = "missing semantic-product callable summary: " + entryPath;
       return false;
@@ -84,7 +83,7 @@ bool analyzeEntryReturnTransforms(const Definition &entryDef,
       out.resultInfo.hasValue = callableSummary->resultTypeHasValue;
     }
 
-    const auto *returnFact = findSemanticProductReturnFact(semanticProgram, semanticIndex, entryDef);
+    const auto *returnFact = findHirReturnFact(entryDef);
     if (returnFact == nullptr) {
       error = "missing semantic-product return fact: " + entryPath;
       return false;

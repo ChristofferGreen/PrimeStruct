@@ -113,6 +113,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query fa
   });
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(502, 1);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.semanticProgram = &semanticProgram;
@@ -244,6 +245,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File con
   addQueryFact(semanticProgram, 962, "/main/Widget");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -1139,6 +1141,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic take and
   addQueryFact(semanticProgram, 997, "take", "/main/Widget");
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   auto state = makeState(&semanticProgram, &semanticIndex);
 
   ValueKind kindOut = ValueKind::Unknown;

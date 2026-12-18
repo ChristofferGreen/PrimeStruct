@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "inline/IrLowererInlineTargetClassifier.h"
 
@@ -229,8 +230,7 @@ InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &
   if (semanticProgram == nullptr || semanticIndexPtr == nullptr || targetExpr.semanticNodeId == 0) {
     return InlineVectorTargetFact::Unknown;
   }
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndexPtr, targetExpr);
+  if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
       collectionFact != nullptr) {
     const std::string collectionFamily = resolveInlineSemanticTypeText(
         collectionFact->collectionFamilyId, collectionFact->collectionFamily);
@@ -238,9 +238,7 @@ InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &
                ? InlineVectorTargetFact::Vector
                : InlineVectorTargetFact::NonVector;
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndexPtr, targetExpr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
     InlineVectorTargetFact fact = classifyInlineVectorTypeText(
         queryFact->bindingTypeTextId, queryFact->bindingTypeText, queryFact->bindingTypeId);
     fact = combineInlineVectorTargetFacts(fact,
@@ -318,16 +316,13 @@ bool InlineTargetClassifier::isInlineRawBuiltinSoaVectorTypeText(SymbolId typeTe
 
 bool InlineTargetClassifier::isRawBuiltinSoaVectorTarget(const Expr &targetExpr) {
   if (semanticProgram != nullptr && semanticIndexPtr != nullptr && targetExpr.semanticNodeId != 0) {
-    if (const auto *collectionFact =
-            findSemanticProductCollectionSpecialization(*semanticIndexPtr, targetExpr);
+    if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
         collectionFact != nullptr &&
         isInlineRawBuiltinSoaVectorTypeText(collectionFact->collectionFamilyId,
                                             collectionFact->collectionFamily)) {
       return true;
     }
-    if (const auto *queryFact =
-            findSemanticProductQueryFact(semanticProgram, *semanticIndexPtr, targetExpr);
-        queryFact != nullptr) {
+    if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
       return isInlineRawBuiltinSoaVectorTypeText(queryFact->bindingTypeTextId,
                                                  queryFact->bindingTypeText) ||
              isInlineRawBuiltinSoaVectorTypeText(queryFact->queryTypeTextId,
@@ -429,8 +424,7 @@ InlineTargetClassifier::classifyInlineCollectionAccessTargetFromSemanticFacts(
   if (semanticProgram == nullptr || semanticIndexPtr == nullptr || targetExpr.semanticNodeId == 0) {
     return InlineCollectionAccessTargetFact::Unknown;
   }
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndexPtr, targetExpr);
+  if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
       collectionFact != nullptr) {
     const std::string collectionFamily = resolveInlineSemanticTypeText(
         collectionFact->collectionFamilyId, collectionFact->collectionFamily);
@@ -448,9 +442,7 @@ InlineTargetClassifier::classifyInlineCollectionAccessTargetFromSemanticFacts(
                ? InlineCollectionAccessTargetFact::CollectionAccess
                : InlineCollectionAccessTargetFact::NonCollectionAccess;
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndexPtr, targetExpr);
-      queryFact != nullptr) {
+  if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
     InlineCollectionAccessTargetFact fact = classifyInlineCollectionAccessTypeText(
         queryFact->bindingTypeTextId, queryFact->bindingTypeText, queryFact->bindingTypeId);
     fact = combineInlineCollectionAccessTargetFacts(

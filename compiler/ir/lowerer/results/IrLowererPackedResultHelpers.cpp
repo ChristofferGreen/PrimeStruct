@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 
@@ -72,9 +73,7 @@ bool resolveSemanticProductResultOkPayloadInfo(
   TypeId bindingTypeId = InvalidTypeId;
   findHirBindingFactTypeText(payloadExpr, bindingTypeText);
   if (bindingTypeText.empty()) {
-    if (const auto *queryFact = findSemanticProductQueryFact(
-            *semanticProductTargets, payloadExpr);
-        queryFact != nullptr) {
+    if (const auto *queryFact = findHirQueryFact(payloadExpr); queryFact != nullptr) {
       bindingTypeText = resolveSemanticProductPayloadTypeText(
           *semanticProductTargets,
           queryFact->bindingTypeText,
@@ -776,8 +775,7 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
     if (semanticProductTargets != nullptr &&
         semanticProductTargets->hasSemanticProduct &&
         valueExpr.semanticNodeId != 0) {
-      const SemanticProgramQueryFact *queryFact =
-          findSemanticProductQueryFact(*semanticProductTargets, valueExpr);
+      const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr);
       if (queryFact == nullptr) {
         error = "missing semantic-product Result.error source query fact: " + valueExpr.name();
         return false;

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "flow/IrLowererOnErrorHelpers.h"
 #include "core/IrLowererSemanticProductCoverage.h"
 
@@ -32,7 +33,7 @@ bool validateOnErrorByDefinition(const OnErrorByDefinition &out, std::string &er
 
 bool validateSemanticProductCallableSummaryPathIds(const SemanticProgram &semanticProgram,
                                                    std::string &error) {
-  const auto callableSummaries = semanticProgramCallableSummaryView(semanticProgram);
+  const auto callableSummaries = hirCallableSummaryView();
   for (const auto *summary : callableSummaries) {
     if (summary == nullptr) {
       continue;
@@ -59,8 +60,7 @@ bool definitionCanCarryOnErrorHandler(const Definition &def,
   if (semanticProgram == nullptr) {
     return true;
   }
-  if (const auto *typeMetadata =
-          semanticProgramLookupTypeMetadata(*semanticProgram, def.fullPath);
+  if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath);
       typeMetadata != nullptr && typeMetadata->category == "sum") {
     return false;
   }
@@ -215,8 +215,6 @@ bool buildOnErrorByDefinition(const Program &program,
       !validateSemanticProductCallableSummaryPathIds(*semanticProgram, error)) {
     return false;
   }
-  const auto semanticIndexHolder = acquireSemanticProductIndex(semanticProgram);
-  const SemanticProductIndex &semanticIndex = *semanticIndexHolder;
   out.clear();
   out.reserve(program.definitions.size());
   for (const auto &def : program.definitions) {
@@ -225,14 +223,13 @@ bool buildOnErrorByDefinition(const Program &program,
     }
     std::optional<OnErrorHandler> handler;
     if (semanticProgram != nullptr) {
-      const auto *callableSummary = findSemanticProductCallableSummary(semanticProgram, def.fullPath);
+      const auto *callableSummary = findHirCallableSummary(def.fullPath);
       if (callableSummary == nullptr) {
         error = "missing semantic-product callable summary: " + def.fullPath;
         return false;
       }
       if (callableSummary->hasOnError) {
-        const auto *onErrorFact =
-            findSemanticProductOnErrorFact(semanticProgram, semanticIndex, def);
+        const auto *onErrorFact = findHirOnErrorFact(def);
         if (onErrorFact == nullptr) {
           error = "missing semantic-product on_error fact: " + def.fullPath;
           return false;

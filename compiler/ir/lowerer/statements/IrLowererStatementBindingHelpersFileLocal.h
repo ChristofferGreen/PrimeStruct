@@ -2,6 +2,7 @@
 
 // Helpers shared by the IrLowererStatementBindingHelpers*.cpp units (split out of
 // IrLowererStatementBindingHelpers.cpp without changes).
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include <algorithm>
@@ -639,8 +640,7 @@ inline bool populateBindingTypeInfoFromSemanticBindingFact(
     return false;
   }
 
-  const auto *collectionFact =
-      findSemanticProductCollectionSpecialization(*semanticIndex, expr);
+  const auto *collectionFact = findHirCollectionSpecialization(expr);
   if (collectionFact == nullptr) {
     return true;
   }
@@ -683,10 +683,7 @@ inline bool populateBindingTypeInfoFromSemanticTryFact(
       return false;
     }
   }
-  const auto *tryFact = expr.semanticNodeId != 0
-                            ? findSemanticProductTryFact(
-                                  semanticProgram, *semanticIndex, expr)
-                            : nullptr;
+  const auto *tryFact = expr.semanticNodeId != 0 ? findHirTryFact(expr) : nullptr;
   if (tryFact == nullptr && semanticProgram != nullptr &&
       expr.sourceLine != 0 && expr.sourceColumn != 0) {
     for (const auto &candidate : semanticProgram->tryFacts) {

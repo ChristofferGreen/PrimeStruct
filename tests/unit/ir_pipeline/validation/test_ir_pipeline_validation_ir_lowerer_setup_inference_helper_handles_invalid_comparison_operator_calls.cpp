@@ -897,6 +897,7 @@ TEST_CASE("ir lowerer statement binding helper uses semantic query facts for def
   semanticProgram.publishedRoutingLookups.queryFactIndicesByExpr.insert_or_assign(313, 0);
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::Expr defaultInit;
   defaultInit.setKind(primec::Expr::Kind::Call);

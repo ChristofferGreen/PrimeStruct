@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
@@ -47,9 +48,7 @@ bool inferSemanticPointerTargetKindForName(const Expr &expr,
     kindOut = semanticPointerTargetKindFromTypeText(factTypeText);
     return true;
   }
-  if (const SemanticProgramQueryFact *queryFact =
-          findSemanticProductQueryFactBySemanticId(*semanticIndex, expr);
-      queryFact != nullptr) {
+  if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr); queryFact != nullptr) {
     std::string typeText = resolveSemanticProductTypeText(
         semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeText.empty()) {

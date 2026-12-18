@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticProductTargetAdapters.h"
 
 #include "core/IrLowererHirScope.h"
@@ -567,14 +568,7 @@ bool semanticKeyValueAccessHelperKeepsBuiltinReturn(
   if (semanticProgram == nullptr || helperPath.empty()) {
     return true;
   }
-  const auto pathId =
-      semanticProgramLookupCallTargetStringId(*semanticProgram, helperPath);
-  if (!pathId.has_value()) {
-    return true;
-  }
-  const SemanticProgramReturnFact *returnFact =
-      semanticProgramLookupPublishedReturnFactByDefinitionPathId(
-          *semanticProgram, *pathId);
+  const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(helperPath);
   if (returnFact == nullptr) {
     return true;
   }

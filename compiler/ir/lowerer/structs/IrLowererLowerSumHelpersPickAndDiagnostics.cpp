@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
 #include "core/IrLowererSemanticProductCoverage.h"
@@ -36,13 +37,11 @@ namespace primec::ir_lowerer {
           return resolveSumDefinitionForTypeText(trimTemplateTypeText(resolvedTypeText),
                                                  expr.namespacePrefix());
         };
-        const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
         if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText)) {
           sumDef = resolveSemanticTypeText(factTypeText, InvalidSymbolId);
         }
         if (sumDef == nullptr) {
-          if (const SemanticProgramQueryFact *queryFact =
-                  findSemanticProductQueryFact(semanticTargets, expr);
+          if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr);
               queryFact != nullptr) {
             sumDef = resolveSemanticTypeText(queryFact->bindingTypeText,
                                              queryFact->bindingTypeTextId);
@@ -166,8 +165,7 @@ namespace primec::ir_lowerer {
           }
         }
         if (targetExpr.semanticNodeId != 0) {
-          const SemanticProgramQueryFact *queryFact =
-              findSemanticProductQueryFact(semanticTargets, targetExpr);
+          const SemanticProgramQueryFact *queryFact = findHirQueryFact(targetExpr);
           if (queryFact == nullptr) {
             error = "missing semantic-product pick target query fact: " +
                     describePickTargetName(targetExpr);
@@ -197,8 +195,7 @@ namespace primec::ir_lowerer {
               std::string(semanticProgramQueryFactResolvedPath(
                   *semanticTargets.semanticProgram, *queryFact));
           if (!queryTargetPath.empty()) {
-            const SemanticProgramReturnFact *returnFact =
-                findSemanticProductReturnFactByPath(semanticTargets, queryTargetPath);
+            const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(queryTargetPath);
             const std::string returnTypeText =
                 returnFact != nullptr
                     ? resolveSemanticProductTypeText(returnFact->bindingTypeText,
@@ -778,8 +775,7 @@ namespace primec::ir_lowerer {
       if (std::string factTypeText; findHirBindingFactTypeText(valueExpr, factTypeText)) {
         addSemanticProductCandidateTypeText(factTypeText, InvalidSymbolId);
       }
-      if (const SemanticProgramQueryFact *queryFact =
-              findSemanticProductQueryFact(semanticTargets, valueExpr);
+      if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr);
           queryFact != nullptr) {
         addSemanticProductCandidateTypeText(queryFact->bindingTypeText,
                                             queryFact->bindingTypeTextId);

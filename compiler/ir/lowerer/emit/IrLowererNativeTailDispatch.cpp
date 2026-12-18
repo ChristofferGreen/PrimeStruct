@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 
@@ -319,9 +320,7 @@ const SemanticProgramQueryFact *findSourceKeyValueAccessAliasQueryFact(
     return nullptr;
   }
   if (semanticIndex != nullptr) {
-    if (const auto *queryFact =
-            findSemanticProductQueryFact(semanticProgram, *semanticIndex, expr);
-        queryFact != nullptr) {
+    if (const auto *queryFact = findHirQueryFact(expr); queryFact != nullptr) {
       return queryFact;
     }
   }
@@ -425,8 +424,7 @@ std::optional<bool> classifyNativeTailSemanticVectorTarget(
       target.semanticNodeId == 0) {
     return std::nullopt;
   }
-  if (const auto *collectionFact =
-          findSemanticProductCollectionSpecialization(*semanticIndex, target)) {
+  if (const auto *collectionFact = findHirCollectionSpecialization(target)) {
     const std::string family = normalizeCollectionBindingTypeName(
         resolveNativeTailSemanticText(*semanticProgram,
                                       collectionFact->collectionFamilyId,
@@ -438,8 +436,7 @@ std::optional<bool> classifyNativeTailSemanticVectorTarget(
     return classifyNativeTailVectorTargetType(
         resolveNativeTailSemanticText(*semanticProgram, InvalidSymbolId, factTypeText));
   }
-  if (const auto *queryFact =
-          findSemanticProductQueryFact(semanticProgram, *semanticIndex, target)) {
+  if (const auto *queryFact = findHirQueryFact(target)) {
     const auto classifyQueryType =
         [&](SymbolId typeId, const std::string &typeText) {
           return classifyNativeTailVectorTargetType(

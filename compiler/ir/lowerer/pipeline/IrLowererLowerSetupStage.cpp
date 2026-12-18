@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -44,12 +45,7 @@ void collectInferredNonScalarResults(const Program &program,
         definitionHasTransform(def, "sum")) {
       continue;
     }
-    const auto pathId = semanticProgramLookupCallTargetStringId(*semanticProgram, def.fullPath);
-    if (!pathId.has_value()) {
-      continue;
-    }
-    const SemanticProgramReturnFact *fact =
-        semanticProgramLookupPublishedReturnFactByDefinitionPathId(*semanticProgram, *pathId);
+    const SemanticProgramReturnFact *fact = findHirReturnFactByPath(def.fullPath);
     if (fact == nullptr) {
       continue;
     }

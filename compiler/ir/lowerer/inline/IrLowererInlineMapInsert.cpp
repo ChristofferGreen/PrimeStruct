@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "inline/IrLowererInlineMapInsert.h"
 
@@ -164,8 +165,7 @@ public:
     if (!semanticTargets.hasSemanticProduct || receiverExpr.semanticNodeId == 0) {
       return false;
     }
-    const auto *collectionFact =
-        findSemanticProductCollectionSpecialization(semanticTargets.semanticIndex, receiverExpr);
+    const auto *collectionFact = findHirCollectionSpecialization(receiverExpr);
     if (collectionFact == nullptr) {
       return false;
     }
@@ -195,9 +195,7 @@ public:
     if (tryApplySemanticCollectionSpecialization(receiverExpr, infoOut)) {
       return true;
     }
-    if (const auto *queryFact = findSemanticProductQueryFact(
-            callResolutionAdapters.semanticProgram, semanticTargets.semanticIndex, receiverExpr);
-        queryFact != nullptr) {
+    if (const auto *queryFact = findHirQueryFact(receiverExpr); queryFact != nullptr) {
       if (tryApplySemanticMapTypeText(
               queryFact->bindingTypeTextId, queryFact->bindingTypeText, infoOut) ||
           tryApplySemanticMapTypeText(

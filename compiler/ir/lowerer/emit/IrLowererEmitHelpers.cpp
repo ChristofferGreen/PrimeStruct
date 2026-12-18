@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "emit/IrLowererEmitHelpers.h"
 #include "core/IrLowererSemanticProductCoverage.h"
 
@@ -230,10 +231,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
           if (callResolutionAdapters.semanticProgram == nullptr) {
             return false;
           }
-          const auto *queryFact = ir_lowerer::findSemanticProductQueryFact(
-              callResolutionAdapters.semanticProgram,
-              callResolutionAdapters.semanticProductTargets.semanticIndex,
-              callExpr);
+          const auto *queryFact = ir_lowerer::findHirQueryFact(callExpr);
           if (queryFact == nullptr) {
             return false;
           }

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "access/IrLowererCollectionAccessCalls.h"
 
 #include "inference/IrLowererHirReturnFacts.h"
@@ -537,8 +538,7 @@ private:
           if (inferExprKind(targetExpr, localsIn) == LocalInfo::ValueKind::String) {
             return true;
           }
-          const auto *queryFact =
-              ir_lowerer::findSemanticProductQueryFact(semanticProgram, *semanticIndex, targetExpr);
+          const auto *queryFact = ir_lowerer::findHirQueryFact(targetExpr);
           if (queryFact == nullptr) {
             return false;
           }

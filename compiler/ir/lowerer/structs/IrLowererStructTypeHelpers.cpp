@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/support/Hash.h"
 
@@ -312,7 +313,7 @@ void buildDefinitionMapAndStructNames(
   }
 
   if (semanticProgram != nullptr) {
-    const auto structTypeMetadata = semanticProgramStructTypeMetadataView(*semanticProgram);
+    const auto structTypeMetadata = hirStructTypeMetadataView();
     structNamesOut.reserve(structTypeMetadata.size());
     for (const SemanticProgramTypeMetadata *typeMetadata : structTypeMetadata) {
       if (typeMetadata != nullptr &&

@@ -1,3 +1,4 @@
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
@@ -147,6 +148,7 @@ TEST_CASE("ir lowerer struct layout helpers validate semantic product coverage")
 
   primec::SemanticProgram semanticProgram;
   std::string error;
+  HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductStructLayoutCoverage(program, &semanticProgram, error));
   CHECK(error == "missing semantic-product type metadata: /pkg/S");
 
@@ -165,6 +167,7 @@ TEST_CASE("ir lowerer struct layout helpers validate semantic product coverage")
       .semanticNodeId = 10,
       .provenanceHandle = 0,
   });
+  hirCallTargets.refresh(semanticProgram);
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductStructLayoutCoverage(program, &semanticProgram, error));
   CHECK(error == "missing semantic-product struct field metadata: /pkg/S/value");
@@ -179,11 +182,13 @@ TEST_CASE("ir lowerer struct layout helpers validate semantic product coverage")
       .semanticNodeId = 11,
       .provenanceHandle = 0,
   });
+  hirCallTargets.refresh(semanticProgram);
   error.clear();
   CHECK_FALSE(primec::ir_lowerer::validateSemanticProductStructLayoutCoverage(program, &semanticProgram, error));
   CHECK(error == "missing semantic-product struct field binding type: /pkg/S/value");
 
   semanticProgram.structFieldMetadata.back().bindingTypeText = "i32";
+  hirCallTargets.refresh(semanticProgram);
   error.clear();
   CHECK(primec::ir_lowerer::validateSemanticProductStructLayoutCoverage(program, &semanticProgram, error));
   CHECK(error.empty());

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "pipeline/IrLowererLowerEntrySetup.h"
 
 #include <array>
@@ -107,8 +108,7 @@ bool validateOnErrorFactFamily(const SemanticProductCompletenessContext &context
   if (context.semanticProgram == nullptr) {
     return true;
   }
-  const auto callableSummaries =
-      semanticProgramCallableSummaryView(*context.semanticProgram);
+  const auto callableSummaries = hirCallableSummaryView();
   for (const auto *summary : callableSummaries) {
     if (summary == nullptr) {
       continue;
@@ -124,8 +124,7 @@ bool validateOnErrorFactFamily(const SemanticProductCompletenessContext &context
     }
     const SemanticProgramOnErrorFact *onErrorFact = nullptr;
     if (summary->semanticNodeId != 0) {
-      onErrorFact = semanticProgramLookupPublishedOnErrorFactByDefinitionSemanticId(
-          *context.semanticProgram, summary->semanticNodeId);
+      onErrorFact = findHirOnErrorFactById(summary->semanticNodeId);
     }
     if (onErrorFact == nullptr) {
       error = "missing semantic-product on_error fact: " + std::string(callablePath);

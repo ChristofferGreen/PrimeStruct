@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "structs/IrLowererStructLayoutHelpers.h"
 
 #include <algorithm>
@@ -337,7 +338,7 @@ bool validateSemanticProductStructLayoutCoverage(const Program &program,
   }
 
   std::unordered_set<std::string> semanticStructPaths;
-  for (const auto *typeMetadata : semanticProgramStructTypeMetadataView(*semanticProgram)) {
+  for (const auto *typeMetadata : hirStructTypeMetadataView()) {
     if (typeMetadata == nullptr || typeMetadata->fullPath.empty() ||
         !isStructLikeSemanticProductCategory(typeMetadata->category)) {
       continue;
@@ -489,7 +490,7 @@ bool computeStructLayoutFromFieldInfo(
                                     fieldError);
   };
   const SemanticProgramTypeMetadata *typeMetadata =
-      semanticProgram == nullptr ? nullptr : semanticProgramLookupTypeMetadata(*semanticProgram, def.fullPath);
+      semanticProgram == nullptr ? nullptr : findHirTypeMetadata(def.fullPath);
   if (semanticProgram != nullptr && typeMetadata == nullptr) {
     errorOut = "missing semantic-product type metadata: " + def.fullPath;
     return false;
@@ -506,8 +507,7 @@ bool appendProgramStructLayouts(
     std::vector<IrStructLayout> &layoutsOut,
     std::string &errorOut) {
   if (semanticProgram != nullptr) {
-    for (const SemanticProgramTypeMetadata *typeMetadata :
-         semanticProgramStructTypeMetadataView(*semanticProgram)) {
+    for (const SemanticProgramTypeMetadata *typeMetadata : hirStructTypeMetadataView()) {
       if (typeMetadata == nullptr || typeMetadata->fullPath.empty()) {
         continue;
       }
