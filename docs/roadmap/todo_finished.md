@@ -3507,6 +3507,10 @@ are left unarchived.
 | TODO-7942 | Allow an `[opaque handle]` inside a namespace | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7943 | Do not declare a foreign prototype that contradicts the header for 64-bit integers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7944 | Add the `layout(cpp_opaque)` surface (`cpp_type`, `cpp_ctor`, `cpp_dtor`, `cpp_method`) and typed `Result<T... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7946 | Build the `Result<CppError>` error value without a missing `/std/result/error<E>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7947 | Keep a C++ constructor and static member out of a namespace that shares the class path | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7948 | Print the generated `Destroy` of an opaque handle, not the `extern(cpp_dtor)` declaration of the source | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7949 | Spell the instances of a sum in a library interface as `Result<T, E>`, not `Result__arity2<T, E>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 
 <!-- INDEX-END -->
 

@@ -180,6 +180,7 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
+| TODO-7950 | Let a VM memory fault inside a `ps_cpp_try` call stay a fault | ready | ffi-cpp |
 | TODO-7945 | Bridge `Maybe<T>`, non-byte `Slice<T>`, returned views and free functions in the declarative `abi="cpp"` surface | ready | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
@@ -1106,6 +1107,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
+
+- [ ] TODO-7950: Let a VM memory fault inside a `ps_cpp_try` call stay a fault
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), found while building TODO-7634
+  - parallel_track: ffi-cpp
+  - scope: Repro: on the VM a `try> ...` C++ import whose argument expression passes a bad byte address (a `$N` view of an invalid slice) raises `PsFault` inside `ps_cpp_try`, whose `catch (...)` turns it into status -1, so the program sees a C++ error instead of the VM fault `invalid byte pointer passed to foreign function`. Make `ps_cpp_try` rethrow a `PsFault` (the bridge declares it before the thunks, or the helper takes a rethrow predicate) so a fault still ends the call.
+  - acceptance:
+    - a try-wrapped call with an invalid pointer argument faults on the VM like a call without try
+    - a thrown C++ exception still returns 1 or -1
+  - stop_rule: the shared `ps_cpp_try` helper and its VM bridge use only.
 
 - [ ] TODO-7945: Bridge `Maybe<T>`, `Slice<T>` of non-byte elements, returned views and free functions in the declarative `abi="cpp"` surface
   - owner: ai
