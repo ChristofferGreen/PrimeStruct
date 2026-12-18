@@ -195,25 +195,35 @@ of sync with them.
 
 ### Ready Now
 
-Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here.
+Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
 
-- TODO-7516 (gemini-audit): A binding of type `Task<T>` has the struct path of `T` in the semantic product and none in the HIR
-- TODO-7517 (gemini-audit): A binding whose type is already a specialized or plain struct path has an empty struct path in the AST and a path in the HIR
-- TODO-7719 (verify-proptest): Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions
+- TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
+- TODO-7758 (ffi-core): Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred)
+- TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
+- TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
+- TODO-7388 (ssa-backends): Wasm emits from an `SsaModule`
+- TODO-7495 (gemini-audit): A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
+- TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
+- TODO-6867 (gemini-audit): Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
 
 ### Immediate Next 10
 
-1. TODO-7516
-2. TODO-7517
-3. TODO-7719
+1. TODO-6871
+2. TODO-7758
+3. TODO-6861
+4. TODO-6862
+5. TODO-7388
+6. TODO-7495
+7. TODO-6866
+8. TODO-6867
 
 ### Priority Lanes
 
 Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs/roadmap/todo_archive/`. "Claimed" means a worker holds the leaf (`[~]`, `claimed_by`).
 
-- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): claimed TODO-6859 (IrLowerer consumes HirModule; the root of the lane); ready  (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
-- SSA optimizer and backends (ssa-optimizer, ssa-backends): claimed TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule); ready TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
-- Native runtime and numeric parity (gemini-audit): claimed TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
+- Typed HIR boundary (gemini-audit, `docs/architecture/` Gemini audit plan): ready TODO-6859 (IrLowerer consumes HirModule; the root of the lane) (findings: the fact path's empty answer for types that are already struct paths stops the call-target chain); TODO-7357 last (after TODO-6859's other children)
+- SSA optimizer and backends (ssa-optimizer, ssa-backends): ready TODO-6861 (typed SSA optimizer), TODO-6862 (lower SSA to every backend), TODO-7388 (Wasm from SsaModule), TODO-7406; blocked: TODO-7381 (after TODO-6861), TODO-7408 then TODO-7409 then TODO-7410 (Wasm chain), TODO-7460 (Wasm structurable functions), TODO-7391 then TODO-7392 (x86_64 regalloc), TODO-7393 (after TODO-7357)
+- Native runtime and numeric parity (gemini-audit): ready TODO-7495 (shared C-ABI runtime), TODO-6866 (numeric semantics), TODO-6867 (ARM64 allocator ABI); blocked: TODO-7543 then TODO-7545 then TODO-7546 (runtime blob), TODO-7492 (x86_64 opcode table)
 - Libraries and indirect calls (lib-shapes-backends, lib-backend): ready TODO-6318; blocked TODO-6315 (after TODO-6318); deferred TODO-5932, TODO-6276, TODO-6277 (library back-end code, no scheduled owner)
 - Editor and UI (ready, AI):  (`ps_ui_open_panel` in snapshot runs) (snapshot picture memory) (AppKit display click names the wrong window); deferred TODO-6256 (named shortcut keys), TODO-5533 (Windows and Linux UI backends, platform scope to decide), TODO-7211 (formatter comments, IDE slice 12); a person: TODO-7581 (fourteen pending IDE/inspector hand checks in a real window)
 - Startup (wait on a person): TODO-5603 (real-launch baseline, a person measures), TODO-6019 (`make.prime` build starts as fast as the script's, a person measures); deferred TODO-5821 (first toolbar, a person)
@@ -677,10 +687,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - or the decision is to refuse, and this leaf is archived
   - stop_rule: comments and the combined pass; no new layout rules.
 
-- [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
+- [ ] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai
   - status: ready
-  - claimed_by: lang-b (worktree-agent-a9f440453b6d70c09), 2026-12-11 (taken over from gemini-audit at the user's request)
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06)
   - parallel_track: gemini-audit
@@ -727,10 +736,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
 
-- [~] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
+- [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-aaefd0777691c4453), 2026-12-11 (taken over from gemini-audit at the user's request)
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: gemini-audit
@@ -755,10 +763,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `rg buildIrCfg compiler/ir/src/optimizer compiler/ir/src/IrOptimizer.cpp` prints nothing
   - stop_rule: the optimizer's two uses; the validator's own use is not part of this leaf.
 
-- [~] TODO-6862: Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
+- [ ] TODO-6862: Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a5a3472c105d90de0), 2026-12-12 (taken over from gemini-audit at the user's request)
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: gemini-audit
@@ -770,10 +777,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: backend cutover to `SsaModule` and deletion of `IrVirtualRegister` only.
   - notes: split 2026-12-12 into TODO-7386 (the unused `IrVirtualRegister` layers are deleted), TODO-7387 (VM), TODO-7388 (Wasm), TODO-7389 (`optcpp`), TODO-7390 (ARM64 regalloc), TODO-7391 (x86_64 regalloc), TODO-7392 (`IrVirtualRegisterLowering` deleted) and TODO-7393 (wrap opcodes). This leaf finishes when they do.
 
-- [~] TODO-7388: Wasm emits from an `SsaModule`
+- [ ] TODO-7388: Wasm emits from an `SsaModule`
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a5828e33e2987d117), 2026-12-12
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
@@ -907,10 +913,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - both x86_64 paths take the encodings from one unit; the numeric matrix passes on x86_64 native
   - stop_rule: x86_64 pure opcodes only.
 
-- [~] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
+- [ ] TODO-7495: A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a044ae195c6ff6018), 2026-12-13
   - created_at: 2026-12-12
   - phase: Gemini independent audit - backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
@@ -963,10 +968,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the x86_64 heap, text and thread suites pass on an x86_64 machine
   - stop_rule: the x86_64 cutover only.
 
-- [~] TODO-6866: Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
+- [ ] TODO-6866: Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a95a55d7e5ca0f1d1), 2026-12-12
   - created_at: 2026-12-06
   - phase: Gemini independent audit — backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
@@ -978,10 +982,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: numeric semantics unification and native stack-template deduplication only.
   - notes: split 2026-12-12 into TODO-7490 (differential matrix), TODO-7491 (arm64 shared encodings) and TODO-7492 (x86_64, blocked on an x86_64 machine); TODO-7490 and TODO-7491 landed. The first acceptance line already holds: `VmFastKernel`, `VmExecutionKernel` and `VmKernelBoundary` call `evalPureOpcode`, as the folder and the C++ emitters do.
 
-- [~] TODO-6867: Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
+- [ ] TODO-6867: Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-a95a55d7e5ca0f1d1), 2026-12-12
   - created_at: 2026-12-06
   - phase: Gemini independent audit — backend & runtime unification (2026-12-06)
   - parallel_track: gemini-audit
