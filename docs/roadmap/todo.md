@@ -1168,9 +1168,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
 
-- [ ] TODO-7719: Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions
+- [~] TODO-7719: Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-proptest
