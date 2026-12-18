@@ -74,14 +74,14 @@ int runThroughOptexe(const std::string &name) {
   return run(shellQuote(exe));
 }
 
-// A client socket to 127.0.0.1:`port` with 5 s send and receive timeouts, or -1.
+// A client socket to 127.0.0.1:`port` with 30 s send and receive timeouts (a hang guard, not a measure), or -1.
 int connectWithTimeouts(int port) {
   const int client = socket(AF_INET, SOCK_STREAM, 0);
   if (client < 0) {
     return -1;
   }
   timeval timeout = {};
-  timeout.tv_sec = 5;
+  timeout.tv_sec = 30;
   setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
   setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
   sockaddr_in address = {};
@@ -95,7 +95,7 @@ int connectWithTimeouts(int port) {
   return client;
 }
 
-// Everything the server sends until it closes the connection (or the 5 s timeout).
+// Everything the server sends until it closes the connection (or the 30 s hang guard).
 std::string readAll(int client) {
   std::string response;
   char buffer[512];
@@ -166,10 +166,13 @@ struct RunningServer {
   std::string errors;
 };
 
-// Starts `exe` with stderr in a file and waits up to 5 s for "listening on <port>".
+// Starts `exe` with stderr in a file and waits for "listening on <port>" or for the server to exit (a 120 s hang guard).
 RunningServer startServer(const std::string &exe, const std::string &environment) {
   RunningServer server;
   server.errors = exe + ".err";
+  // A file left by an earlier run of `exe` names that run's port; reading it before the child truncates it would
+  // connect to a server that is gone.
+  std::remove(server.errors.c_str());
   server.pid = fork();
   REQUIRE(server.pid >= 0);
   if (server.pid == 0) {
@@ -181,7 +184,7 @@ RunningServer startServer(const std::string &exe, const std::string &environment
     execl(exe.c_str(), exe.c_str(), static_cast<char *>(nullptr));
     _exit(127);
   }
-  for (int attempt = 0; attempt < 200 && server.port == 0; ++attempt) {
+  for (int attempt = 0; attempt < 4800 && server.port == 0; ++attempt) {
     const std::string text = readFile(server.errors);
     const size_t at = text.find("listening on ");
     if (at != std::string::npos && text.find('\n', at) != std::string::npos) {
@@ -517,14 +520,16 @@ TEST_CASE("serve answers HEAD as GET without the body on a kept connection over 
 }
 
 // Browsers open spare connections and send nothing on them. The loop waits on every open connection at once, so a
-// silent one holds only its own slot (TODO-5705).
+// silent one holds only its own slot (TODO-5705). The first server keeps a silent connection for ten minutes, so a loop
+// that waited on it could not answer a GET before the client gives up (30 s); no response time is measured, because on a
+// loaded machine it says nothing about the server.
 TEST_CASE("an idle connection does not delay other clients over loopback") {
   if (!socketsPermitted()) {
     MESSAGE("skipped: socket() is not permitted here (EPERM or EACCES)");
     return;
   }
   const std::string exe = buildServer(Fixtures + "http_idle_server.prime", "http_idle_server");
-  RunningServer server = startServer(exe, "");
+  RunningServer server = startServer(exe, "READ_TIMEOUT_MS=600000");
   if (server.port < 0 && readFile(server.errors).find("not permitted") != std::string::npos) {
     MESSAGE("skipped: the server may not listen here: " << readFile(server.errors));
     return;
@@ -533,65 +538,54 @@ TEST_CASE("an idle connection does not delay other clients over loopback") {
   const std::string get = "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n";
   const std::string closingGet = closing(get);
 
-  // Each attempt opens a silent connection first, gives the server time to accept it, then times a GET. The read
-  // timeout is 1500 ms, so a loop that waited on the silent connection would take that long every time.
-  std::chrono::milliseconds fastest(100000);
-  std::chrono::milliseconds slowest(0);
+  // Each attempt opens a silent connection first, gives the server time to accept it, then sends a GET on another.
   for (int attempt = 0; attempt < 3; ++attempt) {
     const int idle = connectWithTimeouts(server.port);
     REQUIRE(idle >= 0);
     usleep(50000);
-    std::string hello;
-    const std::chrono::milliseconds took = timedRoundTrip(server.port, get, hello);
-    CHECK_MESSAGE(hello.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, hello);
-    fastest = std::min(fastest, took);
-    slowest = std::max(slowest, took);
+    const std::string answer = roundTrip(server.port, get);
+    CHECK_MESSAGE(answer.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, answer);
     // The silent connection is still open and is answered once it sends its request.
     send(idle, closingGet.data(), closingGet.size(), 0);
     const std::string late = readAll(idle);
     close(idle);
     CHECK_MESSAGE(late.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, late);
   }
-  CHECK_MESSAGE(fastest < std::chrono::milliseconds(100),
-                "fastest GET took " << fastest.count() << " ms");
-  CHECK_MESSAGE(slowest < std::chrono::milliseconds(1000),
-                "slowest GET took " << slowest.count() << " ms");
 
   // A request that arrives in two parts does not hold up a client that sends its request at once.
   const int slow = connectWithTimeouts(server.port);
   REQUIRE(slow >= 0);
   send(slow, "GET / HTTP/1.1\r\nConnection: close\r\n", 35, 0);
   usleep(50000);
-  std::string quick;
-  const std::chrono::milliseconds took = timedRoundTrip(server.port, get, quick);
+  const std::string quick = roundTrip(server.port, get);
   CHECK_MESSAGE(quick.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, quick);
-  CHECK_MESSAGE(took < std::chrono::milliseconds(1000),
-                "GET beside a slow client took " << took.count() << " ms");
   send(slow, "\r\n", 2, 0);
   const std::string finished = readAll(slow);
   close(slow);
   CHECK_MESSAGE(finished.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, finished);
+  CHECK(stopServer(server) == 0);
 
   // With both slots (maxConnections 2) held by silent clients, a new client waits in the backlog until the read
-  // timeout drops one of them, and is then served.
-  const int first = connectWithTimeouts(server.port);
-  const int second = connectWithTimeouts(server.port);
+  // timeout (1500 ms here) drops one of them, and is then served. The wait cannot end before that timeout, so only a
+  // lower bound is checked.
+  RunningServer limited = startServer(exe, "READ_TIMEOUT_MS=1500");
+  REQUIRE_MESSAGE(limited.port > 0, readFile(limited.errors));
+  const int first = connectWithTimeouts(limited.port);
+  const int second = connectWithTimeouts(limited.port);
   REQUIRE(first >= 0);
   REQUIRE(second >= 0);
   usleep(50000);
   std::string queued;
-  const std::chrono::milliseconds waited = timedRoundTrip(server.port, get, queued);
+  const std::chrono::milliseconds waited = timedRoundTrip(limited.port, get, queued);
   CHECK_MESSAGE(queued.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, queued);
   CHECK_MESSAGE(waited >= std::chrono::milliseconds(1000),
-                "a GET with no free slot took " << waited.count() << " ms");
-  CHECK_MESSAGE(waited < std::chrono::milliseconds(3000),
                 "a GET with no free slot took " << waited.count() << " ms");
   CHECK(readAll(first).empty());
   CHECK(readAll(second).empty());
   close(first);
   close(second);
 
-  CHECK(stopServer(server) == 0);
+  CHECK(stopServer(limited) == 0);
 }
 
 namespace {

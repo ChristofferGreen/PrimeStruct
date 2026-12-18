@@ -1,8 +1,9 @@
 // An HTTP server for the idle-connection loopback test in tests/unit/backend_host/test_http.cpp: /std/http/server on
-// 127.0.0.1 with a free port (printed as "listening on <port>"), a 1500 ms read timeout and room for two connections
-// at once. It stops with exit code 0 on SIGTERM. Build with the net and os shims.
+// 127.0.0.1 with a free port (printed as "listening on <port>"), a read timeout of READ_TIMEOUT_MS milliseconds (default
+// 1500) and room for two connections at once. It stops with exit code 0 on SIGTERM. Build with the net and os shims.
 import /std/http/*
 import /std/http/server/*
+import /std/os/*
 import /std/text/*
 import /std/text/view/*
 
@@ -17,7 +18,8 @@ main() {
   router.get("/", Function<void, Request, Reference<Response>>{[]([Request] request, [Reference<Response>] response) {
     response.text(textOf("hello\n"), textOf("text/plain"))
   }})
-  [ServerConfig] config{ServerConfig{[port] 0i32, [readTimeoutMs] 1500i32, [acceptTimeoutMs] 200i32,
+  [i32] readTimeout{envOr(stringFrom("READ_TIMEOUT_MS"), stringFrom("")).view().parseI32Or(1500i32)}
+  [ServerConfig] config{ServerConfig{[port] 0i32, [readTimeoutMs] readTimeout, [acceptTimeoutMs] 200i32,
                                     [maxConnections] 2i32, [loopbackOnly] true}}
   serve(router, config)?
   return(0i32)

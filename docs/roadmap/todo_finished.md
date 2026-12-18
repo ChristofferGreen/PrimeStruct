@@ -3519,6 +3519,7 @@ are left unarchived.
 | TODO-7949 | Spell the instances of a sum in a library interface as `Result<T, E>`, not `Result__arity2<T, E>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7950 | Let a VM memory fault inside a `ps_cpp_try` call stay a fault | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7953 | Make `PrimeStruct_acme_pebble_vm` pass under a loaded gate (ACME order fails with "transport error -1") | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7954 | Make `PrimeStruct_http_loopback` independent of response times | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 
 <!-- INDEX-END -->
 
