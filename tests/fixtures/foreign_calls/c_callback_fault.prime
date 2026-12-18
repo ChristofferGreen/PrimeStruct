@@ -1,0 +1,23 @@
+// A C callback that fails a bounds check: the fault ends the run (the C loop is not entered again), it does not crash.
+import /std/ffi/*
+
+[namespace extern(abi="c")]
+mylib {
+  [return<i32>]
+  c_fold([CFn2<c_int, c_int, c_int>] callback, [i32] count) {}
+}
+
+[return<i32>]
+out_of_range([i32] acc, [i32] item) {
+  [array<i32>] values{array<i32>(1, 2, 3)}
+  return(values[item + 10])
+}
+
+[function_address("/out_of_range") return<u64> effects(none)]
+out_of_range_address() {}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  /mylib/c_fold(out_of_range_address(), 3)
+  return(0)
+}

@@ -645,10 +645,17 @@ TEST_CASE("the VM gives the exit codes optexe gives for the layout(c) call fixtu
   CHECK(runOnVm("c_layout_array.prime", out) == 69);
 }
 
-TEST_CASE("the VM names a C callback it cannot pass yet") {
+TEST_CASE("the VM passes named functions to C as callbacks") {
   const std::string out = scratch("vm_callbacks.out");
-  CHECK(runOnVm("c_callbacks.prime", out) != 0);
-  CHECK(readFile(out).find("takes a callback, which the VM cannot pass yet") != std::string::npos);
+  CHECK_MESSAGE(runOnVm("c_callbacks.prime", out) == 0, readFile(out));
+}
+
+TEST_CASE("a fault inside a C callback ends the VM run without entering the VM again") {
+  const std::string out = scratch("vm_callback_fault.out");
+  CHECK(runOnVm("c_callback_fault.prime", out) == 3);
+  const std::string text = readFile(out);
+  CHECK(text.find("array index out of bounds") != std::string::npos);
+  CHECK(text.find("inside a C callback") != std::string::npos);
 }
 
 TEST_CASE("the VM reports a bridge that cannot be built before it runs anything") {

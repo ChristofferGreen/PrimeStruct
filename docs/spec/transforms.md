@@ -390,8 +390,10 @@ or a semicolon if you intended to index.
   `$PRIMEC_VM_BRIDGE_DIR` (default a `primec-vm-bridge` directory under the system temp directory) by a hash of the source
   and link arguments, and loads it with `dlopen`; no libffi is involved. A compile failure is an error of the run before
   the first instruction. A program that declares C functions keeps its flat `layout(c)` structs as C bytes on the VM
-  (`LoadWidth`, `StoreWidth`, `AddressOfLocalBytes` run on it); every other VM program keeps slots. The VM cannot pass a
-  C callback yet (`takes a callback, which the VM cannot pass yet`).
+  (`LoadWidth`, `StoreWidth`, `AddressOfLocalBytes` run on it); every other VM program keeps slots. The VM passes a
+  C callback as `optexe` does: the bridge library holds a trampoline per callback signature and function whose address the
+  program takes, which calls back into the interpreter on a new frame above the foreign call and returns the result to C. A
+  fault, or a trap, inside a callback ends the run (C is not entered again by later callbacks of that call).
   **Threads:** a foreign function runs behind the one foreign-call lock when tasks run on threads (`--vm-threads`), as
   a host function of the embedder does (`serialized`, the default). `[thread_safe]` on the declaration runs it without the lock, so
   several tasks may be inside it at once (IrForeignThreading::ThreadSafe), and `[main_thread_only]` faults a call off the

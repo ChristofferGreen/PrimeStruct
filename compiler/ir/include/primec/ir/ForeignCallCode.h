@@ -50,4 +50,17 @@ bool buildForeignCall(const IrForeignImport &import,
                       ForeignCallCode &out,
                       std::string &error);
 
+// The distinct C callback signatures the foreign imports name: a parameter pointee `^r,p0,p1` is a function pointer whose
+// C return kind is `r` and whose parameter kinds are `p0`, `p1` (each an `IrForeignValueKind` number). Sorted, so a
+// signature's position is its id.
+std::vector<std::string> callbackSignatures(const std::vector<IrForeignImport> &imports);
+
+// The kinds of a signature, the return kind first.
+std::vector<IrForeignValueKind> parseCallbackSignature(const std::string &signature);
+
+// The slot value of the C value `expression` of `kind`, widened by its sign or by zeros, and the C value of `kind` that
+// the slot expression holds (the two directions of a callback trampoline).
+std::string widenCallbackValue(IrForeignValueKind kind, const std::string &expression);
+std::string narrowCallbackValue(IrForeignValueKind kind, const std::string &expression);
+
 } // namespace primec

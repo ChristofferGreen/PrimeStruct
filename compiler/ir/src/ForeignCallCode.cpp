@@ -2,6 +2,8 @@
 
 #include "primec/ir/ForeignCppImports.h"
 
+#include <set>
+
 namespace primec {
 
 // The C++ argument for the slot expression `slot`: a slot holds the value widened to 64 bits.
@@ -194,6 +196,61 @@ bool buildForeignCall(const IrForeignImport &import,
     }
   }
   return true;
+}
+
+std::vector<std::string> callbackSignatures(const std::vector<IrForeignImport> &imports) {
+  std::set<std::string> found;
+  for (const IrForeignImport &import : imports) {
+    for (const std::string &pointee : import.parameterPointees) {
+      if (!pointee.empty() && pointee.front() == '^') {
+        found.insert(pointee.substr(1));
+      }
+    }
+  }
+  return {found.begin(), found.end()};
+}
+
+std::vector<IrForeignValueKind> parseCallbackSignature(const std::string &signature) {
+  std::vector<IrForeignValueKind> kinds;
+  size_t at = 0;
+  while (at <= signature.size()) {
+    const size_t comma = signature.find(',', at);
+    const std::string part =
+        signature.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+    kinds.push_back(static_cast<IrForeignValueKind>(std::stoi(part)));
+    if (comma == std::string::npos) {
+      break;
+    }
+    at = comma + 1;
+  }
+  return kinds;
+}
+
+std::string widenCallbackValue(IrForeignValueKind kind, const std::string &expression) {
+  switch (kind) {
+  case IrForeignValueKind::I8:
+  case IrForeignValueKind::I16:
+  case IrForeignValueKind::I32:
+  case IrForeignValueKind::I64:
+    return "static_cast<uint64_t>(static_cast<int64_t>(" + expression + "))";
+  case IrForeignValueKind::Bool:
+    return "(" + expression + " ? 1u : 0u)";
+  case IrForeignValueKind::Pointer:
+    return "static_cast<uint64_t>(reinterpret_cast<uintptr_t>(" + expression + "))";
+  default:
+    return "static_cast<uint64_t>(" + expression + ")";
+  }
+}
+
+std::string narrowCallbackValue(IrForeignValueKind kind, const std::string &expression) {
+  switch (kind) {
+  case IrForeignValueKind::Bool:
+    return "(" + expression + " != 0)";
+  case IrForeignValueKind::Pointer:
+    return "reinterpret_cast<void *>(static_cast<uintptr_t>(" + expression + "))";
+  default:
+    return "static_cast<" + std::string(foreignCType(kind)) + ">(" + expression + ")";
+  }
 }
 
 } // namespace primec

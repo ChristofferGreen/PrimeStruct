@@ -4,14 +4,13 @@
 #include <string>
 #include <vector>
 
+#include "primec/ir/ForeignCallCode.h"
 #include "primec/ir/Ir.h"
 #include "primec/ir/ssa/SsaModule.h"
 
 namespace primec::optcpp {
 
-// The distinct C callback signatures the foreign imports of `module` name: a parameter pointee `^r,p0,p1` is a function
-// pointer whose C return kind is `r` and whose parameter kinds are `p0`, `p1` (each an `IrForeignValueKind` number).
-std::vector<std::string> callbackSignatures(const std::vector<IrForeignImport> &imports);
+using primec::callbackSignatures;
 
 // The C++ function that turns a function address (an `IrOpcode::FunctionAddress` value) into the C function pointer of
 // signature number `id` in `callbackSignatures`.

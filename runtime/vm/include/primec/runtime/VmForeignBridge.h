@@ -15,6 +15,15 @@ struct VmForeignAccess {
   void *context = nullptr;
   uint8_t *(*bytes)(void *context, uint64_t address, uint64_t length) = nullptr;
   uint64_t *(*slot)(void *context, uint64_t address) = nullptr;
+  // Runs VM function `functionIndex` with `count` parameter slots for a C callback and stores its result slot (when
+  // `returnsValue`); false with `fault` set when the function faults or ends the program.
+  bool (*call)(void *context,
+               uint64_t functionIndex,
+               const uint64_t *arguments,
+               size_t count,
+               bool returnsValue,
+               uint64_t *result,
+               const char **fault) = nullptr;
 };
 
 // What the bridge is built from: the link arguments of the host C++ compile (`--link-arg`: libraries, sources, include

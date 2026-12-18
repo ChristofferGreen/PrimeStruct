@@ -26,8 +26,15 @@ namespace {
 
 // The imports the code reachable from the entry calls, so a module that links a large C surface compiles only what a
 // run can call. Function addresses and task starts count as reachable calls.
-std::set<size_t> reachableForeignImports(const IrModule &module) {
+struct Reachable {
   std::set<size_t> imports;
+  // The functions whose address the reachable code takes: the ones a C callback can name.
+  std::set<size_t> addressTaken;
+};
+
+Reachable reachableForeign(const IrModule &module) {
+  Reachable found;
+  std::set<size_t> &imports = found.imports;
   std::vector<bool> seen(module.functions.size(), false);
   std::vector<size_t> pending;
   const auto reach = [&](uint64_t index) {
@@ -51,6 +58,7 @@ std::set<size_t> reachableForeignImports(const IrModule &module) {
         break;
       case IrOpcode::FunctionAddress:
         reach(instruction.imm); // the address is imm + 1, the function index is imm
+        found.addressTaken.insert(static_cast<size_t>(instruction.imm));
         break;
       case IrOpcode::CallForeign:
         imports.insert(static_cast<size_t>(instruction.imm));
@@ -60,7 +68,7 @@ std::set<size_t> reachableForeignImports(const IrModule &module) {
       }
     }
   }
-  return imports;
+  return found;
 }
 
 std::string bridgeFunctionName(size_t importIndex) {
@@ -73,6 +81,8 @@ struct PsAccess {
   void *context;
   uint8_t *(*bytes)(void *context, uint64_t address, uint64_t length);
   uint64_t *(*slot)(void *context, uint64_t address);
+  bool (*call)(void *context, uint64_t functionIndex, const uint64_t *arguments, size_t count, bool returnsValue,
+               uint64_t *result, const char **fault);
 };
 struct PsFault {
   const char *message;
@@ -103,6 +113,11 @@ inline uint64_t *ps_slot(Rt &rt, uint64_t address) {
   }
   return cell;
 }
+// The access of the foreign call in progress on this thread, and the fault a C callback raised: C cannot be unwound
+// through, so a callback that faults makes every later callback of the call return at once, and the call fails when C
+// returns.
+thread_local const PsAccess *ps_callback_access = nullptr;
+thread_local const char *ps_callback_fault = nullptr;
 } // namespace
 #define PS_R(address) ps_slot(rt, (address))
 )";
@@ -120,10 +135,64 @@ std::string cacheDirectory(const VmForeignBridgeOptions &options) {
   return (temp / "primec-vm-bridge").string();
 }
 
+// The C function pointers of the callback signatures: for each function the code takes the address of and that has as
+// many parameters as the signature, a trampoline that widens the C arguments to slots and calls back into the VM, and
+// `ps_c_fn_<id>(rt, address)`, which turns a function address (index + 1) into the trampoline's pointer.
+std::string emitCallbackTrampolines(const IrModule &module,
+                                    const std::vector<std::string> &signatures,
+                                    const std::set<size_t> &addressTaken) {
+  std::string source;
+  for (size_t id = 0; id < signatures.size(); ++id) {
+    const std::vector<IrForeignValueKind> kinds = parseCallbackSignature(signatures[id]);
+    const size_t count = kinds.size() - 1;
+    const IrForeignValueKind returnKind = kinds.front();
+    const bool returns = returnKind != IrForeignValueKind::Void;
+    const std::string returnType = returns ? foreignCType(returnKind) : "void";
+    std::vector<size_t> targets;
+    for (const size_t index : addressTaken) {
+      if (index >= module.functions.size() || module.functions[index].parameterCount != count) {
+        continue;
+      }
+      targets.push_back(index);
+      source += returnType + " ps_cb_" + std::to_string(id) + "_" + std::to_string(index) + "(";
+      for (size_t p = 0; p < count; ++p) {
+        source +=
+            std::string(p == 0 ? "" : ", ") + foreignCType(kinds[p + 1]) + " a" + std::to_string(p);
+      }
+      source += ") {\n  if (ps_callback_fault != nullptr) {\n    return" +
+                std::string(returns ? " static_cast<" + returnType + ">(0)" : "") +
+                ";\n  }\n  const uint64_t arguments[" + std::to_string(count + 1) + "] = {";
+      for (size_t p = 0; p < count; ++p) {
+        source += widenCallbackValue(kinds[p + 1], "a" + std::to_string(p)) + ", ";
+      }
+      source += "0};\n  uint64_t result = 0;\n  const char *fault = nullptr;\n";
+      source += "  if (!ps_callback_access->call(ps_callback_access->context, " +
+                std::to_string(index) + ", arguments, " + std::to_string(count) + ", " +
+                (returns ? "true" : "false") +
+                ", &result, &fault)) {\n    ps_callback_fault = fault != nullptr ? fault : \"C "
+                "callback faulted\";\n    return" +
+                std::string(returns ? " static_cast<" + returnType + ">(0)" : "") + ";\n  }\n";
+      source += returns ? "  return " + narrowCallbackValue(returnKind, "result") + ";\n}\n"
+                        : "  (void)result;\n}\n";
+    }
+    source += "void *ps_c_fn_" + std::to_string(id) +
+              "(Rt &rt, uint64_t address) {\n  (void)rt;\n  switch (address) {\n";
+    for (const size_t index : targets) {
+      source += "  case " + std::to_string(index + 1) +
+                ": return reinterpret_cast<void *>(&ps_cb_" + std::to_string(id) + "_" +
+                std::to_string(index) + ");\n";
+    }
+    source += "  default: ps_fault(\"a C callback names no function that takes " +
+              std::to_string(count) + " parameters\");\n  }\n}\n";
+  }
+  return source + "\n";
+}
+
 } // namespace
 
 std::string VmForeignBridge::generateSource(const IrModule &module, std::string &error) {
-  const std::set<size_t> reachable = reachableForeignImports(module);
+  const Reachable reachableAll = reachableForeign(module);
+  const std::set<size_t> &reachable = reachableAll.imports;
   if (reachable.empty()) {
     error = "the module calls no foreign function";
     return "";
@@ -147,6 +216,8 @@ std::string VmForeignBridge::generateSource(const IrModule &module, std::string 
   source += foreignImportDeclarations(used);
   source += BridgePrelude;
   source += "\n";
+  const std::vector<std::string> signatures = callbackSignatures(used);
+  source += emitCallbackTrampolines(module, signatures, reachableAll.addressTaken);
   for (const size_t index : reachable) {
     const IrForeignImport &import = module.foreignImports[index];
     std::vector<std::string> arguments;
@@ -154,8 +225,16 @@ std::string VmForeignBridge::generateSource(const IrModule &module, std::string 
       arguments.push_back("args[" + std::to_string(i) + "]");
     }
     ForeignCallCode code;
-    // The VM cannot run a C callback: C would have to enter the interpreter, which a bridge call is not part of.
-    if (!buildForeignCall(import, arguments, true, nullptr, code, error)) {
+    const ForeignCallbackPointer callbackPointer = [&](const std::string &signature,
+                                                       const std::string &slot,
+                                                       std::string &expression,
+                                                       std::string &) {
+      const size_t id = static_cast<size_t>(
+          std::find(signatures.begin(), signatures.end(), signature) - signatures.begin());
+      expression = "ps_c_fn_" + std::to_string(id) + "(rt, " + slot + ")";
+      return true;
+    };
+    if (!buildForeignCall(import, arguments, true, callbackPointer, code, error)) {
       const std::string optexe = "optexe ";
       if (error.rfind(optexe, 0) == 0) {
         error = "the VM " + error.substr(optexe.size());
@@ -168,7 +247,8 @@ std::string VmForeignBridge::generateSource(const IrModule &module, std::string 
     source +=
         "extern \"C\" int " + bridgeFunctionName(index) +
         "(const PsAccess *access, const uint64_t *args, uint64_t *result, const char **fault) {\n";
-    source += "  const PsAccess &rt = *access;\n  (void)rt;\n  (void)args;\n  try {\n    uint64_t "
+    source += "  const PsAccess &rt = *access;\n  (void)rt;\n  (void)args;\n  ps_callback_access = "
+              "access;\n  ps_callback_fault = nullptr;\n  try {\n    uint64_t "
               "psv = 0;\n    {\n";
     source += "      " + code.declarations + "\n      " + code.copyIn + "\n";
     if (!code.resultStorage.empty()) {
@@ -178,7 +258,10 @@ std::string VmForeignBridge::generateSource(const IrModule &module, std::string 
     } else {
       source += "      " + code.call + ";\n";
     }
-    source += "      " + code.copyOut + "\n    }\n    *result = psv;\n    return 1;\n";
+    source += "      " + code.copyOut + "\n    }\n";
+    source += "    if (ps_callback_fault != nullptr) {\n      *fault = ps_callback_fault;\n      "
+              "return 0;\n    }\n";
+    source += "    *result = psv;\n    return 1;\n";
     source += "  } catch (const PsFault &problem) {\n    *fault = problem.message;\n    return "
               "0;\n  }\n}\n\n";
   }
@@ -265,7 +348,7 @@ std::unique_ptr<VmForeignBridge> VmForeignBridge::build(const IrModule &module,
     return nullptr;
   }
   bridge->functions_.assign(module.foreignImports.size(), nullptr);
-  for (const size_t index : reachableForeignImports(module)) {
+  for (const size_t index : reachableForeign(module).imports) {
     void *symbol = dlsym(bridge->library_, bridgeFunctionName(index).c_str());
     if (symbol == nullptr) {
       error = "the foreign bridge library lacks " + bridgeFunctionName(index);

@@ -180,7 +180,6 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
-| TODO-7933 | Pass C callbacks to foreign functions on the VM | ready | ffi-vm |
 | TODO-7932 | Pass non-capturing lambdas and float parameters/results to C callbacks | ready | ffi-contracts |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
@@ -1112,20 +1111,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
-
-- [~] TODO-7933: Pass C callbacks to foreign functions on the VM
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-18
-  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7625
-  - parallel_track: ffi-vm
-  - scope: A `CFn0..CFn3` argument (`^signature` pointee) makes the VM bridge generation fail with `takes a callback, which the VM cannot pass yet`. Generate the per-signature trampolines in the bridge library (as `IrToOptCppCallbacks` does for `optexe`) that re-enter the interpreter: the bridge access table gets a `call(context, functionIndex, arguments, count, &result)` entry, and the VM host runs the named function on a new frame above the foreign call on the same stack (a fault inside a callback faults the call; a callback may not itself spawn tasks or call foreign functions behind the lock it holds).
-  - acceptance:
-    - `c_callbacks.prime` runs on `--emit=vm` and gives the exit code it gives on `optexe` and native
-    - a callback that faults (a failed bounds check inside it) ends the run with that fault, not a crash
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: named-function callbacks with the integer, bool and pointer signatures `optexe` accepts; lambdas and floats stay with TODO-7932.
 
 - [ ] TODO-7932: Pass non-capturing lambdas and float parameters/results to C callbacks
   - owner: ai
