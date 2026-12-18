@@ -193,7 +193,7 @@ bool ps_ui_window_set_content(uint64_t window, uint64_t widget) {
   Window *w = usable() ? liveWindow(window) : nullptr;
   TextView *view = usable() ? textView(widget) : nullptr;
   Control *root = usable() ? control(widget) : nullptr;
-  const bool viewOk = view != nullptr && (view->window == 0 || view->window == window);
+  const bool viewOk = view != nullptr && view->parent == 0 && (view->window == 0 || view->window == window);
   const bool controlOk = root != nullptr && root->parent == 0 &&
                          (windowOfControl(widget) == 0 || windowOfControl(widget) == window);
   if (w == nullptr || (!viewOk && !controlOk)) {
@@ -202,6 +202,10 @@ bool ps_ui_window_set_content(uint64_t window, uint64_t widget) {
   if (w->state.content != 0 && w->state.content != widget) {
     if (TextView *old = textView(w->state.content)) {
       old->window = 0;
+    } else if (Control *oldRoot = control(w->state.content)) {
+      if (oldRoot->ownerWindow == window) {
+        oldRoot->ownerWindow = 0;
+      }
     }
   }
   w->state.content = widget;
@@ -545,6 +549,20 @@ bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap) {
     v->wrapping = wrap;
   }
   return loggedFlag(call, v != nullptr);
+}
+
+bool ps_ui_text_view_set_editable(uint64_t view, bool editable) {
+  const std::string call = "ps_ui_text_view_set_editable(" + std::to_string(view) + ", " + flag(editable) + ")";
+  TextView *v = usable() ? textView(view) : nullptr;
+  if (v != nullptr) {
+    v->editable = editable;
+  }
+  return loggedFlag(call, v != nullptr);
+}
+
+bool ps_ui_text_view_is_editable(uint64_t view) {
+  const TextView *v = usable() ? textView(view) : nullptr;
+  return loggedFlag("ps_ui_text_view_is_editable(" + std::to_string(view) + ")", v != nullptr && v->editable);
 }
 
 bool ps_ui_text_view_is_modified(uint64_t view) {

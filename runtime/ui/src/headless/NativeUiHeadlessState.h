@@ -159,6 +159,7 @@ struct TextView {
   bool monospace = false;
   bool lineNumbers = false;
   bool wrapping = true;
+  bool editable = true;
   bool modified = false;
   int32_t fontSize = 0; // set with ps_ui_text_view_set_font_size
   size_t selectionStart = 0; // byte offsets; a caret when equal
@@ -168,6 +169,7 @@ struct TextView {
   std::string gutterMarks;      // ps_ui_text_view_set_gutter_marks
   bool watchSelection = false;  // ps_ui_text_view_watch_selection
   uint64_t window = 0;
+  uint64_t parent = 0; // container holding this text view when embedded via ps_ui_container_add
   std::vector<StyleRun> styles;
   std::string
       diskPath; // the file the view last read or wrote, and how it looked then (ps_ui_text_view_changed_on_disk)
@@ -307,6 +309,7 @@ struct State {
   std::map<uint64_t, ProcessRecord> processes;   // the processes that run (ps_ui_process_start)
   std::deque<primec::ui::headless::ProcessAnswer> processAnswers;
   std::map<uint64_t, std::unique_ptr<primec::ui::FolderTree>> trees; // ps_ui_tree_create
+  std::map<uint64_t, uint64_t> treeParents;                          // embedded tree -> container
   std::map<uint64_t, Display> displays;                              // ps_ui_display_create
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
@@ -667,6 +670,17 @@ inline uint64_t windowOfControl(uint64_t handle) {
   return 0;
 }
 
+inline uint64_t windowOfTextView(uint64_t handle) {
+  const TextView *v = textView(handle);
+  if (v == nullptr) {
+    return 0;
+  }
+  if (v->window != 0 && liveWindow(v->window) != nullptr) {
+    return v->window;
+  }
+  return v->parent != 0 ? windowOfControl(v->parent) : 0;
+}
+
 // The live display `handle`; `displayEvenClosed` also finds one whose area went or whose window closed.
 inline Display *displayEvenClosed(uint64_t handle) {
   auto it = state().displays.find(handle);
@@ -889,7 +903,7 @@ inline bool deliverNextEvent() {
         view->selectionStart = std::min(static_cast<size_t>(action.command), size);
         view->selectionEnd = std::min(static_cast<size_t>(std::atoll(action.text.c_str())), size);
         if (view->watchSelection && (start != view->selectionStart || end != view->selectionEnd)) {
-          setEvent(PS_UI_EVENT_SELECTION_CHANGED, view->window, action.handle);
+          setEvent(PS_UI_EVENT_SELECTION_CHANGED, windowOfTextView(action.handle), action.handle);
           return true;
         }
       }
@@ -898,7 +912,7 @@ inline bool deliverNextEvent() {
     case Action::Kind::GutterClick: {
       const TextView *view = textView(action.handle);
       if (view != nullptr && view->lineNumbers) {
-        setEvent(PS_UI_EVENT_GUTTER_CLICKED, view->window, action.handle, action.command);
+        setEvent(PS_UI_EVENT_GUTTER_CLICKED, windowOfTextView(action.handle), action.handle, action.command);
         return true;
       }
       break;
@@ -913,7 +927,7 @@ inline bool deliverNextEvent() {
     case Action::Kind::TextChanged: {
       const TextView *view = textView(action.handle);
       if (view != nullptr) {
-        setEvent(PS_UI_EVENT_TEXT_CHANGED, view->window, action.handle);
+        setEvent(PS_UI_EVENT_TEXT_CHANGED, windowOfTextView(action.handle), action.handle);
         return true;
       }
       break;
@@ -939,11 +953,11 @@ inline bool deliverNextEvent() {
         handle = s.textViews.begin()->first;
       }
       TextView *view = textView(handle);
-      if (view != nullptr) {
+      if (view != nullptr && view->editable) {
         view->text += action.text;
         view->selectionStart = view->selectionEnd = view->text.size();
         view->modified = true;
-        setEvent(PS_UI_EVENT_TEXT_CHANGED, view->window, handle);
+        setEvent(PS_UI_EVENT_TEXT_CHANGED, windowOfTextView(handle), handle);
         return true;
       }
       break;

@@ -652,4 +652,166 @@ main() {
   CHECK(result.exitCode == 1111);
 }
 
+TEST_CASE("headless text view editable toggle, embedded text view and folder tree, and root/toolbar swapping") {
+  headless::reset();
+  REQUIRE(ps_ui_init("EmbedAndSwap"));
+  const uint64_t win = ps_ui_window_create("IDE", 1100, 720);
+  const uint64_t otherWin = ps_ui_window_create("Other", 640, 480);
+  REQUIRE(win != 0);
+  REQUIRE(otherWin != 0);
+
+  // 1. Read-only / editable toggle on TextView.
+  const uint64_t diffView = ps_ui_text_view_create();
+  const uint64_t editView = ps_ui_text_view_create();
+  REQUIRE(diffView != 0);
+  REQUIRE(editView != 0);
+  CHECK(ps_ui_text_view_is_editable(diffView));
+  CHECK(ps_ui_text_view_set_text(diffView, "--- a/main.prime\n+++ b/main.prime\n+return(0i32)\n"));
+  CHECK(ps_ui_text_view_set_editable(diffView, false));
+  CHECK_FALSE(ps_ui_text_view_is_editable(diffView));
+  CHECK_FALSE(ps_ui_text_view_is_modified(diffView));
+  // Styling and programmatic updates still work on a read-only view without producing events.
+  CHECK(ps_ui_text_view_add_style(diffView, 0, 3, 0x22D3EE, PS_UI_STYLE_BOLD));
+  CHECK_FALSE(ps_ui_text_view_replace_range(diffView, 1, 1, 1, 2, "X"));
+  CHECK_FALSE(ps_ui_text_view_markdown_edit(diffView, PS_UI_MARKDOWN_BOLD, 0, 0));
+
+  // Re-enabling editability restores user editing.
+  CHECK(ps_ui_text_view_set_editable(editView, false));
+  CHECK_FALSE(ps_ui_text_view_is_editable(editView));
+  CHECK(ps_ui_text_view_set_editable(editView, true));
+  CHECK(ps_ui_text_view_is_editable(editView));
+  CHECK(ps_ui_text_view_set_text(editView, "hello\n"));
+  CHECK(ps_ui_text_view_highlight(editView, "main.prime"));
+
+  // 2. Embed TextView and FolderTree inside PaneSplit / Pane / VStack via ps_ui_container_add.
+  const uint64_t splitA = ps_ui_pane_split_create(0, true);
+  const uint64_t paneA1 = ps_ui_pane_split_add_pane(splitA, 220, 260, 260, true);
+  const uint64_t paneA2 = ps_ui_pane_split_add_pane(splitA, 320, 500, 250, false);
+  const uint64_t vstackA = ps_ui_vstack_create(paneA2, 0, 0);
+  const uint64_t headerA = ps_ui_hstack_create(vstackA, 8, 8);
+  const uint64_t headerLbl = ps_ui_label_create("Diff");
+  const uint64_t dividerA = ps_ui_divider_create(vstackA, false);
+  REQUIRE(ps_ui_container_add(headerA, headerLbl));
+  REQUIRE(dividerA != 0);
+  CHECK(ps_ui_container_add(vstackA, diffView));
+  CHECK_FALSE(ps_ui_container_add(paneA1, diffView));
+  CHECK_FALSE(ps_ui_window_set_content(win, diffView));
+
+  const uint64_t tree = ps_ui_tree_create();
+  REQUIRE(tree != 0);
+  CHECK(ps_ui_container_add(paneA1, tree));
+  CHECK_FALSE(ps_ui_container_add(paneA2, tree));
+
+  const std::vector<std::string> expectedOutlineA{
+      "panesplit [vertical]",
+      "  pane min=220 ideal=260 [vibrant]",
+      "    foldertree",
+      "  pane min=320 ideal=500",
+      "    vstack spacing=0 padding=0",
+      "      hstack spacing=8 padding=8",
+      "        label \"Diff\"",
+      "      divider [horizontal]",
+      "      textview [readonly]",
+  };
+  CHECK(headless::controlOutline(splitA) == expectedOutlineA);
+
+  const uint64_t splitB = ps_ui_pane_split_create(0, true);
+  const uint64_t paneB = ps_ui_pane_split_add_pane(splitB, 300, 600, 250, false);
+  const uint64_t editBtn = ps_ui_button_create("Save");
+  const uint64_t vstackB = ps_ui_vstack_create(paneB, 4, 4);
+  REQUIRE(ps_ui_container_add(vstackB, editBtn));
+  CHECK(ps_ui_container_add(vstackB, editView));
+
+  // 3. Swap root content splitA -> splitB -> splitA and toolbars tbA -> tbB -> tbA cleanly.
+  const uint64_t tbA = ps_ui_toolbar_create();
+  CHECK(ps_ui_toolbar_add_segments(tbA, "Dashboard|Changes|Files", 100));
+  const uint64_t tbB = ps_ui_toolbar_create();
+  CHECK(ps_ui_toolbar_add_button(tbB, "Stage All", "plus", 201));
+
+  CHECK(ps_ui_window_set_content(win, splitA));
+  CHECK(ps_ui_window_content(win) == splitA);
+  CHECK_FALSE(ps_ui_window_set_content(otherWin, splitA));
+  CHECK(ps_ui_window_set_toolbar(win, tbA));
+  CHECK(ps_ui_window_toolbar_select(win, 101));
+  CHECK(headless::toolbarOutline(win) == std::vector<std::string>{"segments Dashboard|Changes|Files #100 [selected 1]"});
+
+  CHECK(ps_ui_window_set_content(win, splitB));
+  CHECK(ps_ui_window_content(win) == splitB);
+  CHECK(ps_ui_window_set_toolbar(win, tbB));
+  CHECK(headless::toolbarOutline(win) == std::vector<std::string>{"button Stage All [plus] #201"});
+
+  // While splitB is active, typing into editView emits PS_UI_EVENT_TEXT_CHANGED with win,
+  // while typing into read-only diffView is ignored.
+  headless::pushTypeText(diffView, "nope");
+  headless::pushTypeText(editView, "world");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == editView);
+  CHECK(std::string(ps_ui_text_view_get_text(editView)) == "hello\nworld");
+  CHECK(std::string(ps_ui_text_view_get_text(diffView)) == "--- a/main.prime\n+++ b/main.prime\n+return(0i32)\n");
+
+  // Swap back to splitA and tbA: lossless and accepted without "already held" errors.
+  CHECK(ps_ui_window_set_content(win, splitA));
+  CHECK(ps_ui_window_content(win) == splitA);
+  CHECK(ps_ui_window_set_toolbar(win, tbA));
+  CHECK(headless::controlOutline(splitA) == expectedOutlineA);
+  CHECK(headless::toolbarOutline(win) == std::vector<std::string>{"segments Dashboard|Changes|Files #100"});
+
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib wrappers exercise TextView.setEditable, embedded TextView/FolderTree, and root/toolbar swaps") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_embed_swap_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibEmbedSwap")}
+  [Window] win{app.window("Workspace", 1000i32, 680i32)}
+
+  [PaneSplit] splitA{app.paneSplit(0u64, true)}
+  [Pane] leftA{splitA.addPane(200i32, 240i32, 260i32, true)}
+  [Pane] rightA{splitA.addPane(320i32, 500i32, 250i32, false)}
+  [FolderTree] tree{app.folderTree()}
+  [TextView] diffTv{app.textView()}
+  diffTv.setText(stringFrom("+added\n"))
+  diffTv.setEditable(false)
+
+  [PaneSplit] splitB{app.paneSplit(0u64, true)}
+  [Pane] onlyB{splitB.addPane(320i32, 600i32, 250i32, false)}
+  [VStack] stackB{app.vStack(onlyB.handle, 4i32, 4i32)}
+  [TextView] codeTv{app.textView()}
+  codeTv.setText(stringFrom("fn() {}\n"))
+
+  [Toolbar] tbA{app.toolbar()}
+  tbA.button("Diff", "doc.text", 1i32)
+  [Toolbar] tbB{app.toolbar()}
+  tbB.button("Edit", "pencil", 2i32)
+
+  [i32 mut] score{0i32}
+  if(!diffTv.isEditable() && codeTv.isEditable()) {
+    score = score + 1i32
+  }
+  if(leftA.add(tree.widget()) && rightA.add(diffTv.widget()) && stackB.add(codeTv.widget())) {
+    score = score + 10i32
+  }
+  if(win.setContentWidget(splitA.widget()) && win.setToolbar(tbA) &&
+     win.setContentWidget(splitB.widget()) && win.setToolbar(tbB) &&
+     win.setContentWidget(splitA.widget()) && win.setToolbar(tbA)) {
+    score = score + 100i32
+  }
+  app.quit()
+  return(score)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  headless::reset();
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 111);
+}
+
 TEST_SUITE_END();

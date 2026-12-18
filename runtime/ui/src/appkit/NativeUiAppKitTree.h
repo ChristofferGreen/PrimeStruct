@@ -52,6 +52,9 @@ bool setWindowDevelopmentArea(uint64_t window, NSWindow *w, bool shown);
 // The development area's view (what a display fills), nil when the window has none.
 NSView *windowDevelopmentView(uint64_t window);
 NSRect windowBodyRect(uint64_t window, NSWindow *w);
+// Creates an NSScrollView + NSOutlineView for `tree` (reusing the tree's controller, icons, and
+// PS_UI_EVENT_TREE_FILE dispatch) for embedding inside a layout container; nil when `tree` does not exist.
+NSScrollView *createTreeScrollView(uint64_t tree, NSOutlineView *__autoreleasing *outlineOut);
 #endif
 // Forgets the sidebar of a window that closed.
 void forgetWindowSidebar(uint64_t window);

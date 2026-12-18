@@ -758,21 +758,32 @@ bool ps_ui_container_add(uint64_t container, uint64_t childHandle) {
     return loggedFlag(call, false);
   }
   Control *parent = control(container);
-  Control *child = freeControl(childHandle);
-  if (parent == nullptr || child == nullptr) {
+  if (parent == nullptr || (parent->kind != Control::Kind::Form && !isLayoutContainer(parent))) {
     return loggedFlag(call, false);
   }
-  if (parent->kind == Control::Kind::Form) {
-    Control::Row row;
-    row.kind = Control::Row::Kind::Plain;
-    row.control = childHandle;
-    parent->rows.push_back(std::move(row));
+  auto attachToParent = [&]() {
+    if (parent->kind == Control::Kind::Form) {
+      Control::Row row;
+      row.kind = Control::Row::Kind::Plain;
+      row.control = childHandle;
+      parent->rows.push_back(std::move(row));
+    } else {
+      parent->children.push_back(childHandle);
+    }
+  };
+  if (Control *child = freeControl(childHandle); child != nullptr) {
+    attachToParent();
     child->parent = container;
     return loggedFlag(call, true);
   }
-  if (isLayoutContainer(parent)) {
-    parent->children.push_back(childHandle);
-    child->parent = container;
+  if (TextView *tv = textView(childHandle); tv != nullptr && tv->parent == 0 && tv->window == 0) {
+    attachToParent();
+    tv->parent = container;
+    return loggedFlag(call, true);
+  }
+  if (folderTree(childHandle) != nullptr && state().treeParents.count(childHandle) == 0) {
+    attachToParent();
+    state().treeParents[childHandle] = container;
     return loggedFlag(call, true);
   }
   return loggedFlag(call, false);

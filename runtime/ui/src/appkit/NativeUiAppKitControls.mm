@@ -2,6 +2,8 @@
 
 #include "NativeUiAppKitState.h"
 
+#include "NativeUiAppKitTree.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -112,33 +114,92 @@ bool shouldStretchWidthInVStack(const ControlInfo *child) {
   }
 }
 
-void addChildToStack(NSStackView *stack, ControlInfo *child, bool isVerticalStack) {
-  NSView *view = child->view;
+void addViewToStack(NSStackView *stack,
+                    NSView *view,
+                    bool isVerticalStack,
+                    bool stretchWidthInVStack,
+                    bool expandVerticallyInVStack,
+                    bool stretchInHStack,
+                    bool expandVerticallyInHStack) {
   view.translatesAutoresizingMaskIntoConstraints = NO;
   [stack addArrangedSubview:view];
   if (isVerticalStack) {
-    if (shouldStretchWidthInVStack(child)) {
+    if (stretchWidthInVStack) {
       const CGFloat hInset = stack.edgeInsets.left + stack.edgeInsets.right;
       NSLayoutConstraint *w = [view.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-hInset];
       w.priority = NSLayoutPriorityDefaultHigh + 50;
       w.active = YES;
+      if (expandVerticallyInVStack) {
+        [view setContentHuggingPriority:NSLayoutPriorityDefaultLow - 5
+                         forOrientation:NSLayoutConstraintOrientationHorizontal];
+      }
     }
-    if (child->kind == ControlInfo::Kind::RichList || child->kind == ControlInfo::Kind::Table ||
-        child->kind == ControlInfo::Kind::ScrollView || child->kind == ControlInfo::Kind::PaneSplit ||
-        child->kind == ControlInfo::Kind::Spacer) {
+    if (expandVerticallyInVStack) {
       [view setContentHuggingPriority:NSLayoutPriorityDefaultLow - 5
                        forOrientation:NSLayoutConstraintOrientationVertical];
+      [view setContentCompressionResistancePriority:NSLayoutPriorityDefaultHigh
+                                     forOrientation:NSLayoutConstraintOrientationVertical];
     }
   } else {
-    if (child->kind == ControlInfo::Kind::Divider && child->vertical) {
-      [view.heightAnchor constraintGreaterThanOrEqualToConstant:16].active = YES;
-    }
-    if (child->kind == ControlInfo::Kind::TextField || child->kind == ControlInfo::Kind::SearchField ||
-        child->kind == ControlInfo::Kind::SegmentedBar || child->kind == ControlInfo::Kind::Progress) {
+    if (stretchInHStack) {
       [view setContentHuggingPriority:NSLayoutPriorityDefaultLow - 5
                        forOrientation:NSLayoutConstraintOrientationHorizontal];
     }
+    if (expandVerticallyInHStack) {
+      [view setContentHuggingPriority:NSLayoutPriorityDefaultLow - 5
+                       forOrientation:NSLayoutConstraintOrientationVertical];
+      [view setContentCompressionResistancePriority:NSLayoutPriorityDefaultHigh
+                                     forOrientation:NSLayoutConstraintOrientationVertical];
+      const CGFloat vInset = stack.edgeInsets.top + stack.edgeInsets.bottom;
+      NSLayoutConstraint *h = [view.heightAnchor constraintEqualToAnchor:stack.heightAnchor constant:-vInset];
+      h.priority = NSLayoutPriorityDefaultHigh + 50;
+      h.active = YES;
+    }
   }
+}
+
+void attachViewToContainer(ControlInfo *container,
+                           NSView *view,
+                           bool stretchWidthInVStack,
+                           bool expandVerticallyInVStack,
+                           bool stretchInHStack,
+                           bool expandVerticallyInHStack) {
+  if (container->kind == ControlInfo::Kind::Form) {
+    [(NSGridView *)container->view addRowWithViews:@[ [NSTextField labelWithString:@""], view ]];
+  } else if (container->kind == ControlInfo::Kind::VStack) {
+    addViewToStack((NSStackView *)container->view, view, true, stretchWidthInVStack, expandVerticallyInVStack,
+                   stretchInHStack, expandVerticallyInHStack);
+  } else if (container->kind == ControlInfo::Kind::HStack) {
+    addViewToStack((NSStackView *)container->view, view, false, stretchWidthInVStack, expandVerticallyInVStack,
+                   stretchInHStack, expandVerticallyInHStack);
+  } else if (container->kind == ControlInfo::Kind::ScrollView) {
+    addViewToStack((NSStackView *)container->model, view, true, stretchWidthInVStack, expandVerticallyInVStack,
+                   stretchInHStack, expandVerticallyInHStack);
+  } else if (container->kind == ControlInfo::Kind::Pane) {
+    NSView *paneView = container->view;
+    view.translatesAutoresizingMaskIntoConstraints = NO;
+    [paneView addSubview:view];
+    [NSLayoutConstraint activateConstraints:@[
+      [view.topAnchor constraintEqualToAnchor:paneView.topAnchor],
+      [view.bottomAnchor constraintEqualToAnchor:paneView.bottomAnchor],
+      [view.leadingAnchor constraintEqualToAnchor:paneView.leadingAnchor],
+      [view.trailingAnchor constraintEqualToAnchor:paneView.trailingAnchor],
+    ]];
+  }
+}
+
+bool textViewIsFree(uint64_t handle) {
+  State &s = state();
+  NSTextView *v = textView(handle);
+  if (v == nil || s.textViewParents.count(handle) != 0 || v.window != nil) {
+    return false;
+  }
+  for (const auto &entry : s.windowContent) {
+    if (entry.second == handle && liveWindow(entry.first) != nil) {
+      return false;
+    }
+  }
+  return true;
 }
 } // namespace
 
@@ -269,29 +330,17 @@ void attachWidgetToParent(uint64_t handle, uint64_t parent) {
   if (child == nullptr) {
     return;
   }
-  if (ControlInfo *form = controlOfKind(parent, ControlInfo::Kind::Form); form != nullptr) {
-    [(NSGridView *)form->view addRowWithViews:@[ [NSTextField labelWithString:@""], child->view ]];
-    child->parent = parent;
-    return;
-  }
-  if (ControlInfo *container = controlInfo(parent); isLayoutContainer(container)) {
-    if (container->kind == ControlInfo::Kind::VStack) {
-      addChildToStack((NSStackView *)container->view, child, true);
-    } else if (container->kind == ControlInfo::Kind::HStack) {
-      addChildToStack((NSStackView *)container->view, child, false);
-    } else if (container->kind == ControlInfo::Kind::ScrollView) {
-      addChildToStack((NSStackView *)container->model, child, true);
-    } else if (container->kind == ControlInfo::Kind::Pane) {
-      NSView *paneView = container->view;
-      NSView *view = child->view;
-      view.translatesAutoresizingMaskIntoConstraints = NO;
-      [paneView addSubview:view];
-      [NSLayoutConstraint activateConstraints:@[
-        [view.topAnchor constraintEqualToAnchor:paneView.topAnchor],
-        [view.bottomAnchor constraintEqualToAnchor:paneView.bottomAnchor],
-        [view.leadingAnchor constraintEqualToAnchor:paneView.leadingAnchor],
-        [view.trailingAnchor constraintEqualToAnchor:paneView.trailingAnchor],
-      ]];
+  if (ControlInfo *container = controlInfo(parent);
+      container != nullptr && (container->kind == ControlInfo::Kind::Form || isLayoutContainer(container))) {
+    const bool expandV = child->kind == ControlInfo::Kind::RichList || child->kind == ControlInfo::Kind::Table ||
+                         child->kind == ControlInfo::Kind::ScrollView || child->kind == ControlInfo::Kind::PaneSplit ||
+                         child->kind == ControlInfo::Kind::Spacer;
+    const bool stretchH = child->kind == ControlInfo::Kind::TextField ||
+                          child->kind == ControlInfo::Kind::SearchField ||
+                          child->kind == ControlInfo::Kind::SegmentedBar || child->kind == ControlInfo::Kind::Progress;
+    attachViewToContainer(container, child->view, shouldStretchWidthInVStack(child), expandV, stretchH, false);
+    if (container->kind == ControlInfo::Kind::HStack && child->kind == ControlInfo::Kind::Divider && child->vertical) {
+      [child->view.heightAnchor constraintGreaterThanOrEqualToConstant:16].active = YES;
     }
     child->parent = parent;
     return;
@@ -762,18 +811,45 @@ bool ps_ui_container_add(uint64_t container, uint64_t childHandle) {
     return false;
   }
   ControlInfo *parent = controlInfo(container);
-  ControlInfo *child = controlInfo(childHandle);
-  if (parent == nullptr || child == nullptr) {
+  if (parent == nullptr || (parent->kind != ControlInfo::Kind::Form && !isLayoutContainer(parent))) {
     return false;
   }
-  if (child->parent != 0 || child->ownerWindow != 0 || windowOfControl(childHandle) != 0) {
-    return false;
+  if (ControlInfo *child = controlInfo(childHandle); child != nullptr) {
+    if (child->parent != 0 || child->ownerWindow != 0 || windowOfControl(childHandle) != 0) {
+      return false;
+    }
+    attachWidgetToParent(childHandle, container);
+    return true;
   }
-  if (parent->kind != ControlInfo::Kind::Form && !isLayoutContainer(parent)) {
-    return false;
+  State &s = state();
+  if (textView(childHandle) != nil) {
+    if (!textViewIsFree(childHandle)) {
+      return false;
+    }
+    NSScrollView *scroll = s.scrollViews[childHandle];
+    if (scroll == nil) {
+      return false;
+    }
+    attachViewToContainer(parent, scroll, true, true, true, true);
+    s.textViewParents[childHandle] = container;
+    return true;
   }
-  attachWidgetToParent(childHandle, container);
-  return true;
+  if (primec::ui::appkit::treeExists(childHandle) && s.treeParents.count(childHandle) == 0) {
+    NSOutlineView *outline = nil;
+    NSScrollView *scroll = primec::ui::appkit::createTreeScrollView(childHandle, &outline);
+    if (scroll == nil) {
+      return false;
+    }
+    if (parent->kind == ControlInfo::Kind::Pane && [parent->view isKindOfClass:[NSVisualEffectView class]]) {
+      scroll.drawsBackground = NO;
+      outline.backgroundColor = NSColor.clearColor;
+    }
+    attachViewToContainer(parent, scroll, true, true, true, true);
+    s.treeParents[childHandle] = container;
+    s.embeddedTreeScrolls[childHandle] = scroll;
+    return true;
+  }
+  return false;
 }
 
 // ---- segmented storage bar --------------------------------------------------------------------------------

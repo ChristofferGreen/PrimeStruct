@@ -177,6 +177,9 @@ struct State {
   std::unordered_map<uint64_t, NSTextView *> textViews;
   std::unordered_map<uint64_t, NSFont *> baseFonts;
   std::unordered_map<uint64_t, NSScrollView *> scrollViews;
+  std::unordered_map<uint64_t, uint64_t> textViewParents;
+  std::unordered_map<uint64_t, uint64_t> treeParents;
+  std::unordered_map<uint64_t, NSScrollView *> embeddedTreeScrolls;
   std::unordered_map<uint64_t, NSMenu *> menus;
   std::unordered_map<uint64_t, bool> modified;
   // ps_ui_text_view_set_gutter_marks and ps_ui_text_view_watch_selection, per text view; `selectionPending` is set from the

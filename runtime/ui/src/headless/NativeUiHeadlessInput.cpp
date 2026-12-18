@@ -107,7 +107,7 @@ bool deliverInputAction(const Action &action) {
     return false;
   }
   const int32_t bits = watchBits(widget);
-  const uint64_t window = view != nullptr ? view->window : windowOfControl(widget);
+  const uint64_t window = view != nullptr ? windowOfTextView(widget) : windowOfControl(widget);
   auto deliverIf = [&](int32_t bit) {
     if ((bits & bit) == 0) {
       return false;
@@ -134,13 +134,13 @@ bool deliverInputAction(const Action &action) {
       s.keysPassed.insert({widget, key});
       return deliverIf(PS_UI_WATCH_KEY_DOWN);
     }
-    if (typed.empty()) {
+    if (typed.empty() || !view->editable) {
       return false;
     }
     view->text += typed;
     view->selectionStart = view->selectionEnd = view->text.size();
     view->modified = true;
-    setEvent(PS_UI_EVENT_TEXT_CHANGED, view->window, widget);
+    setEvent(PS_UI_EVENT_TEXT_CHANGED, windowOfTextView(widget), widget);
     return true;
   }
   case PS_UI_EVENT_KEY_UP:

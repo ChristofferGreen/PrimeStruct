@@ -347,7 +347,7 @@ bool ps_ui_text_view_replace_range(uint64_t view,
   TextView *v = usable() ? textView(view) : nullptr;
   size_t start = 0;
   size_t end = 0;
-  bool ok = v != nullptr &&
+  bool ok = v != nullptr && v->editable &&
             primec::ui::textPositionOffset(v->text, startLine, startColumn, start) &&
             primec::ui::textPositionOffset(v->text, endLine, endColumn, end) && start <= end;
   if (ok) {

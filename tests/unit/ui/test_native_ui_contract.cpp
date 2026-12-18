@@ -592,6 +592,60 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   CHECK(ps_ui_widget_set_tooltip(picker, "Pick date"));
   CHECK(ps_ui_widget_set_visible(picker, true));
   CHECK(ps_ui_widget_set_enabled(picker, false));
+
+  // TextView editable toggle
+  const uint64_t tv = ps_ui_text_view_create();
+  REQUIRE(tv != 0);
+  CHECK(ps_ui_text_view_is_editable(tv));
+  CHECK(ps_ui_text_view_set_text(tv, "diff --git a/foo b/foo\n+added line\n"));
+  CHECK(ps_ui_text_view_set_editable(tv, false));
+  CHECK_FALSE(ps_ui_text_view_is_editable(tv));
+  CHECK_FALSE(ps_ui_text_view_is_modified(tv));
+  CHECK(ps_ui_text_view_set_editable(tv, true));
+  CHECK(ps_ui_text_view_is_editable(tv));
+  CHECK_FALSE(ps_ui_text_view_set_editable(0, false));
+  CHECK_FALSE(ps_ui_text_view_is_editable(0));
+
+  // Embedding TextView and FolderTree inside Pane / VStack and swapping root views + toolbars
+  const uint64_t rootA = ps_ui_pane_split_create(0, true);
+  const uint64_t rootB = ps_ui_pane_split_create(0, true);
+  const uint64_t paneA = ps_ui_pane_split_add_pane(rootA, 200, 300, 250, false);
+  const uint64_t paneB = ps_ui_pane_split_add_pane(rootB, 200, 300, 250, false);
+  const uint64_t stackB = ps_ui_vstack_create(paneB, 0, 0);
+  REQUIRE(rootA != 0);
+  REQUIRE(rootB != 0);
+  REQUIRE(paneA != 0);
+  REQUIRE(paneB != 0);
+  REQUIRE(stackB != 0);
+
+  CHECK(ps_ui_container_add(stackB, tv));
+  CHECK_FALSE(ps_ui_container_add(paneA, tv)); // already parented
+  CHECK_FALSE(ps_ui_window_set_content(window, tv)); // embedded in container
+
+  if (ps_ui_supports(PS_UI_FEATURE_FOLDER_TREE)) {
+    const uint64_t tree = ps_ui_tree_create();
+    REQUIRE(tree != 0);
+    CHECK(ps_ui_container_add(paneA, tree));
+    CHECK_FALSE(ps_ui_container_add(paneB, tree)); // already parented
+  }
+
+  CHECK(ps_ui_window_set_content(window, rootA));
+  CHECK(ps_ui_window_content(window) == rootA);
+  CHECK_FALSE(ps_ui_window_set_content(sheet, rootA)); // held by window
+  CHECK(ps_ui_window_set_content(window, rootB));
+  CHECK(ps_ui_window_content(window) == rootB);
+  CHECK(ps_ui_window_set_content(window, rootA));
+  CHECK(ps_ui_window_content(window) == rootA);
+
+  const uint64_t tbA = ps_ui_toolbar_create();
+  const uint64_t tbB = ps_ui_toolbar_create();
+  REQUIRE(tbA != 0);
+  REQUIRE(tbB != 0);
+  CHECK(ps_ui_toolbar_add_button(tbA, "Dash", "square.grid.2x2", 1));
+  CHECK(ps_ui_toolbar_add_button(tbB, "Diff", "doc.text", 2));
+  CHECK(ps_ui_window_set_toolbar(window, tbA));
+  CHECK(ps_ui_window_set_toolbar(window, tbB));
+  CHECK(ps_ui_window_set_toolbar(window, tbA));
 }
 
 // ps_ui_post_progress, ps_ui_event_progress_*, ps_ui_progress_*_cancel

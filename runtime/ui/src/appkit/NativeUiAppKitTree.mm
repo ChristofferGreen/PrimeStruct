@@ -397,6 +397,18 @@ bool treeExists(uint64_t tree) {
   return all != nullptr && all->models.count(tree) != 0;
 }
 
+NSScrollView *createTreeScrollView(uint64_t tree, NSOutlineView *__autoreleasing *outlineOut) {
+  if (!treeExists(tree)) {
+    return nil;
+  }
+  NSOutlineView *outline = nil;
+  NSScrollView *scroll = [trees().controllers[tree] makeScrollWithOutline:&outline];
+  if (outlineOut != nullptr) {
+    *outlineOut = outline;
+  }
+  return scroll;
+}
+
 bool setTreeRoot(uint64_t tree, const std::string &path) {
   if (!treeExists(tree) || !trees().models[tree]->setRoot(path)) {
     return false;

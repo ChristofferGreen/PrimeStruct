@@ -153,6 +153,14 @@ ps_ui_text_view_set_wrapping([u64] view, [bool] wrap) {
 }
 
 [host return<bool>]
+ps_ui_text_view_set_editable([u64] view, [bool] editable) {
+}
+
+[host return<bool>]
+ps_ui_text_view_is_editable([u64] view) {
+}
+
+[host return<bool>]
 ps_ui_text_view_is_modified([u64] view) {
 }
 
@@ -1278,6 +1286,18 @@ TextView() {
     return(ps_ui_text_view_set_wrapping(this.handle, wrap))
   }
 
+  // Sets whether the user can edit the text view (views start editable). Read-only views still allow
+  // selection, scrolling and copying.
+  [public return<bool> effects(none)]
+  setEditable([bool] editable) {
+    return(ps_ui_text_view_set_editable(this.handle, editable))
+  }
+
+  [public return<bool> effects(none)]
+  isEditable() {
+    return(ps_ui_text_view_is_editable(this.handle))
+  }
+
   [public return<bool> effects(none)]
   isModified() {
     return(ps_ui_text_view_is_modified(this.handle))
@@ -2320,6 +2340,13 @@ Display() {
 [public struct]
 FolderTree() {
   [public u64] handle{0u64}
+
+  // Generic handle for embedding the tree inside a Pane, VStack, HStack, or ScrollView.
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
 
   [public return<bool> effects(none)]
   started() {

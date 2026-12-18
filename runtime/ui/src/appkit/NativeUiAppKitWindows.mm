@@ -238,29 +238,65 @@ bool ps_ui_window_set_content(uint64_t window, uint64_t widget) {
   requireOwnerThread("ps_ui_window_set_content");
   primec::ui::appkit::MemoryPhase memoryPhase("window_set_content");
   NSWindow *w = usable() ? liveWindow(window) : nil;
+  if (w == nil || !usable() || widget == 0) {
+    return false;
+  }
   State &s = state();
-  if (w != nil && usable() && controlInfo(widget) != nullptr) {
+  auto detachPreviousContent = [&]() {
+    const auto activeIt = s.windowContent.find(window);
+    if (activeIt == s.windowContent.end() || activeIt->second == 0 || activeIt->second == widget) {
+      return;
+    }
+    if (ControlInfo *prevCtrl = controlInfo(activeIt->second)) {
+      [prevCtrl->view removeFromSuperview];
+      if (prevCtrl->ownerWindow == window) {
+        prevCtrl->ownerWindow = 0;
+      }
+    } else if (auto prevScroll = s.scrollViews.find(activeIt->second); prevScroll != s.scrollViews.end()) {
+      [prevScroll->second removeFromSuperview];
+    }
+  };
+  if (ControlInfo *root = controlInfo(widget); root != nullptr) {
     // A control (a form, tabs, ...) as the content: its holder must be this window or none.
-    const ControlInfo *root = controlInfo(widget);
     const uint64_t holder = windowOfControl(widget);
     if (root->parent != 0 || (holder != 0 && holder != window)) {
       return false;
     }
-    if (holder == window) {
+    const auto activeIt = s.windowContent.find(window);
+    if (activeIt != s.windowContent.end() && activeIt->second == widget) {
       return true;
     }
-    w.contentView = windowContentFor(widget);
+    detachPreviousContent();
+    [root->view removeFromSuperview];
+    primec::ui::appkit::setWindowBody(window, w, windowContentFor(widget));
     s.windowContent[window] = widget;
     if (w.tabbingMode == NSWindowTabbingModeDisallowed) {
       fitSettingsWindow(w, window);
     }
+    [w.contentView layoutSubtreeIfNeeded];
     return true;
   }
-  NSTextView *view = usable() ? textView(widget) : nil;
-  if (w == nil || view == nil || (view.window != nil && view.window != w)) {
+  NSTextView *view = textView(widget);
+  if (view == nil || s.textViewParents.count(widget) != 0) {
     return false;
   }
+  if (view.window != nil && view.window != w) {
+    return false;
+  }
+  for (const auto &entry : s.windowContent) {
+    if (entry.first != window && entry.second == widget && liveWindow(entry.first) != nil) {
+      return false;
+    }
+  }
+  const auto activeIt = s.windowContent.find(window);
+  if (activeIt != s.windowContent.end() && activeIt->second == widget) {
+    [w makeFirstResponder:view];
+    return true;
+  }
+  detachPreviousContent();
   NSScrollView *scroll = s.scrollViews[widget];
+  [scroll removeFromSuperview];
+  scroll.translatesAutoresizingMaskIntoConstraints = YES;
   scroll.frame = primec::ui::appkit::windowBodyRect(window, w);
   scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
   primec::ui::appkit::setWindowBody(window, w, scroll);

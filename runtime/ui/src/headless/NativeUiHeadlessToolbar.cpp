@@ -231,7 +231,8 @@ bool ps_ui_text_view_markdown_edit(uint64_t view, int32_t operation, int32_t a, 
   const std::string call = "ps_ui_text_view_markdown_edit(" + std::to_string(view) + ", " + std::to_string(operation) +
                            ", " + std::to_string(a) + ", " + std::to_string(b) + ")";
   TextView *v = usable() ? textView(view) : nullptr;
-  bool ok = v != nullptr && operation >= PS_UI_MARKDOWN_BOLD && operation <= PS_UI_MARKDOWN_TABLE_PREVIOUS_CELL;
+  bool ok = v != nullptr && v->editable && operation >= PS_UI_MARKDOWN_BOLD &&
+            operation <= PS_UI_MARKDOWN_TABLE_PREVIOUS_CELL;
   if (ok) {
     const auto result = primec::ui::markdownEdit(v->text, v->selectionStart, v->selectionEnd,
                                                  static_cast<primec::ui::MarkdownEditOp>(operation), a, b);

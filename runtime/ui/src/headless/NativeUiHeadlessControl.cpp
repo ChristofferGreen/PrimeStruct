@@ -489,7 +489,13 @@ void describeControl(uint64_t handle, const std::string &indent, const std::stri
                      std::vector<std::string> &out) {
   const Control *c = control(handle);
   if (c == nullptr) {
-    out.push_back(indent + prefix + "(none)");
+    if (const TextView *v = textView(handle)) {
+      out.push_back(indent + prefix + "textview" + (v->editable ? "" : " [readonly]"));
+    } else if (folderTree(handle) != nullptr) {
+      out.push_back(indent + prefix + "foldertree");
+    } else {
+      out.push_back(indent + prefix + "(none)");
+    }
   } else if (c->kind == Control::Kind::Form) {
     out.push_back(indent + prefix + "form");
     for (const Control::Row &row : c->rows) {

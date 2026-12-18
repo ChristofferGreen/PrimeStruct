@@ -441,6 +441,8 @@ uint64_t ps_ui_text_view_create(void) {
     NSScrollView *scroll = [NSTextView scrollableTextView];
     NSTextView *view = scroll.documentView;
     object_setClass(view, [PSDropTextView class]);
+    view.editable = YES;
+    view.selectable = YES;
     view.richText = NO;
     view.allowsUndo = YES;
     view.automaticQuoteSubstitutionEnabled = NO;
@@ -599,6 +601,23 @@ bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap) {
   }
   [v sizeToFit];
   return true;
+}
+
+bool ps_ui_text_view_set_editable(uint64_t view, bool editable) {
+  requireOwnerThread("ps_ui_text_view_set_editable");
+  NSTextView *v = usable() ? textView(view) : nil;
+  if (v == nil) {
+    return false;
+  }
+  [v setEditable:(editable ? YES : NO)];
+  [v setSelectable:YES];
+  return true;
+}
+
+bool ps_ui_text_view_is_editable(uint64_t view) {
+  requireOwnerThread("ps_ui_text_view_is_editable");
+  NSTextView *v = usable() ? textView(view) : nil;
+  return v != nil && v.isEditable != NO;
 }
 
 bool ps_ui_text_view_clear_styles(uint64_t view) {

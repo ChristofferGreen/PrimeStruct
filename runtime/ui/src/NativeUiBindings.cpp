@@ -177,6 +177,10 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   });
   bindOne("ps_ui_text_view_set_wrapping",
           [](uint64_t view, bool wrap) { return ps_ui_text_view_set_wrapping(view, wrap); });
+  bindOne("ps_ui_text_view_set_editable",
+          [](uint64_t view, bool editable) { return ps_ui_text_view_set_editable(view, editable); });
+  bindOne("ps_ui_text_view_is_editable",
+          [](uint64_t view) { return ps_ui_text_view_is_editable(view); });
   bindOne("ps_ui_text_view_is_modified", [](uint64_t view) { return ps_ui_text_view_is_modified(view); });
   bindOne("ps_ui_text_view_changed_on_disk", [](uint64_t view, embed::HostTextView path) {
     return ps_ui_text_view_changed_on_disk(view, text(path).c_str());

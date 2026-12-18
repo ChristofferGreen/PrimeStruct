@@ -763,6 +763,10 @@ bool ps_ui_text_view_watch_selection(uint64_t view, bool enabled);
 /* Wraps long lines at the view's width (the default) or lets them run to the right with a
  * horizontal scroll bar. Presentation only. */
 bool ps_ui_text_view_set_wrapping(uint64_t view, bool wrap);
+/* Sets whether the user can edit the text view (views start editable). A read-only view still
+ * allows text selection, scrolling and copying. Presentation/mode only: produces no event. */
+bool ps_ui_text_view_set_editable(uint64_t view, bool editable);
+bool ps_ui_text_view_is_editable(uint64_t view);
 
 /* Styled text ------------------------------------------------------------ */
 
@@ -980,7 +984,8 @@ uint64_t ps_ui_spacer_create(uint64_t parent);
 uint64_t ps_ui_divider_create(uint64_t parent, bool vertical);
 /* Vertically scrolling container (`NSScrollView`) with a top-anchored width-matched vertical stack. */
 uint64_t ps_ui_scroll_view_create(uint64_t parent);
-/* Attaches an existing unparented widget (such as a label or button) to a VStack, HStack, ScrollView, Pane, or Form. */
+/* Attaches an existing unparented widget (such as a label, button, text view, or folder tree) to a
+ * VStack, HStack, ScrollView, Pane, or Form. */
 bool ps_ui_container_add(uint64_t container, uint64_t child);
 
 /* Rich native list -------------------------------------------------------- */

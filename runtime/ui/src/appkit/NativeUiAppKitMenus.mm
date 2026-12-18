@@ -606,6 +606,7 @@ bool ps_ui_window_set_toolbar(uint64_t window, uint64_t toolbar) {
     objc_setAssociatedObject(bar, "ps.toolbar.delegate", delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     bar.displayMode = NSToolbarDisplayModeIconAndLabel;
     bar.allowsUserCustomization = NO;
+    bar.autosavesConfiguration = NO;
     w.toolbar = bar;
     s.windowToolbars[window] = bar;
   }
