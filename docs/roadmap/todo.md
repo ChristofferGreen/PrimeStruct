@@ -1123,9 +1123,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the rewrite's callee selection only.
 
-- [ ] TODO-7938: Make `ScriptEngine::addLibrary` refuse a library archive with a foreign section unless the host allows foreign code
+- [~] TODO-7938: Make `ScriptEngine::addLibrary` refuse a library archive with a foreign section unless the host allows foreign code
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`, section 4.1 item 4), left open by TODO-7626
   - parallel_track: ffi-modules
