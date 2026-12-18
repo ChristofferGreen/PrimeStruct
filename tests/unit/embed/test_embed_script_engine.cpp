@@ -277,8 +277,74 @@ TEST_CASE("embed rejects a library archive that calls C unless the host allows f
   refusing.addLibrary(archive);
   const Script refused = refusing.compileSource("/embed_foreign_refused.prime", ForeignScript);
   CHECK_FALSE(refused.valid());
-  CHECK(refused.diagnostics().find("calls foreign (C) functions: c_add") != std::string::npos);
+  CHECK(refused.diagnostics().find("the library clib") != std::string::npos);
   CHECK(refused.diagnostics().find("ScriptEngine::allowForeignCode") != std::string::npos);
+}
+
+namespace {
+// A library of extern declarations that no script call has to reach, with its own link arguments (the foreign section).
+std::string buildRawForeignArchive() {
+  const auto dir = embedTestDir("foreign_raw_archive");
+  const std::string source = embedWriteFile(dir / "rawlib.prime", R"(
+[namespace extern(abi="c", header="mylib.h")]
+rawc {
+  [public return<i32>]
+  c_add([i32] a, [i32] b) {}
+}
+)")
+                                 .string();
+  const std::string archive = (dir / "rawlib.psa").string();
+  const auto built =
+      embedRunPrimec("--emit=lib \"" + source + "\" -o \"" + archive + "\" --link-arg \"" +
+                     ForeignFixtureDir + "/mylib.cpp\" --link-arg -I\"" + ForeignFixtureDir + "\"");
+  REQUIRE_MESSAGE(built.exitCode == 0, built.output);
+  return archive;
+}
+} // namespace
+
+TEST_CASE("embed refuses a foreign library archive at load, even when no call reaches its C code") {
+  const std::string archive = buildRawForeignArchive();
+  ScriptEngine refusing;
+  refusing.addLibrary(archive);
+  const Script refused = refusing.compileSource("/embed_raw_refused.prime",
+                                                "[return<int>]\nmain() {\n  return(0)\n}\n");
+  CHECK_FALSE(refused.valid());
+  CHECK(refused.diagnostics().find("the library rawlib") != std::string::npos);
+  CHECK(refused.diagnostics().find("ScriptEngine::allowForeignCode") != std::string::npos);
+}
+
+TEST_CASE("embed runs a foreign library archive with no link arguments of the host when foreign "
+          "code is allowed") {
+  const std::string archive = buildRawForeignArchive();
+  ScriptEngine allowing;
+  allowing.setAllowEffects({"ffi"});
+  allowing.addLibrary(archive);
+  allowing.allowForeignCode();
+  const Script allowed =
+      allowing.compileSource("/embed_raw_allowed.prime",
+                             "import</rawc>\n\n[unsafe, effects(ffi), return<int>]\nmain() {\n  "
+                             "return(/rawc/c_add(40i32, 2i32))\n}\n");
+  REQUIRE_MESSAGE(allowed.valid(), allowed.diagnostics());
+  const auto result = allowed.run();
+  CHECK_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 42);
+}
+
+TEST_CASE("embed loads a pure library archive without allowing foreign code") {
+  const auto dir = embedTestDir("pure_archive");
+  const std::string source =
+      embedWriteFile(dir / "purelib.prime",
+                     "[namespace]\npurelib {\n  [public return<i32>]\n  one() { return(1) }\n}\n")
+          .string();
+  const std::string archive = (dir / "purelib.psa").string();
+  REQUIRE(embedRunPrimec("--emit=lib \"" + source + "\" -o \"" + archive + "\"").exitCode == 0);
+  ScriptEngine engine;
+  engine.addLibrary(archive);
+  const Script script = engine.compileSource(
+      "/embed_pure_lib.prime",
+      "import</purelib>\n\n[return<int>]\nmain() {\n  return(/purelib/one())\n}\n");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  CHECK(script.run().exitCode == 1);
 }
 
 TEST_CASE("embed runs a library archive that calls C when the host allows foreign code") {

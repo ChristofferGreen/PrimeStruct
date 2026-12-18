@@ -1,0 +1,23 @@
+// An ordinary function that shares its name with an extern one keeps its lambda a closure; the extern one still gets a
+// C callback from its lambda.
+import /std/ffi/*
+
+[namespace extern(abi="c")]
+mylib {
+  [return<i32>]
+  c_apply([CFn2<c_int, c_int, c_int>] callback, [i32] a, [i32] b) {}
+}
+
+[return<i32> effects(ffi)]
+/other/c_apply([Function<i32, i32> mut] f, [i32] x) {
+  return(f(x))
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  if(/other/c_apply([]([i32] v) { return(v + 1) }, 1) != 2) { return(1) }
+  [i32] offset{10}
+  if(/other/c_apply([offset]([i32] v) { return(v + offset) }, 1) != 11) { return(2) }
+  if(/mylib/c_apply([]([i32] a, [i32] b) { return(a + b) }, 3, 4) != 7) { return(3) }
+  return(0)
+}

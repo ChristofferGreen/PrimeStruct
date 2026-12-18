@@ -543,6 +543,17 @@ TEST_CASE("an opaque handle frees its foreign resource once: scope exit, early r
   CHECK(run(quoted(program) + " > /dev/null") == 0);
 }
 
+TEST_CASE("a lambda becomes a C callback only for a call of an extern function, not of a "
+          "same-named one") {
+  const std::string program = scratch("c_callback_same_leaf_optexe");
+  const CompileResult compiled = compile("optexe",
+                                         fixture("c_callback_same_leaf.prime"),
+                                         program,
+                                         " --link-arg " + quoted(fixture("mylib.cpp")));
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
 TEST_CASE("an opaque handle declared inside a namespace frees its resource once") {
   const std::string program = scratch("opaque_handle_namespace_optexe");
   const CompileResult compiled = compile("optexe",

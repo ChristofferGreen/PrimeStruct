@@ -215,8 +215,10 @@ public:
       for (const Transform &transform : def.transforms) {
         if (transform.name == "extern") {
           externLeaves_.insert(def.name);
+          externPaths_.insert(def.fullPath);
         }
       }
+      definedPaths_.insert(def.fullPath);
     }
     const size_t originalCount = program_.definitions.size();
     for (size_t index = 0; index < originalCount; ++index) {
@@ -397,8 +399,36 @@ private:
       return false;
     }
     const size_t slash = expr.name().rfind('/');
-    return externLeaves_.count(slash == std::string::npos ? expr.name()
-                                                          : expr.name().substr(slash + 1)) > 0;
+    if (externLeaves_.count(slash == std::string::npos ? expr.name()
+                                                       : expr.name().substr(slash + 1)) == 0) {
+      return false;
+    }
+    // Resolve the callee the way a call looks up its name: the path as written, then from each enclosing namespace of
+    // the calling definition outward. An ordinary function that shares the leaf name of an extern one is not a callee
+    // of C. A name that no definition answers to (it reaches the callee through an import) falls back to the leaf.
+    std::vector<std::string> candidates;
+    if (expr.name().front() == '/') {
+      candidates.push_back(expr.name());
+    } else {
+      std::string scope = currentDef_ != nullptr ? currentDef_->namespacePrefix : std::string();
+      while (true) {
+        candidates.push_back(scope + "/" + expr.name());
+        const size_t cut = scope.rfind('/');
+        if (scope.empty() || cut == std::string::npos) {
+          break;
+        }
+        scope.erase(cut);
+      }
+    }
+    for (const std::string &candidate : candidates) {
+      if (externPaths_.count(candidate) > 0) {
+        return true;
+      }
+      if (definedPaths_.count(candidate) > 0) {
+        return false;
+      }
+    }
+    return true;
   }
 
   // A lambda that captures nothing, passed to an `[extern]` function, is a C callback: it becomes a function of its
@@ -1154,6 +1184,8 @@ private:
   NameSet referenceNames_;
   NameSet refCaptures_;
   NameSet externLeaves_;
+  std::set<std::string> externPaths_;
+  std::set<std::string> definedPaths_;
   size_t counter_ = 0;
 };
 

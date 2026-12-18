@@ -402,6 +402,9 @@ or a semicolon if you intended to index.
   **Embedding:** `ScriptEngine::allowForeignCode(linkArgs)` and `Script::allowForeignCode(linkArgs)` are the host's opt-in
   to run foreign code; without it a script, a `.psa` library archive or loaded bytecode whose module calls C is a
   diagnostic (`calls foreign (C) functions: ...`), because the C code runs with the host's full rights.
+  `ScriptEngine::addLibrary` refuses an archive whose manifest target is not `any` or whose `foreign` section is not empty
+  (`the library <name> ... holds foreign (C) code`), whether or not a script reaches its C code; a host that allows foreign
+  code also gets the foreign link arguments of its libraries, so `allowForeignCode()` needs none of its own.
   A `RawPointer<T>` parameter or result (`/std/ffi`) crosses as the address (kind `Pointer`; a result becomes a
   `RawPointer` struct again). VM slots are not the C layout, so the import records what each pointer parameter points
   to (`IrForeignImport::parameterPointees`, PSIR v45): `c_void` or an opaque handle passes the address through, while a
@@ -432,7 +435,7 @@ or a semicolon if you intended to index.
   written `CFn2<...>{[address] value}`. The function takes and returns scalars (`i32`, `i64`, `u64`, `bool`, ...), and a
   pointer parameter of the C signature (`RawPointer<...>`) arrives as its `u64` address, so a C library can call back
   with its own state pointer; `f32` and `f64` parameters and results work too (`CFn2<f64, f64, f64>`). A lambda that captures nothing, written as
-  an argument of an extern function, is a callback: it becomes a function of its own and the argument the address of that
+  an argument of a call that resolves to an extern function (not of an ordinary function with the same leaf name), is a callback: it becomes a function of its own and the argument the address of that
   function, so `/mylib/c_apply([]([i32] a, [i32] b) { return(a + b) }, 3, 4)` needs no named function. C calls the
   function through a trampoline that exists on `optexe`, on arm64 `native` and on the VM: it may call it only while the
   foreign call it was passed to runs, and on the calling thread. A callback has no state, so a lambda that captures

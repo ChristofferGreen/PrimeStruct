@@ -203,6 +203,22 @@ bool ScriptEngine::compileEntry(const std::string &path,
     addDefaultStdlibInclude(options.inputPath, options.importPaths);
   }
 
+  // A library archive that holds foreign (C) code is code of the host's own process, whether or not a script reaches it.
+  if (!foreignCodeAllowed_) {
+    std::vector<LoadedLibrary> loaded;
+    std::string loadError;
+    if (!libraryPaths_.empty() && loadLibraries(libraryPaths_, loaded, loadError)) {
+      for (const LoadedLibrary &library : loaded) {
+        if (library.content.manifest.target != "any" || !library.content.foreignLinkArgs.empty()) {
+          diagnostics = "error: the library " + library.content.manifest.name + " (" +
+                        library.path +
+                        ") holds foreign (C) code; the host must allow foreign code with "
+                        "ScriptEngine::allowForeignCode\n";
+          return false;
+        }
+      }
+    }
+  }
   std::string error;
   CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
   CompilePipelineDiagnosticInfo diagnosticInfo;
@@ -300,6 +316,19 @@ Script ScriptEngine::compile(const std::string &path, const std::string *text) c
   script.hostBindings_ = hostBindings_;
   script.foreignCodeAllowed_ = foreignCodeAllowed_;
   script.foreignLinkArgs_ = foreignLinkArgs_;
+  if (foreignCodeAllowed_ && !libraryPaths_.empty()) {
+    // The foreign sections of the libraries the host loaded: the script needs no link arguments for their C code.
+    std::vector<LoadedLibrary> loaded;
+    std::string loadError;
+    if (loadLibraries(libraryPaths_, loaded, loadError)) {
+      for (const std::string &arg : libraryForeignLinkArgs(loaded)) {
+        if (std::find(script.foreignLinkArgs_.begin(), script.foreignLinkArgs_.end(), arg) ==
+            script.foreignLinkArgs_.end()) {
+          script.foreignLinkArgs_.push_back(arg);
+        }
+      }
+    }
+  }
   return script;
 }
 
