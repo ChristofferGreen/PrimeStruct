@@ -397,6 +397,7 @@ static int runDebugTrace(const primec::Options &options,
   std::string error;
   primec::VmDebugSession debugSession;
   debugSession.setScheduleSeed(options.vmScheduleSeed);
+  debugSession.setForeignLinkArgs(options.linkArgs);
   if (!debugSession.start(ir, error, args, primec::vmOsHostFunctions())) {
     return emitVmRuntimeFailure(options, vmDiagnostics, error);
   }
@@ -518,6 +519,7 @@ static int runDebugJson(const primec::Options &options,
   std::string error;
   primec::VmDebugSession debugSession;
   debugSession.setScheduleSeed(options.vmScheduleSeed);
+  debugSession.setForeignLinkArgs(options.linkArgs);
   if (!debugSession.start(ir, error, args, primec::vmOsHostFunctions())) {
     return emitVmRuntimeFailure(options, vmDiagnostics, error);
   }
@@ -774,7 +776,8 @@ int main(int argc, char **argv) {
   uint64_t result = 0;
   if (options.debugDap) {
     primec::VmDebugDapRunResult dapResult;
-    if (!primec::runVmDebugDapSession(ir, args, options.inputPath, std::cin, std::cout, dapResult, error)) {
+    if (!primec::runVmDebugDapSession(
+            ir, args, options.inputPath, std::cin, std::cout, dapResult, error, options.linkArgs)) {
       return emitVmRuntimeFailure(options, vmDiagnostics, error, "debug-dap");
     }
     return 0;

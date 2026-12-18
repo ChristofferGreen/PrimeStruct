@@ -691,3 +691,22 @@ TEST_CASE("a function cannot be both thread_safe and main_thread_only") {
   CHECK(compiled.diagnostics.find("cannot be both thread_safe and main_thread_only") !=
         std::string::npos);
 }
+
+TEST_CASE("the VM debugger steps through foreign calls and the C function runs") {
+  const std::string image = scratch("debug_scalars.psir");
+  const CompileResult built = compile("ir", fixture("scalars.prime"), image);
+  REQUIRE_MESSAGE(built.status == 0, built.diagnostics);
+  const std::string out = scratch("debug_scalars.out");
+  const std::string cache = scratch("vm_bridge_cache");
+  const int status =
+      run("PRIMEC_VM_BRIDGE_DIR=" + quoted(cache) + " " + quoted(PRIMESTRUCT_PRIMEVM_PATH) + " " +
+          quoted(image) + " --debug-json --link-arg " + quoted(fixture("mylib.cpp")) +
+          " --link-arg -I" + quoted(SourceDir + "/tests/fixtures/foreign_calls") + " > " +
+          quoted(out) + " 2>&1");
+  const std::string text = readFile(out);
+  CHECK_MESSAGE(status == 0, text);
+  CHECK(text.find("CallForeign is not supported") == std::string::npos);
+  CHECK(text.find("note 7") != std::string::npos);
+  CHECK(text.find("\"event\":\"stop\",\"reason\":\"Exit\"") != std::string::npos);
+  CHECK(text.find("\"result\":0") != std::string::npos);
+}

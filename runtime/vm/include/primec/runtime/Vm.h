@@ -308,6 +308,11 @@ struct VmDebugTasks;
 
 class VmDebugSession {
 public:
+  // The C++ compile arguments of the foreign bridge (Vm::setForeignLinkArgs); set before start(), which builds the bridge
+  // of a module that calls foreign functions so a step over `CallForeign` runs the C function.
+  void setForeignLinkArgs(std::vector<std::string> linkArgs) {
+    foreignLinkArgs_ = std::move(linkArgs);
+  }
   bool start(const IrModule &module, std::string &error, uint64_t argCount = 0);
   bool start(const IrModule &module, std::string &error, const std::vector<std::string_view> &args);
   // Like start(), with host functions bound for IrOpcode::CallHost (copied into
@@ -386,6 +391,9 @@ private:
   VmHeapCore heap_;
   std::vector<Frame> frames_;
   std::optional<VmHostFunctions> hostFunctions_;
+  std::vector<std::string> foreignLinkArgs_;
+  std::shared_ptr<VmForeignBridge> foreignBridge_;
+  bool prepareForeignBridge(const IrModule &module, std::string &error);
   std::shared_ptr<VmTextHeap> textHeap_;
   VmDebugSessionState state_ = VmDebugSessionState::Idle;
   uint64_t result_ = 0;

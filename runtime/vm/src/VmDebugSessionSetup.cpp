@@ -1,4 +1,5 @@
 #include "primec/runtime/Vm.h"
+#include "primec/runtime/VmForeignBridge.h"
 
 #include "VmTaskScheduler.h"
 
@@ -70,6 +71,23 @@ bool VmDebugSession::initFromModule(const IrModule &module,
   return true;
 }
 
+bool VmDebugSession::prepareForeignBridge(const IrModule &module, std::string &error) {
+  foreignBridge_.reset();
+  bool calls = false;
+  for (const IrFunction &function : module.functions) {
+    for (const IrInstruction &instruction : function.instructions) {
+      calls = calls || instruction.op == IrOpcode::CallForeign;
+    }
+  }
+  if (!calls) {
+    return true;
+  }
+  VmForeignBridgeOptions options;
+  options.linkArgs = foreignLinkArgs_;
+  foreignBridge_ = VmForeignBridge::build(module, options, error);
+  return foreignBridge_ != nullptr;
+}
+
 bool VmDebugSession::start(const IrModule &module, std::string &error, uint64_t argCount) {
   if (module.entryIndex < 0 || static_cast<size_t>(module.entryIndex) >= module.functions.size()) {
     error = "invalid IR entry index";
@@ -82,7 +100,7 @@ bool VmDebugSession::start(const IrModule &module, std::string &error, uint64_t 
     error = "failed to initialize debug session";
     return false;
   }
-  return true;
+  return prepareForeignBridge(module, error);
 }
 
 bool VmDebugSession::start(const IrModule &module,
@@ -98,7 +116,7 @@ bool VmDebugSession::start(const IrModule &module,
     error = "failed to initialize debug session";
     return false;
   }
-  return true;
+  return prepareForeignBridge(module, error);
 }
 
 bool VmDebugSession::start(const IrModule &module,

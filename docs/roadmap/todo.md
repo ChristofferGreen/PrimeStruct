@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7933 | Pass C callbacks to foreign functions on the VM | ready | ffi-vm |
-| TODO-7934 | Run foreign calls under the VM debugger and `primevm --debug-json` | ready | ffi-vm |
 | TODO-7932 | Pass non-capturing lambdas and float parameters/results to C callbacks | ready | ffi-contracts |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
@@ -1127,20 +1126,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a callback that faults (a failed bounds check inside it) ends the run with that fault, not a crash
     - `./scripts/compile.sh --release` passes
   - stop_rule: named-function callbacks with the integer, bool and pointer signatures `optexe` accepts; lambdas and floats stay with TODO-7932.
-
-- [~] TODO-7934: Run foreign calls under the VM debugger and `primevm --debug-json`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-18
-  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7625
-  - parallel_track: ffi-vm
-  - scope: Repro: `primec --emit=ir tests/fixtures/foreign_calls/scalars.prime -o s.psir` then `primevm s.psir --link-arg tests/fixtures/foreign_calls/mylib.cpp --link-arg -Itests/fixtures/foreign_calls --debug-json` stops with `CallForeign is not supported by this VM host`, while the same module without `--debug-json` runs. The debug session's kernel host (`runtime/vm/src/VmDebugTasks.h`) does not implement `handleForeignCall`; give it the bridge (`Vm::setForeignLinkArgs` reaches debug sessions and the DAP adapter) so a step over a foreign call, a breakpoint after it and `--debug-dap` work.
-  - acceptance:
-    - the repro runs under `--debug-json` and stops at a breakpoint after the foreign call with its result on the operand stack
-    - a step over a `CallForeign` advances one instruction like a `CallHost`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the debugger and DAP hosts only; the bridge itself is unchanged.
 
 - [ ] TODO-7932: Pass non-capturing lambdas and float parameters/results to C callbacks
   - owner: ai

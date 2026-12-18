@@ -546,9 +546,11 @@ bool runVmDebugDapSession(const IrModule &module,
                           std::istream &input,
                           std::ostream &output,
                           VmDebugDapRunResult &result,
-                          std::string &error) {
+                          std::string &error,
+                          const std::vector<std::string> &foreignLinkArgs) {
   result = {};
   VmDebugDapRuntime runtime;
+  runtime.adapter.setForeignLinkArgs(foreignLinkArgs);
 
   while (!runtime.disconnected) {
     std::string payload;

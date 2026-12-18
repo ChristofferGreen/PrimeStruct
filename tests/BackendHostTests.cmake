@@ -42,6 +42,7 @@ target_include_directories(PrimeStruct_cpp_host_call_tests PRIVATE ${CMAKE_SOURC
 target_compile_definitions(PrimeStruct_cpp_host_call_tests PRIVATE
   PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
   PRIMESTRUCT_PRIMEC_PATH="$<TARGET_FILE:primec>"
+  PRIMESTRUCT_PRIMEVM_PATH="$<TARGET_FILE:primevm>"
   PRIMESTRUCT_UI_HEADLESS_LIB="$<TARGET_FILE:primec_ui_headless_lib>"
   PRIMESTRUCT_UI_HIGHLIGHT_LIB="$<TARGET_FILE:primec_ui_highlight_lib>")
 # The C library of the foreign call fixtures as a dylib, which the arm64 native backend loads (--link-arg).
@@ -62,7 +63,7 @@ primestructEnableWarnings(PrimeStruct_cpp_host_call_tests)
 primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call_tests 26 2 600
                             "--test-suite=primestruct.backend.cpp_host_calls,primestruct.backend.cpp_strings")
 # Foreign (C ABI) calls through the C++ emitters: optexe builds against a C library from tests/fixtures/foreign_calls.
-primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 46 2 600
+primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_call_tests 47 2 600
                             "--test-suite=primestruct.backend.cpp_foreign_calls")
 # Narrow integers in struct fields, array elements and pointer targets, run through optexe.
 primestructAddDoctestShards(PrimeStruct_cpp_narrow_memory PrimeStruct_cpp_host_call_tests 5 1 600

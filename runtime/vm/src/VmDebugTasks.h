@@ -4,6 +4,7 @@
 #include "primec/runtime/VmAllocationTable.h"
 
 #include "VmExecution.h"
+#include "VmForeignCall.h"
 #include "VmHeapHelpers.h"
 #include "VmIoHelpers.h"
 #include "VmTaskScheduler.h"
@@ -19,9 +20,10 @@ public:
                     const VmHostFunctions *hostFunctions,
                     VmHeapCore &heap,
                     VmTextHeap &textHeap,
-                    VmAllocationTable *allocations)
+                    VmAllocationTable *allocations,
+                    const VmForeignBridge *foreignBridge = nullptr)
       : argCount_(argCount), args_(args), hostFunctions_(hostFunctions), heap_(heap),
-        textHeap_(textHeap), allocations_(allocations) {
+        textHeap_(textHeap), allocations_(allocations), foreignBridge_(foreignBridge) {
   }
 
   uint64_t argumentCount() const override {
@@ -102,6 +104,18 @@ public:
                              std::string &error) override {
     return vm_detail::handleFileOpcode(module, inst, stack, locals, error);
   }
+  bool handleForeignCall(const IrModule &module,
+                         const IrInstruction &inst,
+                         std::vector<uint64_t> &stack,
+                         std::vector<vm_detail::VmKernelFrame> &frames,
+                         std::string &error) override {
+    if (foreignBridge_ == nullptr) {
+      error = "foreign function is called, but this debug session has no foreign bridge";
+      return false;
+    }
+    return vm_detail::callForeignThroughBridge(
+        *foreignBridge_, module, inst, stack, frames, *this, heap_, error);
+  }
   bool handleHostCall(const IrModule &module,
                       const IrInstruction &inst,
                       std::vector<uint64_t> &stack,
@@ -117,6 +131,7 @@ private:
   VmHeapCore &heap_;
   VmTextHeap &textHeap_;
   VmAllocationTable *allocations_;
+  const VmForeignBridge *foreignBridge_ = nullptr;
 };
 
 // The task scheduler of a debug session on a program with tasks, with the host it steps on.
@@ -129,8 +144,9 @@ struct VmDebugTasks {
                VmTextHeap &textHeap,
                VmAllocationTable *allocations,
                const std::vector<size_t> &localCounts,
-               std::optional<uint64_t> seed)
-      : host(argCount, args, hostFunctions, heap, textHeap, allocations),
+               std::optional<uint64_t> seed,
+               const VmForeignBridge *foreignBridge = nullptr)
+      : host(argCount, args, hostFunctions, heap, textHeap, allocations, foreignBridge),
         scheduler(module, host, localCounts, seed) {
   }
   VmDebugKernelHost host;

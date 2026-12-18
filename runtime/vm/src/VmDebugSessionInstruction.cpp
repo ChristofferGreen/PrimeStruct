@@ -26,7 +26,8 @@ VmDebugSession::StepOutcome VmDebugSession::stepInstruction(std::string &error) 
                                             *textHeap_,
                                             allocations_.get(),
                                             localCounts_,
-                                            scheduleSeed_);
+                                            scheduleSeed_,
+                                            foreignBridge_.get());
   }
   if (currentFrames().empty()) {
     error = "debug session has no active frame";
@@ -100,7 +101,8 @@ VmDebugSession::StepOutcome VmDebugSession::stepInstruction(std::string &error) 
                            hostFunctions_ ? &*hostFunctions_ : nullptr,
                            heap_,
                            *textHeap_,
-                           allocations_.get());
+                           allocations_.get(),
+                           foreignBridge_.get());
     stepped = vm_detail::stepVmKernel(
         *module_, host, stack_, frames_, localCounts_, result_, event, error);
   }

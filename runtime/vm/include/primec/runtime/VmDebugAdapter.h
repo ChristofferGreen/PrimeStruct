@@ -68,6 +68,10 @@ struct VmDebugAdapterStopEvent {
 
 class VmDebugAdapter {
 public:
+  // The C++ compile arguments of the foreign bridge a program that calls C needs (VmDebugSession::setForeignLinkArgs).
+  void setForeignLinkArgs(std::vector<std::string> linkArgs) {
+    session_.setForeignLinkArgs(std::move(linkArgs));
+  }
   bool launch(const IrModule &module, std::string &error, uint64_t argCount = 0);
   bool launch(const IrModule &module, std::string &error, const std::vector<std::string_view> &args);
 
