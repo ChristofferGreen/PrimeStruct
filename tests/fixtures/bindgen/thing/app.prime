@@ -1,0 +1,21 @@
+import /std/ffi/*
+import /std/text/*
+import</thing>
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+main() {
+  if(true) {
+    [/thing/thing] t{/thing/make(7)}
+    if(/thing/value(t.raw()) != 7) {
+      return(1)
+    }
+    [String] name{takeCStr(/thing/name(t.raw()))}
+    if(name.count() != 5) {
+      return(2)
+    }
+  }
+  if(/thing/free_count() != 1) {
+    return(3)
+  }
+  return(0)
+}

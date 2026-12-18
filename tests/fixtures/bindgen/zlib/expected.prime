@@ -18,7 +18,7 @@ zlib {
   [public effects(none) return<i32>]
   Z_BEST_COMPRESSION() { return(9) }
 
-  [public extern(symbol="zlibVersion") return<u64>]
+  [public extern(symbol="zlibVersion") return<RawPointer<c_void>>]
   zlibVersion() {}
 
   [public extern(symbol="crc32") return<c_ulong>]

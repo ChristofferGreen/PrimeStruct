@@ -91,6 +91,15 @@ bool synthesizeHandle(Program &program, size_t index, std::vector<Definition> &g
       // A namespace the generated text wrapped the struct in: the program already holds it.
       continue;
     } else {
+      // The helpers stand where the handle is written and are as public as it is: a library interface lists a
+      // definition by its source position and visibility.
+      part.sourceLine = def.sourceLine;
+      part.sourceColumn = def.sourceColumn;
+      if (hasTransform(def, "public") && !hasTransform(part, "public")) {
+        Transform visibility;
+        visibility.name = "public";
+        part.transforms.push_back(std::move(visibility));
+      }
       generated.push_back(std::move(part));
     }
   }

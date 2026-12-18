@@ -183,8 +183,8 @@ struct Extractor {
           pointeeCanonical.kind == CXType_FunctionNoProto) {
         return failure("function pointer " + spelling);
       }
-      // A pointer result is its address as a `u64`: a library interface cannot spell the type of a `RawPointer<T>`
-      // result, so the caller builds one with `RawPointer<c_void>{[address] value}`.
+      // A pointer result is an untyped address (`takeCStr` and `readC` of /std/ffi read what it points to), or the
+      // handle that adopts it.
       if (isResult) {
         if (pointeeCanonical.kind == CXType_Record) {
           const MappedType owned = record(pointeeCanonical, pointee, false);
@@ -192,7 +192,7 @@ struct Extractor {
             return owned; // a result that is a handle adopts the address (Destroy() calls the destroy function)
           }
         }
-        return {true, "u64", ""};
+        return {true, "RawPointer<c_void>", ""};
       }
       MappedType inner;
       if (pointeeCanonical.kind == CXType_Record) {

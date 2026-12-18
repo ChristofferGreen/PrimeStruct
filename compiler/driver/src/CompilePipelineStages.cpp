@@ -143,6 +143,21 @@ bool runCompilePipelineImportStage(const Options &options,
 
   out.sourceImports = collectSourceImportPaths(out.source);
   out.sourceStdImports = collectStdImportPaths(out.source);
+  // An interface names the types its declarations were resolved to (`/std/ffi/CPtrLenInt`, `/std/ffi/RawPointer<...>`);
+  // the program that imports the library needs that module whether or not it imports it itself.
+  if (std::any_of(libraryInterfaces.begin(),
+                  libraryInterfaces.end(),
+                  [](const LibraryInterfaceUnit &unit) {
+                    return unit.text.find("/std/ffi/") != std::string::npos;
+                  }) &&
+      std::find(out.sourceStdImports.begin(), out.sourceStdImports.end(), "/std/ffi/*") ==
+          out.sourceStdImports.end()) {
+    out.sourceStdImports.push_back("/std/ffi/*");
+    // The literal import is what the parser records for name resolution, as for a nested import of a lazy module.
+    ExpandedSourceBuilder importBuilder(out.expandedSource);
+    importBuilder.appendGenerated("\nimport /std/ffi/*\n", "<library-interface-import>");
+    out.source = out.expandedSource.text;
+  }
   out.implicitStdlibKeys = collectImplicitStdlibAutoIncludeKeys(out.source);
   // A module a rewrite demanded in an earlier round (see StdlibModuleDemand.h) is forced the way an implicit key is.
   for (const std::string &forced : forcedLazyPaths) {

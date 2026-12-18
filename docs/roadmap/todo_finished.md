@@ -3497,6 +3497,9 @@ are left unarchived.
 | TODO-7934 | Run foreign calls under the VM debugger and `primevm --debug-json` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7935 | Give `primec --test` and the embed API the program's C link arguments | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7937 | Let an embed export call a function that needs a non-default effect such as ffi | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7939 | Let a library interface spell the `RawPointer<T>` result of an extern function | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7940 | Make the parameter types of a library function resolve in a program that does not import `/std/ffi` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7941 | Carry an `[opaque handle]` struct through a library interface | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7942 | Allow an `[opaque handle]` inside a namespace | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7943 | Do not declare a foreign prototype that contradicts the header for 64-bit integers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 

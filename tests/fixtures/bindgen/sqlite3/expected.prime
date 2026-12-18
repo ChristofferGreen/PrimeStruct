@@ -32,7 +32,7 @@ sqlite {
   [public effects(none) return<i32>]
   SQLITE_OPEN_CREATE() { return(4) }
 
-  [public extern(symbol="sqlite3_libversion") return<u64>]
+  [public extern(symbol="sqlite3_libversion") return<RawPointer<c_void>>]
   libversion() {}
 
   [public extern(symbol="sqlite3_libversion_number") trusted pure return<c_int>]
@@ -52,7 +52,7 @@ sqlite {
   [public extern(symbol="sqlite3_errcode") return<c_int>]
   errcode([RawPointer<c_void>] db) {}
 
-  [public extern(symbol="sqlite3_errmsg") return<u64>]
+  [public extern(symbol="sqlite3_errmsg") return<RawPointer<c_void>>]
   errmsg([RawPointer<c_void>] db) {}
 
   [public extern(symbol="sqlite3_last_insert_rowid") return<i64>]

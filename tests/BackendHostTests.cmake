@@ -71,7 +71,7 @@ primestructAddDoctestShards(PrimeStruct_cpp_foreign_calls PrimeStruct_cpp_host_c
                             "--test-suite=primestruct.backend.cpp_foreign_calls")
 # `primec bind` and the header-driven foreign libraries (tests/unit/backend_host/test_bindgen.cpp): each end-to-end case
 # runs the VM bridge or the host C++ compiler, so each is an entry of its own.
-primestructAddDoctestShards(PrimeStruct_bindgen PrimeStruct_cpp_host_call_tests 6 1 600
+primestructAddDoctestShards(PrimeStruct_bindgen PrimeStruct_cpp_host_call_tests 7 1 600
                             "--test-suite=primestruct.backend.bindgen")
 # Narrow integers in struct fields, array elements and pointer targets, run through optexe.
 primestructAddDoctestShards(PrimeStruct_cpp_narrow_memory PrimeStruct_cpp_host_call_tests 5 1 600

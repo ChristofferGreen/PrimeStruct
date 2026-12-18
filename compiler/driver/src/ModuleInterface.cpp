@@ -58,6 +58,13 @@ struct DefinitionFacts {
   std::unordered_map<std::string, std::string> summaries;
 };
 
+// The type categories of the semantic product that are structs in the interface; `typeHeader` keeps the transform
+// (`handle`, `pod`, `gpu_lane`) that tells them apart.
+bool isStructCategory(const std::string &category) {
+  return category == "struct" || category == "handle" || category == "pod" ||
+         category == "gpu_lane";
+}
+
 DefinitionFacts collectFacts(const SemanticProgram &semanticProgram) {
   DefinitionFacts facts;
   for (const SemanticProgramReturnFact &fact : semanticProgram.returnFacts) {
@@ -555,6 +562,59 @@ bool isFunctionBoxMember(const Definition &definition) {
          parentDefinitionPath(definition.fullPath).find("__t") != std::string::npos;
 }
 
+// A helper of an opaque handle (`Destroy`): it is generated from text, so no parsed definition describes it; the
+// consumer expands it from the definition the program holds.
+bool isHandleHelper(const Definition &definition,
+                    const std::unordered_map<std::string, const Definition *> &definitionsByPath) {
+  if (!definition.isNested) {
+    return false;
+  }
+  const auto parent = definitionsByPath.find(parentDefinitionPath(definition.fullPath));
+  return parent != definitionsByPath.end() && hasTransform(parent->second->transforms, "handle");
+}
+
+// A type that names an instance of a template the interface does not carry (`/std/ffi/RawPointer__t93d2...` of a foreign
+// function's pointer result) is written as the instance's template and arguments (`/std/ffi/RawPointer<c_void>`): the
+// importing program instantiates it itself, where the instance name alone has no definition to resolve to.
+std::string respellUninterfacedInstances(
+    const std::string &text,
+    const std::unordered_map<std::string, const Definition *> &definitionsByPath,
+    const std::set<std::string> &itemPaths) {
+  std::string out;
+  size_t copied = 0;
+  for (size_t at = text.find("__t"); at != std::string::npos; at = text.find("__t", at + 1)) {
+    size_t digits = at + 3;
+    while (digits < text.size() && std::isxdigit(static_cast<unsigned char>(text[digits])) != 0) {
+      ++digits;
+    }
+    if (digits - (at + 3) < 8) {
+      continue;
+    }
+    size_t start = at;
+    while (start > copied && (std::isalnum(static_cast<unsigned char>(text[start - 1])) != 0 ||
+                              text[start - 1] == '_' || text[start - 1] == '/')) {
+      --start;
+    }
+    const std::string token = text.substr(start, digits - start);
+    const auto found = definitionsByPath.find(token);
+    if (found == definitionsByPath.end() || itemPaths.count(token) != 0 ||
+        found->second->instanceOfTemplate.empty() || found->second->instanceTemplateArgs.empty()) {
+      continue;
+    }
+    std::string spelled = found->second->instanceOfTemplate + "<";
+    for (size_t i = 0; i < found->second->instanceTemplateArgs.size(); ++i) {
+      spelled += (i == 0 ? "" : ", ") +
+                 respellUninterfacedInstances(
+                     found->second->instanceTemplateArgs[i], definitionsByPath, itemPaths);
+    }
+    spelled += ">";
+    out += text.substr(copied, start - copied) + spelled;
+    copied = digits;
+    at = digits - 1;
+  }
+  return copied == 0 ? text : out + text.substr(copied);
+}
+
 } // namespace
 
 bool addInterfaceEntryStub(Program &program, const std::string &entryPath, std::string &error) {
@@ -588,7 +648,7 @@ bool buildModuleInterface(const Program &program,
   std::set<std::string> structPaths;
   std::set<std::string> sumPaths;
   for (const auto &category : facts.categories) {
-    if (category.second == "struct" || category.second == "enum") {
+    if (isStructCategory(category.second) || category.second == "enum") {
       structPaths.insert(category.first);
     } else if (category.second == "sum") {
       sumPaths.insert(category.first);
@@ -683,7 +743,7 @@ bool buildModuleInterface(const Program &program,
       continue;
     }
     const auto category = facts.categories.find(definition.fullPath);
-    if (category != facts.categories.end() && category->second != "struct" &&
+    if (category != facts.categories.end() && !isStructCategory(category->second) &&
         category->second != "enum" && category->second != "sum") {
       continue;
     }
@@ -696,9 +756,10 @@ bool buildModuleInterface(const Program &program,
     }
     // A lifecycle helper is printed in full: the consumer expands it where a value is created, copied or destroyed.
     const auto parsedHelper = parsed.find(definition.fullPath);
-    const Definition *helperSource = parsedHelper != parsed.end() ? parsedHelper->second
-                                     : functionBox                ? &definition
-                                                                  : nullptr;
+    const Definition *helperSource =
+        parsedHelper != parsed.end()                                     ? parsedHelper->second
+        : (functionBox || isHandleHelper(definition, definitionsByPath)) ? &definition
+                                                                         : nullptr;
     if (item.nestedInStruct && isLifecycleHelper(definition) && helperSource != nullptr) {
       item.displayText = genericDefinitionText(*helperSource, lastSegment(definition.fullPath), {});
       item.signatureText = genericDefinitionText(*helperSource, definition.fullPath, {});
@@ -740,6 +801,18 @@ bool buildModuleInterface(const Program &program,
         return false;
       }
       item = std::move(rebuilt);
+    }
+  }
+  {
+    std::set<std::string> itemPaths;
+    for (const Item &item : items) {
+      itemPaths.insert(item.definition->fullPath);
+    }
+    for (Item &item : items) {
+      item.signatureText =
+          respellUninterfacedInstances(item.signatureText, definitionsByPath, itemPaths);
+      item.displayText =
+          respellUninterfacedInstances(item.displayText, definitionsByPath, itemPaths);
     }
   }
   std::sort(items.begin(), items.end(), [](const Item &left, const Item &right) {

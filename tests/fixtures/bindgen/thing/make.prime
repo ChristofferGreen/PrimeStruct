@@ -1,0 +1,16 @@
+import /std/build/*
+
+[return<Graph> effects(heap_alloc)]
+build([Build mut] b) {
+  [Foreign mut] t{b.foreignC("thing.h")}
+  t.source("thing.cpp")
+  t.prefixStrip("thing_")
+  t.handle("thing", "thing_free")
+  b.foreignLibrary("thing", t)
+
+  [Compiler mut] cc{b.compiler()}
+  cc.emit("optexe")
+  b.executable("app", cc, "app.prime")
+  b.link("app", "thing")
+  return(b.graph())
+}

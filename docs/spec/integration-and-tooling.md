@@ -455,6 +455,9 @@ compiler build, the schema version, the interface hash, the code, the target.
 of its own (a library's own code that calls it carries the foreign import, which the link merges by symbol and
 signature). A hybrid chain (`app` -> `db.psa` -> `sqlite_raw.psa`) therefore links with no `--link-arg` on `app`: the
 foreign sections of every linked archive are added to the compile's link arguments.
+An interface also carries what its declarations name: an opaque handle struct with its `raw`, `text` and `Destroy()` helpers
+(the importing program frees the value where it goes out of scope), a `RawPointer<c_void>` result spelled as such, and
+the `/std/ffi` types it refers to, which the importing program gets without importing `/std/ffi` itself.
 
 ### Generating Bindings
 `primec bind <header> [options]` reads a C header and prints the `[extern]` declarations of it (docs/architecture/FfiPlan.md,
@@ -472,8 +475,8 @@ checks it). Without libclang `primec bind` reports that the tool was not built.
   `c_size`), `const char *` parameters to `c_str`, a byte pointer (`unsigned char *`, `void *`) followed by an integer
   named like a length to one `c_ptr_len`/`c_ptr_len_int` parameter, other pointers to `RawPointer<T>`, an incomplete struct
   to `c_void` (a handle type when `--handle` names it: the generated `[opaque handle destroy(...)]` struct, and pointers
-  to it cross as `RawPointer<c_void>`), a complete struct to a `[struct layout(c)]`, and a pointer result to its
-  address as `u64` (or the handle, for a handle type). `--prefix-strip` removes a prefix from names and the declaration
+  to it cross as `RawPointer<c_void>`), a complete struct to a `[struct layout(c)]`, and a pointer result to
+  `RawPointer<c_void>` (or the handle, for a handle type). `--prefix-strip` removes a prefix from names and the declaration
   keeps the C name as `extern(symbol=...)`. Enum constants and object-like integer macros become `effects(none)`
   functions that return the value. A declaration the surface cannot spell (a variadic function, a function pointer) is
   printed as a `// skipped name: reason` comment, never dropped silently.
