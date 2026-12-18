@@ -10,10 +10,231 @@
 #import <objc/runtime.h>
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
 using namespace primec::ui::appkit::detail;
+
+// Toolbar segmented control that renders its capsule thumb and segment labels directly with explicit
+// Dark/Light contrast instead of AppKit's vibrantColorMatrix/destOut hosting subview (which produces
+// white-on-white selected labels and black-on-dark unselected labels inside Liquid Glass toolbars).
+@interface PSToolbarSegmentsView : NSSegmentedControl
+@end
+
+@implementation PSToolbarSegmentsView
+- (void)suppressHostingSubviews {
+  for (NSView *sub in self.subviews) {
+    sub.hidden = YES;
+  }
+}
+
+- (void)didAddSubview:(NSView *)subview {
+  [super didAddSubview:subview];
+  subview.hidden = YES;
+}
+
+- (void)layout {
+  [super layout];
+  [self suppressHostingSubviews];
+}
+
+- (void)viewDidMoveToWindow {
+  [super viewDidMoveToWindow];
+  [self suppressHostingSubviews];
+  [self setNeedsDisplay:YES];
+}
+
+- (void)viewDidChangeEffectiveAppearance {
+  [super viewDidChangeEffectiveAppearance];
+  [self setNeedsDisplay:YES];
+}
+
+- (void)setSelectedSegment:(NSInteger)selectedSegment {
+  [super setSelectedSegment:selectedSegment];
+  [self setNeedsDisplay:YES];
+}
+
+- (void)setEnabled:(BOOL)enabled {
+  [super setEnabled:enabled];
+  [self setNeedsDisplay:YES];
+}
+
+- (void)setEnabled:(BOOL)enabled forSegment:(NSInteger)segment {
+  [super setEnabled:enabled forSegment:segment];
+  [self setNeedsDisplay:YES];
+}
+
+- (void)setLabel:(NSString *)label forSegment:(NSInteger)segment {
+  [super setLabel:label forSegment:segment];
+  [self invalidateIntrinsicContentSize];
+  [self setNeedsDisplay:YES];
+}
+
+- (BOOL)isFlipped {
+  return YES;
+}
+
+- (CGFloat)naturalSegmentWidth:(NSInteger)index font:(NSFont *)font {
+  const CGFloat explicitWidth = [self widthForSegment:index];
+  if (explicitWidth > 0.0) {
+    return explicitWidth;
+  }
+  NSString *label = [self labelForSegment:index] ?: @"";
+  return std::ceil([label sizeWithAttributes:@{NSFontAttributeName : font}].width) + 26.0;
+}
+
+- (NSSize)intrinsicContentSize {
+  NSFont *font = [NSFont systemFontOfSize:13.0 weight:NSFontWeightSemibold];
+  CGFloat total = 8.0;
+  for (NSInteger i = 0; i < self.segmentCount; ++i) {
+    total += [self naturalSegmentWidth:i font:font];
+  }
+  return NSMakeSize(std::max<CGFloat>(total, 48.0), 32.0);
+}
+
+- (NSRect)rectForSegment:(NSInteger)index inTrack:(NSRect)track {
+  const NSInteger count = self.segmentCount;
+  if (count <= 0 || index < 0 || index >= count) {
+    return NSZeroRect;
+  }
+  NSFont *font = [NSFont systemFontOfSize:13.0 weight:NSFontWeightSemibold];
+  CGFloat total = 0.0;
+  for (NSInteger i = 0; i < count; ++i) {
+    total += [self naturalSegmentWidth:i font:font];
+  }
+  const CGFloat scale = total > 0.0 ? track.size.width / total : 1.0;
+  CGFloat x = track.origin.x;
+  for (NSInteger i = 0; i < count; ++i) {
+    const CGFloat w =
+        (i == count - 1) ? (NSMaxX(track) - x) : std::round([self naturalSegmentWidth:i font:font] * scale);
+    if (i == index) {
+      return NSMakeRect(x, track.origin.y, w, track.size.height);
+    }
+    x += w;
+  }
+  return NSZeroRect;
+}
+
+- (void)drawRect:(NSRect)dirtyRect {
+  [self suppressHostingSubviews];
+  const NSInteger count = self.segmentCount;
+  if (count <= 0) {
+    return;
+  }
+  const BOOL dark = [self.effectiveAppearance
+                        bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]] ==
+                    NSAppearanceNameDarkAqua;
+  BOOL inToolbarPlatter = NO;
+  for (NSView *anc = self.superview; anc != nil; anc = anc.superview) {
+    NSString *cls = NSStringFromClass([anc class]);
+    if ([cls containsString:@"Platter"] || [cls containsString:@"GlassEffect"]) {
+      inToolbarPlatter = YES;
+      break;
+    }
+  }
+  if (!inToolbarPlatter) {
+    const NSRect outer = NSInsetRect(self.bounds, 0.5, 1.0);
+    const CGFloat outerRadius = outer.size.height * 0.5;
+    NSBezierPath *bg = [NSBezierPath bezierPathWithRoundedRect:outer xRadius:outerRadius yRadius:outerRadius];
+    [(dark ? [NSColor colorWithWhite:1.0 alpha:0.08] : [NSColor colorWithWhite:0.0 alpha:0.05]) setFill];
+    [bg fill];
+    [(dark ? [NSColor colorWithWhite:1.0 alpha:0.14] : [NSColor colorWithWhite:0.0 alpha:0.12]) setStroke];
+    bg.lineWidth = 1.0;
+    [bg stroke];
+  }
+
+  const NSRect track = NSInsetRect(self.bounds, 4.0, 4.0);
+  for (NSInteger i = 0; i < count; ++i) {
+    const NSRect segRect = [self rectForSegment:i inTrack:track];
+    const BOOL selected = (self.selectedSegment == i);
+    const BOOL enabled = self.isEnabled && [self isEnabledForSegment:i];
+    if (selected && segRect.size.width > 0.0 && segRect.size.height > 0.0) {
+      const CGFloat radius = segRect.size.height * 0.5;
+      NSBezierPath *pill = [NSBezierPath bezierPathWithRoundedRect:segRect xRadius:radius yRadius:radius];
+      NSColor *fill = dark ? [NSColor colorWithWhite:1.0 alpha:0.22] : [NSColor colorWithWhite:0.0 alpha:0.11];
+      NSColor *border = dark ? [NSColor colorWithWhite:1.0 alpha:0.18] : [NSColor colorWithWhite:0.0 alpha:0.10];
+      [fill setFill];
+      [pill fill];
+      [border setStroke];
+      pill.lineWidth = 0.75;
+      [pill stroke];
+    }
+    NSString *label = [self labelForSegment:i] ?: @"";
+    NSFont *font = [NSFont systemFontOfSize:13.0 weight:selected ? NSFontWeightSemibold : NSFontWeightMedium];
+    NSColor *fg = nil;
+    if (!enabled) {
+      fg = dark ? [NSColor colorWithWhite:1.0 alpha:0.35] : [NSColor colorWithWhite:0.0 alpha:0.35];
+    } else if (selected) {
+      fg = dark ? [NSColor colorWithWhite:0.98 alpha:1.0] : [NSColor colorWithWhite:0.08 alpha:1.0];
+    } else {
+      fg = dark ? [NSColor colorWithWhite:0.76 alpha:1.0] : [NSColor colorWithWhite:0.36 alpha:1.0];
+    }
+    NSDictionary *attrs = @{NSFontAttributeName : font, NSForegroundColorAttributeName : fg};
+    const NSSize sz = [label sizeWithAttributes:attrs];
+    const NSPoint pt =
+        NSMakePoint(std::round(NSMidX(segRect) - sz.width * 0.5), std::round(NSMidY(segRect) - sz.height * 0.5));
+    [label drawAtPoint:pt withAttributes:attrs];
+  }
+}
+
+- (NSView *)hitTest:(NSPoint)point {
+  return NSPointInRect(point, self.frame) ? self : nil;
+}
+
+- (void)mouseDown:(NSEvent *)event {
+  if (!self.isEnabled) {
+    return;
+  }
+  const NSPoint local = [self convertPoint:event.locationInWindow fromView:nil];
+  const NSRect track = NSInsetRect(self.bounds, 4.0, 4.0);
+  for (NSInteger i = 0; i < self.segmentCount; ++i) {
+    if (![self isEnabledForSegment:i]) {
+      continue;
+    }
+    NSRect hitRect = [self rectForSegment:i inTrack:track];
+    hitRect.origin.y = 0.0;
+    hitRect.size.height = self.bounds.size.height;
+    if (NSPointInRect(local, hitRect)) {
+      if (self.selectedSegment != i) {
+        self.selectedSegment = i;
+      }
+      [self sendAction:self.action to:self.target];
+      return;
+    }
+  }
+}
+
+- (void)moveLeft:(id)sender {
+  if (!self.isEnabled || self.segmentCount <= 0) {
+    return;
+  }
+  for (NSInteger i = std::max<NSInteger>(self.selectedSegment, 0) - 1; i >= 0; --i) {
+    if ([self isEnabledForSegment:i]) {
+      self.selectedSegment = i;
+      [self sendAction:self.action to:self.target];
+      return;
+    }
+  }
+}
+
+- (void)moveRight:(id)sender {
+  if (!self.isEnabled || self.segmentCount <= 0) {
+    return;
+  }
+  for (NSInteger i = self.selectedSegment + 1; i < self.segmentCount; ++i) {
+    if ([self isEnabledForSegment:i]) {
+      self.selectedSegment = i;
+      [self sendAction:self.action to:self.target];
+      return;
+    }
+  }
+}
+
+- (void)keyDown:(NSEvent *)event {
+  [self interpretKeyEvents:@[ event ]];
+}
+@end
 
 // The items of a toolbar for NSToolbar: one identifier per item ("ps.N"), built when the toolbar asks for it.
 @interface PSToolbarDelegate : NSObject <NSToolbarDelegate>
@@ -66,10 +287,11 @@ using namespace primec::ui::appkit::detail;
       [titles addObject:toNSString(segment.c_str())];
     }
     // A segmented control of its own (an NSToolbarItemGroup did not keep its selection).
-    NSSegmentedControl *segments = [NSSegmentedControl segmentedControlWithLabels:titles
-                                                                     trackingMode:NSSegmentSwitchTrackingSelectOne
-                                                                           target:controller()
-                                                                           action:@selector(toolbarSegments:)];
+    PSToolbarSegmentsView *segments = [PSToolbarSegmentsView segmentedControlWithLabels:titles
+                                                                           trackingMode:NSSegmentSwitchTrackingSelectOne
+                                                                                 target:controller()
+                                                                                 action:@selector(toolbarSegments:)];
+    [segments setFrameSize:segments.intrinsicContentSize];
     segments.tag = item.id;
     const auto picked = state().toolbarSelected.find(self.windowHandle);
     const int32_t at = picked != state().toolbarSelected.end() ? picked->second - item.id : 0;
