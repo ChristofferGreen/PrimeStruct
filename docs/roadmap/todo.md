@@ -1166,9 +1166,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: how an importing program sees the stdlib types a library interface names.
 
-- [ ] TODO-7941: Carry an `[opaque handle]` struct through a library interface
+- [~] TODO-7941: Carry an `[opaque handle]` struct through a library interface
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`), found while building TODO-7628
   - parallel_track: ffi-modules
