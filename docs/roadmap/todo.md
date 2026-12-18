@@ -181,7 +181,7 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7944 | Add the `layout(cpp_opaque)` surface and typed `Result`/view bridging over `abi="cpp"` symbol expressions | ready | ffi-cpp |
-| TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | blocked | ffi-cpp |
+| TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | ready | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7719 | Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions | ready | verify-proptest |
@@ -1122,14 +1122,13 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the `abi="cpp"` frontend surface over the core's lowering only; VM/Native bridge and bindgen extraction stay in the bridge leaf.
 
-- [ ] TODO-7634: Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen`
+- [~] TODO-7634: Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7628, TODO-7629
+  - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
-  - depends_on: TODO-7628, TODO-7629
   - scope: Extend `primec-bindgen` to extract C++ namespaces, classes (`layout(cpp_opaque)`), constructors/destructors/move/copy, `const`/non-`const` methods, overloads, and explicit template instantiations into `.psa` interfaces, and synthesize compact reachability-pruned `extern "C"` C++ bridge `.dylib` thunks (using one shared exception helper) so the in-repo C++20 fixture and header-only C++ libraries run identically on VM and Native.
   - acceptance:
     - the in-repo C++20 fixture passes identically on `optexe`, `arm64` native, and VM via `make.prime` `b.foreignCpp(...)`
