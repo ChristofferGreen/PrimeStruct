@@ -1110,9 +1110,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7936: Generate a lambda's C callback function only for a call of an extern function
+- [~] TODO-7936: Generate a lambda's C callback function only for a call of an extern function
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7932
   - parallel_track: ffi-contracts
