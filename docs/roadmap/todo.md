@@ -181,6 +181,7 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7936 | Generate a lambda's C callback function only for a call of an extern function | ready | ffi-contracts |
+| TODO-7938 | Make `ScriptEngine::addLibrary` refuse a library archive with a foreign section unless the host allows foreign code | ready | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
 | TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | blocked | ffi-bindgen |
 | TODO-7629 | Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe` | blocked | ffi-cpp |
@@ -1124,9 +1125,24 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the rewrite's callee selection only.
 
-- [ ] TODO-7627: Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff
+- [ ] TODO-7938: Make `ScriptEngine::addLibrary` refuse a library archive with a foreign section unless the host allows foreign code
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`, section 4.1 item 4), left open by TODO-7626
+  - parallel_track: ffi-modules
+  - scope: Repro: build `raw.psa` from a namespace of `[extern(abi="c", header="mylib.h")]` functions with `primec --emit=lib raw.prime -o raw.psa --link-arg mylib.cpp` (a manifest `target` other than `any` and a `foreign` section), then `ScriptEngine engine; engine.addLibrary("raw.psa");` succeeds without `allowForeignCode`, because the embed guard in `ScriptEngine::compileEntry` (runtime/embed/src/ScriptEngine.cpp) only checks the linked module's foreign imports, so a library whose externs no call site reaches is accepted. Make `addLibrary` (or the compile that loads it) refuse an archive whose `foreign` section is non-empty or whose manifest target is not `any` with the existing `allowForeignCode` diagnostic naming the library, and let `allowForeignCode` pass it; an allowed host also adds the library's foreign link arguments to its bridge arguments (as primec does), so a script needs no link arguments of its own for the library's C code.
+  - acceptance:
+    - an embed test shows `addLibrary` of a foreign archive is refused with a diagnostic naming the library and `ScriptEngine::allowForeignCode`
+    - an embed test with `allowForeignCode()` (no link arguments) runs a script calling the library's C function through the archive's own foreign section
+    - a pure `.psa` archive is unaffected
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the embed library guard and its link-argument propagation only.
+
+- [~] TODO-7627: Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - blocked_on: TODO-7626
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
