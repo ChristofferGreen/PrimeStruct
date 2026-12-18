@@ -3493,6 +3493,7 @@ are left unarchived.
 | TODO-7933 | Pass C callbacks to foreign functions on the VM | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7934 | Run foreign calls under the VM debugger and `primevm --debug-json` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7935 | Give `primec --test` and the embed API the program's C link arguments | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7937 | Let an embed export call a function that needs a non-default effect such as ffi | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 
 <!-- INDEX-END -->
 

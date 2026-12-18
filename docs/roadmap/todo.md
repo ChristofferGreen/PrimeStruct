@@ -1125,9 +1125,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: the rewrite's callee selection only.
 
-- [ ] TODO-7626: Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation
+- [~] TODO-7626: Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation
   - owner: ai
   - status: blocked
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - blocked_on: TODO-7622
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
