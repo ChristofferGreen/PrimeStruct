@@ -1120,9 +1120,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a thrown C++ exception still returns 1 or -1
   - stop_rule: the shared `ps_cpp_try` helper and its VM bridge use only.
 
-- [ ] TODO-7945: Bridge `Maybe<T>`, `Slice<T>` of non-byte elements, returned views and free functions in the declarative `abi="cpp"` surface
+- [~] TODO-7945: Bridge `Maybe<T>`, `Slice<T>` of non-byte elements, returned views and free functions in the declarative `abi="cpp"` surface
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-cpp
