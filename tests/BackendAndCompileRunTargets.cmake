@@ -370,6 +370,7 @@ set(PrimeStructBackendAllTestSources
   tests/unit/compile_run/vm/test_compile_run_vm_ffi_effect.cpp
   tests/unit/compile_run/vm/test_compile_run_vm_c_struct_layout.cpp
   tests/unit/compile_run/vm/test_compile_run_vm_foreign_call.cpp
+  tests/unit/compile_run/vm/test_compile_run_vm_quantifiers.cpp
 )
 
 set(PrimeStructBackendRuntimeTestSources

@@ -616,7 +616,16 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
         expect(TokenKind::LParen, "expected '(' after identifier");
         hasCallSyntax = true;
         sawParen = true;
-        if (!parseCallArgumentList(call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
+        const bool quantifier =
+            (name.text == "forall" || name.text == "exists") && pos_ + 1 < tokens_.size() &&
+            tokens_[pos_].kind == TokenKind::Identifier &&
+            tokens_[pos_ + 1].kind == TokenKind::Identifier && tokens_[pos_ + 1].text == "in";
+        if (quantifier) {
+          if (!parseQuantifierHeader(call, namespacePrefix)) {
+            return false;
+          }
+        } else if (!parseCallArgumentList(
+                       call.mutableArgs(), call.mutableArgNames(), namespacePrefix)) {
           return false;
         }
         if (!validateNamedArgumentOrdering(call.argNames())) {
@@ -741,7 +750,10 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
   };
 
   while (true) {
-    if (match(TokenKind::Dot)) {
+    // `..` ends an expression: it separates the bounds of a quantifier range (`forall(k in 0..n)`).
+    const bool rangeDots = match(TokenKind::Dot) && pos_ + 1 < tokens_.size() &&
+                           tokens_[pos_ + 1].kind == TokenKind::Dot;
+    if (match(TokenKind::Dot) && !rangeDots) {
       expect(TokenKind::Dot, "expected '.'");
       Token member = consume(TokenKind::Identifier, "expected member identifier");
       if (member.kind == TokenKind::End) {
@@ -891,6 +903,40 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
 
   assignSourceIfMissing(current);
   expr = std::move(current);
+  return true;
+}
+
+bool Parser::parseQuantifierHeader(Expr &call, const std::string &namespacePrefix) {
+  Token variable = consume(TokenKind::Identifier, "expected the quantifier variable");
+  if (variable.kind == TokenKind::End) {
+    return false;
+  }
+  Token word = consume(TokenKind::Identifier, "expected 'in' after the quantifier variable");
+  if (word.kind == TokenKind::End) {
+    return false;
+  }
+  Expr name;
+  name.setKind(Expr::Kind::Name);
+  name.setName(variable.text);
+  name.setNamespacePrefix(namespacePrefix);
+  name.sourceLine = variable.line;
+  name.sourceColumn = variable.column;
+  Expr low;
+  Expr high;
+  if (!parseExpr(low, namespacePrefix)) {
+    return false;
+  }
+  if (!expect(TokenKind::Dot, "expected '..' between the bounds of a quantifier range") ||
+      !expect(TokenKind::Dot, "expected '..' between the bounds of a quantifier range")) {
+    return false;
+  }
+  if (!parseExpr(high, namespacePrefix)) {
+    return false;
+  }
+  call.mutableArgs().push_back(std::move(name));
+  call.mutableArgs().push_back(std::move(low));
+  call.mutableArgs().push_back(std::move(high));
+  call.mutableArgNames().assign(3, std::nullopt);
   return true;
 }
 

@@ -175,7 +175,7 @@ main() {
   CHECK(error.empty());
 }
 
-TEST_CASE("loop rejected in value blocks") {
+TEST_CASE("loop before the value of a value block is a statement of the block") {
   const std::string source = R"(
 [return<int>]
 main() {
@@ -187,8 +187,8 @@ main() {
 }
 )";
   std::string error;
-  CHECK_FALSE(validateProgram(source, "/main", error));
-  CHECK(error.find("loop is only supported as a statement") != std::string::npos);
+  CHECK(validateProgram(source, "/main", error));
+  CHECK(error.empty());
 }
 
 TEST_CASE("loop rejected in single-item value blocks") {

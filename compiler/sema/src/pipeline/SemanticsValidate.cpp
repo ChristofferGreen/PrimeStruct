@@ -17,6 +17,7 @@
 #include "rewrites/SemanticsValidateExperimentalGfxConstructors.h"
 #include "rewrites/SemanticsValidateLambdaClosures.h"
 #include "rewrites/SemanticsValidateFunctionValues.h"
+#include "rewrites/SemanticsQuantifiers.h"
 #include "rewrites/SemanticsRangeForLoops.h"
 #include "rewrites/SemanticsValidateTypeAliases.h"
 #include "soa/SemanticsValidateExperimentalSoaFieldViewRewrites.h"
@@ -407,7 +408,8 @@ bool runSemanticValidationManifestPass(
     case PassId::RangeForLoops: {
       int errorLine = 0;
       int errorColumn = 0;
-      if (!semantics::rewriteRangeForLoops(state.program, state.error, errorLine, errorColumn)) {
+      if (!semantics::rewriteQuantifiers(state.program, state.error, errorLine, errorColumn) ||
+          !semantics::rewriteRangeForLoops(state.program, state.error, errorLine, errorColumn)) {
         if (errorLine > 0) {
           DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
         }

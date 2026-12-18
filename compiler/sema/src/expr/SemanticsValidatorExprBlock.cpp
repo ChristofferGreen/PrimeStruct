@@ -38,6 +38,25 @@ bool TypeCheckerExprs::validateBlockExpr(const std::vector<ParameterInfo> &param
       }
       continue;
     }
+    // A loop before the value of a block expression is a statement of the block: the quantifiers
+    // (`forall`/`exists`) are rewritten to such a block.
+    if (!isLast && (isLoopCall(bodyExpr) || isWhileCall(bodyExpr) || isForCall(bodyExpr) ||
+                    isRepeatCall(bodyExpr))) {
+      if (!host_.validateStatement(params,
+                                   blockLocals,
+                                   bodyExpr,
+                                   ReturnKind::Unknown,
+                                   false,
+                                   true,
+                                   nullptr,
+                                   expr.namespacePrefix(),
+                                   &expr.bodyArguments(),
+                                   i,
+                                   false)) {
+        return false;
+      }
+      continue;
+    }
     if (bodyExpr.isBinding) {
       if (isCompileTimeTypeBinding(bodyExpr)) {
         return failBlockDiagnostic(bodyExpr,

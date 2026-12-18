@@ -15,7 +15,10 @@ bool looksLikeTemplateList(const std::vector<TokenTreeNode> &nodes,
                            std::size_t *closeIndexOut = nullptr);
 bool looksLikeTemplateListClose(const std::vector<TokenTreeNode> &nodes, std::size_t closeIndex);
 std::vector<TokenTreeNode> stripOuterParenGroup(std::vector<TokenTreeNode> nodes);
-bool maybeAppendI32(Token &token, const Token *nextToken = nullptr);
+// `afterNext` is the token after `nextToken`: a number followed by `..` (a range bound) is still a whole number.
+bool maybeAppendI32(Token &token,
+                    const Token *nextToken = nullptr,
+                    const Token *afterNext = nullptr);
 bool maybeAppendUtf8(Token &token);
 std::string maybeAppendI32(const std::string &token);
 std::string maybeAppendUtf8(const std::string &token);

@@ -83,16 +83,18 @@ bool looksLikeTemplateListCloseFrom(const std::vector<TokenTreeNode> &nodes,
 
 // Binding strength of the binary operators, loosest first; the order is C++'s (docs/spec/transforms.md).
 constexpr int AssignPrecedence = 1;
-constexpr int OrPrecedence = 2;
-constexpr int AndPrecedence = 3;
-constexpr int BitOrPrecedence = 4;
-constexpr int BitXorPrecedence = 5;
-constexpr int BitAndPrecedence = 6;
-constexpr int EqualityPrecedence = 7;
-constexpr int RelationalPrecedence = 8;
-constexpr int ShiftPrecedence = 9;
-constexpr int AdditivePrecedence = 10;
-constexpr int MultiplicativePrecedence = 11;
+// `a -> b` (implication) binds looser than `||` and tighter than assignment, and groups to the right.
+constexpr int ImpliesPrecedence = 2;
+constexpr int OrPrecedence = 3;
+constexpr int AndPrecedence = 4;
+constexpr int BitOrPrecedence = 5;
+constexpr int BitXorPrecedence = 6;
+constexpr int BitAndPrecedence = 7;
+constexpr int EqualityPrecedence = 8;
+constexpr int RelationalPrecedence = 9;
+constexpr int ShiftPrecedence = 10;
+constexpr int AdditivePrecedence = 11;
+constexpr int MultiplicativePrecedence = 12;
 
 bool matchBinaryOperator(const std::vector<TokenTreeNode> &nodes,
                          std::size_t sequenceBegin,
@@ -109,6 +111,10 @@ bool matchBinaryOperator(const std::vector<TokenTreeNode> &nodes,
                             : nullptr;
 
   if (second != nullptr) {
+    if (first.kind == TokenKind::Minus && second->kind == TokenKind::RAngle) {
+      out = {"__implies", ImpliesPrecedence, true, 2, false, false, first};
+      return true;
+    }
     if (first.kind == TokenKind::Pipe && second->kind == TokenKind::Pipe) {
       out = {"or", OrPrecedence, false, 2, false, false, first};
       return true;

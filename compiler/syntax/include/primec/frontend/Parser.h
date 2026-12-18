@@ -80,6 +80,8 @@ private:
   bool isDefinitionSignatureAllowNoReturn(bool *paramsAreIdentifiers) const;
   bool parseDefinitionBody(Definition &def, bool allowNoReturn, std::vector<Definition> &defs);
   bool parseExpr(Expr &expr, const std::string &namespacePrefix);
+  // The header of a bounded quantifier, `k in lo..hi`, after `forall(` or `exists(`: arguments `k`, `lo`, `hi`.
+  bool parseQuantifierHeader(Expr &call, const std::string &namespacePrefix);
   bool finalizeBindingInitializer(Expr &binding);
   bool allowMathBareName(const std::string &name) const;
   bool isBuiltinNameForArguments(const std::string &name) const;

@@ -1,0 +1,65 @@
+// Bounded quantifiers: forall and exists over an integer range, read once, short-circuiting, empty ranges decided.
+import /std/collections/*
+
+[effects(none), return<bool>]
+all_below([vector<i32>] values, [i32] limit) {
+  return(forall(k in 0..values.count()) { values[k] < limit })
+}
+
+[effects(none), return<bool>]
+has_value([vector<i32>] values, [i32] wanted) {
+  return(exists(k in 0..values.count()) { values[k] == wanted })
+}
+
+[effects(none), return<bool>]
+sorted([vector<i32>] values) {
+  return(forall(k in 1..values.count()) { values[k - 1] <= values[k] })
+}
+
+[effects(none), return<bool>]
+has_duplicate([vector<i32>] values) {
+  return(exists(i in 0..values.count()) {
+    exists(j in i + 1..values.count()) { values[i] == values[j] }
+  })
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32>] values{vector<i32>(3, 5, 8, 13)}
+  if(!all_below(values, 14)) { return(1) }
+  if(all_below(values, 13)) { return(2) }
+  if(!has_value(values, 8)) { return(3) }
+  if(has_value(values, 9)) { return(4) }
+  if(!sorted(values)) { return(5) }
+  if(has_duplicate(values)) { return(6) }
+  [vector<i32>] repeated{vector<i32>(4, 7, 4)}
+  if(!has_duplicate(repeated)) { return(7) }
+  if(sorted(repeated)) { return(8) }
+  [i32] none_at_all{0}
+  [bool] vacuous{forall(k in 5..none_at_all) { false }}
+  if(!vacuous) { return(9) }
+  [bool] absent{exists(k in 5..none_at_all) { true }}
+  if(absent) { return(10) }
+  [bool] zero{forall(k in 0..0) { false }}
+  if(!zero) { return(11) }
+  [i64] big{3000000000i64}
+  [bool] wide{exists(k in 2999999999i64..big) { k == 2999999999i64 }}
+  if(!wide) { return(12) }
+  [i32 mut] probes{0}
+  [bool] found{exists(k in 0..100) { block() { increment(probes) k == 3 } }}
+  if(!found) { return(14) }
+  if(probes != 4) { return(13) }
+  [bool] holds{true -> true}
+  [bool] broken{true -> false}
+  [bool] vacuously{false -> false}
+  if(!holds || broken || !vacuously) { return(15) }
+  [bool] chained{false -> false -> false}
+  if(!chained) { return(16) }
+  [bool] guarded{forall(k in 1..values.count()) { values[k] > 6 -> values[k - 1] > 4 }}
+  if(!guarded) { return(17) }
+  [bool] unguarded{forall(k in 1..values.count()) { values[k] > 4 -> values[k - 1] > 4 }}
+  if(unguarded) { return(18) }
+  [bool] loose{exists(k in 0..values.count()) { values[k] > 100 -> false }}
+  if(!loose) { return(19) }
+  return(0)
+}

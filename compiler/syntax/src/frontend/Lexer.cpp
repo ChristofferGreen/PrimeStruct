@@ -148,13 +148,15 @@ template <typename Sink> void Lexer::lexInto(const LexerOptions &options, Sink &
     } else {
       const bool allowSignedNumber = !(prevWasOperandEnd && pos_ == prevOperandEndPos) &&
                                      !(pos_ > 0 && source_[pos_ - 1] == '-');
-      const bool startsNumber = std::isdigit(static_cast<unsigned char>(c)) ||
-                                (allowSignedNumber && c == '-' && pos_ + 1 < source_.size() &&
-                                 (std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])) ||
-                                  (source_[pos_ + 1] == '.' && pos_ + 2 < source_.size() &&
-                                   std::isdigit(static_cast<unsigned char>(source_[pos_ + 2]))))) ||
-                                (c == '.' && pos_ + 1 < source_.size() &&
-                                 std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])));
+      const bool startsNumber =
+          std::isdigit(static_cast<unsigned char>(c)) ||
+          (allowSignedNumber && c == '-' && pos_ + 1 < source_.size() &&
+           (std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])) ||
+            (source_[pos_ + 1] == '.' && pos_ + 2 < source_.size() &&
+             std::isdigit(static_cast<unsigned char>(source_[pos_ + 2]))))) ||
+          // The second dot of `..` (a quantifier range) does not start a number: `0..0`.
+          (c == '.' && pos_ + 1 < source_.size() && !(pos_ > 0 && source_[pos_ - 1] == '.') &&
+           std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])));
       if (startsNumber) {
         recordEmittedToken(readNumber(options.unitId));
       } else {

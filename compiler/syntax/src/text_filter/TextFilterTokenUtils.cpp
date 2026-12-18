@@ -219,11 +219,15 @@ std::vector<TokenTreeNode> stripOuterParenGroup(std::vector<TokenTreeNode> nodes
   return nodes;
 }
 
-bool maybeAppendI32(Token &token, const Token *nextToken) {
+bool maybeAppendI32(Token &token, const Token *nextToken, const Token *afterNext) {
   if (token.kind != TokenKind::Number || token.text.empty()) {
     return false;
   }
-  if (nextToken != nullptr && tokensAdjacent(token, *nextToken) &&
+  const bool rangeDots = nextToken != nullptr && nextToken->kind == TokenKind::Dot &&
+                         afterNext != nullptr && afterNext->kind == TokenKind::Dot &&
+                         tokensAdjacent(token, *nextToken) &&
+                         tokensAdjacent(*nextToken, *afterNext);
+  if (nextToken != nullptr && tokensAdjacent(token, *nextToken) && !rangeDots &&
       (nextToken->kind == TokenKind::Identifier || nextToken->kind == TokenKind::Dot)) {
     return false;
   }
@@ -385,7 +389,8 @@ bool applyImplicitLiteralsNodes(std::vector<TokenTreeNode> &nodes,
     }
     if (enableImplicitI32 && node.token.kind == TokenKind::Number) {
       const Token *nextTok = (i + 1 < nodes.size()) ? firstTokenInNode(nodes[i + 1]) : nullptr;
-      text_filter::maybeAppendI32(node.token, nextTok);
+      const Token *afterNextTok = (i + 2 < nodes.size()) ? firstTokenInNode(nodes[i + 2]) : nullptr;
+      text_filter::maybeAppendI32(node.token, nextTok, afterNextTok);
       continue;
     }
   }

@@ -335,6 +335,16 @@ for(
     0017  CmpLtI32
     0018  JumpIfZero -> 62
     ```
+- **Bounded quantifiers:** `forall(k in low..high) { predicate }` is `true` when `predicate` holds for every integer
+  `k` in `[low, high)`, and `exists(k in low..high) { predicate }` is `true` when it holds for some `k`; an empty
+  range (`low >= high`) gives `true` for `forall` and `false` for `exists`. They are ordinary `bool` expressions: the
+  `quantifiers` rewrite (the range-for-loops pass) turns each into a value block with a hidden answer and a `for` loop
+  that stops at the first element that decides the answer, so the VM, `optcpp`/`optexe`, native and Wasm run them alike.
+  `high` is read once; `k` takes the type of `low` and is read-only in the predicate by convention. `a -> b` is
+  implication (`!a || b`, `b` runs only when `a` holds), binds looser than `||` and tighter than assignment, and groups
+  to the right. A value block may hold a `for`/`while`/`loop`/`repeat` statement before its value, which the rewrite
+  relies on. `require(...)`/`ensure(...)` clauses do not take a quantifier yet (they accept only the comparison
+  shapes `docs/spec/transforms.md` lists).
 - **`return(value)`:** explicit return primitive; may appear as a statement inside control-flow blocks. For `void`
   definitions, `return()` is allowed. Implicit `return(void)` fires at end-of-body when omitted. Non-void definitions
   must return on all control paths; fallthrough is a compile-time error. Inside value blocks (binding initializers /

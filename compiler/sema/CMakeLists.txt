@@ -113,6 +113,7 @@ set(_primestruct_semantics_sources
   src/rewrites/SemanticsValidateFunctionForwarders.cpp
   src/rewrites/SemanticsValidateFunctionValues.cpp
   src/rewrites/SemanticsValidateTypeAliases.cpp
+  src/rewrites/SemanticsQuantifiers.cpp
   src/rewrites/SemanticsRangeForLoops.cpp
   src/rewrites/SemanticsValidateExperimentalGfxConstructorsContext.cpp
   src/rewrites/SemanticsValidateOmittedStructInitializers.cpp
