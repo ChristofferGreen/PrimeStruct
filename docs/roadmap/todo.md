@@ -1111,9 +1111,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
+- [~] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), follow-up of TODO-7945
   - parallel_track: ffi-cpp
