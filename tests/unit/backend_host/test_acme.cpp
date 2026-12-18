@@ -418,7 +418,7 @@ public:
     stop();
   }
 
-  // Waits until Pebble accepts connections on its ACME port. False when it died or the hang guard ran out.
+  // Waits until Pebble completes a TLS handshake on its ACME port. False when it died or the hang guard ran out.
   bool waitUntilReady() {
     const auto deadline = std::chrono::steady_clock::now() + HangGuard;
     auto lastBeat = std::chrono::steady_clock::now();
@@ -431,8 +431,11 @@ public:
         pid_ = -1;
         return false;
       }
+      // Ready is a finished TLS handshake, not an accepted connection: the kernel accepts a connection as soon as Pebble
+      // listens, while a Pebble that a loaded machine has not scheduled yet answers nothing, and the first request of the
+      // server under test would wait for that start-up inside its own time limit.
       Client probe;
-      if (probe.connectTcp(port_)) {
+      if (probe.connectTcp(port_) && probe.handshake()) {
         return true;
       }
       if (std::chrono::steady_clock::now() - lastBeat > std::chrono::seconds(1)) {

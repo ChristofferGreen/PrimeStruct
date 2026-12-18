@@ -3518,6 +3518,7 @@ are left unarchived.
 | TODO-7948 | Print the generated `Destroy` of an opaque handle, not the `extern(cpp_dtor)` declaration of the source | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7949 | Spell the instances of a sum in a library interface as `Result<T, E>`, not `Result__arity2<T, E>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7950 | Let a VM memory fault inside a `ps_cpp_try` call stay a fault | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7953 | Make `PrimeStruct_acme_pebble_vm` pass under a loaded gate (ACME order fails with "transport error -1") | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 
 <!-- INDEX-END -->
 
