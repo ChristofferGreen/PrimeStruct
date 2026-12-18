@@ -180,8 +180,7 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
-| TODO-7950 | Let a VM memory fault inside a `ps_cpp_try` call stay a fault | ready | ffi-cpp |
-| TODO-7945 | Bridge `Maybe<T>`, non-byte `Slice<T>`, returned views and free functions in the declarative `abi="cpp"` surface | ready | ffi-cpp |
+| TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | ready | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7719 | Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions | ready | verify-proptest |
@@ -1112,32 +1111,17 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [~] TODO-7950: Let a VM memory fault inside a `ps_cpp_try` call stay a fault
+- [ ] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
-  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), found while building TODO-7634
+  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), follow-up of TODO-7945
   - parallel_track: ffi-cpp
-  - scope: Repro: on the VM a `try> ...` C++ import whose argument expression passes a bad byte address (a `$N` view of an invalid slice) raises `PsFault` inside `ps_cpp_try`, whose `catch (...)` turns it into status -1, so the program sees a C++ error instead of the VM fault `invalid byte pointer passed to foreign function`. Make `ps_cpp_try` rethrow a `PsFault` (the bridge declares it before the thunks, or the helper takes a rethrow predicate) so a fault still ends the call.
+  - scope: TODO-7945 returns a `std::string_view` as an owned `String` copy and rejects a `StringView`/`ReadSlice` result, because a VM pointer cannot name C++ memory. Repro: `[extern(cpp_method="label") StringView] label() {}` on `cpplib::Counter` fails with "a view into C++ memory is not a result type". Give the VM and optexe a view value that carries a host address (a `StringView` over C memory) and let a result type of `StringView` or `ReadSlice<T>` use it, with the borrow rules tying it to the class handle.
   - acceptance:
-    - a try-wrapped call with an invalid pointer argument faults on the VM like a call without try
-    - a thrown C++ exception still returns 1 or -1
-  - stop_rule: the shared `ps_cpp_try` helper and its VM bridge use only.
-
-- [~] TODO-7945: Bridge `Maybe<T>`, `Slice<T>` of non-byte elements, returned views and free functions in the declarative `abi="cpp"` surface
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-18
-  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-cpp
-  - scope: The `layout(cpp_opaque)` members of TODO-7944 take scalars, `StringView`, `ReadSlice<u8>` and `WriteSlice<u8>` and return scalars, `void` or `Result<T, CppError>`. Add the rest of plan section 3.3: `Maybe<T>` parameters and results (`std::optional<T>`), `Slice<T>`/`ReadSlice<T>`/`WriteSlice<T>` of any scalar element (`std::span<T>`), `StringView`/`Slice<T>` results that view C++-owned memory, `Result<T, CppError>` with a non-scalar payload, free `[extern(cpp_function="ns::f")]` declarations with the same bridging, `std="c++20"` on a `[namespace extern(...)]`, and `cpp_move`/`cpp_copy` lifecycle members.
-  - acceptance:
-    - the `cpp_lib` fixture gains an `std::optional<int>` method, a `std::span<const float>` method, a `std::string_view` result and a free function, and passes on `optexe` through the declarative surface
-    - generated C++ keeps one `ps_cpp_try` and no wrapper for an unused member
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the `abi="cpp"` frontend surface and `optcpp`/`optexe` lowering only; VM/Native bridge stays in the bridge leaf.
+    - `label()` returning `StringView` over the C++ string passes on the VM, optexe and arm64 native
+    - the view cannot outlive the handle it came from
+  - stop_rule: the result bridge of the `abi="cpp"` surface; no change to ordinary `StringView` storage.
 
 - [ ] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
   - owner: ai

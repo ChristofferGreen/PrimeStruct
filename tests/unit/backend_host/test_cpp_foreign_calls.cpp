@@ -947,16 +947,24 @@ TEST_CASE(
   CHECK(text.find("std::string_view(static_cast<const char *>(") != std::string::npos);
   CHECK(text.find("std::span<const unsigned char>(") != std::string::npos);
   CHECK(text.find("->value()") != std::string::npos);
+  // std::optional parameters and results, a std::span of floats, a text result and a free function.
+  CHECK(text.find("std::optional<int32_t>(") != std::string::npos);
+  CHECK(text.find("std::span<const float>(*static_cast<std::vector<float> *>(") !=
+        std::string::npos);
+  CHECK(text.find("ps_cpp_text(") != std::string::npos);
+  CHECK(text.find("cpplib::clampTo(") != std::string::npos);
+  CHECK(text.find("std::move(*static_cast<cpplib::Counter *>(") != std::string::npos);
   const size_t helper = text.find("int32_t ps_cpp_try(");
   REQUIRE(helper != std::string::npos);
   CHECK(text.find("int32_t ps_cpp_try(", helper + 1) == std::string::npos);
-  // The constructor and `divide` return a Result, so exactly two calls sit in the helper; the others are direct.
+  // The constructors, `divide`, `checked_label`, `take` and `duplicate` return a Result, so exactly six calls sit in the
+  // helper; the others are direct.
   size_t tries = 0;
   for (size_t at = text.find("ps_cpp_try([&]"); at != std::string::npos;
        at = text.find("ps_cpp_try([&]", at + 1)) {
     ++tries;
   }
-  CHECK(tries == 2);
+  CHECK(tries == 6);
 }
 
 TEST_CASE(
@@ -975,13 +983,19 @@ TEST_CASE(
       {"no_kind", "    [extern(symbol=\"f\") i32]\n    value() {}\n", "needs extern(cpp_ctor)"},
       {"bad_parameter",
        "    [extern(cpp_method=\"m\") i32]\n    value([f64x] v) {}\n",
-       "scalar, StringView, ReadSlice<u8> or WriteSlice<u8>"},
+       "Maybe<scalar>, or a ReadSlice or WriteSlice of a scalar"},
+      {"bool_slice",
+       "    [extern(cpp_method=\"m\") i32]\n    value([ReadSlice<bool>] v) {}\n",
+       "Maybe<scalar>, or a ReadSlice or WriteSlice of a scalar"},
       {"bad_return",
        "    [extern(cpp_method=\"m\") string]\n    value() {}\n",
-       "returns a scalar, void or Result<T, CppError>"},
-      {"move",
-       "    [extern(cpp_move) void]\n    Move() {}\n",
-       "cpp_move and cpp_copy are not supported"},
+       "returns a scalar, void, String (a copy of the text), Maybe<scalar> or Result<T, CppError>"},
+      {"view_result",
+       "    [extern(cpp_method=\"m\") StringView]\n    value() {}\n",
+       "a view into C++ memory is not a result type"},
+      {"bad_payload",
+       "    [extern(cpp_method=\"m\") Result<StringView, CppError>]\n    value() {}\n",
+       "Result<scalar, CppError>, Result<String, CppError> or Result<CppError>"},
   };
   for (const auto &entry : cases) {
     CAPTURE(std::string(entry.name));
@@ -993,4 +1007,53 @@ TEST_CASE(
     CHECK_MESSAGE(compiled.diagnostics.find(entry.message) != std::string::npos,
                   compiled.diagnostics);
   }
+}
+
+TEST_CASE("a try> C++ call with a bad address faults instead of reporting a status") {
+  const std::string program = scratch("cpp_fault_optexe");
+  const CompileResult compiled = compile("optexe", fixture("cpp_fault.prime"), program);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string out = scratch("cpp_fault_optexe.out");
+  CHECK(run(quoted(program) + " > " + quoted(out) + " 2>&1") == 3);
+  CHECK(readFile(out).find("invalid byte pointer") != std::string::npos);
+  const std::string vmOut = scratch("cpp_fault_vm.out");
+  CHECK(runOnVm("cpp_fault.prime", vmOut) == 3);
+  CHECK(readFile(vmOut).find("invalid byte pointer") != std::string::npos);
+}
+
+TEST_CASE("a member the program does not call brings no wrapper or helper into the C++ output") {
+  const std::string source = scratch("cpp_class_unused.prime");
+  std::ofstream(source)
+      << "import /std/ffi/*\nimport /std/maybe/*\nimport /std/result/*\n"
+         "[namespace extern(abi=\"cpp\", header=\"cpp_lib.h\", std=\"c++20\")]\ncpplib {\n"
+         "  [extern(cpp_function=\"cpplib::clampTo\") i32]\n  clamp_to([i32] v, [i32] low, [i32] "
+         "high) {}\n"
+         "  [extern(cpp_function=\"cpplib::liveCount\") i32]\n  live() {}\n}\n"
+         "[unsafe, effects(ffi), return<int>]\nmain() {\n"
+         "  if(/cpplib/clamp_to(9, 0, 4) != 4) { return(1) }\n  return(/cpplib/live())\n}\n";
+  const std::string output = scratch("cpp_class_unused.cpp");
+  const CompileResult compiled = compile("optcpp", source, output);
+  REQUIRE_MESSAGE(compiled.status == 0, compiled.diagnostics);
+  const std::string text = readFile(output);
+  CHECK(text.find("cpplib::clampTo(") != std::string::npos);
+  CHECK(text.find("ps_cpp_try") == std::string::npos);
+  CHECK(text.find("ps_cpp_text") == std::string::npos);
+  CHECK(text.find("__cpp_vec") == std::string::npos);
+  std::filesystem::copy_file(fixture("cpp_lib.h"),
+                             std::filesystem::path(source).parent_path() / "cpp_lib.h",
+                             std::filesystem::copy_options::overwrite_existing);
+  const std::string program = scratch("cpp_class_unused");
+  REQUIRE(compile("optexe", source, program).status == 0);
+  CHECK(run(quoted(program) + " > /dev/null") == 0);
+}
+
+TEST_CASE("an extern std argument names a C++ standard") {
+  const std::string source = scratch("cpp_std_bad.prime");
+  std::ofstream(source)
+      << "[namespace extern(abi=\"cpp\", header=\"cpp_lib.h\", std=\"c++99\")]\ncpplib {\n}\n"
+         "[effects(none), return<int>]\nmain() {\n  return(0)\n}\n";
+  const CompileResult compiled = compile("optexe", source, scratch("cpp_std_bad"));
+  CHECK(compiled.status != 0);
+  CHECK(compiled.diagnostics.find("extern std must be one of c++11, c++14, c++17, c++20, c++23") !=
+        std::string::npos);
 }

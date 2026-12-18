@@ -448,12 +448,26 @@ or a semicolon if you intended to index.
   `[extern(cpp_method="name") R]` (a method of the handle; `mut` for a non-`const` C++ method) and
   `[extern(cpp_static="ns::f<int>") R]` (called as `/ns/T/name(...)`). A parameter is a scalar, a `StringView`
   (`std::string_view`), a `ReadSlice<u8>` (`std::span<const unsigned char>`) or a `WriteSlice<u8>`
-  (`std::span<unsigned char>`), all views of PrimeStruct memory without a copy. A result is a scalar, `void`, or
-  `Result<R, CppError>` / `Result<CppError>`: only such a member runs inside the shared `ps_cpp_try` helper and the
-  generated wrapper builds the `Result` (error code 1 for a `std::exception`, -1 for anything else); every other member
-  is a direct call with no `try`. The class becomes an `[opaque handle]` whose destroy function is the generated
-  `delete` expression, so scope exit, early return and `move(...)` free it once; `cpp_move`, `cpp_copy` and a member
-  that is none of the kinds above are errors. The rewrite writes the same `abi="cpp"` declarations as the symbol form.
+  (`std::span<unsigned char>`), all views of PrimeStruct memory without a copy; a `Maybe<scalar>` (`std::optional<T>`,
+  passed as a flag and a value); or a `ReadSlice<T>` / `WriteSlice<T>` of any other scalar (`std::span<const T>` /
+  `std::span<T>`): the elements of a PrimeStruct slice are not packed the way C++ lays out a span, so the wrapper copies
+  them into a `std::vector<T>`, calls C++, copies a `WriteSlice` back and frees the vector. A result is a scalar,
+  `void`, `Maybe<scalar>` (a `std::optional<T>`), `String` (a copy of the `std::string_view`, `std::string` or `const
+  char *` the call returns; it ends at the first NUL byte) or `Result<R, CppError>` / `Result<CppError>` with a scalar
+  or `String` payload: only a `Result` member runs inside the shared `ps_cpp_try` helper and the generated wrapper
+  builds the `Result` (error code 1 for a `std::exception`, -1 for anything else); every other member is a direct call
+  with no `try`. A `StringView` or slice result is rejected: PrimeStruct memory and C++ memory are different address
+  spaces on the VM, so a view of C++-owned memory has no valid form. The call arguments are evaluated before the
+  `try`, so a fault while converting one stays a fault. The class becomes an `[opaque handle]` whose destroy function is
+  the generated `delete` expression, so scope exit, early return and `move(...)` free it once. `[extern(cpp_copy)
+  Result<T, CppError>] duplicate()` (a method that makes a new handle with `new T(*this)`) and `[extern(cpp_move)
+  Result<T, CppError>] take()` (`mut`, `new T(std::move(*this))`) are the lifecycle members; a member that is none of
+  the kinds above is an error. `[extern(cpp_function="ns::f") R] name(params) {}` outside a class is a free function
+  with the same bridging. `std="c++20"` on an `extern` names the standard the header is written for (c++11 to c++23; the
+  generated code builds as C++23). The rewrite writes the same `abi="cpp"` declarations as the symbol form, plus the
+  symbol forms `opt> expr` (an `std::optional` result: the call returns 1 and stores the value in the last parameter, or
+  0), `text> expr` (the text of the expression as a pointer to a NUL-terminated copy valid until the next such call of
+  the thread) and `try text> expr` (the same inside `ps_cpp_try`).
 - **`[namespace extern(abi="c", lib="sqlite3", header="sqlite3.h")]`:** a namespace whose body-less functions (with a
   return type) are extern declarations by default: each inherits `abi`, `lib` and `header` unless its own
   `[extern(...)]` names the key. Only the direct members inherit, so a normal namespace nested in an extern one inherits

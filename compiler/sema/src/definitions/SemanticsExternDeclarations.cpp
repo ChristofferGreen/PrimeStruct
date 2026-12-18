@@ -67,14 +67,19 @@ std::string externArgumentsProblem(const Transform &external, bool allowSymbol) 
       if (value != "c" && value != "cpp") {
         return "extern abi must be \"c\" or \"cpp\"";
       }
+    } else if (key == "std") {
+      static const char *const standards[] = {"c++11", "c++14", "c++17", "c++20", "c++23"};
+      if (std::find(std::begin(standards), std::end(standards), value) == std::end(standards)) {
+        return "extern std must be one of c++11, c++14, c++17, c++20, c++23";
+      }
     } else if (key == "lib" || key == "header") {
       if (value.empty() || value.find_first_of("\n\r\"") != std::string::npos) {
         return "extern " + key + " must be a plain non-empty string";
       }
     } else {
       return "extern has unknown argument " + key +
-             (allowSymbol ? " (expected symbol, abi, lib or header)"
-                          : " (expected abi, lib or header)");
+             (allowSymbol ? " (expected symbol, abi, lib, header or std)"
+                          : " (expected abi, lib, header or std)");
     }
   }
   return "";

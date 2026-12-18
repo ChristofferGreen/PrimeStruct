@@ -1,0 +1,16 @@
+// A bad address handed to a `try>` C++ call is a fault of the program, not a C++ exception: the call must not report
+// it as a status.
+import /std/ffi/*
+
+[namespace extern(abi="cpp", header="cpp_lib.h")]
+cpplib {
+  [extern(symbol="try> cpplib::countByte(std::string_view(static_cast<const char *>($0), $1), 'a')") return<i32>]
+  count_checked([c_ptr_len] text, [RawPointer<u64>] out) {}
+}
+
+[unsafe, effects(ffi), return<int>]
+main() {
+  [u64 mut] found{0u64}
+  [CPtrLen] bad{CPtrLen{[address] 1u64, [count] 4u64}}
+  return(/cpplib/count_checked(bad, rawFrom<u64>(location(found))))
+}

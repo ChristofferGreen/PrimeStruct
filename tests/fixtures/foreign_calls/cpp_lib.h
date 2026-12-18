@@ -1,8 +1,9 @@
 // A small C++20 library for the abi="cpp" tests: a class with RAII, const and mutating methods, overloads, a
-// template, std::string_view and std::span parameters, and a method that throws.
+// template, std::string_view, std::span and std::optional parameters and results, and methods that throw.
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string_view>
@@ -16,6 +17,10 @@ class Counter {
 public:
   explicit Counter(int start) : value_(start) { ++liveCounters; }
   Counter(const Counter &) = delete;
+  Counter(Counter &&other) noexcept : value_(other.value_) {
+    other.value_ = 0;
+    ++liveCounters;
+  }
   ~Counter() { --liveCounters; }
   int value() const noexcept { return value_; }
   void add(int amount) { value_ += amount; }
@@ -29,9 +34,68 @@ public:
     return value_ / divisor;
   }
 
+  std::optional<int> quotientOrNone(std::optional<int> divisor) const {
+    if (!divisor || *divisor == 0) {
+      return std::nullopt;
+    }
+    return value_ / *divisor;
+  }
+  float total(std::span<const float> values) const {
+    float sum = 0;
+    for (float v : values) {
+      sum += v;
+    }
+    return sum;
+  }
+  void scale(std::span<int> values) const {
+    for (int &v : values) {
+      v *= value_;
+    }
+  }
+  std::string_view label() const noexcept {
+    return "counter";
+  }
+  std::string_view checkedLabel(int length) const {
+    if (length < 0) {
+      throw std::runtime_error("negative length");
+    }
+    return std::string_view("counter").substr(0, static_cast<std::size_t>(length));
+  }
+
 private:
   int value_;
 };
+
+class Tally {
+public:
+  explicit Tally(int count) : count_(count) {
+    ++liveTallies;
+  }
+  Tally(const Tally &other) : count_(other.count_) {
+    ++liveTallies;
+  }
+  ~Tally() {
+    --liveTallies;
+  }
+  int count() const noexcept {
+    return count_;
+  }
+  void bump() {
+    ++count_;
+  }
+
+  static inline int liveTallies = 0;
+  static int live() noexcept {
+    return liveTallies;
+  }
+
+private:
+  int count_;
+};
+
+inline int clampTo(int value, int low, int high) {
+  return value < low ? low : (value > high ? high : value);
+}
 
 inline std::size_t Counter::countByte(std::string_view text, char byte) const {
   std::size_t count = 0;

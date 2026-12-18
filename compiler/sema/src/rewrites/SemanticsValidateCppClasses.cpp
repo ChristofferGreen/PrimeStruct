@@ -6,6 +6,7 @@
 #include "primec/semantics/ExternDefinitions.h"
 
 #include <algorithm>
+#include <map>
 #include <set>
 #include <utility>
 #include <vector>
@@ -67,13 +68,19 @@ bool isMarkerTransform(const std::string &name) {
 struct Parameter {
   std::string name;
   std::string type;
-  // "scalar", "text" (StringView), "bytes" (ReadSlice<u8>) or "writable" (WriteSlice<u8>).
+  // "scalar", "text" (StringView), "bytes" (ReadSlice<u8>), "writable" (WriteSlice<u8>), "slice" (a ReadSlice or
+  // WriteSlice of another scalar), "maybe" (Maybe<scalar>) or "vector" (the handle of the std::vector a slice was
+  // copied into, which only the generated inner wrapper sees).
   std::string kind;
+  // The scalar of a "slice" or "maybe" parameter.
+  std::string element;
+  bool readOnly = true;
 };
 
 struct Member {
   std::string name;
-  // "ctor", "method" or "static"
+  // "ctor", "method", "static", "copy", "move" (the last two make a new handle from this one) or "function" (a free
+  // function with no class).
   std::string role;
   std::string cppName;
   bool mutating = false;
@@ -104,6 +111,43 @@ bool isScalarType(const std::string &type) {
   return scalars.count(type) != 0;
 }
 
+// The C++ spelling of a scalar.
+std::string cppScalar(const std::string &type) {
+  static const std::map<std::string, std::string> names = {{"i8", "int8_t"},
+                                                           {"i16", "int16_t"},
+                                                           {"i32", "int32_t"},
+                                                           {"int", "int32_t"},
+                                                           {"i64", "int64_t"},
+                                                           {"u8", "uint8_t"},
+                                                           {"u16", "uint16_t"},
+                                                           {"u32", "uint32_t"},
+                                                           {"u64", "uint64_t"},
+                                                           {"f32", "float"},
+                                                           {"f64", "double"},
+                                                           {"bool", "bool"}};
+  const auto found = names.find(type);
+  return found == names.end() ? type : found->second;
+}
+
+// The `T` of `Name<T>`, or "" when `type` is not that template.
+std::string templateArgument(const std::string &type, const std::string &name) {
+  if (type.size() <= name.size() + 2 || type.compare(0, name.size() + 1, name + "<") != 0 ||
+      type.back() != '>') {
+    return "";
+  }
+  return type.substr(name.size() + 1, type.size() - name.size() - 2);
+}
+
+// Whether the role passes `this` as the first C++ argument.
+bool usesThis(const std::string &role) {
+  return role == "method" || role == "copy" || role == "move";
+}
+
+// Whether the role makes a new handle.
+bool producesHandle(const std::string &role) {
+  return role == "ctor" || role == "copy" || role == "move";
+}
+
 bool describeMember(const Definition &def, Member &member, std::string &error) {
   const Transform *external = findTransformNamed(def, "extern");
   member.name = def.name;
@@ -112,10 +156,13 @@ bool describeMember(const Definition &def, Member &member, std::string &error) {
   } else if (hasBareArgument(*external, "cpp_dtor")) {
     member.role = "dtor";
     return true;
-  } else if (hasBareArgument(*external, "cpp_move") || hasBareArgument(*external, "cpp_copy")) {
-    error = "a layout(cpp_opaque) class is non-copyable and moves as a handle: cpp_move and cpp_copy are not "
-            "supported: " + def.fullPath;
-    return false;
+  } else if (hasBareArgument(*external, "cpp_copy")) {
+    member.role = "copy";
+  } else if (hasBareArgument(*external, "cpp_move")) {
+    member.role = "move";
+  } else if (!externValue(*external, "cpp_function").empty()) {
+    member.role = "function";
+    member.cppName = externValue(*external, "cpp_function");
   } else if (!externValue(*external, "cpp_method").empty()) {
     member.role = "method";
     member.cppName = externValue(*external, "cpp_method");
@@ -123,11 +170,13 @@ bool describeMember(const Definition &def, Member &member, std::string &error) {
     member.role = "static";
     member.cppName = externValue(*external, "cpp_static");
   } else {
-    error = "a member of a layout(cpp_opaque) class needs extern(cpp_ctor), cpp_dtor, cpp_method=\"name\" or "
-            "cpp_static=\"expression\": " + def.fullPath;
+    error = "a member of a layout(cpp_opaque) class needs extern(cpp_ctor), cpp_dtor, cpp_copy, "
+            "cpp_move, "
+            "cpp_method=\"name\" or cpp_static=\"expression\": " +
+            def.fullPath;
     return false;
   }
-  member.mutating = findTransformNamed(def, "mut") != nullptr;
+  member.mutating = findTransformNamed(def, "mut") != nullptr || member.role == "move";
   if (const Transform *effects = findTransformNamed(def, "effects")) {
     member.effects = effects->arguments;
   }
@@ -162,9 +211,23 @@ bool describeMember(const Definition &def, Member &member, std::string &error) {
       out.kind = "writable";
     } else if (isScalarType(out.type)) {
       out.kind = "scalar";
+    } else if (const std::string element = templateArgument(out.type, "ReadSlice");
+               isScalarType(element) && element != "bool") {
+      out.kind = "slice";
+      out.element = element;
+    } else if (const std::string writable = templateArgument(out.type, "WriteSlice");
+               isScalarType(writable) && writable != "bool") {
+      out.kind = "slice";
+      out.element = writable;
+      out.readOnly = false;
+    } else if (const std::string maybe = templateArgument(out.type, "Maybe"); isScalarType(maybe)) {
+      out.kind = "maybe";
+      out.element = maybe;
     } else {
-      error = "a member parameter of a layout(cpp_opaque) class is a scalar, StringView, ReadSlice<u8> or "
-              "WriteSlice<u8>: " + out.type + " in " + def.fullPath;
+      error = "a C++ member parameter is a scalar, StringView, Maybe<scalar>, or a ReadSlice or "
+              "WriteSlice of a "
+              "scalar: " +
+              out.type + " in " + def.fullPath;
       return false;
     }
     member.parameters.push_back(std::move(out));
@@ -175,7 +238,7 @@ bool describeMember(const Definition &def, Member &member, std::string &error) {
 // The C++ call expression of `member` on the class `cppType`: parameter slots are numbered the way the extern
 // declaration lists its parameters (a view takes a pointer and a length).
 std::string callExpression(const Member &member, const std::string &cppType) {
-  size_t slot = member.role == "method" ? 1 : 0;
+  size_t slot = usesThis(member.role) ? 1 : 0;
   std::string arguments;
   for (size_t i = 0; i < member.parameters.size(); ++i) {
     const Parameter &parameter = member.parameters[i];
@@ -183,6 +246,17 @@ std::string callExpression(const Member &member, const std::string &cppType) {
     if (parameter.kind == "scalar") {
       argument = "$" + std::to_string(slot);
       slot += 1;
+    } else if (parameter.kind == "vector") {
+      const std::string element = cppScalar(parameter.element);
+      const std::string constant = parameter.readOnly ? "const " : "";
+      argument = "std::span<" + constant + element + ">(*static_cast<std::vector<" + element +
+                 "> *>($" + std::to_string(slot) + "))";
+      slot += 1;
+    } else if (parameter.kind == "maybe") {
+      const std::string type = "std::optional<" + cppScalar(parameter.element) + ">";
+      argument = "($" + std::to_string(slot) + " ? " + type + "($" + std::to_string(slot + 1) +
+                 ") : " + type + "())";
+      slot += 2;
     } else {
       const std::string pointer = "$" + std::to_string(slot);
       const std::string length = "$" + std::to_string(slot + 1);
@@ -191,8 +265,13 @@ std::string callExpression(const Member &member, const std::string &cppType) {
         argument = "std::string_view(static_cast<const char *>(" + pointer + "), " + length + ")";
       } else if (parameter.kind == "bytes") {
         argument = "std::span<const unsigned char>(static_cast<const unsigned char *>(" + pointer + "), " + length + ")";
-      } else {
+      } else if (parameter.kind == "writable") {
         argument = "std::span<unsigned char>(static_cast<unsigned char *>(" + pointer + "), " + length + ")";
+      } else {
+        const std::string element = cppScalar(parameter.element);
+        const std::string constant = parameter.readOnly ? "const " : "";
+        argument = "std::span<" + constant + element + ">(static_cast<" + constant + element +
+                   " *>(" + pointer + "), " + length + ")";
       }
     }
     arguments += (i == 0 ? "" : ", ") + argument;
@@ -200,7 +279,13 @@ std::string callExpression(const Member &member, const std::string &cppType) {
   if (member.role == "ctor") {
     return "new " + cppType + "(" + arguments + ")";
   }
-  if (member.role == "static") {
+  if (member.role == "copy") {
+    return "new " + cppType + "(*static_cast<const " + cppType + " *>($0))";
+  }
+  if (member.role == "move") {
+    return "new " + cppType + "(std::move(*static_cast<" + cppType + " *>($0)))";
+  }
+  if (member.role == "static" || member.role == "function") {
     return member.cppName + "(" + arguments + ")";
   }
   return std::string("static_cast<") + (member.mutating ? "" : "const ") + cppType + " *>($0)->" + member.cppName +
@@ -245,7 +330,133 @@ std::string effectList(const Member &member, bool heap) {
 struct ClassText {
   std::string externs;
   std::string methods;
+  // The element types of the std::vector helpers the slice wrappers call (see appendSliceMember).
+  std::set<std::string> vectorElements;
 };
+
+std::string vectorHelperName(const std::string &ownerNamespace,
+                             const std::string &element,
+                             const char *action) {
+  return ownerNamespace + "/__cpp_vec_" + element + "_" + action;
+}
+
+// The extern declarations that make, fill, read and free the `std::vector<element>` a slice is copied into.
+std::string vectorHelpers(const std::string &element, const std::string &externArguments) {
+  const std::string vector = "std::vector<" + cppScalar(element) + ">";
+  const auto declaration = [&](const std::string &symbol,
+                               const std::string &returnType,
+                               const std::string &name,
+                               const std::string &parameters) {
+    return "[extern(symbol=\"" + symbol + "\", " + externArguments + ") return<" + returnType +
+           ">]\n__cpp_vec_" + element + "_" + name + "(" + parameters + ") {}\n";
+  };
+  const std::string item = "(*static_cast<" + vector + " *>($0))[static_cast<std::size_t>($1)]";
+  return declaration("new " + vector + "(static_cast<std::size_t>($0))",
+                     "RawPointer<c_void>",
+                     "new",
+                     "[u64] count") +
+         declaration(item + " = $2",
+                     "void",
+                     "set",
+                     "[RawPointer<c_void>] self, [u64] index, [" + element + "] value") +
+         declaration(item, element, "get", "[RawPointer<c_void>] self, [u64] index") +
+         declaration("delete static_cast<" + vector + " *>($0)",
+                     "void",
+                     "delete",
+                     "[RawPointer<c_void>] self");
+}
+
+bool appendMember(const Member &member,
+                  const std::string &classPath,
+                  const std::string &classLeaf,
+                  const std::string &cppType,
+                  const std::string &externArguments,
+                  ClassText &out,
+                  std::string &error);
+
+// A member with a ReadSlice or WriteSlice of a scalar other than u8: the elements of a VM slice are not packed the way
+// C++ lays out a span, so the wrapper copies them into a std::vector, calls an inner wrapper (an ordinary member that
+// takes the vector's handle) and copies a WriteSlice back. The inner wrapper is `__<name>_raw`.
+bool appendSliceMember(const Member &member,
+                       const std::string &classPath,
+                       const std::string &classLeaf,
+                       const std::string &cppType,
+                       const std::string &externArguments,
+                       ClassText &out,
+                       std::string &error) {
+  const bool freeFunction = member.role == "function";
+  const std::string owner =
+      freeFunction ? classPath : classPath.substr(0, classPath.size() - classLeaf.size() - 1);
+  Member inner = member;
+  inner.name = "__" + member.name + "_raw";
+  std::string prelude;
+  std::string postlude;
+  std::string passed;
+  std::string parameters;
+  for (size_t i = 0; i < member.parameters.size(); ++i) {
+    const Parameter &parameter = member.parameters[i];
+    // A WriteSlice is written back, so the wrapper takes it as mutable.
+    parameters += (i == 0 ? "" : ", ") + std::string("[") + parameter.type +
+                  (parameter.kind == "slice" && !parameter.readOnly ? " mut" : "") + "] " +
+                  parameter.name;
+    std::string argument = parameter.name;
+    if (parameter.kind == "slice") {
+      const std::string buffer = parameter.name + "_buffer";
+      const std::string index = parameter.name + "_at";
+      out.vectorElements.insert(parameter.element);
+      prelude += "  [RawPointer<c_void>] " + buffer + "{" +
+                 vectorHelperName(owner, parameter.element, "new") + "(convert<u64>(" +
+                 parameter.name + ".count()))}\n  [i32 mut] " + index + "{0i32}\n  while(" + index +
+                 " < " + parameter.name + ".count()) {\n    " +
+                 vectorHelperName(owner, parameter.element, "set") + "(" + buffer +
+                 ", convert<u64>(" + index + "), " + parameter.name + ".at(" + index +
+                 "))\n    assign(" + index + ", " + index + " + 1i32)\n  }\n";
+      if (!parameter.readOnly) {
+        postlude += "  assign(" + index + ", 0i32)\n  while(" + index + " < " + parameter.name +
+                    ".count()) {\n    " + parameter.name + ".set(" + index + ", " +
+                    vectorHelperName(owner, parameter.element, "get") + "(" + buffer +
+                    ", convert<u64>(" + index + ")))\n    assign(" + index + ", " + index +
+                    " + 1i32)\n  }\n";
+      }
+      postlude +=
+          "  " + vectorHelperName(owner, parameter.element, "delete") + "(" + buffer + ")\n";
+      argument = buffer;
+      inner.parameters[i].type = "RawPointer<c_void>";
+      inner.parameters[i].kind = "vector";
+    }
+    passed += (i == 0 ? "" : ", ") + argument;
+  }
+  if (!appendMember(inner, classPath, classLeaf, cppType, externArguments, out, error)) {
+    return false;
+  }
+  const bool isResult = member.returnType.rfind("Result<", 0) == 0;
+  const std::string returnType =
+      producesHandle(member.role) ? (isResult ? "Result<" + classPath + ", CppError>" : classPath)
+                                  : member.returnType;
+  std::string payload;
+  const bool textResult =
+      member.returnType == "String" ||
+      (isResult && resultPayload(member.returnType, payload) && payload == "String");
+  std::string callee;
+  if (usesThis(member.role)) {
+    callee = "this." + inner.name;
+  } else {
+    callee = (freeFunction ? owner : classPath) + "/" + inner.name;
+  }
+  const std::string head =
+      std::string("[") + (member.mutating && usesThis(member.role) ? "mut " : "") +
+      (member.role == "ctor" || member.role == "static" ? "static " : "") + "unsafe effects(" +
+      effectList(member, textResult) + ") return<" + returnType + ">]\n";
+  std::string body = prelude;
+  const std::string call = callee + "(" + passed + ")";
+  if (returnType == "void") {
+    body += "  " + call + "\n" + postlude;
+  } else {
+    body += "  [" + returnType + "] result{" + call + "}\n" + postlude + "  return(result)\n";
+  }
+  out.methods += head + member.name + "(" + parameters + ") {\n" + body + "}\n";
+  return true;
+}
 
 bool appendMember(const Member &member,
                   const std::string &classPath,
@@ -254,15 +465,27 @@ bool appendMember(const Member &member,
                   const std::string &externArguments,
                   ClassText &out,
                   std::string &error) {
-  const std::string externName = "__cpp_" + classLeaf + "_" + member.name;
-  const std::string externPath = classPath.substr(0, classPath.size() - classLeaf.size()) + externName;
+  if (std::any_of(member.parameters.begin(),
+                  member.parameters.end(),
+                  [](const Parameter &parameter) { return parameter.kind == "slice"; })) {
+    return appendSliceMember(member, classPath, classLeaf, cppType, externArguments, out, error);
+  }
+  // A free function has no class: `classPath` is then the namespace it sits in.
+  const bool freeFunction = member.role == "function";
+  const std::string externName =
+      freeFunction ? "__cpp_fn_" + member.name : "__cpp_" + classLeaf + "_" + member.name;
+  const std::string externPath =
+      freeFunction ? classPath + "/" + externName
+                   : classPath.substr(0, classPath.size() - classLeaf.size()) + externName;
   std::string payload;
   const bool isResult = resultPayload(member.returnType, payload);
   if (member.returnType.rfind("Result<", 0) == 0 && !isResult) {
     error = "a C++ member returns Result<T, CppError>: " + classPath + "/" + member.name;
     return false;
   }
-  const bool handleResult = isResult && member.role == "ctor";
+  const bool handleResult = isResult && producesHandle(member.role);
+  const std::string maybeElement = templateArgument(member.returnType, "Maybe");
+  const bool textResult = member.returnType == "String";
   const std::string expression = callExpression(member, cppType);
   // The extern declaration: the C++ call expression as its symbol.
   // A symbol without a `$N` is called with the arguments, so a call without parameters drops its `()`.
@@ -274,7 +497,7 @@ bool appendMember(const Member &member,
   std::string valueType;
   if (isResult) {
     externReturn = "i32";
-    if (member.role == "ctor") {
+    if (producesHandle(member.role)) {
       valueType = "RawPointer<c_void>";
       symbol = "try> " + expression;
     } else if (payload.empty() || payload == "void") {
@@ -282,17 +505,31 @@ bool appendMember(const Member &member,
     } else if (isScalarType(payload)) {
       valueType = payload;
       symbol = "try> " + expression;
+    } else if (payload == "String") {
+      // The text is copied into a buffer of the thread; takeCStr makes the String of it.
+      valueType = "RawPointer<c_void>";
+      symbol = "try text> " + expression;
     } else {
-      error = "a C++ member returns Result<scalar, CppError> or Result<CppError>: " + classPath + "/" + member.name;
+      error = "a C++ member returns Result<scalar, CppError>, Result<String, CppError> or "
+              "Result<CppError>: " +
+              classPath + "/" + member.name;
       return false;
     }
-  } else if (member.role == "ctor") {
+  } else if (producesHandle(member.role)) {
     externReturn = classPath;
   } else if (member.returnType == "void" || isScalarType(member.returnType)) {
     externReturn = member.returnType;
+  } else if (textResult) {
+    externReturn = "RawPointer<c_void>";
+    symbol = "text> " + expression;
+  } else if (isScalarType(maybeElement)) {
+    externReturn = "i32";
+    valueType = maybeElement;
+    symbol = "opt> " + expression;
   } else {
-    error = "a C++ member returns a scalar, void or Result<T, CppError>: " + member.returnType + " in " + classPath +
-            "/" + member.name;
+    error = "a C++ member returns a scalar, void, String (a copy of the text), Maybe<scalar> or "
+            "Result<T, CppError>; a view into C++ memory is not a result type: " +
+            member.returnType + " in " + classPath + "/" + member.name;
     return false;
   }
   std::string externParameters;
@@ -301,12 +538,17 @@ bool appendMember(const Member &member,
     externParameters += (externParameters.empty() ? "" : ", ") + std::string("[") + type + "] " + name;
     callArguments += (callArguments.empty() ? "" : ", ") + argument;
   };
-  if (member.role == "method") {
+  if (usesThis(member.role)) {
     addParameter("RawPointer<c_void>", "self", "this.raw()");
   }
   for (const Parameter &parameter : member.parameters) {
-    if (parameter.kind == "scalar") {
+    if (parameter.kind == "scalar" || parameter.kind == "vector") {
       addParameter(parameter.type, parameter.name, parameter.name);
+    } else if (parameter.kind == "maybe") {
+      addParameter("bool", parameter.name + "_has", parameter.name + ".isSome()");
+      addParameter(parameter.element,
+                   parameter.name + "_value",
+                   parameter.name + ".unwrapOr(" + defaultValue(parameter.element) + ")");
     } else {
       addParameter("c_ptr_len", parameter.name, parameter.kind == "text" ? parameter.name + ".bytes()" : parameter.name);
     }
@@ -324,17 +566,26 @@ bool appendMember(const Member &member,
   }
   std::string callPassed = callArguments;
   std::string head =
-      std::string("[") + (member.mutating && member.role == "method" ? "mut " : "") +
-      (member.role == "method" ? "" : "static ") + "unsafe effects(" + effectList(member, false) +
-      ") return<" +
-      (member.role == "ctor" ? (isResult ? "Result<" + classPath + ", CppError>" : classPath)
-                             : member.returnType) +
+      std::string("[") + (member.mutating && usesThis(member.role) ? "mut " : "") +
+      (member.role == "ctor" || member.role == "static" ? "static " : "") + "unsafe effects(" +
+      effectList(member, textResult || payload == "String") + ") return<" +
+      (producesHandle(member.role) ? (isResult ? "Result<" + classPath + ", CppError>" : classPath)
+                                   : member.returnType) +
       ">]\n";
   // A method calls through `this`; a constructor and a static function have none.
   std::string body;
   const std::string callText = externPath + "(" + callPassed + ")";
-  if (!isResult) {
-    body = member.returnType == "void" && member.role != "ctor" ? "  " + callText + "\n" : "  return(" + callText + ")\n";
+  if (textResult) {
+    body = "  return(takeCStr(" + callText + "))\n";
+  } else if (isScalarType(maybeElement) && !isResult) {
+    body = "  [" + maybeElement + " mut] value{" + defaultValue(maybeElement) +
+           "}\n  [i32] found{" + callText +
+           "}\n  if(found != 0i32) {\n    return(/std/maybe/some<" + maybeElement +
+           ">(value))\n  }\n  return(/std/maybe/none<" + maybeElement + ">())\n";
+  } else if (!isResult) {
+    body = member.returnType == "void" && !producesHandle(member.role)
+               ? "  " + callText + "\n"
+               : "  return(" + callText + ")\n";
   } else {
     const std::string okType = handleResult ? classPath : payload;
     const std::string resultType = payload.empty() || payload == "void" ? "" : okType + ", ";
@@ -353,6 +604,8 @@ bool appendMember(const Member &member,
     }
     if (handleResult) {
       body += "  return(/std/result/ok<" + resultType + "CppError>(" + classPath + "{[address] value.address}))\n";
+    } else if (payload == "String") {
+      body += "  return(/std/result/ok<" + resultType + "CppError>(takeCStr(value)))\n";
     } else if (!valueType.empty()) {
       body += "  return(/std/result/ok<" + resultType + "CppError>(value))\n";
     } else {
@@ -364,15 +617,14 @@ bool appendMember(const Member &member,
   return true;
 }
 
-bool rewriteClass(Program &program, size_t index, std::vector<Definition> &generated, std::string &error) {
-  Definition &def = program.definitions[index];
+// The `abi="cpp", header=..., lib=...` arguments of a generated extern: the declaration's own header and lib, else
+// those of the enclosing `[namespace extern(...)]`. `std` (the language standard the header is written for) is checked.
+bool foreignArguments(const Program &program,
+                      const Definition &def,
+                      const std::string &what,
+                      std::string &arguments,
+                      std::string &error) {
   const Transform &external = *findTransformNamed(def, "extern");
-  const std::string cppType = externValue(external, "cpp_type");
-  if (cppType.empty()) {
-    error = "a layout(cpp_opaque) class needs extern(cpp_type=\"ns::Type\"): " + def.fullPath;
-    return false;
-  }
-  // abi, lib and header: the class's own, else the enclosing `[namespace extern(...)]`'s.
   std::string header = externValue(external, "header");
   std::string lib = externValue(external, "lib");
   for (const Definition &candidate : program.definitions) {
@@ -389,12 +641,117 @@ bool rewriteClass(Program &program, size_t index, std::vector<Definition> &gener
     }
   }
   if (header.empty()) {
-    error = "a layout(cpp_opaque) class needs a header (on the class or its [namespace extern(...)]): " + def.fullPath;
+    error = what +
+            " needs a header (on its own extern or its [namespace extern(...)]): " + def.fullPath;
     return false;
   }
-  std::string externArguments = "abi=\"cpp\", header=\"" + header + "\"";
+  arguments = "abi=\"cpp\", header=\"" + header + "\"";
   if (!lib.empty()) {
-    externArguments += ", lib=\"" + lib + "\"";
+    arguments += ", lib=\"" + lib + "\"";
+  }
+  return true;
+}
+
+// The namespaces of `path` (`/a/b` is a, b).
+std::vector<std::string> pathSegments(const std::string &path) {
+  std::vector<std::string> segments;
+  std::string current;
+  for (const char c : path) {
+    if (c == '/') {
+      if (!current.empty()) {
+        segments.push_back(current);
+      }
+      current.clear();
+    } else {
+      current.push_back(c);
+    }
+  }
+  if (!current.empty()) {
+    segments.push_back(current);
+  }
+  return segments;
+}
+
+// Parses generated text the way a source file is read and adds its definitions to `generated`, except the ancestors of
+// `def` and, when `skipSelf`, the definition at its own path (the class stays where it is).
+bool parseGenerated(const std::string &body,
+                    const Definition &def,
+                    bool skipSelf,
+                    std::vector<Definition> &generated,
+                    std::string &error) {
+  const std::string parent = def.fullPath.substr(0, def.fullPath.rfind('/'));
+  std::string source;
+  const std::vector<std::string> segments = pathSegments(parent);
+  for (const std::string &segment : segments) {
+    source += "namespace " + segment + " {\n";
+  }
+  source += body;
+  for (size_t i = 0; i < segments.size(); ++i) {
+    source += "}\n";
+  }
+  // The text goes through the same filters as a source file (string literals get their implicit suffix).
+  std::string filtered;
+  std::string parseError;
+  if (!TextFilterPipeline().apply(source, filtered, parseError)) {
+    error = "internal error: generated C++ declaration does not filter: " + parseError;
+    return false;
+  }
+  Lexer lexer(filtered);
+  Parser parser(lexer.tokenize(), true);
+  Program parsed;
+  if (!parser.parse(parsed, parseError)) {
+    error =
+        "internal error: generated C++ declaration does not parse: " + parseError + "\n" + source;
+    return false;
+  }
+  const bool isPublic = findTransformNamed(def, "public") != nullptr;
+  for (Definition &part : parsed.definitions) {
+    const bool ancestor = def.fullPath.size() > part.fullPath.size() &&
+                          def.fullPath.compare(0, part.fullPath.size() + 1, part.fullPath + "/") == 0;
+    if ((skipSelf && part.fullPath == def.fullPath) || ancestor) {
+      continue;
+    }
+    part.sourceLine = def.sourceLine;
+    part.sourceColumn = def.sourceColumn;
+    if (isPublic && findTransformNamed(part, "public") == nullptr) {
+      Transform visibility;
+      visibility.name = "public";
+      part.transforms.push_back(std::move(visibility));
+    }
+    generated.push_back(std::move(part));
+  }
+  return true;
+}
+
+// The vector helpers `text` needs that no earlier declaration of the namespace `owner` already made.
+std::string vectorHelperText(const ClassText &text,
+                             const std::string &owner,
+                             const std::string &externArguments,
+                             std::set<std::string> &emitted) {
+  std::string helpers;
+  for (const std::string &element : text.vectorElements) {
+    if (emitted.insert(owner + "|" + element).second) {
+      helpers += vectorHelpers(element, externArguments);
+    }
+  }
+  return helpers;
+}
+
+bool rewriteClass(Program &program,
+                  size_t index,
+                  std::set<std::string> &emittedHelpers,
+                  std::vector<Definition> &generated,
+                  std::string &error) {
+  Definition &def = program.definitions[index];
+  const Transform &external = *findTransformNamed(def, "extern");
+  const std::string cppType = externValue(external, "cpp_type");
+  if (cppType.empty()) {
+    error = "a layout(cpp_opaque) class needs extern(cpp_type=\"ns::Type\"): " + def.fullPath;
+    return false;
+  }
+  std::string externArguments;
+  if (!foreignArguments(program, def, "a layout(cpp_opaque) class", externArguments, error)) {
+    return false;
   }
   const size_t slash = def.fullPath.rfind('/');
   const std::string leaf = def.fullPath.substr(slash + 1);
@@ -404,7 +761,8 @@ bool rewriteClass(Program &program, size_t index, std::vector<Definition> &gener
   const std::string prefix = def.fullPath + "/";
   std::vector<Member> members;
   for (const Definition &candidate : program.definitions) {
-    if (candidate.fullPath.compare(0, prefix.size(), prefix) != 0 || candidate.fullPath.find('/', prefix.size()) != std::string::npos) {
+    if (candidate.fullPath.compare(0, prefix.size(), prefix) != 0 ||
+        candidate.fullPath.find('/', prefix.size()) != std::string::npos) {
       continue;
     }
     if (findTransformNamed(candidate, "extern") == nullptr) {
@@ -420,67 +778,24 @@ bool rewriteClass(Program &program, size_t index, std::vector<Definition> &gener
     }
   }
   const std::string deleteName = "__cpp_" + leaf + "_delete";
-  text.externs += "[extern(symbol=\"delete static_cast<" + cppType + " *>($0)\", " + externArguments +
-                  ") return<void>]\n" + deleteName + "([RawPointer<c_void>] self) {}\n";
+  text.externs += "[extern(symbol=\"delete static_cast<" + cppType + " *>($0)\", " +
+                  externArguments + ") return<void>]\n" + deleteName +
+                  "([RawPointer<c_void>] self) {}\n";
   for (const Member &member : members) {
     if (!appendMember(member, def.fullPath, leaf, cppType, externArguments, text, error)) {
       return false;
     }
   }
-  // Wrap in the namespaces of the class path.
-  std::vector<std::string> segments;
-  std::string current;
-  for (const char c : parent) {
-    if (c == '/') {
-      if (!current.empty()) {
-        segments.push_back(current);
-      }
-      current.clear();
-    } else {
-      current.push_back(c);
-    }
-  }
-  if (!current.empty()) {
-    segments.push_back(current);
-  }
-  std::string source;
-  for (const std::string &segment : segments) {
-    source += "namespace " + segment + " {\n";
-  }
-  source += text.externs + "[struct]\n" + leaf + "() {\n" + text.methods + "}\n";
-  for (size_t i = 0; i < segments.size(); ++i) {
-    source += "}\n";
-  }
-  // The text goes through the same filters as a source file (string literals get their implicit suffix).
-  std::string filtered;
-  std::string parseError;
-  if (!TextFilterPipeline().apply(source, filtered, parseError)) {
-    error = "internal error: generated C++ class does not filter: " + parseError;
-    return false;
-  }
-  Lexer lexer(filtered);
-  Parser parser(lexer.tokenize(), true);
-  Program parsed;
-  if (!parser.parse(parsed, parseError)) {
-    error = "internal error: generated C++ class does not parse: " + parseError + "\n" + source;
+  const std::string helpers = vectorHelperText(text, parent, externArguments, emittedHelpers);
+  if (!parseGenerated(helpers + text.externs + "[struct]\n" + leaf + "() {\n" + text.methods +
+                          "}\n",
+                      def,
+                      true,
+                      generated,
+                      error)) {
     return false;
   }
   const bool isPublic = findTransformNamed(def, "public") != nullptr;
-  for (Definition &part : parsed.definitions) {
-    const bool ancestor = def.fullPath.size() > part.fullPath.size() &&
-                          def.fullPath.compare(0, part.fullPath.size() + 1, part.fullPath + "/") == 0;
-    if (part.fullPath == def.fullPath || ancestor) {
-      continue;
-    }
-    part.sourceLine = def.sourceLine;
-    part.sourceColumn = def.sourceColumn;
-    if (isPublic && findTransformNamed(part, "public") == nullptr) {
-      Transform visibility;
-      visibility.name = "public";
-      part.transforms.push_back(std::move(visibility));
-    }
-    generated.push_back(std::move(part));
-  }
   // The class is the opaque handle that calls the delete expression.
   std::vector<Transform> kept;
   if (isPublic) {
@@ -499,17 +814,47 @@ bool rewriteClass(Program &program, size_t index, std::vector<Definition> &gener
   return true;
 }
 
+bool isCppFunction(const Definition &def) {
+  const Transform *external = findTransformNamed(def, "extern");
+  return external != nullptr && findTransformNamed(def, "namespace") == nullptr &&
+         !externValue(*external, "cpp_function").empty();
+}
+
+// `[extern(cpp_function="ns::f")] name(...) {}` outside a class: the same extern and wrapper pair as a static member.
+bool rewriteFunction(const Program &program,
+                     const Definition &def,
+                     std::set<std::string> &emittedHelpers,
+                     std::vector<Definition> &generated,
+                     std::string &error) {
+  std::string externArguments;
+  if (!foreignArguments(program, def, "a C++ function declaration", externArguments, error)) {
+    return false;
+  }
+  Member member;
+  if (!describeMember(def, member, error)) {
+    return false;
+  }
+  const std::string parent = def.fullPath.substr(0, def.fullPath.rfind('/'));
+  ClassText text;
+  if (!appendMember(member, parent, "", "", externArguments, text, error)) {
+    return false;
+  }
+  const std::string helpers = vectorHelperText(text, parent, externArguments, emittedHelpers);
+  return parseGenerated(helpers + text.externs + text.methods, def, false, generated, error);
+}
+
 } // namespace
 
 bool rewriteCppClasses(Program &program, std::string &error) {
   bool any = false;
   for (const Definition &def : program.definitions) {
-    any = any || isCppOpaque(def);
+    any = any || isCppOpaque(def) || isCppFunction(def);
   }
   if (!any) {
     return true;
   }
   std::vector<Definition> rewritten;
+  std::set<std::string> emittedHelpers;
   std::vector<std::string> classPrefixes;
   for (size_t i = 0; i < program.definitions.size(); ++i) {
     if (isCppOpaque(program.definitions[i])) {
@@ -524,12 +869,22 @@ bool rewriteCppClasses(Program &program, std::string &error) {
     if (member) {
       continue;
     }
+    if (isCppFunction(def)) {
+      std::vector<Definition> generated;
+      if (!rewriteFunction(program, def, emittedHelpers, generated, error)) {
+        return false;
+      }
+      for (Definition &part : generated) {
+        rewritten.push_back(std::move(part));
+      }
+      continue;
+    }
     if (!isCppOpaque(def)) {
       rewritten.push_back(std::move(def));
       continue;
     }
     std::vector<Definition> generated;
-    if (!rewriteClass(program, i, generated, error)) {
+    if (!rewriteClass(program, i, emittedHelpers, generated, error)) {
       return false;
     }
     for (Definition &part : generated) {

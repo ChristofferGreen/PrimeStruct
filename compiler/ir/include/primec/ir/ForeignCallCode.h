@@ -3,6 +3,7 @@
 #include "primec/ir/Ir.h"
 
 #include <functional>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -43,6 +44,26 @@ using ForeignCallbackPointer = std::function<bool(const std::string &signature,
 
 // Builds the call of `import` with the argument slot expressions `args` (one per parameter). `resultRead` says whether the
 // caller uses the result.
+// The shape of a C++ call's symbol: a plain expression, or one of the forms that start with a marker word.
+//   `try expr`     runs `expr` inside `ps_cpp_try`; the call returns the status (0, 1 or -1).
+//   `try> expr`    the same, and the value of `expr` goes to the last parameter (a pointer to a scalar).
+//   `opt> expr`    `expr` is a `std::optional`: the call returns 1 and stores the value in the last parameter, or 0.
+//   `try text> expr` the same as `text>`, inside `ps_cpp_try`: the pointer goes to the last parameter, the call returns
+//                  the status.
+//   `text> expr`   `expr` is text (`std::string_view`, `std::string`, `const char *`): the call returns a pointer to a
+//                  NUL-terminated copy that stays valid until the next such call of the thread.
+enum class CppCallForm : uint8_t { Plain, Try, TryValue, OptionalValue, Text, TryText };
+struct CppCallSymbol {
+  CppCallForm form = CppCallForm::Plain;
+  std::string expression;
+};
+CppCallSymbol parseCppCallSymbol(const std::string &symbol);
+// Whether the form stores its value through the last parameter.
+bool cppCallStoresValue(CppCallForm form);
+
+// The C++ helper definitions the forms need (`ps_cpp_try`, `ps_cpp_text`), each defined once and only when used.
+std::string cppHelperSource(bool usesTry, bool usesText);
+
 // The C++ expression of a call of abi "cpp": `symbol` with each `$N` replaced by argument N (parameter N of the
 // declaration), or `symbol(args...)` when it has no `$N`.
 std::string foreignCppExpression(const std::string &symbol, const std::vector<std::string> &args);

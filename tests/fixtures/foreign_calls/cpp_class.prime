@@ -1,5 +1,7 @@
 // The declarative form of cpp_lib.prime: a class declared with layout(cpp_opaque) and no C++ expression written out.
 import /std/ffi/*
+import /std/maybe/*
+import /std/collections/*
 import /std/result/*
 import /std/text/*
 import /std/text/view/*
@@ -32,10 +34,52 @@ cpplib {
     [extern(cpp_method="sumSpan") i32]
     sum_bytes([ReadSlice<u8>] bytes) {}
 
+    [extern(cpp_method="quotientOrNone") Maybe<i32>]
+    quotient_or_none([Maybe<i32>] divisor) {}
+
+    [extern(cpp_method="total") f32]
+    total([ReadSlice<f32>] values) {}
+
+    [extern(cpp_method="scale") void]
+    scale([WriteSlice<i32>] values) {}
+
+    [extern(cpp_method="label") String effects(heap_alloc)]
+    label() {}
+
+    [extern(cpp_method="checkedLabel") Result<String, CppError> effects(heap_alloc)]
+    checked_label([i32] length) {}
+
+    [extern(cpp_move) Result<Counter, CppError> effects(heap_alloc)]
+    take() {}
+
     [extern(cpp_static="cpplib::twice<int>") i32]
     twice([i32] value) {}
 
     [extern(cpp_static="cpplib::liveCount") i32]
+    live() {}
+  }
+
+  [extern(cpp_function="cpplib::clampTo") i32]
+  clamp_to([i32] value, [i32] low, [i32] high) {}
+
+  [public extern(cpp_type="cpplib::Tally") struct layout(cpp_opaque) non_copyable]
+  Tally() {
+    [extern(cpp_ctor) Result<Tally, CppError> effects(heap_alloc)]
+    create([i32] count) {}
+
+    [extern(cpp_dtor) void effects(heap_alloc)]
+    Destroy() {}
+
+    [extern(cpp_method="count") i32]
+    count() {}
+
+    [extern(cpp_method="bump") mut void]
+    bump() {}
+
+    [extern(cpp_copy) Result<Tally, CppError> effects(heap_alloc)]
+    duplicate() {}
+
+    [extern(cpp_static="cpplib::Tally::live") i32]
     live() {}
   }
 }
@@ -59,6 +103,71 @@ check([/cpplib/Counter mut] counter) {
   [String] text{stringFrom("banana")}
   if(counter.count_byte(text.view(), 97) != 3u64) { return(6) }
   if(counter.sum_bytes(text.view().bytes()) != 98 + 97 + 110 + 97 + 110 + 97) { return(7) }
+  if(counter.quotient_or_none(some<i32>(3)).unwrapOr(-1) != 7) { return(11) }
+  if(counter.quotient_or_none(some<i32>(0)).unwrapOr(-1) != -1) { return(12) }
+  if(counter.quotient_or_none(none<i32>()).unwrapOr(-1) != -1) { return(13) }
+  [vector<f32> mut] floats{vector<f32>(1.5f32, 2.5f32, 3.0f32)}
+  if(counter.total(floats.view()) != 7.0f32) { return(14) }
+  [vector<i32> mut] ints{vector<i32>(1, 2, 3)}
+  counter.scale(ints.sliceMut(0, 3))
+  if(ints[0] != 21 || ints[2] != 63) { return(15) }
+  [String] label{counter.label()}
+  if(label.view().count() != 7 || counter.count_byte(label.view(), 110) != 1u64) { return(16) }
+  if(quotient_or_text(counter.checked_label(3)) != 3) { return(17) }
+  if(quotient_or_text(counter.checked_label(-1)) != -1) { return(18) }
+  if(/cpplib/clamp_to(50, 0, 10) != 10 || /cpplib/clamp_to(-5, 0, 10) != 0) { return(19) }
+  return(0)
+}
+
+[effects(none), return<i32>]
+quotient_or_text([Result<String, CppError>] result) {
+  return(pick(result) {
+    ok(value) { value.view().count() }
+    error(err) { -1 }
+  })
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+tally_check() {
+  [auto] made{/cpplib/Tally/create(4)}
+  pick(made) {
+    ok(tally) {
+      [/cpplib/Tally mut] first{move(tally)}
+      first.bump()
+      [auto] copied{first.duplicate()}
+      pick(copied) {
+        ok(second) {
+          [/cpplib/Tally mut] other{move(second)}
+          other.bump()
+          if(first.count() != 5 || other.count() != 6) { return(20) }
+          if(/cpplib/Tally/live() != 2) { return(21) }
+        }
+        error(err) { return(22) }
+      }
+    }
+    error(err) { return(23) }
+  }
+  if(/cpplib/Tally/live() != 0) { return(24) }
+  return(0)
+}
+
+[unsafe, effects(ffi, heap_alloc), return<int>]
+take_check() {
+  [auto] made{/cpplib/Counter/create(9)}
+  pick(made) {
+    ok(counter) {
+      [/cpplib/Counter mut] source{move(counter)}
+      [auto] taken{source.take()}
+      pick(taken) {
+        ok(moved) {
+          if(moved.value() != 9 || source.value() != 0) { return(25) }
+          if(/cpplib/Counter/live() != 2) { return(26) }
+        }
+        error(err) { return(27) }
+      }
+    }
+    error(err) { return(28) }
+  }
   return(0)
 }
 
@@ -76,6 +185,8 @@ main() {
     }
   }
   if(status != 0) { return(status) }
+  if(tally_check() != 0) { return(tally_check()) }
+  if(take_check() != 0) { return(take_check()) }
   if(/cpplib/Counter/live() != 0) { return(10) }
   return(0)
 }

@@ -1,4 +1,5 @@
 #include "primec/ir/ForeignCppImports.h"
+#include "primec/ir/ForeignCallCode.h"
 
 #include <algorithm>
 #include <cctype>
@@ -132,6 +133,10 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
   std::string includes;
   std::set<std::string> headers;
   for (const IrForeignImport &import : imports) {
+    if (import.abi == "cpp" && includes.empty()) {
+      // The wrappers of slice arguments hold their elements in a std::vector (see the C++ class rewrite).
+      includes += "#include <vector>\n";
+    }
     if (!import.header.empty() && headers.insert(import.header).second) {
       includes += "#include \"" + import.header + "\"\n";
     }
@@ -140,6 +145,7 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
   std::set<std::string> symbols;
   bool usesPointer = false;
   bool usesCppTry = false;
+  bool usesCppText = false;
   for (const IrForeignImport &import : imports) {
     const bool pointers = foreignImportHasPointer(import);
     usesPointer = usesPointer || pointers;
@@ -151,7 +157,10 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
     }
     if (import.abi == "cpp") {
       // A C++ declaration is called as the expression it names; the header declares what it calls.
-      usesCppTry = usesCppTry || import.symbol.rfind("try", 0) == 0;
+      const CppCallForm form = parseCppCallSymbol(import.symbol).form;
+      usesCppTry = usesCppTry || form == CppCallForm::Try || form == CppCallForm::TryValue ||
+                   form == CppCallForm::TryText;
+      usesCppText = usesCppText || form == CppCallForm::Text || form == CppCallForm::TryText;
       continue;
     }
     if (pointers && !import.header.empty()) {
@@ -179,14 +188,7 @@ std::string foreignImportDeclarations(const std::vector<IrForeignImport> &import
              "const {\n"
              "    return reinterpret_cast<T *>(address);\n  }\n};\n\n";
   }
-  if (usesCppTry) {
-    // The one place a C++ exception becomes a status: 0, 1 for a std::exception, -1 for anything else thrown.
-    helper += "#include <exception>\n"
-              "template <typename F> int32_t ps_cpp_try(F &&body) {\n"
-              "  try {\n    body();\n    return 0;\n  } catch (const std::exception &) {\n    "
-              "return 1;\n  } catch (...) {\n"
-              "    return -1;\n  }\n}\n\n";
-  }
+  helper += cppHelperSource(usesCppTry, usesCppText);
   return includes + helper + "extern \"C\" {\n" + prototypes + "}\n\n";
 }
 

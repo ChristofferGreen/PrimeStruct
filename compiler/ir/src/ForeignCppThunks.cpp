@@ -49,6 +49,7 @@ bool lowerCppImportsToThunks(IrModule &module,
   std::set<std::string> seenHeaders;
   std::string thunks;
   bool usesTry = false;
+  bool usesText = false;
   for (size_t index = 0; index < module.foreignImports.size(); ++index) {
     IrForeignImport &import = module.foreignImports[index];
     if (import.abi != "cpp" || (only != nullptr && only->count(index) == 0)) {
@@ -61,22 +62,16 @@ bool lowerCppImportsToThunks(IrModule &module,
     if (seenHeaders.insert(import.header).second) {
       headers += "#include \"" + import.header + "\"\n";
     }
-    std::string body = import.symbol;
-    char tryKind = 0;
-    if (body.rfind("try> ", 0) == 0) {
-      tryKind = '>';
-      body.erase(0, 5);
-    } else if (body.rfind("try ", 0) == 0) {
-      tryKind = ' ';
-      body.erase(0, 4);
-    }
-    usesTry = usesTry || tryKind != 0;
+    const CppCallSymbol symbol = parseCppCallSymbol(import.symbol);
+    usesTry = usesTry || symbol.form == CppCallForm::Try || symbol.form == CppCallForm::TryValue ||
+              symbol.form == CppCallForm::TryText;
+    usesText = usesText || symbol.form == CppCallForm::Text || symbol.form == CppCallForm::TryText;
     const std::string name = "psx_cpp_" + std::to_string(index);
     std::string parameters;
     std::vector<std::string> arguments;
-    const size_t outIndex = tryKind == '>' && !import.parameters.empty()
-                                ? import.parameters.size() - 1
-                                : std::string::npos;
+    const bool storesValue = cppCallStoresValue(symbol.form);
+    const size_t outIndex = storesValue && !import.parameters.empty() ? import.parameters.size() - 1
+                                                                      : std::string::npos;
     for (size_t i = 0; i < import.parameters.size(); ++i) {
       const std::string argument = "a" + std::to_string(i);
       parameters += (i == 0 ? "" : ", ") + thunkType(import.parameters[i]) + " " + argument;
@@ -87,28 +82,45 @@ bool lowerCppImportsToThunks(IrModule &module,
     if (parameters.empty()) {
       parameters = "void";
     }
-    const std::string expression = foreignCppExpression(body, arguments);
+    const std::string expression = foreignCppExpression(symbol.expression, arguments);
     const bool returns = import.returnKind != IrForeignValueKind::Void;
     std::string statement;
-    if (tryKind == 0) {
-      statement = returns ? "return (" + thunkType(import.returnKind) + ")(" + expression + ");"
-                          : expression + ";";
-    } else if (tryKind == '>') {
+    std::string store;
+    if (storesValue) {
       const std::string pointee = outIndex < import.parameterPointees.size()
                                       ? import.parameterPointees[outIndex]
                                       : std::string();
       const std::string type = pointeeType(pointee);
       if (outIndex == std::string::npos || type.empty()) {
-        error = "a C++ call that stores its result (try>) needs a last parameter that points to a "
-                "scalar or a "
-                "RawPointer: " +
-                import.symbol;
+        error =
+            "a C++ call that stores its result needs a last parameter that points to a scalar or a "
+            "RawPointer: " +
+            import.symbol;
         return false;
       }
-      statement = "return ps_cpp_try([&] { *static_cast<" + type + " *>(a" +
-                  std::to_string(outIndex) + ") = " + expression + "; });";
-    } else {
+      store = "*static_cast<" + type + " *>(a" + std::to_string(outIndex) + ")";
+    }
+    switch (symbol.form) {
+    case CppCallForm::Plain:
+      statement = returns ? "return (" + thunkType(import.returnKind) + ")(" + expression + ");"
+                          : expression + ";";
+      break;
+    case CppCallForm::Try:
       statement = "return ps_cpp_try([&] { " + expression + "; });";
+      break;
+    case CppCallForm::TryValue:
+      statement = "return ps_cpp_try([&] { " + store + " = " + expression + "; });";
+      break;
+    case CppCallForm::OptionalValue:
+      statement = "auto psopt = " + expression + ";\n  if (!psopt) {\n    return 0;\n  }\n  " +
+                  store + " = *psopt;\n  return 1;";
+      break;
+    case CppCallForm::TryText:
+      statement = "return ps_cpp_try([&] { " + store + " = ps_cpp_text(" + expression + "); });";
+      break;
+    case CppCallForm::Text:
+      statement = "return (" + thunkType(import.returnKind) + ")ps_cpp_text(" + expression + ");";
+      break;
     }
     thunks += "extern \"C\" " + (returns ? thunkType(import.returnKind) : std::string("void")) +
               " " + name + "(" + parameters + ") {\n  " + statement + "\n}\n";
@@ -119,14 +131,8 @@ bool lowerCppImportsToThunks(IrModule &module,
   if (thunks.empty()) {
     return true;
   }
-  source = "#include <cstdint>\n#include <exception>\n" + headers;
-  if (usesTry) {
-    source += "namespace {\n"
-              "template <typename F> int32_t ps_cpp_try(F &&body) {\n"
-              "  try {\n    body();\n    return 0;\n  } catch (const std::exception &) {\n    "
-              "return 1;\n  } catch (...) {\n"
-              "    return -1;\n  }\n}\n}\n";
-  }
+  source = "#include <cstdint>\n#include <exception>\n#include <vector>\n" + headers;
+  source += "namespace {\n" + cppHelperSource(usesTry, usesText) + "}\n";
   source += thunks;
   return true;
 }

@@ -111,6 +111,47 @@ bool marshalPointer(const IrForeignImport &import,
 
 } // namespace
 
+CppCallSymbol parseCppCallSymbol(const std::string &symbol) {
+  static const std::pair<const char *, CppCallForm> forms[] = {
+      {"try text> ", CppCallForm::TryText},
+      {"try> ", CppCallForm::TryValue},
+      {"try ", CppCallForm::Try},
+      {"opt> ", CppCallForm::OptionalValue},
+      {"text> ", CppCallForm::Text}};
+  for (const auto &entry : forms) {
+    const std::string marker = entry.first;
+    if (symbol.compare(0, marker.size(), marker) == 0) {
+      return {entry.second, symbol.substr(marker.size())};
+    }
+  }
+  return {CppCallForm::Plain, symbol};
+}
+
+bool cppCallStoresValue(CppCallForm form) {
+  return form == CppCallForm::TryValue || form == CppCallForm::OptionalValue ||
+         form == CppCallForm::TryText;
+}
+
+std::string cppHelperSource(bool usesTry, bool usesText) {
+  std::string source;
+  if (usesTry) {
+    // The one place a C++ exception becomes a status: 0, 1 for a std::exception, -1 for anything else thrown.
+    source += "#include <exception>\n"
+              "template <typename F> int32_t ps_cpp_try(F &&body) {\n"
+              "  try {\n    body();\n    return 0;\n  } catch (const std::exception &) {\n    "
+              "return 1;\n  } "
+              "catch (...) {\n    return -1;\n  }\n}\n\n";
+  }
+  if (usesText) {
+    // The text of a call, NUL-terminated, in a buffer the next call of the thread reuses.
+    source += "#include <string>\n#include <string_view>\n"
+              "inline void *ps_cpp_text(std::string_view text) {\n"
+              "  static thread_local std::string buffer;\n  buffer.assign(text);\n  return "
+              "buffer.data();\n}\n\n";
+  }
+  return source;
+}
+
 std::string foreignCppExpression(const std::string &symbol, const std::vector<std::string> &args) {
   if (symbol.find('$') == std::string::npos) {
     std::string call = symbol + "(";
@@ -150,19 +191,15 @@ bool buildForeignCall(const IrForeignImport &import,
   }
   // The symbol of a C++ declaration is the call expression itself (see foreignCppExpression).
   const bool cpp = import.abi == "cpp";
-  std::string body = import.symbol;
-  char tryKind = 0;
-  if (cpp && body.rfind("try> ", 0) == 0) {
-    tryKind = '>';
-    body.erase(0, 5);
-  } else if (cpp && body.rfind("try ", 0) == 0) {
-    tryKind = ' ';
-    body.erase(0, 4);
+  CppCallSymbol symbol;
+  if (cpp) {
+    symbol = parseCppCallSymbol(import.symbol);
   }
-  const size_t outIndex = tryKind == '>' && !a.empty() ? a.size() - 1 : std::string::npos;
-  if (tryKind == '>' && a.empty()) {
-    error = "a C++ call that stores its result (try>) needs a last parameter to hold it: " +
-            import.symbol;
+  const std::string &body = symbol.expression;
+  const bool storesValue = cppCallStoresValue(symbol.form);
+  const size_t outIndex = storesValue && !a.empty() ? a.size() - 1 : std::string::npos;
+  if (storesValue && a.empty()) {
+    error = "a C++ call that stores its result needs a last parameter to hold it: " + import.symbol;
     return false;
   }
   std::string outStorage;
@@ -243,9 +280,33 @@ bool buildForeignCall(const IrForeignImport &import,
   }
   std::string call;
   if (cpp) {
+    // Every argument is evaluated before the call: a fault while converting one (a bad address) must not be taken for
+    // an exception of the C++ code that `ps_cpp_try` reports as a status.
+    for (size_t i = 0; i < args.size(); ++i) {
+      const std::string bound = "psv" + std::to_string(i);
+      out.declarations += "auto " + bound + " = " + args[i] + ";";
+      args[i] = bound;
+    }
     call = foreignCppExpression(body, args);
-    if (tryKind != 0) {
-      call = "ps_cpp_try([&] { " + (outStorage.empty() ? call : outStorage + " = " + call) + "; })";
+    switch (symbol.form) {
+    case CppCallForm::Plain:
+      break;
+    case CppCallForm::Try:
+      call = "ps_cpp_try([&] { " + call + "; })";
+      break;
+    case CppCallForm::TryValue:
+      call = "ps_cpp_try([&] { " + outStorage + " = " + call + "; })";
+      break;
+    case CppCallForm::OptionalValue:
+      call = "[&]() -> int32_t { auto psopt = " + call + "; if (!psopt) { return 0; } " +
+             outStorage + " = *psopt; return 1; }()";
+      break;
+    case CppCallForm::Text:
+      call = "ps_cpp_text(" + call + ")";
+      break;
+    case CppCallForm::TryText:
+      call = "ps_cpp_try([&] { " + outStorage + " = ps_cpp_text(" + call + "); })";
+      break;
     }
   } else {
     call = "::" + import.symbol + "(";
