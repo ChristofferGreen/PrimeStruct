@@ -2686,6 +2686,17 @@ directory or starts a process; the module needs only the `heap_alloc` effect (it
   (default 0), `entryPath` (default `"/main"`), and the lists `importPaths`, `transforms`, `defaultEffects` and
   `linkArgs`. Setters: `emit(kind)`, `optimize(level)`, `entry(path)`, `importPath(path)`, `transform(name)`,
   `defaultEffect(name)`, `linkArg(arg)`. A copy is independent of the original. `toJson()` returns it as a JSON object.
+- `Foreign`: the settings of a foreign (C or C++) library, a value like `Compiler`: `Build.foreignC(header)` and
+  `foreignCpp(header)` start one, and the setters `source(path)` (a C or C++ file linked in), `includeDir(path)`,
+  `linkLib(name)`, `bindings(path)` (the file of `[extern]` declarations the archive is compiled from), `std(name)`,
+  `prefixStrip(text)`, `handle(type, destroy)`, `pure(name)`, `only(name)`, `effects(name)`, `inferEffects(on)` and
+  `verifyEffects(on)` change it. `Build.foreignLibrary(name, settings)` adds the target `lib:<name>` (kind
+  `foreign_library`, output `<name>.psa`): the runner compiles the bindings with `--emit=lib` and the sources, libraries and
+  include directories as link arguments, and links like any library (`link`, `linkLibrary`, `watch`, `subproject`). The step
+  depends on the header and every file it includes (the host compiler's `-MM` list), so editing a watched header
+  rebuilds the archive and, because the downstream steps compare the symbols they used, not the downstream program. The
+  archive carries the link arguments (Library Archive, `foreign`), so a program that links it needs none. A foreign
+  library without `bindings` is a problem of the export (header-driven generation belongs to `primec bind`).
 - `Build`: `compiler()` returns a `Compiler` with the defaults; `compile(name, cc, source)`, `executable(name, cc,
   source)` and `library(name, cc, source)` add a target with the settings `cc` has at the call; `link(executableName,
   libraryName)` adds the dependency edge of an executable on a library and `linkLibrary(libraryName, dependencyName)` the

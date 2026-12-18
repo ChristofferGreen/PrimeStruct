@@ -406,13 +406,36 @@ void moveNodeIntoParent(const std::string &directory,
   if (compiler == nullptr || compiler->kind != JsonValue::Kind::Object) {
     return;
   }
+  if (JsonValue *foreign = mutableField(node, "foreign");
+      foreign != nullptr && foreign->kind == JsonValue::Kind::Object) {
+    // The header, C sources and include directories of a foreign library are paths of the subproject.
+    JsonValue *header = mutableField(*foreign, "header");
+    if (header != nullptr && header->kind == JsonValue::Kind::String && !header->text.empty()) {
+      header->text = rebasePath(directory, header->text);
+    }
+    rebaseStringList(directory, mutableField(*foreign, "include_dirs"));
+    rebaseStringList(directory, mutableField(*foreign, "sources"));
+  }
   rebaseStringList(directory, mutableField(*compiler, "import_paths"));
   rebaseStringList(directory, mutableField(*compiler, "libraries"));
   // A link argument names a file when it is not an option and the file exists in the subproject.
   JsonValue *linkArgs = mutableField(*compiler, "link_args");
   if (linkArgs != nullptr && linkArgs->kind == JsonValue::Kind::Array) {
     for (JsonValue &item : linkArgs->items) {
-      if (item.kind != JsonValue::Kind::String || item.text.empty() || item.text[0] == '-') {
+      if (item.kind != JsonValue::Kind::String || item.text.empty()) {
+        continue;
+      }
+      // `-I<dir>` and `-L<dir>` name a directory of the subproject when it exists there.
+      if (item.text.size() > 2 &&
+          (item.text.rfind("-I", 0) == 0 || item.text.rfind("-L", 0) == 0)) {
+        std::error_code dirEc;
+        if (std::filesystem::is_directory(
+                std::filesystem::path(projectDir) / directory / item.text.substr(2), dirEc)) {
+          item.text = item.text.substr(0, 2) + rebasePath(directory, item.text.substr(2));
+        }
+        continue;
+      }
+      if (item.text[0] == '-') {
         continue;
       }
       std::error_code ec;
@@ -642,14 +665,16 @@ bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::st
       graph.links.push_back({stringField(node, "from"), stringField(node, "to")});
       continue;
     }
-    if (kind != "compile" && kind != "executable" && kind != "library" && kind != "copy" &&
-        kind != "function") {
+    if (kind != "compile" && kind != "executable" && kind != "library" &&
+        kind != "foreign_library" && kind != "copy" && kind != "function") {
       graph.unsupportedNodes.push_back(id);
       continue;
     }
     BuildStep step;
     step.id = id;
-    step.kind = kind;
+    // A foreign library is built and linked like a library; the step remembers its header for the cache.
+    step.kind = kind == "foreign_library" ? "library" : kind;
+    step.foreign = kind == "foreign_library";
     step.name = stringField(node, "name");
     step.source = stringField(node, "source");
     step.output = stringField(node, "output");
@@ -673,7 +698,7 @@ bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::st
       error = "node " + id + " has no compiler settings";
       return false;
     }
-    step.emitKind = kind == "library" ? "lib" : stringField(*compiler, "emit");
+    step.emitKind = step.kind == "library" ? "lib" : stringField(*compiler, "emit");
     const JsonValue *optimize = compiler->find("optimize");
     if (optimize != nullptr && optimize->kind == JsonValue::Kind::Number) {
       step.optimization = static_cast<int>(optimize->number);
@@ -684,6 +709,13 @@ bool parseBuildGraphJson(const std::string &text, BuildGraphData &graph, std::st
     step.defaultEffects = stringList(*compiler, "default_effects");
     step.linkArgs = stringList(*compiler, "link_args");
     step.libraries = stringList(*compiler, "libraries");
+    if (const JsonValue *foreign = node.find("foreign");
+        step.foreign && foreign != nullptr && foreign->kind == JsonValue::Kind::Object) {
+      step.foreignHeader = stringField(*foreign, "header");
+      step.foreignCpp = stringField(*foreign, "language") == "cpp";
+      step.foreignIncludeDirs = stringList(*foreign, "include_dirs");
+      step.foreignStd = stringField(*foreign, "std");
+    }
     graph.steps.push_back(std::move(step));
   }
   const JsonValue *options = root.find("options");

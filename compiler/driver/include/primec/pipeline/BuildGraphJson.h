@@ -30,6 +30,14 @@ struct BuildStep {
   std::vector<std::string> inputDirs;
   // The ids of the steps this one waits for (`"after"`): it starts when they have finished successfully.
   std::vector<std::string> after;
+  // A foreign library (`"kind":"foreign_library"` in the export, compiled as a library: `kind` is `library`): the
+  // header it is declared by (relative to the project, empty when none), whether it is C++, and the include
+  // directories and `-std=` argument of the preprocessor run that lists the files the header includes.
+  bool foreign = false;
+  std::string foreignHeader;
+  bool foreignCpp = false;
+  std::vector<std::string> foreignIncludeDirs;
+  std::string foreignStd;
   // A function step only.
   std::string function;
   std::vector<std::string> inputs;

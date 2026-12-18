@@ -3404,6 +3404,7 @@ are left unarchived.
 | TODO-7624 | Support non-capturing `[c_fn]` C function-pointer callbacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7625 | Emit reachability-pruned C-ABI bridge `.dylib` for `primevm`, foreign threading transforms, and `primec_emb... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early c... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7631 | Add nullable `RawPointer<T>` and `stdlib/std/ffi/ffi.prime` target-aware C-ABI aliases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7632 | Lower `CallForeign` (`abi="c"`) on Native (`arm64` C ABI, with explicit `x86_64` diagnostic) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7633 | Add `[opaque handle destroy(fn)]` non-copyable RAII handle synthesis | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |

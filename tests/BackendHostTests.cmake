@@ -641,7 +641,8 @@ endforeach()
 # make.prime and several programs, so each is a CTest entry of its own; the link-resolution cases are one entry.
 foreach(library_graph_case
         "executables that link them run" "library build: a second run" "library build: a diamond"
-        "library build: a failed library" "library links:")
+        "library build: a failed library" "library build: a foreign library builds"
+        "library build: a foreign library graph" "library links:")
   string(MAKE_C_IDENTIFIER "${library_graph_case}" library_graph_id)
   primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
             "--test-suite=primestruct.backend.build_library_graph"

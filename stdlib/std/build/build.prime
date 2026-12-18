@@ -148,6 +148,211 @@ namespace build {
     }
   }
 
+  // The settings of a foreign (C or C++) library: the header it is declared by, how its C code is built and linked, and
+  // what the bindings hold back or mark. Copy it and change one setting to get a second configuration. `Build.foreignLibrary`
+  // turns it into a library node (id "lib:<name>", output "<name>.psa") that the runner compiles from the bindings file
+  // with `--emit=lib`, passing the C sources, libraries and include directories as link arguments, so a program that
+  // links the archive needs none of its own (docs/architecture/FfiPlan.md, section 4).
+  [public struct]
+  Foreign() {
+    // The header the bindings are declared by, relative to the project; the runner watches it and every file it includes.
+    [public String mut] headerPath{String{}}
+    // "c" or "cpp".
+    [public String mut] language{stringFrom("c")}
+    // The file of the `[extern]` declarations the library is compiled from (raw bindings, or the output of `primec bind`).
+    [public String mut] bindingsPath{String{}}
+    [public String mut] stdName{String{}}
+    [public String mut] prefix{String{}}
+    [public vector<String> mut] linkLibs{vector<String>{}}
+    [public vector<String> mut] includeDirs{vector<String>{}}
+    [public vector<String> mut] sources{vector<String>{}}
+    // "<type>:<destroy function>" for each opaque handle.
+    [public vector<String> mut] handles{vector<String>{}}
+    [public vector<String> mut] pureNames{vector<String>{}}
+    [public vector<String> mut] onlyNames{vector<String>{}}
+    [public vector<String> mut] effectNames{vector<String>{}}
+    [public bool mut] inferEffectsFlag{false}
+    [public bool mut] verifyEffectsFlag{false}
+
+    [mut effects(heap_alloc)]
+    linkLib([StringView] name) {
+      this.linkLibs.push(name.toOwned())
+    }
+
+    [mut effects(heap_alloc)]
+    includeDir([StringView] path) {
+      this.includeDirs.push(path.toOwned())
+    }
+
+    // A C or C++ source file compiled into the library's bridge, relative to the project.
+    [mut effects(heap_alloc)]
+    source([StringView] path) {
+      this.sources.push(path.toOwned())
+    }
+
+    [mut effects(heap_alloc)]
+    bindings([StringView] path) {
+      this.bindingsPath = path.toOwned()
+    }
+
+    [mut effects(heap_alloc)]
+    std([StringView] name) {
+      this.stdName = name.toOwned()
+    }
+
+    [mut effects(heap_alloc)]
+    prefixStrip([StringView] text) {
+      this.prefix = text.toOwned()
+    }
+
+    [mut effects(heap_alloc)]
+    handle([StringView] typeName, [StringView] destroy) {
+      this.handles.push(problem_text("", typeName, ":", destroy))
+    }
+
+    [mut effects(heap_alloc)]
+    pure([StringView] name) {
+      this.pureNames.push(name.toOwned())
+    }
+
+    [mut effects(heap_alloc)]
+    only([StringView] name) {
+      this.onlyNames.push(name.toOwned())
+    }
+
+    [mut effects(heap_alloc)]
+    effects([StringView] name) {
+      this.effectNames.push(name.toOwned())
+    }
+
+    [mut effects(none)]
+    inferEffects([bool] on) {
+      this.inferEffectsFlag = on
+    }
+
+    [mut effects(none)]
+    verifyEffects([bool] on) {
+      this.verifyEffectsFlag = on
+    }
+
+    // The link arguments of the library's C code, in the order the compiler gets them.
+    [return<Compiler> effects(heap_alloc)]
+    compilerSettings() {
+      [Compiler mut] settings{Compiler{}}
+      settings.emit("lib")
+      for([i32 mut] i{0i32}, i < this.sources.count(), i++) {
+        settings.linkArgs.push(this.sources[i])
+      }
+      for([i32 mut] i{0i32}, i < this.includeDirs.count(), i++) {
+        settings.linkArgs.push(problem_text("-I", this.includeDirs[i].view(), "", ""))
+      }
+      for([i32 mut] i{0i32}, i < this.linkLibs.count(), i++) {
+        settings.linkArgs.push(problem_text("-l", this.linkLibs[i].view(), "", ""))
+      }
+      if(this.stdName.count() > 0i32) {
+        settings.linkArgs.push(problem_text("-std=", this.stdName.view(), "", ""))
+      }
+      return(settings)
+    }
+
+    [return<String> effects(heap_alloc)]
+    toJson() {
+      [Writer mut] json{Writer{}}
+      json.beginObject()
+      json.key("header")
+      json.stringValue(this.headerPath.view())
+      json.key("language")
+      json.stringValue(this.language.view())
+      json.key("std")
+      json.stringValue(this.stdName.view())
+      json.key("prefix_strip")
+      json.stringValue(this.prefix.view())
+      json.key("link_libs")
+      this.writeLinkLibs(json)
+      json.key("include_dirs")
+      this.writeIncludeDirs(json)
+      json.key("sources")
+      this.writeSources(json)
+      json.key("handles")
+      this.writeHandles(json)
+      json.key("pure")
+      this.writePure(json)
+      json.key("only")
+      this.writeOnly(json)
+      json.key("effects")
+      this.writeEffects(json)
+      json.key("infer_effects")
+      json.boolValue(this.inferEffectsFlag)
+      json.key("verify_effects")
+      json.boolValue(this.verifyEffectsFlag)
+      json.endObject()
+      return(json.out.view().toOwned())
+    }
+
+    [effects(heap_alloc)]
+    writeLinkLibs([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.linkLibs.count(), i++) {
+      json.stringValue(this.linkLibs[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writeIncludeDirs([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.includeDirs.count(), i++) {
+      json.stringValue(this.includeDirs[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writeSources([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.sources.count(), i++) {
+      json.stringValue(this.sources[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writeHandles([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.handles.count(), i++) {
+      json.stringValue(this.handles[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writePure([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.pureNames.count(), i++) {
+      json.stringValue(this.pureNames[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writeOnly([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.onlyNames.count(), i++) {
+      json.stringValue(this.onlyNames[i].view())
+    }
+    json.endArray()
+    }
+
+    [effects(heap_alloc)]
+    writeEffects([Reference<Writer>] json) {
+    json.beginArray()
+    for([i32 mut] i{0i32}, i < this.effectNames.count(), i++) {
+      json.stringValue(this.effectNames[i].view())
+    }
+    json.endArray()
+    }
+  }
+
   // One node of the graph. `kind` is "compile", "executable", "library" or "link". A compile step, an executable and
   // a library carry a compiler snapshot, a source file and an output name; a link edge names the executable and the
   // library it links. `runnable` is true for every node this runner executes.
@@ -163,6 +368,8 @@ namespace build {
     [public bool mut] runnable{true}
     // The compiler snapshot of the target as JSON text, made when the target was added (empty for a link edge).
     [public String mut] compilerJson{String{}}
+    // The foreign settings of a `foreign_library` as JSON text (`Build.foreignLibrary`); empty for any other node.
+    [public String mut] foreignJson{String{}}
     // The directories whose listings the target depends on (`Build.watch`), sorted bytewise and without duplicates.
     [public vector<String> mut] inputDirs{vector<String>{}}
     // A function step (`Build.step`): the path of the definition the runner runs (the file is `source`), the files it
@@ -214,6 +421,10 @@ namespace build {
         if(this.compilerJson.count() > 0i32) {
           json.key("compiler")
           json.rawValue(this.compilerJson.view())
+        }
+        if(this.foreignJson.count() > 0i32) {
+          json.key("foreign")
+          json.rawValue(this.foreignJson.view())
         }
         if(this.inputDirs.count() > 0i32) {
           json.key("inputDirs")
@@ -839,6 +1050,44 @@ namespace build {
       node.output = name.toOwned()
       node.output.append(".psa")
       node.compilerJson = settings.toJson()
+      this.collected.add(node)
+    }
+
+    // A foreign library settings value for the header `header` (a C header: "c"). `foreignCpp` is the same for a C++ header.
+    [return<Foreign> effects(heap_alloc)]
+    foreignC([StringView] header) {
+      [Foreign mut] settings{Foreign{}}
+      settings.headerPath = header.toOwned()
+      return(settings)
+    }
+
+    [return<Foreign> effects(heap_alloc)]
+    foreignCpp([StringView] header) {
+      [Foreign mut] settings{Foreign{}}
+      settings.headerPath = header.toOwned()
+      settings.language = stringFrom("cpp")
+      return(settings)
+    }
+
+    // A foreign library target (id "lib:<name>", output "<name>.psa", kind "foreign_library"): the runner compiles the
+    // bindings file of `settings` with `--emit=lib`, with the C sources, libraries and include directories as link
+    // arguments, and records the header and everything it includes as inputs of the step (`.deps`). It links like a
+    // library: `link` and `linkLibrary` name it by `name`. A foreign library without bindings is a problem of the export.
+    [mut effects(heap_alloc)]
+    foreignLibrary([StringView] name, [Foreign copy] settings) {
+      [Node mut] node{Node{}}
+      node.id = derive_id("lib:", name)
+      node.kind = stringFrom("foreign_library")
+      node.name = name.toOwned()
+      node.source = settings.bindingsPath
+      node.output = name.toOwned()
+      node.output.append(".psa")
+      [Compiler] compiler{settings.compilerSettings()}
+      node.compilerJson = compiler.toJson()
+      node.foreignJson = settings.toJson()
+      if(settings.bindingsPath.count() == 0i32) {
+        this.collected.buildProblems.push(problem_text("foreign library ", name, " has no bindings: pass bindings(path) with its [extern] declarations", ""))
+      }
       this.collected.add(node)
     }
 

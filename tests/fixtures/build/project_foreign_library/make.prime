@@ -1,0 +1,17 @@
+import /std/build/*
+
+[return<Graph> effects(heap_alloc)]
+build([Build mut] b) {
+  [Foreign mut] cadd{b.foreignC("inc/cadd.h")}
+  cadd.source("cadd.cpp")
+  cadd.includeDir("inc")
+  cadd.bindings("raw.prime")
+  cadd.handle("Counter", "cadd_free")
+  b.foreignLibrary("raw", cadd)
+
+  [Compiler mut] cc{b.compiler()}
+  cc.emit("optexe")
+  b.executable("app", cc, "app.prime")
+  b.link("app", "raw")
+  return(b.graph())
+}

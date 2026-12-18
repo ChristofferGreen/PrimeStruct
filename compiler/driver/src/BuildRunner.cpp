@@ -1,4 +1,5 @@
 #include "primec/pipeline/BuildRunner.h"
+#include "primec/pipeline/BuildForeignHeaders.h"
 
 #include "primec/pipeline/BuildCache.h"
 #include "primec/pipeline/BuildCopyStep.h"
@@ -148,6 +149,11 @@ void storeBuildCacheEntry(const BuildStep &step,
     if (std::filesystem::is_regular_file(candidate, ec)) {
       paths.push_back(candidate);
     }
+  }
+  // The header of a foreign library and the files it includes: editing one runs the step again.
+  for (const std::string &header :
+       foreignHeaderDependencies(step, settings.projectDir, cacheFile + ".hdeps")) {
+    paths.push_back(header);
   }
   entry.key = key;
   if (!sha256FileHex(outputPath, entry.outputHash) || !hashBuildDependencies(paths, entry.deps)) {

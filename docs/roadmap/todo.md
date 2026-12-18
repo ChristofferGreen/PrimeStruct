@@ -182,7 +182,6 @@ of sync with them.
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7936 | Generate a lambda's C callback function only for a call of an extern function | ready | ffi-contracts |
 | TODO-7938 | Make `ScriptEngine::addLibrary` refuse a library archive with a foreign section unless the host allows foreign code | ready | ffi-modules |
-| TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
 | TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | blocked | ffi-bindgen |
 | TODO-7629 | Implement `abi="cpp"` core (`layout(cpp_opaque)`, RAII lifecycle, `ps_cpp_try` -> `Result`, `std::` views) on `optcpp`/`optexe` | blocked | ffi-cpp |
 | TODO-7634 | Add reachability-pruned `abi="cpp"` bridge for VM/Native and C++ header extraction in `primec-bindgen` | blocked | ffi-cpp |
@@ -233,7 +232,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Semantic memory (deferred): TODO-6305 (double import and parse of an operator program), TODO-6356 (restart appends the helper closure)
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture: TODO-6871 (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
-- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 TODO-7627 -> TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
+- C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 TODO-7628; Phase 4 TODO-7629 -> TODO-7634 -> TODO-7630, TODO-7635
 - Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready TODO-7719 (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
@@ -1138,22 +1137,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a pure `.psa` archive is unaffected
     - `./scripts/compile.sh --release` passes
   - stop_rule: the embed library guard and its link-argument propagation only.
-
-- [~] TODO-7627: Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff
-  - owner: ai
-  - status: blocked
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - blocked_on: TODO-7626
-  - created_at: 2026-12-14
-  - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
-  - parallel_track: ffi-modules
-  - depends_on: TODO-7626
-  - scope: Add `[Foreign]` value settings (`b.foreignC(header)`, `b.foreignCpp(header)`, `linkLib`, `includeDir`, `source`, `std`, `prefixStrip`, `handle`, `pure`, `only`, `effects`, `inferEffects`, `verifyEffects`) and `b.foreignLibrary(name, settings)` (`id: "lib:<name>"`, `output: "<name>.psa"`, `kind: "foreign_library"`) to `stdlib/std/build/build.prime`, `BuildGraphJson`, `mergeBuildGraphJson`, and `BuildRunner`. Record transitive `#include` headers in `cacheFile + ".deps"` and reuse `BuildLibraryCutoff` (`--emit-uses`) for symbol-level early cutoff.
-  - acceptance:
-    - `make.prime` golden export and subproject merge tests cover `foreign_library` nodes and `b.link`/`b.linkLibrary` edges with exact `--dry-run` output under `--profile build`
-    - editing an unused C declaration in a watched header rebuilds the foreign `.psa` without recompiling the downstream executable (early cutoff verified)
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: `std/build` API, JSON export/merge, `.deps` header caching, and runner orchestration only.
 
 - [ ] TODO-7628: Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests
   - owner: ai

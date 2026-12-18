@@ -3,6 +3,7 @@
 // library wait for it and compile against the whole closure. The end-to-end cases run `primec build` on the projects
 // tests/fixtures/build/project_libraries, project_library_diamond and project_library_fail; the unit cases run
 // `resolveBuildLibraryLinks` on hand-made graphs. Nothing depends on timestamps or sleeps.
+#include "primec/pipeline/BuildForeignHeaders.h"
 #include "primec/pipeline/BuildGraphJson.h"
 #include "primec/pipeline/BuildLibraryLinks.h"
 #include "tests/support/TestScratch.h"
@@ -117,6 +118,108 @@ TEST_CASE("library build: a second run finds every step up to date") {
   CHECK(text.find("up to date lib:mid\n") != std::string::npos);
   CHECK(text.find("up to date exe:app\n") != std::string::npos);
   CHECK(text.find("built ") == std::string::npos);
+}
+
+TEST_CASE(
+    "library build: a foreign library builds, links and is rebuilt only for a watched header") {
+  const std::string project = projectCopy("project_foreign_library");
+  const std::string outDir = freshOutDir("foreign_library_out");
+  const std::string first = scratch("foreign_first.txt");
+  REQUIRE_MESSAGE(primecBuild(project, outDir, first) == 0, readFile(first + ".err"));
+  CHECK(readFile(first).find("built lib:raw\n") != std::string::npos);
+  CHECK(std::filesystem::exists(outDir + "/raw.psa"));
+  // The executable links the archive with no --link-arg of its own: the archive carries the C source and include path.
+  CHECK(run(shellQuote(outDir + "/app")) == 0);
+
+  const std::string again = scratch("foreign_again.txt");
+  REQUIRE_MESSAGE(primecBuild(project, outDir, again) == 0, readFile(again + ".err"));
+  CHECK(readFile(again).find("built ") == std::string::npos);
+
+  // A header the declarations do not use, reached through an #include of the watched header: the foreign archive is
+  // rebuilt, and the executable, which used none of the changed symbols, is not.
+  {
+    std::ofstream more(project + "/inc/cadd_more.h", std::ios::app);
+    more << "int cadd_never_used(int);\n";
+  }
+  const std::string edited = scratch("foreign_edited.txt");
+  REQUIRE_MESSAGE(primecBuild(project, outDir, edited) == 0, readFile(edited + ".err"));
+  const std::string text = readFile(edited);
+  CHECK(text.find("built lib:raw\n") != std::string::npos);
+  CHECK(text.find("up to date exe:app\n") != std::string::npos);
+}
+
+TEST_CASE("library build: a foreign library graph exports exactly") {
+  const std::string out = scratch("foreign_dry_run.txt");
+  REQUIRE(run(shellQuote(Primec) + " build --dry-run " +
+              shellQuote(FixtureDir + "project_foreign_library") + " > " + shellQuote(out) +
+              " 2> " + shellQuote(out + ".err")) == 0);
+  CHECK(readFile(out) == readFile(FixtureDir + "project_foreign_library/expected_graph.json"));
+}
+
+TEST_CASE("library links: a foreign library node parses as a library with its header") {
+  const std::string text =
+      "{\"version\":1,\"nodes\":[{\"id\":\"lib:raw\",\"kind\":\"foreign_library\",\"name\":\"raw\","
+      "\"source\":\"raw.prime\",\"output\":\"raw.psa\",\"compiler\":{\"emit\":\"lib\",\"optimize\":"
+      "0,"
+      "\"entry\":\"/main\",\"link_args\":[\"c.cpp\",\"-Iinc\"]},\"foreign\":{\"header\":\"inc/"
+      "c.h\","
+      "\"language\":\"cpp\",\"std\":\"c++20\",\"include_dirs\":[\"inc\"]},\"runnable\":true},"
+      "{\"id\":\"link:app>raw\",\"kind\":\"link\",\"from\":\"exe:app\",\"to\":\"lib:raw\","
+      "\"runnable\":true}],\"problems\":[]}";
+  primec::BuildGraphData graph;
+  std::string error;
+  REQUIRE_MESSAGE(primec::parseBuildGraphJson(text, graph, error), error);
+  REQUIRE(graph.steps.size() == 1);
+  const primec::BuildStep &raw = graph.steps[0];
+  CHECK(raw.kind == "library");
+  CHECK(raw.foreign);
+  CHECK(raw.foreignHeader == "inc/c.h");
+  CHECK(raw.foreignCpp);
+  CHECK(raw.foreignStd == "c++20");
+  CHECK(raw.foreignIncludeDirs == std::vector<std::string>{"inc"});
+  CHECK(raw.linkArgs == std::vector<std::string>{"c.cpp", "-Iinc"});
+  // The link edge still reaches it as a library.
+  graph.links = {{"exe:app", "lib:raw"}};
+  primec::BuildStep app = step("exe:app", "executable");
+  graph.steps.push_back(app);
+  CHECK(primec::resolveBuildLibraryLinks(graph, "/out").empty());
+}
+
+TEST_CASE("library links: a subproject's foreign library moves into the project") {
+  const std::string project = scratch("foreign_merge_project");
+  std::filesystem::remove_all(project);
+  std::filesystem::create_directories(project + "/sub/inc");
+  {
+    std::ofstream(project + "/sub/c.cpp") << "int c;\n";
+  }
+  const std::string sub =
+      "{\"version\":1,\"nodes\":[{\"id\":\"lib:raw\",\"kind\":\"foreign_library\",\"name\":\"raw\","
+      "\"source\":\"raw.prime\",\"output\":\"raw.psa\",\"compiler\":{\"emit\":\"lib\",\"optimize\":"
+      "0,"
+      "\"entry\":\"/main\",\"import_paths\":[],\"transforms\":[],\"default_effects\":[],"
+      "\"link_args\":[\"c.cpp\",\"-Iinc\"]},\"foreign\":{\"header\":\"inc/c.h\",\"language\":\"c\","
+      "\"include_dirs\":[\"inc\"],\"sources\":[\"c.cpp\"]},\"runnable\":true}],\"problems\":[]}";
+  const std::string parent =
+      "{\"version\":1,\"nodes\":[],\"problems\":[],\"subprojects\":[\"sub\"]}";
+  std::string merged;
+  std::string error;
+  REQUIRE_MESSAGE(primec::mergeBuildGraphJson(parent, {{"sub", sub}}, project, merged, error),
+                  error);
+  CHECK(merged.find("\"id\":\"sub/lib:raw\"") != std::string::npos);
+  CHECK(merged.find("\"source\":\"sub/raw.prime\"") != std::string::npos);
+  CHECK(merged.find("\"header\":\"sub/inc/c.h\"") != std::string::npos);
+  CHECK(merged.find("\"include_dirs\":[\"sub/inc\"]") != std::string::npos);
+  CHECK(merged.find("\"sources\":[\"sub/c.cpp\"]") != std::string::npos);
+  CHECK(merged.find("\"link_args\":[\"sub/c.cpp\",\"-Isub/inc\"]") != std::string::npos);
+}
+
+TEST_CASE("library links: the make-style dependency list of the preprocessor splits into paths") {
+  const std::vector<std::string> paths = primec::parseMakeDependencies(
+      "cadd.o: /p/inc/cadd.h /p/inc/cadd_more.h \\\n /p/with\\ space/x.h\n");
+  REQUIRE(paths.size() == 3);
+  CHECK(paths[0] == "/p/inc/cadd.h");
+  CHECK(paths[1] == "/p/inc/cadd_more.h");
+  CHECK(paths[2] == "/p/with space/x.h");
 }
 
 TEST_CASE("library build: a diamond builds the shared library once") {

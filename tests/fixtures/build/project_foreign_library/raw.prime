@@ -1,0 +1,5 @@
+[namespace extern(abi="c", header="cadd.h")]
+raw {
+  [public return<i32>]
+  cadd_add([i32] a, [i32] b) {}
+}
