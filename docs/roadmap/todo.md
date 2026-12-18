@@ -180,6 +180,7 @@ of sync with them.
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7956 | Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts | ready | verify-proptest |
+| TODO-7957 | A build directory configured without `-DCMAKE_BUILD_TYPE` builds unoptimized, and the gate's memory and time checks then fail | ready | build-system |
 | TODO-7720 | Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
@@ -196,7 +197,6 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
 
-- TODO-6871 (repo-architecture): Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
 - TODO-7758 (ffi-core): Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred)
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
@@ -207,14 +207,13 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 ### Immediate Next 10
 
-1. TODO-6871
-2. TODO-7758
-3. TODO-6861
-4. TODO-6862
-5. TODO-7388
-6. TODO-7495
-7. TODO-6866
-8. TODO-6867
+1. TODO-7758
+2. TODO-6861
+3. TODO-6862
+4. TODO-7388
+5. TODO-7495
+6. TODO-6866
+7. TODO-6867
 
 ### Priority Lanes
 
@@ -995,9 +994,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
   - notes: split 2026-12-12 into TODO-7493 (pthread init calls), TODO-7494 (`pthread_self` lock token, held with TODO-7495) and TODO-7495 (the shared runtime library, blocked on a decision on how the executable reaches it). TODO-7493 landed.
 
-- [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
+- [~] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-19
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 1 (domain decoupling)
   - parallel_track: repo-architecture
@@ -1102,6 +1102,18 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a clause that is not `bool` or reads a non-pure call is a semantic error naming the clause
     - the existing comparison clauses keep their messages and tests
   - stop_rule: contract clause parsing, validation and lowering; the `[prove]` transforms are `TODO-7723`.
+
+- [ ] TODO-7957: A build directory configured without `-DCMAKE_BUILD_TYPE` builds unoptimized, and the gate's memory and time checks then fail
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-19
+  - phase: Build system
+  - scope: Repro: `cmake -S . -B /path/to/new-dir && cmake --build /path/to/new-dir` leaves `CMAKE_BUILD_TYPE` empty (no `CMakeLists.txt` or `cmake/` file sets a default), so `primec` links unoptimized (59 MB against 25 MB) and `PrimeStruct_semantic_memory_trend` fails with rss 18.0 MB against a 13.4 MB budget; a full ctest took 4828 s instead of 1013 s. A worker whose build dir cache was regenerated with a bare `cmake -S . -B build-release` (the PCH repair in the lang-a log of 2026-12-18) hit it: its gate looked like several unrelated failures. The cause of the empty cache value itself was not found (a bare configure of an existing Release cache keeps Release), so every path that can recreate the cache needs a default. Set `CMAKE_BUILD_TYPE` to `Release` in the top-level `CMakeLists.txt` when it is unset for a single-config generator (`if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)`), print the choice, and keep the presets and `scripts/compile.sh` as they are.
+  - acceptance:
+    - a bare `cmake -S . -B <new dir>` reports and caches `CMAKE_BUILD_TYPE=Release`, and `primec` from it is the same size as one from `scripts/compile.sh --release`
+    - an explicit `-DCMAKE_BUILD_TYPE=Debug` or a preset still wins
+    - `./scripts/compile.sh --release` passes
+  - stop_rule: the default build type only.
 
 - [ ] TODO-7720: Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner
   - owner: ai
