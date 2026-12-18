@@ -1140,13 +1140,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [~] TODO-7628: Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests
   - owner: ai
-  - status: blocked
+  - status: ready
   - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - blocked_on: TODO-7623, TODO-7633, TODO-7627
   - created_at: 2026-12-14
   - phase: C/C++ FFI — Phase 3 (`docs/architecture/FfiPlan.md`)
   - parallel_track: ffi-bindgen
-  - depends_on: TODO-7623, TODO-7633, TODO-7627
   - scope: Implement an optional standalone `primec-bindgen` binary (built when `libclang` is found by CMake, never linked into `primec` or `primec_embed_runtime_lib`) plus `primec bind` CLI forwarding. Extract C structs, enums, constant macros, opaque handles, and function signatures into deterministic canonical PrimeStruct interface text / `.psa` archives honoring `[Foreign]` policies (`prefixStrip`, `handle`, `only`, `pure`). Validate end-to-end against `zlib` (`crc32` + `Slice<u8>`) and `sqlite3` (opaque RAII handles, `c_str`, `layout(c)` structs).
   - acceptance:
     - `primec` and `primec_embed_runtime_lib` have zero `libclang`/LLVM link dependencies
