@@ -180,7 +180,8 @@ of sync with them.
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
-| TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | ready | ffi-cpp |
+| TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | blocked | ffi-cpp |
+| TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7719 | Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions | ready | verify-proptest |
@@ -1111,18 +1112,31 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [~] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
+- [ ] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members
   - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
+  - status: blocked
+  - blocked_on: TODO-7952
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), follow-up of TODO-7945
   - parallel_track: ffi-cpp
-  - scope: TODO-7945 returns a `std::string_view` as an owned `String` copy and rejects a `StringView`/`ReadSlice` result, because a VM pointer cannot name C++ memory. Repro: `[extern(cpp_method="label") StringView] label() {}` on `cpplib::Counter` fails with "a view into C++ memory is not a result type". Give the VM and optexe a view value that carries a host address (a `StringView` over C memory) and let a result type of `StringView` or `ReadSlice<T>` use it, with the borrow rules tying it to the class handle.
+  - depends_on: TODO-7952
+  - scope: TODO-7945 returns a `std::string_view` as an owned `String` copy and rejects a `StringView`/`ReadSlice` result. Repro: `[extern(cpp_method="label") StringView] label() {}` on `cpplib::Counter` fails with "a view into C++ memory is not a result type". With foreign byte regions (TODO-7952) let the wrapper register the returned span and return a `StringView` or `ReadSlice<u8>` over it, with the borrow rules tying it to the class handle.
   - acceptance:
     - `label()` returning `StringView` over the C++ string passes on the VM, optexe and arm64 native
     - the view cannot outlive the handle it came from
   - stop_rule: the result bridge of the `abi="cpp"` surface; no change to ordinary `StringView` storage.
+
+- [ ] TODO-7952: Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-18
+  - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), found while taking TODO-7951
+  - parallel_track: ffi-cpp
+  - scope: A `Pointer<u8>` is an address into the managed byte heap (`rt.heap.byteSpan(address, length)` resolves block ids and faults on anything else: "invalid byte pointer passed to host function"), so a `StringView` cannot name memory a C++ call returned. Repro: no program can build a `StringView` over a `std::string_view` result without copying it. Add a registered external region (base, length, read-only flag, released when its owner handle is destroyed) to the byte heap of the VM runtime, the optexe runtime header and the arm64 native allocator, resolved by every byte load, store and text routine.
+  - acceptance:
+    - a registered foreign span reads through `StringView`/`ReadSlice<u8>` on the VM, optexe and arm64 native
+    - an access past its end or after its release faults by name
+  - stop_rule: the byte-heap address space and its resolution; no change to the `abi="cpp"` surface.
 
 - [ ] TODO-7630: Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs
   - owner: ai
