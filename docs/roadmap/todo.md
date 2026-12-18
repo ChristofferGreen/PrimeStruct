@@ -1108,9 +1108,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
-- [ ] TODO-7950: Let a VM memory fault inside a `ps_cpp_try` call stay a fault
+- [~] TODO-7950: Let a VM memory fault inside a `ps_cpp_try` call stay a fault
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-18
   - phase: C/C++ FFI — Phase 4 (`docs/architecture/FfiPlan.md`), found while building TODO-7634
   - parallel_track: ffi-cpp
