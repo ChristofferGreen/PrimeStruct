@@ -681,6 +681,16 @@ TEST_CASE("a fault inside a C callback ends the VM run without entering the VM a
   CHECK(text.find("inside a C callback") != std::string::npos);
 }
 
+TEST_CASE("primec --test gives the program's --link-arg libraries to the VM bridge") {
+  const std::string out = scratch("vm_test_runner.out");
+  const int status =
+      run("PRIMEC_VM_BRIDGE_DIR=" + quoted(scratch("vm_test_bridge_cache")) + " " + quoted(Primec) +
+          " --test " + quoted(fixture("c_test_link_arg.prime")) + " --link-arg " +
+          quoted(fixture("mylib.cpp")) + " > " + quoted(out) + " 2>&1");
+  CHECK_MESSAGE(status == 0, readFile(out));
+  CHECK(readFile(out).find("1 passed, 0 failed") != std::string::npos);
+}
+
 TEST_CASE("the VM reports a bridge that cannot be built before it runs anything") {
   const std::string out = scratch("vm_no_library.out");
   // No --link-arg: mylib.h is found next to the source but c_add is defined nowhere.

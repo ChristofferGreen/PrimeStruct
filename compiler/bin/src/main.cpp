@@ -609,8 +609,16 @@ int main(int argc, char **argv) {
     return primec::runTestCommand(
         options,
         *vmBackend,
-        [](const primec::IrModule &module, bool collectCoverage) {
-          return primec::runVmTest(module, collectCoverage);
+        [&options](const primec::IrModule &module, bool collectCoverage) {
+          // The program's C libraries, and the directory of the headers it names, as `--emit=vm` passes them.
+          std::vector<std::string> foreignLinkArgs = options.linkArgs;
+          if (!module.foreignImports.empty() && !options.inputPath.empty()) {
+            foreignLinkArgs.push_back(
+                "-I" + std::filesystem::absolute(std::filesystem::path(options.inputPath))
+                           .parent_path()
+                           .string());
+          }
+          return primec::runVmTest(module, collectCoverage, foreignLinkArgs);
         },
         std::cout,
         std::cerr);

@@ -8,13 +8,15 @@
 namespace primec {
 namespace {
 
-VmTestRunResult runWithCoverage(const IrModule &module) {
+VmTestRunResult runWithCoverage(const IrModule &module,
+                                const std::vector<std::string> &foreignLinkArgs) {
   VmTestRunResult result;
   result.hits.resize(module.functions.size());
   for (size_t index = 0; index < module.functions.size(); ++index) {
     result.hits[index].assign(module.functions[index].instructions.size(), 0);
   }
   VmDebugSession session;
+  session.setForeignLinkArgs(foreignLinkArgs);
   const std::vector<std::string_view> args;
   if (!session.start(module, result.error, args, vmOsHostFunctions())) {
     return result;
@@ -45,12 +47,15 @@ VmTestRunResult runWithCoverage(const IrModule &module) {
 
 } // namespace
 
-VmTestRunResult runVmTest(const IrModule &module, bool collectCoverage) {
+VmTestRunResult runVmTest(const IrModule &module,
+                          bool collectCoverage,
+                          const std::vector<std::string> &foreignLinkArgs) {
   if (collectCoverage) {
-    return runWithCoverage(module);
+    return runWithCoverage(module, foreignLinkArgs);
   }
   VmTestRunResult result;
   Vm vm;
+  vm.setForeignLinkArgs(foreignLinkArgs);
   uint64_t value = 0;
   const std::vector<std::string_view> args;
   result.completed = vm.execute(module, value, result.error, args, vmOsHostFunctions());

@@ -294,6 +294,37 @@ TEST_CASE("embed runs a library archive that calls C when the host allows foreig
   CHECK(result.exitCode == 42);
 }
 
+TEST_CASE("embed calls an exported function that reaches C through an allowed library") {
+  const std::string archive = buildForeignArchive();
+  ScriptEngine allowing;
+  allowing.addLibrary(archive);
+  allowing.exportFunction<int32_t(int32_t, int32_t)>("sum");
+  allowing.allowForeignCode({ForeignFixtureDir + "/mylib.cpp", "-I" + ForeignFixtureDir});
+  const Script script = allowing.compileSource(
+      "/embed_foreign_export.prime",
+      "import</tools>\n\n[unsafe, effects(ffi), return<i32>]\nsum([i32] a, [i32] b) {\n  "
+      "return(/tools/plus(a, b))\n}\n\n[effects(ffi), return<int>]\nmain() {\n  return(0)\n}\n");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  const auto result = script.call<int32_t>("sum", 40, 2);
+  CHECK_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.value == 42);
+}
+
+TEST_CASE("embed exports use the effects the host allows") {
+  const std::string archive = buildForeignArchive();
+  ScriptEngine allowing;
+  allowing.setAllowEffects({"ffi", "io_out"});
+  allowing.addLibrary(archive);
+  allowing.exportFunction<int32_t(int32_t, int32_t)>("sum");
+  allowing.allowForeignCode({ForeignFixtureDir + "/mylib.cpp", "-I" + ForeignFixtureDir});
+  const Script script = allowing.compileSource(
+      "/embed_foreign_export_limited.prime",
+      "import</tools>\n\n[unsafe, effects(ffi), return<i32>]\nsum([i32] a, [i32] b) {\n  "
+      "return(/tools/plus(a, b))\n}\n\n[effects(ffi), return<int>]\nmain() {\n  return(0)\n}\n");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  CHECK(script.call<int32_t>("sum", 1, 2).value == 3);
+}
+
 TEST_CASE("embed does not run foreign bytecode a host loaded without allowing foreign code") {
   const std::string archive = buildForeignArchive();
   ScriptEngine allowing;

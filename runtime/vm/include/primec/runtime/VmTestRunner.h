@@ -21,6 +21,10 @@ struct VmTestRunResult {
   std::vector<std::vector<uint64_t>> hits;
 };
 
-VmTestRunResult runVmTest(const IrModule &module, bool collectCoverage);
+// `foreignLinkArgs` are the C++ compiler arguments of the bridge to the program's C functions (`--link-arg` and the
+// include directory of its headers); a module without foreign imports ignores them.
+VmTestRunResult runVmTest(const IrModule &module,
+                          bool collectCoverage,
+                          const std::vector<std::string> &foreignLinkArgs = {});
 
 } // namespace primec

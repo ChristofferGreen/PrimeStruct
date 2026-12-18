@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
 | TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7936 | Generate a lambda's C callback function only for a call of an extern function | ready | ffi-contracts |
-| TODO-7935 | Give `primec --test` and the embed API the program's C link arguments | ready | ffi-vm |
 | TODO-7626 | Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation | blocked | ffi-modules |
 | TODO-7627 | Add `std/build` `[Foreign]` settings and `b.foreignLibrary` (`lib:<name>`) with `.deps` caching and early cutoff | blocked | ffi-modules |
 | TODO-7628 | Build standalone `libclang`-based `primec-bindgen` (`primec bind`) with `zlib`/`sqlite3` golden tests | blocked | ffi-bindgen |
@@ -1125,20 +1124,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a lambda passed to a `CFn` parameter of an extern function still becomes a callback on optexe, native and the VM
     - `./scripts/compile.sh --release` passes
   - stop_rule: the rewrite's callee selection only.
-
-- [~] TODO-7935: Give `primec --test` and the embed API the program's C link arguments
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-18
-  - phase: C/C++ FFI — Phase 2 (`docs/architecture/FfiPlan.md`), left open by TODO-7625
-  - parallel_track: ffi-vm
-  - scope: Repro: a `[test]` that calls a C function defined in a `--link-arg` source (`[test, unsafe, effects(ffi), return<int>] adds() { return(/mylib/c_add(40, 2) - 42) }` with `[namespace extern(abi="c", header="mylib.h")]`) fails under `primec --test prog.prime --link-arg mylib.cpp` with `the foreign bridge library did not compile`, because `runVmTest` (runtime/vm/src/VmTestRunner.cpp) and the embed API's `Script::run`/`Script::call` build the bridge without the link arguments (and `primec --test` without the `-I` of the source directory that `--emit=vm` adds for a header). Pass the options` link arguments to the VM test runner and the header directory the way the VM emit does; for embed, `ScriptEngine::allowForeignCode(linkArgs)` already carries them, so check `Script::call` and exported functions use them too.
-  - acceptance:
-    - the repro passes under `primec --test` with `--link-arg`
-    - an embed test runs an exported function that calls a C function from an allowed library through `Script::call`
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: link-argument plumbing only; the bridge itself is unchanged.
 
 - [ ] TODO-7626: Add `.psa` `foreign` section, `target=<triple>` check, and transitive native link propagation
   - owner: ai

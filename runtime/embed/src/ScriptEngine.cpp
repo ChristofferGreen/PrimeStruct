@@ -106,12 +106,42 @@ std::string scriptTypeOf(HostType type) {
   return type == HostType::String ? "/std/text/String" : detail::hostTypeSpelling(type);
 }
 
-std::string exportWrapperSource(const std::string &name, const ExportSignature &signature, size_t index) {
+// The effects the entry of an export holds: every effect the host allows (or every effect, when it allows all), so the
+// export may use any of them, and the export's own effects are checked against the host's list as for any definition.
+std::string wrapperEffects(const std::optional<std::vector<std::string>> &allowed) {
+  static const std::vector<std::string> every = {"heap_alloc",
+                                                 "io_out",
+                                                 "io_err",
+                                                 "file_read",
+                                                 "file_write",
+                                                 "gpu_dispatch",
+                                                 "task",
+                                                 "net_io",
+                                                 "atomic",
+                                                 "lock",
+                                                 "channel",
+                                                 "build_run",
+                                                 "ffi",
+                                                 "pathspace_notify",
+                                                 "pathspace_insert",
+                                                 "pathspace_take",
+                                                 "pathspace_bind",
+                                                 "pathspace_schedule"};
+  const std::vector<std::string> &names = allowed.has_value() ? *allowed : every;
+  std::string text;
+  for (const std::string &name : names) {
+    text += (text.empty() ? "" : ", ") + name;
+  }
+  return "[return<int> effects(" + text + ")]";
+}
+
+std::string exportWrapperSource(const std::string &name,
+                                const ExportSignature &signature,
+                                size_t index,
+                                const std::optional<std::vector<std::string>> &allowedEffects) {
   std::string source = "\n";
   std::vector<HostType> seen;
-  bool usesText = signature.returnType == HostType::String;
   for (const HostType type : signature.parameters) {
-    usesText = usesText || type == HostType::String;
     if (std::find(seen.begin(), seen.end(), type) != seen.end()) {
       continue;
     }
@@ -135,10 +165,8 @@ std::string exportWrapperSource(const std::string &name, const ExportSignature &
     call += "__psa" + std::to_string(i);
   }
   call += ")";
-  // The wrapper holds the default effects an unannotated export needs, and allocates for text.
-  source += std::string(usesText ? "[return<int> effects(heap_alloc, io_out, io_err)]"
-                                 : "[return<int>]") +
-            "\n__ps_call_" + std::to_string(index) + "() {\n" + locals;
+  source +=
+      wrapperEffects(allowedEffects) + "\n__ps_call_" + std::to_string(index) + "() {\n" + locals;
   if (signature.returnType == HostType::Void) {
     source += "  " + call + "\n";
   } else if (signature.returnType == HostType::String) {
@@ -252,7 +280,7 @@ Script ScriptEngine::compile(const std::string &path, const std::string *text) c
       // Every entry of the script imports the same libraries; a script with no main takes them from its first export.
       std::vector<LibraryReference> *libraries = !mainOk && i == 0 ? &script.libraries_ : nullptr;
       if (!compileEntry(path,
-                        source + exportWrapperSource(entry.name, entry.signature, i),
+                        source + exportWrapperSource(entry.name, entry.signature, i, allowEffects_),
                         entryName,
                         module,
                         exportDiagnostics,

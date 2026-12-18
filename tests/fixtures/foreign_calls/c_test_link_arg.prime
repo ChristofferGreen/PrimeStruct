@@ -1,0 +1,15 @@
+[namespace extern(abi="c", header="mylib.h")]
+mylib {
+  [return<i32>]
+  c_add([i32] a, [i32] b) {}
+}
+
+[test, unsafe, effects(ffi), return<int>]
+adds() {
+  return(/mylib/c_add(40, 2) - 42)
+}
+
+[return<int>]
+main() {
+  return(0)
+}
