@@ -57,6 +57,41 @@ void expectContractBehavior(const std::string &backend) {
   CHECK(ensureFails.errors.find("forall") != std::string::npos);
 }
 
+const char *CombinationProgram = R"(
+[require(n > 0 && n < 10 && !(n == 7)), ensure(result == n || result == 0), return<int>]
+bounded([i32] n) {
+  return(n)
+}
+
+[ensure(result == n || result == 0), return<int>]
+off_by_one([i32] n) {
+  return(n + 1)
+}
+
+[return<int>]
+main() {
+  return(CALL)
+}
+)";
+
+void expectCombination(const std::string &backend) {
+  auto program = [](const std::string &call) {
+    std::string text = CombinationProgram;
+    text.replace(text.find("CALL"), 4, call);
+    return text;
+  };
+  CHECK(runOn(backend, "combination_holds", program("bounded(4)")).code == 4);
+  for (const std::string &argument : {std::string("12"), std::string("0"), std::string("7")}) {
+    const RunOutcome outcome =
+        runOn(backend, "combination_require_" + argument, program("bounded(" + argument + ")"));
+    CHECK(outcome.code == 3);
+    CHECK(outcome.errors.find("requirement contract failed on /bounded: ") != std::string::npos);
+  }
+  const RunOutcome ensureFails = runOn(backend, "combination_ensure", program("off_by_one(2)"));
+  CHECK(ensureFails.code == 3);
+  CHECK(ensureFails.errors.find("ensure contract failed on /off_by_one: ") != std::string::npos);
+}
+
 } // namespace
 
 TEST_CASE("quantifier and implication contract clauses are checked on the VM") {
@@ -70,6 +105,20 @@ TEST_CASE("quantifier and implication contract clauses are checked on optexe") {
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
 TEST_CASE("quantifier and implication contract clauses are checked on arm64 native") {
   expectContractBehavior("native");
+}
+#endif
+
+TEST_CASE("&&, || and ! in require and ensure clauses are checked on the VM") {
+  expectCombination("vm");
+}
+
+TEST_CASE("&&, || and ! in require and ensure clauses are checked on optexe") {
+  expectCombination("optexe");
+}
+
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+TEST_CASE("&&, || and ! in require and ensure clauses are checked on arm64 native") {
+  expectCombination("native");
 }
 #endif
 

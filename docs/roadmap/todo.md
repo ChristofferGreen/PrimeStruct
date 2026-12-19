@@ -177,7 +177,6 @@ of sync with them.
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
-| TODO-7960 | Accept `&&`, `||` and `!` in `require(...)` clauses | ready | verify-proptest |
 | TODO-7962 | Make the native UI startup guard independent of how long the reference launch runs | ready | verify-proptest |
 | TODO-7963 | Make the HTTP idle-connection loopback test independent of when its two silent clients connect | ready | ffi-cpp |
 | TODO-7961 | Give property-test diagnostics the source span of the test | ready | verify-proptest |
@@ -1059,20 +1058,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `static_assert` catches `sizeof`/`alignof` drift at compile time
     - `./scripts/compile.sh --release` passes
   - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
-
-- [~] TODO-7960: Accept `&&`, `||` and `!` in `require(...)` clauses
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-19
-  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7720
-  - parallel_track: verify-proptest
-  - scope: A `require(...)` predicate must be one comparison (or a comma-separated list of them); `and(...)` is rejected by the requirement-predicate classifier (`compiler/sema/src/definitions/SemanticsValidatorBuildRequirements.cpp`, `buildRequirementPredicateFactDraft`) and by `HirContractClauses.cpp`, so a precondition cannot be written with `&&`, `||` or `!`. Repro: `[test require(n > 0 && n < 10) effects(none)] in_range([i32] n) { }` with `primec --test` fails with `unknown requirement predicate: and`. The same holds for `ensure(a && b)`.
-  - acceptance:
-    - `require(n > 0 && n < 10)`, `||` and `!` work in `require` and `ensure`, checked at run time with the same exit code 3 and clause text on the VM, optexe and native
-    - a property test's generator narrows the range for `&&` joined comparisons
-    - the comma-separated form and every existing clause keep their messages
-  - stop_rule: boolean combinations of the clauses the contract grammar already takes (reuse the generated check function of `TODO-7956` for any clause that is not a single comparison); no new predicate kinds.
 
 - [~] TODO-7962: Make the native UI startup guard independent of how long the reference launch runs
   - owner: ai

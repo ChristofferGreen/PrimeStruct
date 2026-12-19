@@ -20,20 +20,20 @@ namespace {
 
 bool isNonTypeTransformName(const std::string &name) {
   return name == "return" || name == "effects" || name == "capabilities" || name == "type" ||
-         name == "mut" || name == "copy" || name == "move" || name == "restrict" ||
-         name == "align_bytes" || name == "align_kbytes" || name == "on_error" ||
-         name == "struct" || name == "enum" || name == "compute" || name == "workgroup_size" ||
-         name == "unsafe" || name == "unsafe_api" || name == "pod" || name == "handle" ||
-         name == "gpu_lane" || name == "no_padding" || name == "platform_independent_padding" ||
-         name == "sum" || name == "namespace" || name == "public" || name == "private" ||
-         name == "static" || name == "ctor_only" || name == "single_type_to_return" ||
-         name == "stack" || name == "heap" || name == "buffer" || name == "spawn" ||
-         name == "ast" || name == "reflect" || name == "generate" || name == "Additive" ||
-         name == "Multiplicative" || name == "Comparable" || name == "Indexable" ||
-         name == "collection_type" || name == "key_value_type" || name == "sendable" ||
-         name == "summary" || name == "pure" || name == "test" || name == "extern" ||
-         name == "trusted" || name == "thread_safe" || name == "main_thread_only" ||
-         name == "layout" || name == "packed" || name == "align";
+         name == "require" || name == "ensure" || name == "mut" || name == "copy" ||
+         name == "move" || name == "restrict" || name == "align_bytes" || name == "align_kbytes" ||
+         name == "on_error" || name == "struct" || name == "enum" || name == "compute" ||
+         name == "workgroup_size" || name == "unsafe" || name == "unsafe_api" || name == "pod" ||
+         name == "handle" || name == "gpu_lane" || name == "no_padding" ||
+         name == "platform_independent_padding" || name == "sum" || name == "namespace" ||
+         name == "public" || name == "private" || name == "static" || name == "ctor_only" ||
+         name == "single_type_to_return" || name == "stack" || name == "heap" || name == "buffer" ||
+         name == "spawn" || name == "ast" || name == "reflect" || name == "generate" ||
+         name == "Additive" || name == "Multiplicative" || name == "Comparable" ||
+         name == "Indexable" || name == "collection_type" || name == "key_value_type" ||
+         name == "sendable" || name == "summary" || name == "pure" || name == "test" ||
+         name == "extern" || name == "trusted" || name == "thread_safe" ||
+         name == "main_thread_only" || name == "layout" || name == "packed" || name == "align";
 }
 
 bool isSingleTypeReturnCandidate(const Transform &transform) {

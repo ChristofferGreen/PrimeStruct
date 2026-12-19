@@ -112,6 +112,26 @@ main() {
   CHECK(has(result.out, "pass /in_range (100 trials, seed 1)\n"));
 }
 
+TEST_CASE("a require joined with && narrows the inputs of a property") {
+  const std::string path = writeSource("property_and/app.prime", R"(import /std/test/*
+
+[test require(n > 0 && n < 10 && !(n == 5)) effects(none)]
+in_range([i32] n) {
+  check(n >= 1)
+  check(n <= 9)
+  check(n != 5)
+}
+
+[i32 effects(none)]
+main() {
+  return(0)
+}
+)");
+  const RunResult result = runProperty(path);
+  CHECK(result.exitCode == 0);
+  CHECK(has(result.out, "pass /in_range (100 trials, seed 1)\n"));
+}
+
 TEST_CASE("a require no input satisfies fails the property") {
   const std::string path = writeSource("property_nothing/app.prime", R"(import /std/test/*
 

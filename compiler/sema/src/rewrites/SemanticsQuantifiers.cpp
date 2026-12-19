@@ -232,6 +232,13 @@ makeContractCheckDefinition(const Definition &def, const ContractClause &clause,
   return check;
 }
 
+// A clause that is a boolean combination (`a && b`, `a || b`, `!a`) is an expression too: the comparison grammar of
+// `require` and `ensure` takes one comparison, and the combination is checked by a generated function.
+bool isBooleanCombination(const Expr &expr) {
+  return expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
+         (expr.name() == "and" || expr.name() == "or" || expr.name() == "not");
+}
+
 // Moves the `require(...)` and `ensure(...)` arguments that are expressions out of the transforms of a definition:
 // each is parsed, its quantifiers and implications are rewritten, and it becomes a generated check function
 // (`ContractClause`) that every later pass and backend sees as a plain definition. A comparison stays text in the
@@ -253,7 +260,7 @@ bool extractContractClauses(Definition &def,
       Expr parsed;
       std::string parseError;
       if (!parser.parseExpression(parsed, def.namespacePrefix, parseError) ||
-          !holdsQuantifierOrImplication(parsed)) {
+          !(holdsQuantifierOrImplication(parsed) || isBooleanCombination(parsed))) {
         kept.push_back(argument);
         continue;
       }

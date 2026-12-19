@@ -536,6 +536,12 @@ void narrowByRequirements(const Definition &test, std::vector<PropertyParameter>
       narrow(parameters, argument);
     }
   }
+  // A clause that joins comparisons (`n > 0 && n < 10`) is a generated check function; its text is the clause.
+  for (const ContractClause &clause : test.contractClauses) {
+    if (!clause.postcondition) {
+      narrow(parameters, clause.text);
+    }
+  }
 }
 
 std::string generateEntrySource(const Definition &test,

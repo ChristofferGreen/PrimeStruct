@@ -955,7 +955,7 @@ finds_max([vector<i32>] values) {
 }
 ```
 
-`require(...)` on the test is its precondition: a comparison of a parameter with an integer literal (several, comma-separated)
+`require(...)` on the test is its precondition: a comparison of a parameter with an integer literal (several, comma-separated or joined with `&&`)
 also narrows the range the generator draws that parameter from, and an input the precondition still rejects is
 discarded and replaced (up to ten draws per trial; a test no input satisfies fails with a message that says so). The
 generator is deterministic (splitmix64, seeded from `--test-seed <n>`, default 1, the test path and the trial number):

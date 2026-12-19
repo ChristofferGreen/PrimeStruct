@@ -343,7 +343,8 @@ for(
   `high` is read once; `k` takes the type of `low` and is read-only in the predicate by convention. `a -> b` is
   implication (`!a || b`, `b` runs only when `a` holds), binds looser than `||` and tighter than assignment, and groups
   to the right. A value block may hold a `for`/`while`/`loop`/`repeat` statement before its value, which the rewrite
-  relies on. A `require(...)` or `ensure(...)` clause may hold a quantifier or `->`: the clause is then a `bool`
+  relies on. A `require(...)` or `ensure(...)` clause may hold a quantifier or `->`, or be a boolean combination (`a && b`, `a || b`,
+  `!a`) of comparisons: the clause is then a `bool`
   expression over the parameters (and `result`, in `ensure`), and semantics moves it into a generated function
   `<definition>__require_clause_N` / `<definition>__ensure_clause_N` that takes those names and has `effects(none)`, so
   a clause that is not `bool` or calls a function with effects is a semantic error reported on that function and the
