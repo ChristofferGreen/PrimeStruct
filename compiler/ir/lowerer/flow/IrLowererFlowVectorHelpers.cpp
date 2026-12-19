@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
@@ -11,7 +12,8 @@ bool emitVectorDestroySlot(
     const Definition *destroyHelper,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::string &error) {
   if (destroyHelper == nullptr) {
     return true;
@@ -49,7 +51,8 @@ bool emitVectorMoveSlot(
     const Definition *moveHelper,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::string &error) {
   if (indexKind != LocalInfo::ValueKind::Int32 &&
       indexKind != LocalInfo::ValueKind::Int64 &&

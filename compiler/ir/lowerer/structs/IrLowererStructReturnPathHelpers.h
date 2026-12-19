@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -38,7 +39,7 @@ std::string inferStructReturnPathFromDefinition(
     const std::unordered_map<std::string, const Definition *> &defMap);
 
 std::string inferStructReturnPathFromExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,

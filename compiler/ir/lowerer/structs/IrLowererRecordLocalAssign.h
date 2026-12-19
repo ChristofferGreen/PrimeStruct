@@ -6,6 +6,7 @@
 // (docs/spec/value-lifecycle.md, Copies).
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -18,7 +19,7 @@ namespace primec::ir_lowerer {
 bool emitAssignToRecordLocal(ConversionsAndCallsOperatorContext &context,
                              int32_t recordAddressLocal,
                              const std::string &structPath,
-                             const Expr &rhsExpr,
+                             const HirExprView &rhsExpr,
                              int32_t destDropFlagLocal,
                              bool requireMatchingStruct);
 

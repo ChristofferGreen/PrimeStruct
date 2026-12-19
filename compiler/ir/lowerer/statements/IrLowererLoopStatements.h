@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -21,9 +22,9 @@ namespace primec::ir_lowerer {
 struct LoopStatementServices {
   IrFunction &function;
   std::string &error;
-  std::function<bool(const Expr &, const LocalMap &)> emitExpr;
-  std::function<bool(const Expr &, const LocalMap &)> emitScopedValueExpr;
-  std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> inferExprKind;
+  std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
+  std::function<bool(const HirExprView &, const LocalMap &)> emitScopedValueExpr;
+  std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> inferExprKind;
   std::function<int32_t()> allocTempLocal;
   std::function<void()> emitLoopCountNegative;
   std::function<void()> pushFileScope;
@@ -34,34 +35,34 @@ struct LoopStatementServices {
   int32_t &nextLocal;
   const CallResolutionAdapters &callResolutionAdapters;
   LowerReturnEmitInlineContext *const &activeInlineContext;
-  std::function<bool(const Expr &)> isBindingMutable;
-  std::function<LocalInfo::Kind(const Expr &)> bindingKind;
-  std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)> bindingValueKind;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
-  std::function<void(const Expr &, LocalInfo &)> applyStructArrayInfo;
-  std::function<void(const Expr &, LocalInfo &)> applyStructValueInfo;
+  std::function<bool(const HirExprView &)> isBindingMutable;
+  std::function<LocalInfo::Kind(const HirExprView &)> bindingKind;
+  std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)> bindingValueKind;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
+  std::function<void(const HirExprView &, LocalInfo &)> applyStructArrayInfo;
+  std::function<void(const HirExprView &, LocalInfo &)> applyStructValueInfo;
 };
 
 // Each rule returns no value when the statement is not the loop it handles, true when it emitted the loop and false
 // when emitting failed (`error` set).
 
 // `loop(count) { body }`: runs the body `count` times, `count` an integer.
-std::optional<bool> tryEmitLoopStatement(const Expr &stmt,
+std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
                                          const LocalMap &localsIn,
                                          const LoopStatementServices &services);
 
 // `while(condition) { body }`: each iteration's body is its own scope.
-std::optional<bool> tryEmitWhileStatement(const Expr &stmt,
+std::optional<bool> tryEmitWhileStatement(const HirExprView &stmt,
                                           const LocalMap &localsIn,
                                           const LoopStatementServices &services);
 
 // `for(init condition step) { body }`: the init (and a binding the condition declares) lives in a scope of the loop.
-std::optional<bool> tryEmitForStatement(const Expr &stmt,
+std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
                                         const LocalMap &localsIn,
                                         const LoopStatementServices &services);
 
 // `repeat(count) { body }`: like `loop`, and the count may be a bool.
-std::optional<bool> tryEmitRepeatStatement(const Expr &stmt,
+std::optional<bool> tryEmitRepeatStatement(const HirExprView &stmt,
                                            const LocalMap &localsIn,
                                            const LoopStatementServices &services);
 

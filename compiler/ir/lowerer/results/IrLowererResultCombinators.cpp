@@ -1,4 +1,5 @@
 #include "results/IrLowererResultCombinators.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <vector>
 
@@ -18,7 +19,7 @@ EmitInstructionFn instructionEmitter(const ResultCombinatorServices &s) {
   return [&s](IrOpcode op, uint64_t imm) { instructionsOf(s).push_back({op, imm}); };
 }
 
-bool isResultCall(const Expr &callExpr, const char *name, size_t argCount) {
+bool isResultCall(const HirExprView &callExpr, const char *name, size_t argCount) {
   return callExpr.kind() == Expr::Kind::Call && callExpr.name() == name &&
          callExpr.args().size() == argCount && callExpr.args().front().kind() == Expr::Kind::Name &&
          callExpr.args().front().name() == "Result";
@@ -34,7 +35,7 @@ bool supportsPackedValue(const ResultCombinatorServices &s, const ResultExprInfo
 // The value of a packed Result's lambda is stored as one packed payload: a struct payload is its address, whose
 // packed field is loaded.
 bool emitPackedResultValueExpr(const ResultCombinatorServices &s,
-                               const Expr &valueExpr,
+                               const HirExprView &valueExpr,
                                const LocalMap &valueLocals,
                                const std::string &builtinName) {
   auto &instructions = instructionsOf(s);
@@ -79,7 +80,7 @@ bool emitPackedResultValueExpr(const ResultCombinatorServices &s,
 
 // The statements of a Result lambda's body are emitted; the value is its final expression or its final `return`.
 bool resolveResultLambdaValueExpr(const ResultCombinatorServices &s,
-                                  const Expr &lambdaExpr,
+                                  const HirExprView &lambdaExpr,
                                   LocalMap &lambdaLocals,
                                   const std::string &builtinName,
                                   const Expr *&mappedValueExprOut) {
@@ -211,7 +212,7 @@ size_t emitErrorBranch(const ResultCombinatorServices &s,
 
 // Evaluates `resultExpr` into a fresh local.
 bool emitResultIntoLocal(const ResultCombinatorServices &s,
-                         const Expr &resultExpr,
+                         const HirExprView &resultExpr,
                          const LocalMap &locals,
                          int32_t &resultLocalOut) {
   if (!s.emitExpr(resultExpr, locals)) {
@@ -224,7 +225,7 @@ bool emitResultIntoLocal(const ResultCombinatorServices &s,
 
 // The Result argument of a one-Result combinator: it must be a value Result a packed payload can carry.
 bool resolveSourceResult(const ResultCombinatorServices &s,
-                         const Expr &callExpr,
+                         const HirExprView &callExpr,
                          const LocalMap &callLocals,
                          const std::string &builtinName,
                          ResultExprInfo &sourceInfo) {
@@ -246,7 +247,7 @@ bool resolveSourceResult(const ResultCombinatorServices &s,
 }
 
 bool checkLambdaShape(const ResultCombinatorServices &s,
-                      const Expr &lambdaExpr,
+                      const HirExprView &lambdaExpr,
                       const std::string &builtinName,
                       size_t parameterCount,
                       const char *parameterWord) {
@@ -275,7 +276,7 @@ struct SingleResultLambda {
 };
 
 bool beginSingleResultLambda(const ResultCombinatorServices &s,
-                             const Expr &callExpr,
+                             const HirExprView &callExpr,
                              const LocalMap &callLocals,
                              const std::string &builtinName,
                              SingleResultLambda &out) {
@@ -283,7 +284,7 @@ bool beginSingleResultLambda(const ResultCombinatorServices &s,
   if (!resolveSourceResult(s, callExpr, callLocals, builtinName, sourceInfo)) {
     return false;
   }
-  out.lambdaExpr = &callExpr.args()[2];
+  out.lambdaExpr = &callExpr.args()[2].asExpr();
   if (!checkLambdaShape(s, *out.lambdaExpr, builtinName, 1, "single")) {
     return false;
   }
@@ -320,7 +321,7 @@ void finishWithErrorPassthrough(const ResultCombinatorServices &s,
 
 // `Result.map(result, [value] ...)`: the lambda's value is packed into a Result of the new value.
 RuleResult tryEmitResultMap(const ResultCombinatorServices &s,
-                            const Expr &callExpr,
+                            const HirExprView &callExpr,
                             const LocalMap &callLocals) {
   if (!isResultCall(callExpr, "map", 3)) {
     return std::nullopt;
@@ -343,7 +344,7 @@ RuleResult tryEmitResultMap(const ResultCombinatorServices &s,
 
 // `Result.and_then(result, [value] ...)`: the lambda returns a Result, which is the call's value.
 RuleResult tryEmitResultAndThen(const ResultCombinatorServices &s,
-                                const Expr &callExpr,
+                                const HirExprView &callExpr,
                                 const LocalMap &callLocals) {
   if (!isResultCall(callExpr, "and_then", 3)) {
     return std::nullopt;
@@ -376,7 +377,7 @@ RuleResult tryEmitResultAndThen(const ResultCombinatorServices &s,
 }
 
 bool resolveMap2Sources(const ResultCombinatorServices &s,
-                        const Expr &callExpr,
+                        const HirExprView &callExpr,
                         const LocalMap &callLocals,
                         ResultExprInfo &leftInfo,
                         ResultExprInfo &rightInfo) {
@@ -404,7 +405,7 @@ bool resolveMap2Sources(const ResultCombinatorServices &s,
 
 // `Result.map2(left, right, [a, b] ...)`: both Results are tested in order, and the first error is the call's value.
 RuleResult tryEmitResultMap2(const ResultCombinatorServices &s,
-                             const Expr &callExpr,
+                             const HirExprView &callExpr,
                              const LocalMap &callLocals) {
   if (!isResultCall(callExpr, "map2", 4)) {
     return std::nullopt;
@@ -480,9 +481,10 @@ RuleResult tryEmitResultMap2(const ResultCombinatorServices &s,
 } // namespace
 
 std::optional<bool> tryEmitResultCombinatorCall(const ResultCombinatorServices &services,
-                                                const Expr &expr,
+                                                const HirExprView &expr,
                                                 const LocalMap &localsIn) {
-  using Rule = RuleResult (*)(const ResultCombinatorServices &, const Expr &, const LocalMap &);
+  using Rule =
+      RuleResult (*)(const ResultCombinatorServices &, const HirExprView &, const LocalMap &);
   static constexpr Rule Rules[] = {tryEmitResultMap, tryEmitResultAndThen, tryEmitResultMap2};
   for (const Rule rule : Rules) {
     if (const RuleResult result = rule(services, expr, localsIn); result.has_value()) {

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirBindingTypes.h"
+#include "core/IrLowererHirExprView.h"
 #include "emit/IrLowererLowerEmitExprPrintArg.h"
 
 #include "access/IrLowererCountAccessHelpers.h"
@@ -9,14 +10,13 @@
 
 namespace primec::ir_lowerer {
 
-bool emitPrintArgImpl(
-    LowerSetupStageState &setupStageIn,
-    LowerReturnEmitStageState &stateOutIn,
-    const CallResolutionAdapters &callResolutionAdaptersIn,
-    const Expr &arg,
-    const LocalMap &localsIn,
-    const PrintBuiltin &builtin,
-    std::string &error) {
+bool emitPrintArgImpl(LowerSetupStageState &setupStageIn,
+                      LowerReturnEmitStageState &stateOutIn,
+                      const CallResolutionAdapters &callResolutionAdaptersIn,
+                      const HirExprView &arg,
+                      const LocalMap &localsIn,
+                      const PrintBuiltin &builtin,
+                      std::string &error) {
   IrFunction &function = setupStageIn.function;
   const ExprStringFn &resolveExprPath = callResolutionAdaptersIn.resolveExprPath;
   const auto &inferExprKind = setupStageIn.inferenceSetupBootstrap.inferExprKind;
@@ -33,7 +33,7 @@ bool emitPrintArgImpl(
       setupStageIn.setupLocalsOrchestration.entryCountAccessSetup.classifiers.isEntryArgsName;
 
   uint64_t flags = encodePrintFlags(builtin.newline, builtin.target == PrintTarget::Err);
-  auto isEntryArgsPrintTarget = [&](const Expr &target) {
+  auto isEntryArgsPrintTarget = [&](const HirExprView &target) {
     if (isEntryArgsName(target, localsIn)) {
       return true;
     }

@@ -1,4 +1,5 @@
 #include "bindings/IrLowererBindingLocalInfo.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <functional>
 #include <string>
@@ -107,14 +108,14 @@ bool inferResultFromInitializer(const BindingLocalInfoInput &in,
     if (resolveResultExprInfoFromLocals(
             init,
             localsIn,
-            [&](const Expr &callExpr, const LocalMap &callLocals) {
+            [&](const HirExprView &callExpr, const LocalMap &callLocals) {
               return resolveMethodCallDefinition(callExpr, callLocals);
             },
-            [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+            [&](const HirExprView &callExpr) { return resolveDefinitionCall(callExpr); },
             [&](const std::string &path, ReturnInfo &infoOut) {
               return getReturnInfo(path, infoOut);
             },
-            [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+            [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
               return inferExprKind(valueExpr, valueLocals);
             },
             inferredResultInfo,
@@ -176,14 +177,14 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
   if (!resolveResultExprInfoFromLocals(
           init.args().front(),
           localsIn,
-          [&](const Expr &callExpr, const LocalMap &callLocals) {
+          [&](const HirExprView &callExpr, const LocalMap &callLocals) {
             return resolveMethodCallDefinition(callExpr, callLocals);
           },
-          [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+          [&](const HirExprView &callExpr) { return resolveDefinitionCall(callExpr); },
           [&](const std::string &path, ReturnInfo &infoOut) {
             return getReturnInfo(path, infoOut);
           },
-          [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+          [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
             return inferExprKind(valueExpr, valueLocals);
           },
           inferredTryResultInfo,
@@ -249,7 +250,7 @@ void applySpecializedWrappedMapBindingInfo(const BindingLocalInfoInput &in,
     LocalInfo::ValueKind valueKind = LocalInfo::ValueKind::Unknown;
     if (!ir_lowerer::resolveSpecializedExperimentalMapTypeKindsForBindingType(
             targetType,
-            [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+            [&](const HirExprView &callExpr) { return resolveDefinitionCall(callExpr); },
             keyKind,
             valueKind)) {
       continue;
@@ -378,8 +379,8 @@ void inferPointerInfoStructType(const BindingLocalInfoInput &in,
   const LocalMap &localsIn = in.localsIn;
   if ((info.kind == LocalInfo::Kind::Pointer || info.kind == LocalInfo::Kind::Reference) &&
       info.structTypeName.empty()) {
-    std::function<std::string(const Expr &)> inferPointerStructType =
-        [&](const Expr &exprIn) -> std::string {
+    std::function<std::string(const HirExprView &)> inferPointerStructType =
+        [&](const HirExprView &exprIn) -> std::string {
       if (exprIn.kind() == Expr::Kind::Name) {
         auto localIt = localsIn.find(exprIn.name());
         if (localIt == localsIn.end()) {

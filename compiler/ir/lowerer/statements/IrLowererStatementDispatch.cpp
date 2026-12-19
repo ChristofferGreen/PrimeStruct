@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementDispatch.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
 #include <algorithm>
@@ -25,11 +26,13 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-using StatementRule = std::optional<bool> (*)(const StatementServices &, const Expr &, LocalMap &);
+using StatementRule = std::optional<bool> (*)(const StatementServices &,
+                                              const HirExprView &,
+                                              LocalMap &);
 
 // A string literal statement has no value to lower.
 std::optional<bool>
-tryRejectStringLiteralStatement(const StatementServices &s, const Expr &stmt, LocalMap &) {
+tryRejectStringLiteralStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &) {
   if (!stmt.isBinding && stmt.kind() == Expr::Kind::StringLiteral) {
     s.error = "native backend does not support string literal statements";
     return false;
@@ -38,7 +41,7 @@ tryRejectStringLiteralStatement(const StatementServices &s, const Expr &stmt, Lo
 }
 
 std::optional<bool>
-tryLowerLoopStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryLowerLoopStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   for (const auto &loopRule : {&tryEmitLoopStatement,
                                &tryEmitWhileStatement,
                                &tryEmitForStatement,
@@ -51,14 +54,15 @@ tryLowerLoopStatement(const StatementServices &s, const Expr &stmt, LocalMap &lo
   return std::nullopt;
 }
 
-std::optional<bool>
-tryLowerExpressionStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+std::optional<bool> tryLowerExpressionStatement(const StatementServices &s,
+                                                const HirExprView &stmt,
+                                                LocalMap &localsIn) {
   return tryEmitExprStatement(s.exprStatementServices, stmt, localsIn);
 }
 
 } // namespace
 
-bool lowerStatement(const StatementServices &s, const Expr &stmtInput, LocalMap &localsIn) {
+bool lowerStatement(const StatementServices &s, const HirExprView &stmtInput, LocalMap &localsIn) {
   Expr normalizedStmt = stmtInput;
   canonicalizeExplicitBuiltinKeyValueHelpers(s, normalizedStmt);
   const Expr &stmt = normalizedStmt;
@@ -81,7 +85,7 @@ bool lowerStatement(const StatementServices &s, const Expr &stmtInput, LocalMap 
 }
 
 bool emitStatementWithTemporaries(const StatementServices &s,
-                                  const Expr &stmt,
+                                  const HirExprView &stmt,
                                   LocalMap &localsIn) {
   const size_t firstTemporary = s.setupStage.statementTemporaryDrops.size();
   const size_t firstInstruction = s.function.instructions.size();

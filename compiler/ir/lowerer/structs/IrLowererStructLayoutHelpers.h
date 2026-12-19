@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -70,19 +71,19 @@ bool appendProgramStructLayouts(
     const std::function<bool(const Definition &, IrStructLayout &)> &computeStructLayout,
     std::vector<IrStructLayout> &layoutsOut,
     std::string &errorOut);
-bool appendStructLayoutField(const std::string &structPath,
-                             const Expr &fieldExpr,
-                             const LayoutFieldBinding &binding,
-                             const std::function<bool(const LayoutFieldBinding &,
-                                                      BindingTypeLayout &,
-                                                      std::string &)> &resolveTypeLayout,
-                             uint32_t &offsetInOut,
-                             uint32_t &structAlignmentInOut,
-                             IrStructLayout &layoutOut,
-                             std::string &errorOut);
+bool appendStructLayoutField(
+    const std::string &structPath,
+    const HirExprView &fieldExpr,
+    const LayoutFieldBinding &binding,
+    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)>
+        &resolveTypeLayout,
+    uint32_t &offsetInOut,
+    uint32_t &structAlignmentInOut,
+    IrStructLayout &layoutOut,
+    std::string &errorOut);
 bool isLayoutQualifierName(const std::string &name);
-IrStructFieldCategory fieldCategory(const Expr &expr);
-IrStructVisibility fieldVisibility(const Expr &expr);
-bool isStaticField(const Expr &expr);
+IrStructFieldCategory fieldCategory(const HirExprView &expr);
+IrStructVisibility fieldVisibility(const HirExprView &expr);
+bool isStaticField(const HirExprView &expr);
 
 } // namespace primec::ir_lowerer

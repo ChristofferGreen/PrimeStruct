@@ -1,9 +1,10 @@
 #include "pipeline/IrLowererLowerStatementsEntryStatementStep.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
 bool runLowerStatementsEntryStatementStep(const LowerStatementsEntryStatementStepInput &input,
-                                          const Expr &stmt,
+                                          const HirExprView &stmt,
                                           std::string &errorOut) {
   if (input.function == nullptr) {
     errorOut = "native backend missing statements entry-statement step dependency: function";

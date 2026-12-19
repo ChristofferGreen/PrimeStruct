@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <memory>
 #include <optional>
@@ -103,7 +104,7 @@ struct LocalInfo {
 
 // The slot kind of an integer literal: `i8`, `i16` and `u16` literals live in an `i32` slot and `u32` in an `i64` slot,
 // the same slots their bindings use.
-inline LocalInfo::ValueKind integerLiteralValueKind(const Expr &expr) {
+inline LocalInfo::ValueKind integerLiteralValueKind(const HirExprView &expr) {
   if (expr.isUnsigned) {
     if (expr.intWidth == 8) {
       return LocalInfo::ValueKind::UInt8;
@@ -169,9 +170,10 @@ using InferredVectorResults = std::unordered_map<std::string, std::string>;
 
 // Canonical lowerer callback aliases for signatures that mention LocalMap or
 // LocalInfo; the Expr-only ones live in primec/support/CallbackTypes.h.
-using ExprLocalsPredicateFn = std::function<bool(const Expr &, const LocalMap &)>;
-using ExprLocalInfoVisitorFn = std::function<void(const Expr &, LocalInfo &)>;
-using ExprLocalsValueKindFn = std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)>;
+using ExprLocalsPredicateFn = std::function<bool(const HirExprView &, const LocalMap &)>;
+using ExprLocalInfoVisitorFn = std::function<void(const HirExprView &, LocalInfo &)>;
+using ExprLocalsValueKindFn =
+    std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)>;
 using EmitInstructionFn = std::function<void(IrOpcode, uint64_t)>;
 using PatchInstructionImmFn = std::function<void(size_t, uint64_t)>;
 

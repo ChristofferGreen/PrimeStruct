@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementCallHelpers.h"
 
@@ -35,7 +36,7 @@ std::string resolveVectorSurfaceImplementationPath(std::string_view memberName) 
   return {};
 }
 
-std::string resolveStatementCallPathWithoutFallbackProbes(const Expr &expr) {
+std::string resolveStatementCallPathWithoutFallbackProbes(const HirExprView &expr) {
   if (!expr.name().empty() && expr.name().front() == '/') {
     return expr.name();
   }
@@ -49,7 +50,7 @@ std::string resolveStatementCallPathWithoutFallbackProbes(const Expr &expr) {
   return expr.name();
 }
 
-bool isFreeMemoryIntrinsicCall(const Expr &expr) {
+bool isFreeMemoryIntrinsicCall(const HirExprView &expr) {
   std::string builtinName;
   return expr.kind() == Expr::Kind::Call && getBuiltinMemoryName(expr, builtinName) &&
          builtinName == "free";
@@ -82,9 +83,8 @@ static bool isStatementSoaVectorTypeText(const std::string &typeText) {
   return normalizeCollectionBindingTypeName(normalizedTypeText) == "soa";
 }
 
-static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
-    const Expr &receiverExpr,
-    bool &hasSemanticSoaVectorFactOut) {
+static bool resolveStatementSoaVectorReceiverFromSemanticFacts(const HirExprView &receiverExpr,
+                                                               bool &hasSemanticSoaVectorFactOut) {
   hasSemanticSoaVectorFactOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return false;
@@ -136,7 +136,7 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
   return false;
 }
 
-static bool isSoaVectorTargetExpr(const Expr &expr, const LocalMap &localsIn) {
+static bool isSoaVectorTargetExpr(const HirExprView &expr, const LocalMap &localsIn) {
   bool hasSemanticSoaVectorFact = false;
   if (resolveStatementSoaVectorReceiverFromSemanticFacts(expr,
                                                          hasSemanticSoaVectorFact)) {
@@ -200,9 +200,7 @@ static std::optional<LocalInfo::ValueKind> resolveBufferElementKindFromTypeText(
 }
 
 static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSemanticFacts(
-    const Expr &bufferExpr,
-    bool allowWrappedBuffer,
-    bool &hasSemanticBufferFactOut) {
+    const HirExprView &bufferExpr, bool allowWrappedBuffer, bool &hasSemanticBufferFactOut) {
   hasSemanticBufferFactOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return std::nullopt;
@@ -254,7 +252,7 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSem
 }
 
 static std::optional<LocalInfo::ValueKind>
-resolveBufferTargetElementKind(const Expr &bufferExpr, const LocalMap &localsIn) {
+resolveBufferTargetElementKind(const HirExprView &bufferExpr, const LocalMap &localsIn) {
   bool hasSemanticBufferFact = false;
   if (const auto semanticKind =
           resolveBufferTargetElementKindFromSemanticFacts(bufferExpr, false, hasSemanticBufferFact);
@@ -311,9 +309,8 @@ resolveBufferTargetElementKind(const Expr &bufferExpr, const LocalMap &localsIn)
   return std::nullopt;
 }
 
-static std::optional<LocalInfo::ValueKind> resolveStatementValueKindFromSemanticFacts(
-    const Expr &expr,
-    bool &hasSemanticValueFactOut) {
+static std::optional<LocalInfo::ValueKind>
+resolveStatementValueKindFromSemanticFacts(const HirExprView &expr, bool &hasSemanticValueFactOut) {
   hasSemanticValueFactOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return std::nullopt;
@@ -358,10 +355,10 @@ static std::optional<LocalInfo::ValueKind> resolveStatementValueKindFromSemantic
 } // namespace
 
 BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
@@ -419,14 +416,14 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
 }
 
 DispatchStatementEmitResult tryEmitDispatchStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
-    const std::function<std::string(const Expr &)> &resolveExprPath,
+    const std::function<std::string(const HirExprView &)> &resolveExprPath,
     const std::function<const Definition *(const std::string &)> &findDefinitionByPath,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
@@ -596,17 +593,17 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
 }
 
 DirectCallStatementEmitResult tryEmitDirectCallStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     std::vector<IrInstruction> &instructions,
@@ -624,7 +621,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     return true;
   };
 
-  auto resolveDefinitionPathAsDirectCall = [&](const Expr &callExpr,
+  auto resolveDefinitionPathAsDirectCall = [&](const HirExprView &callExpr,
                                                const std::string &path) -> const Definition * {
     if (path.empty()) {
       return nullptr;
@@ -646,7 +643,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
            candidatePath.find('/', basePath.size() + markerSize) ==
                std::string::npos;
   };
-  auto resolveGeneratedDefinitionPath = [&](const Expr &callExpr,
+  auto resolveGeneratedDefinitionPath = [&](const HirExprView &callExpr,
                                             const std::string &basePath) -> const Definition * {
     if (const Definition *callee =
             resolveDefinitionPathAsDirectCall(callExpr, basePath);
@@ -671,9 +668,9 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     return nullptr;
   };
 
-  auto resolveDirectStatementDefinition =
-      [&](const Expr &callExpr,
-          std::optional<const Definition *> precomputedCallee = std::nullopt) -> const Definition * {
+  auto resolveDirectStatementDefinition = [&](const HirExprView &callExpr,
+                                              std::optional<const Definition *> precomputedCallee =
+                                                  std::nullopt) -> const Definition * {
     if (const Definition *callee =
             precomputedCallee.has_value() ? *precomputedCallee : resolveDefinitionCall(callExpr);
         callee != nullptr) {
@@ -711,7 +708,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     }
     return nullptr;
   };
-  auto resolveMethodStatementDefinition = [&](const Expr &callExpr) -> const Definition * {
+  auto resolveMethodStatementDefinition = [&](const HirExprView &callExpr) -> const Definition * {
     if (const Definition *callee = resolveMethodCallDefinition(callExpr, localsIn);
         callee != nullptr) {
       return callee;
@@ -723,7 +720,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     return resolveGeneratedDefinitionPath(callExpr, resolvedTarget);
   };
 
-  auto emitVectorHeaderFieldAddress = [&](const Expr &receiver, int32_t slotOffset) {
+  auto emitVectorHeaderFieldAddress = [&](const HirExprView &receiver, int32_t slotOffset) {
     if (receiver.kind() == Expr::Kind::Name) {
       auto localIt = localsIn.find(receiver.name());
       if (localIt != localsIn.end() &&
@@ -743,7 +740,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     }
     return true;
   };
-  auto emitVectorHeaderFieldLoad = [&](const Expr &receiver, int32_t slotOffset) {
+  auto emitVectorHeaderFieldLoad = [&](const HirExprView &receiver, int32_t slotOffset) {
     if (!emitVectorHeaderFieldAddress(receiver, slotOffset)) {
       return false;
     }
@@ -999,17 +996,17 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
 }
 
 DirectCallStatementEmitResult tryEmitDirectCallStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCall,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
@@ -1030,9 +1027,9 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
 }
 
 AssignOrExprStatementEmitResult emitAssignOrExprStatementWithPop(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     std::vector<IrInstruction> &instructions) {
   if (stmt.kind() == Expr::Kind::Call && isSimpleCallName(stmt, "assign")) {
     if (!emitExpr(stmt, localsIn)) {

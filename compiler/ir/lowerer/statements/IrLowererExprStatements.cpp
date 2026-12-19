@@ -1,4 +1,5 @@
 #include "statements/IrLowererExprStatements.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "flow/IrLowererFlowHelpers.h"
@@ -25,7 +26,7 @@ std::vector<IrInstruction> &instructionsOf(const ExprStatementServices &s) {
 
 // Emits `bodyStmts` in a scope of their own, whose hidden locals are destroyed when it ends.
 bool emitScopedBody(const ExprStatementServices &s,
-                    const std::vector<Expr> &bodyStmts,
+                    const HirExprViewRange &bodyStmts,
                     const LocalMap &localsIn) {
   s.pushFileScope();
   LocalMap blockLocals = localsIn;
@@ -41,7 +42,7 @@ bool emitScopedBody(const ExprStatementServices &s,
 
 // A block statement `name() { ... }` that is not a definition: it inherits the `on_error` handler in force, and its
 // own `on_error` overrides it for the block and what is nested in it.
-RuleResult tryBlock(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult tryBlock(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call || !isBlockCall(stmt) || !stmt.hasBodyArguments ||
       s.resolveDefinitionCall(stmt) != nullptr) {
     return std::nullopt;
@@ -71,7 +72,8 @@ RuleResult tryBlock(const ExprStatementServices &s, const Expr &stmt, LocalMap &
 
 // A call that carries a body (`f(x) { ... }` that is not a block): the call is emitted without it, its result
 // dropped, and the body's statements run in a scope of their own.
-RuleResult tryCallWithBody(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult
+tryCallWithBody(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call ||
       !((stmt.hasBodyArguments || !stmt.bodyArguments().empty()) && !isBlockCall(stmt))) {
     return std::nullopt;
@@ -106,7 +108,7 @@ RuleResult tryCallWithBody(const ExprStatementServices &s, const Expr &stmt, Loc
 
 // A call to a member of the vector backing record is emitted inline and its result dropped.
 RuleResult
-tryVectorBackingCall(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryVectorBackingCall(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call || stmt.isMethodCall ||
       stmt.name().rfind(vectorBackingMemberRoot(), 0) != 0) {
     return std::nullopt;
@@ -127,8 +129,9 @@ tryVectorBackingCall(const ExprStatementServices &s, const Expr &stmt, LocalMap 
 }
 
 // A discarded returned array is freed at the end of its statement.
-RuleResult
-tryDiscardedReturnedArray(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult tryDiscardedReturnedArray(const ExprStatementServices &s,
+                                     const HirExprView &stmt,
+                                     LocalMap &localsIn) {
   bool lowered = false;
   if (stmt.kind() == Expr::Kind::Call && !stmt.isMethodCall && !stmt.isFieldAccess &&
       bindDiscardedReturnedArray(s.returnedArrayHoistInput, localsIn, stmt, lowered)) {
@@ -139,7 +142,7 @@ tryDiscardedReturnedArray(const ExprStatementServices &s, const Expr &stmt, Loca
 
 // A discarded owning struct result (a call whose value nobody binds) is destroyed at the end of its statement.
 RuleResult
-tryDiscardedStruct(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryDiscardedStruct(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call) {
     return std::nullopt;
   }
@@ -167,7 +170,8 @@ tryDiscardedStruct(const ExprStatementServices &s, const Expr &stmt, LocalMap &l
 }
 
 // A discarded sum result destroys its active payload at the end of its statement.
-RuleResult tryDiscardedSum(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+RuleResult
+tryDiscardedSum(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call) {
     return std::nullopt;
   }
@@ -186,12 +190,13 @@ RuleResult tryDiscardedSum(const ExprStatementServices &s, const Expr &stmt, Loc
 
 // The element type text and its namespace of the fresh builtin vector `stmt` makes (`vector<T>(...)`, or a
 // definition or method returning one).
-void discardedVectorElement(const ExprStatementServices &s,
-                            const Expr &stmt,
-                            const std::function<const Definition *(const Expr &)> &resolveCallee,
-                            const Definition *vectorMethod,
-                            std::string &elementTextOut,
-                            std::string &elementNamespaceOut) {
+void discardedVectorElement(
+    const ExprStatementServices &s,
+    const HirExprView &stmt,
+    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
+    const Definition *vectorMethod,
+    std::string &elementTextOut,
+    std::string &elementNamespaceOut) {
   elementNamespaceOut = stmt.namespacePrefix();
   std::string collectionName;
   if (vectorMethod == nullptr && getBuiltinCollectionName(stmt, collectionName) &&
@@ -259,7 +264,7 @@ void discardedVectorElementStruct(const ExprStatementServices &s,
 
 // A discarded fresh builtin vector frees its buffer and destroys its elements at the end of its statement.
 RuleResult
-tryDiscardedVector(const ExprStatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryDiscardedVector(const ExprStatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (stmt.kind() != Expr::Kind::Call) {
     return std::nullopt;
   }
@@ -292,7 +297,7 @@ tryDiscardedVector(const ExprStatementServices &s, const Expr &stmt, LocalMap &l
   return s.emitBuiltinVectorDrop(entry);
 }
 
-using Rule = RuleResult (*)(const ExprStatementServices &, const Expr &, LocalMap &);
+using Rule = RuleResult (*)(const ExprStatementServices &, const HirExprView &, LocalMap &);
 
 constexpr Rule Rules[] = {tryBlock,
                           tryCallWithBody,
@@ -304,8 +309,9 @@ constexpr Rule Rules[] = {tryBlock,
 
 } // namespace
 
-std::optional<bool>
-tryEmitExprStatement(const ExprStatementServices &services, const Expr &stmt, LocalMap &localsIn) {
+std::optional<bool> tryEmitExprStatement(const ExprStatementServices &services,
+                                         const HirExprView &stmt,
+                                         LocalMap &localsIn) {
   for (const Rule rule : Rules) {
     if (const RuleResult result = rule(services, stmt, localsIn); result.has_value()) {
       return result;

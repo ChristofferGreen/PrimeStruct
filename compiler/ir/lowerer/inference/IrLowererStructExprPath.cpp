@@ -1,4 +1,5 @@
 #include "inference/IrLowererStructExprPath.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string_view>
 
@@ -17,7 +18,7 @@ namespace {
 // The struct path of the type of the expression's HIR node (the local of a binding), "" for a type that is no struct
 // and for a construction of a map or soa (whose value the caller builds from its arguments); `hasHirTypeOut` is false
 // when the HIR in scope has no typed node for `expr`.
-std::string resolveHirExprStructPath(const Expr &expr,
+std::string resolveHirExprStructPath(const HirExprView &expr,
                                      const ResolveStructTypeNameFn &resolveStructTypeName,
                                      bool &hasHirTypeOut) {
   hasHirTypeOut = false;
@@ -65,7 +66,7 @@ std::string resolveHirExprStructPath(const Expr &expr,
   return constructsMapOrSoa ? std::string() : path;
 }
 
-std::string inferStructExprPath(const Expr &expr,
+std::string inferStructExprPath(const HirExprView &expr,
                                 const LocalMap &locals,
                                 const ResolveStructTypeNameFn &resolveStructTypeName) {
   bool hasHirType = false;
@@ -95,7 +96,7 @@ std::string inferStructExprPath(const Expr &expr,
 
 InferStructExprWithLocalsFn
 makeInferStructExprPath(const ResolveStructTypeNameFn &resolveStructTypeName) {
-  return [resolveStructTypeName](const Expr &expr, const LocalMap &locals) {
+  return [resolveStructTypeName](const HirExprView &expr, const LocalMap &locals) {
     return inferStructExprPath(expr, locals, resolveStructTypeName);
   };
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -117,9 +118,10 @@ inline bool isPackedByteVectorTarget(const ArrayVectorAccessTargetInfo &info) {
          info.elemKind == LocalInfo::ValueKind::UInt8 && info.structTypeName.empty() && info.elemSlotCount <= 1;
 }
 
-using ResolveCallCollectionPairTypeInfoFn = std::function<bool(const Expr &, CollectionPairTypeInfo &)>;
+using ResolveCallCollectionPairTypeInfoFn =
+    std::function<bool(const HirExprView &, CollectionPairTypeInfo &)>;
 using ResolveCallArrayVectorAccessTargetInfoFn =
-    std::function<bool(const Expr &, ArrayVectorAccessTargetInfo &)>;
+    std::function<bool(const HirExprView &, ArrayVectorAccessTargetInfo &)>;
 
 struct KeyValueLookupLoopLocals {
   int32_t countLocal = -1;

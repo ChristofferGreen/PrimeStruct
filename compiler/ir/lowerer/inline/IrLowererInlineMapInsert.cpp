@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "inline/IrLowererInlineMapInsert.h"
 
@@ -49,7 +50,7 @@ public:
         popInlineStack(popInlineStackIn) {
   }
 
-  static std::string extractParameterTypeName(const Expr &paramExpr) {
+  static std::string extractParameterTypeName(const HirExprView &paramExpr) {
     for (const auto &transform : paramExpr.transforms()) {
       if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
           transform.name == "static" || transform.name == "ctor_only" ||
@@ -159,7 +160,8 @@ public:
     return true;
   }
 
-  bool tryApplySemanticCollectionSpecialization(const Expr &receiverExpr, LocalInfo &infoOut) {
+  bool tryApplySemanticCollectionSpecialization(const HirExprView &receiverExpr,
+                                                LocalInfo &infoOut) {
     if (!hasHirPublishedFacts() || receiverExpr.semanticNodeId == 0) {
       return false;
     }
@@ -184,7 +186,8 @@ public:
     return true;
   }
 
-  bool tryPopulateMapKindsFromSemanticReceiver(const Expr &receiverExpr, LocalInfo &infoOut) {
+  bool tryPopulateMapKindsFromSemanticReceiver(const HirExprView &receiverExpr,
+                                               LocalInfo &infoOut) {
     if (!hasHirPublishedFacts()) {
       return false;
     }

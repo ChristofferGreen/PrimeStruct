@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -169,7 +170,7 @@ struct TaskSpawnShape {
   bool resultIsVector = false;
 };
 // The parameter's type transform (past `mut`, `copy`, `move` and the like), or null.
-const Transform *taskParameterTypeTransform(const Expr &param);
+const Transform *taskParameterTypeTransform(const HirExprView &param);
 // False with the reason in `reasonOut` when `def` cannot run as a task: a `mut`, Pointer, Reference, `string` or
 // collection parameter, or a definition the address ABI does not call.
 bool resolveTaskSpawnShape(const Definition &def,
@@ -191,8 +192,8 @@ bool isLifecycleHelperPath(const std::string &path);
 // possibly-diverging implementation.
 bool isSupportedScalarTypeName(const std::string &typeName);
 // Whether a parameter carries the `mut` transform (an out-parameter, passed by address when inlined).
-bool paramHasMutTransform(const Expr &paramExpr);
-std::string extractParameterTypeNameStatic(const Expr &paramExpr);
+bool paramHasMutTransform(const HirExprView &paramExpr);
+std::string extractParameterTypeNameStatic(const HirExprView &paramExpr);
 // The struct a definition returns by value as a real call: the declared `return<T>` names a struct (not a sum, not a
 // collection record, not a packed error struct unless `includeErrorStructs`), or empty when the result is a scalar,
 // void or not eligible. The callee moves or copies the result into a heap block and the call site moves it into a

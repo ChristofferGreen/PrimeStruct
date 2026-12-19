@@ -1,4 +1,5 @@
 #include "core/IrLowererMadeStructNames.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <cstdint>
 #include <unordered_map>
@@ -42,7 +43,7 @@ void markLowererMadeLocalName(Expr &name, const LocalMap &locals) {
   markLowererMadeStructName(name, inferStructPathFromNameExpr(name, locals));
 }
 
-const std::string *lowererMadeStructPath(const Expr &expr) {
+const std::string *lowererMadeStructPath(const HirExprView &expr) {
   if (expr.semanticNodeId != 0 || expr.rewrittenFromNodeId < MadeIdBase) {
     return nullptr;
   }

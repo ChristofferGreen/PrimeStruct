@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnShapes.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
 #include "collections/IrLowererCollectionRecordShapes.h"
@@ -151,7 +152,7 @@ realCallPackedResultSlots(const Definition &def,
   return payloadInfo.slotCount;
 }
 
-bool isBuiltinFilePackedResultCall(const Expr &expr, const LocalMap &locals) {
+bool isBuiltinFilePackedResultCall(const HirExprView &expr, const LocalMap &locals) {
   if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
@@ -169,12 +170,12 @@ bool isBuiltinFilePackedResultCall(const Expr &expr, const LocalMap &locals) {
 }
 
 bool isPackedResultReturnValue(
-    const Expr &valueExpr,
+    const HirExprView &valueExpr,
     const LocalMap &locals,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const Definition &)> &returnsStdlibResultSum,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructPath,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferKind) {
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructPath,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferKind) {
   if (valueExpr.kind() == Expr::Kind::Name) {
     const auto localIt = locals.find(valueExpr.name());
     if (localIt == locals.end() || !localIt->second.structTypeName.empty() ||
@@ -203,7 +204,7 @@ bool isPackedResultReturnValue(
          (kind == LocalInfo::ValueKind::UInt64 || kind == LocalInfo::ValueKind::UInt8);
 }
 
-bool isTaskVectorWait(const Expr &expr, const LocalMap &locals) {
+bool isTaskVectorWait(const HirExprView &expr, const LocalMap &locals) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name() != "wait" ||
       expr.args().size() != 1 || expr.args().front().kind() != Expr::Kind::Name) {
     return false;
@@ -219,15 +220,16 @@ bool definitionReturnsBuiltinVector(
          !declaredBuiltinVectorReturnElementText(*it->second).empty();
 }
 
-bool emitRealCallVectorReturn(const Expr &returnStmt,
-                              const LocalMap &locals,
-                              int32_t resultBlockLocal,
-                              const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-                              const std::function<int32_t()> &allocTempLocal,
-                              std::vector<IrInstruction> &instructions,
-                              Expr &rewrittenStmt,
-                              LocalMap &rewrittenLocals,
-                              std::string &error) {
+bool emitRealCallVectorReturn(
+    const HirExprView &returnStmt,
+    const LocalMap &locals,
+    int32_t resultBlockLocal,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<int32_t()> &allocTempLocal,
+    std::vector<IrInstruction> &instructions,
+    Expr &rewrittenStmt,
+    LocalMap &rewrittenLocals,
+    std::string &error) {
   constexpr int32_t VectorRecordSlots = 5;
   const Expr &valueExpr = returnStmt.args().front();
   const auto vectorIt =

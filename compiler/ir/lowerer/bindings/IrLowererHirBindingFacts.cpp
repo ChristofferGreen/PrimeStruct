@@ -1,4 +1,5 @@
 #include "bindings/IrLowererHirBindingFacts.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string>
 #include <vector>
@@ -275,7 +276,7 @@ const HirModule *currentHirModule() {
   return index == nullptr ? nullptr : &index->module();
 }
 
-std::optional<TypeId> hirTypeIdOfBinding(const Expr &binding) {
+std::optional<TypeId> hirTypeIdOfBinding(const HirExprView &binding) {
   if (const HirLocalDecl *local = hirLocalOfBinding(binding)) {
     return local->typeId;
   }
@@ -294,7 +295,7 @@ std::optional<TypeId> hirTypeIdOfBinding(const Expr &binding) {
   return value->typeId;
 }
 
-const HirLocalDecl *hirLocalOfBinding(const Expr &binding) {
+const HirLocalDecl *hirLocalOfBinding(const HirExprView &binding) {
   const HirIndex *index = currentHirIndex();
   if (index == nullptr || binding.semanticNodeId == 0) {
     return nullptr;

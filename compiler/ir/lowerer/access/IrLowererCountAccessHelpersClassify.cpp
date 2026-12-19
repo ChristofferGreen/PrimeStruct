@@ -1,4 +1,5 @@
 #include "access/IrLowererCountAccessHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 
 #include <algorithm>
@@ -28,14 +29,17 @@
 namespace primec::ir_lowerer {
 using namespace count_access_internal;
 
-bool isEntryArgsName(const Expr &expr, const LocalMap &localsIn, bool hasEntryArgs, const std::string &entryArgsName) {
+bool isEntryArgsName(const HirExprView &expr,
+                     const LocalMap &localsIn,
+                     bool hasEntryArgs,
+                     const std::string &entryArgsName) {
   if (!hasEntryArgs || expr.kind() != Expr::Kind::Name || expr.name() != entryArgsName) {
     return false;
   }
   return localsIn.count(entryArgsName) == 0;
 }
 
-bool isArrayCountCall(const Expr &expr,
+bool isArrayCountCall(const HirExprView &expr,
                       const LocalMap &localsIn,
                       bool hasEntryArgs,
                       const std::string &entryArgsName) {
@@ -168,7 +172,7 @@ bool isArrayCountCall(const Expr &expr,
   return false;
 }
 
-bool isVectorCapacityCall(const Expr &expr, const LocalMap &localsIn) {
+bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn) {
   if (!count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "capacity") ||
       expr.args().size() != 1) {
     return false;
@@ -203,7 +207,7 @@ bool isVectorCapacityCall(const Expr &expr, const LocalMap &localsIn) {
            (kind == LocalInfo::Kind::Reference && info.referenceToVector) ||
            (kind == LocalInfo::Kind::Pointer && info.pointerToVector);
   };
-  const auto isSemanticVectorCapacityTarget = [&](const Expr &candidate) {
+  const auto isSemanticVectorCapacityTarget = [&](const HirExprView &candidate) {
     SemanticCountTargetInfo semanticInfo;
     if (!classifySemanticCountTarget(candidate,
                                      semanticInfo)) {
@@ -211,7 +215,7 @@ bool isVectorCapacityCall(const Expr &expr, const LocalMap &localsIn) {
     }
     return semanticInfo.isVector;
   };
-  const auto hasSemanticCapacityTargetFact = [&](const Expr &candidate) {
+  const auto hasSemanticCapacityTargetFact = [&](const HirExprView &candidate) {
     SemanticCountTargetInfo semanticInfo;
     return classifySemanticCountTarget(candidate,
                                        semanticInfo);
@@ -263,7 +267,7 @@ bool isVectorCapacityCall(const Expr &expr, const LocalMap &localsIn) {
   return false;
 }
 
-bool isStringCountCall(const Expr &expr, const LocalMap &localsIn) {
+bool isStringCountCall(const HirExprView &expr, const LocalMap &localsIn) {
   if (!count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
       expr.args().size() != 1) {
     return false;
@@ -293,11 +297,12 @@ bool isStringCountCall(const Expr &expr, const LocalMap &localsIn) {
 }
 
 StringCountCallEmitResult tryEmitStringCountCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const std::function<void(int32_t)> &emitPushI32,
     std::string &error) {
   if (!isStringCountCallFn(expr, localsIn)) {

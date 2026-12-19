@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -16,7 +17,8 @@ namespace primec::ir_lowerer {
 
 using ResolveStructTypeNameFn = std::function<bool(const std::string &, const std::string &, std::string &)>;
 using ValueKindFromTypeNameFn = std::function<LocalInfo::ValueKind(const std::string &)>;
-using InferStructExprWithLocalsFn = std::function<std::string(const Expr &, const LocalMap &)>;
+using InferStructExprWithLocalsFn =
+    std::function<std::string(const HirExprView &, const LocalMap &)>;
 using IsKnownStructPathFn = std::function<bool(const std::string &)>;
 using InferDefinitionStructReturnPathFn = std::function<std::string(const std::string &)>;
 
@@ -136,7 +138,7 @@ bool isNestedBuiltinVectorElementPath(const std::string &path,
 // A `Pointer<uninitialized<vector<T>>>` slot of a vector of structs (or of vectors) records the struct path of its
 // elements in `vectorElementLifecyclePath`, so `init` copies and `drop` destroys them (docs/spec/value-lifecycle.md,
 // Uninitialized Storage).
-void applyUninitializedVectorSlotElementPath(const Expr &binding,
+void applyUninitializedVectorSlotElementPath(const HirExprView &binding,
                                              const ResolveStructTypeNameFn &resolveStructTypeName,
                                              LocalInfo &info);
 // Resolves the element type text of a builtin `vector<T>`: true with the struct path of `T`, the
@@ -190,7 +192,7 @@ std::string resolveStructTypePathCandidateFromScope(
     const std::unordered_set<std::string> &structNames,
     const std::unordered_map<std::string, std::string> &importAliases);
 std::string resolveStructLayoutExprPathFromScope(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases);
 bool resolveDefinitionNamespacePrefixFromMap(
@@ -211,7 +213,7 @@ bool resolveStructArrayTypeInfoFromLayoutFieldIndex(const std::string &structPat
                                                     const ValueKindFromTypeNameFn &valueKindFromTypeName,
                                                     StructArrayTypeInfo &out);
 bool resolveStructArrayTypeInfoFromBindingWithLayoutFieldIndex(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const StructLayoutFieldIndex &fieldIndex,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
@@ -223,18 +225,19 @@ bool resolveStructArrayTypeInfoFromPath(const std::string &structPath,
                                         const CollectStructArrayFieldsFn &collectStructArrayFields,
                                         const ValueKindFromTypeNameFn &valueKindFromTypeName,
                                         StructArrayTypeInfo &out);
-bool resolveStructArrayTypeInfoFromBinding(const Expr &expr,
-                                           const ResolveStructTypeNameFn &resolveStructTypeName,
-                                           const CollectStructArrayFieldsFn &collectStructArrayFields,
-                                           const ValueKindFromTypeNameFn &valueKindFromTypeName,
-                                           StructArrayTypeInfo &out);
-void applyStructArrayInfoFromBinding(const Expr &expr,
+bool resolveStructArrayTypeInfoFromBinding(
+    const HirExprView &expr,
+    const ResolveStructTypeNameFn &resolveStructTypeName,
+    const CollectStructArrayFieldsFn &collectStructArrayFields,
+    const ValueKindFromTypeNameFn &valueKindFromTypeName,
+    StructArrayTypeInfo &out);
+void applyStructArrayInfoFromBinding(const HirExprView &expr,
                                      const ResolveStructTypeNameFn &resolveStructTypeName,
                                      const CollectStructArrayFieldsFn &collectStructArrayFields,
                                      const ValueKindFromTypeNameFn &valueKindFromTypeName,
                                      LocalInfo &info);
 void applyStructArrayInfoFromBindingWithLayoutFieldIndex(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const StructLayoutFieldIndex &fieldIndex,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
@@ -332,7 +335,7 @@ StructLayoutResolutionAdapters makeStructLayoutResolutionAdaptersWithOwnedSlotSt
     std::string &error);
 ExprLocalInfoVisitorFn makeApplyStructValueInfoFromBinding(
     const ResolveStructTypeNameFn &resolveStructTypeName);
-void applyStructValueInfoFromBinding(const Expr &expr,
+void applyStructValueInfoFromBinding(const HirExprView &expr,
                                      const ResolveStructTypeNameFn &resolveStructTypeName,
                                      LocalInfo &info);
 std::string inferStructReturnPathFromDefinition(
@@ -340,15 +343,15 @@ std::string inferStructReturnPathFromDefinition(
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ExprStringFn &inferStructExprPath);
 std::string inferStructPathFromCallTarget(
-    const Expr &expr,
+    const HirExprView &expr,
     const ExprStringFn &resolveExprPath,
     const IsKnownStructPathFn &isKnownStructPath,
     const InferDefinitionStructReturnPathFn &inferDefinitionStructReturnPath);
-std::string inferStructPathFromNameExpr(const Expr &expr, const LocalMap &localsIn);
-std::string inferStructPathFromFieldAccessCall(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const InferStructExprWithLocalsFn &inferStructExprPath,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot);
+std::string inferStructPathFromNameExpr(const HirExprView &expr, const LocalMap &localsIn);
+std::string
+inferStructPathFromFieldAccessCall(const HirExprView &expr,
+                                   const LocalMap &localsIn,
+                                   const InferStructExprWithLocalsFn &inferStructExprPath,
+                                   const ResolveStructFieldSlotFn &resolveStructFieldSlot);
 
 } // namespace primec::ir_lowerer

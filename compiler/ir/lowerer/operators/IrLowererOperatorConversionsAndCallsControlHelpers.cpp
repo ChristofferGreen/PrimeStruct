@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
@@ -8,7 +9,7 @@
 namespace primec::ir_lowerer {
 
 bool emitConversionsAndCallsControlExprTail(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &emitExpr,
     const EmitConversionsAndCallsStatementWithLocalsFn &emitStatement,
@@ -51,7 +52,7 @@ bool emitConversionsAndCallsControlExprTail(
     LocalMap blockLocals = localsIn;
     // A value that is a local the block declared leaves with the value: the binding outside takes it over, so the
     // scope must not destroy it too. A local of an outer scope stays owned there.
-    const auto emitBlockValue = [&](const Expr &valueExpr) {
+    const auto emitBlockValue = [&](const HirExprView &valueExpr) {
       if (!emitExpr(valueExpr, blockLocals)) {
         return false;
       }
@@ -115,7 +116,7 @@ bool emitConversionsAndCallsControlExprTail(
     const Expr &cond = expr.args()[0];
     const Expr &thenArg = expr.args()[1];
     const Expr &elseArg = expr.args()[2];
-    auto isIfBlockEnvelope = [&](const Expr &candidate) -> bool {
+    auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
       if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
         return false;
       }
@@ -134,8 +135,8 @@ bool emitConversionsAndCallsControlExprTail(
       return false;
     }
 
-    auto inferRecoveredExprKind =
-        [&](const Expr &candidateExpr, const LocalMap &candidateLocals) -> LocalInfo::ValueKind {
+    auto inferRecoveredExprKind = [&](const HirExprView &candidateExpr,
+                                      const LocalMap &candidateLocals) -> LocalInfo::ValueKind {
       LocalInfo::ValueKind kind = inferExprKind(candidateExpr, candidateLocals);
       if (kind == LocalInfo::ValueKind::Unknown) {
         std::string builtinComparison;
@@ -145,8 +146,8 @@ bool emitConversionsAndCallsControlExprTail(
       }
       return kind;
     };
-    auto inferBranchValueKind =
-        [&](const Expr &candidate, const LocalMap &localsBase) -> LocalInfo::ValueKind {
+    auto inferBranchValueKind = [&](const HirExprView &candidate,
+                                    const LocalMap &localsBase) -> LocalInfo::ValueKind {
       LocalMap branchLocals = localsBase;
       bool sawValue = false;
       LocalInfo::ValueKind lastKind = LocalInfo::ValueKind::Unknown;
@@ -200,10 +201,10 @@ bool emitConversionsAndCallsControlExprTail(
       }
       return sawValue ? lastKind : LocalInfo::ValueKind::Unknown;
     };
-    auto inferBranchValueTypeInfo =
-        [&](const Expr &candidate, const LocalMap &localsBase) -> StatementBindingTypeInfo {
+    auto inferBranchValueTypeInfo = [&](const HirExprView &candidate,
+                                        const LocalMap &localsBase) -> StatementBindingTypeInfo {
       StatementBindingTypeInfo info;
-      const Expr *valueExpr = &candidate;
+      const Expr *valueExpr = &candidate.asExpr();
       if (isIfBlockEnvelope(candidate)) {
         valueExpr = nullptr;
         for (const auto &bodyExpr : candidate.bodyArguments()) {
@@ -214,10 +215,10 @@ bool emitConversionsAndCallsControlExprTail(
             if (bodyExpr.args().size() != 1) {
               return info;
             }
-            valueExpr = &bodyExpr.args().front();
+            valueExpr = &bodyExpr.args().front().asExpr();
             break;
           }
-          valueExpr = &bodyExpr;
+          valueExpr = &bodyExpr.asExpr();
         }
       }
       if (valueExpr == nullptr) {
@@ -258,7 +259,7 @@ bool emitConversionsAndCallsControlExprTail(
              left.structTypeName == right.structTypeName;
     };
 
-    auto emitBranchValue = [&](const Expr &candidate, const LocalMap &localsBase) -> bool {
+    auto emitBranchValue = [&](const HirExprView &candidate, const LocalMap &localsBase) -> bool {
       if (!isIfBlockEnvelope(candidate)) {
         return emitExpr(candidate, localsBase);
       }
@@ -336,7 +337,8 @@ bool emitConversionsAndCallsControlExprTail(
     const StatementBindingTypeInfo elseInfo = inferBranchValueTypeInfo(elseArg, localsIn);
     LocalInfo::ValueKind resultKind = LocalInfo::ValueKind::Unknown;
     // The struct a branch yields: its one value expression, when the block declares no locals of its own.
-    auto branchStructPath = [&](const Expr &candidate, const LocalMap &localsBase) -> std::string {
+    auto branchStructPath = [&](const HirExprView &candidate,
+                                const LocalMap &localsBase) -> std::string {
       if (candidate.bodyArguments().size() != 1 || candidate.bodyArguments().front().isBinding) {
         return {};
       }

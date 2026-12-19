@@ -1,4 +1,5 @@
 #include "collections/IrLowererKeyValueConstructorRewrite.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -7,7 +8,7 @@
 
 namespace primec::ir_lowerer {
 
-std::string extractParameterTypeName(const Expr &paramExpr) {
+std::string extractParameterTypeName(const HirExprView &paramExpr) {
   for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
@@ -35,7 +36,7 @@ std::string extractParameterTypeName(const Expr &paramExpr) {
   return {};
 }
 
-bool isPublishedKeyValueConstructorExpr(const Expr &callExpr, bool acceptBuiltinMap) {
+bool isPublishedKeyValueConstructorExpr(const HirExprView &callExpr, bool acceptBuiltinMap) {
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
@@ -48,7 +49,7 @@ bool isPublishedKeyValueConstructorExpr(const Expr &callExpr, bool acceptBuiltin
   return metadata != nullptr && isPublishedStdlibSurfaceConstructorExpr(callExpr, metadata->id);
 }
 
-bool rewritePublishedKeyValueConstructorExpr(const Expr &callExpr,
+bool rewritePublishedKeyValueConstructorExpr(const HirExprView &callExpr,
                                              LocalInfo::ValueKind fallbackKeyKind,
                                              LocalInfo::ValueKind fallbackValueKind,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,

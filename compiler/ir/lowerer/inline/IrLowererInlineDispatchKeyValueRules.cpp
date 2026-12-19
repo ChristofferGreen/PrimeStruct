@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inline/IrLowererInlineCallDispatcher.h"
 
 #include <algorithm>
@@ -23,7 +24,7 @@
 namespace primec::ir_lowerer {
 using namespace inline_native_call_dispatch_file_local;
 
-bool InlineCallDispatcher::inferCallKeyValueTargetInfo(const Expr &targetExpr,
+bool InlineCallDispatcher::inferCallKeyValueTargetInfo(const HirExprView &targetExpr,
                                                        CollectionPairTypeInfo &targetInfoOut) {
   targetInfoOut = {};
   const Definition *callee = resolveDefinitionCallFn(targetExpr);
@@ -43,7 +44,7 @@ bool InlineCallDispatcher::inferCallKeyValueTargetInfo(const Expr &targetExpr,
          targetInfoOut.keyValueValueKind != LocalInfo::ValueKind::Unknown;
 }
 
-bool InlineCallDispatcher::isPublishedKeyValueLocalName(const Expr &receiverExpr) {
+bool InlineCallDispatcher::isPublishedKeyValueLocalName(const HirExprView &receiverExpr) {
   if (!hasHirPublishedFacts() || receiverExpr.kind() != Expr::Kind::Name) {
     return false;
   }
@@ -116,9 +117,12 @@ bool InlineCallDispatcher::isRewrittenSlashMethodKeyValueAccess() {
                                                     collection_helpers::CollectionFamily::String);
 }
 
-CollectionPairTypeInfo InlineCallDispatcher::resolveKeyValueTargetInfo(const Expr &targetExpr) {
+CollectionPairTypeInfo
+InlineCallDispatcher::resolveKeyValueTargetInfo(const HirExprView &targetExpr) {
   return resolveCollectionPairTypeInfo(
-      targetExpr, localsIn, [&](const Expr &callTarget, CollectionPairTypeInfo &targetInfoOut) {
+      targetExpr,
+      localsIn,
+      [&](const HirExprView &callTarget, CollectionPairTypeInfo &targetInfoOut) {
         return inferCallKeyValueTargetInfo(callTarget, targetInfoOut);
       });
 }

@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructAssign.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <string_view>
@@ -54,7 +55,7 @@ bool stageCopyOfSource(const StructAssignServices &services,
 
 // Whether the value `rhsExpr` makes is a fresh builtin vector, which the assignment takes over instead of copying.
 bool isFreshVectorSource(const StructAssignServices &services,
-                         const Expr &rhsExpr,
+                         const HirExprView &rhsExpr,
                          const LocalMap &locals) {
   return isFreshBuiltinVectorExpr(rhsExpr,
                                   makeCallOrMethodResolver(services.resolveDefinitionCall,
@@ -72,7 +73,7 @@ bool assignOwnedArrayLocal(const StructAssignServices &services,
                            int32_t srcPtrLocal,
                            int32_t slotCount,
                            const std::string &structPath,
-                           const Expr &rhsExpr,
+                           const HirExprView &rhsExpr,
                            int32_t destDropFlagLocal) {
   const std::string_view prefix = OwnedArrayLocalAssignPath;
   return emitOwnedArrayLocalElementsAssign(
@@ -94,7 +95,7 @@ bool assignOwnedArrayField(const StructAssignServices &services,
                            int32_t srcPtrLocal,
                            int32_t slotCount,
                            const std::string &structPath,
-                           const Expr &rhsExpr) {
+                           const HirExprView &rhsExpr) {
   const std::string_view prefix = OwnedArrayFieldAssignPath;
   // An element struct whose copy or destroy runs code gets its helpers run per element.
   const std::string elementPath = structPath.substr(prefix.size());
@@ -126,7 +127,7 @@ bool assignBuiltinVectorField(const StructAssignServices &services,
                               int32_t srcPtrLocal,
                               int32_t slotCount,
                               const std::string &structPath,
-                              const Expr &rhsExpr) {
+                              const HirExprView &rhsExpr) {
   const std::string_view prefix = BuiltinVectorFieldAssignPath;
   const std::string fieldPath = structPath.substr(prefix.size());
   const size_t fieldSplit = fieldPath.find_last_of('/');
@@ -195,7 +196,7 @@ enum class MovedVectorKind { NotMoved, TakenOver, MovedIntoItself };
 
 // `move(other)` of a local that owns its vector hands the record over (the move released the local's drop flag):
 // nothing is copied. Moving the target into itself keeps it.
-MovedVectorKind classifyMovedVector(const Expr &rhsExpr,
+MovedVectorKind classifyMovedVector(const HirExprView &rhsExpr,
                                     const LocalMap &locals,
                                     int32_t destPtrLocal,
                                     int32_t destDropFlagLocal) {
@@ -221,7 +222,7 @@ bool assignBuiltinVectorLocal(const StructAssignServices &services,
                               int32_t destPtrLocal,
                               int32_t srcPtrLocal,
                               int32_t slotCount,
-                              const Expr &rhsExpr,
+                              const HirExprView &rhsExpr,
                               int32_t destDropFlagLocal) {
   const LocalInfo *targetInfo = findTargetVectorLocal(locals, destPtrLocal);
   if (targetInfo == nullptr) {
@@ -310,7 +311,7 @@ bool assignOwningSum(const StructAssignServices &services,
                      int32_t destPtrLocal,
                      int32_t srcPtrLocal,
                      int32_t slotCount,
-                     const Expr &rhsExpr,
+                     const HirExprView &rhsExpr,
                      int32_t destDropFlagLocal) {
   std::vector<IrInstruction> &instructions = services.setupStage.function.instructions;
   int32_t newPtrLocal = 0;
@@ -345,7 +346,7 @@ bool assignStruct(const StructAssignServices &services,
                   int32_t srcPtrLocal,
                   int32_t slotCount,
                   const std::string &structPath,
-                  const Expr &rhsExpr,
+                  const HirExprView &rhsExpr,
                   int32_t destDropFlagLocal) {
   const auto resolveLayout = [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
     return services.resolveStructSlotLayout(path, layoutOut);
@@ -427,7 +428,7 @@ bool emitStructAssign(const StructAssignServices &services,
                       int32_t srcPtrLocal,
                       int32_t slotCount,
                       const std::string &structPath,
-                      const Expr &rhsExpr,
+                      const HirExprView &rhsExpr,
                       int32_t destDropFlagLocal) {
   if (hasPrefix(structPath, OwnedArrayLocalAssignPath)) {
     return assignOwnedArrayLocal(services,

@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 
@@ -59,7 +60,7 @@ bool emitCompareToZero(std::vector<IrInstruction> &instructions,
 }
 
 bool emitFloatLiteral(std::vector<IrInstruction> &instructions,
-                      const Expr &expr,
+                      const HirExprView &expr,
                       std::string &error) {
   char *end = nullptr;
   const char *text = expr.floatValue().c_str();
@@ -113,11 +114,11 @@ bool emitReturnForDefinition(std::vector<IrInstruction> &instructions,
   return false;
 }
 
-UnaryPassthroughCallResult tryEmitUnaryPassthroughCall(
-    const Expr &expr,
-    const char *callName,
-    const std::function<bool(const Expr &)> &emitExpr,
-    std::string &error) {
+UnaryPassthroughCallResult
+tryEmitUnaryPassthroughCall(const HirExprView &expr,
+                            const char *callName,
+                            const std::function<bool(const HirExprView &)> &emitExpr,
+                            std::string &error) {
   if (!isSimpleCallName(expr, callName)) {
     return UnaryPassthroughCallResult::NotMatched;
   }

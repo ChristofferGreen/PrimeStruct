@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "access/IrLowererFieldAccessEmit.h"
 #include "core/IrLowererMadeStructNames.h"
@@ -27,7 +28,7 @@ using RuleResult = std::optional<bool>;
 class FieldAccessEmitter {
 public:
   FieldAccessEmitter(const FieldAccessServices &services,
-                     const Expr &expr,
+                     const HirExprView &expr,
                      const LocalMap &localsIn)
       : s_(services), expr_(expr), localsIn_(localsIn), receiver_(expr.args().front()) {
   }
@@ -50,7 +51,7 @@ private:
   const Expr &receiver_;
 };
 
-bool isStaticField(const Expr &stmt) {
+bool isStaticField(const HirExprView &stmt) {
   for (const auto &transform : stmt.transforms()) {
     if (transform.name == "static") {
       return true;
@@ -428,7 +429,7 @@ bool FieldAccessEmitter::emit() {
 } // namespace
 
 bool emitFieldAccess(const FieldAccessServices &services,
-                     const Expr &expr,
+                     const HirExprView &expr,
                      const LocalMap &localsIn) {
   if (expr.args().size() != 1) {
     services.error = "field access requires a receiver";

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "core/IrLowererSharedTypes.h"
@@ -12,26 +13,29 @@ namespace primec {
 
 namespace primec::ir_lowerer {
 
-
-using GetSetupInferenceBuiltinOperatorNameFn = std::function<bool(const Expr &, std::string &)>;
-using ResolveSetupInferenceDefinitionCallFn = std::function<const Definition *(const Expr &)>;
+using GetSetupInferenceBuiltinOperatorNameFn =
+    std::function<bool(const HirExprView &, std::string &)>;
+using ResolveSetupInferenceDefinitionCallFn =
+    std::function<const Definition *(const HirExprView &)>;
 using ResolveSetupInferenceArrayElementKindByPathFn =
     std::function<bool(const std::string &, LocalInfo::ValueKind &)>;
 using ResolveSetupInferenceArrayReturnKindFn =
-    std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &)>;
+    std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>;
 using ResolveSetupInferenceCallReturnKindFn =
-    std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &, bool &)>;
+    std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &, bool &)>;
 using ResolveSetupInferenceCallCollectionAccessValueKindFn =
-    std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &)>;
-using SetupInferenceBindingKindFn = std::function<LocalInfo::Kind(const Expr &)>;
+    std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>;
+using SetupInferenceBindingKindFn = std::function<LocalInfo::Kind(const HirExprView &)>;
 using SetupInferenceBindingValueKindFn =
-    std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)>;
-using InferSetupInferenceStructExprPathFn = std::function<std::string(const Expr &, const LocalMap &)>;
+    std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)>;
+using InferSetupInferenceStructExprPathFn =
+    std::function<std::string(const HirExprView &, const LocalMap &)>;
 using SetupInferenceCombineNumericKindsFn =
     std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
-using LowerSetupInferenceMatchToIfFn = std::function<bool(const Expr &, Expr &, std::string &)>;
+using LowerSetupInferenceMatchToIfFn =
+    std::function<bool(const HirExprView &, Expr &, std::string &)>;
 using InferSetupInferenceBodyValueKindFn =
-    std::function<LocalInfo::ValueKind(const std::vector<Expr> &, const LocalMap &)>;
+    std::function<LocalInfo::ValueKind(const HirExprViewRange &, const LocalMap &)>;
 using IsSetupInferenceKnownDefinitionPathFn = std::function<bool(const std::string &)>;
 
 enum class CallExpressionReturnKindResolution {
@@ -72,16 +76,16 @@ enum class CountCapacityCallReturnKindResolution {
   Resolved,
 };
 
-LocalInfo::ValueKind inferPointerTargetValueKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName);
-LocalInfo::ValueKind inferBufferElementValueKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferArrayElementKind);
+LocalInfo::ValueKind
+inferPointerTargetValueKind(const HirExprView &expr,
+                            const LocalMap &localsIn,
+                            const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName);
+LocalInfo::ValueKind
+inferBufferElementValueKind(const HirExprView &expr,
+                            const LocalMap &localsIn,
+                            const ExprLocalsValueKindFn &inferArrayElementKind);
 LocalInfo::ValueKind inferArrayElementValueKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsValueKindFn &inferBufferElementKind,
     const ExprStringFn &resolveExprPath,
@@ -90,22 +94,23 @@ LocalInfo::ValueKind inferArrayElementValueKind(
     const ResolveSetupInferenceArrayReturnKindFn &resolveCountMethodArrayReturnKind,
     const ResolveSetupInferenceArrayReturnKindFn &resolveMethodCallArrayReturnKind);
 CallExpressionReturnKindResolution resolveCallExpressionReturnKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ResolveSetupInferenceCallReturnKindFn &resolveDefinitionCallReturnKind,
     const ResolveSetupInferenceCallReturnKindFn &resolveCountMethodCallReturnKind,
     const ResolveSetupInferenceCallReturnKindFn &resolveMethodCallReturnKind,
     LocalInfo::ValueKind &kindOut);
 ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isEntryArgsName,
     LocalInfo::ValueKind &kindOut,
-    const ResolveSetupInferenceCallCollectionAccessValueKindFn &resolveCallCollectionAccessValueKind =
-        ResolveSetupInferenceCallCollectionAccessValueKindFn{},
+    const ResolveSetupInferenceCallCollectionAccessValueKindFn
+        &resolveCallCollectionAccessValueKind =
+            ResolveSetupInferenceCallCollectionAccessValueKindFn{},
     const ExprLocalsValueKindFn &inferExprKind = ExprLocalsValueKindFn{});
 LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
-    const std::vector<Expr> &bodyExpressions,
+    const HirExprViewRange &bodyExpressions,
     const LocalMap &localsBase,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprPredicateFn &isBindingMutable,
@@ -116,7 +121,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const InferSetupInferenceStructExprPathFn &inferStructExprPath,
     const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall = {});
 LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
-    const std::vector<Expr> &bodyExpressions,
+    const HirExprViewRange &bodyExpressions,
     const LocalMap &localsBase,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprPredicateFn &isBindingMutable,
@@ -126,52 +131,52 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const ExprLocalInfoVisitorFn &applyStructValueInfo,
     const InferSetupInferenceStructExprPathFn &inferStructExprPath,
     const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall);
-MathBuiltinReturnKindResolution inferMathBuiltinReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    bool hasMathImport,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
-    LocalInfo::ValueKind &kindOut);
-NonMathScalarCallReturnKindResolution inferNonMathScalarCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const ExprLocalsValueKindFn &inferPointerTargetKind,
-    LocalInfo::ValueKind &kindOut);
-ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprStringFn &resolveExprPath,
-    const LowerSetupInferenceMatchToIfFn &lowerMatchToIf,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
-    const InferSetupInferenceBodyValueKindFn &inferBodyValueKind,
-    const IsSetupInferenceKnownDefinitionPathFn &isKnownDefinitionPath,
-    std::string &error,
-    LocalInfo::ValueKind &kindOut);
-PointerBuiltinCallReturnKindResolution inferPointerBuiltinCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferPointerTargetKind,
-    LocalInfo::ValueKind &kindOut);
+MathBuiltinReturnKindResolution
+inferMathBuiltinReturnKind(const HirExprView &expr,
+                           const LocalMap &localsIn,
+                           bool hasMathImport,
+                           const ExprLocalsValueKindFn &inferExprKind,
+                           const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
+                           LocalInfo::ValueKind &kindOut);
+NonMathScalarCallReturnKindResolution
+inferNonMathScalarCallReturnKind(const HirExprView &expr,
+                                 const LocalMap &localsIn,
+                                 const ExprLocalsValueKindFn &inferExprKind,
+                                 const ExprLocalsValueKindFn &inferPointerTargetKind,
+                                 LocalInfo::ValueKind &kindOut);
+ControlFlowCallReturnKindResolution
+inferControlFlowCallReturnKind(const HirExprView &expr,
+                               const LocalMap &localsIn,
+                               const ExprStringFn &resolveExprPath,
+                               const LowerSetupInferenceMatchToIfFn &lowerMatchToIf,
+                               const ExprLocalsValueKindFn &inferExprKind,
+                               const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
+                               const InferSetupInferenceBodyValueKindFn &inferBodyValueKind,
+                               const IsSetupInferenceKnownDefinitionPathFn &isKnownDefinitionPath,
+                               std::string &error,
+                               LocalInfo::ValueKind &kindOut);
+PointerBuiltinCallReturnKindResolution
+inferPointerBuiltinCallReturnKind(const HirExprView &expr,
+                                  const LocalMap &localsIn,
+                                  const ExprLocalsValueKindFn &inferPointerTargetKind,
+                                  LocalInfo::ValueKind &kindOut);
 ComparisonOperatorCallReturnKindResolution inferComparisonOperatorCallReturnKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsValueKindFn &inferExprKind,
     const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
     LocalInfo::ValueKind &kindOut);
-GpuBufferCallReturnKindResolution inferGpuBufferCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferBufferElementKind,
-    LocalInfo::ValueKind &kindOut);
-CountCapacityCallReturnKindResolution inferCountCapacityCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsPredicateFn &isArrayCountCall,
-    const ExprLocalsPredicateFn &isStringCountCall,
-    const ExprLocalsPredicateFn &isVectorCapacityCall,
-    LocalInfo::ValueKind &kindOut);
+GpuBufferCallReturnKindResolution
+inferGpuBufferCallReturnKind(const HirExprView &expr,
+                             const LocalMap &localsIn,
+                             const ExprLocalsValueKindFn &inferBufferElementKind,
+                             LocalInfo::ValueKind &kindOut);
+CountCapacityCallReturnKindResolution
+inferCountCapacityCallReturnKind(const HirExprView &expr,
+                                 const LocalMap &localsIn,
+                                 const ExprLocalsPredicateFn &isArrayCountCall,
+                                 const ExprLocalsPredicateFn &isStringCountCall,
+                                 const ExprLocalsPredicateFn &isVectorCapacityCall,
+                                 LocalInfo::ValueKind &kindOut);
 
 } // namespace primec::ir_lowerer

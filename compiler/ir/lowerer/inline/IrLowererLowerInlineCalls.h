@@ -1,6 +1,7 @@
 #pragma once
 
 #include "statements/IrLowererReturnShapes.h"
+#include "core/IrLowererHirExprView.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
 #include "flow/IrLowererOnErrorHelpers.h"
@@ -10,16 +11,15 @@
 
 namespace primec::ir_lowerer {
 
-bool emitInlineDefinitionCallImpl(
-    LowerSetupStageState &setupStage,
-    LowerReturnEmitStageState &stateOut,
-    const CallResolutionAdapters &callResolutionAdapters,
-    DiagnosticSinkReport *diagnosticInfo,
-    OnErrorByDefinition *onErrorByDefPtr,
-    const Expr &callExpr,
-    const Definition &callee,
-    const LocalMap &callerLocals,
-    bool requireValue,
-    std::string &error);
+bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
+                                  LowerReturnEmitStageState &stateOut,
+                                  const CallResolutionAdapters &callResolutionAdapters,
+                                  DiagnosticSinkReport *diagnosticInfo,
+                                  OnErrorByDefinition *onErrorByDefPtr,
+                                  const HirExprView &callExpr,
+                                  const Definition &callee,
+                                  const LocalMap &callerLocals,
+                                  bool requireValue,
+                                  std::string &error);
 
 } // namespace primec::ir_lowerer

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <string_view>
 
@@ -9,14 +10,14 @@
 
 namespace primec::ir_lowerer::count_access_detail {
 
-bool isExplicitArrayCountName(const Expr &expr);
-bool isVectorCountTarget(const Expr &target, const LocalMap &localsIn);
-bool isDereferencedCollectionCountTarget(const Expr &countExpr,
-                                         const Expr &target,
+bool isExplicitArrayCountName(const HirExprView &expr);
+bool isVectorCountTarget(const HirExprView &target, const LocalMap &localsIn);
+bool isDereferencedCollectionCountTarget(const HirExprView &countExpr,
+                                         const HirExprView &target,
                                          const LocalMap &localsIn);
-bool resolveVectorHelperAliasName(const Expr &expr, std::string &helperNameOut);
-bool resolveKeyValueHelperAliasName(const Expr &expr, std::string &helperNameOut);
-bool isUnqualifiedCollectionBuiltinName(const Expr &expr, const char *name);
+bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNameOut);
+bool resolveKeyValueHelperAliasName(const HirExprView &expr, std::string &helperNameOut);
+bool isUnqualifiedCollectionBuiltinName(const HirExprView &expr, const char *name);
 bool isInternalSoaMetadataInlineHelper(std::string_view path, std::string_view fieldName);
 bool isInternalSoaMetadataOwner(std::string_view path);
 bool isCollectionVectorConstructor(std::string_view path);

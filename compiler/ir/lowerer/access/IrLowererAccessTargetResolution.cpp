@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 
@@ -36,7 +37,8 @@ int32_t vectorElementSlotCountFromTypeText(const std::string &elementTypeText, c
 }
 using namespace access_target_internal;
 
-SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(const Expr &targetExpr) {
+SemanticStringAccessTargetKind
+classifyAccessTargetSemanticStringKind(const HirExprView &targetExpr) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return SemanticStringAccessTargetKind::Unknown;
   }
@@ -76,12 +78,12 @@ SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(const Expr
 }
 
 CollectionPairTypeInfo resolveCollectionPairTypeInfo(
-    const Expr &target,
+    const HirExprView &target,
     const LocalMap &localsIn,
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo) {
   CollectionPairTypeInfo info;
-  const auto peelLocationWrappers = [&](const Expr &expr) {
-    const Expr *current = &expr;
+  const auto peelLocationWrappers = [&](const HirExprView &expr) {
+    const Expr *current = &expr.asExpr();
     while (current->kind() == Expr::Kind::Call && isSimpleCallName(*current, "location") &&
            current->args().size() == 1) {
       current = &current->args().front();
@@ -149,8 +151,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     }
     return true;
   };
-  auto resolveArgsPackAccessTarget = [&](const Expr &candidate,
-                                         bool dereferenced) {
+  auto resolveArgsPackAccessTarget = [&](const HirExprView &candidate, bool dereferenced) {
     const Expr *accessReceiver = peelLocationWrappers(candidate);
     bool receiverDereferenced = dereferenced;
     while (accessReceiver->kind() == Expr::Kind::Call &&
@@ -282,12 +283,13 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   return info;
 }
 
-CollectionPairTypeInfo resolveCollectionPairTypeInfo(const Expr &target, const LocalMap &localsIn) {
+CollectionPairTypeInfo resolveCollectionPairTypeInfo(const HirExprView &target,
+                                                     const LocalMap &localsIn) {
   return resolveCollectionPairTypeInfo(target, localsIn, {});
 }
 
 bool inferForwardedCollectionPairTypeInfo(
-    const Expr &target,
+    const HirExprView &target,
     const Definition &callee,
     const LocalMap &localsIn,
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
@@ -334,10 +336,10 @@ bool validateCollectionPairTypeInfo(const CollectionPairTypeInfo &targetInfo,
 }
 
 NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
-    const Expr &targetExpr,
+    const HirExprView &targetExpr,
     const LocalMap &localsIn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsName,
     std::string &error) {
   if (targetExpr.kind() == Expr::Kind::StringLiteral) {
     return NonLiteralStringAccessTargetResult::Stop;
@@ -375,10 +377,10 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
 }
 
 bool resolveValidatedAccessIndexKind(
-    const Expr &indexExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
     const std::string &accessName,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     LocalInfo::ValueKind &indexKindOut,
     std::string &error) {
   indexKindOut = normalizeIndexKind(resolveAccessIndexSemanticKind(indexExpr));
@@ -392,7 +394,7 @@ bool resolveValidatedAccessIndexKind(
   return true;
 }
 
-bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr, const LocalMap &localsIn) {
+bool isNestedBuiltinVectorElementAccess(const HirExprView &accessExpr, const LocalMap &localsIn) {
   std::string accessName;
   if (accessExpr.kind() != Expr::Kind::Call || accessExpr.args().size() != 2 ||
       !getBuiltinArrayAccessName(accessExpr, accessName) ||
@@ -411,7 +413,7 @@ bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr, const LocalMap &
 }
 
 ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
-    const Expr &target,
+    const HirExprView &target,
     const LocalMap &localsIn,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo) {
   ArrayVectorAccessTargetInfo info;
@@ -685,7 +687,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
         return info;
       }
     }
-    auto resolveArrayOrVectorAccessName = [](const Expr &accessExpr,
+    auto resolveArrayOrVectorAccessName = [](const HirExprView &accessExpr,
                                              std::string &accessNameOut) {
       if (getBuiltinArrayAccessName(accessExpr, accessNameOut)) {
         return true;
@@ -699,7 +701,7 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
       return false;
     };
 
-    auto resolveDereferencedArgsPackTarget = [&](const Expr &derefTarget) {
+    auto resolveDereferencedArgsPackTarget = [&](const HirExprView &derefTarget) {
       std::string derefAccessName;
       if (!(resolveArrayOrVectorAccessName(derefTarget, derefAccessName) &&
             derefTarget.args().size() == 2)) {
@@ -879,8 +881,8 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
   return info;
 }
 
-ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
-    const Expr &target, const LocalMap &localsIn) {
+ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(const HirExprView &target,
+                                                               const LocalMap &localsIn) {
   return resolveArrayVectorAccessTargetInfo(target, localsIn, {});
 }
 

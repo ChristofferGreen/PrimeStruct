@@ -1,4 +1,5 @@
 #include "collections/IrLowererCollectionTypeNames.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <atomic>
 #include <cctype>
@@ -87,7 +88,7 @@ bool typeTextUsesRawBuiltinSoaVectorLayout(const std::string &typeText) {
          normalized == collection_helpers::kCanonicalSoa;
 }
 
-bool exprUsesRawBuiltinSoaVectorLayout(const Expr &expr) {
+bool exprUsesRawBuiltinSoaVectorLayout(const HirExprView &expr) {
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities" ||
         isBindingQualifierName(transform.name)) {

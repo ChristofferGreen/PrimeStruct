@@ -1,4 +1,5 @@
 #include "core/IrLowererHirBindingTypes.h"
+#include "core/IrLowererHirExprView.h"
 #include "statements/IrLowererLoopStatements.h"
 
 #include <functional>
@@ -18,7 +19,7 @@ namespace primec::ir_lowerer {
 namespace {
 
 // A loop body is a call with body arguments and nothing else: `loop(n) { ... }`, `while(c) { ... }`.
-bool isLoopBlockEnvelope(const Expr &candidate) {
+bool isLoopBlockEnvelope(const HirExprView &candidate) {
   if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
@@ -33,7 +34,7 @@ bool isLoopBlockEnvelope(const Expr &candidate) {
 
 // `for(init cond step body)` whose condition declares a binding: the binding takes the type the semantic product
 // recorded for it, or the type its own transform spells.
-bool declareForConditionBinding(const Expr &cond,
+bool declareForConditionBinding(const HirExprView &cond,
                                 LocalMap &loopLocals,
                                 const LoopStatementServices &services) {
   IrFunction &function = services.function;
@@ -47,7 +48,7 @@ bool declareForConditionBinding(const Expr &cond,
   const auto &applyStructArrayInfo = services.applyStructArrayInfo;
   const auto &applyStructValueInfo = services.applyStructValueInfo;
   const auto *const &activeInlineContext = services.activeInlineContext;
-  auto isSemanticForConditionBindingCandidate = [&](const Expr &bindingExpr) {
+  auto isSemanticForConditionBindingCandidate = [&](const HirExprView &bindingExpr) {
     std::string explicitTypeName;
     std::vector<std::string> explicitTemplateArgs;
     if (!extractFirstBindingTypeTransform(bindingExpr, explicitTypeName, explicitTemplateArgs)) {
@@ -56,7 +57,7 @@ bool declareForConditionBinding(const Expr &cond,
     return trimTemplateTypeText(explicitTypeName) == "auto";
   };
   Expr semanticForConditionBindingExpr;
-  const Expr *conditionBindingForDeclaration = &cond;
+  const Expr *conditionBindingForDeclaration = &cond.asExpr();
   if (hasHirPublishedFacts() && cond.semanticNodeId != 0 &&
       isSemanticForConditionBindingCandidate(cond)) {
     std::string bindingTypeText;
@@ -79,21 +80,21 @@ bool declareForConditionBinding(const Expr &cond,
           *conditionBindingForDeclaration,
           loopLocals,
           nextLocal,
-          [&](const Expr &bindingExpr) { return isBindingMutable(bindingExpr); },
-          [&](const Expr &bindingExpr) { return bindingKind(bindingExpr); },
-          [&](const Expr &bindingExpr, LocalInfo::Kind kind) {
+          [&](const HirExprView &bindingExpr) { return isBindingMutable(bindingExpr); },
+          [&](const HirExprView &bindingExpr) { return bindingKind(bindingExpr); },
+          [&](const HirExprView &bindingExpr, LocalInfo::Kind kind) {
             return bindingValueKind(bindingExpr, kind);
           },
-          [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+          [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
             return inferExprKind(valueExpr, valueLocals);
           },
-          [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+          [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
             return inferStructExprPath(valueExpr, valueLocals);
           },
-          [&](const Expr &bindingExpr, LocalInfo &info) {
+          [&](const HirExprView &bindingExpr, LocalInfo &info) {
             applyStructArrayInfo(bindingExpr, info);
           },
-          [&](const Expr &bindingExpr, LocalInfo &info) {
+          [&](const HirExprView &bindingExpr, LocalInfo &info) {
             applyStructValueInfo(bindingExpr, info);
           },
           error)) {
@@ -104,7 +105,7 @@ bool declareForConditionBinding(const Expr &cond,
 
 } // namespace
 
-std::optional<bool> tryEmitLoopStatement(const Expr &stmt,
+std::optional<bool> tryEmitLoopStatement(const HirExprView &stmt,
                                          const LocalMap &localsIn,
                                          const LoopStatementServices &services) {
   IrFunction &function = services.function;
@@ -179,7 +180,7 @@ std::optional<bool> tryEmitLoopStatement(const Expr &stmt,
   return true;
 }
 
-std::optional<bool> tryEmitWhileStatement(const Expr &stmt,
+std::optional<bool> tryEmitWhileStatement(const HirExprView &stmt,
                                           const LocalMap &localsIn,
                                           const LoopStatementServices &services) {
   IrFunction &function = services.function;
@@ -226,10 +227,11 @@ std::optional<bool> tryEmitWhileStatement(const Expr &stmt,
   // condition is checked again.
   pushFileScope();
   LocalMap bodyLocals = localsIn;
-  if (!ir_lowerer::emitBodyStatements(
-          body.bodyArguments(), bodyLocals, [&](const Expr &bodyStmt, LocalMap &statementLocals) {
-            return emitStatement(bodyStmt, statementLocals);
-          })) {
+  if (!ir_lowerer::emitBodyStatements(body.bodyArguments(),
+                                      bodyLocals,
+                                      [&](const HirExprView &bodyStmt, LocalMap &statementLocals) {
+                                        return emitStatement(bodyStmt, statementLocals);
+                                      })) {
     return false;
   }
   emitFileScopeCleanup(fileScopeStack.back());
@@ -241,7 +243,7 @@ std::optional<bool> tryEmitWhileStatement(const Expr &stmt,
   return true;
 }
 
-std::optional<bool> tryEmitForStatement(const Expr &stmt,
+std::optional<bool> tryEmitForStatement(const HirExprView &stmt,
                                         const LocalMap &localsIn,
                                         const LoopStatementServices &services) {
   IrFunction &function = services.function;
@@ -285,7 +287,7 @@ std::optional<bool> tryEmitForStatement(const Expr &stmt,
     if (!ir_lowerer::emitForConditionBindingInit(
             cond,
             loopLocals,
-            [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+            [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
               return emitScopedValueExpr(valueExpr, valueLocals);
             },
             [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
@@ -322,7 +324,7 @@ std::optional<bool> tryEmitForStatement(const Expr &stmt,
   if (!ir_lowerer::emitBodyStatementsWithFileScope(
           body.bodyArguments(),
           loopLocals,
-          [&](const Expr &bodyStmt, LocalMap &bodyLocals) {
+          [&](const HirExprView &bodyStmt, LocalMap &bodyLocals) {
             return emitStatement(bodyStmt, bodyLocals);
           },
           [&]() { return emitStatement(step, loopLocals); },
@@ -340,7 +342,7 @@ std::optional<bool> tryEmitForStatement(const Expr &stmt,
   return true;
 }
 
-std::optional<bool> tryEmitRepeatStatement(const Expr &stmt,
+std::optional<bool> tryEmitRepeatStatement(const HirExprView &stmt,
                                            const LocalMap &localsIn,
                                            const LoopStatementServices &services) {
   IrFunction &function = services.function;

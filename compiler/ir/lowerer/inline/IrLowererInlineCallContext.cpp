@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineCallContext.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
@@ -6,7 +7,7 @@ InlineCallContext::InlineCallContext(LowerSetupStageState &setupStage,
                                      LowerReturnEmitStageState &stateOut,
                                      const CallResolutionAdapters &callResolutionAdapters,
                                      OnErrorByDefinition *onErrorByDefPtr,
-                                     const Expr &callExpr,
+                                     const HirExprView &callExpr,
                                      const Definition &callee,
                                      const LocalMap &callerLocals,
                                      bool requireValue,

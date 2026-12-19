@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 
@@ -40,7 +41,7 @@ bool isCanonicalVectorStructLocal(const LocalInfo &info, const std::string &cano
 }
 
 // A dereferenced pointer to a stdlib vector lowers to the address of the record, whose type tag sits at slot 0.
-bool isDereferencedVectorRecordTarget(const Expr &target) {
+bool isDereferencedVectorRecordTarget(const HirExprView &target) {
   return target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
          target.args().size() == 1;
 }
@@ -55,10 +56,10 @@ bool isSoaRecordAddressLocal(const LocalInfo &info) {
 }
 
 // The local `target` names, or the one `dereference(target)` reads through, when it holds a soa record's address.
-const LocalInfo *soaRecordAddressLocal(const Expr &target, const LocalMap &locals) {
-  const Expr *name = &target;
+const LocalInfo *soaRecordAddressLocal(const HirExprView &target, const LocalMap &locals) {
+  const Expr *name = &target.asExpr();
   if (isDereferencedVectorRecordTarget(target)) {
-    name = &target.args().front();
+    name = &target.args().front().asExpr();
   }
   if (name->kind() != Expr::Kind::Name) {
     return nullptr;
@@ -68,7 +69,7 @@ const LocalInfo *soaRecordAddressLocal(const Expr &target, const LocalMap &local
 }
 
 // Whether the field access `target` reads a `soa<T>` field, by the type the semantic product publishes for it.
-bool isSoaFieldAccess(const Expr &target) {
+bool isSoaFieldAccess(const HirExprView &target) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return false;
   }
@@ -88,19 +89,21 @@ bool isSoaFieldAccess(const Expr &target) {
 } // namespace
 
 CountAccessCallEmitResult tryEmitCountAccessCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsNameFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isDynamicCollectionCountTargetFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isDynamicVectorCountTargetFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isDynamicVectorCapacityTargetFn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsNameFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)>
+        &isDynamicCollectionCountTargetFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isDynamicVectorCountTargetFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)>
+        &isDynamicVectorCapacityTargetFn,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
         &resolveStringTableTarget,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
   const std::string scopedCallPath = resolveScopedCallPath(expr);
@@ -331,7 +334,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       isExplicitRemovedCountLikeAliasCall(expr, "capacity")) {
     return CountAccessCallEmitResult::NotHandled;
   }
-  const auto emitDynamicVectorHeaderBase = [&](const Expr &target) {
+  const auto emitDynamicVectorHeaderBase = [&](const HirExprView &target) {
     if (target.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() && isCollectionVectorStructValueLocal(it->second)) {
@@ -341,7 +344,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     }
     return emitExpr(target, localsIn);
   };
-  const auto emitDynamicVectorCount = [&](const Expr &target) {
+  const auto emitDynamicVectorCount = [&](const HirExprView &target) {
     if (const LocalInfo *soaAddress = soaRecordAddressLocal(target, localsIn)) {
       emitInstruction(IrOpcode::LoadLocal, static_cast<uint64_t>(soaAddress->index));
       emitInstruction(IrOpcode::PushI64, 2ull * IrSlotBytes);
@@ -393,7 +396,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     emitInstruction(IrOpcode::LoadIndirect, 0);
     return true;
   };
-  const auto emitDynamicVectorCapacity = [&](const Expr &target) {
+  const auto emitDynamicVectorCapacity = [&](const HirExprView &target) {
     if (target.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(target.name());
       if (it != localsIn.end() && !it->second.isArgsPack) {
@@ -887,14 +890,15 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
 }
 
 CountAccessCallEmitResult tryEmitCountAccessCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsNameFn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsNameFn,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
   return tryEmitCountAccessCall(
@@ -904,10 +908,10 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       isVectorCapacityCallFn,
       isStringCountCallFn,
       isEntryArgsNameFn,
-      [](const Expr &, const LocalMap &) { return false; },
-      [](const Expr &, const LocalMap &) { return false; },
-      [](const Expr &, const LocalMap &) { return false; },
-      [](const Expr &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; },
+      [](const HirExprView &, const LocalMap &) { return false; },
+      [](const HirExprView &, const LocalMap &) { return false; },
+      [](const HirExprView &, const LocalMap &) { return false; },
+      [](const HirExprView &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; },
       resolveStringTableTarget,
       emitExpr,
       emitInstruction,
@@ -915,15 +919,16 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
 }
 
 CountAccessCallEmitResult tryEmitCountAccessCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsNameFn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsNameFn,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
   return tryEmitCountAccessCall(

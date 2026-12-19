@@ -1,4 +1,5 @@
 #include "statements/IrLowererStorageStatements.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
@@ -18,7 +19,7 @@
 namespace primec::ir_lowerer {
 
 std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServices &s,
-                                                           const Expr &stmt,
+                                                           const HirExprView &stmt,
                                                            LocalMap &localsIn) {
   if (isSimpleCallName(stmt, "init") && stmt.args().size() == 2 &&
       stmt.args()[1].kind() == Expr::Kind::Name) {
@@ -32,13 +33,13 @@ std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServic
       stmt,
       localsIn,
       s.function.instructions,
-      [&](const Expr &storageExpr,
+      [&](const HirExprView &storageExpr,
           const LocalMap &valueLocals,
           ir_lowerer::UninitializedStorageAccessInfo &accessOut,
           bool &resolvedOut) {
         return s.resolveUninitializedStorage(storageExpr, valueLocals, accessOut, resolvedOut);
       },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.emitExpr(valueExpr, valueLocals);
       },
       [&](const std::string &structPath, ir_lowerer::StructSlotLayoutInfo &layoutOut) {
@@ -58,7 +59,7 @@ std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServic
       [&](int32_t destPtrLocal, int32_t srcPtrLocal, int32_t slotCount) {
         return s.emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, slotCount);
       },
-      [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
+      [&](const HirExprView &callExpr) { return s.resolveDefinitionCall(callExpr); },
       s.error,
       [&](const ir_lowerer::UninitializedStorageAccessInfo &access,
           int32_t valuePtrLocal,
@@ -111,19 +112,19 @@ std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServic
 }
 
 std::optional<bool> tryLowerUninitializedTakeStatement(const StatementServices &s,
-                                                       const Expr &stmt,
+                                                       const HirExprView &stmt,
                                                        LocalMap &localsIn) {
   const auto uninitializedTakeResult = ir_lowerer::tryEmitUninitializedStorageTakeStatement(
       stmt,
       localsIn,
       s.function.instructions,
-      [&](const Expr &storageExpr,
+      [&](const HirExprView &storageExpr,
           const LocalMap &valueLocals,
           ir_lowerer::UninitializedStorageAccessInfo &accessOut,
           bool &resolvedOut) {
         return s.resolveUninitializedStorage(storageExpr, valueLocals, accessOut, resolvedOut);
       },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.emitExpr(valueExpr, valueLocals);
       });
   if (uninitializedTakeResult == ir_lowerer::UninitializedStorageTakeEmitResult::Error) {

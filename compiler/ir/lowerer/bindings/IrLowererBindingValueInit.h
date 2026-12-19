@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 
@@ -14,15 +15,16 @@ namespace primec::ir_lowerer {
 // The queries and emitters the value initializer of a binding statement needs, so it does not capture the statement
 // lowerer.
 struct ValueBindingServices {
-  std::function<bool(const Expr &, const LocalMap &)> emitExpr;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
-  std::function<bool(const Expr &, const LocalMap &)> isTemporaryStructCopySource;
+  std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
+  std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructCopySource;
   std::function<int32_t()> allocTempLocal;
   // Whether the initializer makes a fresh `soa` for the binding `info`, which then owns its column.
-  std::function<bool(const LocalInfo &, const Expr &)> initializerMakesFreshSoa;
+  std::function<bool(const LocalInfo &, const HirExprView &)> initializerMakesFreshSoa;
   // Whether the initializer makes a fresh builtin vector for the binding `info`.
-  std::function<bool(const LocalInfo &, const Expr &)> initializerMakesFreshBuiltinVector;
+  std::function<bool(const LocalInfo &, const HirExprView &)> initializerMakesFreshBuiltinVector;
   BuiltinVectorBindingServices vectorServices;
 };
 
@@ -30,9 +32,9 @@ struct ValueBindingServices {
 // `Reference` binding of a call that returns a `Reference<T>` keeps the address the call yields, the value is stored
 // in the binding's slot, and an owned array, `soa`, builtin vector or file handle registers with the innermost scope.
 // Adds the binding to `locals` on success.
-bool lowerValueBindingInit(const Expr &stmt,
-                           const Expr &init,
-                           const Expr &bindingTypeExpr,
+bool lowerValueBindingInit(const HirExprView &stmt,
+                           const HirExprView &init,
+                           const HirExprView &bindingTypeExpr,
                            LocalInfo &info,
                            LocalMap &locals,
                            LowerSetupStageState &setupStage,

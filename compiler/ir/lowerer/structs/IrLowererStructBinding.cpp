@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructBinding.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingCopyInit.h"
 #include "bindings/IrLowererBindingInit.h"
@@ -31,9 +32,9 @@ namespace primec::ir_lowerer {
 using StructSlotLayout = StructSlotLayoutInfo;
 
 void inferBindingStructType(const StatementServices &s,
-                            const Expr &stmt,
-                            const Expr &init,
-                            const Expr &bindingTypeExprRef,
+                            const HirExprView &stmt,
+                            const HirExprView &init,
+                            const HirExprView &bindingTypeExprRef,
                             LocalInfo &info) {
   if (info.kind == LocalInfo::Kind::Value && info.valueKind == LocalInfo::ValueKind::Unknown &&
       info.structTypeName.empty()) {
@@ -74,8 +75,8 @@ void inferBindingStructType(const StatementServices &s,
 }
 
 bool lowerStructBinding(const StatementServices &s,
-                        const Expr &stmt,
-                        const Expr &init,
+                        const HirExprView &stmt,
+                        const HirExprView &init,
                         LocalInfo &info,
                         LocalMap &localsIn) {
   std::string initStruct = s.inferStructExprPath(init, localsIn);
@@ -142,13 +143,13 @@ bool lowerStructBinding(const StatementServices &s,
         [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
           return s.resolveStructSlotLayout(structPath, layoutOut);
         },
-        [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+        [&](const HirExprView &candidateExpr, const LocalMap &candidateLocals) {
           return s.inferExprKind(candidateExpr, candidateLocals);
         },
-        [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+        [&](const HirExprView &candidateExpr, const LocalMap &candidateLocals) {
           return s.inferStructExprPath(candidateExpr, candidateLocals);
         },
-        [&](const Expr &fieldParam,
+        [&](const HirExprView &fieldParam,
             const LocalMap &fieldLocals,
             LocalInfo &infoOut,
             std::string &errorOut) {
@@ -166,10 +167,10 @@ bool lowerStructBinding(const StatementServices &s,
               s.isStringBinding,
               infoOut,
               errorOut,
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
+              [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                 return s.resolveMethodCallDefinition(callExpr, callLocals);
               },
-              [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
+              [&](const HirExprView &callExpr) { return s.resolveDefinitionCall(callExpr); },
               [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
                 return s.getReturnInfo(definitionPath, returnInfo);
               });
@@ -183,7 +184,7 @@ bool lowerStructBinding(const StatementServices &s,
           return copyIt == s.defMap.end() ? nullptr : copyIt->second;
         },
         s.emitInlineDefinitionCall,
-        [&](const Expr &argExpr, const LocalMap &argLocals) {
+        [&](const HirExprView &argExpr, const LocalMap &argLocals) {
           return s.isTemporaryStructCopySource(argExpr, argLocals);
         },
         ir_lowerer::makeReturnedArrayFieldInit(s.function.instructions,
@@ -197,7 +198,7 @@ bool lowerStructBinding(const StatementServices &s,
       [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
         return s.resolveStructSlotLayout(structPath, layoutOut);
       },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.inferExprKind(valueExpr, valueLocals);
       },
       [&]() { return s.allocTempLocal(); },
@@ -210,13 +211,13 @@ bool lowerStructBinding(const StatementServices &s,
         return copyIt == s.defMap.end() ? nullptr : copyIt->second;
       },
       s.emitInlineDefinitionCall,
-      [&](const Expr &argExpr, const LocalMap &argLocals) {
+      [&](const HirExprView &argExpr, const LocalMap &argLocals) {
         return s.isTemporaryStructCopySource(argExpr, argLocals);
       },
-      [&](const Expr &callExpr, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr, const LocalMap &callLocals) {
         return s.resolveMethodCallDefinition(callExpr, callLocals);
       },
-      [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
+      [&](const HirExprView &callExpr) { return s.resolveDefinitionCall(callExpr); },
       [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
         return s.getReturnInfo(definitionPath, returnInfo);
       }};

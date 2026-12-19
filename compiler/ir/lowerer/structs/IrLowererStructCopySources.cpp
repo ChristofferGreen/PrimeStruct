@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
@@ -100,7 +101,7 @@ bool emitDisarmTemporaryStructAfterCopy(
   return false;
 }
 
-bool shouldDisarmStructCopySourceExpr(const Expr &expr) {
+bool shouldDisarmStructCopySourceExpr(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
@@ -174,7 +175,8 @@ bool returnsPlace(const Definition &callee) {
 } // namespace
 
 bool isTemporaryStructCopySourceExpr(
-    const Expr &expr, const std::function<const Definition *(const Expr &)> &resolveCallee) {
+    const HirExprView &expr,
+    const std::function<const Definition *(const HirExprView &)> &resolveCallee) {
   const Definition *callee = nullptr;
   if (isElementAccessCopySourceExpr(expr)) {
     callee = resolveCallee ? resolveCallee(expr) : nullptr;
@@ -188,7 +190,7 @@ bool isTemporaryStructCopySourceExpr(
   return callee == nullptr || !returnsPlace(*callee);
 }
 
-bool isElementAccessCopySourceExpr(const Expr &expr) {
+bool isElementAccessCopySourceExpr(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess || expr.args().size() != 2) {
     return false;
   }
@@ -201,15 +203,15 @@ bool isElementAccessCopySourceExpr(const Expr &expr) {
 // rather than a reference or pointer), which the callee takes over instead of borrowing: not a
 // field, `dereference`/`location`, `move(x)` of a binding, a builtin element access or a method
 // call result.
-bool shouldDisarmStructCopySourceExpr(const Expr &expr,
-                                      const std::function<bool(const Expr &)> &isElementPlace) {
+bool shouldDisarmStructCopySourceExpr(
+    const HirExprView &expr, const std::function<bool(const HirExprView &)> &isElementPlace) {
   return !(isElementPlace && isElementPlace(expr)) && shouldDisarmStructCopySourceExpr(expr);
 }
 
 bool isOwnedTemporaryArgumentExpr(
-    const Expr &expr,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &)> &isElementPlace) {
+    const HirExprView &expr,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &)> &isElementPlace) {
   if (isElementPlace && isElementPlace(expr)) {
     return false;
   }
@@ -257,12 +259,12 @@ bool isOwnedTemporaryArgumentExpr(
   return !returnsPlace(*callee);
 }
 
-std::function<const Definition *(const Expr &)> makeCallOrMethodResolver(
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+std::function<const Definition *(const HirExprView &)> makeCallOrMethodResolver(
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
     const LocalMap &locals) {
-  return [&](const Expr &candidate) -> const Definition * {
+  return [&](const HirExprView &candidate) -> const Definition * {
     if (candidate.isMethodCall) {
       return resolveMethodCallDefinition ? resolveMethodCallDefinition(candidate, locals) : nullptr;
     }

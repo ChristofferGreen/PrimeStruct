@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 
 #include "statements/IrLowererStatementBindingHelpers.h"
 
@@ -18,14 +19,15 @@ struct InlineStructFieldAdapters {
   ExprLocalInfoVisitorFn applyStructArrayInfo;
   ExprLocalInfoVisitorFn applyStructValueInfo;
   ExprPredicateFn isStringBinding;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
 };
 
 // What the local of the constructor field `fieldParam` holds (its kind, mutability and struct layout).
 bool inferInlineStructFieldLocalInfo(const InlineStructFieldAdapters &adapters,
-                                     const Expr &fieldParam,
+                                     const HirExprView &fieldParam,
                                      const LocalMap &fieldLocals,
                                      LocalInfo &infoOut,
                                      std::string &errorOut);

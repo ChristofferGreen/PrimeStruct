@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorArithmeticHelpers.h"
@@ -69,8 +70,7 @@ bool isSemanticPointerOperandTypeText(const std::string &typeText) {
   return splitTemplateArgs(argText, args) && args.size() == 1;
 }
 
-bool classifySemanticPointerOperand(const Expr &expr,
-                                    bool &isPointerOut) {
+bool classifySemanticPointerOperand(const HirExprView &expr, bool &isPointerOut) {
   isPointerOut = false;
   if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
@@ -92,7 +92,9 @@ bool classifySemanticPointerOperand(const Expr &expr,
   return false;
 }
 
-void rewriteHelperCall(const Expr &expr, const std::string &helperPath, Expr &rewrittenExpr) {
+void rewriteHelperCall(const HirExprView &expr,
+                       const std::string &helperPath,
+                       Expr &rewrittenExpr) {
   rewrittenExpr = expr;
   rewrittenExpr.setName(helperPath);
   rewrittenExpr.mutableNamespacePrefix().clear();
@@ -101,7 +103,7 @@ void rewriteHelperCall(const Expr &expr, const std::string &helperPath, Expr &re
 }
 
 // The scalar helpers take an f32; any other numeric operand is converted at the call.
-void rewriteScalarHelperCall(const Expr &expr,
+void rewriteScalarHelperCall(const HirExprView &expr,
                              const std::string &helperPath,
                              size_t scalarIndex,
                              LocalInfo::ValueKind scalarKind,
@@ -122,7 +124,7 @@ void rewriteScalarHelperCall(const Expr &expr,
   }
 }
 
-bool rewriteMathArithmeticCall(const Expr &expr,
+bool rewriteMathArithmeticCall(const HirExprView &expr,
                                const LocalMap &localsIn,
                                const ExprLocalsValueKindFn &inferExprKind,
                                const InferStructExprPathWithLocalsFn &inferStructExprPath,
@@ -284,7 +286,7 @@ bool rewriteMathArithmeticCall(const Expr &expr,
 // (docs/spec/host-and-core-library.md). The I32 forms keep an i32 canonical, so no SextI32 follows; a u8 shift
 // takes its count modulo 8 and a left shift drops the bits above the byte.
 OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
-                                                     const Expr &expr,
+                                                     const HirExprView &expr,
                                                      const LocalMap &localsIn,
                                                      const ExprLocalsPredicateFn &emitExpr,
                                                      const ExprLocalsValueKindFn &inferExprKind,
@@ -351,7 +353,7 @@ OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
 } // namespace
 
 OperatorArithmeticEmitResult
-emitArithmeticOperatorExpr(const Expr &expr,
+emitArithmeticOperatorExpr(const HirExprView &expr,
                            const LocalMap &localsIn,
                            const ExprLocalsPredicateFn &emitExpr,
                            const ExprLocalsValueKindFn &inferExprKind,
@@ -410,7 +412,7 @@ emitArithmeticOperatorExpr(const Expr &expr,
     return emitExpr(rewrittenExpr, localsIn) ? OperatorArithmeticEmitResult::Handled
                                              : OperatorArithmeticEmitResult::Error;
   }
-  auto isScalarReferenceValueOperand = [&](const Expr &candidate,
+  auto isScalarReferenceValueOperand = [&](const HirExprView &candidate,
                                            const LocalMap &localsRef) -> bool {
     if (candidate.kind() != Expr::Kind::Name) {
       return false;
@@ -439,8 +441,8 @@ emitArithmeticOperatorExpr(const Expr &expr,
     return offsetKind == LocalInfo::ValueKind::Int32 || offsetKind == LocalInfo::ValueKind::Int64 ||
            (offsetKind == LocalInfo::ValueKind::UInt64 || offsetKind == LocalInfo::ValueKind::UInt8);
   };
-  std::function<bool(const Expr &, const LocalMap &)> isPointerOperand;
-  isPointerOperand = [&](const Expr &candidate, const LocalMap &localsRef) -> bool {
+  std::function<bool(const HirExprView &, const LocalMap &)> isPointerOperand;
+  isPointerOperand = [&](const HirExprView &candidate, const LocalMap &localsRef) -> bool {
     if (candidate.kind() == Expr::Kind::Name) {
       bool semanticPointer = false;
       if (classifySemanticPointerOperand(candidate, semanticPointer)) {
@@ -491,7 +493,7 @@ emitArithmeticOperatorExpr(const Expr &expr,
     }
     return false;
   };
-  auto emitPointerOperand = [&](const Expr &candidate, const LocalMap &localsRef) -> bool {
+  auto emitPointerOperand = [&](const HirExprView &candidate, const LocalMap &localsRef) -> bool {
     if (candidate.kind() == Expr::Kind::Name) {
       auto it = localsRef.find(candidate.name());
       if (it != localsRef.end() &&

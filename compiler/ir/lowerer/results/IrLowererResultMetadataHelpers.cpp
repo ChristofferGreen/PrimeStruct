@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 
@@ -42,7 +43,7 @@ bool usesInlineBufferResultErrorDiscriminator(const ResultExprInfo &resultInfo) 
           !resultInfo.valueStructType.empty());
 }
 
-bool populateMetadataBindingInfo(const Expr &bindingExpr,
+bool populateMetadataBindingInfo(const HirExprView &bindingExpr,
                                  LocalMap &localsIn,
                                  const ResolveMethodCallWithLocalsFn &resolveMethodCall,
                                  const ResolveCallDefinitionFn &resolveDefinitionCall,
@@ -133,7 +134,8 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
   return true;
 }
 
-bool isInlineBodyBlockEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall) {
+bool isInlineBodyBlockEnvelope(const HirExprView &candidate,
+                               const ResolveCallDefinitionFn &resolveDefinitionCall) {
   if (!isBlockCall(candidate) || candidate.kind() != Expr::Kind::Call || candidate.isBinding ||
       candidate.isMethodCall) {
     return false;
@@ -148,7 +150,8 @@ bool isInlineBodyBlockEnvelope(const Expr &candidate, const ResolveCallDefinitio
   return !resolveDefinitionCall || resolveDefinitionCall(candidate) == nullptr;
 }
 
-bool isInlineBodyValueEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall) {
+bool isInlineBodyValueEnvelope(const HirExprView &candidate,
+                               const ResolveCallDefinitionFn &resolveDefinitionCall) {
   if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
@@ -250,7 +253,7 @@ bool inferPackedErrorStructPathText(const std::string &callNameText, std::string
   return false;
 }
 
-bool inferPackedErrorStructPath(const Expr &expr, std::string &pathOut) {
+bool inferPackedErrorStructPath(const HirExprView &expr, std::string &pathOut) {
   pathOut.clear();
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
@@ -339,8 +342,7 @@ std::string resolveSemanticDirectValueTypeText(const std::string &typeText, Symb
   return trimTemplateTypeText(typeText);
 }
 
-bool applySemanticDirectValueMetadataFact(const Expr &valueExpr,
-                                          ResultExprInfo &out) {
+bool applySemanticDirectValueMetadataFact(const HirExprView &valueExpr, ResultExprInfo &out) {
   if (!hasHirPublishedFacts() || valueExpr.semanticNodeId == 0) {
     return false;
   }
@@ -365,7 +367,7 @@ bool applySemanticDirectValueMetadataFact(const Expr &valueExpr,
 
 } // namespace
 
-bool inferDirectResultValueStructType(const Expr &expr,
+bool inferDirectResultValueStructType(const HirExprView &expr,
                                       const LocalMap &localsIn,
                                       const ResolveCallDefinitionFn &resolveDefinitionCall,
                                       std::string &structTypeOut,
@@ -405,7 +407,7 @@ bool inferDirectResultValueStructType(const Expr &expr,
   return inferPackedErrorStructPathText(expr.name(), structTypeOut);
 }
 
-bool inferDirectResultValueCollectionInfo(const Expr &expr,
+bool inferDirectResultValueCollectionInfo(const HirExprView &expr,
                                           const LocalMap &localsIn,
                                           const ResolveCallDefinitionFn &resolveDefinitionCall,
                                           LocalInfo::Kind &collectionKindOut,
@@ -469,7 +471,7 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
     return assignCollection(LocalInfo::Kind::Buffer, expr.templateArgs().front());
   }
   if (!expr.isMethodCall) {
-    auto matchesDirectKeyValueConstructor = [&](const Expr &candidate) {
+    auto matchesDirectKeyValueConstructor = [&](const HirExprView &candidate) {
       const std::string scopedPath = resolveScopedCallPath(candidate);
       const std::string rootedKeyValueConstructor =
           canonicalKeyValueConstructorPath();
@@ -493,7 +495,7 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
           valueKindFromTypeName(trimTemplateTypeText(expr.templateArgs().front())));
     }
     if (matchesDirectKeyValueConstructor(expr) && expr.args().size() % 2 == 0) {
-      auto inferLiteralType = [&](const Expr &value, std::string &typeOut) {
+      auto inferLiteralType = [&](const HirExprView &value, std::string &typeOut) {
         typeOut.clear();
         if (value.kind() == Expr::Kind::Literal) {
           typeOut = value.integerTypeName();
@@ -696,7 +698,7 @@ void applyResultValueInfoToLocal(const ResultExprInfo &resultInfo, LocalInfo &pa
   }
 }
 
-void applyDirectResultValueMetadata(const Expr &valueExpr,
+void applyDirectResultValueMetadata(const HirExprView &valueExpr,
                                     const LocalMap &localsIn,
                                     const ResolveCallDefinitionFn &resolveDefinitionCall,
                                     const ExprLocalsValueKindFn &inferExprKind,
@@ -833,7 +835,7 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
   }
 }
 
-bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
+bool resolveBodyResultExprInfo(const HirExprViewRange &bodyExprs,
                                const LocalMap &localsIn,
                                const ResolveMethodCallWithLocalsFn &resolveMethodCall,
                                const ResolveCallDefinitionFn &resolveDefinitionCall,
@@ -887,7 +889,7 @@ bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
   return false;
 }
 
-bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
+bool resolveResultLambdaValueExprForMetadata(const HirExprView &lambdaExpr,
                                              LocalMap &lambdaLocals,
                                              const ResolveMethodCallWithLocalsFn &resolveMethodCall,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,

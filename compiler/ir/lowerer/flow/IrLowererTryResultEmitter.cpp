@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererTryResultEmitter.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
@@ -313,7 +314,7 @@ public:
            resultErrorMatchesPayload(candidateErrorPayload);
   }
 
-  const Definition *resolveStdlibResultSumDefinitionForOperand(const Expr &operandExpr) {
+  const Definition *resolveStdlibResultSumDefinitionForOperand(const HirExprView &operandExpr) {
     auto returnInfoUsesPackedScalarResult = [&](const ReturnInfo &returnInfo) {
       if (!returnInfo.isResult || returnInfo.returnsArray) {
         return false;

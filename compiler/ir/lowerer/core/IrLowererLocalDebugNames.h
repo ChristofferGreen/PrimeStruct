@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
 
@@ -24,7 +25,7 @@ namespace primec::ir_lowerer {
 // Names the slots of the binding `stmt` that was just lowered into `locals`. `firstInstruction` is the size of
 // `function.instructions` before the statement, to find the block it allocated.
 void recordBindingDebugSlots(IrFunction &function,
-                             const Expr &stmt,
+                             const HirExprView &stmt,
                              const LocalMap &locals,
                              size_t firstInstruction,
                              const ResolveStructSlotLayoutFn &resolveStructSlotLayout);
@@ -53,7 +54,7 @@ void recordStatementTemporarySlots(IrFunction &function,
 // with the rest of its body.
 void recordInlinedParameterSlots(IrFunction &function,
                                  const std::string &calleePath,
-                                 const std::vector<Expr> &callParams,
+                                 const HirExprViewRange &callParams,
                                  const LocalMap &calleeLocals,
                                  int32_t firstSlot);
 

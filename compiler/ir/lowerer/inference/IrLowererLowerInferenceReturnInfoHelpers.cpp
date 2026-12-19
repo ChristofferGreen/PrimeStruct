@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -433,7 +434,7 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
                                               hasReturnTransformLocal,
                                               hasReturnAuto);
 
-  auto inferBindingIntoLocals = [&](const Expr &bindingExpr,
+  auto inferBindingIntoLocals = [&](const HirExprView &bindingExpr,
                                     bool isParameter,
                                     LocalMap &activeLocals,
                                     std::string &inferError) -> bool {
@@ -504,10 +505,16 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
               definition,
               LocalMap{},
               inferBindingIntoLocals,
-              [&](const Expr &expr, const LocalMap &localsIn) { return inferExprKind(expr, localsIn); },
-              [&](const Expr &expr, const LocalMap &localsIn) { return inferArrayElementKind(expr, localsIn); },
-              [&](const Expr &expr, const LocalMap &localsIn) { return inferStructExprPath(expr, localsIn); },
-              [&](const Expr &expr, Expr &expanded, std::string &inferError) {
+              [&](const HirExprView &expr, const LocalMap &localsIn) {
+                return inferExprKind(expr, localsIn);
+              },
+              [&](const HirExprView &expr, const LocalMap &localsIn) {
+                return inferArrayElementKind(expr, localsIn);
+              },
+              [&](const HirExprView &expr, const LocalMap &localsIn) {
+                return inferStructExprPath(expr, localsIn);
+              },
+              [&](const HirExprView &expr, Expr &expanded, std::string &inferError) {
                 return lowerMatchToIf(expr, expanded, inferError);
               },
               options,
@@ -543,10 +550,16 @@ bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInp
             definition,
             LocalMap{},
             inferBindingIntoLocals,
-            [&](const Expr &expr, const LocalMap &localsIn) { return inferExprKind(expr, localsIn); },
-            [&](const Expr &expr, const LocalMap &localsIn) { return inferArrayElementKind(expr, localsIn); },
-            [&](const Expr &expr, const LocalMap &localsIn) { return inferStructExprPath(expr, localsIn); },
-            [&](const Expr &expr, Expr &expanded, std::string &inferError) {
+            [&](const HirExprView &expr, const LocalMap &localsIn) {
+              return inferExprKind(expr, localsIn);
+            },
+            [&](const HirExprView &expr, const LocalMap &localsIn) {
+              return inferArrayElementKind(expr, localsIn);
+            },
+            [&](const HirExprView &expr, const LocalMap &localsIn) {
+              return inferStructExprPath(expr, localsIn);
+            },
+            [&](const HirExprView &expr, Expr &expanded, std::string &inferError) {
               return lowerMatchToIf(expr, expanded, inferError);
             },
             options,

@@ -58,7 +58,7 @@ TEST_CASE("ir lowerer setup inference helpers tolerate missing callbacks") {
             {returnCall},
             {},
             primec::ir_lowerer::ExprLocalsValueKindFn{},
-            primec::ExprPredicateFn{},
+            primec::ir_lowerer::ExprPredicateFn{},
             primec::ir_lowerer::SetupInferenceBindingKindFn{},
             primec::ir_lowerer::SetupInferenceBindingValueKindFn{},
             primec::ir_lowerer::ExprLocalInfoVisitorFn{},

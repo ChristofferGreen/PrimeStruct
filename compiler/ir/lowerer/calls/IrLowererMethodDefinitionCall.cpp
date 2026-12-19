@@ -1,4 +1,5 @@
 #include "calls/IrLowererMethodDefinitionCall.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string_view>
 
@@ -51,7 +52,7 @@ std::string stripGeneratedSpecialization(std::string path) {
 }
 
 bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
-                                   const Expr &receiver,
+                                   const HirExprView &receiver,
                                    const LocalMap &localsIn) {
   if (receiver.kind() == Expr::Kind::Name) {
     auto localIt = localsIn.find(receiver.name());
@@ -68,7 +69,7 @@ bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
 }
 
 bool emitInternalSoaMetadataBase(const DirectDefinitionCallServices &s,
-                                 const Expr &receiver,
+                                 const HirExprView &receiver,
                                  const LocalMap &localsIn) {
   if (receiver.kind() == Expr::Kind::Name) {
     auto localIt = localsIn.find(receiver.name());
@@ -82,7 +83,7 @@ bool emitInternalSoaMetadataBase(const DirectDefinitionCallServices &s,
 
 // Reads the field count or capacity slot of the record the receiver evaluates to.
 bool emitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
-                                 const Expr &expr,
+                                 const HirExprView &expr,
                                  const LocalMap &localsIn) {
   if (!emitInternalSoaMetadataBase(s, expr.args().front(), localsIn)) {
     return false;
@@ -95,7 +96,7 @@ bool emitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
   return true;
 }
 
-bool isMetadataMethodName(const Expr &expr) {
+bool isMetadataMethodName(const HirExprView &expr) {
   return expr.args().size() == 1 &&
          (isSimpleCallName(expr, "field_count") || isSimpleCallName(expr, "field_capacity"));
 }
@@ -103,7 +104,7 @@ bool isMetadataMethodName(const Expr &expr) {
 // A resolved method: a struct parameter given the access of a wrapper's key-value result is a type mismatch,
 // everything else is inlined.
 bool emitResolvedMethod(const MethodDefinitionCallServices &services,
-                        const Expr &expr,
+                        const HirExprView &expr,
                         const LocalMap &localsIn,
                         const Definition &methodCallee,
                         const std::string &priorError) {
@@ -125,7 +126,7 @@ bool emitResolvedMethod(const MethodDefinitionCallServices &services,
 } // namespace
 
 std::optional<bool> tryLowerMethodDefinitionCall(const MethodDefinitionCallServices &services,
-                                                 const Expr &expr,
+                                                 const HirExprView &expr,
                                                  const LocalMap &localsIn) {
   if (!expr.isMethodCall) {
     return std::nullopt;

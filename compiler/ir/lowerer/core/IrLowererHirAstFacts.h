@@ -52,6 +52,13 @@ inline const std::vector<HirAstCallable> *hirAstCallables() {
   return index == nullptr ? nullptr : &index->module().astCallables;
 }
 
+// The stored text of a symbol id, by reference (the empty string with no HIR in scope).
+inline const std::string &hirAstTextRef(SymbolId id) {
+  static const std::string Empty;
+  const HirIndex *index = currentHirIndex();
+  return index == nullptr ? Empty : index->module().symbolText(id);
+}
+
 inline std::string hirAstString(SymbolId id) {
   return std::string(hirAstText(id));
 }

@@ -1,4 +1,5 @@
 #include "collections/IrLowererLowerEmitExprCollectionHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
 #include "access/IrLowererCountAccessClassifiers.h"
@@ -28,20 +29,20 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     std::unordered_map<std::string, const Definition *> &defMap,
     IrFunction &function,
     int32_t &nextLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<bool(int32_t, int32_t, int32_t)> &emitStructCopySlots,
     const ResolveDefinitionCallFn &resolveDefinitionCall,
     const ExprStringFn &resolveExprPath,
     const ResolveInlineParameterStructSlotLayoutFn &resolveStructSlotLayout,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     const std::function<void()> &emitArrayIndexOutOfBounds,
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     std::string &error,
-    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryStructCopySource) {
-  auto resolveCollectionExprDirectPath = [&](const Expr &candidate) {
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isTemporaryStructCopySource) {
+  auto resolveCollectionExprDirectPath = [&](const HirExprView &candidate) {
     if (!candidate.name().empty() && candidate.name().front() == '/') {
       return candidate.name();
     }
@@ -54,7 +55,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     }
     return candidate.name();
   };
-  auto resolveCollectionExprDirectDefinition = [&](const Expr &candidate) -> const Definition * {
+  auto resolveCollectionExprDirectDefinition =
+      [&](const HirExprView &candidate) -> const Definition * {
     auto findDirectHelperDefinition = [&](const std::string &path) -> const Definition * {
       auto defIt = defMap.find(path);
       if (defIt != defMap.end()) {
@@ -133,7 +135,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     return keyValueConstructorSurfaceMetadata();
   };
   auto resolvePublishedLateCollectionMemberName =
-      [&](const Expr &candidate, primec::StdlibSurfaceId surfaceId, std::string &memberNameOut) {
+      [&](const HirExprView &candidate,
+          primec::StdlibSurfaceId surfaceId,
+          std::string &memberNameOut) {
         memberNameOut.clear();
         const bool resolved =
             ir_lowerer::resolvePublishedSemanticStdlibSurfaceMemberName(
@@ -150,20 +154,22 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         }
         return resolved;
       };
-  auto resolvePublishedLateVectorMemberName = [&](const Expr &candidate,
+  auto resolvePublishedLateVectorMemberName = [&](const HirExprView &candidate,
                                                   std::string &memberNameOut) {
     const auto *metadata = vectorHelperSurfaceMetadata();
     return metadata != nullptr &&
            resolvePublishedLateCollectionMemberName(candidate, metadata->id, memberNameOut);
   };
-  auto resolvePublishedLateKeyValueMemberName = [&](const Expr &candidate,
+  auto resolvePublishedLateKeyValueMemberName = [&](const HirExprView &candidate,
                                                     std::string &memberNameOut) {
     const auto *metadata = keyValueHelperSurfaceMetadataForLowerEmitExpr();
     return metadata != nullptr &&
            resolvePublishedLateCollectionMemberName(candidate, metadata->id, memberNameOut);
   };
   auto resolvePublishedLateCollectionConstructorName =
-      [&](const Expr &candidate, primec::StdlibSurfaceId surfaceId, std::string &memberNameOut) {
+      [&](const HirExprView &candidate,
+          primec::StdlibSurfaceId surfaceId,
+          std::string &memberNameOut) {
         memberNameOut.clear();
         return ir_lowerer::resolvePublishedStdlibSurfaceConstructorExprMemberName(
                    candidate, surfaceId, memberNameOut) ||
@@ -172,13 +178,13 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
                ir_lowerer::resolvePublishedStdlibSurfaceConstructorMemberName(
                    resolveCollectionExprDirectPath(candidate), surfaceId, memberNameOut);
       };
-  auto resolvePublishedLateKeyValueConstructorName = [&](const Expr &candidate,
+  auto resolvePublishedLateKeyValueConstructorName = [&](const HirExprView &candidate,
                                                          std::string &memberNameOut) {
     const auto *metadata = keyValueConstructorSurfaceMetadataForLowerEmitExpr();
     return metadata != nullptr &&
            resolvePublishedLateCollectionConstructorName(candidate, metadata->id, memberNameOut);
   };
-  auto isEntryArgsPackKeyValueConstructorExpr = [&](const Expr &callExpr) {
+  auto isEntryArgsPackKeyValueConstructorExpr = [&](const HirExprView &callExpr) {
     if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
       return false;
     }
@@ -203,7 +209,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     error = "native backend does not support variadic entry map constructors";
     return false;
   }
-  auto rewriteExplicitBuiltinKeyValueHelperExpr = [&](const Expr &callExpr, Expr &rewrittenExpr) {
+  auto rewriteExplicitBuiltinKeyValueHelperExpr = [&](const HirExprView &callExpr,
+                                                      Expr &rewrittenExpr) {
     if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args().empty()) {
       return false;
     }
@@ -211,7 +218,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     if (metadata == nullptr) {
       return false;
     }
-    auto isRootedAliasSamePathCountLikeCall = [&](const Expr &candidate) {
+    auto isRootedAliasSamePathCountLikeCall = [&](const HirExprView &candidate) {
       const std::string rawPath = resolveCollectionExprDirectPath(candidate);
       std::string directHelperName;
       if (!ir_lowerer::resolvePublishedStdlibSurfaceMemberName(
@@ -256,7 +263,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
   if (rewriteExplicitBuiltinKeyValueHelperExpr(expr, rewrittenExplicitBuiltinKeyValueHelperExpr)) {
     return emitExpr(rewrittenExplicitBuiltinKeyValueHelperExpr, localsIn);
   }
-  auto rejectCanonicalVectorTemporaryReceiverExpr = [&](const Expr &callExpr) -> bool {
+  auto rejectCanonicalVectorTemporaryReceiverExpr = [&](const HirExprView &callExpr) -> bool {
     if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
       return false;
     }
@@ -274,14 +281,14 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = helperName.substr(lastSlash + 1);
         }
       }
-      receiverExpr = &callExpr.args().front();
+      receiverExpr = &callExpr.args().front().asExpr();
     } else if (callExpr.args().size() == 2 && getBuiltinArrayAccessName(callExpr, helperName)) {
-      receiverExpr = &callExpr.args().front();
+      receiverExpr = &callExpr.args().front().asExpr();
     } else {
       if (!resolvePublishedLateVectorMemberName(callExpr, helperName)) {
         return false;
       }
-      receiverExpr = &callExpr.args().front();
+      receiverExpr = &callExpr.args().front().asExpr();
     }
 
     if (receiverExpr == nullptr || receiverExpr->kind() != Expr::Kind::Call) {
@@ -316,7 +323,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
   if (rejectCanonicalVectorTemporaryReceiverExpr(expr)) {
     return false;
   }
-  auto emitMaterializedCollectionReceiverExpr = [&](const Expr &callExpr) -> std::optional<bool> {
+  auto emitMaterializedCollectionReceiverExpr =
+      [&](const HirExprView &callExpr) -> std::optional<bool> {
     if (callExpr.kind() != Expr::Kind::Call || callExpr.args().empty()) {
       return std::nullopt;
     }
@@ -324,7 +332,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     const Expr *receiverExpr = nullptr;
     bool materializedWrappedMapReceiver = false;
     ir_lowerer::LocalInfo::Kind materializedMapReceiverKind = ir_lowerer::LocalInfo::Kind::Value;
-    auto resolveMaterializedCollectionHelperName = [&](const Expr &candidate,
+    auto resolveMaterializedCollectionHelperName = [&](const HirExprView &candidate,
                                                        std::string &helperNameOut) {
       helperNameOut.clear();
       if (isSimpleCallName(candidate, "count")) {
@@ -362,7 +370,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return resolvePublishedLateKeyValueMemberName(candidate, helperNameOut) ||
              resolvePublishedLateVectorMemberName(candidate, helperNameOut);
     };
-    auto matchesDirectHelperName = [&](const Expr &candidate, std::string_view bareName) {
+    auto matchesDirectHelperName = [&](const HirExprView &candidate, std::string_view bareName) {
       std::string helperName;
       return resolveMaterializedCollectionHelperName(candidate, helperName) &&
              helperName == bareName;
@@ -378,9 +386,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = helperName.substr(lastSlash + 1);
         }
       }
-      receiverExpr = &callExpr.args().front();
+      receiverExpr = &callExpr.args().front().asExpr();
     } else if (getBuiltinArrayAccessName(callExpr, helperName) && callExpr.args().size() == 2) {
-      receiverExpr = &callExpr.args().front();
+      receiverExpr = &callExpr.args().front().asExpr();
     } else if ((matchesDirectHelperName(callExpr, "count") ||
                 matchesDirectHelperName(callExpr, "at") ||
                 matchesDirectHelperName(callExpr, "at_unsafe") ||
@@ -416,7 +424,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           helperName = "insert";
         }
       }
-      receiverExpr = &callExpr.args().front();
+      receiverExpr = &callExpr.args().front().asExpr();
     } else {
       return std::nullopt;
     }
@@ -440,7 +448,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       }
     }
     if (!resolvedCollectionFromDef) {
-      auto isKeyValueAccessValueCall = [&](const Expr &candidateExpr) {
+      auto isKeyValueAccessValueCall = [&](const HirExprView &candidateExpr) {
         if (candidateExpr.kind() != Expr::Kind::Call || candidateExpr.isMethodCall) {
           return false;
         }
@@ -454,7 +462,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       if (isKeyValueAccessValueCall(*receiverExpr)) {
         return std::nullopt;
       }
-      const auto inferCallKeyValueTargetInfo = [&](const Expr &targetExpr,
+      const auto inferCallKeyValueTargetInfo = [&](const HirExprView &targetExpr,
                                                    ir_lowerer::CollectionPairTypeInfo &out) {
         out = {};
         const Definition *callee = resolveCollectionExprDirectDefinition(targetExpr);
@@ -523,9 +531,9 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return std::nullopt;
     }
     ir_lowerer::LocalInfo materializedInfo;
-    auto emitCollectionReceiverValue = [&](const Expr &valueExpr) {
+    auto emitCollectionReceiverValue = [&](const HirExprView &valueExpr) {
       std::string accessName;
-      auto getMaterializedArgsPackAccessName = [&](const Expr &candidate,
+      auto getMaterializedArgsPackAccessName = [&](const HirExprView &candidate,
                                                    std::string &accessNameOut) {
         if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
           return true;
@@ -571,11 +579,11 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
               valueExpr.args().front(),
               valueExpr.args()[1],
               localsIn,
-              [&](const Expr &indexExpr, const LocalMap &indexLocals) {
+              [&](const HirExprView &indexExpr, const LocalMap &indexLocals) {
                 return inferExprKind(indexExpr, indexLocals);
               },
               [&]() { return allocTempLocal(); },
-              [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
+              [&](const HirExprView &nestedExpr, const LocalMap &nestedLocals) {
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
@@ -697,7 +705,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       materializedReceiverResult.has_value()) {
     return *materializedReceiverResult;
   }
-  auto rewriteBareKeyValueAccessMethodExpr = [&](const Expr &callExpr, Expr &rewrittenExpr) {
+  auto rewriteBareKeyValueAccessMethodExpr = [&](const HirExprView &callExpr, Expr &rewrittenExpr) {
     if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall ||
         callExpr.args().size() != 2) {
       return false;

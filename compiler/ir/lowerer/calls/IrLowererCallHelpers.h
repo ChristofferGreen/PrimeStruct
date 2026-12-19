@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -23,7 +24,7 @@ namespace primec::ir_lowerer {
 // faulting.
 inline constexpr size_t DynamicStringTableFlag = size_t{1} << 62;
 
-using ResolveDefinitionCallFn = std::function<const Definition *(const Expr &)>;
+using ResolveDefinitionCallFn = std::function<const Definition *(const HirExprView &)>;
 using DefinitionExistsFn = std::function<bool(const std::string &)>;
 
 struct CallResolutionAdapters {
@@ -37,7 +38,7 @@ struct EntryCallResolutionSetup {
 };
 
 const Definition *
-resolveDefinitionCall(const Expr &callExpr,
+resolveDefinitionCall(const HirExprView &callExpr,
                       const std::unordered_map<std::string, const Definition *> &defMap,
                       const ExprStringFn &resolveExprPath);
 ResolveDefinitionCallFn
@@ -49,8 +50,8 @@ CallResolutionAdapters makeCallResolutionAdapters(
     const std::unordered_map<std::string, std::string> &importAliases);
 // The call path rules the semantic-product coverage checks (compiler/ir/src/product_validation) share with the lowerer.
 bool resolvesToPublishedDefinitionFamilyTarget(const std::string &resolvedPath);
-std::string resolveCallPathFromPublishedLookups(const Expr &expr);
-bool isBridgeHelperCall(const Expr &expr, const std::string &resolvedPath);
+std::string resolveCallPathFromPublishedLookups(const HirExprView &expr);
+bool isBridgeHelperCall(const HirExprView &expr, const std::string &resolvedPath);
 bool isPublishedCollectionBridgeStdlibSurfaceId(std::optional<StdlibSurfaceId> surfaceId);
 bool isResidualBridgeHelperPath(const std::string &resolvedPath);
 EntryCallResolutionSetup buildEntryCallResolutionSetup(
@@ -67,12 +68,12 @@ ExprPredicateFn makeIsTailCallCandidate(
 DefinitionExistsFn makeDefinitionExistsByPath(
     const std::unordered_map<std::string, const Definition *> &defMap);
 
-std::string resolveCallPathFromScope(
-    const Expr &expr,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases);
+std::string
+resolveCallPathFromScope(const HirExprView &expr,
+                         const std::unordered_map<std::string, const Definition *> &defMap,
+                         const std::unordered_map<std::string, std::string> &importAliases);
 
-bool isTailCallCandidate(const Expr &expr,
+bool isTailCallCandidate(const HirExprView &expr,
                          const std::unordered_map<std::string, const Definition *> &defMap,
                          const ExprStringFn &resolveExprPath);
 bool isKeyValueStorageStructPath(std::string_view path);
@@ -82,13 +83,13 @@ bool isKeyValueStorageStructPath(std::string_view path);
 // already popped it, so the pop is only added after an inlined result and a statement keeps one stack depth on both.
 void dropInlinedStatementResult(std::vector<IrInstruction> &instructions, bool calleeReturnsVoid);
 
-bool hasTailExecutionCandidate(const std::vector<Expr> &statements,
+bool hasTailExecutionCandidate(const HirExprViewRange &statements,
                                bool definitionReturnsVoid,
                                const ExprPredicateFn &isTailCallCandidate);
 ResolvedInlineCallResult emitResolvedInlineDefinitionCall(
-    const Expr &callExpr,
+    const HirExprView &callExpr,
     const Definition *callee,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error);
 // TODO-5304: test-only. This overload has no LocalMap and no
 // isCollectionAccessReceiverExpr classifier, so it always dispatches into
@@ -103,23 +104,23 @@ ResolvedInlineCallResult emitResolvedInlineDefinitionCall(
 // for this overload; add one for tryEmitInlineCallDispatchWithLocals
 // instead.
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
-    const Expr &expr,
+    const HirExprView &expr,
     const ExprPredicateFn &isArrayCountCall,
     const ExprPredicateFn &isStringCountCall,
     const ExprPredicateFn &isVectorCapacityCall,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error);
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
-    const Expr &expr,
+    const HirExprView &expr,
     const ExprPredicateFn &isArrayCountCall,
     const ExprPredicateFn &isStringCountCall,
     const ExprPredicateFn &isVectorCapacityCall,
     const ExprPredicateFn &isCollectionAccessReceiverExpr,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error);
 // The semanticProgram default of nullptr exists only so unit tests can
 // exercise this function's LocalMap-based dispatch logic in isolation from
@@ -129,29 +130,29 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
 // when one is absent, so a null-semanticProgram call can never happen in a
 // real compiled program.
 InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)>
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
         &emitInlineDefinitionCall,
     std::string &error,
     const ExprLocalsValueKindFn &inferExprKind = {});
 UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnostic(
-    const Expr &expr,
-    const std::function<bool(const Expr &, std::string &)> &tryGetPrintBuiltinName,
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &, std::string &)> &tryGetPrintBuiltinName,
     std::string &error);
 UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnostic(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, std::string &)> &tryGetPrintBuiltinName,
+    const std::function<bool(const HirExprView &, std::string &)> &tryGetPrintBuiltinName,
     std::string &error);
 BufferBuiltinDispatchResult tryEmitBufferBuiltinDispatchWithLocals(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
     const ExprLocalsValueKindFn &inferExprKind,
@@ -164,18 +165,19 @@ BufferBuiltinDispatchResult tryEmitBufferBuiltinDispatchWithLocals(
 // need stay empty (the classifiers) or zero (stringTableCount). The production caller is
 // IrLowererLowerEmitExprTailDispatch.h; tests fill only what a case exercises.
 struct NativeCallTailDispatchHooks {
-  std::function<bool(const Expr &, std::string &)> tryGetMathBuiltinName;
+  std::function<bool(const HirExprView &, std::string &)> tryGetMathBuiltinName;
   std::function<bool(const std::string &)> isSupportedMathBuiltinName;
   ExprLocalsPredicateFn isArrayCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;
   ExprLocalsPredicateFn isStringCountCall;
   ExprLocalsPredicateFn isEntryArgsName;
-  std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> resolveStringTableTarget;
+  std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+      resolveStringTableTarget;
   size_t stringTableCount = 0;
   ExprLocalsPredicateFn emitExpr;
   ResolveCallCollectionPairTypeInfoFn resolveCallCollectionPairTypeInfo{};
   ResolveCallArrayVectorAccessTargetInfoFn resolveCallArrayVectorAccessTargetInfo{};
-  std::function<bool(const Expr &, std::string &)> tryGetPrintBuiltinName;
+  std::function<bool(const HirExprView &, std::string &)> tryGetPrintBuiltinName;
   ExprLocalsValueKindFn inferExprKind;
   Int32ProviderFn allocTempLocal;
   ActionFn emitStringIndexOutOfBounds;
@@ -189,17 +191,18 @@ struct NativeCallTailDispatchHooks {
 // dispatch logic without semantic-product plumbing; the production caller always supplies a
 // real semantic product (IrLowererLower.cpp hard-errors before lowering when it is absent).
 NativeCallTailDispatchResult
-tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
+tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
                                         const LocalMap &localsIn,
                                         const NativeCallTailDispatchHooks &hooks,
                                         std::string &error);
 CollectionPairTypeInfo resolveCollectionPairTypeInfo(
-    const Expr &target,
+    const HirExprView &target,
     const LocalMap &localsIn,
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo);
-CollectionPairTypeInfo resolveCollectionPairTypeInfo(const Expr &target, const LocalMap &localsIn);
+CollectionPairTypeInfo resolveCollectionPairTypeInfo(const HirExprView &target,
+                                                     const LocalMap &localsIn);
 bool inferForwardedCollectionPairTypeInfo(
-    const Expr &target,
+    const HirExprView &target,
     const Definition &callee,
     const LocalMap &localsIn,
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
@@ -207,23 +210,24 @@ bool inferForwardedCollectionPairTypeInfo(
 bool validateCollectionPairTypeInfo(const CollectionPairTypeInfo &targetInfo,
                                  const std::string &accessName,
                                  std::string &error);
-SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(const Expr &targetExpr);
+SemanticStringAccessTargetKind
+classifyAccessTargetSemanticStringKind(const HirExprView &targetExpr);
 ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
-    const Expr &target,
+    const HirExprView &target,
     const LocalMap &localsIn,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo);
-ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
-    const Expr &target, const LocalMap &localsIn);
+ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(const HirExprView &target,
+                                                               const LocalMap &localsIn);
 bool validateArrayVectorAccessTargetInfo(const ArrayVectorAccessTargetInfo &targetInfo, std::string &error);
 // Whether `accessExpr` (`at`/`at_unsafe` with a receiver and an index) reads an element of a
 // builtin `vector<vector<T>>`: an inline vector record whose address the access yields.
-bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr, const LocalMap &localsIn);
+bool isNestedBuiltinVectorElementAccess(const HirExprView &accessExpr, const LocalMap &localsIn);
 StringTableAccessEmitResult tryEmitStringTableAccessLoad(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
         &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const Int32ProviderFn &allocTempLocal,
@@ -235,8 +239,8 @@ StringTableAccessEmitResult tryEmitStringTableAccessLoad(
     std::string &error);
 bool emitArrayVectorIndexedAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
     const ExprLocalsValueKindFn &inferExprKind,
@@ -247,25 +251,24 @@ bool emitArrayVectorIndexedAccess(
     const EmitInstructionFn &emitInstruction,
     const PatchInstructionImmFn &patchInstructionImm,
     std::string &error);
-bool emitArrayVectorIndexedAccess(
-    const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const Int32ProviderFn &allocTempLocal,
-    const ExprLocalsPredicateFn &emitExpr,
-    const ActionFn &emitArrayIndexOutOfBounds,
-    const SizeProviderFn &instructionCount,
-    const EmitInstructionFn &emitInstruction,
-    const PatchInstructionImmFn &patchInstructionImm,
-    std::string &error);
+bool emitArrayVectorIndexedAccess(const std::string &accessName,
+                                  const HirExprView &targetExpr,
+                                  const HirExprView &indexExpr,
+                                  const LocalMap &localsIn,
+                                  const ExprLocalsValueKindFn &inferExprKind,
+                                  const Int32ProviderFn &allocTempLocal,
+                                  const ExprLocalsPredicateFn &emitExpr,
+                                  const ActionFn &emitArrayIndexOutOfBounds,
+                                  const SizeProviderFn &instructionCount,
+                                  const EmitInstructionFn &emitInstruction,
+                                  const PatchInstructionImmFn &patchInstructionImm,
+                                  std::string &error);
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
         &resolveStringTableTarget,
     size_t stringTableCount,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
@@ -281,10 +284,11 @@ bool emitBuiltinArrayAccess(
     std::string &error);
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &isEntryArgsName,
@@ -298,10 +302,11 @@ bool emitBuiltinArrayAccess(
     std::string &error);
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     size_t stringTableCount,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &isEntryArgsName,
@@ -315,10 +320,11 @@ bool emitBuiltinArrayAccess(
     std::string &error);
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &isEntryArgsName,
     const Int32ProviderFn &allocTempLocal,
@@ -329,66 +335,66 @@ bool emitBuiltinArrayAccess(
     const EmitInstructionFn &emitInstruction,
     const PatchInstructionImmFn &patchInstructionImm,
     std::string &error);
-NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
-    const Expr &targetExpr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const ExprLocalsPredicateFn &isEntryArgsName,
-    std::string &error);
-bool resolveValidatedAccessIndexKind(
-    const Expr &indexExpr,
-    const LocalMap &localsIn,
-    const std::string &accessName,
-    const ExprLocalsValueKindFn &inferExprKind,
-    LocalInfo::ValueKind &indexKindOut,
-    std::string &error);
+NonLiteralStringAccessTargetResult
+validateNonLiteralStringAccessTarget(const HirExprView &targetExpr,
+                                     const LocalMap &localsIn,
+                                     const ExprLocalsValueKindFn &inferExprKind,
+                                     const ExprLocalsPredicateFn &isEntryArgsName,
+                                     std::string &error);
+bool resolveValidatedAccessIndexKind(const HirExprView &indexExpr,
+                                     const LocalMap &localsIn,
+                                     const std::string &accessName,
+                                     const ExprLocalsValueKindFn &inferExprKind,
+                                     LocalInfo::ValueKind &indexKindOut,
+                                     std::string &error);
 IrOpcode keyValueKeyCompareOpcode(LocalInfo::ValueKind keyValueKeyKind);
 KeyValueLookupStringKeyResult tryResolveKeyValueLookupStringKey(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     int32_t &stringIndexOut,
     std::string &error);
 KeyValueLookupKeyLocalEmitResult tryEmitKeyValueLookupStringKeyLocal(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const std::function<void(int32_t)> &emitPushI32,
     const std::function<void(int32_t)> &emitStoreLocal,
     int32_t keyLocal,
     std::string &error);
-bool emitKeyValueLookupNonStringKeyLocal(
-    LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const ExprLocalsPredicateFn &emitExpr,
-    const std::function<void(int32_t)> &emitStoreLocal,
-    int32_t keyLocal,
-    std::string &error);
+bool emitKeyValueLookupNonStringKeyLocal(LocalInfo::ValueKind keyValueKeyKind,
+                                         const HirExprView &lookupKeyExpr,
+                                         const LocalMap &localsIn,
+                                         const ExprLocalsValueKindFn &inferExprKind,
+                                         const ExprLocalsPredicateFn &emitExpr,
+                                         const std::function<void(int32_t)> &emitStoreLocal,
+                                         int32_t keyLocal,
+                                         std::string &error);
 bool emitKeyValueLookupKeyLocal(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const Int32ProviderFn &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &emitExpr,
     const std::function<void(int32_t)> &emitPushI32,
     const std::function<void(int32_t)> &emitStoreLocal,
     int32_t &keyLocalOut,
     std::string &error);
-bool emitKeyValueLookupTargetPointerLocal(
-    const Expr &targetExpr,
-    const LocalMap &localsIn,
-    const Int32ProviderFn &allocTempLocal,
-    const ExprLocalsPredicateFn &emitExpr,
-    const std::function<void(int32_t)> &emitStoreLocal,
-    int32_t &ptrLocalOut);
+bool emitKeyValueLookupTargetPointerLocal(const HirExprView &targetExpr,
+                                          const LocalMap &localsIn,
+                                          const Int32ProviderFn &allocTempLocal,
+                                          const ExprLocalsPredicateFn &emitExpr,
+                                          const std::function<void(int32_t)> &emitStoreLocal,
+                                          int32_t &ptrLocalOut);
 KeyValueLookupLoopLocals emitKeyValueLookupLoopSearchScaffold(
     int32_t ptrLocal,
     int32_t keyLocal,
@@ -410,12 +416,13 @@ bool emitKeyValueLookupAccess(
     const std::string &accessName,
     LocalInfo::ValueKind keyValueKeyKind,
     const std::string &mapStructTypeName,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const Int32ProviderFn &allocTempLocal,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const ActionFn &emitMapKeyNotFound,
     const SizeProviderFn &instructionCount,
@@ -425,12 +432,13 @@ bool emitKeyValueLookupAccess(
 bool emitKeyValueLookupContains(
     LocalInfo::ValueKind keyValueKeyKind,
     const std::string &mapStructTypeName,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const Int32ProviderFn &allocTempLocal,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const SizeProviderFn &instructionCount,
     const EmitInstructionFn &emitInstruction,
@@ -515,12 +523,13 @@ void emitKeyValueLookupValueLoad(
 bool emitKeyValueLookupTryAt(
     LocalInfo::ValueKind keyValueKeyKind,
     const std::string &mapStructTypeName,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const Int32ProviderFn &allocTempLocal,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const SizeProviderFn &instructionCount,
     const EmitInstructionFn &emitInstruction,
@@ -530,26 +539,26 @@ bool validateKeyValueLookupKeyKind(LocalInfo::ValueKind keyValueKeyKind,
                               LocalInfo::ValueKind lookupKeyKind,
                               std::string &error);
 CountMethodFallbackResult tryEmitNonMethodCountFallback(
-    const Expr &expr,
+    const HirExprView &expr,
     const ExprPredicateFn &isArrayCountCall,
     const ExprPredicateFn &isStringCountCall,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error,
     ExprPredicateFn isCollectionAccessReceiverExpr = {});
 
-bool buildOrderedCallArguments(const Expr &callExpr,
-                               const std::vector<Expr> &params,
+bool buildOrderedCallArguments(const HirExprView &callExpr,
+                               const HirExprViewRange &params,
                                std::vector<const Expr *> &ordered,
                                std::string &error);
-bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
-                                             const std::vector<Expr> &params,
+bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
+                                             const HirExprViewRange &params,
                                              std::vector<const Expr *> &ordered,
                                              std::vector<const Expr *> &packedArgs,
                                              size_t &packedParamIndex,
                                              std::string &error);
 bool definitionHasTransform(const Definition &def, const std::string &transformName);
-bool isStructConstructorCallShape(const Expr &expr);
+bool isStructConstructorCallShape(const HirExprView &expr);
 bool isStructTransformName(const std::string &name);
 bool isStructDefinition(const Definition &def);
 // The same, answering from the semantic product's type metadata first when the HIR in scope carries it.
@@ -558,7 +567,7 @@ bool isStructHelperDefinition(const Definition &def,
                               const std::unordered_set<std::string> &structNames,
                               std::string &parentStructPathOut);
 Expr makeStructHelperThisParam(const std::string &structPath, bool isMutable);
-bool isStaticFieldBinding(const Expr &expr);
+bool isStaticFieldBinding(const HirExprView &expr);
 bool collectInstanceStructFieldParams(const Definition &structDef,
                                       std::vector<Expr> &paramsOut,
                                       std::string &error);
@@ -566,7 +575,7 @@ bool buildInlineCallParameterList(const Definition &callee,
                                   const std::unordered_set<std::string> &structNames,
                                   std::vector<Expr> &paramsOut,
                                   std::string &error);
-bool buildInlineCallOrderedArguments(const Expr &callExpr,
+bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
                                      const Definition &callee,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,

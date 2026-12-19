@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineCallDispatcher.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <cctype>
@@ -24,7 +25,7 @@
 namespace primec::ir_lowerer {
 using namespace inline_native_call_dispatch_file_local;
 
-bool InlineCallDispatcher::isVectorReturningCallTarget(const Expr &receiverExpr) {
+bool InlineCallDispatcher::isVectorReturningCallTarget(const HirExprView &receiverExpr) {
   if (receiverExpr.kind() != Expr::Kind::Call || receiverExpr.isBinding) {
     return false;
   }
@@ -51,7 +52,7 @@ bool InlineCallDispatcher::isVectorReturningCallTarget(const Expr &receiverExpr)
          collectionName == "vector" && collectionArgs.size() == 1;
 }
 
-bool InlineCallDispatcher::isVectorMutatorCallName(const Expr &callExpr) {
+bool InlineCallDispatcher::isVectorMutatorCallName(const HirExprView &callExpr) {
   if (isUnqualifiedCollectionBuiltinName(callExpr, "push") ||
       isUnqualifiedCollectionBuiltinName(callExpr, "pop") ||
       isUnqualifiedCollectionBuiltinName(callExpr, "reserve") ||

@@ -1,4 +1,5 @@
 #include "results/IrLowererResultFileCalls.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <vector>
 
@@ -22,7 +23,7 @@ EmitInstructionFn instructionEmitter(const ResultFileCallServices &s) {
 }
 
 ExprLocalsPredicateFn expressionEmitter(const ResultFileCallServices &s) {
-  return [&s](const Expr &valueExpr, const LocalMap &valueLocals) {
+  return [&s](const HirExprView &valueExpr, const LocalMap &valueLocals) {
     return s.emitExpr(valueExpr, valueLocals);
   };
 }
@@ -32,7 +33,7 @@ Int32ProviderFn tempAllocator(const ResultFileCallServices &s) {
 }
 
 ResolveCallDefinitionFn definitionResolver(const ResultFileCallServices &s) {
-  return [&s](const Expr &valueExpr) { return s.resolveDefinitionCall(valueExpr); };
+  return [&s](const HirExprView &valueExpr) { return s.resolveDefinitionCall(valueExpr); };
 }
 
 std::function<bool(const std::string &, StructSlotLayoutInfo &)>
@@ -54,18 +55,18 @@ RuleResult ruleResult(bool emitted, bool failed) {
 }
 
 RuleResult
-tryResultOk(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryResultOk(const ResultFileCallServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   const auto result = tryEmitResultOkCall(
       expr,
       localsIn,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.queries.inferExprKind(valueExpr, valueLocals);
       },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.queries.inferStructExprPath(valueExpr, valueLocals);
       },
       definitionResolver(s),
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return isFileHandleExpr(valueExpr, valueLocals);
       },
       expressionEmitter(s),
@@ -78,7 +79,7 @@ tryResultOk(const ResultFileCallServices &s, const Expr &expr, const LocalMap &l
 }
 
 RuleResult
-tryResultError(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryResultError(const ResultFileCallServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   const auto result = tryEmitResultErrorCall(expr,
                                              localsIn,
                                              s.setupStage.defMap,
@@ -93,7 +94,7 @@ tryResultError(const ResultFileCallServices &s, const Expr &expr, const LocalMap
 }
 
 RuleResult
-tryResultWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryResultWhy(const ResultFileCallServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   const auto result = tryEmitResultWhyDispatchCall(
       expr,
       localsIn,
@@ -111,10 +112,10 @@ tryResultWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &
       [&](const std::string &definitionPath, ReturnInfo &returnInfoOut) {
         return s.getReturnInfo && s.getReturnInfo(definitionPath, returnInfoOut);
       },
-      [&](const Expr &bindingExpr) { return s.bindingKind(bindingExpr); },
+      [&](const HirExprView &bindingExpr) { return s.bindingKind(bindingExpr); },
       layoutResolver(s),
       [&](const std::string &typeName) { return s.queries.valueKindFromTypeName(typeName); },
-      [&](const Expr &callExpr, const Definition &callee, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr, const Definition &callee, const LocalMap &callLocals) {
         return s.emitInlineDefinitionCall(callExpr, callee, callLocals, true);
       },
       s.emitFileErrorWhy,
@@ -124,8 +125,9 @@ tryResultWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &
                     result == ResultWhyDispatchEmitResult::Error);
 }
 
-RuleResult
-tryFileErrorWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryFileErrorWhy(const ResultFileCallServices &s,
+                           const HirExprView &expr,
+                           const LocalMap &localsIn) {
   std::function<void(int32_t)> emitFileErrorWhyThunk;
   if (s.emitFileErrorWhy) {
     emitFileErrorWhyThunk = [&](int32_t errorLocal) { (void)s.emitFileErrorWhy(errorLocal); };
@@ -175,12 +177,13 @@ uint64_t openByViewHostImportIndex(const ResultFileCallServices &s) {
   return static_cast<uint64_t>(imports.size() - 1);
 }
 
-RuleResult
-tryFileOpenByView(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryFileOpenByView(const ResultFileCallServices &s,
+                             const HirExprView &expr,
+                             const LocalMap &localsIn) {
   const auto result = tryEmitFileOpenByViewCall(
       expr,
       localsIn,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.queries.inferStructExprPath(valueExpr, valueLocals);
       },
       [&](int32_t &dataSlotOut, int32_t &lengthSlotOut) {
@@ -195,22 +198,23 @@ tryFileOpenByView(const ResultFileCallServices &s, const Expr &expr, const Local
                     result == FileConstructorCallEmitResult::Error);
 }
 
-RuleResult
-tryFileConstructor(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryFileConstructor(const ResultFileCallServices &s,
+                              const HirExprView &expr,
+                              const LocalMap &localsIn) {
   const auto result = tryEmitFileConstructorCall(
       expr,
       localsIn,
-      [&](const Expr &valueExpr,
+      [&](const HirExprView &valueExpr,
           const LocalMap &localMap,
           int32_t &stringIndexOut,
           size_t &lengthOut) {
         return s.resolveStringTableTarget(valueExpr, localMap, stringIndexOut, lengthOut);
       },
-      [&](const Expr &valueExpr, const LocalMap &localMap) {
+      [&](const HirExprView &valueExpr, const LocalMap &localMap) {
         return s.queries.inferExprKind(valueExpr, localMap);
       },
       expressionEmitter(s),
-      [&](const Expr &valueExpr, const LocalMap &localMap) {
+      [&](const HirExprView &valueExpr, const LocalMap &localMap) {
         return s.isEntryArgsName(valueExpr, localMap);
       },
       instructionEmitter(s),
@@ -222,7 +226,7 @@ tryFileConstructor(const ResultFileCallServices &s, const Expr &expr, const Loca
 // Whether `callExpr` resolves to the `write`, `write_line` or `close` method of a `File` (not a call inside the
 // method itself, where `self` is a local).
 bool isFileHandleMethodCall(const ResultFileCallServices &s,
-                            const Expr &callExpr,
+                            const HirExprView &callExpr,
                             const LocalMap &localMap) {
   if (!callExpr.args().empty() && callExpr.args().front().kind() == Expr::Kind::Name &&
       callExpr.args().front().name() == "self" && localMap.find("self") != localMap.end()) {
@@ -237,22 +241,23 @@ bool isFileHandleMethodCall(const ResultFileCallServices &s,
          callee->fullPath.rfind("/File/close", 0) == 0;
 }
 
-RuleResult
-tryFileHandleMethod(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryFileHandleMethod(const ResultFileCallServices &s,
+                               const HirExprView &expr,
+                               const LocalMap &localsIn) {
   auto &instructions = s.setupStage.function.instructions;
   const auto result = tryEmitFileHandleMethodCall(
       expr,
       localsIn,
-      [&](const Expr &callExpr, const LocalMap &localMap) {
+      [&](const HirExprView &callExpr, const LocalMap &localMap) {
         return isFileHandleMethodCall(s, callExpr, localMap);
       },
-      [&](const Expr &valueExpr,
+      [&](const HirExprView &valueExpr,
           const LocalMap &localMap,
           int32_t &stringIndexOut,
           size_t &lengthOut) {
         return s.resolveStringTableTarget(valueExpr, localMap, stringIndexOut, lengthOut);
       },
-      [&](const Expr &valueExpr, const LocalMap &localMap) {
+      [&](const HirExprView &valueExpr, const LocalMap &localMap) {
         return s.queries.inferExprKind(valueExpr, localMap);
       },
       expressionEmitter(s),
@@ -267,7 +272,7 @@ tryFileHandleMethod(const ResultFileCallServices &s, const Expr &expr, const Loc
 
 // A gpu builtin (`global_id` and the like) reads the local that holds its value.
 RuleResult
-tryGpuBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryGpuBuiltin(const ResultFileCallServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   std::string gpuBuiltin;
   if (!getBuiltinGpuName(expr, gpuBuiltin)) {
     return std::nullopt;
@@ -285,8 +290,9 @@ tryGpuBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalMap 
       s.error);
 }
 
-RuleResult
-tryUploadReadback(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryUploadReadback(const ResultFileCallServices &s,
+                             const HirExprView &expr,
+                             const LocalMap &localsIn) {
   const auto result = runLowerExprEmitUploadReadbackPassthroughStep(expr,
                                                                     localsIn,
                                                                     s.emitUploadPassthroughCall,
@@ -299,13 +305,14 @@ tryUploadReadback(const ResultFileCallServices &s, const Expr &expr, const Local
   return result == UnaryPassthroughCallResult::Emitted;
 }
 
-RuleResult
-tryBufferBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryBufferBuiltin(const ResultFileCallServices &s,
+                            const HirExprView &expr,
+                            const LocalMap &localsIn) {
   const auto result = tryEmitBufferBuiltinDispatchWithLocals(
       expr,
       localsIn,
       [&](const std::string &typeName) { return s.queries.valueKindFromTypeName(typeName); },
-      [&](const Expr &valueExpr, const LocalMap &localMap) {
+      [&](const HirExprView &valueExpr, const LocalMap &localMap) {
         return s.queries.inferExprKind(valueExpr, localMap);
       },
       [&](int32_t localCount) {
@@ -323,7 +330,7 @@ tryBufferBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalM
   return result == BufferBuiltinDispatchResult::Emitted;
 }
 
-using Rule = RuleResult (*)(const ResultFileCallServices &, const Expr &, const LocalMap &);
+using Rule = RuleResult (*)(const ResultFileCallServices &, const HirExprView &, const LocalMap &);
 
 constexpr Rule Rules[] = {tryResultOk,
                           tryResultError,
@@ -339,7 +346,7 @@ constexpr Rule Rules[] = {tryResultOk,
 } // namespace
 
 std::optional<bool> tryEmitResultFileCall(const ResultFileCallServices &services,
-                                          const Expr &expr,
+                                          const HirExprView &expr,
                                           const LocalMap &localsIn) {
   for (const Rule rule : Rules) {
     if (const RuleResult result = rule(services, expr, localsIn); result.has_value()) {

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "emit/IrLowererEmitTailRules.h"
 
 #include <string_view>
@@ -16,7 +17,7 @@
 
 namespace primec::ir_lowerer {
 
-std::optional<bool> tryEmitSoaCountRule(const Expr &inlineDispatchExpr,
+std::optional<bool> tryEmitSoaCountRule(const HirExprView &inlineDispatchExpr,
                                         const std::string &inlineDispatchRawPath,
                                         const LocalMap &localsIn,
                                         const EmitTailRuleContext &ctx) {
@@ -82,7 +83,7 @@ std::optional<bool> tryEmitSoaCountRule(const Expr &inlineDispatchExpr,
   return std::nullopt;
 }
 
-std::optional<bool> tryEmitSoaElementRule(const Expr &inlineDispatchExpr,
+std::optional<bool> tryEmitSoaElementRule(const HirExprView &inlineDispatchExpr,
                                           const std::string &inlineDispatchRawPath,
                                           const LocalMap &localsIn,
                                           const EmitTailRuleContext &ctx) {
@@ -241,7 +242,7 @@ std::optional<bool> tryEmitSoaElementRule(const Expr &inlineDispatchExpr,
   return std::nullopt;
 }
 
-std::optional<bool> tryEmitInternalSoaMetadataRule(const Expr &inlineDispatchExpr,
+std::optional<bool> tryEmitInternalSoaMetadataRule(const HirExprView &inlineDispatchExpr,
                                                    const LocalMap &localsIn,
                                                    const EmitTailRuleContext &ctx) {
   [[maybe_unused]] auto &tailDispatchHelpers = ctx.helpers;
@@ -255,7 +256,7 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const Expr &inlineDispatchExp
   [[maybe_unused]] const auto &resolveExprPath = ctx.resolveExprPath;
   [[maybe_unused]] const auto &resolveStructTypeName = ctx.resolveStructTypeName;
   [[maybe_unused]] const auto &resolveStructSlotLayout = ctx.resolveStructSlotLayout;
-  auto metadataLeaf = [](const Expr &callExpr) {
+  auto metadataLeaf = [](const HirExprView &callExpr) {
     std::string path = callExpr.name();
     if (path.find('/') == std::string::npos && !callExpr.namespacePrefix().empty()) {
       path =
@@ -339,7 +340,7 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const Expr &inlineDispatchExp
   return true;
 }
 
-std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &inlineDispatchExpr,
+std::optional<bool> tryEmitVectorIndexedAccessRule(const HirExprView &inlineDispatchExpr,
                                                    const LocalMap &localsIn,
                                                    const EmitTailRuleContext &ctx) {
   [[maybe_unused]] auto &tailDispatchHelpers = ctx.helpers;
@@ -413,11 +414,11 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &inlineDispatchExp
       inlineDispatchExpr.args()[1],
       localsIn,
       {},
-      [&](const Expr &indexExpr, const ir_lowerer::LocalMap &indexLocals) {
+      [&](const HirExprView &indexExpr, const ir_lowerer::LocalMap &indexLocals) {
         return inferExprKind(indexExpr, indexLocals);
       },
       [&]() { return allocTempLocal(); },
-      [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+      [&](const HirExprView &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
         return emitExpr(nestedExpr, nestedLocals);
       },
       [&]() { emitArrayIndexOutOfBounds(); },

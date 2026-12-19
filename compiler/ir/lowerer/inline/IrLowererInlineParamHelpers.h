@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -14,15 +15,18 @@
 
 namespace primec::ir_lowerer {
 
-using InferInlineParameterLocalInfoFn = std::function<bool(const Expr &, LocalInfo &, std::string &)>;
-using EmitInlineParameterStringValueFn =
-    std::function<bool(const Expr &, const LocalMap &, LocalInfo::StringSource &, int32_t &, bool &)>;
-using InferInlineParameterStructExprPathFn = std::function<std::string(const Expr &, const LocalMap &)>;
+using InferInlineParameterLocalInfoFn =
+    std::function<bool(const HirExprView &, LocalInfo &, std::string &)>;
+using EmitInlineParameterStringValueFn = std::function<bool(
+    const HirExprView &, const LocalMap &, LocalInfo::StringSource &, int32_t &, bool &)>;
+using InferInlineParameterStructExprPathFn =
+    std::function<std::string(const HirExprView &, const LocalMap &)>;
 using InferInlineParameterExprKindFn =
     ExprLocalsValueKindFn;
 using InferInlineParameterExprLocalInfoFn =
-    std::function<bool(const Expr &, const LocalMap &, LocalInfo &, std::string &)>;
-using ResolveInlineParameterDefinitionCallFn = std::function<const Definition *(const Expr &)>;
+    std::function<bool(const HirExprView &, const LocalMap &, LocalInfo &, std::string &)>;
+using ResolveInlineParameterDefinitionCallFn =
+    std::function<const Definition *(const HirExprView &)>;
 using ResolveInlineParameterStructSlotLayoutFn = std::function<bool(const std::string &, StructSlotLayoutInfo &)>;
 using EmitInlineParameterStructCopySlotsFn = std::function<bool(int32_t, int32_t, int32_t)>;
 using TrackInlineParameterFileHandleFn = std::function<void(int32_t)>;
@@ -35,14 +39,14 @@ using EmitInlineParameterStructCopyHelperFn = std::function<bool(
 // pushes the address of that sum. Returns nullopt when the argument is not one, or the parameter is
 // not a stdlib Result sum.
 using EmitInlineParameterResultOkArgumentFn = std::function<std::optional<bool>(
-    const Expr &arg, const std::string &structPath, const LocalMap &callerLocals)>;
+    const HirExprView &arg, const std::string &structPath, const LocalMap &callerLocals)>;
 
 // Whether `callee` is declared `return<Reference<T>>`; `referentTypeOut` is the text of T.
 bool definitionReturnsReference(const Definition &callee, std::string &referentTypeOut);
 
 // Whether `call` (a plain call or a method call) calls a definition declared `return<Reference<T>>`, so that it
 // yields the address of its referent. A failed resolution leaves `error` as it was.
-bool callReturnsReference(const Expr &call,
+bool callReturnsReference(const HirExprView &call,
                           const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
                           const ResolveInlineParameterDefinitionCallFn &resolveMethodCall,
                           std::string &error);
@@ -66,8 +70,8 @@ struct InlineDefinitionCallParameters {
   InferInlineParameterExprKindFn inferExprKind;
   ResolveInlineParameterDefinitionCallFn resolveDefinitionCall = {};
   // Resolves a method call through the type of its receiver in the caller's locals (see makeCallOrMethodResolver).
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition =
-      {};
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition = {};
   // Whether an argument reads an element of a builtin vector in place: a place, not a temporary to take over.
   ExprPredicateFn isBuiltinVectorElementPlace = {};
   // Whether an argument is a temporary the parameter takes over, not a place it copies (resolved); an argument

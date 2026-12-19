@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -21,8 +22,8 @@ struct DirectDefinitionCallServices {
   const std::unordered_map<std::string, const Definition *> &defMap;
   std::vector<IrInstruction> &instructions;
   std::string &error;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   std::function<bool(const std::string &, const std::string &, std::string &)>
       resolveStructTypeName;
 };
@@ -39,7 +40,7 @@ bool definitionFirstParameterIsStruct(
 // the rule that handled `expr` (false with `services.error` set on failure), or nothing when no rule applies and
 // lowering goes on.
 std::optional<bool> tryLowerDirectDefinitionCall(const DirectDefinitionCallServices &services,
-                                                 const Expr &expr,
+                                                 const HirExprView &expr,
                                                  const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

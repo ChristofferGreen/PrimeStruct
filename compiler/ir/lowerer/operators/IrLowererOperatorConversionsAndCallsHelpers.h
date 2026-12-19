@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -17,17 +18,19 @@ namespace primec::ir_lowerer {
 
 struct LayoutFieldBinding;
 
-using EmitConversionsAndCallsStatementWithLocalsFn = std::function<bool(const Expr &, LocalMap &)>;
+using EmitConversionsAndCallsStatementWithLocalsFn =
+    std::function<bool(const HirExprView &, LocalMap &)>;
 using InferConversionsAndCallsExprKindWithLocalsFn =
     ExprLocalsValueKindFn;
 using CombineConversionsAndCallsNumericKindsFn =
     std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 using EmitConversionsAndCallsCompareToZeroFn = std::function<bool(LocalInfo::ValueKind, bool)>;
 using ResolveConversionsAndCallsStringTableTargetFn =
-    std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>;
+    std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>;
 using ConversionsAndCallsValueKindFromTypeNameFn = std::function<LocalInfo::ValueKind(const std::string &)>;
 using ConversionsAndCallsGetMathConstantNameFn = std::function<bool(const std::string &, std::string &)>;
-using InferConversionsAndCallsStructExprPathFn = std::function<std::string(const Expr &, const LocalMap &)>;
+using InferConversionsAndCallsStructExprPathFn =
+    std::function<std::string(const HirExprView &, const LocalMap &)>;
 using ResolveConversionsAndCallsStructTypeNameFn =
     std::function<bool(const std::string &, const std::string &, std::string &)>;
 using ResolveConversionsAndCallsStructSlotCountFn = std::function<bool(const std::string &, int32_t &)>;
@@ -58,17 +61,20 @@ using EmitConversionsAndCallsOwnedStructAssignFn = std::function<bool(int32_t de
                                                                       int32_t srcPtrLocal,
                                                                       int32_t slotCount,
                                                                       const std::string &structPath,
-                                                                      const Expr &rhsExpr,
+                                                                      const HirExprView &rhsExpr,
                                                                       int32_t destDropFlagLocal)>;
 using HasConversionsAndCallsNamedArgumentsFn =
     std::function<bool(const std::vector<std::optional<std::string>> &)>;
-using ResolveConversionsAndCallsDefinitionCallFn = std::function<const Definition *(const Expr &)>;
-using LowerConversionsAndCallsMatchToIfFn = std::function<bool(const Expr &, Expr &, std::string &)>;
-using ConversionsAndCallsBindingKindFn = std::function<LocalInfo::Kind(const Expr &)>;
-using ConversionsAndCallsBindingValueKindFn = std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)>;
+using ResolveConversionsAndCallsDefinitionCallFn =
+    std::function<const Definition *(const HirExprView &)>;
+using LowerConversionsAndCallsMatchToIfFn =
+    std::function<bool(const HirExprView &, Expr &, std::string &)>;
+using ConversionsAndCallsBindingKindFn = std::function<LocalInfo::Kind(const HirExprView &)>;
+using ConversionsAndCallsBindingValueKindFn =
+    std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)>;
 
 bool emitConversionsAndCallsOperatorExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     int32_t &nextLocal,
     const ExprLocalsPredicateFn &emitExpr,
@@ -94,7 +100,7 @@ bool emitConversionsAndCallsOperatorExpr(
     const EmitConversionsAndCallsOwnedStructAssignFn &emitOwnedStructAssign = {});
 
 bool emitConversionsAndCallsOperatorExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     int32_t &nextLocal,
     const ExprLocalsPredicateFn &emitExpr,
@@ -116,7 +122,7 @@ bool emitConversionsAndCallsOperatorExpr(
     std::string &error);
 
 bool emitConversionsAndCallsControlExprTail(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &emitExpr,
     const EmitConversionsAndCallsStatementWithLocalsFn &emitStatement,

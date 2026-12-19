@@ -1,4 +1,5 @@
 #include "flow/IrLowererTryContext.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
@@ -6,7 +7,7 @@ TryContext::TryContext(LowerSetupStageState &setupStageIn,
                        LowerReturnEmitStageState &stateOutIn,
                        const CallResolutionAdapters &callResolutionAdaptersIn,
                        SumHelpersContext &sumHelpersIn,
-                       const Expr &exprIn,
+                       const HirExprView &exprIn,
                        const LocalMap &localsInIn,
                        std::string &errorIn)
     : setupStage(setupStageIn), stateOut(stateOutIn),

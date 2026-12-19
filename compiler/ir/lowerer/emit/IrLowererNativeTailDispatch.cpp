@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 
@@ -21,7 +22,7 @@ using count_access_detail::isVectorCountTarget;
 
 namespace {
 
-std::string resolveNativeTailCallPathWithoutFallbackProbes(const Expr &expr) {
+std::string resolveNativeTailCallPathWithoutFallbackProbes(const HirExprView &expr) {
   if (!expr.name().empty() && expr.name().front() == '/') {
     return expr.name();
   }
@@ -48,8 +49,7 @@ bool semanticSurfaceMatches(std::optional<StdlibSurfaceId> surfaceId,
   return surfaceId.has_value() && metadata != nullptr && *surfaceId == metadata->id;
 }
 
-const SemanticProgramQueryFact *findSourceQueryFact(
-    const Expr &expr) {
+const SemanticProgramQueryFact *findSourceQueryFact(const HirExprView &expr) {
   if (!hasHirPublishedFacts()) {
     return nullptr;
   }
@@ -101,7 +101,7 @@ const SemanticProgramQueryFact *findSourceQueryFact(
   return nullptr;
 }
 
-bool resolvePublishedNativeTailHelperName(const Expr &expr,
+bool resolvePublishedNativeTailHelperName(const HirExprView &expr,
                                           StdlibSurfaceId surfaceId,
                                           std::string &helperNameOut) {
   if (resolvePublishedSemanticStdlibSurfaceMemberName(expr, surfaceId, helperNameOut)) {
@@ -121,13 +121,15 @@ bool resolvePublishedNativeTailHelperName(const Expr &expr,
       hirString(queryFact->resolvedPathId), surfaceId, helperNameOut);
 }
 
-bool resolvePublishedNativeTailVectorHelperName(const Expr &expr, std::string &helperNameOut) {
+bool resolvePublishedNativeTailVectorHelperName(const HirExprView &expr,
+                                                std::string &helperNameOut) {
   const auto *metadata = nativeTailVectorHelperMetadata();
   return metadata != nullptr &&
          resolvePublishedNativeTailHelperName(expr, metadata->id, helperNameOut);
 }
 
-bool resolvePublishedNativeTailKeyValueHelperName(const Expr &expr, std::string &helperNameOut) {
+bool resolvePublishedNativeTailKeyValueHelperName(const HirExprView &expr,
+                                                  std::string &helperNameOut) {
   const auto *metadata = nativeTailKeyValueHelperMetadata();
   return metadata != nullptr &&
          resolvePublishedNativeTailHelperName(expr, metadata->id, helperNameOut);
@@ -172,12 +174,12 @@ bool hasCanonicalNativeTailKeyValueHelperPrefix(std::string_view text) {
   return hasPrefix(unrooted);
 }
 
-bool semanticDirectCallMatchesVectorHelperSurface(const Expr &expr) {
+bool semanticDirectCallMatchesVectorHelperSurface(const HirExprView &expr) {
   return semanticSurfaceMatches(findHirDirectCallStdlibSurfaceId(expr),
                                 nativeTailVectorHelperMetadata());
 }
 
-bool isExplicitDirectKeyValueCountContainsTryAtCall(const Expr &expr) {
+bool isExplicitDirectKeyValueCountContainsTryAtCall(const HirExprView &expr) {
   if (expr.isMethodCall || expr.kind() != Expr::Kind::Call) {
     return false;
   }
@@ -208,7 +210,7 @@ bool importPathCoversNativeTailTarget(const std::string &importPath,
   return false;
 }
 
-bool isExplicitDirectVectorCountCall(const Expr &expr) {
+bool isExplicitDirectVectorCountCall(const HirExprView &expr) {
   if (expr.isMethodCall || expr.kind() != Expr::Kind::Call) {
     return false;
   }
@@ -219,7 +221,7 @@ bool isExplicitDirectVectorCountCall(const Expr &expr) {
   return true;
 }
 
-bool isNamedArgumentVectorTemporary(const Expr &expr) {
+bool isNamedArgumentVectorTemporary(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || !hasNamedArguments(expr.argNames())) {
     return false;
   }
@@ -228,7 +230,7 @@ bool isNamedArgumentVectorTemporary(const Expr &expr) {
          collectionName == "vector";
 }
 
-bool isExplicitDirectSoaAccessCall(const Expr &expr) {
+bool isExplicitDirectSoaAccessCall(const HirExprView &expr) {
   if (expr.isMethodCall || expr.kind() != Expr::Kind::Call) {
     return false;
   }
@@ -292,8 +294,7 @@ bool hasSemanticRootDefinition(const std::string &path) {
   return false;
 }
 
-const SemanticProgramQueryFact *findSourceKeyValueAccessAliasQueryFact(
-    const Expr &expr) {
+const SemanticProgramQueryFact *findSourceKeyValueAccessAliasQueryFact(const HirExprView &expr) {
   if (!hasHirPublishedFacts()) {
     return nullptr;
   }
@@ -305,8 +306,7 @@ const SemanticProgramQueryFact *findSourceKeyValueAccessAliasQueryFact(
   return findSourceQueryFact(expr);
 }
 
-bool isStringReturningKeyValueAccessAlias(
-    const Expr &expr) {
+bool isStringReturningKeyValueAccessAlias(const HirExprView &expr) {
   const auto *queryFact = findSourceKeyValueAccessAliasQueryFact(expr);
   if (queryFact == nullptr || queryFact->resolvedPathId == InvalidSymbolId) {
     return false;
@@ -332,17 +332,17 @@ bool isStringReturningKeyValueAccessAlias(
          bindingType == "string" || collection_helpers::isCollectionFamilyRoot(bindingType, collection_helpers::CollectionFamily::String);
 }
 
-bool hasExplicitStdKeyValueSourceSpelling(const Expr &expr) {
+bool hasExplicitStdKeyValueSourceSpelling(const HirExprView &expr) {
   return hasCanonicalNativeTailKeyValueHelperPrefix(expr.name()) ||
          hasCanonicalNativeTailKeyValueHelperPrefix(expr.namespacePrefix());
 }
 
 } // namespace
 
-bool isKeyValueContainsHelperName(const Expr &expr);
-bool isKeyValueTryAtHelperName(const Expr &expr);
-bool isVectorTarget(const Expr &expr, const LocalMap &localsIn);
-bool isSoaVectorTarget(const Expr &expr, const LocalMap &localsIn);
+bool isKeyValueContainsHelperName(const HirExprView &expr);
+bool isKeyValueTryAtHelperName(const HirExprView &expr);
+bool isVectorTarget(const HirExprView &expr, const LocalMap &localsIn);
+bool isSoaVectorTarget(const HirExprView &expr, const LocalMap &localsIn);
 
 std::string resolveNativeTailSemanticText(SymbolId textId, const std::string &fallback) {
   if (textId != InvalidSymbolId) {
@@ -382,7 +382,7 @@ std::optional<bool> classifyNativeTailVectorTargetType(std::string typeText) {
   return base == "vector";
 }
 
-std::optional<bool> classifyNativeTailSemanticVectorTarget(const Expr &target) {
+std::optional<bool> classifyNativeTailSemanticVectorTarget(const HirExprView &target) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || target.semanticNodeId == 0) {
     return std::nullopt;
   }
@@ -421,23 +421,23 @@ std::optional<bool> classifyNativeTailSemanticVectorTarget(const Expr &target) {
 }
 
 UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, std::string &)> &tryGetPrintBuiltinName,
+    const std::function<bool(const HirExprView &, std::string &)> &tryGetPrintBuiltinName,
     std::string &error) {
   const auto isBareSimpleCountLikeCall = [&](std::string_view helperName) {
     return expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
            expr.namespacePrefix().empty() &&
            isSimpleCallName(expr, std::string(helperName).c_str()) && expr.args().size() == 1;
   };
-  const auto isDiagnosticVectorTarget = [&](const Expr &target) {
+  const auto isDiagnosticVectorTarget = [&](const HirExprView &target) {
     if (const auto semanticTarget = classifyNativeTailSemanticVectorTarget(target);
         semanticTarget.has_value()) {
       return *semanticTarget;
     }
     return isVectorTarget(target, localsIn);
   };
-  const auto isDiagnosticPublishedVectorMetadataTarget = [&](const Expr &target) {
+  const auto isDiagnosticPublishedVectorMetadataTarget = [&](const HirExprView &target) {
     if (const auto semanticTarget = classifyNativeTailSemanticVectorTarget(target);
         semanticTarget.has_value()) {
       return *semanticTarget;
@@ -550,17 +550,17 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnosticImpl(
 }
 
 UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnostic(
-    const Expr &expr,
-    const std::function<bool(const Expr &, std::string &)> &tryGetPrintBuiltinName,
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &, std::string &)> &tryGetPrintBuiltinName,
     std::string &error) {
   static const LocalMap emptyLocals;
   return emitUnsupportedNativeCallDiagnostic(expr, emptyLocals, tryGetPrintBuiltinName, error);
 }
 
 UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnostic(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, std::string &)> &tryGetPrintBuiltinName,
+    const std::function<bool(const HirExprView &, std::string &)> &tryGetPrintBuiltinName,
     std::string &error) {
   return ([&]() {
     return emitUnsupportedNativeCallDiagnosticImpl(expr, localsIn, tryGetPrintBuiltinName, error);
@@ -568,7 +568,7 @@ UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnostic(
 }
 
 NativeCallTailDispatchResult
-tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
+tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
                                         const LocalMap &localsIn,
                                         const NativeCallTailDispatchHooks &hooks,
                                         std::string &error) {
@@ -644,7 +644,7 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
       isVectorCapacityCall,
       isStringCountCall,
       isEntryArgsName,
-      [&](const Expr &targetExpr, const LocalMap &targetLocals) {
+      [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
         if (withoutHirProduct([&]() {
               return resolveCollectionPairTypeInfo(
                   targetExpr, targetLocals, restoringHirProduct(resolveCallCollectionPairTypeInfo));
@@ -659,7 +659,7 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
                })
             .isArrayOrVectorTarget;
       },
-      [&](const Expr &targetExpr, const LocalMap &targetLocals) {
+      [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
         const auto targetInfo = withoutHirProduct([&]() {
           return resolveArrayVectorAccessTargetInfo(
               targetExpr,
@@ -668,7 +668,7 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
         });
         return targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget;
       },
-      [&](const Expr &targetExpr, const LocalMap &targetLocals) {
+      [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
         const auto targetInfo = withoutHirProduct([&]() {
           return resolveArrayVectorAccessTargetInfo(
               targetExpr,
@@ -858,8 +858,8 @@ tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
         !hirKeyValueAccessHelperKeepsBuiltinReturn(explicitKeyValueAccessMethodPath)) {
       return NativeCallTailDispatchResult::NotHandled;
     }
-    const auto isKeyValueArgsPackAccessReceiver = [&](const Expr &receiver) {
-      const auto isKeyValueArgsPackAccessReceiverImpl = [&](const Expr &candidate,
+    const auto isKeyValueArgsPackAccessReceiver = [&](const HirExprView &receiver) {
+      const auto isKeyValueArgsPackAccessReceiverImpl = [&](const HirExprView &candidate,
                                                             const auto &self) -> bool {
         if (candidate.kind() == Expr::Kind::Call && isSimpleCallName(candidate, "dereference") &&
             candidate.args().size() == 1) {

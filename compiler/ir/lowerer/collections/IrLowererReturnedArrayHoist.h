@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -27,11 +28,11 @@ struct HoistedReturnedArray {
 // What the hoist needs from the lowering; built once and shared by every expression.
 struct ReturnedArrayHoistInput {
   LowerSetupStageState &setupStage;
-  const std::function<const Definition *(const Expr &)> &resolveDefinitionCall;
+  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall;
   const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo;
-  const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath;
+  const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath;
   Int32ProviderFn allocTempLocal;
-  std::function<bool(const Expr &, LocalMap &)> emitStatement;
+  std::function<bool(const HirExprView &, LocalMap &)> emitStatement;
 };
 
 struct ReturnedArrayHoistResult {
@@ -46,12 +47,13 @@ struct ReturnedArrayHoistResult {
 
 // Whether `expr` is a call inside a statement that has a call among its arguments: the only expressions the hoist
 // looks at, so the check is cheap for every other expression.
-bool mayHoistReturnedArrayArguments(const LowerSetupStageState &setupStage, const Expr &expr);
+bool mayHoistReturnedArrayArguments(const LowerSetupStageState &setupStage,
+                                    const HirExprView &expr);
 
 // Hoists the returned-array arguments of `expr` into hidden locals when that is safe; returns whether it did.
 bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
                                  const LocalMap &locals,
-                                 const Expr &expr,
+                                 const HirExprView &expr,
                                  ReturnedArrayHoistResult &result);
 
 // An expression statement that calls a definition returning an array that can own a heap buffer (`dup_array(a)`
@@ -60,7 +62,7 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
 // lowering the binding succeeded.
 bool bindDiscardedReturnedArray(const ReturnedArrayHoistInput &input,
                                 const LocalMap &locals,
-                                const Expr &stmt,
+                                const HirExprView &stmt,
                                 bool &lowered);
 
 // Called with the result of the rewritten call on the stack: when the result is one of the hoisted buffers the

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
 
@@ -19,13 +20,15 @@ struct CollectionAccessServices {
   std::vector<IrInstruction> &instructions;
   std::string &error;
   ExprLocalsValueKindFn inferExprKind;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   std::function<int32_t()> allocTempLocal;
   std::function<void()> emitArrayIndexOutOfBounds;
   std::function<void()> emitMapKeyNotFound;
-  std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> resolveStringTableTarget;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
+  std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+      resolveStringTableTarget;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
 };
 
 // Lowers a call that no earlier rule of `emitExpr` handled: the collection access rules in order (the variadic entry
@@ -33,7 +36,7 @@ struct CollectionAccessServices {
 // vector `count` and `capacity`). A call none of them covers is an error. Returns false with `services.error` set on
 // failure.
 bool lowerCollectionAccessCall(const CollectionAccessServices &services,
-                               const Expr &expr,
+                               const HirExprView &expr,
                                const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

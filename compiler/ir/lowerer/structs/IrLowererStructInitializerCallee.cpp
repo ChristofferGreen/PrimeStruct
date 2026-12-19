@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructInitializerCallee.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <array>
 #include <string>
@@ -60,8 +61,8 @@ std::string structTypeNameAfterInitializer(const std::string &declaredTypeName,
                                                                  : declaredTypeName;
 }
 
-bool resolveStructInitializerSurface(const Expr &stmt,
-                                     const Expr &init,
+bool resolveStructInitializerSurface(const HirExprView &stmt,
+                                     const HirExprView &init,
                                      std::string initStruct,
                                      const StructInitializerServices &services,
                                      const Definition *&initCallee,

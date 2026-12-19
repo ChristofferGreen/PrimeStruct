@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererStructLayoutHelpers.h"
 
 #include <algorithm>
@@ -446,16 +447,16 @@ bool appendProgramStructLayouts(
   return true;
 }
 
-bool appendStructLayoutField(const std::string &structPath,
-                             const Expr &fieldExpr,
-                             const LayoutFieldBinding &binding,
-                             const std::function<bool(const LayoutFieldBinding &,
-                                                      BindingTypeLayout &,
-                                                      std::string &)> &resolveTypeLayout,
-                             uint32_t &offsetInOut,
-                             uint32_t &structAlignmentInOut,
-                             IrStructLayout &layoutOut,
-                             std::string &errorOut) {
+bool appendStructLayoutField(
+    const std::string &structPath,
+    const HirExprView &fieldExpr,
+    const LayoutFieldBinding &binding,
+    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)>
+        &resolveTypeLayout,
+    uint32_t &offsetInOut,
+    uint32_t &structAlignmentInOut,
+    IrStructLayout &layoutOut,
+    std::string &errorOut) {
   if (isStaticField(fieldExpr)) {
     IrStructField field;
     field.name = fieldExpr.name();
@@ -517,7 +518,7 @@ bool isLayoutQualifierName(const std::string &name) {
          name == "gpu_lane";
 }
 
-IrStructFieldCategory fieldCategory(const Expr &expr) {
+IrStructFieldCategory fieldCategory(const HirExprView &expr) {
   bool hasPod = false;
   bool hasHandle = false;
   bool hasGpuLane = false;
@@ -542,7 +543,7 @@ IrStructFieldCategory fieldCategory(const Expr &expr) {
   return IrStructFieldCategory::Default;
 }
 
-IrStructVisibility fieldVisibility(const Expr &expr) {
+IrStructVisibility fieldVisibility(const HirExprView &expr) {
   IrStructVisibility visibility = IrStructVisibility::Public;
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "public") {
@@ -554,7 +555,7 @@ IrStructVisibility fieldVisibility(const Expr &expr) {
   return visibility;
 }
 
-bool isStaticField(const Expr &expr) {
+bool isStaticField(const HirExprView &expr) {
   // A `ctor_only` field is not stored either: like a static field it has no slot in the struct.
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "static" || transform.name == "ctor_only") {

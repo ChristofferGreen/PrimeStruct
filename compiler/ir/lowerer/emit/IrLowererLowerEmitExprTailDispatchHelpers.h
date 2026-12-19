@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <string_view>
@@ -27,31 +28,50 @@ public:
                       const CallResolutionAdapters &callResolutionAdapters,
                       std::string &error);
 
-  std::string resolveTailDispatchDirectHelperPath(const Expr &candidate);
-  const Definition * resolveTailDispatchDirectHelperDefinition(const Expr &candidate);
+  std::string resolveTailDispatchDirectHelperPath(const HirExprView &candidate);
+  const Definition *resolveTailDispatchDirectHelperDefinition(const HirExprView &candidate);
   const StdlibSurfaceMetadata * tailDispatchKeyValueHelperMetadata();
   std::optional<primec::StdlibSurfaceId> tailDispatchKeyValueHelperSurfaceId();
   bool isTailDispatchKeyValueHelperSurface(std::optional<primec::StdlibSurfaceId> surfaceId);
   bool isTailDispatchKeyValueImportAliasHelperPath(std::string_view path, std::string_view helperName);
-  bool hasPublishedSemanticKeyValueSurface(const Expr &callExpr);
-  bool resolvePublishedTailDispatchKeyValueHelperName(const Expr &callExpr, std::string &helperNameOut);
-  bool resolveBuiltinKeyValueHelperName(const Expr &callExpr, bool allowMethodCall, std::string &helperNameOut);
-  bool inferCallKeyValueTargetInfo(const Expr &targetExpr, ir_lowerer::CollectionPairTypeInfo &out, const LocalMap &localsIn);
-  bool rewriteBuiltinKeyValueInsertBuiltinExpr(const Expr &callExpr, Expr &rewrittenExpr, const LocalMap &localsIn);
-  bool rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(const Expr &callExpr, Expr &rewrittenExpr, const LocalMap &localsIn);
+  bool hasPublishedSemanticKeyValueSurface(const HirExprView &callExpr);
+  bool resolvePublishedTailDispatchKeyValueHelperName(const HirExprView &callExpr,
+                                                      std::string &helperNameOut);
+  bool resolveBuiltinKeyValueHelperName(const HirExprView &callExpr,
+                                        bool allowMethodCall,
+                                        std::string &helperNameOut);
+  bool inferCallKeyValueTargetInfo(const HirExprView &targetExpr,
+                                   ir_lowerer::CollectionPairTypeInfo &out,
+                                   const LocalMap &localsIn);
+  bool rewriteBuiltinKeyValueInsertBuiltinExpr(const HirExprView &callExpr,
+                                               Expr &rewrittenExpr,
+                                               const LocalMap &localsIn);
+  bool rewriteCanonicalKeyValueHelperForExperimentalReceiverExpr(const HirExprView &callExpr,
+                                                                 Expr &rewrittenExpr,
+                                                                 const LocalMap &localsIn);
   bool isVectorStructPath(const std::string &structPath);
   bool publishedKeyValueAccessHelperReturnsString(std::string_view helperName);
-  bool hasExplicitStdKeyValueHelperSpelling(const Expr &callExpr);
-  bool rewriteExplicitKeyValueHelperBuiltinExpr(const Expr &callExpr, Expr &rewrittenExpr, const LocalMap &localsIn);
+  bool hasExplicitStdKeyValueHelperSpelling(const HirExprView &callExpr);
+  bool rewriteExplicitKeyValueHelperBuiltinExpr(const HirExprView &callExpr,
+                                                Expr &rewrittenExpr,
+                                                const LocalMap &localsIn);
   std::string resolveSemanticReceiverTypeText(const std::string &typeText, SymbolId typeTextId);
-  bool rewriteSameFamilyKeyValueCountExpr(const Expr &callExpr, Expr &rewrittenExpr, const LocalMap &localsIn);
-  bool rewriteCanonicalKeyValueHelperDefinitionExpr(const Expr &callExpr, Expr &rewrittenExpr, const LocalMap &localsIn);
-  bool rewriteImplicitBorrowedKeyValueReceiverExpr(const Expr &callExpr, Expr &rewrittenExpr, const LocalMap &localsIn);
-  bool resolveCanonicalMathBuiltinName(const Expr &callExpr, std::string &mathBuiltinName);
+  bool rewriteSameFamilyKeyValueCountExpr(const HirExprView &callExpr,
+                                          Expr &rewrittenExpr,
+                                          const LocalMap &localsIn);
+  bool rewriteCanonicalKeyValueHelperDefinitionExpr(const HirExprView &callExpr,
+                                                    Expr &rewrittenExpr,
+                                                    const LocalMap &localsIn);
+  bool rewriteImplicitBorrowedKeyValueReceiverExpr(const HirExprView &callExpr,
+                                                   Expr &rewrittenExpr,
+                                                   const LocalMap &localsIn);
+  bool resolveCanonicalMathBuiltinName(const HirExprView &callExpr, std::string &mathBuiltinName);
   std::string resolveSemanticQueryFactTypeText(const SemanticProgramQueryFact &queryFact);
   std::string normalizeInternalSoaMetadataType(std::string typeText);
-  std::string internalSoaMetadataCallLeaf(const Expr &callExpr);
-  bool isInternalSoaMetadataReceiver(const Expr &receiverExpr, const Expr &callExpr, const LocalMap &localsIn);
+  std::string internalSoaMetadataCallLeaf(const HirExprView &callExpr);
+  bool isInternalSoaMetadataReceiver(const HirExprView &receiverExpr,
+                                     const HirExprView &callExpr,
+                                     const LocalMap &localsIn);
 
 private:
 

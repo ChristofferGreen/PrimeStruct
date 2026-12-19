@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -59,7 +60,7 @@ struct OperatorExprServices {
 // Returns the result of the first rule that handled `expr` (false with `services.error` set on failure), or
 // nothing when no rule applies and lowering goes on.
 std::optional<bool> tryEmitOperatorExpr(const OperatorExprServices &services,
-                                        const Expr &expr,
+                                        const HirExprView &expr,
                                         const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

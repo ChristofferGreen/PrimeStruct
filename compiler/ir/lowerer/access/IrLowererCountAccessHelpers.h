@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -49,25 +50,32 @@ ExprLocalsPredicateFn makeIsEntryArgsName(bool hasEntryArgs, const std::string &
 ExprLocalsPredicateFn makeIsArrayCountCall(bool hasEntryArgs, const std::string &entryArgsName);
 ExprLocalsPredicateFn makeIsVectorCapacityCall();
 ExprLocalsPredicateFn makeIsStringCountCall();
-bool isEntryArgsName(const Expr &expr, const LocalMap &localsIn, bool hasEntryArgs, const std::string &entryArgsName);
-bool isArrayCountCall(const Expr &expr, const LocalMap &localsIn, bool hasEntryArgs, const std::string &entryArgsName);
+bool isEntryArgsName(const HirExprView &expr,
+                     const LocalMap &localsIn,
+                     bool hasEntryArgs,
+                     const std::string &entryArgsName);
+bool isArrayCountCall(const HirExprView &expr,
+                      const LocalMap &localsIn,
+                      bool hasEntryArgs,
+                      const std::string &entryArgsName);
 // Takes a caller-owned, pre-built semantic index instead of rebuilding one
 // on every call - prefer this overload whenever a product index is
 // already available in scope (e.g. callResolutionAdapters.semanticProductTargets.semanticIndex).
-bool isVectorCapacityCall(const Expr &expr, const LocalMap &localsIn);
-bool isStringCountCall(const Expr &expr, const LocalMap &localsIn);
+bool isVectorCapacityCall(const HirExprView &expr, const LocalMap &localsIn);
+bool isStringCountCall(const HirExprView &expr, const LocalMap &localsIn);
 // Takes a caller-owned, pre-built semantic index instead of rebuilding one
 // on every call - see isArrayCountCall's equivalent overload above.
 StringCountCallEmitResult tryEmitStringCountCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsValueKindFn &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const std::function<void(int32_t)> &emitPushI32,
     std::string &error);
 CountAccessCallEmitResult tryEmitCountAccessCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
@@ -77,31 +85,33 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     const ExprLocalsPredicateFn &isDynamicVectorCountTarget,
     const ExprLocalsPredicateFn &isDynamicVectorCapacityTarget,
     const ExprLocalsValueKindFn &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
         &resolveStringTableTarget,
     const ExprLocalsPredicateFn &emitExpr,
     const EmitInstructionFn &emitInstruction,
     std::string &error);
 CountAccessCallEmitResult tryEmitCountAccessCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isEntryArgsName,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsPredicateFn &emitExpr,
     const EmitInstructionFn &emitInstruction,
     std::string &error);
 CountAccessCallEmitResult tryEmitCountAccessCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isEntryArgsName,
     const ExprLocalsValueKindFn &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsPredicateFn &emitExpr,
     const EmitInstructionFn &emitInstruction,
     std::string &error);

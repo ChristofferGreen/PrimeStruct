@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "flow/IrLowererFlowHelpers.h"
@@ -30,11 +31,14 @@ struct EntryReturnConfig {
   ResultReturnInfo resultInfo{};
 };
 
-using InferBindingIntoLocalsFn = std::function<bool(const Expr &, bool, LocalMap &, std::string &)>;
-using ExpandMatchToIfFn = std::function<bool(const Expr &, Expr &, std::string &)>;
-using BindingKindForInferenceFn = std::function<LocalInfo::Kind(const Expr &)>;
-using BindingValueKindForInferenceFn = std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)>;
-using InferStructExprPathFromLocalsFn = std::function<std::string(const Expr &, const LocalMap &)>;
+using InferBindingIntoLocalsFn =
+    std::function<bool(const HirExprView &, bool, LocalMap &, std::string &)>;
+using ExpandMatchToIfFn = std::function<bool(const HirExprView &, Expr &, std::string &)>;
+using BindingKindForInferenceFn = std::function<LocalInfo::Kind(const HirExprView &)>;
+using BindingValueKindForInferenceFn =
+    std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)>;
+using InferStructExprPathFromLocalsFn =
+    std::function<std::string(const HirExprView &, const LocalMap &)>;
 using ResolveStructTypeNameForReturnFn = std::function<bool(const std::string &, const std::string &, std::string &)>;
 using ResolveStructArrayInfoForReturnFn = std::function<bool(const std::string &, StructArrayTypeInfo &)>;
 
@@ -70,20 +74,21 @@ bool inferDefinitionReturnType(const Definition &def,
                                ReturnInfo &outInfo,
                                std::string &error,
                                bool *sawUnresolvedDependencyOut = nullptr);
-bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
-                                           bool isParameter,
-                                           const std::string &definitionPath,
-                                           LocalMap &activeLocals,
-                                           const ExprPredicateFn &isBindingMutable,
-                                           const BindingKindForInferenceFn &bindingKind,
-                                           const BindingValueKindForInferenceFn &bindingValueKind,
-                                           const ExprLocalsValueKindFn &inferExprKindFromLocals,
-                                           const ExprPredicateFn &isFileErrorBinding,
-                                           const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
-                                           const ExprLocalInfoVisitorFn &applyStructArrayInfo,
-                                           const ExprLocalInfoVisitorFn &applyStructValueInfo,
-                                           const InferStructExprPathFromLocalsFn &inferStructExprPathFromLocals,
-                                           const ExprPredicateFn &isStringBinding,
-                                           std::string &error);
+bool inferReturnInferenceBindingIntoLocals(
+    const HirExprView &bindingExpr,
+    bool isParameter,
+    const std::string &definitionPath,
+    LocalMap &activeLocals,
+    const ExprPredicateFn &isBindingMutable,
+    const BindingKindForInferenceFn &bindingKind,
+    const BindingValueKindForInferenceFn &bindingValueKind,
+    const ExprLocalsValueKindFn &inferExprKindFromLocals,
+    const ExprPredicateFn &isFileErrorBinding,
+    const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructValueInfo,
+    const InferStructExprPathFromLocalsFn &inferStructExprPathFromLocals,
+    const ExprPredicateFn &isStringBinding,
+    std::string &error);
 
 } // namespace primec::ir_lowerer

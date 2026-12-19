@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -43,17 +44,17 @@ struct LowerReturnEmitInlineContext {
   size_t bodyStartInstructionIndex = 0;
 };
 
-using LowerReturnEmitStatementFn = std::function<bool(const Expr &, LocalMap &)>;
+using LowerReturnEmitStatementFn = std::function<bool(const HirExprView &, LocalMap &)>;
 using LowerReturnEmitStructCopyFn = std::function<bool(int32_t, int32_t, int32_t)>;
 using LowerReturnEmitFileScopeCleanupFn = std::function<void(const std::vector<int32_t> &)>;
-using LowerReturnEmitEmitBlockFn = std::function<bool(const Expr &, LocalMap &)>;
+using LowerReturnEmitEmitBlockFn = std::function<bool(const HirExprView &, LocalMap &)>;
 using LowerReturnEmitCompareToZeroFn = std::function<bool(LocalInfo::ValueKind, bool)>;
-using LowerReturnEmitStringValueForCallFn =
-    std::function<bool(const Expr &, const LocalMap &, LocalInfo::StringSource &, int32_t &, bool &)>;
+using LowerReturnEmitStringValueForCallFn = std::function<bool(
+    const HirExprView &, const LocalMap &, LocalInfo::StringSource &, int32_t &, bool &)>;
 using LowerReturnEmitInlineDefinitionCallFn =
-    std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>;
+    std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>;
 using LowerReturnEmitAppendInstructionSourceRangeFn =
-    std::function<void(const std::string &, const Expr &, size_t, size_t)>;
+    std::function<void(const std::string &, const HirExprView &, size_t, size_t)>;
 
 struct LowerReturnEmitStageState;
 

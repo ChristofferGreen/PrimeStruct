@@ -1,4 +1,5 @@
 #include "inline/IrLowererLowerInlineCalls.h"
+#include "core/IrLowererHirExprView.h"
 #include "inline/IrLowererInlineBuiltinHelperCalls.h"
 #include "inline/IrLowererInlineCallContext.h"
 #include "inline/IrLowererInlineExpansion.h"
@@ -50,7 +51,7 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
                                   const CallResolutionAdapters &callResolutionAdapters,
                                   DiagnosticSinkReport *diagnosticInfo,
                                   OnErrorByDefinition *onErrorByDefPtr,
-                                  const Expr &callExpr,
+                                  const HirExprView &callExpr,
                                   const Definition &callee,
                                   const LocalMap &callerLocals,
                                   bool requireValue,

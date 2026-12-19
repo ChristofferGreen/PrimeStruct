@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -12,12 +13,13 @@
 
 namespace primec::ir_lowerer {
 
-using ResolveStringTableTargetForWriteFn = std::function<bool(const Expr &, int32_t &, size_t &)>;
-using InferExprKindForWriteFn = std::function<LocalInfo::ValueKind(const Expr &)>;
+using ResolveStringTableTargetForWriteFn =
+    std::function<bool(const HirExprView &, int32_t &, size_t &)>;
+using InferExprKindForWriteFn = std::function<LocalInfo::ValueKind(const HirExprView &)>;
 using PatchInstructionImmForWriteFn = std::function<void(size_t, int32_t)>;
-using EmitFileWriteStepFn = std::function<bool(const Expr &, int32_t)>;
+using EmitFileWriteStepFn = std::function<bool(const HirExprView &, int32_t)>;
 using ResolveStringTableTargetWithLocalsForWriteFn =
-    std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>;
+    std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>;
 using InferExprKindWithLocalsForWriteFn =
     ExprLocalsValueKindFn;
 
@@ -39,7 +41,7 @@ bool emitFileOpenCall(const std::string &mode,
                       const EmitInstructionFn &emitInstruction,
                       std::string &error);
 FileConstructorCallEmitResult tryEmitFileConstructorCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ResolveStringTableTargetWithLocalsForWriteFn &resolveStringTableTarget,
     const InferExprKindWithLocalsForWriteFn &inferExprKind,
@@ -48,7 +50,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     const EmitInstructionFn &emitInstruction,
     std::string &error);
 FileConstructorCallEmitResult tryEmitFileConstructorCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ResolveStringTableTargetWithLocalsForWriteFn &resolveStringTableTarget,
     const EmitInstructionFn &emitInstruction,
@@ -59,9 +61,9 @@ inline constexpr const char *FileOpenByViewHostName = "std/file/__pstext_file_op
 // to the host function `fileOpenHostImport` names, which leaves the packed handle the `FileOpen*` instructions leave.
 // `viewFieldSlots` gives the slots of the view's `data` and `fieldLength` fields.
 FileConstructorCallEmitResult tryEmitFileOpenByViewCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     const std::function<bool(int32_t &, int32_t &)> &viewFieldSlots,
     const ExprLocalsPredicateFn &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
@@ -69,7 +71,7 @@ FileConstructorCallEmitResult tryEmitFileOpenByViewCall(
     const EmitInstructionFn &emitInstruction,
     std::string &error);
 bool resolveFileWriteValueOpcode(LocalInfo::ValueKind kind, IrOpcode &opcodeOut);
-bool emitFileWriteStep(const Expr &arg,
+bool emitFileWriteStep(const HirExprView &arg,
                        int32_t handleIndex,
                        int32_t errorLocal,
                        const ResolveStringTableTargetForWriteFn &resolveStringTableTarget,
@@ -77,19 +79,19 @@ bool emitFileWriteStep(const Expr &arg,
                        const ExprPredicateFn &emitExpr,
                        const EmitInstructionFn &emitInstruction,
                        std::string &error);
-bool emitFileWriteCall(const Expr &expr,
+bool emitFileWriteCall(const HirExprView &expr,
                        int32_t handleIndex,
                        const EmitFileWriteStepFn &emitWriteStep,
                        const Int32ProviderFn &allocTempLocal,
                        const EmitInstructionFn &emitInstruction,
                        const SizeProviderFn &getInstructionCount,
                        const PatchInstructionImmForWriteFn &patchInstructionImm);
-bool emitFileWriteByteCall(const Expr &expr,
+bool emitFileWriteByteCall(const HirExprView &expr,
                            int32_t handleIndex,
                            const ExprPredicateFn &emitExpr,
                            const EmitInstructionFn &emitInstruction,
                            std::string &error);
-bool emitFileReadByteCall(const Expr &expr,
+bool emitFileReadByteCall(const HirExprView &expr,
                           const LocalMap &localsIn,
                           int32_t handleIndex,
                           const Int32ProviderFn &allocTempLocal,
@@ -97,12 +99,12 @@ bool emitFileReadByteCall(const Expr &expr,
                           const SizeProviderFn &getInstructionCount,
                           const PatchInstructionImmForWriteFn &patchInstructionImm,
                           std::string &error);
-bool emitFileReadByteCall(const Expr &expr,
+bool emitFileReadByteCall(const HirExprView &expr,
                           const LocalMap &localsIn,
                           int32_t handleIndex,
                           const EmitInstructionFn &emitInstruction,
                           std::string &error);
-bool emitFileWriteBytesCall(const Expr &expr,
+bool emitFileWriteBytesCall(const HirExprView &expr,
                             int32_t handleIndex,
                             const ExprPredicateFn &emitExpr,
                             const Int32ProviderFn &allocTempLocal,
@@ -110,7 +112,7 @@ bool emitFileWriteBytesCall(const Expr &expr,
                             const SizeProviderFn &getInstructionCount,
                             const PatchInstructionImmForWriteFn &patchInstructionImm,
                             std::string &error);
-bool emitFileWriteBytesLoop(const Expr &bytesExpr,
+bool emitFileWriteBytesLoop(const HirExprView &bytesExpr,
                             int32_t handleIndex,
                             const ExprPredicateFn &emitExpr,
                             const Int32ProviderFn &allocTempLocal,
@@ -118,7 +120,7 @@ bool emitFileWriteBytesLoop(const Expr &bytesExpr,
                             const SizeProviderFn &getInstructionCount,
                             const PatchInstructionImmForWriteFn &patchInstructionImm);
 FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &shouldBypassBuiltin,
     const ResolveStringTableTargetWithLocalsForWriteFn &resolveStringTableTarget,

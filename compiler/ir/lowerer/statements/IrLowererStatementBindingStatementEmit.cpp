@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementBindingInternal.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "calls/IrLowererCallHelpers.h"
@@ -15,19 +16,20 @@
 
 namespace primec::ir_lowerer {
 
-bool emitStringStatementBindingInitializer(const Expr &stmt,
-                                           const Expr &init,
-                                           LocalMap &localsIn,
-                                           int32_t &nextLocal,
-                                           std::vector<IrInstruction> &instructions,
-                                           const ExprPredicateFn &isBindingMutable,
-                                           const std::function<int32_t(const std::string &)> &internString,
-                                           const ExprLocalsPredicateFn &emitExpr,
-                                           const ExprLocalsValueKindFn &inferExprKind,
-                                           const std::function<int32_t()> &allocTempLocal,
-                                           const ExprLocalsPredicateFn &isEntryArgsName,
-                                           const std::function<void()> &emitArrayIndexOutOfBounds,
-                                           std::string &error) {
+bool emitStringStatementBindingInitializer(
+    const HirExprView &stmt,
+    const HirExprView &init,
+    LocalMap &localsIn,
+    int32_t &nextLocal,
+    std::vector<IrInstruction> &instructions,
+    const ExprPredicateFn &isBindingMutable,
+    const std::function<int32_t(const std::string &)> &internString,
+    const ExprLocalsPredicateFn &emitExpr,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const std::function<int32_t()> &allocTempLocal,
+    const ExprLocalsPredicateFn &isEntryArgsName,
+    const std::function<void()> &emitArrayIndexOutOfBounds,
+    std::string &error) {
   int32_t index = -1;
   LocalInfo::StringSource source = LocalInfo::StringSource::None;
   bool argvChecked = true;
@@ -36,7 +38,7 @@ bool emitStringStatementBindingInitializer(const Expr &stmt,
           localsIn,
           internString,
           [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-          [&](const Expr &expr, std::string &accessName) {
+          [&](const HirExprView &expr, std::string &accessName) {
             if (getBuiltinArrayAccessName(expr, accessName)) {
               return true;
             }
@@ -50,8 +52,11 @@ bool emitStringStatementBindingInitializer(const Expr &stmt,
             }
             return false;
           },
-          [&](const Expr &expr) { return isEntryArgsName(expr, localsIn); },
-          [&](const Expr &indexExpr, const std::string &accessName, StringIndexOps &ops, std::string &errorOut) {
+          [&](const HirExprView &expr) { return isEntryArgsName(expr, localsIn); },
+          [&](const HirExprView &indexExpr,
+              const std::string &accessName,
+              StringIndexOps &ops,
+              std::string &errorOut) {
             LocalInfo::ValueKind indexKind = normalizeIndexKind(inferExprKind(indexExpr, localsIn));
             if (!isSupportedIndexKind(indexKind)) {
               errorOut = "native backend requires integer indices for " + accessName;
@@ -63,9 +68,11 @@ bool emitStringStatementBindingInitializer(const Expr &stmt,
             ops.skipNegativeCheck = ((indexKind == LocalInfo::ValueKind::UInt64 || indexKind == LocalInfo::ValueKind::UInt8));
             return true;
           },
-          [&](const Expr &expr) { return emitExpr(expr, localsIn); },
-          [&](const Expr &expr) { return inferExprKind(expr, localsIn) == LocalInfo::ValueKind::String; },
-          [&](const Expr &expr) { return inferExprKind(expr, localsIn); },
+          [&](const HirExprView &expr) { return emitExpr(expr, localsIn); },
+          [&](const HirExprView &expr) {
+            return inferExprKind(expr, localsIn) == LocalInfo::ValueKind::String;
+          },
+          [&](const HirExprView &expr) { return inferExprKind(expr, localsIn); },
           allocTempLocal,
           [&]() { return instructions.size(); },
           [&](size_t indexToPatch, int32_t target) { instructions[indexToPatch].imm = target; },
@@ -92,7 +99,7 @@ bool emitStringStatementBindingInitializer(const Expr &stmt,
 }
 
 UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     LocalMap &localsIn,
     std::vector<IrInstruction> &instructions,
     const ResolveUninitializedStorageForStatementFn &resolveUninitializedStorage,
@@ -128,7 +135,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     return UninitializedStorageInitDropEmitResult::Error;
   }
 
-  auto emitFieldPointer = [&](const Expr &receiver,
+  auto emitFieldPointer = [&](const HirExprView &receiver,
                               const LocalInfo *receiverLocal,
                               const StructSlotFieldInfo &field,
                               int32_t ptrLocal) -> bool {
@@ -150,7 +157,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
     }
     return true;
   };
-  auto emitIndirectPointer = [&](const Expr &pointerExpr, int32_t ptrLocal) -> bool {
+  auto emitIndirectPointer = [&](const HirExprView &pointerExpr, int32_t ptrLocal) -> bool {
     if (pointerExpr.kind() == Expr::Kind::Name) {
       auto it = localsIn.find(pointerExpr.name());
       if (it != localsIn.end() &&
@@ -341,7 +348,7 @@ UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatem
 }
 
 UninitializedStorageTakeEmitResult tryEmitUninitializedStorageTakeStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
     std::vector<IrInstruction> &instructions,
     const ResolveUninitializedStorageForStatementFn &resolveUninitializedStorage,
@@ -367,7 +374,7 @@ UninitializedStorageTakeEmitResult tryEmitUninitializedStorageTakeStatement(
 }
 
 StatementPrintPathSpaceEmitResult tryEmitPrintPathSpaceStatementBuiltin(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
     const EmitPrintArgForStatementFn &emitPrintArg,
     const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
@@ -421,24 +428,24 @@ StatementPrintPathSpaceEmitResult tryEmitPrintPathSpaceStatementBuiltin(
   return StatementPrintPathSpaceEmitResult::NotMatched;
 }
 
-ReturnStatementEmitResult
-tryEmitReturnStatement(const Expr &stmt,
-                       const LocalMap &localsIn,
-                       std::vector<IrInstruction> &instructions,
-                       const std::optional<ReturnStatementInlineContext> &inlineContext,
-                       bool declaredReturnIsReferenceHandle,
-                       const std::optional<ResultReturnInfo> &resultReturnInfo,
-                       bool definitionReturnsVoid,
-                       bool &sawReturn,
-                       const ExprLocalsPredicateFn &emitExpr,
-                       const ExprLocalsValueKindFn &inferExprKind,
-                       const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
-                       const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)>
-                           &inferArrayElementKind,
-                       const std::function<void()> &emitFileScopeCleanupAll,
-                       std::string &error,
-                       const SharedReturnExitFn &emitSharedReturn,
-                       const ActionFn &adjustReturnValue) {
+ReturnStatementEmitResult tryEmitReturnStatement(
+    const HirExprView &stmt,
+    const LocalMap &localsIn,
+    std::vector<IrInstruction> &instructions,
+    const std::optional<ReturnStatementInlineContext> &inlineContext,
+    bool declaredReturnIsReferenceHandle,
+    const std::optional<ResultReturnInfo> &resultReturnInfo,
+    bool definitionReturnsVoid,
+    bool &sawReturn,
+    const ExprLocalsPredicateFn &emitExpr,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)>
+        &inferArrayElementKind,
+    const std::function<void()> &emitFileScopeCleanupAll,
+    std::string &error,
+    const SharedReturnExitFn &emitSharedReturn,
+    const ActionFn &adjustReturnValue) {
   if (!isReturnCall(stmt)) {
     return ReturnStatementEmitResult::NotMatched;
   }
@@ -450,7 +457,7 @@ tryEmitReturnStatement(const Expr &stmt,
            kind == LocalInfo::ValueKind::String;
   };
 
-  auto shouldPackResultErrorReturn = [&](const Expr &valueExpr) {
+  auto shouldPackResultErrorReturn = [&](const HirExprView &valueExpr) {
     if (!resultReturnInfo.has_value() || !resultReturnInfo->isResult || !resultReturnInfo->hasValue) {
       return false;
     }
@@ -531,7 +538,7 @@ tryEmitReturnStatement(const Expr &stmt,
     }
 
     const Expr &valueExpr = stmt.args().front();
-    auto emitOpaqueReturnHandle = [&](const Expr &exprIn) -> bool {
+    auto emitOpaqueReturnHandle = [&](const HirExprView &exprIn) -> bool {
       if (context.returnsArray || exprIn.kind() != Expr::Kind::Name) {
         return false;
       }
@@ -636,7 +643,7 @@ tryEmitReturnStatement(const Expr &stmt,
   }
 
   const Expr &valueExpr = stmt.args().front();
-  auto emitOpaqueReturnHandle = [&](const Expr &exprIn) -> bool {
+  auto emitOpaqueReturnHandle = [&](const HirExprView &exprIn) -> bool {
     if (exprIn.kind() != Expr::Kind::Name) {
       return false;
     }
@@ -705,7 +712,7 @@ tryEmitReturnStatement(const Expr &stmt,
 }
 
 ReturnStatementEmitResult tryEmitReturnStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
     std::vector<IrInstruction> &instructions,
     const std::optional<ReturnStatementInlineContext> &inlineContext,
@@ -715,7 +722,8 @@ ReturnStatementEmitResult tryEmitReturnStatement(
     const ExprLocalsPredicateFn &emitExpr,
     const ExprLocalsValueKindFn &inferExprKind,
     const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferArrayElementKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)>
+        &inferArrayElementKind,
     const std::function<void()> &emitFileScopeCleanupAll,
     std::string &error) {
   return tryEmitReturnStatement(stmt,
@@ -734,7 +742,7 @@ ReturnStatementEmitResult tryEmitReturnStatement(
                                 error);
 }
 
-StatementMatchIfEmitResult tryEmitMatchIfStatement(const Expr &stmt,
+StatementMatchIfEmitResult tryEmitMatchIfStatement(const HirExprView &stmt,
                                                    LocalMap &localsIn,
                                                    const ExprLocalsPredicateFn &emitExpr,
                                                    const ExprLocalsValueKindFn &inferExprKind,
@@ -785,7 +793,7 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const Expr &stmt,
 
   const Expr &thenArg = stmt.args()[1];
   const Expr &elseArg = stmt.args()[2];
-  auto isIfBlockEnvelope = [&](const Expr &candidate) -> bool {
+  auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
     if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
@@ -803,7 +811,9 @@ StatementMatchIfEmitResult tryEmitMatchIfStatement(const Expr &stmt,
     return StatementMatchIfEmitResult::Error;
   }
 
-  auto emitBranch = [&](const Expr &branch, LocalMap &branchLocals) -> bool { return emitBlock(branch, branchLocals); };
+  auto emitBranch = [&](const HirExprView &branch, LocalMap &branchLocals) -> bool {
+    return emitBlock(branch, branchLocals);
+  };
   const size_t jumpIfZeroIndex = instructions.size();
   instructions.push_back({IrOpcode::JumpIfZero, 0});
   LocalMap thenLocals = localsIn;

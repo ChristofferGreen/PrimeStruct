@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -16,17 +17,22 @@ namespace primec::ir_lowerer {
 
 // Initializes an `array<T>` field from a call that returns an array (arg, srcArrayLocal, destPtrLocal, field,
 // emitViewCopy); returns false when `arg` is no such call (makeReturnedArrayFieldInit, IrLowererReturnedArray.h).
-using ReturnedArrayFieldInitFn = std::function<bool(
-    const Expr &, int32_t, int32_t, const StructSlotFieldInfo &, const std::function<bool()> &)>;
+using ReturnedArrayFieldInitFn = std::function<bool(const HirExprView &,
+                                                    int32_t,
+                                                    int32_t,
+                                                    const StructSlotFieldInfo &,
+                                                    const std::function<bool()> &)>;
 
 using ResolveInlineStructSlotLayoutFn = std::function<bool(const std::string &, StructSlotLayoutInfo &)>;
-using InferInlineStructExprPathFn = std::function<std::string(const Expr &, const LocalMap &)>;
-using InferInlineStructFieldLocalInfoFn = std::function<bool(const Expr &, const LocalMap &, LocalInfo &, std::string &)>;
+using InferInlineStructExprPathFn =
+    std::function<std::string(const HirExprView &, const LocalMap &)>;
+using InferInlineStructFieldLocalInfoFn =
+    std::function<bool(const HirExprView &, const LocalMap &, LocalInfo &, std::string &)>;
 using EmitInlineStructCopySlotsFn = std::function<bool(int32_t, int32_t, int32_t)>;
 
 bool emitInlineStructDefinitionArguments(
     const std::string &calleePath,
-    const std::vector<Expr> &params,
+    const HirExprViewRange &params,
     const std::vector<const Expr *> &orderedArgs,
     const LocalMap &callerLocals,
     bool requireValue,
@@ -47,7 +53,7 @@ bool emitInlineStructDefinitionArguments(
         {},
     // Whether a field's argument is a temporary the field takes over rather than a place it
     // copies; shouldDisarmStructCopySourceExpr when unset.
-    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource = {},
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isTemporaryCopySource = {},
     // Initializes an `array<T>` field from a call that returns an array (arg, srcArrayLocal, destPtrLocal,
     // field, emitViewCopy): takes an owned buffer over instead of cloning it; returns false when `arg` is no such
     // call. `emitViewCopy` copies a result that views a place with its elements' copy code (emitReturnedArrayFieldInit).

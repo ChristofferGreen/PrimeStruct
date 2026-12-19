@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirExprView.h"
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "strings/IrLowererStringPushMarks.h"
@@ -32,10 +33,9 @@
 namespace primec::ir_lowerer {
 using namespace ir_lowerer_operator_collection_mutation_helpers_file_local;
 
-bool emitConversionsAndCallsCollectionAndMutationExpr(
-    const Expr &expr,
-    ConversionsAndCallsOperatorContext &context,
-    bool &handled) {
+bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
+                                                      ConversionsAndCallsOperatorContext &context,
+                                                      bool &handled) {
   const auto &localsIn = context.localsIn;
   auto &nextLocal = context.nextLocal;
   const auto &emitExpr = context.emitExpr;
@@ -54,7 +54,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
                                           int32_t srcPtrLocal,
                                           int32_t slotCount,
                                           const std::string &structPath,
-                                          const Expr &rhsExpr,
+                                          const HirExprView &rhsExpr,
                                           int32_t destDropFlagLocal) {
     if (context.emitOwnedStructAssign) {
       return context.emitOwnedStructAssign(
@@ -936,7 +936,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
           return false;
         }
       }
-      auto emitSoaRefFieldPointer = [&](const Expr &candidate) -> bool {
+      auto emitSoaRefFieldPointer = [&](const HirExprView &candidate) -> bool {
         const Expr *valuesExpr = nullptr;
         const Expr *indexExpr = nullptr;
         if (!resolveSoaRefWriteTarget(context, candidate, valuesExpr, indexExpr) ||

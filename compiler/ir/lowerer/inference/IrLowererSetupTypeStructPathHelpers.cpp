@@ -1,4 +1,5 @@
 #include "inference/IrLowererSetupTypeHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 
@@ -21,7 +22,7 @@ std::string resolveStructPathCandidates(const std::string &path,
 } // namespace
 
 std::string resolveMethodReceiverStructTypePathFromCallExpr(
-    const Expr &receiverCallExpr,
+    const HirExprView &receiverCallExpr,
     const std::string &resolvedReceiverPath,
     const std::unordered_map<std::string, std::string> &importAliases,
     const std::unordered_set<std::string> &structNames) {

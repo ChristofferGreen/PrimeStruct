@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineBuiltinHelperCalls.h"
+#include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
 #include "calls/IrLowererFunctionAddress.h"
@@ -41,7 +42,7 @@ using count_access_detail::isInternalSoaMetadataOwner;
 
 namespace {
 
-std::string extractCollectionParameterTypeName(const Expr &paramExpr) {
+std::string extractCollectionParameterTypeName(const HirExprView &paramExpr) {
   for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
@@ -276,7 +277,7 @@ std::optional<bool> tryEmitSoaMetadataReadCall(const InlineCallContext &context)
   const auto &callerLocals = context.callerLocals;
   auto &function = context.function;
   auto &emitExpr = context.emitExpr;
-  const auto callLeafName = [](const Expr &expr) {
+  const auto callLeafName = [](const HirExprView &expr) {
     return ir_lowerer::callLeafNameWithoutSuffix(expr);
   };
   if (callExpr.args().size() == 1 &&
@@ -317,7 +318,7 @@ std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context
   auto &function = context.function;
   auto &emitArrayIndexOutOfBounds = context.emitArrayIndexOutOfBounds;
   auto &emitExpr = context.emitExpr;
-  const auto callLeafName = [](const Expr &expr) {
+  const auto callLeafName = [](const HirExprView &expr) {
     return ir_lowerer::callLeafNameWithoutSuffix(expr);
   };
   if (callExpr.args().size() == 2 &&

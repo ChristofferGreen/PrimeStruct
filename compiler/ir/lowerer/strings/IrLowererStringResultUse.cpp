@@ -1,4 +1,5 @@
 #include "strings/IrLowererStringResultUse.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererRecursionAnalysis.h"
 #include "strings/IrLowererStringParameterUse.h"
@@ -15,7 +16,7 @@ std::string_view callLeaf(std::string_view name) {
   return separator == std::string_view::npos ? name : name.substr(separator + 1);
 }
 
-bool isPrintCall(const Expr &call) {
+bool isPrintCall(const HirExprView &call) {
   if (call.isMethodCall) {
     return false;
   }
@@ -28,7 +29,7 @@ bool isPrintCall(const Expr &call) {
 // runtime index.
 bool callTakesStringIndex(
     const std::unordered_map<std::string, const Definition *> &definitionsByPath,
-    const Expr &call,
+    const HirExprView &call,
     size_t index) {
   if (call.isMethodCall || call.resolvedCallPath().empty()) {
     return false;
@@ -44,7 +45,7 @@ bool callTakesStringIndex(
 }
 
 bool isIndexRead(const std::unordered_map<std::string, const Definition *> &definitionsByPath,
-                 const Expr &call,
+                 const HirExprView &call,
                  const Expr *parent) {
   if (parent == nullptr || parent->kind() != Expr::Kind::Call) {
     return false;
@@ -56,7 +57,7 @@ bool isIndexRead(const std::unordered_map<std::string, const Definition *> &defi
     return true;
   }
   for (size_t index = 0; index < parent->args().size(); ++index) {
-    if (&parent->args()[index] == &call) {
+    if (&parent->args()[index] == &call.asExpr()) {
       return callTakesStringIndex(definitionsByPath, *parent, index);
     }
   }
@@ -69,22 +70,24 @@ struct StringResultSites {
   std::string_view leaf;
 };
 
-bool isCallSite(const StringResultSites &sites, const Expr &expr) {
+bool isCallSite(const StringResultSites &sites, const HirExprView &expr) {
   return expr.kind() == Expr::Kind::Call &&
          (expr.resolvedCallPath() == sites.path || callLeaf(expr.name()) == sites.leaf);
 }
 
-bool sitesAreIndexReads(const StringResultSites &sites, const Expr &expr, const Expr *parent) {
+bool sitesAreIndexReads(const StringResultSites &sites,
+                        const HirExprView &expr,
+                        const Expr *parent) {
   if (isCallSite(sites, expr) && !isIndexRead(sites.definitionsByPath, expr, parent)) {
     return false;
   }
   for (const Expr &arg : expr.args()) {
-    if (!sitesAreIndexReads(sites, arg, &expr)) {
+    if (!sitesAreIndexReads(sites, arg, &expr.asExpr())) {
       return false;
     }
   }
   for (const Expr &bodyArg : expr.bodyArguments()) {
-    if (!sitesAreIndexReads(sites, bodyArg, &expr)) {
+    if (!sitesAreIndexReads(sites, bodyArg, &expr.asExpr())) {
       return false;
     }
   }

@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutSlotConvert.h"
 
 #include <string_view>
@@ -199,7 +200,7 @@ const CLayoutField *findCLayoutField(const CLayoutStructInfo &layout, const std:
   return nullptr;
 }
 
-const LocalInfo *cLayoutLocalOf(const Expr &expr, const LocalMap &locals) {
+const LocalInfo *cLayoutLocalOf(const HirExprView &expr, const LocalMap &locals) {
   if (expr.kind() != Expr::Kind::Name) {
     return nullptr;
   }
@@ -208,8 +209,8 @@ const LocalInfo *cLayoutLocalOf(const Expr &expr, const LocalMap &locals) {
 }
 
 // The dotted path of the field access `expr` below its root name (`inner.x` for `a.inner.x`) and the root, or false.
-static bool fieldPathOf(const Expr &expr, std::string &path, const Expr *&root) {
-  const Expr *current = &expr;
+static bool fieldPathOf(const HirExprView &expr, std::string &path, const Expr *&root) {
+  const Expr *current = &expr.asExpr();
   path.clear();
   while (current->kind() == Expr::Kind::Call && current->isFieldAccess &&
          current->args().size() == 1) {
@@ -220,7 +221,7 @@ static bool fieldPathOf(const Expr &expr, std::string &path, const Expr *&root) 
   return !path.empty();
 }
 
-bool resolveCLayoutPlace(const Expr &expr,
+bool resolveCLayoutPlace(const HirExprView &expr,
                          const LocalMap &locals,
                          CLayoutPlace &place,
                          std::string &error) {
@@ -264,8 +265,10 @@ bool isStructValueKind(const LocalInfo &info) {
           (info.kind == LocalInfo::Kind::Array && info.structFieldCount > 0));
 }
 
-bool resolveCLayoutStructValue(const Expr &expr, const LocalMap &locals, CLayoutValue &value) {
-  const Expr *source = &expr;
+bool resolveCLayoutStructValue(const HirExprView &expr,
+                               const LocalMap &locals,
+                               CLayoutValue &value) {
+  const Expr *source = &expr.asExpr();
   if (source->kind() == Expr::Kind::Call && !source->isFieldAccess && !source->isBraceConstructor &&
       source->name() == "move" && source->args().size() == 1) {
     source = &source->args().front();
@@ -305,7 +308,7 @@ void emitCLayoutCopy(std::vector<IrInstruction> &instructions,
 }
 
 std::optional<bool>
-tryEmitCLayoutAssignThroughPointer(const Expr &value,
+tryEmitCLayoutAssignThroughPointer(const HirExprView &value,
                                    const LocalMap &locals,
                                    const std::function<int32_t()> &allocTempLocal,
                                    std::vector<IrInstruction> &instructions) {
@@ -349,7 +352,7 @@ tryEmitCLayoutAssignThroughPointer(const Expr &value,
   return true;
 }
 
-std::optional<bool> emitCLayoutPlace(const Expr &target,
+std::optional<bool> emitCLayoutPlace(const HirExprView &target,
                                      const LocalMap &locals,
                                      std::vector<IrInstruction> &instructions,
                                      std::string &error) {
@@ -394,7 +397,7 @@ void emitCLayoutCopyFromAddress(std::vector<IrInstruction> &instructions,
 
 // `at(items, i)`, `location(x)`, `move(x)` and the like yield a struct address that is not the address of C bytes (an
 // element of a collection keeps its slots; `move` of a local is handled as the local).
-static bool isSlotStructAccessor(const Expr &expr) {
+static bool isSlotStructAccessor(const HirExprView &expr) {
   const std::string &name = expr.name();
   return name == "move" || name == "at" || name == "at_unsafe" || name == "get" ||
          name == "location" || name == "take" || name == "borrow" ||
@@ -403,15 +406,15 @@ static bool isSlotStructAccessor(const Expr &expr) {
 
 // `at(items, i)` / `at_unsafe(items, i)` of an `array<S>`: the element keeps its slots, so the address it yields is a
 // virtual slot address.
-bool isCLayoutSlotElementExpr(const Expr &expr) {
+bool isCLayoutSlotElementExpr(const HirExprView &expr) {
   return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && !expr.isBinding &&
          expr.args().size() == 2 && (expr.name() == "at" || expr.name() == "at_unsafe");
 }
 
 bool rejectSlotStructLocation(
-    const Expr &target,
+    const HirExprView &target,
     const LocalMap &locals,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     std::string &error) {
   if (!cLayoutStructsEnabled() || target.kind() != Expr::Kind::Call || target.isBinding) {
     return false;
@@ -436,10 +439,10 @@ bool rejectSlotStructLocation(
 }
 
 bool isCLayoutCallExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::string &structPath,
     const LocalMap &locals,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath) {
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath) {
   return cLayoutStructsEnabled() && expr.kind() == Expr::Kind::Call && !expr.isBraceConstructor &&
          !expr.isFieldAccess && !expr.isBinding && !isSlotStructAccessor(expr) &&
          !structPath.empty() && inferStructExprPath(expr, locals) == structPath;
@@ -448,7 +451,7 @@ bool isCLayoutCallExpr(
 bool emitCLayoutStructAssign(const LocalInfo &destination,
                              const CLayoutField *field,
                              const std::string &targetName,
-                             const Expr &value,
+                             const HirExprView &value,
                              const LocalMap &locals,
                              const CLayoutAssignServices &services,
                              std::vector<IrInstruction> &instructions,
@@ -497,11 +500,11 @@ bool emitCLayoutStructAssign(const LocalInfo &destination,
 }
 
 std::optional<bool> tryEmitCLayoutCallFieldRead(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &locals,
     LowerSetupStageState &setupStage,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     std::string &error) {
   std::string path;
   const Expr *root = nullptr;
@@ -552,9 +555,9 @@ static void allocCLayoutCells(std::vector<IrInstruction> &instructions,
   instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
 }
 
-bool bindCLayoutInlineParameter(const Expr &param,
+bool bindCLayoutInlineParameter(const HirExprView &param,
                                 LocalInfo &paramInfo,
-                                const Expr &arg,
+                                const HirExprView &arg,
                                 const LocalMap &callerLocals,
                                 int32_t &nextLocal,
                                 LocalMap &calleeLocals,
@@ -607,21 +610,22 @@ bool bindCLayoutInlineParameter(const Expr &param,
 }
 
 static CLayoutBuildServices buildServicesOf(const StatementServices &s) {
-  return {s.structNames,
-          [&s](const Expr &call) { return s.resolveDefinitionCall(call); },
-          [&s](const Expr &expr, const LocalMap &locals) { return s.emitExpr(expr, locals); },
-          [&s]() { return s.allocTempLocal(); },
-          [&s](const Expr &expr, const LocalMap &locals) {
-            return s.inferStructExprPath(expr, locals);
-          },
-          s.function.instructions,
-          s.error};
+  return {
+      s.structNames,
+      [&s](const HirExprView &call) { return s.resolveDefinitionCall(call); },
+      [&s](const HirExprView &expr, const LocalMap &locals) { return s.emitExpr(expr, locals); },
+      [&s]() { return s.allocTempLocal(); },
+      [&s](const HirExprView &expr, const LocalMap &locals) {
+        return s.inferStructExprPath(expr, locals);
+      },
+      s.function.instructions,
+      s.error};
 }
 
 // Stores the arguments of the brace constructor `init` of the struct `callee` into the bytes of `local`, each field at
 // its offset and width; a field that is a nested struct is built by its own brace constructor, at its offset.
 static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
-                                    const Expr &init,
+                                    const HirExprView &init,
                                     const Definition &callee,
                                     const std::string &prefix,
                                     const LocalInfo &local,
@@ -707,7 +711,7 @@ int32_t emitCLayoutResultBlock(std::vector<IrInstruction> &instructions,
 }
 
 bool emitCLayoutValueAddress(const CLayoutBuildServices &s,
-                             const Expr &arg,
+                             const HirExprView &arg,
                              const std::string &structPath,
                              const std::shared_ptr<const CLayoutStructInfo> &layout,
                              const LocalMap &locals,
@@ -749,9 +753,9 @@ bool emitCLayoutValueAddress(const CLayoutBuildServices &s,
 }
 
 bool bindCLayoutParameterFromConstructor(const CLayoutBuildServices &s,
-                                         const Expr &param,
+                                         const HirExprView &param,
                                          LocalInfo &paramInfo,
-                                         const Expr &init,
+                                         const HirExprView &init,
                                          const LocalMap &callerLocals,
                                          int32_t &nextLocal,
                                          LocalMap &calleeLocals,
@@ -779,7 +783,7 @@ bool bindCLayoutParameterFromConstructor(const CLayoutBuildServices &s,
 }
 
 std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
-                                         const Expr &returnStmt,
+                                         const HirExprView &returnStmt,
                                          const std::string &structPath,
                                          LocalMap &locals) {
   if (!cLayoutStructsEnabled() || structPath.empty() || returnStmt.args().size() != 1) {
@@ -866,8 +870,8 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
 }
 
 std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
-                                                 const Expr &stmt,
-                                                 const Expr &init,
+                                                 const HirExprView &stmt,
+                                                 const HirExprView &init,
                                                  LocalInfo &info,
                                                  LocalMap &localsIn) {
   const bool isValue = info.kind == LocalInfo::Kind::Value ||

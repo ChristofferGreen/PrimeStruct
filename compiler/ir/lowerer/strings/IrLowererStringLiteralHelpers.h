@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -17,7 +18,7 @@ namespace primec::ir_lowerer {
 
 using InternStringLiteralFn = std::function<int32_t(const std::string &)>;
 using ResolveStringTableTargetFn =
-    std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>;
+    std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>;
 
 struct StringLiteralHelperContext {
   InternStringLiteralFn internString{};
@@ -32,7 +33,7 @@ InternStringLiteralFn makeInternLowererString(std::vector<std::string> &stringTa
 ResolveStringTableTargetFn makeResolveStringTableTarget(const std::vector<std::string> &stringTable,
                                                         const InternStringLiteralFn &internString,
                                                         std::string &error);
-bool resolveStringTableTarget(const Expr &expr,
+bool resolveStringTableTarget(const HirExprView &expr,
                               const LocalMap &localsIn,
                               const std::vector<std::string> &stringTable,
                               const InternStringLiteralFn &internString,

@@ -1,4 +1,5 @@
 #include "strings/IrLowererStringLiteralHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <memory>
 #include <utility>
@@ -55,14 +56,16 @@ ResolveStringTableTargetFn makeResolveStringTableTarget(const std::vector<std::s
   auto internStringFn = internString;
   auto *errorPtr = &error;
   return
-      [stringTablePtr, internStringFn, errorPtr](
-          const Expr &expr, const LocalMap &localsIn, int32_t &stringIndexOut, size_t &lengthOut) {
+      [stringTablePtr, internStringFn, errorPtr](const HirExprView &expr,
+                                                 const LocalMap &localsIn,
+                                                 int32_t &stringIndexOut,
+                                                 size_t &lengthOut) {
         return resolveStringTableTarget(
             expr, localsIn, *stringTablePtr, internStringFn, stringIndexOut, lengthOut, *errorPtr);
       };
 }
 
-bool resolveStringTableTarget(const Expr &expr,
+bool resolveStringTableTarget(const HirExprView &expr,
                               const LocalMap &localsIn,
                               const std::vector<std::string> &stringTable,
                               const InternStringLiteralFn &internString,

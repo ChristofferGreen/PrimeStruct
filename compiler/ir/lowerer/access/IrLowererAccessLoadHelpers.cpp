@@ -1,4 +1,5 @@
 #include "calls/IrLowererCallHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "strings/IrLowererStringPushMarks.h"
 
 #include "access/IrLowererIndexKindHelpers.h"
@@ -24,10 +25,11 @@ IrOpcode keyValueKeyCompareOpcode(LocalInfo::ValueKind keyValueKeyKind) {
 
 KeyValueLookupStringKeyResult tryResolveKeyValueLookupStringKey(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     int32_t &stringIndexOut,
     std::string &error) {
   (void)error;
@@ -48,10 +50,11 @@ KeyValueLookupStringKeyResult tryResolveKeyValueLookupStringKey(
 
 KeyValueLookupKeyLocalEmitResult tryEmitKeyValueLookupStringKeyLocal(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<void(int32_t)> &emitPushI32,
     const std::function<void(int32_t)> &emitStoreLocal,
     int32_t keyLocal,
@@ -72,10 +75,10 @@ KeyValueLookupKeyLocalEmitResult tryEmitKeyValueLookupStringKeyLocal(
 
 bool emitKeyValueLookupNonStringKeyLocal(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(int32_t)> &emitStoreLocal,
     int32_t keyLocal,
     std::string &error) {
@@ -92,12 +95,13 @@ bool emitKeyValueLookupNonStringKeyLocal(
 
 bool emitKeyValueLookupKeyLocal(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &lookupKeyExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(int32_t)> &emitPushI32,
     const std::function<void(int32_t)> &emitStoreLocal,
     int32_t &keyLocalOut,
@@ -148,10 +152,10 @@ bool emitKeyValueLookupKeyLocal(
 }
 
 bool emitKeyValueLookupTargetPointerLocal(
-    const Expr &targetExpr,
+    const HirExprView &targetExpr,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(int32_t)> &emitStoreLocal,
     int32_t &ptrLocalOut) {
   ptrLocalOut = allocTempLocal();
@@ -216,13 +220,14 @@ bool emitKeyValueLookupAccess(
     const std::string &accessName,
     LocalInfo::ValueKind keyValueKeyKind,
     const std::string &mapStructTypeName,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<void()> &emitMapKeyNotFound,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
@@ -300,13 +305,14 @@ bool emitKeyValueLookupAccess(
 bool emitKeyValueLookupContains(
     LocalInfo::ValueKind keyValueKeyKind,
     const std::string &mapStructTypeName,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
@@ -372,13 +378,14 @@ bool emitKeyValueLookupContains(
 bool emitKeyValueLookupTryAt(
     LocalInfo::ValueKind keyValueKeyKind,
     const std::string &mapStructTypeName,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,

@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerExprEmitSetup.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
@@ -7,9 +8,9 @@ bool runLowerExprEmitSetup(const LowerExprEmitSetupInput &,
                            LowerExprEmitUploadPassthroughCallFn &emitUploadPassthroughCallOut,
                            LowerExprEmitReadbackPassthroughCallFn &emitReadbackPassthroughCallOut,
                            std::string &errorOut) {
-  const auto makeUnaryPassthroughCall = [](const char *callName,
-                                           bool rejectMethodCalls) -> LowerExprEmitUnaryPassthroughCallFn {
-    return [callName, rejectMethodCalls](const Expr &expr,
+  const auto makeUnaryPassthroughCall =
+      [](const char *callName, bool rejectMethodCalls) -> LowerExprEmitUnaryPassthroughCallFn {
+    return [callName, rejectMethodCalls](const HirExprView &expr,
                                          const LocalMap &localsIn,
                                          const ExprLocalsPredicateFn &emitExpr,
                                          std::string &emitErrorOut) -> UnaryPassthroughCallResult {
@@ -23,7 +24,7 @@ bool runLowerExprEmitSetup(const LowerExprEmitSetupInput &,
       return ir_lowerer::tryEmitUnaryPassthroughCall(
           expr,
           callName,
-          [&](const Expr &argExpr) { return emitExpr(argExpr, localsIn); },
+          [&](const HirExprView &argExpr) { return emitExpr(argExpr, localsIn); },
           emitErrorOut);
     };
   };
@@ -35,7 +36,7 @@ bool runLowerExprEmitSetup(const LowerExprEmitSetupInput &,
 }
 
 UnaryPassthroughCallResult runLowerExprEmitMovePassthroughStep(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const LowerExprEmitMovePassthroughCallFn &emitMovePassthroughCall,
     const ExprLocalsPredicateFn &emitExpr,
@@ -52,7 +53,7 @@ UnaryPassthroughCallResult runLowerExprEmitMovePassthroughStep(
 }
 
 UnaryPassthroughCallResult runLowerExprEmitUploadReadbackPassthroughStep(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const LowerExprEmitUploadPassthroughCallFn &emitUploadPassthroughCall,
     const LowerExprEmitReadbackPassthroughCallFn &emitReadbackPassthroughCall,

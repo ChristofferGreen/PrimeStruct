@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "primec/ast/Ast.h"
@@ -19,6 +20,6 @@ void markLowererMadeStructName(Expr &name, const std::string &structPath);
 void markLowererMadeLocalName(Expr &name, const LocalMap &locals);
 
 // The struct path `expr` was marked with, or null when `expr` is no marked name.
-const std::string *lowererMadeStructPath(const Expr &expr);
+const std::string *lowererMadeStructPath(const HirExprView &expr);
 
 } // namespace primec::ir_lowerer

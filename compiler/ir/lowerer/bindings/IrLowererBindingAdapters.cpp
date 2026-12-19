@@ -1,4 +1,5 @@
 #include "bindings/IrLowererBindingAdapters.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <atomic>
 #include <cctype>
@@ -23,7 +24,7 @@
 
 namespace primec::ir_lowerer {
 
-bool isStructHelperThisParam(const Expr &expr) {
+bool isStructHelperThisParam(const HirExprView &expr) {
   return expr.isBinding && expr.name() == "this" && expr.semanticNodeId == 0 &&
          expr.rewrittenFromNodeId == 0 && !expr.transforms().empty() &&
          expr.transforms().front().name == "Reference" &&
@@ -38,7 +39,7 @@ uint64_t bindingFallbackReadCount() {
   return BindingFallbackReads.load();
 }
 
-bool bindingSpellsTypeInHir(const Expr &expr) {
+bool bindingSpellsTypeInHir(const HirExprView &expr) {
   if (isStructHelperThisParam(expr)) {
     return true;
   }
@@ -60,12 +61,12 @@ bool bindingSpellsTypeInHir(const Expr &expr) {
 
 BindingTypeAdapters makeBindingTypeAdapters() {
   BindingTypeAdapters adapters;
-  adapters.isBindingMutable = [](const Expr &expr) {
+  adapters.isBindingMutable = [](const HirExprView &expr) {
     return ir_lowerer::isBindingMutable(expr);
   };
   // A binding is classified by the HIR type of its local, or of the expression a lowerer-built binding names. A binding the
   // HIR has no type for (a lowering with no HIR) is answered as a plain value of no known type and counted.
-  adapters.bindingKind = [](const Expr &expr) {
+  adapters.bindingKind = [](const HirExprView &expr) {
     // The `this` of a struct helper is a reference to the struct whose path it names.
     if (isStructHelperThisParam(expr)) {
       return LocalInfo::Kind::Reference;
@@ -76,7 +77,7 @@ BindingTypeAdapters makeBindingTypeAdapters() {
     BindingFallbackReads.fetch_add(1);
     return LocalInfo::Kind::Value;
   };
-  adapters.isStringBinding = [](const Expr &expr) {
+  adapters.isStringBinding = [](const HirExprView &expr) {
     if (isStructHelperThisParam(expr)) {
       return false;
     }
@@ -86,7 +87,7 @@ BindingTypeAdapters makeBindingTypeAdapters() {
     BindingFallbackReads.fetch_add(1);
     return false;
   };
-  adapters.isFileErrorBinding = [](const Expr &expr) {
+  adapters.isFileErrorBinding = [](const HirExprView &expr) {
     if (isStructHelperThisParam(expr)) {
       return false;
     }
@@ -96,7 +97,7 @@ BindingTypeAdapters makeBindingTypeAdapters() {
     BindingFallbackReads.fetch_add(1);
     return false;
   };
-  adapters.bindingValueKind = [](const Expr &expr, LocalInfo::Kind kind) {
+  adapters.bindingValueKind = [](const HirExprView &expr, LocalInfo::Kind kind) {
     if (isStructHelperThisParam(expr)) {
       return LocalInfo::ValueKind::Unknown;
     }
@@ -106,7 +107,7 @@ BindingTypeAdapters makeBindingTypeAdapters() {
     BindingFallbackReads.fetch_add(1);
     return LocalInfo::ValueKind::Unknown;
   };
-  adapters.setReferenceArrayInfo = [](const Expr &expr, LocalInfo &info) {
+  adapters.setReferenceArrayInfo = [](const HirExprView &expr, LocalInfo &info) {
     if (isStructHelperThisParam(expr)) {
       return;
     }

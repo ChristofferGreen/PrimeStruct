@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -19,8 +20,9 @@ using ValueKindFromTypeNameFn = std::function<LocalInfo::ValueKind(const std::st
 using CombineNumericKindsFn =
     std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 using GetReturnInfoForPathFn = std::function<bool(const std::string &, ReturnInfo &)>;
-using ResolveMethodCallDefinitionFn = std::function<const Definition *(const Expr &, const LocalMap &)>;
-using ResolveDefinitionCallFn = std::function<const Definition *(const Expr &)>;
+using ResolveMethodCallDefinitionFn =
+    std::function<const Definition *(const HirExprView &, const LocalMap &)>;
+using ResolveDefinitionCallFn = std::function<const Definition *(const HirExprView &)>;
 
 struct SetupTypeAdapters {
   ValueKindFromTypeNameFn valueKindFromTypeName;
@@ -41,10 +43,12 @@ bool inferDeclaredReturnCollection(const Definition &definition,
                                    std::vector<std::string> &collectionArgsOut);
 bool inferReceiverTypeFromDeclaredReturn(const Definition &definition, std::string &typeNameOut);
 std::string resolveMethodReceiverStructTypePathFromCallExpr(
-    const Expr &receiverCallExpr,
+    const HirExprView &receiverCallExpr,
     const std::string &resolvedReceiverPath,
     const std::unordered_map<std::string, std::string> &importAliases,
     const std::unordered_set<std::string> &structNames);
-bool getNamespacedCollectionHelperName(const Expr &expr, std::string &collectionOut, std::string &helperOut);
+bool getNamespacedCollectionHelperName(const HirExprView &expr,
+                                       std::string &collectionOut,
+                                       std::string &helperOut);
 
 } // namespace primec::ir_lowerer

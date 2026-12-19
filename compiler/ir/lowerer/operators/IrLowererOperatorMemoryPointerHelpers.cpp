@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -22,7 +23,7 @@ namespace primec::ir_lowerer {
 namespace {
 
 std::string inferPointerStructTypePath(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const InferConversionsAndCallsStructExprPathFn &inferStructExprPath,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
@@ -70,7 +71,7 @@ std::string inferPointerTargetStructPathFromTypeText(
 }
 
 std::string resolveSemanticPointerStructTypePath(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
     std::string_view currentScopePath,
     bool &hasSemanticPointerFactOut,
@@ -172,7 +173,7 @@ std::string resolveSemanticPointerStructTypePath(
 }
 
 std::string inferPointerStructTypePath(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const InferConversionsAndCallsStructExprPathFn &inferStructExprPath,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
@@ -203,12 +204,12 @@ std::string inferPointerStructTypePath(
   }
 
   if (expr.isFieldAccess && expr.args().size() == 1) {
-    auto inferArgsPackReceiverStruct = [&](const Expr &candidate) {
+    auto inferArgsPackReceiverStruct = [&](const HirExprView &candidate) {
       std::string accessName;
       const Expr *receiver = nullptr;
       if (getBuiltinArrayAccessName(candidate, accessName) && candidate.args().size() == 2 &&
           (accessName == "at" || accessName == "at_unsafe")) {
-        receiver = &candidate.args().front();
+        receiver = &candidate.args().front().asExpr();
       }
       if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
         return std::string{};
@@ -319,7 +320,7 @@ bool isAggregatePointerLikeLocal(const LocalInfo &info, bool fromArgsPack) {
          info.pointerToBuffer;
 }
 
-bool resolveArgsPackAccessReceiver(const Expr &expr, const Expr *&receiverOut) {
+bool resolveArgsPackAccessReceiver(const HirExprView &expr, const Expr *&receiverOut) {
   receiverOut = nullptr;
   if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
     return false;
@@ -332,11 +333,11 @@ bool resolveArgsPackAccessReceiver(const Expr &expr, const Expr *&receiverOut) {
   if (!isAccessCall) {
     return false;
   }
-  receiverOut = &expr.args().front();
+  receiverOut = &expr.args().front().asExpr();
   return receiverOut->kind() == Expr::Kind::Name;
 }
 
-bool isAggregatePointerLikeExpr(const Expr &expr, const LocalMap &localsIn) {
+bool isAggregatePointerLikeExpr(const HirExprView &expr, const LocalMap &localsIn) {
   if (expr.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() && isAggregatePointerLikeLocal(it->second, false);
@@ -424,7 +425,7 @@ std::string resolveSemanticReturnFactBindingTypeText(
 }
 
 bool resolveAggregatePointerLikeCallExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveConversionsAndCallsDefinitionCallFn &resolveDefinitionCall,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
     bool &aggregatePointerLikeOut,
@@ -471,7 +472,7 @@ bool resolveAggregatePointerLikeCallExpr(
 }
 
 bool resolveReferenceReturnCallExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveConversionsAndCallsDefinitionCallFn &resolveDefinitionCall,
     bool &referenceReturnOut,
     std::string &error) {
@@ -532,7 +533,7 @@ bool pointerTypeTextTargetsBytes(const std::string &typeText) {
 
 } // namespace
 
-bool pointerTargetsBytes(const Expr &expr, ConversionsAndCallsOperatorContext &context) {
+bool pointerTargetsBytes(const HirExprView &expr, ConversionsAndCallsOperatorContext &context) {
   const LocalMap &localsIn = context.localsIn;
   if (hasHirPublishedFacts() && hasHirPublishedFacts()) {
     bool hasFact = false;
@@ -598,10 +599,9 @@ namespace {
 
 } // namespace
 
-bool emitConversionsAndCallsMemoryAndPointerExpr(
-    const Expr &expr,
-    ConversionsAndCallsOperatorContext &context,
-    bool &handled) {
+bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
+                                                 ConversionsAndCallsOperatorContext &context,
+                                                 bool &handled) {
   const auto &localsIn = context.localsIn;
   const auto &emitExpr = context.emitExpr;
   const auto &inferExprKind = context.inferExprKind;
@@ -916,7 +916,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       if (rejectSlotStructLocation(target, localsIn, inferStructExprPath, error)) {
         return false;
       }
-      auto isBorrowedArgsPackAccessTarget = [&](const Expr &candidate) {
+      auto isBorrowedArgsPackAccessTarget = [&](const HirExprView &candidate) {
         const Expr *receiver = nullptr;
         resolveArgsPackAccessReceiver(candidate, receiver);
         if (receiver == nullptr || receiver->kind() != Expr::Kind::Name) {
@@ -951,12 +951,12 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
         if (auto placed = emitCLayoutPlace(target, localsIn, instructions, error)) {
           return *placed;
         }
-        auto inferArgsPackReceiverStruct = [&](const Expr &candidate) {
+        auto inferArgsPackReceiverStruct = [&](const HirExprView &candidate) {
           std::string accessName;
           const Expr *accessReceiver = nullptr;
           if (getBuiltinArrayAccessName(candidate, accessName) && candidate.args().size() == 2 &&
               (accessName == "at" || accessName == "at_unsafe")) {
-            accessReceiver = &candidate.args().front();
+            accessReceiver = &candidate.args().front().asExpr();
           }
           if (accessReceiver == nullptr || accessReceiver->kind() != Expr::Kind::Name) {
             return std::string{};

@@ -1,4 +1,5 @@
 #include "access/IrLowererCountAccessClassifiers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string_view>
 
@@ -18,7 +19,7 @@ bool hasInferredTypedWrappedKeyValue(const LocalInfo &info, LocalInfo::Kind kind
          info.keyValueValueKind != LocalInfo::ValueKind::Unknown;
 }
 
-bool isVectorTargetImpl(const Expr &target, const LocalMap &localsIn);
+bool isVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn);
 
 std::string unrootedSoaCollectionPath(std::string_view folderName) {
   std::string path = soa_paths::collectionPath(folderName);
@@ -32,8 +33,7 @@ std::string soaConversionHelperName() {
   return "to_aos";
 }
 
-bool getArrayVectorAccessClassifierName(const Expr &expr,
-                                        std::string &accessNameOut) {
+bool getArrayVectorAccessClassifierName(const HirExprView &expr, std::string &accessNameOut) {
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
@@ -48,8 +48,8 @@ bool getArrayVectorAccessClassifierName(const Expr &expr,
   return true;
 }
 
-bool isSoaVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
-  auto isWrappedSoaVectorLocal = [&](const Expr &candidate, bool fromArgsPack) {
+bool isSoaVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) {
+  auto isWrappedSoaVectorLocal = [&](const HirExprView &candidate, bool fromArgsPack) {
     if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
@@ -90,7 +90,7 @@ bool isSoaVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
   return false;
 }
 
-bool isPublicOrCompatibilitySoaToAosCall(const Expr &target) {
+bool isPublicOrCompatibilitySoaToAosCall(const HirExprView &target) {
   const std::string helperName = soaConversionHelperName();
   return isCanonicalCollectionHelperCall(
              target, unrootedSoaCollectionPath(soa_paths::publicSoaFolder()), helperName, 1) ||
@@ -98,7 +98,7 @@ bool isPublicOrCompatibilitySoaToAosCall(const Expr &target) {
              target, unrootedSoaCollectionPath(soa_paths::legacySoaFolder()), helperName, 1);
 }
 
-bool isVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
+bool isVectorTargetImpl(const HirExprView &target, const LocalMap &localsIn) {
   if (target.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(target.name());
     return it != localsIn.end() && !it->second.isSoaVector &&
@@ -124,7 +124,7 @@ bool isVectorTargetImpl(const Expr &target, const LocalMap &localsIn) {
 
 } // namespace
 
-bool isExplicitArrayCountName(const Expr &expr) {
+bool isExplicitArrayCountName(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -135,11 +135,13 @@ bool isExplicitArrayCountName(const Expr &expr) {
   return normalized == "array/count";
 }
 
-bool isVectorCountTarget(const Expr &target, const LocalMap &localsIn) {
+bool isVectorCountTarget(const HirExprView &target, const LocalMap &localsIn) {
   return isVectorTargetImpl(target, localsIn);
 }
 
-bool isDereferencedCollectionCountTarget(const Expr &, const Expr &target, const LocalMap &localsIn) {
+bool isDereferencedCollectionCountTarget(const HirExprView &,
+                                         const HirExprView &target,
+                                         const LocalMap &localsIn) {
   if (!(target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
         target.args().size() == 1)) {
     return false;
@@ -185,17 +187,17 @@ bool isDereferencedCollectionCountTarget(const Expr &, const Expr &target, const
   return false;
 }
 
-bool resolveVectorHelperAliasName(const Expr &expr, std::string &helperNameOut) {
+bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNameOut) {
   return primec::ir_lowerer::resolveVectorHelperAliasName(expr, helperNameOut);
 }
 
-bool resolveKeyValueHelperAliasName(const Expr &expr, std::string &helperNameOut) {
+bool resolveKeyValueHelperAliasName(const HirExprView &expr, std::string &helperNameOut) {
   (void)expr;
   helperNameOut.clear();
   return false;
 }
 
-bool isUnqualifiedCollectionBuiltinName(const Expr &expr, const char *name) {
+bool isUnqualifiedCollectionBuiltinName(const HirExprView &expr, const char *name) {
   if (expr.kind() != Expr::Kind::Call || name == nullptr || expr.name() != name) {
     return false;
   }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirBindingTypes.h"
@@ -14,7 +15,7 @@ namespace primec::ir_lowerer {
 
 // The binding type text of the name `expr` in the product's spelling (see IrLowererHirBindingTypes.h), found by node id
 // and, for a node without one, by name, line and column.
-inline bool findInferenceSemanticBindingTypeText(const Expr &expr,
+inline bool findInferenceSemanticBindingTypeText(const HirExprView &expr,
                                                  std::string &typeTextOut) {
   typeTextOut.clear();
   if (!hasHirPublishedFacts()) {
@@ -61,7 +62,7 @@ inline bool isInferenceFileHandleMethodName(const std::string &methodName) {
          methodName == "close";
 }
 
-inline bool resolveInferenceSemanticReceiverTypeText(const Expr &receiver,
+inline bool resolveInferenceSemanticReceiverTypeText(const HirExprView &receiver,
                                                      std::string &typeTextOut) {
   typeTextOut.clear();
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || receiver.semanticNodeId == 0) {
@@ -126,7 +127,7 @@ inline bool inferInferenceResultValueKindFromResultTypeText(const std::string &t
   return inferInferenceResultValueKindFromValueTypeText(resultArgs.front(), kindOut);
 }
 
-inline bool inferInferenceSemanticFileErrorWhyKind(const Expr &receiver,
+inline bool inferInferenceSemanticFileErrorWhyKind(const HirExprView &receiver,
                                                    LocalInfo::ValueKind &kindOut,
                                                    bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -143,7 +144,7 @@ inline bool inferInferenceSemanticFileErrorWhyKind(const Expr &receiver,
   return true;
 }
 
-inline bool inferInferenceSemanticFileHandleCallKind(const Expr &expr,
+inline bool inferInferenceSemanticFileHandleCallKind(const HirExprView &expr,
                                                      LocalInfo::ValueKind &kindOut,
                                                      bool &hasSemanticCallOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -170,7 +171,7 @@ inline bool inferInferenceSemanticFileHandleCallKind(const Expr &expr,
   return true;
 }
 
-inline bool inferInferenceSemanticFileHandleMethodKind(const Expr &receiver,
+inline bool inferInferenceSemanticFileHandleMethodKind(const HirExprView &receiver,
                                                        const std::string &methodName,
                                                        LocalInfo::ValueKind &kindOut,
                                                        bool &hasSemanticReceiverOut) {
@@ -191,7 +192,7 @@ inline bool inferInferenceSemanticFileHandleMethodKind(const Expr &receiver,
   return true;
 }
 
-inline bool inferInferenceSemanticTryOperandResultKind(const Expr &operand,
+inline bool inferInferenceSemanticTryOperandResultKind(const HirExprView &operand,
                                                        LocalInfo::ValueKind &kindOut,
                                                        bool &hasSemanticOperandOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -228,10 +229,9 @@ inline bool inferInferenceSemanticTryOperandResultKind(const Expr &operand,
   return false;
 }
 
-inline bool
-inferInferenceSemanticDereferencedFileErrorWhyKind(const Expr &receiver,
-                                                   LocalInfo::ValueKind &kindOut,
-                                                   bool &hasSemanticTargetOut) {
+inline bool inferInferenceSemanticDereferencedFileErrorWhyKind(const HirExprView &receiver,
+                                                               LocalInfo::ValueKind &kindOut,
+                                                               bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTargetOut = false;
   if (!isSimpleCallName(receiver, "dereference") || receiver.args().size() != 1) {
@@ -247,11 +247,10 @@ inferInferenceSemanticDereferencedFileErrorWhyKind(const Expr &receiver,
   return false;
 }
 
-inline bool
-inferInferenceSemanticDereferencedFileHandleMethodKind(const Expr &receiver,
-                                                       const std::string &methodName,
-                                                       LocalInfo::ValueKind &kindOut,
-                                                       bool &hasSemanticTargetOut) {
+inline bool inferInferenceSemanticDereferencedFileHandleMethodKind(const HirExprView &receiver,
+                                                                   const std::string &methodName,
+                                                                   LocalInfo::ValueKind &kindOut,
+                                                                   bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTargetOut = false;
   if (!isSimpleCallName(receiver, "dereference") || receiver.args().size() != 1) {
@@ -270,10 +269,9 @@ inferInferenceSemanticDereferencedFileHandleMethodKind(const Expr &receiver,
   return false;
 }
 
-inline bool
-inferInferenceSemanticDereferencedTryOperandResultKind(const Expr &operand,
-                                                       LocalInfo::ValueKind &kindOut,
-                                                       bool &hasSemanticTargetOut) {
+inline bool inferInferenceSemanticDereferencedTryOperandResultKind(const HirExprView &operand,
+                                                                   LocalInfo::ValueKind &kindOut,
+                                                                   bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTargetOut = false;
   if (!isSimpleCallName(operand, "dereference") || operand.args().size() != 1) {

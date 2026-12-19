@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -66,7 +67,7 @@ returnKindOfHirPath(const HirIndex &index, const std::string &path, bool require
 // expression when it has one, else the definition at `resolvedPath`. Returns true with `kindOut` when the call yields a
 // scalar (an element kind when `requireArrayReturn`); `definitionMatchedOut`, when given, says whether a definition was
 // found at all. Both are false when no HIR is in scope.
-bool resolveDefinitionCallReturnKindFromHir(const Expr &callExpr,
+bool resolveDefinitionCallReturnKindFromHir(const HirExprView &callExpr,
                                             const std::string &resolvedPath,
                                             bool requireArrayReturn,
                                             LocalInfo::ValueKind &kindOut,
@@ -83,7 +84,7 @@ HirCallReturnKind returnKindOfHirCallExpr(const HirIndex &index,
 // The return kind of the call `callExpr` of the program being lowered, read from the HIR in scope. Returns true with
 // `kindOut` when it yields a scalar (an element kind when `requireArrayReturn`); `matchedOut`, when given, says whether the
 // HIR has the call and a type for it. Both are false when no HIR is in scope or it has no expression for the call.
-bool resolveCallReturnKindFromHir(const Expr &callExpr,
+bool resolveCallReturnKindFromHir(const HirExprView &callExpr,
                                   bool requireArrayReturn,
                                   LocalInfo::ValueKind &kindOut,
                                   bool *matchedOut = nullptr);
@@ -91,14 +92,14 @@ bool resolveCallReturnKindFromHir(const Expr &callExpr,
 // The scalar kind of the value a `Result` call yields (`tryAt` of a map), read from the HIR type of the call `callExpr` in
 // scope: `Result<V, E>` gives the kind of `V`. Returns false when no HIR is in scope, it has no expression for the call, or
 // the value is not a scalar.
-bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &kindOut);
+bool resolveResultValueKindFromHir(const HirExprView &callExpr, LocalInfo::ValueKind &kindOut);
 
 // The definition a call of the program being lowered calls: a non-method call is the definition at its resolved path; a
 // method call is the function its HIR expression calls (`HirCallExpr::calleeDefId`). nullptr for a method call the HIR has
 // no expression for, one it lowered to a builtin (`HirBuiltinCallExpr`, which has no definition), or a callee outside
 // `defMap`; nullptr too when no HIR is in scope.
 const Definition *
-resolveCallDefinitionFromHir(const Expr &callExpr,
+resolveCallDefinitionFromHir(const HirExprView &callExpr,
                              const std::unordered_map<std::string, const Definition *> &defMap,
                              const ExprStringFn &resolveExprPath);
 
@@ -106,6 +107,6 @@ resolveCallDefinitionFromHir(const Expr &callExpr,
 // a method call, and the callee is not in the standard-library namespace. The lowerer builds a method form from a free call
 // named like a collection builtin (`at`, `count`, `push`, ...) to find the standard-library helper it forwards to; such a
 // call of a function of the program is the function called as it is, so its callers skip the method form.
-bool callsProgramFunctionInHir(const Expr &callExpr);
+bool callsProgramFunctionInHir(const HirExprView &callExpr);
 
 } // namespace primec::ir_lowerer

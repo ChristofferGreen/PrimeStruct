@@ -1,6 +1,7 @@
 #pragma once
 
 #include "flow/IrLowererSharedReturnExits.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <cstdint>
 #include <functional>
@@ -44,7 +45,7 @@ enum class EntryCallableExecutionResult {
 };
 
 BufferStoreStatementEmitResult
-tryEmitBufferStoreStatement(const Expr &stmt,
+tryEmitBufferStoreStatement(const HirExprView &stmt,
                             const LocalMap &localsIn,
                             const ExprLocalsValueKindFn &inferExprKind,
                             const ExprLocalsPredicateFn &emitExpr,
@@ -52,53 +53,53 @@ tryEmitBufferStoreStatement(const Expr &stmt,
                             std::vector<IrInstruction> &instructions,
                             std::string &error);
 DispatchStatementEmitResult tryEmitDispatchStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
     const ExprStringFn &resolveExprPath,
     const std::function<const Definition *(const std::string &)> &findDefinitionByPath,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &emitExpr,
     const Int32ProviderFn &allocTempLocal,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error);
 DirectCallStatementEmitResult tryEmitDirectCallStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     const ActionFn &emitArrayIndexOutOfBounds,
     std::vector<IrInstruction> &instructions,
     std::string &error);
 DirectCallStatementEmitResult tryEmitDirectCallStatement(
-    const Expr &stmt,
+    const HirExprView &stmt,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error);
-AssignOrExprStatementEmitResult emitAssignOrExprStatementWithPop(
-    const Expr &stmt,
-    const LocalMap &localsIn,
-    const ExprLocalsPredicateFn &emitExpr,
-    std::vector<IrInstruction> &instructions);
+AssignOrExprStatementEmitResult
+emitAssignOrExprStatementWithPop(const HirExprView &stmt,
+                                 const LocalMap &localsIn,
+                                 const ExprLocalsPredicateFn &emitExpr,
+                                 std::vector<IrInstruction> &instructions);
 bool buildCallableDefinitionCallContext(
     const Definition &def,
     const std::unordered_set<std::string> &structNames,
@@ -106,7 +107,8 @@ bool buildCallableDefinitionCallContext(
     LocalMap &definitionLocals,
     Expr &callExpr,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
-    const std::function<bool(const Expr &, const LocalMap &, LocalInfo &, std::string &)> &inferParameterLocalInfo,
+    const std::function<bool(const HirExprView &, const LocalMap &, LocalInfo &, std::string &)>
+        &inferParameterLocalInfo,
     std::string &error);
 EntryCallableExecutionResult
 emitEntryCallableExecutionWithCleanup(const Definition &entryDef,

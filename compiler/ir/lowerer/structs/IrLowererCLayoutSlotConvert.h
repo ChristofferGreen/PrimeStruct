@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -55,16 +56,16 @@ bool emitSlotsFromCLayout(std::vector<IrInstruction> &instructions,
 std::optional<bool> tryEmitCLayoutValueIntoSlots(
     const CLayoutSlotLayout &slots,
     const std::function<int32_t(const std::string &)> &slotCountOf,
-    const Expr &arg,
+    const HirExprView &arg,
     const std::string &structPath,
     const LocalMap &locals,
     int32_t &nextLocal,
     int32_t destinationLocal,
     std::vector<IrInstruction> &instructions,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     std::string &error);
 
 } // namespace primec::ir_lowerer

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -20,11 +21,11 @@ struct EmitTailRuleContext {
   IrFunction &function;
   std::string &error;
   const std::unordered_map<std::string, const Definition *> &defMap;
-  std::function<bool(const Expr &, const LocalMap &)> emitExpr;
-  std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> inferExprKind;
+  std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
+  std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> inferExprKind;
   std::function<int32_t()> allocTempLocal;
   std::function<void()> emitArrayIndexOutOfBounds;
-  std::function<std::string(const Expr &)> resolveExprPath;
+  std::function<std::string(const HirExprView &)> resolveExprPath;
   std::function<bool(const std::string &, const std::string &, std::string &)>
       resolveStructTypeName;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
@@ -35,24 +36,24 @@ struct EmitTailRuleContext {
 
 // `count` of a `soa<T>` local, spelled as the canonical helper or as a method call. `rawPath` is the call's direct
 // helper path without a generated suffix.
-std::optional<bool> tryEmitSoaCountRule(const Expr &callExpr,
+std::optional<bool> tryEmitSoaCountRule(const HirExprView &callExpr,
                                         const std::string &rawPath,
                                         const LocalMap &localsIn,
                                         const EmitTailRuleContext &ctx);
 
 // `get` and `ref` of a `soa<T>` local: the element of the column storage, read with the stride of T.
-std::optional<bool> tryEmitSoaElementRule(const Expr &callExpr,
+std::optional<bool> tryEmitSoaElementRule(const HirExprView &callExpr,
                                           const std::string &rawPath,
                                           const LocalMap &localsIn,
                                           const EmitTailRuleContext &ctx);
 
 // `field_count` and `field_capacity` of the internal soa storage types.
-std::optional<bool> tryEmitInternalSoaMetadataRule(const Expr &callExpr,
+std::optional<bool> tryEmitInternalSoaMetadataRule(const HirExprView &callExpr,
                                                    const LocalMap &localsIn,
                                                    const EmitTailRuleContext &ctx);
 
 // `at` and `at_unsafe` of a builtin vector, unless a user definition overrides the helper.
-std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &callExpr,
+std::optional<bool> tryEmitVectorIndexedAccessRule(const HirExprView &callExpr,
                                                    const LocalMap &localsIn,
                                                    const EmitTailRuleContext &ctx);
 

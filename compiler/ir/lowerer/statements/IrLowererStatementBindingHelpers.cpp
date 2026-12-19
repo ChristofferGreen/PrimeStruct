@@ -1,4 +1,5 @@
 #include "core/IrLowererHirBindingTypes.h"
+#include "core/IrLowererHirExprView.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 
 #include <algorithm>
@@ -39,21 +40,22 @@ bool resolveSpecializedKeyValueStorageStructPathForBindingType(
 }
 
 StatementBindingTypeInfo
-inferStatementBindingTypeInfo(const Expr &stmt,
-                              const Expr &init,
+inferStatementBindingTypeInfo(const HirExprView &stmt,
+                              const HirExprView &init,
                               const LocalMap &localsIn,
                               const BindingKindFn &bindingKind,
                               const BindingValueKindFn &bindingValueKind,
                               const ExprLocalsValueKindFn &inferExprKind,
                               const ResolveDefinitionCallForStatementFn &resolveDefinitionCall) {
   const ResolveDefinitionCallForStatementFn safeResolveDefinitionCall =
-      resolveDefinitionCall ? resolveDefinitionCall
-                            : ResolveDefinitionCallForStatementFn([](const Expr &) { return nullptr; });
+      resolveDefinitionCall
+          ? resolveDefinitionCall
+          : ResolveDefinitionCallForStatementFn([](const HirExprView &) { return nullptr; });
   StatementBindingTypeInfo info;
   info.kind = bindingKind(stmt);
   info.usesBuiltinCollectionLayout = exprUsesRawBuiltinSoaVectorLayout(stmt);
   const bool hasExplicitType = bindingSpellsTypeInHir(stmt);
-  auto isRawStructBufferInit = [&](const Expr &candidate) {
+  auto isRawStructBufferInit = [&](const HirExprView &candidate) {
     if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
       return false;
     }
@@ -388,7 +390,7 @@ inferStatementBindingTypeInfo(const Expr &stmt,
 }
 
 bool inferCallParameterLocalInfo(
-    const Expr &param,
+    const HirExprView &param,
     const LocalMap &localsForKindInference,
     const ExprPredicateFn &isBindingMutable,
     const BindingKindFn &bindingKind,
@@ -401,25 +403,27 @@ bool inferCallParameterLocalInfo(
     const ExprPredicateFn &isStringBinding,
     LocalInfo &infoOut,
     std::string &error,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo) {
-  const ExprPredicateFn noopIsBindingMutable = [](const Expr &) { return false; };
-  const BindingKindFn noopBindingKind = [](const Expr &) { return LocalInfo::Kind::Value; };
-  const BindingValueKindFn noopBindingValueKind =
-      [](const Expr &, LocalInfo::Kind) { return LocalInfo::ValueKind::Unknown; };
-  const ExprLocalsValueKindFn noopInferExprKind =
-      [](const Expr &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; };
-  const ExprPredicateFn noopIsFileErrorBinding = [](const Expr &) { return false; };
-  const ExprLocalInfoVisitorFn noopSetReferenceArrayInfo =
-      [](const Expr &, LocalInfo &) {};
-  const ExprLocalInfoVisitorFn noopApplyStructInfo = [](const Expr &, LocalInfo &) {};
-  const ExprPredicateFn noopIsStringBinding = [](const Expr &) { return false; };
-  const std::function<const Definition *(const Expr &, const LocalMap &)> noopResolveMethodCall =
-      [](const Expr &, const LocalMap &) -> const Definition * { return nullptr; };
-  const std::function<const Definition *(const Expr &)> noopResolveDefinitionCall =
-      [](const Expr &) -> const Definition * { return nullptr; };
+  const ExprPredicateFn noopIsBindingMutable = [](const HirExprView &) { return false; };
+  const BindingKindFn noopBindingKind = [](const HirExprView &) { return LocalInfo::Kind::Value; };
+  const BindingValueKindFn noopBindingValueKind = [](const HirExprView &, LocalInfo::Kind) {
+    return LocalInfo::ValueKind::Unknown;
+  };
+  const ExprLocalsValueKindFn noopInferExprKind = [](const HirExprView &, const LocalMap &) {
+    return LocalInfo::ValueKind::Unknown;
+  };
+  const ExprPredicateFn noopIsFileErrorBinding = [](const HirExprView &) { return false; };
+  const ExprLocalInfoVisitorFn noopSetReferenceArrayInfo = [](const HirExprView &, LocalInfo &) {};
+  const ExprLocalInfoVisitorFn noopApplyStructInfo = [](const HirExprView &, LocalInfo &) {};
+  const ExprPredicateFn noopIsStringBinding = [](const HirExprView &) { return false; };
+  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      noopResolveMethodCall =
+          [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
+  const std::function<const Definition *(const HirExprView &)> noopResolveDefinitionCall =
+      [](const HirExprView &) -> const Definition * { return nullptr; };
   const std::function<bool(const std::string &, ReturnInfo &)> noopGetReturnInfo =
       [](const std::string &, ReturnInfo &) { return false; };
   const ExprPredicateFn &isBindingMutableFn =
@@ -439,9 +443,10 @@ bool inferCallParameterLocalInfo(
       applyStructValueInfo ? applyStructValueInfo : noopApplyStructInfo;
   const ExprPredicateFn &isStringBindingFn =
       isStringBinding ? isStringBinding : noopIsStringBinding;
-  const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinitionFn =
-      resolveMethodCallDefinition ? resolveMethodCallDefinition : noopResolveMethodCall;
-  const std::function<const Definition *(const Expr &)> &resolveDefinitionCallFn =
+  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      &resolveMethodCallDefinitionFn =
+          resolveMethodCallDefinition ? resolveMethodCallDefinition : noopResolveMethodCall;
+  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCallFn =
       resolveDefinitionCall ? resolveDefinitionCall : noopResolveDefinitionCall;
   const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfoFn =
       getReturnInfo ? getReturnInfo : noopGetReturnInfo;
@@ -756,7 +761,8 @@ bool inferCallParameterLocalInfo(
   }
 
   infoOut.isFileError = infoOut.isFileError || isFileErrorBindingFn(param);
-  auto applySpecializedWrappedMapBindingInfo = [&](const Expr &bindingExpr, LocalInfo &bindingInfo) {
+  auto applySpecializedWrappedMapBindingInfo = [&](const HirExprView &bindingExpr,
+                                                   LocalInfo &bindingInfo) {
     if ((bindingInfo.kind != LocalInfo::Kind::Reference &&
          bindingInfo.kind != LocalInfo::Kind::Pointer) ||
         hasKeyValueKinds(bindingInfo)) {

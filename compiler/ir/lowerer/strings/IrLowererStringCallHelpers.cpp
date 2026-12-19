@@ -1,11 +1,12 @@
 #include "strings/IrLowererStringCallHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "strings/IrLowererStringPushMarks.h"
 
 #include "primec/frontend/StringLiteral.h"
 
 namespace primec::ir_lowerer {
 
-StringCallEmitResult emitLiteralOrBindingStringCallValue(const Expr &arg,
+StringCallEmitResult emitLiteralOrBindingStringCallValue(const HirExprView &arg,
                                                          const InternStringFn &internString,
                                                          const EmitInstructionFn &emitInstruction,
                                                          const LookupStringBindingFn &lookupBinding,
@@ -62,7 +63,7 @@ StringCallEmitResult emitLiteralOrBindingStringCallValue(const Expr &arg,
   return StringCallEmitResult::NotHandled;
 }
 
-StringCallEmitResult emitCallStringCallValue(const Expr &arg,
+StringCallEmitResult emitCallStringCallValue(const HirExprView &arg,
                                              const ResolveArrayAccessNameFn &resolveArrayAccessName,
                                              const ExprPredicateFn &isEntryArgsName,
                                              const ResolveStringIndexOpsFn &resolveStringIndexOps,
@@ -144,7 +145,7 @@ StringCallEmitResult emitCallStringCallValue(const Expr &arg,
   return StringCallEmitResult::Handled;
 }
 
-bool emitStringValueForCallFromLocals(const Expr &arg,
+bool emitStringValueForCallFromLocals(const HirExprView &arg,
                                       const LocalMap &callerLocals,
                                       const InternStringFn &internString,
                                       const EmitInstructionFn &emitInstruction,
@@ -254,7 +255,7 @@ bool emitStringValueForCallFromLocals(const Expr &arg,
   return false;
 }
 
-bool emitStringValueForCallFromLocals(const Expr &arg,
+bool emitStringValueForCallFromLocals(const HirExprView &arg,
                                       const LocalMap &callerLocals,
                                       const InternStringFn &internString,
                                       const EmitInstructionFn &emitInstruction,
@@ -281,7 +282,7 @@ bool emitStringValueForCallFromLocals(const Expr &arg,
       resolveStringIndexOps,
       emitExpr,
       inferCallReturnsString,
-      [](const Expr &) { return LocalInfo::ValueKind::Unknown; },
+      [](const HirExprView &) { return LocalInfo::ValueKind::Unknown; },
       allocTempLocal,
       getInstructionCount,
       patchInstructionImm,

@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
@@ -16,7 +17,8 @@
 namespace primec::ir_lowerer {
 
 bool isUserShadowedCollectionCall(
-    const Expr &expr, const std::function<const Definition *(const Expr &)> &resolveCallee) {
+    const HirExprView &expr,
+    const std::function<const Definition *(const HirExprView &)> &resolveCallee) {
   const Definition *callee = resolveCallee ? resolveCallee(expr) : nullptr;
   return callee != nullptr && callee->fullPath.rfind("/std/", 0) != 0;
 }
@@ -46,9 +48,10 @@ bool isStdlibVectorValueReaderPath(const std::string &path, size_t argCount) {
                            base == collection_helpers::kCanonicalVectorCapacity);
 }
 
-bool isFreshBuiltinVectorExpr(const Expr &expr,
-                              const std::function<const Definition *(const Expr &)> &resolveCallee,
-                              const InferredVectorResults *inferredVectorResults) {
+bool isFreshBuiltinVectorExpr(
+    const HirExprView &expr,
+    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
+    const InferredVectorResults *inferredVectorResults) {
   if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
     return false;
   }
@@ -93,9 +96,10 @@ bool isFreshBuiltinVectorExpr(const Expr &expr,
          inferredVectorResults->count(callee->fullPath) != 0;
 }
 
-bool isFreshSoaVectorExpr(const Expr &expr,
-                          const std::function<const Definition *(const Expr &)> &resolveCallee,
-                          const std::unordered_set<std::string> *inferredSoaResults) {
+bool isFreshSoaVectorExpr(
+    const HirExprView &expr,
+    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
+    const std::unordered_set<std::string> *inferredSoaResults) {
   if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
     return false;
   }

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "pipeline/IrLowererLowerStatementsCallsStage.h"
 #include "structs/IrLowererCLayoutStruct.h"
 
@@ -82,11 +83,14 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
   };
 
   for (const CallableBodyToLower &body : bodiesToLower) {
-    auto emitBodyStatement = [&](const Expr &stmt) -> bool {
+    auto emitBodyStatement = [&](const HirExprView &stmt) -> bool {
       return runLowerStatementsEntryStatementStep(
           {
               .function = body.targetFunction,
-              .emitStatement = [&](const Expr &bodyStmt) { return input.emitStatement(bodyStmt, *input.locals); },
+              .emitStatement =
+                  [&](const HirExprView &bodyStmt) {
+                    return input.emitStatement(bodyStmt, *input.locals);
+                  },
               .appendInstructionSourceRange = input.appendInstructionSourceRange,
           },
           stmt,
@@ -440,7 +444,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         continue;
       }
 
-      const auto emitContractPredicate = [&](const Expr &predicate) {
+      const auto emitContractPredicate = [&](const HirExprView &predicate) {
         return input.emitExpr(predicate, *input.locals);
       };
       // A contract function that a caller cannot inline checks its `require` at entry and its `ensure` at exit.
@@ -456,11 +460,14 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       }
       const size_t bodyStart = input.function->instructions.size();
 
-      auto emitBodyStatement = [&](const Expr &stmt) -> bool {
+      auto emitBodyStatement = [&](const HirExprView &stmt) -> bool {
         return runLowerStatementsEntryStatementStep(
             {
                 .function = input.function,
-                .emitStatement = [&](const Expr &bodyStmt) { return input.emitStatement(bodyStmt, *input.locals); },
+                .emitStatement =
+                    [&](const HirExprView &bodyStmt) {
+                      return input.emitStatement(bodyStmt, *input.locals);
+                    },
                 .appendInstructionSourceRange = input.appendInstructionSourceRange,
             },
             stmt,

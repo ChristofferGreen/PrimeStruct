@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererReturnInferenceHelpers.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
@@ -331,21 +332,22 @@ void analyzeDeclaredReturnTransforms(const Definition &def,
   }
 }
 
-bool inferReturnInferenceBindingIntoLocals(const Expr &bindingExpr,
-                                           bool isParameter,
-                                           const std::string &definitionPath,
-                                           LocalMap &activeLocals,
-                                           const ExprPredicateFn &isBindingMutable,
-                                           const BindingKindForInferenceFn &bindingKind,
-                                           const BindingValueKindForInferenceFn &bindingValueKind,
-                                           const ExprLocalsValueKindFn &inferExprKindFromLocals,
-                                           const ExprPredicateFn &isFileErrorBinding,
-                                           const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
-                                           const ExprLocalInfoVisitorFn &applyStructArrayInfo,
-                                           const ExprLocalInfoVisitorFn &applyStructValueInfo,
-                                           const InferStructExprPathFromLocalsFn &inferStructExprPathFromLocals,
-                                           const ExprPredicateFn &isStringBinding,
-                                           std::string &error) {
+bool inferReturnInferenceBindingIntoLocals(
+    const HirExprView &bindingExpr,
+    bool isParameter,
+    const std::string &definitionPath,
+    LocalMap &activeLocals,
+    const ExprPredicateFn &isBindingMutable,
+    const BindingKindForInferenceFn &bindingKind,
+    const BindingValueKindForInferenceFn &bindingValueKind,
+    const ExprLocalsValueKindFn &inferExprKindFromLocals,
+    const ExprPredicateFn &isFileErrorBinding,
+    const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructValueInfo,
+    const InferStructExprPathFromLocalsFn &inferStructExprPathFromLocals,
+    const ExprPredicateFn &isStringBinding,
+    std::string &error) {
   LocalInfo bindingInfo;
   bindingInfo.index = 0;
   bindingInfo.isMutable = isBindingMutable(bindingExpr);
@@ -487,8 +489,8 @@ bool inferDefinitionReturnType(const Definition &def,
   bool inferredVoid = false;
   bool sawUnresolvedDependency = false;
 
-  std::function<bool(const Expr &, const LocalMap &)> recordInferredReturn;
-  recordInferredReturn = [&](const Expr &valueExpr, const LocalMap &activeLocals) -> bool {
+  std::function<bool(const HirExprView &, const LocalMap &)> recordInferredReturn;
+  recordInferredReturn = [&](const HirExprView &valueExpr, const LocalMap &activeLocals) -> bool {
     if (isMatchCall(valueExpr)) {
       Expr expanded;
       if (!expandMatchToIf(valueExpr, expanded, error)) {
@@ -498,7 +500,7 @@ bool inferDefinitionReturnType(const Definition &def,
     }
 
     if (isIfCall(valueExpr) && valueExpr.args().size() == 3) {
-      auto recordBlockValue = [&](const Expr &block) -> bool {
+      auto recordBlockValue = [&](const HirExprView &block) -> bool {
         LocalMap blockLocals = activeLocals;
         const Expr *lastValueExpr = nullptr;
         for (const auto &bodyStmt : block.bodyArguments()) {
@@ -515,7 +517,7 @@ bool inferDefinitionReturnType(const Definition &def,
             }
             return recordInferredReturn(bodyStmt.args().front(), blockLocals);
           }
-          lastValueExpr = &bodyStmt;
+          lastValueExpr = &bodyStmt.asExpr();
         }
         if (lastValueExpr == nullptr) {
           error = "unable to infer return type on " + def.fullPath;
@@ -580,8 +582,8 @@ bool inferDefinitionReturnType(const Definition &def,
     return true;
   };
 
-  std::function<bool(const Expr &, LocalMap &)> inferStatement;
-  inferStatement = [&](const Expr &stmt, LocalMap &activeLocals) -> bool {
+  std::function<bool(const HirExprView &, LocalMap &)> inferStatement;
+  inferStatement = [&](const HirExprView &stmt, LocalMap &activeLocals) -> bool {
     if (stmt.isBinding) {
       return inferBindingIntoLocals(stmt, false, activeLocals, error);
     }
@@ -606,7 +608,7 @@ bool inferDefinitionReturnType(const Definition &def,
     if (isIfCall(stmt) && stmt.args().size() == 3) {
       const Expr &thenBlock = stmt.args()[1];
       const Expr &elseBlock = stmt.args()[2];
-      auto walkBlock = [&](const Expr &block) -> bool {
+      auto walkBlock = [&](const HirExprView &block) -> bool {
         LocalMap blockLocals = activeLocals;
         for (const auto &bodyStmt : block.bodyArguments()) {
           if (!inferStatement(bodyStmt, blockLocals)) {
@@ -728,7 +730,7 @@ bool inferDefinitionReturnType(const Definition &def,
       inferBindingIntoLocals,
       inferExprKindFromLocals,
       inferArrayElementKindFromLocals,
-      [](const Expr &, const LocalMap &) { return std::string{}; },
+      [](const HirExprView &, const LocalMap &) { return std::string{}; },
       expandMatchToIf,
       options,
       outInfo,

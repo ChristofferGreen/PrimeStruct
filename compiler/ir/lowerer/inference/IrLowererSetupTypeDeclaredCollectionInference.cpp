@@ -1,4 +1,5 @@
 #include "inference/IrLowererSetupTypeHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <functional>
 
@@ -78,7 +79,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return inferCollectionFromType(declaredType, inferCollectionFromType);
   }
-  auto extractDeclaredExprTypeName = [&](const Expr &expr) {
+  auto extractDeclaredExprTypeName = [&](const HirExprView &expr) {
     std::string typeName;
     std::vector<std::string> templateArgs;
     if (extractFirstBindingTypeTransform(expr, typeName, templateArgs)) {
@@ -96,7 +97,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return std::string{};
   };
-  auto inferLiteralTypeName = [&](const Expr &value, std::string &typeOut) {
+  auto inferLiteralTypeName = [&](const HirExprView &value, std::string &typeOut) {
     typeOut.clear();
     if (value.kind() == Expr::Kind::Literal) {
       typeOut = value.integerTypeName();
@@ -116,7 +117,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return false;
   };
-  auto isEnvelopeValueExpr = [&](const Expr &candidate, bool allowAnyName) -> bool {
+  auto isEnvelopeValueExpr = [&](const HirExprView &candidate, bool allowAnyName) -> bool {
     if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
@@ -129,7 +130,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return allowAnyName || isBlockCall(candidate);
   };
-  auto getEnvelopeValueExpr = [&](const Expr &candidate, bool allowAnyName) -> const Expr * {
+  auto getEnvelopeValueExpr = [&](const HirExprView &candidate, bool allowAnyName) -> const Expr * {
     if (!isEnvelopeValueExpr(candidate, allowAnyName)) {
       return nullptr;
     }
@@ -138,11 +139,11 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       if (bodyExpr.isBinding) {
         continue;
       }
-      valueExpr = &bodyExpr;
+      valueExpr = &bodyExpr.asExpr();
     }
     return valueExpr;
   };
-  auto inferDirectCollectionCall = [&](const Expr &candidate,
+  auto inferDirectCollectionCall = [&](const HirExprView &candidate,
                                        std::string &nameOut,
                                        std::vector<std::string> &argsOut) -> bool {
     nameOut.clear();
@@ -251,7 +252,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return false;
   };
-  std::function<bool(const Expr &)> inferCollectionFromExpr;
+  std::function<bool(const HirExprView &)> inferCollectionFromExpr;
   std::function<bool(const std::string &)> inferCollectionFromNamedValue;
   inferCollectionFromNamedValue = [&](const std::string &name) {
     for (const auto &parameter : definition.parameters) {
@@ -281,7 +282,7 @@ bool inferDeclaredReturnCollection(const Definition &definition,
     }
     return false;
   };
-  inferCollectionFromExpr = [&](const Expr &candidate) -> bool {
+  inferCollectionFromExpr = [&](const HirExprView &candidate) -> bool {
     if (candidate.kind() == Expr::Kind::Name && inferCollectionFromNamedValue(candidate.name())) {
       return true;
     }

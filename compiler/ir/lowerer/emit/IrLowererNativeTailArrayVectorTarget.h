@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "emit/IrLowererLowerEmitExprTailDispatchHelpers.h"
@@ -15,17 +16,17 @@ namespace primec::ir_lowerer {
 // queries and the definition resolver. Built once per lowering.
 struct NativeTailArrayVectorServices {
   TailDispatchContext &helpers;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
   ResolveStructTypeNameFn resolveStructTypeName;
   ResolveStructSlotLayoutFn resolveStructSlotLayout;
   ResolveStructFieldSlotFn resolveStructFieldSlot;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
 };
 
 // Classifies the receiver `targetCallExpr` of a native `count`, `at` or `capacity` call as an array, vector or soa
 // target (element kind, slot count, struct type), from the semantic product first and then from the call's struct
 // path, field or declared return type. Returns false when the call is none of those.
-bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
+bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
                                         const LocalMap &localsIn,
                                         const NativeTailArrayVectorServices &services,
                                         ArrayVectorAccessTargetInfo &targetInfoOut);

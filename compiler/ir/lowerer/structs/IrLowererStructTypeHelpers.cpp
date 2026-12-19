@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/support/Hash.h"
 
@@ -259,7 +260,7 @@ bool resolveBuiltinVectorElementStructPath(const std::string &elementText,
   return false;
 }
 
-void applyUninitializedVectorSlotElementPath(const Expr &binding,
+void applyUninitializedVectorSlotElementPath(const HirExprView &binding,
                                              const ResolveStructTypeNameFn &resolveStructTypeName,
                                              LocalInfo &info) {
   for (const auto &transform : binding.transforms()) {
@@ -344,7 +345,7 @@ void appendStructLayoutFieldsFromFieldBindings(
     return;
   }
 
-  auto isStaticFieldBinding = [](const Expr &fieldExpr) {
+  auto isStaticFieldBinding = [](const HirExprView &fieldExpr) {
     for (const auto &transform : fieldExpr.transforms()) {
       if (transform.name == "static" || transform.name == "ctor_only") {
         return true;
@@ -509,7 +510,7 @@ std::string resolveStructTypePathCandidateFromScope(
 }
 
 std::string resolveStructLayoutExprPathFromScope(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases) {
   if (expr.name().empty()) {
@@ -628,7 +629,7 @@ bool resolveStructArrayTypeInfoFromLayoutFieldIndex(const std::string &structPat
 }
 
 bool resolveStructArrayTypeInfoFromBindingWithLayoutFieldIndex(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const StructLayoutFieldIndex &fieldIndex,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
@@ -690,11 +691,12 @@ bool resolveStructArrayTypeInfoFromPath(const std::string &structPath,
   return true;
 }
 
-bool resolveStructArrayTypeInfoFromBinding(const Expr &expr,
-                                           const ResolveStructTypeNameFn &resolveStructTypeName,
-                                           const CollectStructArrayFieldsFn &collectStructArrayFields,
-                                           const ValueKindFromTypeNameFn &valueKindFromTypeName,
-                                           StructArrayTypeInfo &out) {
+bool resolveStructArrayTypeInfoFromBinding(
+    const HirExprView &expr,
+    const ResolveStructTypeNameFn &resolveStructTypeName,
+    const CollectStructArrayFieldsFn &collectStructArrayFields,
+    const ValueKindFromTypeNameFn &valueKindFromTypeName,
+    StructArrayTypeInfo &out) {
   out = StructArrayTypeInfo{};
   std::string typeName;
   for (const auto &transform : expr.transforms()) {
@@ -721,7 +723,7 @@ bool resolveStructArrayTypeInfoFromBinding(const Expr &expr,
       resolved, collectStructArrayFields, valueKindFromTypeName, out);
 }
 
-void applyStructArrayInfoFromBinding(const Expr &expr,
+void applyStructArrayInfoFromBinding(const HirExprView &expr,
                                      const ResolveStructTypeNameFn &resolveStructTypeName,
                                      const CollectStructArrayFieldsFn &collectStructArrayFields,
                                      const ValueKindFromTypeNameFn &valueKindFromTypeName,
@@ -738,7 +740,7 @@ void applyStructArrayInfoFromBinding(const Expr &expr,
 }
 
 void applyStructArrayInfoFromBindingWithLayoutFieldIndex(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const StructLayoutFieldIndex &fieldIndex,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
@@ -757,13 +759,14 @@ ExprLocalInfoVisitorFn makeApplyStructArrayInfoFromBindingWithLayoutFieldIndex(
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const StructLayoutFieldIndex &fieldIndex,
     const ValueKindFromTypeNameFn &valueKindFromTypeName) {
-  return [resolveStructTypeName, fieldIndex, valueKindFromTypeName](const Expr &expr, LocalInfo &info) {
+  return [resolveStructTypeName, fieldIndex, valueKindFromTypeName](const HirExprView &expr,
+                                                                    LocalInfo &info) {
     applyStructArrayInfoFromBindingWithLayoutFieldIndex(
         expr, resolveStructTypeName, fieldIndex, valueKindFromTypeName, info);
   };
 }
 
-std::string inferStructPathFromNameExpr(const Expr &expr, const LocalMap &localsIn) {
+std::string inferStructPathFromNameExpr(const HirExprView &expr, const LocalMap &localsIn) {
   if (expr.kind() != Expr::Kind::Name) {
     return "";
   }
@@ -811,11 +814,11 @@ std::string inferStructPathFromNameExpr(const Expr &expr, const LocalMap &locals
   return localIt->second.structTypeName;
 }
 
-std::string inferStructPathFromFieldAccessCall(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const InferStructExprWithLocalsFn &inferStructExprPath,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot) {
+std::string
+inferStructPathFromFieldAccessCall(const HirExprView &expr,
+                                   const LocalMap &localsIn,
+                                   const InferStructExprWithLocalsFn &inferStructExprPath,
+                                   const ResolveStructFieldSlotFn &resolveStructFieldSlot) {
   if (expr.kind() != Expr::Kind::Call || !expr.isFieldAccess || expr.args().size() != 1) {
     return "";
   }

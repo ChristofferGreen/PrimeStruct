@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
@@ -10,13 +11,12 @@
 
 namespace primec::ir_lowerer {
 
-bool emitPrintArgImpl(
-    LowerSetupStageState &setupStage,
-    LowerReturnEmitStageState &stateOut,
-    const CallResolutionAdapters &callResolutionAdapters,
-    const Expr &arg,
-    const LocalMap &localsIn,
-    const PrintBuiltin &builtin,
-    std::string &error);
+bool emitPrintArgImpl(LowerSetupStageState &setupStage,
+                      LowerReturnEmitStageState &stateOut,
+                      const CallResolutionAdapters &callResolutionAdapters,
+                      const HirExprView &arg,
+                      const LocalMap &localsIn,
+                      const PrintBuiltin &builtin,
+                      std::string &error);
 
 } // namespace primec::ir_lowerer

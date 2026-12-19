@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorComparisonHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
 #include "core/IrLowererHelpers.h"
@@ -20,7 +21,7 @@ namespace {
 // exprs bound to those locals - this reuses count()/at()'s existing,
 // already-correct handling of every string representation (literal,
 // parameter, runtime-computed) instead of re-deriving it here.
-bool emitStringEqualityComparison(const Expr &expr,
+bool emitStringEqualityComparison(const HirExprView &expr,
                                   const LocalMap &localsIn,
                                   const ExprLocalsPredicateFn &emitExpr,
                                   const Int32ProviderFn &allocTempLocal,
@@ -64,7 +65,7 @@ bool emitStringEqualityComparison(const Expr &expr,
   markLowererMadeLocalName(selfNameExpr, locals);
   markLowererMadeLocalName(otherNameExpr, locals);
 
-  auto makeCountExpr = [](const Expr &receiver) {
+  auto makeCountExpr = [](const HirExprView &receiver) {
     Expr countExpr;
     countExpr.setKind(Expr::Kind::Call);
     countExpr.setName("count");
@@ -110,7 +111,7 @@ bool emitStringEqualityComparison(const Expr &expr,
   const size_t jumpToEndNormal = instructions.size();
   instructions.push_back({IrOpcode::JumpIfZero, 0});
 
-  auto makeAtExpr = [](const Expr &receiver, const Expr &index) {
+  auto makeAtExpr = [](const HirExprView &receiver, const HirExprView &index) {
     Expr atExpr;
     atExpr.setKind(Expr::Kind::Call);
     atExpr.setName("at");
@@ -161,16 +162,17 @@ bool emitStringEqualityComparison(const Expr &expr,
 
 } // namespace
 
-OperatorComparisonEmitResult emitComparisonOperatorExpr(const Expr &expr,
-                                                        const LocalMap &localsIn,
-                                                        const ExprLocalsPredicateFn &emitExpr,
-                                                        const ExprLocalsValueKindFn &inferExprKind,
-                                                        const ComparisonKindFn &comparisonKind,
-                                                        const EmitComparisonToZeroFn &emitCompareToZero,
-                                                        const Int32ProviderFn &allocTempLocal,
-                                                        std::vector<IrInstruction> &instructions,
-                                                        std::string &error) {
-  auto inferConditionKind = [&](const Expr &candidate) {
+OperatorComparisonEmitResult
+emitComparisonOperatorExpr(const HirExprView &expr,
+                           const LocalMap &localsIn,
+                           const ExprLocalsPredicateFn &emitExpr,
+                           const ExprLocalsValueKindFn &inferExprKind,
+                           const ComparisonKindFn &comparisonKind,
+                           const EmitComparisonToZeroFn &emitCompareToZero,
+                           const Int32ProviderFn &allocTempLocal,
+                           std::vector<IrInstruction> &instructions,
+                           std::string &error) {
+  auto inferConditionKind = [&](const HirExprView &candidate) {
     LocalInfo::ValueKind kind = inferExprKind(candidate, localsIn);
     if (kind != LocalInfo::ValueKind::Unknown) {
       return kind;

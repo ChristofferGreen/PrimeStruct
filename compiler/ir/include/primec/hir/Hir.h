@@ -594,6 +594,8 @@ struct HirAstNode {
   bool isBinding = false;
   bool isBraceConstructor = false;
   bool isMethodCall = false;
+  // The call was written in dot-call syntax (`Expr::sourceIsMethodCall`), whatever a rewrite made of it.
+  bool sourceIsMethodCall = false;
   bool isFieldAccess = false;
   bool isLambda = false;
   bool isSpread = false;
@@ -764,6 +766,9 @@ struct HirModule {
 
   std::string_view resolveSymbol(SymbolId id) const noexcept {
     return symbols.resolve(id);
+  }
+  const std::string &symbolText(SymbolId id) const {
+    return symbols.text(id);
   }
 
   const CanonicalType *resolveType(TypeId id) const noexcept {

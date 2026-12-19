@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -28,17 +29,19 @@ struct LayoutFieldBinding {
       : typeName(typeNameIn), typeTemplateArg(typeTemplateArgIn), name(nameIn) {}
 };
 
-const Expr *getEnvelopeValueExpr(const Expr &candidate, bool allowAnyName);
-bool extractExplicitLayoutFieldBinding(const Expr &expr, LayoutFieldBinding &bindingOut);
-bool inferPrimitiveFieldBinding(const Expr &initializer,
-                                const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
-                                LayoutFieldBinding &bindingOut);
+const Expr *getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName);
+bool extractExplicitLayoutFieldBinding(const HirExprView &expr, LayoutFieldBinding &bindingOut);
+bool inferPrimitiveFieldBinding(
+    const HirExprView &initializer,
+    const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
+    LayoutFieldBinding &bindingOut);
 bool resolveLayoutFieldBinding(
     const Definition &def,
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
     const std::unordered_set<std::string> &structNames,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
     const ExprStringFn &resolveStructLayoutExprPath,
     const std::unordered_map<std::string, const Definition *> &defMap,
     LayoutFieldBinding &bindingOut,

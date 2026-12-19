@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
 
@@ -33,7 +34,7 @@ struct BindingLocalInfoServices {
   ResolveDefinitionCallFn resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
   ExprLocalsValueKindFn inferExprKind;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   ResolveStructTypeNameFn resolveStructTypeName;
   ResolveStructSlotLayoutFn resolveStructSlotLayout;
   ExprLocalInfoVisitorFn setReferenceArrayInfo;

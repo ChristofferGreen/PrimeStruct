@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererPackedResultPayload.h"
 
@@ -39,7 +40,7 @@ bool isBufferMemberCall(const std::string &normalized, const std::string &leaf) 
 class PackedPayloadResolver {
 public:
   PackedPayloadResolver(const PackedResultPayloadServices &services,
-                        const Expr &valueExpr,
+                        const HirExprView &valueExpr,
                         const LocalMap &valueLocals)
       : s_(services), valueExpr_(valueExpr), valueLocals_(valueLocals) {
   }
@@ -47,7 +48,7 @@ public:
   bool resolve(LocalInfo::ValueKind &packedKindOut, std::string &structTypeOut);
 
 private:
-  bool isBufferHandleCall(const Expr &candidate) const;
+  bool isBufferHandleCall(const HirExprView &candidate) const;
   std::optional<bool> collectionOfBuiltinConstructor(LocalInfo::Kind &kindOut,
                                                      LocalInfo::ValueKind &valueKindOut) const;
   std::optional<bool> collectionOfBufferCall(const std::string &normalized,
@@ -65,7 +66,7 @@ private:
   const LocalMap &valueLocals_;
 };
 
-bool PackedPayloadResolver::isBufferHandleCall(const Expr &candidate) const {
+bool PackedPayloadResolver::isBufferHandleCall(const HirExprView &candidate) const {
   if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall || candidate.isBinding) {
     return false;
   }
@@ -359,8 +360,8 @@ bool PackedPayloadResolver::resolve(LocalInfo::ValueKind &packedKindOut,
     inferPackedResultStructType(
         valueExpr_,
         valueLocals_,
-        [&](const Expr &candidateExpr) { return s_.resolveDefinitionCall(candidateExpr); },
-        [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+        [&](const HirExprView &candidateExpr) { return s_.resolveDefinitionCall(candidateExpr); },
+        [&](const HirExprView &candidateExpr, const LocalMap &candidateLocals) {
           return s_.inferStructExprPath(candidateExpr, candidateLocals);
         },
         inferredStructType);
@@ -387,7 +388,7 @@ bool PackedPayloadResolver::resolve(LocalInfo::ValueKind &packedKindOut,
 
 } // namespace
 
-bool isFileHandleExpr(const Expr &valueExpr, const LocalMap &valueLocals) {
+bool isFileHandleExpr(const HirExprView &valueExpr, const LocalMap &valueLocals) {
   if (valueExpr.kind() != Expr::Kind::Name) {
     return false;
   }
@@ -396,7 +397,7 @@ bool isFileHandleExpr(const Expr &valueExpr, const LocalMap &valueLocals) {
 }
 
 bool resolvePackedResultPayloadInfo(const PackedResultPayloadServices &services,
-                                    const Expr &valueExpr,
+                                    const HirExprView &valueExpr,
                                     const LocalMap &valueLocals,
                                     LocalInfo::ValueKind &packedKindOut,
                                     std::string &structTypeOut) {

@@ -1,11 +1,12 @@
 #include "operators/IrLowererSetupMathHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "bindings/IrLowererBindingAdapters.h"
 #include "primec/support/MathNames.h"
 
 namespace primec::ir_lowerer {
 
 namespace {
-std::string resolveMathExprName(const Expr &expr) {
+std::string resolveMathExprName(const HirExprView &expr) {
   if (expr.name().find('/') != std::string::npos || expr.namespacePrefix().empty()) {
     return expr.name();
   }
@@ -52,7 +53,7 @@ SetupMathAndBindingAdapters makeSetupMathAndBindingAdapters(bool hasMathImport) 
 }
 
 GetSetupMathBuiltinNameFn makeGetSetupMathBuiltinName(bool hasMathImport) {
-  return [hasMathImport](const Expr &expr, std::string &out) {
+  return [hasMathImport](const HirExprView &expr, std::string &out) {
     return getSetupMathBuiltinName(expr, hasMathImport, out);
   };
 }
@@ -63,7 +64,7 @@ GetSetupMathConstantNameFn makeGetSetupMathConstantName(bool hasMathImport) {
   };
 }
 
-bool getSetupMathBuiltinName(const Expr &expr, bool hasMathImport, std::string &out) {
+bool getSetupMathBuiltinName(const HirExprView &expr, bool hasMathImport, std::string &out) {
   if (expr.kind() != Expr::Kind::Call) {
     return false;
   }

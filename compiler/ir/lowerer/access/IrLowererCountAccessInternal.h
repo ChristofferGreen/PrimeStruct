@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererCountAccessHelpers*.cpp units (split out of
 // IrLowererCountAccessHelpers.cpp without changes, ticket).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "access/IrLowererCountAccessHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
@@ -34,7 +35,7 @@ using count_access_detail::isDereferencedCollectionCountTarget;
 using count_access_detail::isExplicitArrayCountName;
 using count_access_detail::isVectorCountTarget;
 
-bool resolvePublishedSemanticStdlibSurfaceMemberName(const Expr &expr,
+bool resolvePublishedSemanticStdlibSurfaceMemberName(const HirExprView &expr,
                                                      StdlibSurfaceId surfaceId,
                                                      std::string &memberNameOut);
 bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,
@@ -53,8 +54,8 @@ inline std::string_view resolveSemanticProductText(SymbolId id, const std::strin
   return fallback;
 }
 
-inline bool getArrayVectorAccessClassifierName(const Expr &expr,
-                                        std::string &accessNameOut) {
+inline bool getArrayVectorAccessClassifierName(const HirExprView &expr,
+                                               std::string &accessNameOut) {
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
@@ -115,7 +116,7 @@ inline std::string normalizeUnrootedHelperPath(std::string path) {
   return classifierStripGeneratedHelperSuffix(std::move(path));
 }
 
-inline std::string resolveCallLeafName(const Expr &expr) {
+inline std::string resolveCallLeafName(const HirExprView &expr) {
   std::string path = resolveScopedCallPath(expr);
   const size_t leafStart = path.find_last_of('/');
   if (leafStart != std::string::npos) {
@@ -128,13 +129,12 @@ inline std::string resolveCallLeafName(const Expr &expr) {
   return path;
 }
 
-inline bool isInternalSoaStorageMetadataCall(const Expr &expr,
-                                      std::string_view fieldName) {
+inline bool isInternalSoaStorageMetadataCall(const HirExprView &expr, std::string_view fieldName) {
   return expr.kind() == Expr::Kind::Call && expr.args().size() == 1 &&
          resolveCallLeafName(expr) == fieldName;
 }
 
-inline bool isExplicitVectorCountMethodCall(const Expr &expr) {
+inline bool isExplicitVectorCountMethodCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall) {
     return false;
   }
@@ -151,7 +151,7 @@ inline bool isExplicitVectorCountMethodCall(const Expr &expr) {
          resolvedHelperName == "count";
 }
 
-inline bool isResolvedVectorCountMethodCall(const Expr &expr) {
+inline bool isResolvedVectorCountMethodCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.args().size() != 1) {
     return false;
   }
@@ -165,8 +165,8 @@ inline bool isResolvedVectorCountMethodCall(const Expr &expr) {
          findHirMethodCallTarget(expr) == canonicalVectorCountPath;
 }
 
-inline bool isExplicitPublishedVectorMetadataCall(const Expr &expr,
-                                           std::string_view helperName) {
+inline bool isExplicitPublishedVectorMetadataCall(const HirExprView &expr,
+                                                  std::string_view helperName) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
@@ -180,8 +180,8 @@ inline bool isExplicitPublishedVectorMetadataCall(const Expr &expr,
   return normalizedPath.rfind(canonicalCollectionMemberPrefix("vector"), 0) == 0;
 }
 
-inline bool isExplicitPublishedKeyValueMetadataCall(const Expr &expr,
-                                             std::string_view helperName) {
+inline bool isExplicitPublishedKeyValueMetadataCall(const HirExprView &expr,
+                                                    std::string_view helperName) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
@@ -199,7 +199,7 @@ inline bool isExplicitPublishedKeyValueMetadataCall(const Expr &expr,
   return false;
 }
 
-inline bool isSemanticVectorCountBridgeCall(const Expr &expr) {
+inline bool isSemanticVectorCountBridgeCall(const HirExprView &expr) {
   if (!hasHirPublishedFacts() || expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
       expr.semanticNodeId == 0) {
     return false;
@@ -213,13 +213,13 @@ inline bool isSemanticVectorCountBridgeCall(const Expr &expr) {
   return bridgePath == canonicalCollectionMemberPrefix("vector") + "count";
 }
 
-inline bool isSemanticArrayCountMethodTarget(const Expr &expr) {
+inline bool isSemanticArrayCountMethodTarget(const HirExprView &expr) {
   return hasHirPublishedFacts() && expr.kind() == Expr::Kind::Call && expr.isMethodCall &&
          expr.semanticNodeId != 0 &&
          findHirMethodCallTarget(expr) == collection_helpers::kRootedArrayCount;
 }
 
-inline std::string semanticMethodReceiverTypeText(const Expr &expr) {
+inline std::string semanticMethodReceiverTypeText(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || !expr.isMethodCall || expr.semanticNodeId == 0) {
     return {};
   }
@@ -234,8 +234,7 @@ inline std::string semanticMethodReceiverTypeText(const Expr &expr) {
   return std::string(index->module().resolveSymbol(targets->methodReceiverTypeTextId));
 }
 
-inline bool isInternalVectorMetadataCall(const Expr &expr,
-                                  std::string_view helperName) {
+inline bool isInternalVectorMetadataCall(const HirExprView &expr, std::string_view helperName) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.args().size() != 1) {
     return false;
   }
@@ -262,8 +261,8 @@ inline bool isInternalVectorMetadataCall(const Expr &expr,
   return false;
 }
 
-inline bool isExplicitRemovedCountLikeAliasCall(const Expr &expr,
-                                         std::string_view helperName) {
+inline bool isExplicitRemovedCountLikeAliasCall(const HirExprView &expr,
+                                                std::string_view helperName) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
@@ -290,8 +289,8 @@ inline bool isExplicitRemovedCountLikeAliasCall(const Expr &expr,
          matchesCollectionRoot(soa_paths::legacySoaFolder());
 }
 
-inline bool isNamedArgumentCollectionTemporary(const Expr &expr,
-                                        std::string_view collectionName) {
+inline bool isNamedArgumentCollectionTemporary(const HirExprView &expr,
+                                               std::string_view collectionName) {
   if (expr.kind() != Expr::Kind::Call || !hasNamedArguments(expr.argNames())) {
     return false;
   }
@@ -355,8 +354,8 @@ inline std::string normalizedInternalSoaStorageMetadataLeaf(std::string structPa
   return {};
 }
 
-inline bool isInternalSoaStorageMetadataTarget(const Expr &target,
-                                        const LocalMap &localsIn) {
+inline bool isInternalSoaStorageMetadataTarget(const HirExprView &target,
+                                               const LocalMap &localsIn) {
   if (target.kind() != Expr::Kind::Name) {
     return false;
   }
@@ -365,10 +364,11 @@ inline bool isInternalSoaStorageMetadataTarget(const Expr &target,
          !normalizedInternalSoaStorageMetadataLeaf(it->second.structTypeName).empty();
 }
 
-inline bool emitInternalSoaStorageMetadataBase(const Expr &target,
-                                        const LocalMap &localsIn,
-                                        const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-                                        const std::function<bool(const Expr &, const LocalMap &)> &emitExpr) {
+inline bool emitInternalSoaStorageMetadataBase(
+    const HirExprView &target,
+    const LocalMap &localsIn,
+    const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr) {
   if (target.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(target.name());
     if (it != localsIn.end() &&
@@ -420,9 +420,9 @@ enum class SemanticStringCountTargetResolution {
   NonString,
 };
 
-inline bool classifySemanticCountTarget(const Expr &target,
-                                 SemanticCountTargetInfo &infoOut);
-inline bool hasPublishedSemanticCountTargetFact(const Expr &target);
+inline bool classifySemanticCountTarget(const HirExprView &target,
+                                        SemanticCountTargetInfo &infoOut);
+inline bool hasPublishedSemanticCountTargetFact(const HirExprView &target);
 
 inline bool classifySemanticCountTargetTypeText(std::string typeText,
                                          SemanticCountTargetInfo &infoOut) {
@@ -512,8 +512,8 @@ inline bool classifySemanticStringKeyValueCollectionTarget(
   return true;
 }
 
-inline bool classifySemanticStringKeyValueTarget(const Expr &target,
-                                     bool &isStringKeyValueOut) {
+inline bool classifySemanticStringKeyValueTarget(const HirExprView &target,
+                                                 bool &isStringKeyValueOut) {
   isStringKeyValueOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || target.semanticNodeId == 0) {
     return false;
@@ -543,7 +543,7 @@ inline bool classifySemanticStringKeyValueTarget(const Expr &target,
 }
 
 inline SemanticStringKeyValueAccessResolution
-classifySemanticStringKeyValueAccess(const Expr &accessExpr) {
+classifySemanticStringKeyValueAccess(const HirExprView &accessExpr) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
@@ -595,8 +595,8 @@ classifySemanticCollectionTarget(const SemanticProgramCollectionSpecialization &
   return true;
 }
 
-inline bool classifySemanticCountTarget(const Expr &target,
-                                 SemanticCountTargetInfo &infoOut) {
+inline bool classifySemanticCountTarget(const HirExprView &target,
+                                        SemanticCountTargetInfo &infoOut) {
   infoOut = {};
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || target.semanticNodeId == 0) {
     return false;
@@ -623,7 +623,7 @@ inline bool classifySemanticCountTarget(const Expr &target,
   return true;
 }
 
-inline bool hasPublishedSemanticCountTargetFact(const Expr &target) {
+inline bool hasPublishedSemanticCountTargetFact(const HirExprView &target) {
   if (!hasHirPublishedFacts() || target.semanticNodeId == 0) {
     return false;
   }
@@ -632,7 +632,7 @@ inline bool hasPublishedSemanticCountTargetFact(const Expr &target) {
 }
 
 inline SemanticDereferencedCountTargetResolution
-classifySemanticDereferencedCountTarget(const Expr &target) {
+classifySemanticDereferencedCountTarget(const HirExprView &target) {
   if (!(target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
         target.args().size() == 1)) {
     return SemanticDereferencedCountTargetResolution::NoFact;
@@ -650,7 +650,8 @@ classifySemanticDereferencedCountTarget(const Expr &target) {
              : SemanticDereferencedCountTargetResolution::NonCollection;
 }
 
-inline SemanticStringCountTargetResolution classifySemanticStringCountTarget(const Expr &target) {
+inline SemanticStringCountTargetResolution
+classifySemanticStringCountTarget(const HirExprView &target) {
   SemanticCountTargetInfo semanticInfo;
   if (!classifySemanticCountTarget(target, semanticInfo)) {
     return SemanticStringCountTargetResolution::NoFact;
@@ -660,7 +661,7 @@ inline SemanticStringCountTargetResolution classifySemanticStringCountTarget(con
              : SemanticStringCountTargetResolution::NonString;
 }
 
-inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(const Expr &target) {
+inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(const HirExprView &target) {
   if (!hasHirPublishedFacts()) {
     return nullptr;
   }
@@ -698,9 +699,8 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(const Exp
   return nullptr;
 }
 
-inline bool isSourceMethodStringKeyValueAccessTarget(
-    const Expr &target,
-    std::string *accessNameOut = nullptr) {
+inline bool isSourceMethodStringKeyValueAccessTarget(const HirExprView &target,
+                                                     std::string *accessNameOut = nullptr) {
   std::string accessName;
   if (target.kind() != Expr::Kind::Call || target.args().size() != 2 ||
       !getBuiltinArrayAccessName(target, accessName) ||
@@ -748,7 +748,7 @@ inline bool publishedKeyValueAccessHelperReturnsString(std::string_view accessNa
          collection_helpers::isCollectionFamilyRoot(bindingType, collection_helpers::CollectionFamily::String) || bindingType == "string";
 }
 
-inline bool hasExplicitStdKeyValueSourceSpelling(const Expr &expr) {
+inline bool hasExplicitStdKeyValueSourceSpelling(const HirExprView &expr) {
   const auto hasStdMapPrefix = [](std::string_view text) {
     return hasCanonicalCollectionMemberPrefix(text, "map");
   };

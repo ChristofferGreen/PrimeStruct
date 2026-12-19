@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "bindings/IrLowererBindingAdapters.h"
@@ -138,9 +139,9 @@ void patchCountedLoopEnd(const CountedLoopControl &control,
   patchInstructionImm(control.jumpEndIndex, static_cast<int32_t>(endIndex));
 }
 
-bool emitBodyStatements(const std::vector<Expr> &bodyStatements,
+bool emitBodyStatements(const HirExprViewRange &bodyStatements,
                         const LocalMap &localsIn,
-                        const std::function<bool(const Expr &, LocalMap &)> &emitStatement) {
+                        const std::function<bool(const HirExprView &, LocalMap &)> &emitStatement) {
   LocalMap bodyLocals = localsIn;
   for (const auto &bodyStmt : bodyStatements) {
     if (!emitStatement(bodyStmt, bodyLocals)) {
@@ -151,9 +152,9 @@ bool emitBodyStatements(const std::vector<Expr> &bodyStatements,
 }
 
 bool emitBodyStatementsWithFileScope(
-    const std::vector<Expr> &bodyStatements,
+    const HirExprViewRange &bodyStatements,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, LocalMap &)> &emitStatement,
+    const std::function<bool(const HirExprView &, LocalMap &)> &emitStatement,
     const std::function<bool()> &emitAfterBody,
     const std::function<void()> &pushFileScope,
     const std::function<void()> &emitCurrentFileScopeCleanup,
@@ -171,16 +172,17 @@ bool emitBodyStatementsWithFileScope(
 }
 
 bool declareForConditionBinding(
-    const Expr &binding,
+    const HirExprView &binding,
     LocalMap &locals,
     int32_t &nextLocal,
-    const std::function<bool(const Expr &)> &isBindingMutable,
-    const std::function<LocalInfo::Kind(const Expr &)> &bindingKind,
-    const std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)> &bindingValueKind,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
-    const std::function<void(const Expr &, LocalInfo &)> &applyStructArrayInfo,
-    const std::function<void(const Expr &, LocalInfo &)> &applyStructValueInfo,
+    const std::function<bool(const HirExprView &)> &isBindingMutable,
+    const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)>
+        &bindingValueKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
+    const std::function<void(const HirExprView &, LocalInfo &)> &applyStructArrayInfo,
+    const std::function<void(const HirExprView &, LocalInfo &)> &applyStructValueInfo,
     std::string &error) {
   if (binding.args().size() != 1) {
     error = "binding requires exactly one argument";
@@ -233,9 +235,9 @@ bool declareForConditionBinding(
 }
 
 bool emitForConditionBindingInit(
-    const Expr &binding,
+    const HirExprView &binding,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
   if (binding.args().size() != 1) {

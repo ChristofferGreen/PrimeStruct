@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
 
@@ -59,7 +60,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
              sumDef.fullPath.rfind("/std/result/Result__", 0) == 0;
     }
 
-    bool SumHelpersContext::isLegacyResultOkCall(const Expr &expr) {
+    bool SumHelpersContext::isLegacyResultOkCall(const HirExprView &expr) {
       return expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.isFieldAccess &&
              expr.name() == "ok" && !expr.args().empty() &&
              expr.args().front().kind() == Expr::Kind::Name &&
@@ -80,7 +81,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return helperPath;
     }
 
-    bool SumHelpersContext::isStdlibResultVariantHelperCall(const Expr &expr, const std::string &variantName) {
+    bool SumHelpersContext::isStdlibResultVariantHelperCall(const HirExprView &expr,
+                                                            const std::string &variantName) {
       if (expr.kind() != Expr::Kind::Call || expr.hasBodyArguments ||
           !expr.bodyArguments().empty() || hasNamedArguments(expr.argNames())) {
         return false;
@@ -146,14 +148,14 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
              calleePath == "/result/" + variantName;
     }
 
-    unsigned SumHelpersContext::stdlibResultVariantHelperPayloadIndex(const Expr &expr) {
+    unsigned SumHelpersContext::stdlibResultVariantHelperPayloadIndex(const HirExprView &expr) {
       return !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
                      expr.args().front().name() == "Result"
                  ? 1u
                  : 0u;
     }
 
-    bool SumHelpersContext::isLegacyResultMapCall(const Expr &expr) {
+    bool SumHelpersContext::isLegacyResultMapCall(const HirExprView &expr) {
       return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && expr.name() == "map" &&
              expr.args().size() == 3 && expr.args().front().kind() == Expr::Kind::Name &&
              expr.args().front().name() == "Result" && expr.templateArgs().empty() &&
@@ -161,7 +163,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
              !hasNamedArguments(expr.argNames());
     }
 
-    bool SumHelpersContext::isLegacyResultAndThenCall(const Expr &expr) {
+    bool SumHelpersContext::isLegacyResultAndThenCall(const HirExprView &expr) {
       return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && expr.name() == "and_then" &&
              expr.args().size() == 3 && expr.args().front().kind() == Expr::Kind::Name &&
              expr.args().front().name() == "Result" && expr.templateArgs().empty() &&
@@ -169,7 +171,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
              !hasNamedArguments(expr.argNames());
     }
 
-    bool SumHelpersContext::isLegacyResultMap2Call(const Expr &expr) {
+    bool SumHelpersContext::isLegacyResultMap2Call(const HirExprView &expr) {
       return expr.kind() == Expr::Kind::Call && !expr.isFieldAccess && expr.name() == "map2" &&
              expr.args().size() == 4 && expr.args().front().kind() == Expr::Kind::Name &&
              expr.args().front().name() == "Result" && expr.templateArgs().empty() &&
@@ -535,7 +537,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return &sumDef.sumVariants.front();
     }
 
-    const SumVariant * SumHelpersContext::unitVariantForNameExpr(const Definition &sumDef, const Expr &expr) {
+    const SumVariant *SumHelpersContext::unitVariantForNameExpr(const Definition &sumDef,
+                                                                const HirExprView &expr) {
       if (expr.kind() != Expr::Kind::Name) {
         return nullptr;
       }
@@ -543,7 +546,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return variant != nullptr && !variant->hasPayload ? variant : nullptr;
     }
 
-    const SumVariant * SumHelpersContext::unitVariantForConstructorArg(const Definition &sumDef, const Expr &arg) {
+    const SumVariant *SumHelpersContext::unitVariantForConstructorArg(const Definition &sumDef,
+                                                                      const HirExprView &arg) {
       if (const SumVariant *variant = unitVariantForNameExpr(sumDef, arg)) {
         return variant;
       }
@@ -554,7 +558,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return unitVariantForNameExpr(sumDef, arg.bodyArguments().front());
     }
 
-    const SumVariant * SumHelpersContext::payloadVariantForConstructorArg(const Definition &sumDef, const Expr &arg) {
+    const SumVariant *SumHelpersContext::payloadVariantForConstructorArg(const Definition &sumDef,
+                                                                         const HirExprView &arg) {
       const SumVariant *matchedVariant = nullptr;
       for (const auto &transform : arg.transforms()) {
         if (!transform.arguments.empty()) {
@@ -582,9 +587,10 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return nullptr;
     }
 
-    bool SumHelpersContext::selectExplicitSumVariantForConstructor(const Expr &initializer,
-            const Definition &targetSum,
-            LoweredSumVariantSelection &selectionOut) {
+    bool SumHelpersContext::selectExplicitSumVariantForConstructor(
+        const HirExprView &initializer,
+        const Definition &targetSum,
+        LoweredSumVariantSelection &selectionOut) {
       selectionOut = {};
       if (initializer.kind() != Expr::Kind::Call || initializer.isMethodCall ||
           initializer.isFieldAccess) {
@@ -613,7 +619,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           !constructorNameMatchesTargetSum()) {
         return false;
       }
-      const std::vector<Expr> *constructorArgs = &initializer.args();
+      const std::vector<Expr> *constructorArgs = &initializer.asExpr().args();
       const std::vector<std::optional<std::string>> *constructorArgNames = &initializer.argNames();
       std::vector<Expr> normalizedArgs;
       std::vector<std::optional<std::string>> normalizedArgNames;
@@ -659,10 +665,11 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return true;
     }
 
-    bool SumHelpersContext::selectSumVariantForInitializer(const Expr &initializer,
-            const Definition &targetSum,
-            const LocalMap &valueLocals,
-            LoweredSumVariantSelection &selectionOut) {
+    bool
+    SumHelpersContext::selectSumVariantForInitializer(const HirExprView &initializer,
+                                                      const Definition &targetSum,
+                                                      const LocalMap &valueLocals,
+                                                      LoweredSumVariantSelection &selectionOut) {
       if (isStdlibResultSumDefinition(targetSum)) {
         for (const char *variantName : {"ok", "error"}) {
           if (!isStdlibResultVariantHelperCall(initializer, variantName)) {
@@ -685,7 +692,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           selectionOut.sumDef = &targetSum;
           selectionOut.variant = variant;
           selectionOut.payloadExpr =
-              variant->hasPayload ? &initializer.args()[payloadIndex] : nullptr;
+              variant->hasPayload ? &initializer.args()[payloadIndex].asExpr() : nullptr;
           selectionOut.payloadKind = payloadInfo.valueKind;
           selectionOut.payloadLifecyclePath = payloadInfo.lifecyclePath;
           selectionOut.payloadStructPath = std::move(payloadInfo.structPath);
@@ -712,7 +719,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         }
         selectionOut.sumDef = &targetSum;
         selectionOut.variant = variant;
-        selectionOut.payloadExpr = variant->hasPayload ? &initializer.args()[1] : nullptr;
+        selectionOut.payloadExpr = variant->hasPayload ? &initializer.args()[1].asExpr() : nullptr;
         selectionOut.payloadKind = payloadInfo.valueKind;
         selectionOut.payloadLifecyclePath = payloadInfo.lifecyclePath;
         selectionOut.payloadStructPath = std::move(payloadInfo.structPath);
@@ -875,7 +882,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       }
       selectionOut.sumDef = &targetSum;
       selectionOut.variant = matchedVariant;
-      selectionOut.payloadExpr = &initializer;
+      selectionOut.payloadExpr = &initializer.asExpr();
       selectionOut.payloadKind = matchedPayloadInfo.valueKind;
       selectionOut.payloadLifecyclePath = matchedPayloadInfo.lifecyclePath;
       selectionOut.payloadStructPath = std::move(matchedPayloadInfo.structPath);
@@ -1045,7 +1052,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
     }
 
     std::optional<bool> SumHelpersContext::emitLegacyResultOkAsSumPointer(
-        const Expr &arg, const std::string &targetPath, const LocalMap &valueLocals) {
+        const HirExprView &arg, const std::string &targetPath, const LocalMap &valueLocals) {
       if (!isLegacyResultOkCall(arg)) {
         return std::nullopt;
       }

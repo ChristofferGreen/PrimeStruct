@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -35,7 +36,7 @@ using FloatArgKindFn = ExprLocalsValueKindFn;
 
 // Shared argument checks: exactly one argument, and a float one. On success
 // `argKind` is the kind of that argument; on failure `error` is set.
-bool checkUnaryFloatArgument(const Expr &expr,
+bool checkUnaryFloatArgument(const HirExprView &expr,
                              const std::string &name,
                              const FloatArgKindFn &inferExprKind,
                              const LocalMap &locals,
@@ -44,7 +45,7 @@ bool checkUnaryFloatArgument(const Expr &expr,
 
 // True when the arguments mix signed and unsigned integer operands (an unsigned
 // literal counts as unsigned).
-bool argsMixSignedAndUnsigned(const std::vector<Expr> &args,
+bool argsMixSignedAndUnsigned(const HirExprViewRange &args,
                               const FloatArgKindFn &inferExprKind,
                               const LocalMap &locals);
 

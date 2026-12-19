@@ -51,6 +51,8 @@ public:
 
   // Returns the interned text for a valid non-zero SymbolId; otherwise empty view.
   std::string_view resolve(SymbolId id) const;
+  // The stored text itself (stable address); the empty string for an invalid id.
+  const std::string &text(SymbolId id) const;
 
   std::size_t size() const noexcept;
   bool empty() const noexcept;

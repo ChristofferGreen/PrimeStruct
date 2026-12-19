@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorExprRules.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <vector>
 
@@ -19,7 +20,7 @@ namespace {
 using RuleResult = std::optional<bool>;
 
 RuleResult
-arithmeticRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+arithmeticRule(const OperatorExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   std::vector<IrInstruction> &instructions = s.setupStage.function.instructions;
   const OperatorArithmeticEmitResult result = emitArithmeticOperatorExpr(
       expr,
@@ -43,13 +44,13 @@ arithmeticRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &
 }
 
 RuleResult
-comparisonRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+comparisonRule(const OperatorExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   const OperatorComparisonEmitResult result = emitComparisonOperatorExpr(
       expr,
       localsIn,
-      [&](const Expr &operandExpr, const LocalMap &operandLocals) {
+      [&](const HirExprView &operandExpr, const LocalMap &operandLocals) {
         // The right side of `and`/`or` may not run.
-        if (expr.args().size() == 2 && &operandExpr == &expr.args()[1]) {
+        if (expr.args().size() == 2 && &operandExpr.asExpr() == &expr.args()[1].asExpr()) {
           std::string logicalBuiltin;
           if (getBuiltinComparisonName(expr, logicalBuiltin) &&
               (logicalBuiltin == "and" || logicalBuiltin == "or")) {
@@ -73,8 +74,9 @@ comparisonRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &
   return std::nullopt;
 }
 
-RuleResult
-clampMinMaxTrigRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult clampMinMaxTrigRule(const OperatorExprServices &s,
+                               const HirExprView &expr,
+                               const LocalMap &localsIn) {
   const OperatorClampMinMaxTrigEmitResult result =
       emitClampMinMaxTrigOperatorExpr(expr,
                                       localsIn,
@@ -94,8 +96,9 @@ clampMinMaxTrigRule(const OperatorExprServices &s, const Expr &expr, const Local
   return std::nullopt;
 }
 
-RuleResult
-arcHyperbolicRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult arcHyperbolicRule(const OperatorExprServices &s,
+                             const HirExprView &expr,
+                             const LocalMap &localsIn) {
   const OperatorArcHyperbolicEmitResult result =
       emitArcHyperbolicOperatorExpr(expr,
                                     localsIn,
@@ -115,7 +118,7 @@ arcHyperbolicRule(const OperatorExprServices &s, const Expr &expr, const LocalMa
 }
 
 RuleResult
-powAbsSignRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+powAbsSignRule(const OperatorExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   const OperatorPowAbsSignEmitResult result =
       emitPowAbsSignOperatorExpr(expr,
                                  localsIn,
@@ -137,7 +140,7 @@ powAbsSignRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &
 }
 
 RuleResult saturateRoundingRootsRule(const OperatorExprServices &s,
-                                     const Expr &expr,
+                                     const HirExprView &expr,
                                      const LocalMap &localsIn) {
   const OperatorSaturateRoundingRootsEmitResult result =
       emitSaturateRoundingRootsOperatorExpr(expr,
@@ -157,8 +160,9 @@ RuleResult saturateRoundingRootsRule(const OperatorExprServices &s,
   return std::nullopt;
 }
 
-RuleResult
-conversionsAndCallsRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult conversionsAndCallsRule(const OperatorExprServices &s,
+                                   const HirExprView &expr,
+                                   const LocalMap &localsIn) {
   bool handled = false;
   if (!emitConversionsAndCallsOperatorExpr(
           expr,
@@ -216,7 +220,7 @@ conversionsAndCallsRule(const OperatorExprServices &s, const Expr &expr, const L
               int32_t srcPtrLocal,
               int32_t slotCount,
               const std::string &structPath,
-              const Expr &rhsExpr,
+              const HirExprView &rhsExpr,
               int32_t destDropFlagLocal) -> bool {
             return emitStructAssign(s.structAssign,
                                     localsIn,
@@ -236,7 +240,7 @@ conversionsAndCallsRule(const OperatorExprServices &s, const Expr &expr, const L
 }
 
 RuleResult
-controlTailRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+controlTailRule(const OperatorExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   std::vector<std::optional<OnErrorHandler>> scopeStack;
   bool handled = false;
   if (!emitConversionsAndCallsControlExprTail(
@@ -285,9 +289,9 @@ controlTailRule(const OperatorExprServices &s, const Expr &expr, const LocalMap 
 } // namespace
 
 std::optional<bool> tryEmitOperatorExpr(const OperatorExprServices &services,
-                                        const Expr &expr,
+                                        const HirExprView &expr,
                                         const LocalMap &localsIn) {
-  using Rule = RuleResult (*)(const OperatorExprServices &, const Expr &, const LocalMap &);
+  using Rule = RuleResult (*)(const OperatorExprServices &, const HirExprView &, const LocalMap &);
   static constexpr Rule Rules[] = {arithmeticRule,
                                    comparisonRule,
                                    clampMinMaxTrigRule,

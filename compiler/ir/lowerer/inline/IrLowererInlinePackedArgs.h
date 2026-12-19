@@ -1,12 +1,13 @@
 #pragma once
 
 #include "inline/IrLowererInlineParamHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "primec/support/CallbackTypes.h"
 
 namespace primec::ir_lowerer {
 
 bool emitInlinePackedCallParameter(
-    const Expr &param,
+    const HirExprView &param,
     LocalInfo &paramInfo,
     const std::vector<const Expr *> &packedArgs,
     const LocalMap &callerLocals,

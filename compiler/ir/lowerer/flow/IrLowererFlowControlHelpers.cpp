@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererOwnedArrayField.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -57,7 +58,8 @@ bool emitDestroyHelperFromPtr(
     const std::string &structPath,
     const Definition *destroyHelper,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::string &error) {
   if (destroyHelper == nullptr) {
     return true;
@@ -103,7 +105,8 @@ bool emitMoveHelperFromPtrs(
     const std::string &structPath,
     const Definition *moveHelper,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::string &error) {
   if (moveHelper == nullptr) {
     error = "internal error: move helper requires concrete helper definition";
@@ -274,7 +277,7 @@ bool emitStructCopyHelpersAtDepth(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -291,7 +294,7 @@ bool emitOwnedArrayFieldCopyAtDepth(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -338,7 +341,7 @@ bool emitBuiltinVectorCopyAtDepth(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -477,7 +480,7 @@ bool emitStructCopyHelpersAtDepth(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -622,7 +625,7 @@ bool emitStructDestroyHelpersAtDepth(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error,
     int depth);
@@ -639,7 +642,7 @@ bool emitBuiltinVectorDestroyAtDepth(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error,
     int depth) {
@@ -739,7 +742,7 @@ bool emitStructDestroyHelpersAtDepth(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error,
     int depth) {
@@ -874,7 +877,7 @@ findStackDestroyHelper(const std::unordered_map<std::string, const Definition *>
   return nullptr;
 }
 
-bool parameterHasTransform(const Expr &param, std::string_view name) {
+bool parameterHasTransform(const HirExprView &param, std::string_view name) {
   for (const Transform &transform : param.transforms()) {
     if (transform.name == name) {
       return true;
@@ -909,7 +912,7 @@ bool emitStructDestroyHelpersFromPtr(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
   return emitStructDestroyHelpersAtDepth(valuePtrLocal,
@@ -933,7 +936,7 @@ bool emitStructCopyHelpersFromPtrs(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error) {
@@ -961,7 +964,7 @@ bool emitStructFieldCopyHelpersFromPtrs(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error) {
@@ -1017,7 +1020,7 @@ bool emitBuiltinVectorCopyFromPtrs(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
   bool ranHelper = false;

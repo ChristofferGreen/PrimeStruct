@@ -1,4 +1,5 @@
 #include "statements/IrLowererBuiltinStatements.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
@@ -17,17 +18,18 @@
 
 namespace primec::ir_lowerer {
 
-std::optional<bool>
-tryLowerPrintPathSpaceStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+std::optional<bool> tryLowerPrintPathSpaceStatement(const StatementServices &s,
+                                                    const HirExprView &stmt,
+                                                    LocalMap &localsIn) {
   const auto printPathSpaceResult = ir_lowerer::tryEmitPrintPathSpaceStatementBuiltin(
       stmt,
       localsIn,
-      [&](const Expr &argExpr,
+      [&](const HirExprView &argExpr,
           const LocalMap &valueLocals,
           const ir_lowerer::PrintBuiltin &builtin) {
         return s.emitPrintArg(argExpr, valueLocals, builtin);
       },
-      [&](const Expr &callExpr) -> const Definition * {
+      [&](const HirExprView &callExpr) -> const Definition * {
         if (callExpr.isMethodCall) {
           // A user struct method sharing a path-space builtin name
           // (`values.insert(key, value)`) is a definition call, not the
@@ -39,7 +41,7 @@ tryLowerPrintPathSpaceStatement(const StatementServices &s, const Expr &stmt, Lo
         }
         return s.resolveDefinitionCall(callExpr);
       },
-      [&](const Expr &argExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &argExpr, const LocalMap &valueLocals) {
         return s.emitExpr(argExpr, valueLocals);
       },
       s.function.instructions,
@@ -54,7 +56,7 @@ tryLowerPrintPathSpaceStatement(const StatementServices &s, const Expr &stmt, Lo
 }
 
 std::optional<bool>
-tryLowerPickStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryLowerPickStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   const auto pickStatementResult = s.sumHelpers.tryEmitPickStatement(stmt, localsIn);
   if (pickStatementResult == LoweredSumPickEmitResult::Error) {
     return false;
@@ -66,20 +68,20 @@ tryLowerPickStatement(const StatementServices &s, const Expr &stmt, LocalMap &lo
 }
 
 std::optional<bool>
-tryLowerMatchIfStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryLowerMatchIfStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   const auto matchIfResult = ir_lowerer::tryEmitMatchIfStatement(
       stmt,
       localsIn,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.emitExpr(valueExpr, valueLocals);
       },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return s.inferExprKind(valueExpr, valueLocals);
       },
-      [&](const Expr &blockExpr, LocalMap &blockLocals) {
+      [&](const HirExprView &blockExpr, LocalMap &blockLocals) {
         return s.emitBlock(blockExpr, blockLocals);
       },
-      [&](const Expr &loweredStmt, LocalMap &statementLocals) {
+      [&](const HirExprView &loweredStmt, LocalMap &statementLocals) {
         return s.emitStatement(loweredStmt, statementLocals);
       },
       s.function.instructions,

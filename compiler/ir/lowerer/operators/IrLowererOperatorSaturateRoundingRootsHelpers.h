@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -14,15 +15,14 @@ namespace primec::ir_lowerer {
 
 enum class OperatorSaturateRoundingRootsEmitResult { Handled, NotHandled, Error };
 
-
-OperatorSaturateRoundingRootsEmitResult emitSaturateRoundingRootsOperatorExpr(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    bool hasMathImport,
-    const ExprLocalsPredicateFn &emitExpr,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const Int32ProviderFn &allocTempLocal,
-    std::vector<IrInstruction> &instructions,
-    std::string &error);
+OperatorSaturateRoundingRootsEmitResult
+emitSaturateRoundingRootsOperatorExpr(const HirExprView &expr,
+                                      const LocalMap &localsIn,
+                                      bool hasMathImport,
+                                      const ExprLocalsPredicateFn &emitExpr,
+                                      const ExprLocalsValueKindFn &inferExprKind,
+                                      const Int32ProviderFn &allocTempLocal,
+                                      std::vector<IrInstruction> &instructions,
+                                      std::string &error);
 
 } // namespace primec::ir_lowerer

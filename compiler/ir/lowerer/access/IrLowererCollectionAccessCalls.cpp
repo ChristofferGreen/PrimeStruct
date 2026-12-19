@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCollectionAccessCalls.h"
 
 #include "inference/IrLowererHirReturnFacts.h"
@@ -28,7 +29,7 @@ using RuleResult = std::optional<bool>;
 class CollectionAccessRules {
 public:
   CollectionAccessRules(const CollectionAccessServices &services,
-                        const Expr &callExpr,
+                        const HirExprView &callExpr,
                         const LocalMap &locals)
       : expr(callExpr), localsIn(locals), statementsExprHelpers(services.keyValue.helpers),
         emitInlineDefinitionCall(services.keyValue.emitInlineDefinitionCall),
@@ -64,22 +65,22 @@ private:
   const Expr &expr;
   const LocalMap &localsIn;
   StatementsExprContext &statementsExprHelpers;
-  const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
       &emitInlineDefinitionCall;
-  const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
-  const std::function<std::string(const Expr &)> &resolveExprPath;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
+  const std::function<std::string(const HirExprView &)> &resolveExprPath;
   std::vector<IrInstruction> &instructions;
   std::string &error;
   const ExprLocalsValueKindFn &inferExprKind;
-  const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath;
+  const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath;
   const std::function<int32_t()> &allocTempLocal;
   const std::function<void()> &emitArrayIndexOutOfBounds;
   const std::function<void()> &emitMapKeyNotFound;
-  const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+  const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       &resolveStringTableTarget;
-  const std::function<const Definition *(const Expr &, const LocalMap &)>
+  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinition;
-  const std::function<const Definition *(const Expr &)> &resolveDefinitionCall;
+  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall;
 
   bool unsupportedCall() {
     error = "native backend only supports "
@@ -112,7 +113,8 @@ private:
       const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
           expr.args().front(),
           localsIn,
-          [&](const Expr &targetCallExpr, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+          [&](const HirExprView &targetCallExpr,
+              ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
             return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
                 targetCallExpr, targetInfoOut, localsIn);
           });
@@ -205,11 +207,11 @@ private:
               expr.args().front(),
               expr.args()[1],
               localsIn,
-              [&](const Expr &indexExpr, const LocalMap &indexLocals) {
+              [&](const HirExprView &indexExpr, const LocalMap &indexLocals) {
                 return inferExprKind(indexExpr, indexLocals);
               },
               [&]() { return allocTempLocal(); },
-              [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
+              [&](const HirExprView &nestedExpr, const LocalMap &nestedLocals) {
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
@@ -254,11 +256,11 @@ private:
               expr.args()[1],
               localsIn,
               [&]() { return allocTempLocal(); },
-              [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+              [&](const HirExprView &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
                 return emitExpr(nestedExpr, nestedLocals);
               },
               resolveStringTableTarget,
-              [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+              [&](const HirExprView &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
                 return inferExprKind(nestedExpr, nestedLocals);
               },
               [&]() { emitMapKeyNotFound(); },
@@ -313,11 +315,11 @@ private:
               expr.args()[1],
               localsIn,
               {},
-              [&](const Expr &indexExpr, const LocalMap &indexLocals) {
+              [&](const HirExprView &indexExpr, const LocalMap &indexLocals) {
                 return inferExprKind(indexExpr, indexLocals);
               },
               [&]() { return allocTempLocal(); },
-              [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
+              [&](const HirExprView &nestedExpr, const LocalMap &nestedLocals) {
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
@@ -367,7 +369,7 @@ private:
       } else if (bareKeyValueAccessName == primec::collection_helpers::kAtUnsafeRef) {
         bareKeyValueAccessName = "at_unsafe";
       }
-      auto resolveAccessTargetInfo = [&](const Expr &receiverExpr) {
+      auto resolveAccessTargetInfo = [&](const HirExprView &receiverExpr) {
         return statementsExprHelpers.resolveKeyValueAccessReceiverInfo(
             expr, receiverExpr, localsIn);
       };
@@ -389,11 +391,11 @@ private:
               expr.args().front(),
               expr.args()[1],
               localsIn,
-              [&](const Expr &indexExpr, const LocalMap &indexLocals) {
+              [&](const HirExprView &indexExpr, const LocalMap &indexLocals) {
                 return inferExprKind(indexExpr, indexLocals);
               },
               [&]() { return allocTempLocal(); },
-              [&](const Expr &nestedExpr, const LocalMap &nestedLocals) {
+              [&](const HirExprView &nestedExpr, const LocalMap &nestedLocals) {
                 return emitExpr(nestedExpr, nestedLocals);
               },
               [&]() { emitArrayIndexOutOfBounds(); },
@@ -424,11 +426,11 @@ private:
                   accessExpr.args()[1],
                   localsIn,
                   [&]() { return allocTempLocal(); },
-                  [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+                  [&](const HirExprView &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
                     return emitExpr(nestedExpr, nestedLocals);
                   },
                   resolveStringTableTarget,
-                  [&](const Expr &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
+                  [&](const HirExprView &nestedExpr, const ir_lowerer::LocalMap &nestedLocals) {
                     return inferExprKind(nestedExpr, nestedLocals);
                   },
                   [&]() { emitMapKeyNotFound(); },
@@ -586,7 +588,7 @@ private:
 } // namespace
 
 bool lowerCollectionAccessCall(const CollectionAccessServices &services,
-                               const Expr &expr,
+                               const HirExprView &expr,
                                const LocalMap &localsIn) {
   return CollectionAccessRules(services, expr, localsIn).lower();
 }

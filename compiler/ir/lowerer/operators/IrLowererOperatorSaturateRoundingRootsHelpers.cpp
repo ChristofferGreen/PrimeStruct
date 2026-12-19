@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorSaturateRoundingRootsHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "operators/IrLowererMathEmitter.h"
@@ -6,7 +7,7 @@
 namespace primec::ir_lowerer {
 
 OperatorSaturateRoundingRootsEmitResult
-emitSaturateRoundingRootsOperatorExpr(const Expr &expr,
+emitSaturateRoundingRootsOperatorExpr(const HirExprView &expr,
                                       const LocalMap &localsIn,
                                       bool hasMathImport,
                                       const ExprLocalsPredicateFn &emitExpr,

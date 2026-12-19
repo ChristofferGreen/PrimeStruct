@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 
@@ -11,28 +12,28 @@ namespace primec::ir_lowerer {
 
 // The count and method fallbacks that finish an inline call dispatch (IrLowererInlineNativeCallDispatch.cpp).
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
-    const Expr &expr,
-    const std::function<bool(const Expr &)> &isArrayCountCall,
-    const std::function<bool(const Expr &)> &isStringCountCall,
-    const std::function<bool(const Expr &)> &isVectorCapacityCall,
-    const std::function<bool(const Expr &)> &isSoaVectorReceiverExpr,
-    const std::function<bool(const Expr &)> &isCollectionAccessReceiverExpr,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &)> &isVectorCapacityCall,
+    const std::function<bool(const HirExprView &)> &isSoaVectorReceiverExpr,
+    const std::function<bool(const HirExprView &)> &isCollectionAccessReceiverExpr,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error);
 
 // The queries and emitters an inline call dispatch calls back into.
 struct InlineDispatchServices {
-  const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCallFn;
-  const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn;
-  const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCallFn;
-  const std::function<const Definition *(const Expr &, const LocalMap &)>
+  const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn;
+  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinitionFn;
-  const std::function<const Definition *(const Expr &)> &resolveDefinitionCallFnIn;
-  const std::function<bool(const Expr &, const Definition &, const LocalMap &)>
+  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCallFnIn;
+  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
       &emitInlineDefinitionCallFn;
-  const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind;
+  const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind;
 };
 
 // Decides how one call is emitted inline: an ordered list of rules, each of which either settles the call
@@ -41,7 +42,7 @@ struct InlineDispatchServices {
 // helpers) and IrLowererInlineDispatchVectorRules.cpp (vector helpers and mutators).
 class InlineCallDispatcher {
 public:
-  InlineCallDispatcher(const Expr &exprIn,
+  InlineCallDispatcher(const HirExprView &exprIn,
                        const LocalMap &localsInIn,
                        const InlineDispatchServices &services,
                        std::string &errorIn);
@@ -55,34 +56,35 @@ private:
 
   const Expr &expr;
   const LocalMap &localsIn;
-  const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCallFn;
-  const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn;
-  const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCallFn;
-  const std::function<const Definition *(const Expr &, const LocalMap &)>
+  const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn;
+  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinitionFn;
-  const std::function<const Definition *(const Expr &)> &resolveDefinitionCallFnIn;
-  const std::function<bool(const Expr &, const Definition &, const LocalMap &)>
+  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCallFnIn;
+  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
       &emitInlineDefinitionCallFn;
-  const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind;
+  const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind;
   std::string &error;
   InlineTargetClassifier targets;
   // Set by the call form of a vector mutator whose receiver is a call returning a vector.
   bool deferVectorReturningMutatorCall = false;
 
   // Helpers.
-  bool isStringReceiverBareAccessCall(const Expr &callExpr);
-  const Definition *resolveDefinitionCallFn(const Expr &callExpr);
-  bool emitCanonicalInlineDefinitionCall(const Expr &callExpr, const Definition &callee);
-  bool isCollectionAccessReceiverExpr(const Expr &receiverExpr);
-  const Definition *resolveInlineMethodCallee(const Expr &callExpr);
+  bool isStringReceiverBareAccessCall(const HirExprView &callExpr);
+  const Definition *resolveDefinitionCallFn(const HirExprView &callExpr);
+  bool emitCanonicalInlineDefinitionCall(const HirExprView &callExpr, const Definition &callee);
+  bool isCollectionAccessReceiverExpr(const HirExprView &receiverExpr);
+  const Definition *resolveInlineMethodCallee(const HirExprView &callExpr);
   InlineCallDispatchResult emitWithCountFallbacks();
   InlineCallDispatchResult requireLoweredMethodTarget(InlineCallDispatchResult inlineResult);
-  bool inferCallKeyValueTargetInfo(const Expr &targetExpr, CollectionPairTypeInfo &targetInfoOut);
-  bool isPublishedKeyValueLocalName(const Expr &receiverExpr);
+  bool inferCallKeyValueTargetInfo(const HirExprView &targetExpr,
+                                   CollectionPairTypeInfo &targetInfoOut);
+  bool isPublishedKeyValueLocalName(const HirExprView &receiverExpr);
   bool isRewrittenSlashMethodKeyValueAccess();
-  CollectionPairTypeInfo resolveKeyValueTargetInfo(const Expr &targetExpr);
-  bool isVectorReturningCallTarget(const Expr &receiverExpr);
-  bool isVectorMutatorCallName(const Expr &callExpr);
+  CollectionPairTypeInfo resolveKeyValueTargetInfo(const HirExprView &targetExpr);
+  bool isVectorReturningCallTarget(const HirExprView &receiverExpr);
+  bool isVectorMutatorCallName(const HirExprView &callExpr);
   InlineCallDispatchResult tryEmitVectorMutatorCallFormExpr();
 
   // The rules, in the order they run.

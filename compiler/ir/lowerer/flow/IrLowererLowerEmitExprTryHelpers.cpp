@@ -1,4 +1,5 @@
 #include "flow/IrLowererLowerEmitExprTryHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "flow/IrLowererTryContext.h"
 #include "flow/IrLowererTryResultEmitter.h"
@@ -14,7 +15,7 @@ std::optional<bool> tryLowerEmitExprTryHelper(LowerSetupStageState &setupStage,
                                               LowerReturnEmitStageState &stateOut,
                                               const CallResolutionAdapters &callResolutionAdapters,
                                               SumHelpersContext &sumHelpers,
-                                              const Expr &expr,
+                                              const HirExprView &expr,
                                               const LocalMap &localsIn,
                                               std::string &error) {
   if (expr.isMethodCall || !isSimpleCallName(expr, "try")) {

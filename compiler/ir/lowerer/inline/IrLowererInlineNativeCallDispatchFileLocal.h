@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererInlineNativeCallDispatch*.cpp units (split out of
 // IrLowererInlineNativeCallDispatch.cpp without changes).
 #include "calls/IrLowererCallHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include <algorithm>
 #include <cctype>
 #include <functional>
@@ -99,7 +100,7 @@ inline bool isCanonicalPublishedInlineKeyValueHelperPath(std::string_view path) 
          isCanonicalPublishedStdlibSurfaceHelperPath(path, metadata->id);
 }
 
-inline std::string resolveInlineCallPathWithoutFallbackProbes(const Expr &expr) {
+inline std::string resolveInlineCallPathWithoutFallbackProbes(const HirExprView &expr) {
   if (!expr.name().empty() && expr.name().front() == '/') {
     return expr.name();
   }
@@ -113,8 +114,8 @@ inline std::string resolveInlineCallPathWithoutFallbackProbes(const Expr &expr) 
   return expr.name();
 }
 
-inline bool isSemanticBarePublishedKeyValueHelperCall(const Expr &expr,
-                                               std::string_view helperName) {
+inline bool isSemanticBarePublishedKeyValueHelperCall(const HirExprView &expr,
+                                                      std::string_view helperName) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.semanticNodeId == 0 ||
       !expr.namespacePrefix().empty() || expr.name().empty() || expr.name().front() == '/') {
     return false;
@@ -126,10 +127,9 @@ inline bool isSemanticBarePublishedKeyValueHelperCall(const Expr &expr,
   return getBuiltinArrayAccessName(expr, accessName) && accessName == helperName;
 }
 
-inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(
-    const Expr &expr,
-    const Definition &callee,
-    std::string &helperNameOut) {
+inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(const HirExprView &expr,
+                                                                   const Definition &callee,
+                                                                   std::string &helperNameOut) {
   helperNameOut.clear();
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
@@ -161,7 +161,7 @@ inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(
   return true;
 }
 
-inline bool isDirectKeyValueAccessHelperCall(const Expr &expr) {
+inline bool isDirectKeyValueAccessHelperCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
@@ -170,7 +170,7 @@ inline bool isDirectKeyValueAccessHelperCall(const Expr &expr) {
          (helperName == "at" || helperName == "at_unsafe");
 }
 
-inline bool isExplicitDirectKeyValueAccessHelperCall(const Expr &expr) {
+inline bool isExplicitDirectKeyValueAccessHelperCall(const HirExprView &expr) {
   if (!isDirectKeyValueAccessHelperCall(expr)) {
     return false;
   }
@@ -178,7 +178,7 @@ inline bool isExplicitDirectKeyValueAccessHelperCall(const Expr &expr) {
   return !rawPath.empty() && rawPath.front() == '/';
 }
 
-inline bool isExplicitRemovedKeyValueAccessHelperCall(const Expr &expr) {
+inline bool isExplicitRemovedKeyValueAccessHelperCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
   }
@@ -197,8 +197,8 @@ inline bool isExplicitRemovedKeyValueAccessHelperCall(const Expr &expr) {
           helperName == collection_helpers::kAtRef || helperName == collection_helpers::kAtUnsafeRef);
 }
 
-inline bool isSemanticBarePreferredKeyValueHelperDefinitionCall(const Expr &expr,
-                                                         const Definition &callee) {
+inline bool isSemanticBarePreferredKeyValueHelperDefinitionCall(const HirExprView &expr,
+                                                                const Definition &callee) {
   std::string helperName;
   if (!resolvePublishedInlineKeyValueHelperName(callee.fullPath, helperName)) {
     return false;
@@ -207,7 +207,7 @@ inline bool isSemanticBarePreferredKeyValueHelperDefinitionCall(const Expr &expr
       expr, canonicalInlineKeyValueHelperName(helperName));
 }
 
-inline bool isBareDirectWrapperKeyValueAccessDefinitionCall(const Expr &expr) {
+inline bool isBareDirectWrapperKeyValueAccessDefinitionCall(const HirExprView &expr) {
   const bool isBareAccessHelper =
       expr.kind() == Expr::Kind::Call && !expr.isMethodCall && expr.namespacePrefix().empty() &&
       (isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe"));
@@ -217,10 +217,10 @@ inline bool isBareDirectWrapperKeyValueAccessDefinitionCall(const Expr &expr) {
 }
 
 inline bool prefersBuiltinCountFallbackOverRemovedShadow(
-    const Expr &expr,
+    const HirExprView &expr,
     const Definition &callee,
-    const std::function<bool(const Expr &)> &isArrayCountCall,
-    const std::function<bool(const Expr &)> &isStringCountCall) {
+    const std::function<bool(const HirExprView &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &)> &isStringCountCall) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name() != "count" ||
       !expr.namespacePrefix().empty() || expr.args().size() != 1) {
     return false;
@@ -263,9 +263,9 @@ inline bool keepsBuiltinInlineReturnForPublishedKeyValueHelper(std::string_view 
   return true;
 }
 
-inline bool isTypeNamespaceMethodCallForInlineEmit(const Expr &callExpr,
-                                            const Definition &callee,
-                                            const LocalMap &callerLocals) {
+inline bool isTypeNamespaceMethodCallForInlineEmit(const HirExprView &callExpr,
+                                                   const Definition &callee,
+                                                   const LocalMap &callerLocals) {
   if (!callExpr.isMethodCall || callExpr.args().empty()) {
     return false;
   }
@@ -284,7 +284,8 @@ inline bool isTypeNamespaceMethodCallForInlineEmit(const Expr &callExpr,
   return receiverTypeName == receiver.name();
 }
 
-inline Expr makeInlineEmitDirectTypeNamespaceCall(const Expr &callExpr, const Definition &callee) {
+inline Expr makeInlineEmitDirectTypeNamespaceCall(const HirExprView &callExpr,
+                                                  const Definition &callee) {
   Expr directCallExpr = callExpr;
   directCallExpr.setName(callee.fullPath);
   directCallExpr.mutableNamespacePrefix().clear();

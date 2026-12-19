@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 
@@ -35,7 +36,7 @@ struct ResultCombinatorServices {
 // error is handed on as it is. Returns nothing when `expr` is none of them, true when emitted, and false with the
 // error set on failure.
 std::optional<bool> tryEmitResultCombinatorCall(const ResultCombinatorServices &services,
-                                                const Expr &expr,
+                                                const HirExprView &expr,
                                                 const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

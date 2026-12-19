@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "calls/IrLowererCallHelpers.h"
 
 #include <memory>
@@ -15,7 +16,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-std::string resolveCallPathWithoutSemanticFallbackProbes(const Expr &expr);
+std::string resolveCallPathWithoutSemanticFallbackProbes(const HirExprView &expr);
 
 std::string experimentalCollectionMemberPath(std::string_view collectionName,
                                              std::string_view memberName) {
@@ -57,7 +58,7 @@ bool resolvesToPublishedDefinitionFamilyTarget(const std::string &resolvedPath) 
 
 namespace {} // namespace
 
-std::string resolveCallPathFromPublishedLookups(const Expr &expr) {
+std::string resolveCallPathFromPublishedLookups(const HirExprView &expr) {
   if (!hasHirPublishedFacts()) {
     return resolveCallPathWithoutSemanticFallbackProbes(expr);
   }
@@ -116,7 +117,7 @@ bool isPublishedCollectionBridgeStdlibSurfaceId(std::optional<StdlibSurfaceId> s
 
 namespace {
 
-bool isPublishedCollectionBridgeCall(const Expr &expr) {
+bool isPublishedCollectionBridgeCall(const HirExprView &expr) {
   return isPublishedCollectionBridgeStdlibSurfaceId(findHirDirectCallStdlibSurfaceId(expr)) ||
          isPublishedCollectionBridgeStdlibSurfaceId(findHirBridgePathChoiceStdlibSurfaceId(expr));
 }
@@ -155,14 +156,14 @@ bool isResidualBridgeHelperPath(const std::string &resolvedPath) {
 
 namespace {} // namespace
 
-bool isBridgeHelperCall(const Expr &expr, const std::string &resolvedPath) {
+bool isBridgeHelperCall(const HirExprView &expr, const std::string &resolvedPath) {
   return isPublishedCollectionBridgeCall(expr) || isResidualBridgeHelperPath(resolvedPath);
 }
 
 namespace {
 
 const Definition *preferExplicitExperimentalVectorHelperDefinition(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::string &resolvedPath,
     const std::unordered_map<std::string, const Definition *> &defMap) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
@@ -191,7 +192,7 @@ const Definition *preferExplicitExperimentalVectorHelperDefinition(
   return nullptr;
 }
 
-std::string resolveCallPathWithoutSemanticFallbackProbes(const Expr &expr) {
+std::string resolveCallPathWithoutSemanticFallbackProbes(const HirExprView &expr) {
   if (!expr.name().empty() && expr.name()[0] == '/') {
     return expr.name();
   }
@@ -208,7 +209,7 @@ std::string resolveCallPathWithoutSemanticFallbackProbes(const Expr &expr) {
 } // namespace
 
 const Definition *
-resolveDefinitionCall(const Expr &callExpr,
+resolveDefinitionCall(const HirExprView &callExpr,
                       const std::unordered_map<std::string, const Definition *> &defMap,
                       const ExprStringFn &resolveExprPath) {
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.isMethodCall ||
@@ -264,7 +265,7 @@ resolveDefinitionCall(const Expr &callExpr,
 ResolveDefinitionCallFn
 makeResolveDefinitionCall(const std::unordered_map<std::string, const Definition *> &defMap,
                           const ExprStringFn &resolveExprPath) {
-  return [defMap, resolveExprPath](const Expr &expr) {
+  return [defMap, resolveExprPath](const HirExprView &expr) {
     return resolveDefinitionCall(expr, defMap, resolveExprPath);
   };
 }
@@ -294,7 +295,7 @@ EntryCallResolutionSetup buildEntryCallResolutionSetup(
 ExprStringFn makeResolveCallPathFromScope(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases) {
-  return [defMap, importAliases](const Expr &expr) {
+  return [defMap, importAliases](const HirExprView &expr) {
     if (!expr.isMethodCall) {
       HirCallTarget bridgeTarget;
       if (lookupHirCallTarget(expr, HirCallTargetKind::BridgePathChoice, bridgeTarget)) {
@@ -331,7 +332,7 @@ ExprStringFn makeResolveCallPathFromScope(
 ExprPredicateFn makeIsTailCallCandidate(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ExprStringFn &resolveExprPath) {
-  return [defMap, resolveExprPath](const Expr &expr) {
+  return [defMap, resolveExprPath](const HirExprView &expr) {
     return isTailCallCandidate(expr, defMap, resolveExprPath);
   };
 }
@@ -343,10 +344,10 @@ DefinitionExistsFn makeDefinitionExistsByPath(
   };
 }
 
-std::string resolveCallPathFromScope(
-    const Expr &expr,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases) {
+std::string
+resolveCallPathFromScope(const HirExprView &expr,
+                         const std::unordered_map<std::string, const Definition *> &defMap,
+                         const std::unordered_map<std::string, std::string> &importAliases) {
   if (!expr.name().empty() && expr.name()[0] == '/') {
     return expr.name();
   }
@@ -376,7 +377,7 @@ std::string resolveCallPathFromScope(
   return "/" + expr.name();
 }
 
-bool isTailCallCandidate(const Expr &expr,
+bool isTailCallCandidate(const HirExprView &expr,
                          const std::unordered_map<std::string, const Definition *> &defMap,
                          const ExprStringFn &resolveExprPath) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || !resolveExprPath) {
@@ -386,7 +387,7 @@ bool isTailCallCandidate(const Expr &expr,
   return resolveDefinitionByPath(defMap, targetPath) != nullptr;
 }
 
-bool hasTailExecutionCandidate(const std::vector<Expr> &statements,
+bool hasTailExecutionCandidate(const HirExprViewRange &statements,
                                bool definitionReturnsVoid,
                                const ExprPredicateFn &isTailCallCandidateFn) {
   if (statements.empty() || !isTailCallCandidateFn) {

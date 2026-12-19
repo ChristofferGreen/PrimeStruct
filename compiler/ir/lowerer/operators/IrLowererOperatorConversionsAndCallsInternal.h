@@ -1,6 +1,7 @@
 #pragma once
 
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "primec/support/CallbackTypes.h"
 #include "structs/IrLowererCLayoutSlotConvert.h"
 
@@ -34,7 +35,7 @@ struct ConversionsAndCallsOperatorContext {
 // An element `arg` of a struct array literal: stores the slot address on the stack into `destPtrLocal`, then copies the
 // element's slots there (a value held in C layout is converted field by field). Defined in
 // structs/IrLowererCLayoutSlotConvert.cpp.
-bool emitStructLiteralElement(const Expr &arg,
+bool emitStructLiteralElement(const HirExprView &arg,
                               const std::string &structPath,
                               int32_t slotCount,
                               int32_t destPtrLocal,
@@ -47,28 +48,26 @@ CLayoutSlotLayout cLayoutSlotLayoutOfContext(ConversionsAndCallsOperatorContext 
 // element's address is in `destPtrLocal`; copies `rhsExpr` there (a C-layout value is converted field by field), leaving
 // the address. Defined in IrLowererOperatorInlineStructElementAssign.cpp.
 bool emitInlineStructElementAssign(ConversionsAndCallsOperatorContext &context,
-                                   const Expr &rhsExpr,
-                                   const Expr &collectionTarget,
+                                   const HirExprView &rhsExpr,
+                                   const HirExprView &collectionTarget,
                                    int32_t slotCount,
                                    int32_t destPtrLocal);
 
 // True when `expr` is a pointer (or reference) to u8 element storage: such pointers address single bytes,
 // so their arithmetic steps one byte and their loads and stores are byte accesses.
-bool pointerTargetsBytes(const Expr &expr, ConversionsAndCallsOperatorContext &context);
+bool pointerTargetsBytes(const HirExprView &expr, ConversionsAndCallsOperatorContext &context);
 
-bool emitConversionsAndCallsMemoryAndPointerExpr(
-    const Expr &expr,
-    ConversionsAndCallsOperatorContext &context,
-    bool &handled);
+bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
+                                                 ConversionsAndCallsOperatorContext &context,
+                                                 bool &handled);
 
-bool emitConversionsAndCallsCollectionAndMutationExpr(
-    const Expr &expr,
-    ConversionsAndCallsOperatorContext &context,
-    bool &handled);
+bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
+                                                      ConversionsAndCallsOperatorContext &context,
+                                                      bool &handled);
 
 // `location(value.field)` of a struct local kept in C layout: pushes the field's machine address and returns true; nothing
 // (and no instruction) for any other target. Defined in structs/IrLowererCLayoutStruct.cpp.
-std::optional<bool> emitCLayoutPlace(const Expr &target,
+std::optional<bool> emitCLayoutPlace(const HirExprView &target,
                                      const LocalMap &locals,
                                      std::vector<IrInstruction> &instructions,
                                      std::string &error);

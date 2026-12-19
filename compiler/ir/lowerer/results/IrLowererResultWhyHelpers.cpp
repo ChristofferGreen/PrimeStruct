@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "results/IrLowererResultInternal.h"
 #include "strings/IrLowererStringPushMarks.h"
 
@@ -36,7 +37,7 @@ bool resultErrorTypesMatch(std::string left, std::string right) {
 
 namespace {
 
-const Expr *resultWhyValueArgument(const Expr &expr, std::string &error) {
+const Expr *resultWhyValueArgument(const HirExprView &expr, std::string &error) {
   const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
                           expr.args().front().kind() == Expr::Kind::Name &&
                           expr.args().front().name() == "Result" && expr.name() == "why";
@@ -57,28 +58,30 @@ const Expr *resultWhyValueArgument(const Expr &expr, std::string &error) {
     error = "Result.why requires exactly one argument";
     return nullptr;
   }
-  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u];
+  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u].asExpr();
 }
 
 } // namespace
 
 ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const std::unordered_map<std::string, const Definition *> &defMap,
     int32_t &onErrorTempCounter,
     const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<int32_t(const std::string &)> &internString,
-    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<LocalInfo::Kind(const Expr &)> &bindingKind,
+    const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+        &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     std::vector<IrInstruction> *instructionsOut,
     std::string &error) {
@@ -112,8 +115,8 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     return false;
   };
 
-  auto directCallReturnsImportedStdlibResultSum =
-      [&](const Expr &valueExpr, bool &returnsResultOut) {
+  auto directCallReturnsImportedStdlibResultSum = [&](const HirExprView &valueExpr,
+                                                      bool &returnsResultOut) {
     returnsResultOut = false;
     // A definition returning the stdlib Result sum returns its sum storage, whatever the
     // payload types (the semantic query fact decides when present); the legacy `Result.ok`
@@ -398,22 +401,24 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
 }
 
 ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const std::unordered_map<std::string, const Definition *> &defMap,
     int32_t &onErrorTempCounter,
     const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<int32_t(const std::string &)> &internString,
-    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<LocalInfo::Kind(const Expr &)> &bindingKind,
+    const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+        &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     std::vector<IrInstruction> *instructionsOut,
     std::string &error) {
@@ -468,10 +473,10 @@ ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
 }
 
 bool emitResultWhyLocalsFromValueExpr(
-    const Expr &valueExpr,
+    const HirExprView &valueExpr,
     const LocalMap &localsIn,
     const ResultExprInfo &resultInfo,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     int32_t &errorLocalOut) {
@@ -522,24 +527,27 @@ ResultWhyExprOps makeResultWhyExprOps(
 }
 
 ResultWhyCallOps makeResultWhyCallOps(
-    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<LocalInfo::Kind(const Expr &)> &bindingKind,
+    const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
     const std::function<Expr(LocalMap &, LocalInfo::ValueKind)> &makeErrorValueExpr,
     const std::function<Expr(LocalMap &)> &makeBoolErrorExpr,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+        &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     const std::function<bool()> &emitEmptyString) {
   ResultWhyCallOps ops;
   ops.resolveStructTypeName = resolveStructTypeName;
   ops.getReturnInfo = getReturnInfo;
   ops.bindingKind = bindingKind;
-  ops.extractFirstBindingTypeTransform =
-      [](const Expr &bindingExpr, std::string &typeNameOut, std::vector<std::string> &templateArgsOut) {
-        return extractFirstBindingTypeTransform(bindingExpr, typeNameOut, templateArgsOut);
-      };
+  ops.extractFirstBindingTypeTransform = [](const HirExprView &bindingExpr,
+                                            std::string &typeNameOut,
+                                            std::vector<std::string> &templateArgsOut) {
+    return extractFirstBindingTypeTransform(bindingExpr, typeNameOut, templateArgsOut);
+  };
   ops.resolveStructSlotLayout = resolveStructSlotLayout;
   ops.valueKindFromTypeName = valueKindFromTypeName;
   ops.makeErrorValueExpr = makeErrorValueExpr;
@@ -551,18 +559,20 @@ ResultWhyCallOps makeResultWhyCallOps(
 }
 
 bool emitResultWhyCallWithComposedOps(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResultExprInfo &resultInfo,
     const LocalMap &localsIn,
     int32_t errorLocal,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ResultWhyExprOps &exprOps,
-    const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName,
+    const std::function<bool(const std::string &, const std::string &, std::string &)>
+        &resolveStructTypeName,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<LocalInfo::Kind(const Expr &)> &bindingKind,
+    const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+        &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     std::string &error) {
   const ResultWhyCallOps ops = makeResultWhyCallOps(
@@ -720,14 +730,14 @@ Expr makeResultWhyBoolErrorExpr(
   return errorExpr;
 }
 
-ResultWhyCallEmitResult emitResolvedResultWhyCall(
-    const Expr &expr,
-    const ResultExprInfo &resultInfo,
-    const LocalMap &localsIn,
-    int32_t errorLocal,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResultWhyCallOps &ops,
-    std::string &error) {
+ResultWhyCallEmitResult
+emitResolvedResultWhyCall(const HirExprView &expr,
+                          const ResultExprInfo &resultInfo,
+                          const LocalMap &localsIn,
+                          int32_t errorLocal,
+                          const std::unordered_map<std::string, const Definition *> &defMap,
+                          const ResultWhyCallOps &ops,
+                          std::string &error) {
   std::string errorStructPath;
   if (ops.resolveStructTypeName(resultInfo.errorType, expr.namespacePrefix(), errorStructPath)) {
     const std::string whyPath = errorStructPath + "/why";
@@ -850,6 +860,5 @@ ResultWhyCallEmitResult emitResolvedResultWhyCall(
   return ops.emitEmptyString() ? ResultWhyCallEmitResult::Emitted
                                : ResultWhyCallEmitResult::Error;
 }
-
 
 } // namespace primec::ir_lowerer

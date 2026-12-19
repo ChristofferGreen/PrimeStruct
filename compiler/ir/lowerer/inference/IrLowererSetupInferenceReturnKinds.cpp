@@ -1,4 +1,5 @@
 #include "inference/IrLowererSetupInferenceHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -8,7 +9,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-bool inferDereferencePointerExprValueKind(const Expr &expr,
+bool inferDereferencePointerExprValueKind(const HirExprView &expr,
                                           const LocalMap &localsIn,
                                           LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -81,13 +82,13 @@ bool inferDereferencePointerExprValueKind(const Expr &expr,
 
 } // namespace
 
-MathBuiltinReturnKindResolution inferMathBuiltinReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    bool hasMathImport,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
-    LocalInfo::ValueKind &kindOut) {
+MathBuiltinReturnKindResolution
+inferMathBuiltinReturnKind(const HirExprView &expr,
+                           const LocalMap &localsIn,
+                           bool hasMathImport,
+                           const ExprLocalsValueKindFn &inferExprKind,
+                           const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
+                           LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   std::string builtin;
 
@@ -153,12 +154,12 @@ MathBuiltinReturnKindResolution inferMathBuiltinReturnKind(
   return MathBuiltinReturnKindResolution::NotMatched;
 }
 
-NonMathScalarCallReturnKindResolution inferNonMathScalarCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const ExprLocalsValueKindFn &inferPointerTargetKind,
-    LocalInfo::ValueKind &kindOut) {
+NonMathScalarCallReturnKindResolution
+inferNonMathScalarCallReturnKind(const HirExprView &expr,
+                                 const LocalMap &localsIn,
+                                 const ExprLocalsValueKindFn &inferExprKind,
+                                 const ExprLocalsValueKindFn &inferPointerTargetKind,
+                                 LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
 
   if (getBuiltinConvertName(expr)) {
@@ -215,17 +216,17 @@ NonMathScalarCallReturnKindResolution inferNonMathScalarCallReturnKind(
   return NonMathScalarCallReturnKindResolution::NotMatched;
 }
 
-ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprStringFn &resolveExprPath,
-    const LowerSetupInferenceMatchToIfFn &lowerMatchToIf,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
-    const InferSetupInferenceBodyValueKindFn &inferBodyValueKind,
-    const IsSetupInferenceKnownDefinitionPathFn &isKnownDefinitionPath,
-    std::string &error,
-    LocalInfo::ValueKind &kindOut) {
+ControlFlowCallReturnKindResolution
+inferControlFlowCallReturnKind(const HirExprView &expr,
+                               const LocalMap &localsIn,
+                               const ExprStringFn &resolveExprPath,
+                               const LowerSetupInferenceMatchToIfFn &lowerMatchToIf,
+                               const ExprLocalsValueKindFn &inferExprKind,
+                               const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
+                               const InferSetupInferenceBodyValueKindFn &inferBodyValueKind,
+                               const IsSetupInferenceKnownDefinitionPathFn &isKnownDefinitionPath,
+                               std::string &error,
+                               LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
 
   if (isMatchCall(expr)) {
@@ -237,7 +238,7 @@ ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
     return ControlFlowCallReturnKindResolution::Resolved;
   }
 
-  auto isIfBlockEnvelope = [&](const Expr &candidate) -> bool {
+  auto isIfBlockEnvelope = [&](const HirExprView &candidate) -> bool {
     if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
@@ -250,7 +251,8 @@ ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
     }
     return true;
   };
-  auto inferBranchValueKind = [&](const Expr &candidate, const LocalMap &localsBase) -> LocalInfo::ValueKind {
+  auto inferBranchValueKind = [&](const HirExprView &candidate,
+                                  const LocalMap &localsBase) -> LocalInfo::ValueKind {
     if (!isIfBlockEnvelope(candidate)) {
       return inferExprKind(candidate, localsBase);
     }
@@ -285,11 +287,11 @@ ControlFlowCallReturnKindResolution inferControlFlowCallReturnKind(
   return ControlFlowCallReturnKindResolution::NotMatched;
 }
 
-PointerBuiltinCallReturnKindResolution inferPointerBuiltinCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferPointerTargetKind,
-    LocalInfo::ValueKind &kindOut) {
+PointerBuiltinCallReturnKindResolution
+inferPointerBuiltinCallReturnKind(const HirExprView &expr,
+                                  const LocalMap &localsIn,
+                                  const ExprLocalsValueKindFn &inferPointerTargetKind,
+                                  LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
 
   std::string builtin;
@@ -327,7 +329,7 @@ PointerBuiltinCallReturnKindResolution inferPointerBuiltinCallReturnKind(
 }
 
 ComparisonOperatorCallReturnKindResolution inferComparisonOperatorCallReturnKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsValueKindFn &inferExprKind,
     const SetupInferenceCombineNumericKindsFn &combineNumericKinds,
@@ -361,11 +363,11 @@ ComparisonOperatorCallReturnKindResolution inferComparisonOperatorCallReturnKind
   return ComparisonOperatorCallReturnKindResolution::Resolved;
 }
 
-GpuBufferCallReturnKindResolution inferGpuBufferCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferBufferElementKind,
-    LocalInfo::ValueKind &kindOut) {
+GpuBufferCallReturnKindResolution
+inferGpuBufferCallReturnKind(const HirExprView &expr,
+                             const LocalMap &localsIn,
+                             const ExprLocalsValueKindFn &inferBufferElementKind,
+                             LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
 
   std::string gpuBuiltin;
@@ -388,13 +390,13 @@ GpuBufferCallReturnKindResolution inferGpuBufferCallReturnKind(
   return GpuBufferCallReturnKindResolution::NotMatched;
 }
 
-CountCapacityCallReturnKindResolution inferCountCapacityCallReturnKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsPredicateFn &isArrayCountCall,
-    const ExprLocalsPredicateFn &isStringCountCall,
-    const ExprLocalsPredicateFn &isVectorCapacityCall,
-    LocalInfo::ValueKind &kindOut) {
+CountCapacityCallReturnKindResolution
+inferCountCapacityCallReturnKind(const HirExprView &expr,
+                                 const LocalMap &localsIn,
+                                 const ExprLocalsPredicateFn &isArrayCountCall,
+                                 const ExprLocalsPredicateFn &isStringCountCall,
+                                 const ExprLocalsPredicateFn &isVectorCapacityCall,
+                                 LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
 
   if (isArrayCountCall(expr, localsIn) || isStringCountCall(expr, localsIn) || isVectorCapacityCall(expr, localsIn)) {

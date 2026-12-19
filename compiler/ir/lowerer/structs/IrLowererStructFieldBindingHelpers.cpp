@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "primec/ast/AstFieldModifiers.h"
 
@@ -47,7 +48,7 @@ LayoutFieldBinding layoutFieldBindingFromSemanticProduct(
 
 } // namespace
 
-const Expr *getEnvelopeValueExpr(const Expr &candidate, bool allowAnyName) {
+const Expr *getEnvelopeValueExpr(const HirExprView &candidate, bool allowAnyName) {
   if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return nullptr;
   }
@@ -66,12 +67,12 @@ const Expr *getEnvelopeValueExpr(const Expr &candidate, bool allowAnyName) {
     if (bodyExpr.isBinding) {
       continue;
     }
-    valueExpr = &bodyExpr;
+    valueExpr = &bodyExpr.asExpr();
   }
   return valueExpr;
 }
 
-bool extractExplicitLayoutFieldBinding(const Expr &expr, LayoutFieldBinding &bindingOut) {
+bool extractExplicitLayoutFieldBinding(const HirExprView &expr, LayoutFieldBinding &bindingOut) {
   bindingOut = {};
   bindingOut.name = expr.name();
   for (const auto &transform : expr.transforms()) {
@@ -100,11 +101,12 @@ bool extractExplicitLayoutFieldBinding(const Expr &expr, LayoutFieldBinding &bin
   return false;
 }
 
-bool inferPrimitiveFieldBinding(const Expr &initializer,
-                                const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
-                                LayoutFieldBinding &bindingOut) {
-  std::function<bool(const Expr &, LayoutFieldBinding &)> infer;
-  infer = [&](const Expr &expr, LayoutFieldBinding &out) -> bool {
+bool inferPrimitiveFieldBinding(
+    const HirExprView &initializer,
+    const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
+    LayoutFieldBinding &bindingOut) {
+  std::function<bool(const HirExprView &, LayoutFieldBinding &)> infer;
+  infer = [&](const HirExprView &expr, LayoutFieldBinding &out) -> bool {
     if (expr.kind() == Expr::Kind::Literal) {
       out.typeName = expr.integerTypeName();
       out.typeTemplateArg.clear();
@@ -172,11 +174,12 @@ bool inferPrimitiveFieldBinding(const Expr &initializer,
 
 bool resolveLayoutFieldBinding(
     const Definition &def,
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
     const std::unordered_set<std::string> &structNames,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::function<std::string(const Expr &)> &resolveStructLayoutExprPath,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
+    const std::function<std::string(const HirExprView &)> &resolveStructLayoutExprPath,
     const std::unordered_map<std::string, const Definition *> &defMap,
     LayoutFieldBinding &bindingOut,
     std::string &errorOut) {
@@ -214,8 +217,9 @@ bool resolveLayoutFieldBinding(
 bool collectStructLayoutFieldBindings(
     const Program &program,
     const std::unordered_set<std::string> &structNames,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::function<std::string(const Expr &)> &resolveStructLayoutExprPath,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
+    const std::function<std::string(const HirExprView &)> &resolveStructLayoutExprPath,
     const std::unordered_map<std::string, const Definition *> &defMap,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut) {
@@ -278,7 +282,7 @@ bool collectStructLayoutFieldBindingsFromProgramContext(
     const std::unordered_map<std::string, std::string> &importAliases,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut) {
-  const auto resolveStructLayoutExprPath = [&](const Expr &expr) -> std::string {
+  const auto resolveStructLayoutExprPath = [&](const HirExprView &expr) -> std::string {
     return resolveStructLayoutExprPathFromScope(expr, defMap, importAliases);
   };
   return collectStructLayoutFieldBindings(program,

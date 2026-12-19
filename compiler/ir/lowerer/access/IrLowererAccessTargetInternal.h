@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererAccessTargetResolution*.cpp units (split out of
 // IrLowererAccessTargetResolution.cpp without changes, ticket).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
 #include <string_view>
@@ -101,8 +102,8 @@ inline bool isExplicitKeyValueAccessHelperPath(std::string_view path) {
          isKeyValueAccessHelperName(helperName);
 }
 
-inline bool resolveKeyValueConstructorExprMemberName(const Expr &expr,
-                                              std::string &constructorNameOut) {
+inline bool resolveKeyValueConstructorExprMemberName(const HirExprView &expr,
+                                                     std::string &constructorNameOut) {
   constructorNameOut.clear();
   const auto *metadata = keyValueConstructorSurfaceMetadataForAccessTargets();
   return metadata != nullptr &&
@@ -119,7 +120,7 @@ inline bool resolveKeyValueConstructorPathMemberName(std::string_view path,
              path, metadata->id, constructorNameOut);
 }
 
-inline bool isPublishedKeyValueConstructorExpr(const Expr &expr) {
+inline bool isPublishedKeyValueConstructorExpr(const HirExprView &expr) {
   std::string constructorName;
   return resolveKeyValueConstructorExprMemberName(expr, constructorName);
 }
@@ -252,10 +253,9 @@ inline bool classifySemanticKeyValueAccessTypeText(const std::string &typeText,
   return true;
 }
 
-inline bool resolveSemanticArrayVectorAccessTargetInfo(
-    const Expr &targetExpr,
-    ArrayVectorAccessTargetInfo &targetInfoOut,
-    bool &hasSemanticFactOut) {
+inline bool resolveSemanticArrayVectorAccessTargetInfo(const HirExprView &targetExpr,
+                                                       ArrayVectorAccessTargetInfo &targetInfoOut,
+                                                       bool &hasSemanticFactOut) {
   hasSemanticFactOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return false;
@@ -316,10 +316,9 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(
   return false;
 }
 
-inline bool resolveSemanticCollectionPairTypeInfo(
-    const Expr &targetExpr,
-    CollectionPairTypeInfo &targetInfoOut,
-    bool &hasSemanticFactOut) {
+inline bool resolveSemanticCollectionPairTypeInfo(const HirExprView &targetExpr,
+                                                  CollectionPairTypeInfo &targetInfoOut,
+                                                  bool &hasSemanticFactOut) {
   hasSemanticFactOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return false;
@@ -370,7 +369,7 @@ inline bool resolveSemanticCollectionPairTypeInfo(
   return false;
 }
 
-inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(const Expr &indexExpr) {
+inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(const HirExprView &indexExpr) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || indexExpr.semanticNodeId == 0) {
     return LocalInfo::ValueKind::Unknown;
   }
@@ -440,31 +439,32 @@ inline bool resolveForwardedReturnParameterName(const Definition &definition,
   return false;
 }
 
-inline const Expr *resolveCallArgumentForParameter(const Expr &target,
-                                            const Definition &callee,
-                                            const std::string &parameterName) {
+inline const Expr *resolveCallArgumentForParameter(const HirExprView &target,
+                                                   const Definition &callee,
+                                                   const std::string &parameterName) {
   for (size_t index = 0; index < target.args().size(); ++index) {
     if (index < target.argNames().size() && target.argNames()[index].has_value() &&
         *target.argNames()[index] == parameterName) {
-      return &target.args()[index];
+      return &target.args()[index].asExpr();
     }
   }
   for (size_t index = 0; index < callee.parameters.size(); ++index) {
     if (callee.parameters[index].name() != parameterName) {
       continue;
     }
-    return index < target.args().size() ? &target.args()[index] : nullptr;
+    return index < target.args().size() ? &target.args()[index].asExpr() : nullptr;
   }
   return nullptr;
 }
 
-inline bool isForwardedKeyValueNewConstructor(const Expr &expr) {
+inline bool isForwardedKeyValueNewConstructor(const HirExprView &expr) {
   std::string constructorName;
   return resolveKeyValueConstructorExprMemberName(expr, constructorName) &&
          constructorName == forwardedEmptyKeyValueConstructorMemberName();
 }
 
-inline bool inferDirectKeyValueConstructorTargetInfo(const Expr &target, CollectionPairTypeInfo &info) {
+inline bool inferDirectKeyValueConstructorTargetInfo(const HirExprView &target,
+                                                     CollectionPairTypeInfo &info) {
   info = {};
   if (target.kind() != Expr::Kind::Call || target.isBinding || target.isMethodCall) {
     return false;
@@ -479,7 +479,7 @@ inline bool inferDirectKeyValueConstructorTargetInfo(const Expr &target, Collect
     return resolveKeyValueConstructorPathMemberName(normalizedName, constructorName) ||
            isPublishedKeyValueConstructorExpr(target);
   };
-  auto inferLiteralKind = [&](const Expr &valueExpr, LocalInfo::ValueKind &kindOut) {
+  auto inferLiteralKind = [&](const HirExprView &valueExpr, LocalInfo::ValueKind &kindOut) {
     kindOut = LocalInfo::ValueKind::Unknown;
     if (valueExpr.kind() == Expr::Kind::Literal) {
       kindOut = integerLiteralValueKind(valueExpr);

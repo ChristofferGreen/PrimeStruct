@@ -1,10 +1,11 @@
 #include "strings/IrLowererStringParameterUse.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string_view>
 
 namespace primec::ir_lowerer {
 
-bool isFileOpenWithPath(const Expr &call) {
+bool isFileOpenWithPath(const HirExprView &call) {
   if (call.kind() != Expr::Kind::Call || call.isMethodCall || call.args().size() != 1) {
     return false;
   }
@@ -30,10 +31,12 @@ namespace {
 
 // Whether every use of the `string` parameter `name` in `expr` reads its runtime index: see
 // stringParameterUsedOnlyAsIndexReads.
-bool stringParameterUseIsIndexRead(const Expr &expr, const std::string &name, const Expr *parent) {
+bool stringParameterUseIsIndexRead(const HirExprView &expr,
+                                   const std::string &name,
+                                   const Expr *parent) {
   if (expr.kind() == Expr::Kind::Name && expr.name() == name) {
     if (parent == nullptr || parent->kind() != Expr::Kind::Call || parent->args().empty() ||
-        &parent->args().front() != &expr) {
+        &parent->args().front() != &expr.asExpr()) {
       return false;
     }
     if (isFileOpenWithPath(*parent)) {
@@ -49,12 +52,12 @@ bool stringParameterUseIsIndexRead(const Expr &expr, const std::string &name, co
     return leaf == "count" || leaf == "__pstext_literal";
   }
   for (const Expr &arg : expr.args()) {
-    if (!stringParameterUseIsIndexRead(arg, name, &expr)) {
+    if (!stringParameterUseIsIndexRead(arg, name, &expr.asExpr())) {
       return false;
     }
   }
   for (const Expr &bodyArg : expr.bodyArguments()) {
-    if (!stringParameterUseIsIndexRead(bodyArg, name, &expr)) {
+    if (!stringParameterUseIsIndexRead(bodyArg, name, &expr.asExpr())) {
       return false;
     }
   }

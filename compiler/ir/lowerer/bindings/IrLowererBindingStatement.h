@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include "core/IrLowererHirExprView.h"
 
 #include "statements/IrLowererStatementServices.h"
 
@@ -11,6 +12,6 @@ namespace primec::ir_lowerer {
 // place, and every other value (bindings of collections, references, pointers, files and scalars). Returns no value
 // when `stmt` is not a binding, true when lowered and false with the error set on failure.
 std::optional<bool>
-tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn);
+tryLowerBindingStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

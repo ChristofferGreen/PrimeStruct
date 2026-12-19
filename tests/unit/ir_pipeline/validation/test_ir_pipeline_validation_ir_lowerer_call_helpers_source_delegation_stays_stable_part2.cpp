@@ -1747,7 +1747,7 @@ TEST_CASE("ir lowerer call helpers reject missing tail-call resolver") {
   callExpr.setName("callee");
 
   CHECK_FALSE(primec::ir_lowerer::isTailCallCandidate(
-      callExpr, defMap, primec::ExprStringFn{}));
+      callExpr, defMap, primec::ir_lowerer::ExprStringFn{}));
 }
 
 TEST_CASE("ir lowerer call helpers build tail-call and definition-exists adapters") {
@@ -1818,7 +1818,7 @@ TEST_CASE("ir lowerer call helpers detect tail execution candidates from stateme
   CHECK(primec::ir_lowerer::hasTailExecutionCandidate(statements, true, isTailCandidate));
   CHECK_FALSE(primec::ir_lowerer::hasTailExecutionCandidate(statements, false, isTailCandidate));
   CHECK_FALSE(primec::ir_lowerer::hasTailExecutionCandidate(
-      statements, true, primec::ExprPredicateFn{}));
+      statements, true, primec::ir_lowerer::ExprPredicateFn{}));
 
   primec::Expr returnCall;
   returnCall.setKind(primec::Expr::Kind::Call);

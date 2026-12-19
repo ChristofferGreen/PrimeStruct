@@ -1,4 +1,5 @@
 #include "core/IrLowererRecursionAnalysis.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirAstFacts.h"
 #include "collections/IrLowererCollectionRecordShapes.h"
 #include "results/IrLowererPackedErrorTypes.h"
@@ -28,7 +29,7 @@
 
 namespace primec::ir_lowerer {
 
-bool paramHasMutTransform(const Expr &paramExpr) {
+bool paramHasMutTransform(const HirExprView &paramExpr) {
   for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut") {
       return true;
@@ -58,7 +59,7 @@ bool isSupportedScalarTypeName(const std::string &typeName) {
 // uses for the same purpose. Returns empty when no such transform is found
 // (e.g. a struct type, a templated collection type, or an args-pack
 // parameter) - callers treat that as "not statically known to be scalar".
-std::string extractParameterTypeNameStatic(const Expr &paramExpr) {
+std::string extractParameterTypeNameStatic(const HirExprView &paramExpr) {
   for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
@@ -87,7 +88,7 @@ namespace {
 // caller, so this only needs to look at `expr` itself and its own
 // descendants - not through calls it makes, since any callee that itself
 // needs try/? support is excluded on its own terms by this same check.
-bool containsTryUsage(const Expr &expr) {
+bool containsTryUsage(const HirExprView &expr) {
   if (expr.kind() == Expr::Kind::Call && expr.name() == "try") {
     return true;
   }
@@ -446,7 +447,7 @@ std::string realCallStructReturnPath(
 
 namespace {
 
-bool paramHasTransformNamed(const Expr &param, const char *name) {
+bool paramHasTransformNamed(const HirExprView &param, const char *name) {
   for (const Transform &transform : param.transforms()) {
     if (transform.name == name) {
       return true;
@@ -482,7 +483,7 @@ bool isSumDefinitionPath(
 // copy's address, and the body owns and destroys it.
 bool isAddressAbiParameter(
     const Definition &def,
-    const Expr &param,
+    const HirExprView &param,
     const std::unordered_set<std::string> &structNames,
     const std::unordered_map<std::string, const Definition *> &definitionsByPath,
     bool allowStringParams,
@@ -610,7 +611,7 @@ const Transform *builtinVectorReturnType(const Definition &def,
 
 // Whether the parameter names a sum, plain or through a `Reference` or `Pointer`.
 bool isSumParameter(const Definition &def,
-                    const Expr &param,
+                    const HirExprView &param,
                     const std::unordered_set<std::string> &structNames,
                     const std::unordered_map<std::string, const Definition *> &definitionsByPath) {
   const Transform *type = taskParameterTypeTransform(param);
@@ -746,7 +747,7 @@ bool isAddressAbiRealCallShape(const Definition &def, const RealCallShapeContext
 
 } // namespace
 
-const Transform *taskParameterTypeTransform(const Expr &param) {
+const Transform *taskParameterTypeTransform(const HirExprView &param) {
   for (const Transform &transform : param.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
         transform.name == "static" || transform.name == "ctor_only" || transform.name == "shared" ||
@@ -960,7 +961,7 @@ bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &
 
 namespace {
 
-size_t countExprNodes(const Expr &expr, size_t limit) {
+size_t countExprNodes(const HirExprView &expr, size_t limit) {
   size_t count = 1;
   for (const Expr &arg : expr.args()) {
     if (count > limit) {

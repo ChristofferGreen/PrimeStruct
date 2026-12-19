@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
 
@@ -15,212 +16,209 @@
 
 namespace primec::ir_lowerer {
 
-    bool SumHelpersContext::tryEmitLoweredSumConstructorExpr(const Expr &expr, const LocalMap &valueLocals) {
-      const Definition *sumDef =
-          resolveSumDefinitionForTypeText(expr.name(), expr.namespacePrefix());
-      if (sumDef == nullptr && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
-        auto resolveSemanticTypeText = [&](const std::string &typeText,
-                                           SymbolId typeTextId) -> const Definition * {
-          std::string resolvedTypeText;
-          if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
-            resolvedTypeText = std::string(hirString(typeTextId));
-          }
-          if (resolvedTypeText.empty()) {
-            resolvedTypeText = typeText;
-          }
-          return resolveSumDefinitionForTypeText(trimTemplateTypeText(resolvedTypeText),
-                                                 expr.namespacePrefix());
-        };
-        if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText)) {
-          sumDef = resolveSemanticTypeText(factTypeText, InvalidSymbolId);
-        }
+bool SumHelpersContext::tryEmitLoweredSumConstructorExpr(const HirExprView &expr,
+                                                         const LocalMap &valueLocals) {
+  const Definition *sumDef = resolveSumDefinitionForTypeText(expr.name(), expr.namespacePrefix());
+  if (sumDef == nullptr && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
+    auto resolveSemanticTypeText = [&](const std::string &typeText,
+                                       SymbolId typeTextId) -> const Definition * {
+      std::string resolvedTypeText;
+      if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+        resolvedTypeText = std::string(hirString(typeTextId));
+      }
+      if (resolvedTypeText.empty()) {
+        resolvedTypeText = typeText;
+      }
+      return resolveSumDefinitionForTypeText(trimTemplateTypeText(resolvedTypeText),
+                                             expr.namespacePrefix());
+    };
+    if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText)) {
+      sumDef = resolveSemanticTypeText(factTypeText, InvalidSymbolId);
+    }
+    if (sumDef == nullptr) {
+      if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr);
+          queryFact != nullptr) {
+        sumDef = resolveSemanticTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
         if (sumDef == nullptr) {
-          if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr);
-              queryFact != nullptr) {
-            sumDef = resolveSemanticTypeText(queryFact->bindingTypeText,
-                                             queryFact->bindingTypeTextId);
-            if (sumDef == nullptr) {
-              sumDef = resolveSemanticTypeText(queryFact->queryTypeText,
-                                               queryFact->queryTypeTextId);
-            }
-          }
+          sumDef = resolveSemanticTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
         }
       }
-      if (sumDef == nullptr) {
-        return false;
-      }
-      int32_t totalSlots = 0;
-      if (!loweredSumSlotCount(*sumDef, totalSlots)) {
-        if (!error.empty()) {
-          return false;
-        }
-        LoweredSumVariantSelection selection;
-        const bool selectedForDiagnostic =
-            selectExplicitSumVariantForConstructor(expr, *sumDef, selection);
-        if (!selectedForDiagnostic && !error.empty()) {
-          return false;
-        }
-        if (selectedForDiagnostic && selection.variant != nullptr) {
-          error = unsupportedSumPayloadError(*sumDef, *selection.variant);
-        } else if (const SumVariant *unsupportedVariant = firstUnsupportedSumPayloadVariant(*sumDef);
-                   unsupportedVariant != nullptr) {
-          error = unsupportedSumPayloadError(*sumDef, *unsupportedVariant);
-        } else {
-          error = "native backend does not support sum payload type on " + sumDef->fullPath;
-        }
-        return false;
-      }
-      const int32_t baseLocal = nextLocal;
-      nextLocal += totalSlots;
-      emitLoweredSumHeader(baseLocal, totalSlots);
-      if (!emitLoweredSumConstructionIntoLocal(baseLocal, *sumDef, expr, valueLocals)) {
-        return false;
-      }
-      function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
-      return true;
     }
-
-    std::string SumHelpersContext::describePickTargetName(const Expr &targetExpr) {
-      if (targetExpr.kind() == Expr::Kind::Name && !targetExpr.name().empty()) {
-        return function.name + " -> " + targetExpr.name();
-      }
-      if (!targetExpr.name().empty()) {
-        return function.name + " -> " + targetExpr.name();
-      }
-      return function.name + " -> <expr>";
+  }
+  if (sumDef == nullptr) {
+    return false;
+  }
+  int32_t totalSlots = 0;
+  if (!loweredSumSlotCount(*sumDef, totalSlots)) {
+    if (!error.empty()) {
+      return false;
     }
+    LoweredSumVariantSelection selection;
+    const bool selectedForDiagnostic =
+        selectExplicitSumVariantForConstructor(expr, *sumDef, selection);
+    if (!selectedForDiagnostic && !error.empty()) {
+      return false;
+    }
+    if (selectedForDiagnostic && selection.variant != nullptr) {
+      error = unsupportedSumPayloadError(*sumDef, *selection.variant);
+    } else if (const SumVariant *unsupportedVariant = firstUnsupportedSumPayloadVariant(*sumDef);
+               unsupportedVariant != nullptr) {
+      error = unsupportedSumPayloadError(*sumDef, *unsupportedVariant);
+    } else {
+      error = "native backend does not support sum payload type on " + sumDef->fullPath;
+    }
+    return false;
+  }
+  const int32_t baseLocal = nextLocal;
+  nextLocal += totalSlots;
+  emitLoweredSumHeader(baseLocal, totalSlots);
+  if (!emitLoweredSumConstructionIntoLocal(baseLocal, *sumDef, expr, valueLocals)) {
+    return false;
+  }
+  function.instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(baseLocal)});
+  return true;
+}
 
-    const Definition * SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const Expr &targetExpr,
-            const LocalMap &valueLocals) {
-      if (!hasHirPublishedFacts()) {
+std::string SumHelpersContext::describePickTargetName(const HirExprView &targetExpr) {
+  if (targetExpr.kind() == Expr::Kind::Name && !targetExpr.name().empty()) {
+    return function.name + " -> " + targetExpr.name();
+  }
+  if (!targetExpr.name().empty()) {
+    return function.name + " -> " + targetExpr.name();
+  }
+  return function.name + " -> <expr>";
+}
+
+const Definition *
+SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprView &targetExpr,
+                                                                 const LocalMap &valueLocals) {
+  if (!hasHirPublishedFacts()) {
+    return nullptr;
+  }
+
+  auto requirePublishedSumMetadata = [&](const Definition &sumDef,
+                                         const HirExprView &sourceExpr) -> const Definition * {
+    if (findHirSumTypeMetadata(sumDef.fullPath) == nullptr) {
+      error = "missing semantic-product sum metadata for pick target: " +
+              describePickTargetName(sourceExpr);
+      return nullptr;
+    }
+    return &sumDef;
+  };
+
+  auto resolveHirTypeText = [&](const std::string &typeText, auto typeTextId) {
+    std::string resolvedTypeText;
+    if (typeTextId != InvalidSymbolId) {
+      resolvedTypeText = std::string(hirString(typeTextId));
+    }
+    if (resolvedTypeText.empty()) {
+      resolvedTypeText = typeText;
+    }
+    return trimTemplateTypeText(resolvedTypeText);
+  };
+
+  if (targetExpr.kind() == Expr::Kind::Name) {
+    std::string bindingTypeText;
+    findHirBindingFactTypeText(targetExpr, bindingTypeText);
+    if (bindingTypeText.empty()) {
+      if (valueLocals.find(targetExpr.name()) != valueLocals.end()) {
+        error = "missing semantic-product pick target binding fact: " +
+                describePickTargetName(targetExpr);
+      }
+      return nullptr;
+    }
+    const Definition *semanticSumDef =
+        resolveSumDefinitionForTypeText(bindingTypeText, function.name);
+    if (semanticSumDef == nullptr) {
+      error = "semantic-product pick target binding type is not a sum: " +
+              describePickTargetName(targetExpr);
+      return nullptr;
+    }
+    auto localIt = valueLocals.find(targetExpr.name());
+    if (localIt != valueLocals.end()) {
+      const Definition *localSumDef = resolveSumDefinitionForLocalInfo(localIt->second);
+      if (localSumDef != nullptr && localSumDef->fullPath != semanticSumDef->fullPath) {
+        error = "stale semantic-product pick target binding type: " +
+                describePickTargetName(targetExpr);
         return nullptr;
       }
-
-      auto requirePublishedSumMetadata = [&](const Definition &sumDef,
-                                             const Expr &sourceExpr) -> const Definition * {
-        if (findHirSumTypeMetadata(sumDef.fullPath) == nullptr) {
-          error = "missing semantic-product sum metadata for pick target: " +
-                  describePickTargetName(sourceExpr);
-          return nullptr;
-        }
-        return &sumDef;
-      };
-
-      auto resolveHirTypeText = [&](const std::string &typeText, auto typeTextId) {
-        std::string resolvedTypeText;
-        if (typeTextId != InvalidSymbolId) {
-          resolvedTypeText = std::string(hirString(typeTextId));
-        }
-        if (resolvedTypeText.empty()) {
-          resolvedTypeText = typeText;
-        }
-        return trimTemplateTypeText(resolvedTypeText);
-      };
-
-      if (targetExpr.kind() == Expr::Kind::Name) {
-        std::string bindingTypeText;
-        findHirBindingFactTypeText(targetExpr, bindingTypeText);
-        if (bindingTypeText.empty()) {
-          if (valueLocals.find(targetExpr.name()) != valueLocals.end()) {
-            error = "missing semantic-product pick target binding fact: " +
-                    describePickTargetName(targetExpr);
-          }
-          return nullptr;
-        }
-        const Definition *semanticSumDef =
-            resolveSumDefinitionForTypeText(bindingTypeText, function.name);
-        if (semanticSumDef == nullptr) {
-          error = "semantic-product pick target binding type is not a sum: " +
-                  describePickTargetName(targetExpr);
-          return nullptr;
-        }
-        auto localIt = valueLocals.find(targetExpr.name());
-        if (localIt != valueLocals.end()) {
-          const Definition *localSumDef = resolveSumDefinitionForLocalInfo(localIt->second);
-          if (localSumDef != nullptr && localSumDef->fullPath != semanticSumDef->fullPath) {
-            error = "stale semantic-product pick target binding type: " +
-                    describePickTargetName(targetExpr);
-            return nullptr;
-          }
-        }
-        return requirePublishedSumMetadata(*semanticSumDef, targetExpr);
-      }
-
-      if (targetExpr.kind() == Expr::Kind::Call) {
-        if (!targetExpr.isMethodCall) {
-          if (const Definition *constructorSum =
-                  resolveSumDefinitionForTypeText(targetExpr.name(), targetExpr.namespacePrefix());
-              constructorSum != nullptr) {
-            return requirePublishedSumMetadata(*constructorSum, targetExpr);
-          }
-        }
-        if (targetExpr.semanticNodeId != 0) {
-          const SemanticProgramQueryFact *queryFact = findHirQueryFact(targetExpr);
-          if (queryFact == nullptr) {
-            error = "missing semantic-product pick target query fact: " +
-                    describePickTargetName(targetExpr);
-            return nullptr;
-          }
-          std::string queryTypeText =
-              resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
-          if (queryTypeText.empty()) {
-            queryTypeText =
-                resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
-          }
-          if (queryTypeText.empty()) {
-            error = "incomplete semantic-product pick target query fact: " +
-                    describePickTargetName(targetExpr);
-            return nullptr;
-          }
-          const Definition *querySumDef =
-              resolveSumDefinitionForTypeText(queryTypeText, function.name);
-          if (querySumDef == nullptr) {
-            error = "semantic-product pick target query type is not a sum: " +
-                    describePickTargetName(targetExpr);
-            return nullptr;
-          }
-          const std::string queryTargetPath = std::string(hirString(queryFact->resolvedPathId));
-          if (!queryTargetPath.empty()) {
-            const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(queryTargetPath);
-            const std::string returnTypeText =
-                returnFact != nullptr
-                    ? resolveHirTypeText(returnFact->bindingTypeText, returnFact->bindingTypeTextId)
-                    : std::string{};
-            if (!returnTypeText.empty()) {
-              const Definition *returnSumDef =
-                  resolveSumDefinitionForTypeText(returnTypeText, function.name);
-              if (returnSumDef != nullptr &&
-                  returnSumDef->fullPath != querySumDef->fullPath) {
-                error = "stale semantic-product pick target query type: " +
-                        describePickTargetName(targetExpr);
-                return nullptr;
-              }
-            }
-          }
-          return requirePublishedSumMetadata(*querySumDef, targetExpr);
-        }
-      }
-
-      return nullptr;
     }
+    return requirePublishedSumMetadata(*semanticSumDef, targetExpr);
+  }
 
-    const Definition * SumHelpersContext::resolvePickTargetSumDefinition(const Expr &targetExpr, const LocalMap &valueLocals) {
-      if (const Definition *semanticSumDef =
-              resolveSemanticProductPickTargetSumDefinition(targetExpr, valueLocals);
-          semanticSumDef != nullptr || !error.empty()) {
-        return semanticSumDef;
+  if (targetExpr.kind() == Expr::Kind::Call) {
+    if (!targetExpr.isMethodCall) {
+      if (const Definition *constructorSum =
+              resolveSumDefinitionForTypeText(targetExpr.name(), targetExpr.namespacePrefix());
+          constructorSum != nullptr) {
+        return requirePublishedSumMetadata(*constructorSum, targetExpr);
       }
-      if (targetExpr.kind() == Expr::Kind::Name) {
-        auto localIt = valueLocals.find(targetExpr.name());
-        if (localIt != valueLocals.end()) {
-          return resolveSumDefinitionForLocalInfo(localIt->second);
+    }
+    if (targetExpr.semanticNodeId != 0) {
+      const SemanticProgramQueryFact *queryFact = findHirQueryFact(targetExpr);
+      if (queryFact == nullptr) {
+        error = "missing semantic-product pick target query fact: " +
+                describePickTargetName(targetExpr);
+        return nullptr;
+      }
+      std::string queryTypeText =
+          resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      if (queryTypeText.empty()) {
+        queryTypeText = resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
+      }
+      if (queryTypeText.empty()) {
+        error = "incomplete semantic-product pick target query fact: " +
+                describePickTargetName(targetExpr);
+        return nullptr;
+      }
+      const Definition *querySumDef = resolveSumDefinitionForTypeText(queryTypeText, function.name);
+      if (querySumDef == nullptr) {
+        error = "semantic-product pick target query type is not a sum: " +
+                describePickTargetName(targetExpr);
+        return nullptr;
+      }
+      const std::string queryTargetPath = std::string(hirString(queryFact->resolvedPathId));
+      if (!queryTargetPath.empty()) {
+        const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(queryTargetPath);
+        const std::string returnTypeText =
+            returnFact != nullptr
+                ? resolveHirTypeText(returnFact->bindingTypeText, returnFact->bindingTypeTextId)
+                : std::string{};
+        if (!returnTypeText.empty()) {
+          const Definition *returnSumDef =
+              resolveSumDefinitionForTypeText(returnTypeText, function.name);
+          if (returnSumDef != nullptr && returnSumDef->fullPath != querySumDef->fullPath) {
+            error = "stale semantic-product pick target query type: " +
+                    describePickTargetName(targetExpr);
+            return nullptr;
+          }
         }
       }
-      if (targetExpr.kind() == Expr::Kind::Call && !targetExpr.isMethodCall) {
-        return resolveSumDefinitionForTypeText(targetExpr.name(), targetExpr.namespacePrefix());
-      }
-      return nullptr;
+      return requirePublishedSumMetadata(*querySumDef, targetExpr);
     }
+  }
+
+  return nullptr;
+}
+
+const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExprView &targetExpr,
+                                                                    const LocalMap &valueLocals) {
+  if (const Definition *semanticSumDef =
+          resolveSemanticProductPickTargetSumDefinition(targetExpr, valueLocals);
+      semanticSumDef != nullptr || !error.empty()) {
+    return semanticSumDef;
+  }
+  if (targetExpr.kind() == Expr::Kind::Name) {
+    auto localIt = valueLocals.find(targetExpr.name());
+    if (localIt != valueLocals.end()) {
+      return resolveSumDefinitionForLocalInfo(localIt->second);
+    }
+  }
+  if (targetExpr.kind() == Expr::Kind::Call && !targetExpr.isMethodCall) {
+    return resolveSumDefinitionForTypeText(targetExpr.name(), targetExpr.namespacePrefix());
+  }
+  return nullptr;
+}
 
     void SumHelpersContext::emitLoadSumSlotIndirect(int32_t sumPtrLocal, int32_t slotOffset) {
       function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(sumPtrLocal)});
@@ -374,19 +372,19 @@ namespace primec::ir_lowerer {
           function.instructions.push_back({IrOpcode::AddI64, 0});
           function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
           if (const Definition *moveHelper = findSumPayloadMoveHelper(payloadInfo.structPath)) {
-            if (!ir_lowerer::emitMoveHelperFromPtrs(destPtrLocal,
-                                                    srcPtrLocal,
-                                                    payloadInfo.structPath,
-                                                    moveHelper,
-                                                    valueLocals,
-                                                    [&](const Expr &callExpr,
-                                                        const Definition &callee,
-                                                        const LocalMap &callLocals,
-                                                        bool requireValue) {
-                                                      return emitInlineDefinitionCall(
-                                                          callExpr, callee, callLocals, requireValue);
-                                                    },
-                                                    error)) {
+            if (!ir_lowerer::emitMoveHelperFromPtrs(
+                    destPtrLocal,
+                    srcPtrLocal,
+                    payloadInfo.structPath,
+                    moveHelper,
+                    valueLocals,
+                    [&](const HirExprView &callExpr,
+                        const Definition &callee,
+                        const LocalMap &callLocals,
+                        bool requireValue) {
+                      return emitInlineDefinitionCall(callExpr, callee, callLocals, requireValue);
+                    },
+                    error)) {
               return false;
             }
           } else if (!emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, payloadInfo.slotCount)) {
@@ -407,10 +405,10 @@ namespace primec::ir_lowerer {
     }
 
     bool SumHelpersContext::tryEmitLoweredSumMoveIntoLocal(int32_t baseLocal,
-            const Definition &sumDef,
-            const Expr &initializer,
-            const LocalMap &valueLocals,
-            bool &emittedOut) {
+                                                           const Definition &sumDef,
+                                                           const HirExprView &initializer,
+                                                           const LocalMap &valueLocals,
+                                                           bool &emittedOut) {
       emittedOut = false;
       if (initializer.kind() != Expr::Kind::Call || initializer.isMethodCall ||
           initializer.isFieldAccess || !isSimpleCallName(initializer, "move") ||
@@ -442,7 +440,8 @@ namespace primec::ir_lowerer {
       return true;
     }
 
-    bool SumHelpersContext::isMutableLocalExpr(const Expr &candidate, const LocalMap &localsIn) {
+    bool SumHelpersContext::isMutableLocalExpr(const HirExprView &candidate,
+                                               const LocalMap &localsIn) {
       if (candidate.kind() != Expr::Kind::Name) {
         return false;
       }
@@ -503,7 +502,7 @@ namespace primec::ir_lowerer {
 
     bool SumHelpersContext::bindPickPayload(const Definition &sumDef,
                                             const SumVariant &variant,
-                                            const Expr &binderExpr,
+                                            const HirExprView &binderExpr,
                                             int32_t sumPtrLocal,
                                             LocalMap &branchLocals,
                                             bool isMutable,
@@ -535,7 +534,7 @@ namespace primec::ir_lowerer {
     // Whether the subject of a `pick` is a value nobody else owns: a constructor, or a call (a method call
     // included) of a definition that returns a value rather than a reference or pointer. A name, a field, an
     // element and anything unresolved is a place that keeps owning its value.
-    bool SumHelpersContext::isOwnedTemporaryPickSubject(const Expr &subject,
+    bool SumHelpersContext::isOwnedTemporaryPickSubject(const HirExprView &subject,
                                                         const LocalMap &valueLocals) {
       if (!returnEmitStage.isTemporaryStructCopySource(subject, valueLocals) ||
           isSimpleCallName(subject, "move") || isSimpleCallName(subject, "borrow")) {
@@ -572,7 +571,7 @@ namespace primec::ir_lowerer {
     }
 
     // The drop flag of the sum local a `pick` reads, or -1 when the subject is not an owning local.
-    int32_t SumHelpersContext::pickSubjectDropFlagLocal(const Expr &subject,
+    int32_t SumHelpersContext::pickSubjectDropFlagLocal(const HirExprView &subject,
                                                         const LocalMap &valueLocals) {
       if (subject.kind() != Expr::Kind::Name) {
         return -1;
@@ -584,7 +583,7 @@ namespace primec::ir_lowerer {
     // A `pick` on a temporary owns it: the sum at `sumPtrLocal` gets a drop flag and a scope of its own, so its
     // active payload is destroyed when the `pick` ends or a `return` in an arm leaves the function, unless the arm
     // moved the payload out (docs/spec/value-lifecycle.md). Returns whether a scope was opened.
-    bool SumHelpersContext::beginOwnedPickSubjectScope(const Expr &subject,
+    bool SumHelpersContext::beginOwnedPickSubjectScope(const HirExprView &subject,
                                                        const Definition &sumDef,
                                                        int32_t sumPtrLocal,
                                                        const LocalMap &valueLocals,
@@ -612,7 +611,7 @@ namespace primec::ir_lowerer {
       returnEmitStage.popFileScope();
     }
 
-    bool SumHelpersContext::isPickCall(const Expr &candidate) {
+    bool SumHelpersContext::isPickCall(const HirExprView &candidate) {
       return candidate.kind() == Expr::Kind::Call && !candidate.isBinding &&
              !candidate.isMethodCall && !candidate.isFieldAccess &&
              (isSimpleCallName(candidate, "pick") ||
@@ -621,23 +620,23 @@ namespace primec::ir_lowerer {
              candidate.templateArgs().empty() && !hasNamedArguments(candidate.argNames());
     }
 
-    bool SumHelpersContext::isPickArmEnvelopeBase(const Expr &candidate) {
+    bool SumHelpersContext::isPickArmEnvelopeBase(const HirExprView &candidate) {
       return candidate.kind() == Expr::Kind::Call && !candidate.isBinding &&
              !candidate.isMethodCall && !candidate.isFieldAccess && candidate.hasBodyArguments &&
              !candidate.name().empty() && candidate.templateArgs().empty() &&
              !hasNamedArguments(candidate.argNames());
     }
 
-    bool SumHelpersContext::isPayloadPickArmEnvelope(const Expr &candidate) {
+    bool SumHelpersContext::isPayloadPickArmEnvelope(const HirExprView &candidate) {
       return isPickArmEnvelopeBase(candidate) && candidate.args().size() == 1 &&
              candidate.args().front().kind() == Expr::Kind::Name;
     }
 
-    bool SumHelpersContext::isUnitCallPickArmEnvelope(const Expr &candidate) {
+    bool SumHelpersContext::isUnitCallPickArmEnvelope(const HirExprView &candidate) {
       return isPickArmEnvelopeBase(candidate) && candidate.args().empty();
     }
 
-    bool SumHelpersContext::isUnitBindingPickArmEnvelope(const Expr &candidate) {
+    bool SumHelpersContext::isUnitBindingPickArmEnvelope(const HirExprView &candidate) {
       return candidate.kind() == Expr::Kind::Call && candidate.isBinding &&
              !candidate.isMethodCall && !candidate.isFieldAccess && !candidate.name().empty() &&
              candidate.transforms().empty() && candidate.templateArgs().empty() &&
@@ -646,13 +645,13 @@ namespace primec::ir_lowerer {
              !candidate.argNames().front().has_value();
     }
 
-    bool SumHelpersContext::isSupportedPickArmEnvelope(const Expr &candidate) {
+    bool SumHelpersContext::isSupportedPickArmEnvelope(const HirExprView &candidate) {
       return isPayloadPickArmEnvelope(candidate) ||
              isUnitCallPickArmEnvelope(candidate) ||
              isUnitBindingPickArmEnvelope(candidate);
     }
 
-    std::vector<const Expr *> SumHelpersContext::pickArmBodyExprs(const Expr &arm) {
+    std::vector<const Expr *> SumHelpersContext::pickArmBodyExprs(const HirExprView &arm) {
       std::vector<const Expr *> out;
       if (isPayloadPickArmEnvelope(arm) || isUnitCallPickArmEnvelope(arm)) {
         out.reserve(arm.bodyArguments().size());
@@ -677,7 +676,7 @@ namespace primec::ir_lowerer {
       return out;
     }
 
-    const Expr * SumHelpersContext::findPickArmValueExpr(const Expr &arm) {
+    const Expr *SumHelpersContext::findPickArmValueExpr(const HirExprView &arm) {
       const Expr *valueExpr = nullptr;
       bool sawReturn = false;
       for (const Expr *bodyExprPtr : pickArmBodyExprs(arm)) {
@@ -700,7 +699,8 @@ namespace primec::ir_lowerer {
       return valueExpr;
     }
 
-    const SumVariant * SumHelpersContext::resolvePickArmVariant(const Definition &sumDef, const Expr &arm) {
+    const SumVariant *SumHelpersContext::resolvePickArmVariant(const Definition &sumDef,
+                                                               const HirExprView &arm) {
       const SumVariant *variant = findSumVariantByName(sumDef, arm.name());
       if (variant == nullptr) {
         error = "native backend unknown pick variant on " + sumDef.fullPath + ": " + arm.name();
@@ -709,7 +709,9 @@ namespace primec::ir_lowerer {
       return variant;
     }
 
-    bool SumHelpersContext::emitPickArmPrefixStatements(const Expr &arm, const Expr *valueExpr, LocalMap &branchLocals) {
+    bool SumHelpersContext::emitPickArmPrefixStatements(const HirExprView &arm,
+                                                        const Expr *valueExpr,
+                                                        LocalMap &branchLocals) {
       for (const Expr *bodyExprPtr : pickArmBodyExprs(arm)) {
         const Expr &bodyExpr = *bodyExprPtr;
         if (isReturnCall(bodyExpr) && bodyExpr.args().size() == 1 &&
@@ -727,7 +729,7 @@ namespace primec::ir_lowerer {
     }
 
     std::optional<bool> SumHelpersContext::resolveSemanticProductPickAggregateResultStructPath(
-        const Expr &valueExpr,
+        const HirExprView &valueExpr,
         const Definition &sumDef,
         const SumVariant &variant,
         std::string &structPathOut,
@@ -813,7 +815,7 @@ namespace primec::ir_lowerer {
       return false;
     }
 
-    bool SumHelpersContext::inferPickAggregateResult(const Expr &expr,
+    bool SumHelpersContext::inferPickAggregateResult(const HirExprView &expr,
                                                      const Definition &sumDef,
                                                      const LocalMap &valueLocals,
                                                      std::string &structPathOut,
@@ -898,7 +900,8 @@ namespace primec::ir_lowerer {
       return true;
     }
 
-    LoweredSumPickEmitResult SumHelpersContext::tryEmitPickExpr(const Expr &expr, const LocalMap &valueLocals) {
+    LoweredSumPickEmitResult SumHelpersContext::tryEmitPickExpr(const HirExprView &expr,
+                                                                const LocalMap &valueLocals) {
       if (!isPickCall(expr)) {
         return LoweredSumPickEmitResult::NotMatched;
       }

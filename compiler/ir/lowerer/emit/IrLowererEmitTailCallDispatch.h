@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -25,7 +26,7 @@ struct TailCallServices {
   const bool &hasEntryArgs;
   const std::string &entryArgsName;
   const ExprLocalsPredicateFn &isEntryArgsName;
-  const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+  const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       &resolveStringTableTarget;
   const std::vector<std::string> &stringTable;
   const bool &allowDynamicStrings;
@@ -37,7 +38,8 @@ struct TailCallServices {
 // key-value helper rewrites, the soa storage metadata, builtin vector indexing, vector metadata helpers, inline
 // definition calls and the native builtin calls. Returns no value when none applies (the call falls through to the
 // operator and statement paths), true when it emitted the call and false when emitting failed (`error` set).
-std::optional<bool>
-emitCallTailDispatch(const Expr &expr, const LocalMap &localsIn, const TailCallServices &services);
+std::optional<bool> emitCallTailDispatch(const HirExprView &expr,
+                                         const LocalMap &localsIn,
+                                         const TailCallServices &services);
 
 } // namespace primec::ir_lowerer

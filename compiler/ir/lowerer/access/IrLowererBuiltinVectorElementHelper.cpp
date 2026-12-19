@@ -1,4 +1,5 @@
 #include "access/IrLowererBuiltinVectorElementHelper.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -8,7 +9,7 @@
 namespace primec::ir_lowerer {
 
 bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
-                                      const Expr &callExpr,
+                                      const HirExprView &callExpr,
                                       const Definition &callee,
                                       const LocalMap &locals) {
   if (callExpr.args().size() != 2) {

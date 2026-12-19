@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -32,12 +33,12 @@ namespace primec::ir_lowerer {
 struct StatementHelpers {
   const ReturnedArrayHoistInput &returnedArrayHoistInput;
   const ScopeCleanupServices &scopeCleanupServices;
-  std::function<bool(const Expr &, const LocalMap &)> emitScopedValueExpr;
-  std::function<bool(const Expr &, const LocalMap &)> isPlaceInStatementVectorTemporary;
-  std::function<std::string(const Expr &, const LocalMap &)> discardedTemporaryStructPath;
-  std::function<std::string(const Expr &, const LocalMap &)> discardedTemporarySumPath;
+  std::function<bool(const HirExprView &, const LocalMap &)> emitScopedValueExpr;
+  std::function<bool(const HirExprView &, const LocalMap &)> isPlaceInStatementVectorTemporary;
+  std::function<std::string(const HirExprView &, const LocalMap &)> discardedTemporaryStructPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> discardedTemporarySumPath;
   std::function<bool(const LowerSetupStageState::DropEntry &)> emitBuiltinVectorDrop;
-  std::function<bool(const Expr &, const LocalMap &, int32_t, int32_t, const std::string &)>
+  std::function<bool(const HirExprView &, const LocalMap &, int32_t, int32_t, const std::string &)>
       emitBuiltinVectorSlotInit;
   std::function<bool(int32_t, int32_t, const std::string &, const std::string &, const LocalMap &)>
       emitPushedVectorCopy;
@@ -94,7 +95,7 @@ struct StatementServices {
   const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo;
   const ExprLocalsValueKindFn &inferExprKind;
   const ExprLocalsValueKindFn &inferArrayElementKind;
-  const std::function<const Definition *(const Expr &, const LocalMap &)>
+  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinition;
   const ExprStringFn &resolveExprPath;
   const ExprLocalsPredicateFn &isEntryArgsName;
@@ -127,11 +128,15 @@ struct StatementServices {
 
   const ReturnedArrayHoistInput &returnedArrayHoistInput;
   const ScopeCleanupServices &scopeCleanupServices;
-  const std::function<bool(const Expr &, const LocalMap &)> &isPlaceInStatementVectorTemporary;
-  const std::function<std::string(const Expr &, const LocalMap &)> &discardedTemporaryStructPath;
-  const std::function<std::string(const Expr &, const LocalMap &)> &discardedTemporarySumPath;
+  const std::function<bool(const HirExprView &, const LocalMap &)>
+      &isPlaceInStatementVectorTemporary;
+  const std::function<std::string(const HirExprView &, const LocalMap &)>
+      &discardedTemporaryStructPath;
+  const std::function<std::string(const HirExprView &, const LocalMap &)>
+      &discardedTemporarySumPath;
   const std::function<bool(const LowerSetupStageState::DropEntry &)> &emitBuiltinVectorDrop;
-  const std::function<bool(const Expr &, const LocalMap &, int32_t, int32_t, const std::string &)>
+  const std::function<bool(
+      const HirExprView &, const LocalMap &, int32_t, int32_t, const std::string &)>
       &emitBuiltinVectorSlotInit;
   const std::function<bool(
       int32_t, int32_t, const std::string &, const std::string &, const LocalMap &)>

@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
+#include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutStruct.h"
 
 namespace primec::ir_lowerer {
@@ -18,8 +19,8 @@ CLayoutSlotLayout cLayoutSlotLayoutOfContext(ConversionsAndCallsOperatorContext 
 // The path of the struct an element of `collectionTarget` holds: what a vector or array local records for its
 // elements, else what the assigned value says.
 static std::string elementStructOf(ConversionsAndCallsOperatorContext &context,
-                                   const Expr &collectionTarget,
-                                   const Expr &rhsExpr) {
+                                   const HirExprView &collectionTarget,
+                                   const HirExprView &rhsExpr) {
   if (collectionTarget.kind() == Expr::Kind::Name) {
     if (const auto localIt = context.localsIn.find(collectionTarget.name());
         localIt != context.localsIn.end()) {
@@ -35,8 +36,8 @@ static std::string elementStructOf(ConversionsAndCallsOperatorContext &context,
 }
 
 bool emitInlineStructElementAssign(ConversionsAndCallsOperatorContext &context,
-                                   const Expr &rhsExpr,
-                                   const Expr &collectionTarget,
+                                   const HirExprView &rhsExpr,
+                                   const HirExprView &collectionTarget,
                                    int32_t slotCount,
                                    int32_t destPtrLocal) {
   std::vector<IrInstruction> &instructions = context.instructions;

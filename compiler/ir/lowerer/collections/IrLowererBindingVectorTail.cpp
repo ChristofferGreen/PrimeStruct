@@ -1,4 +1,5 @@
 #include "collections/IrLowererBindingVectorTail.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 
@@ -8,9 +9,9 @@
 
 namespace primec::ir_lowerer {
 
-bool lowerBuiltinVectorBindingTail(const Expr &stmt,
-                                   const Expr &init,
-                                   const Expr &bindingTypeExpr,
+bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
+                                   const HirExprView &init,
+                                   const HirExprView &bindingTypeExpr,
                                    LocalInfo &info,
                                    const LocalMap &locals,
                                    bool initMakesFreshVector,

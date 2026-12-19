@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -49,8 +50,8 @@ struct StructInitializerServices {
 //  - `info.structTypeName` becomes the constructed struct's path when the declared name is its short spelling, and the
 //    binding's own vector backing type when the initializer constructs a vector;
 //  - an initializer whose struct differs from the binding's type is an error (`error` is set, false returned).
-bool resolveStructInitializerSurface(const Expr &stmt,
-                                     const Expr &init,
+bool resolveStructInitializerSurface(const HirExprView &stmt,
+                                     const HirExprView &init,
                                      std::string initStruct,
                                      const StructInitializerServices &services,
                                      const Definition *&initCallee,

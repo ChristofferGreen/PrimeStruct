@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructTypeHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <memory>
@@ -906,12 +907,12 @@ StructLayoutResolutionAdapters makeStructLayoutResolutionAdaptersWithOwnedSlotSt
 
 ExprLocalInfoVisitorFn makeApplyStructValueInfoFromBinding(
     const ResolveStructTypeNameFn &resolveStructTypeName) {
-  return [resolveStructTypeName](const Expr &expr, LocalInfo &info) {
+  return [resolveStructTypeName](const HirExprView &expr, LocalInfo &info) {
     applyStructValueInfoFromBinding(expr, resolveStructTypeName, info);
   };
 }
 
-void applyStructValueInfoFromBinding(const Expr &expr,
+void applyStructValueInfoFromBinding(const HirExprView &expr,
                                      const ResolveStructTypeNameFn &resolveStructTypeName,
                                      LocalInfo &info) {
   applyUninitializedVectorSlotElementPath(expr, resolveStructTypeName, info);
@@ -986,8 +987,10 @@ std::string inferStructReturnPathFromDefinition(
     const Definition &def,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ExprStringFn &inferStructExprPath) {
-  std::function<std::string(const Expr &, const std::unordered_map<std::string, std::string> &)> inferValueStructPath;
-  auto inferBindingStructPath = [&](const Expr &bindingExpr,
+  std::function<std::string(const HirExprView &,
+                            const std::unordered_map<std::string, std::string> &)>
+      inferValueStructPath;
+  auto inferBindingStructPath = [&](const HirExprView &bindingExpr,
                                     const std::unordered_map<std::string, std::string>
                                         &knownBindings) {
     for (const auto &transform : bindingExpr.transforms()) {
@@ -1030,7 +1033,7 @@ std::string inferStructReturnPathFromDefinition(
     return inferStructExprPath(initializer);
   };
   inferValueStructPath =
-      [&](const Expr &valueExpr,
+      [&](const HirExprView &valueExpr,
           const std::unordered_map<std::string, std::string> &knownBindings) -> std::string {
     if (valueExpr.kind() == Expr::Kind::Name) {
       auto bindingIt = knownBindings.find(valueExpr.name());
@@ -1048,13 +1051,13 @@ std::string inferStructReturnPathFromDefinition(
     if (isIfCall(valueExpr) && valueExpr.args().size() == 3) {
       const Expr *thenValue = getEnvelopeValueExpr(valueExpr.args()[1], true);
       const Expr *elseValue = getEnvelopeValueExpr(valueExpr.args()[2], true);
-      const std::string thenStruct =
-          inferValueStructPath(thenValue ? *thenValue : valueExpr.args()[1], knownBindings);
+      const std::string thenStruct = inferValueStructPath(
+          thenValue ? *thenValue : valueExpr.args()[1].asExpr(), knownBindings);
       if (thenStruct.empty()) {
         return {};
       }
-      const std::string elseStruct =
-          inferValueStructPath(elseValue ? *elseValue : valueExpr.args()[2], knownBindings);
+      const std::string elseStruct = inferValueStructPath(
+          elseValue ? *elseValue : valueExpr.args()[2].asExpr(), knownBindings);
       return thenStruct == elseStruct ? thenStruct : std::string{};
     }
     if (const Expr *innerValue = getEnvelopeValueExpr(valueExpr, false)) {
@@ -1139,7 +1142,7 @@ std::string inferStructReturnPathFromDefinition(
 }
 
 std::string inferStructPathFromCallTarget(
-    const Expr &expr,
+    const HirExprView &expr,
     const ExprStringFn &resolveExprPath,
     const IsKnownStructPathFn &isKnownStructPath,
     const InferDefinitionStructReturnPathFn &inferDefinitionStructReturnPath) {

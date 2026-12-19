@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnStatement.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "statements/IrLowererStatementContext.h"
 #include "core/IrLowererSharedTypes.h"
@@ -27,9 +28,9 @@ namespace {
 class ReturnStatementEmitter {
 public:
   ReturnStatementEmitter(const StatementServices &services,
-                         const Expr &returnStmt,
+                         const HirExprView &returnStmt,
                          LocalMap &locals)
-      : s(services), stmt(returnStmt), localsIn(locals), emittedReturnStmt(&returnStmt),
+      : s(services), stmt(returnStmt), localsIn(locals), emittedReturnStmt(&returnStmt.asExpr()),
         emittedReturnLocals(&locals) {
     declaredReturnDef = declaredReturnDefinition(s);
     const std::string declaredReturnBase =
@@ -172,11 +173,11 @@ private:
   }
 
   // An integer value that is not sum storage is a packed Result.
-  bool returnValueIsPackedResult(const Expr &valueExpr) {
+  bool returnValueIsPackedResult(const HirExprView &valueExpr) {
     return ir_lowerer::isPackedResultReturnValue(
         valueExpr,
         localsIn,
-        [&](const Expr &e) { return s.resolveDefinitionCall(e); },
+        [&](const HirExprView &e) { return s.resolveDefinitionCall(e); },
         [&](const Definition &d) {
           return s.sumHelpers.declaredStdlibResultSumReturn(d) != nullptr;
         },
@@ -194,7 +195,7 @@ private:
           localsIn,
           returnSumDef,
           returnsStdlibResultSum,
-          [this](const Expr &valueExpr) { return returnValueIsPackedResult(valueExpr); },
+          [this](const HirExprView &valueExpr) { return returnValueIsPackedResult(valueExpr); },
           [this](int32_t ptrLocal, int32_t totalSlots) {
             return emitReturnSumStorage(ptrLocal, totalSlots);
           },
@@ -238,7 +239,7 @@ private:
         returnsStdlibResultSum ? std::optional<ResultReturnInfo>{} : s.currentReturnResult,
         s.returnsVoid,
         s.sawReturn,
-        [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
           // `return(borrow_of(slot))` in a definition that returns a `Reference<T>` hands the reference on: the
           // address the callee yields stays an address (ReferenceCallAddressScope).
           std::optional<ir_lowerer::ReferenceCallAddressScope> addressScope;
@@ -253,22 +254,22 @@ private:
           }
           return s.emitExpr(valueExpr, valueLocals);
         },
-        [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
           return s.inferExprKind(valueExpr, valueLocals);
         },
         ir_lowerer::makeResolveResultExprInfoFromLocals(
-            [&](const Expr &callExpr, const LocalMap &callLocals) {
+            [&](const HirExprView &callExpr, const LocalMap &callLocals) {
               return s.resolveMethodCallDefinition(callExpr, callLocals);
             },
-            [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
+            [&](const HirExprView &callExpr) { return s.resolveDefinitionCall(callExpr); },
             [&](const std::string &definitionPath, ReturnInfo &returnInfoOut) {
               return s.getReturnInfo && s.getReturnInfo(definitionPath, returnInfoOut);
             },
-            [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+            [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
               return s.inferExprKind(valueExpr, valueLocals);
             },
             &s.error),
-        [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
           return s.inferArrayElementKind(valueExpr, valueLocals);
         },
         [&]() { s.emitFileScopeCleanupAll(); },
@@ -301,7 +302,7 @@ private:
 } // namespace
 
 std::optional<bool>
-tryLowerReturnStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryLowerReturnStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (!isReturnCall(stmt)) {
     return std::nullopt;
   }

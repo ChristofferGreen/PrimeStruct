@@ -74,20 +74,20 @@ TEST_CASE("ir lowerer statement binding helper tolerates missing parameter callb
   primec::ir_lowerer::LocalInfo info;
   info.index = 9;
   std::string error;
-  CHECK(primec::ir_lowerer::inferCallParameterLocalInfo(
-      param,
-      {},
-      primec::ExprPredicateFn{},
-      primec::ir_lowerer::BindingKindFn{},
-      primec::ir_lowerer::BindingValueKindFn{},
-      primec::ir_lowerer::ExprLocalsValueKindFn{},
-      primec::ExprPredicateFn{},
-      primec::ir_lowerer::ExprLocalInfoVisitorFn{},
-      primec::ir_lowerer::ExprLocalInfoVisitorFn{},
-      primec::ir_lowerer::ExprLocalInfoVisitorFn{},
-      primec::ExprPredicateFn{},
-      info,
-      error));
+  CHECK(
+      primec::ir_lowerer::inferCallParameterLocalInfo(param,
+                                                      {},
+                                                      primec::ir_lowerer::ExprPredicateFn{},
+                                                      primec::ir_lowerer::BindingKindFn{},
+                                                      primec::ir_lowerer::BindingValueKindFn{},
+                                                      primec::ir_lowerer::ExprLocalsValueKindFn{},
+                                                      primec::ir_lowerer::ExprPredicateFn{},
+                                                      primec::ir_lowerer::ExprLocalInfoVisitorFn{},
+                                                      primec::ir_lowerer::ExprLocalInfoVisitorFn{},
+                                                      primec::ir_lowerer::ExprLocalInfoVisitorFn{},
+                                                      primec::ir_lowerer::ExprPredicateFn{},
+                                                      info,
+                                                      error));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);

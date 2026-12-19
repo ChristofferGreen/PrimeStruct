@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -16,15 +17,16 @@ enum class OperatorPowAbsSignEmitResult { Handled, NotHandled, Error };
 
 using CombinePowAbsSignNumericKindsFn = std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 
-OperatorPowAbsSignEmitResult emitPowAbsSignOperatorExpr(const Expr &expr,
-                                                        const LocalMap &localsIn,
-                                                        bool hasMathImport,
-                                                        const ExprLocalsPredicateFn &emitExpr,
-                                                        const ExprLocalsValueKindFn &inferExprKind,
-                                                        const CombinePowAbsSignNumericKindsFn &combineNumericKinds,
-                                                        const Int32ProviderFn &allocTempLocal,
-                                                        const ActionFn &emitPowNegativeExponent,
-                                                        std::vector<IrInstruction> &instructions,
-                                                        std::string &error);
+OperatorPowAbsSignEmitResult
+emitPowAbsSignOperatorExpr(const HirExprView &expr,
+                           const LocalMap &localsIn,
+                           bool hasMathImport,
+                           const ExprLocalsPredicateFn &emitExpr,
+                           const ExprLocalsValueKindFn &inferExprKind,
+                           const CombinePowAbsSignNumericKindsFn &combineNumericKinds,
+                           const Int32ProviderFn &allocTempLocal,
+                           const ActionFn &emitPowNegativeExponent,
+                           std::vector<IrInstruction> &instructions,
+                           std::string &error);
 
 } // namespace primec::ir_lowerer

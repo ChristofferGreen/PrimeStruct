@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -27,11 +28,11 @@ struct ReturnPrepServices {
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopySlots;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopyFromPtrs;
   std::function<int32_t()> allocTempLocal;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
-  std::function<bool(const Expr &, const LocalMap &)> emitExpr;
-  std::function<bool(const Expr &, const LocalMap &)> isTemporaryStructCopySource;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
+  std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructCopySource;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
 };
 
 // The statement and locals a `return` is emitted with when its value was replaced by a hidden local: the copy
@@ -44,7 +45,7 @@ struct ReturnRewrite {
 // A local whose value a `return` hands to the caller (returned itself, wrapped by Result.ok or a variant helper, or
 // as an if branch's value) must not be destroyed by its scope: this clears its drop flag. Anything only read (a
 // field, an operand, a borrowed argument) or copied stays owned here.
-void releaseReturnedLocals(const Expr &returnedExpr,
+void releaseReturnedLocals(const HirExprView &returnedExpr,
                            LocalMap &locals,
                            std::vector<IrInstruction> &instructions,
                            SumHelpersContext &sumHelpers);
@@ -52,7 +53,7 @@ void releaseReturnedLocals(const Expr &returnedExpr,
 // `return(holder.values)` of a builtin vector that a place owns hands the caller a vector of its own: the elements are
 // copied into a new buffer and the return reads a hidden local naming the copy, in `rewrite`. Sets `rewritten` when
 // it did; a return of another shape is left alone. `definitionPath` is the definition the return belongs to.
-bool rewriteReturnedVectorPlace(const Expr &stmt,
+bool rewriteReturnedVectorPlace(const HirExprView &stmt,
                                 const LocalMap &locals,
                                 const std::string &definitionPath,
                                 LowerSetupStageState &setupStage,
@@ -67,11 +68,11 @@ enum class SumReturnResult { NotThisKind, Emitted, Failed };
 // constructed in place, and a hand-packed Result is decoded into sum storage. `returnSumDef` is the declared sum.
 // `emitReturnSumStorage(ptrLocal, totalSlots)` emits the return of the storage.
 SumReturnResult
-tryEmitResultSumReturn(const Expr &returnValueExpr,
+tryEmitResultSumReturn(const HirExprView &returnValueExpr,
                        const LocalMap &locals,
                        const Definition *returnSumDef,
                        bool returnsStdlibResultSum,
-                       const std::function<bool(const Expr &)> &returnValueIsPackedResult,
+                       const std::function<bool(const HirExprView &)> &returnValueIsPackedResult,
                        const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,
                        LowerSetupStageState &setupStage,
                        const ReturnPrepServices &services,

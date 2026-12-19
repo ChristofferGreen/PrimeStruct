@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -23,7 +24,7 @@ using namespace ir_lowerer_lower_inference_dispatch_setup_file_local;
 // The value kind of a call the earlier stages left open: the kind of its HIR type, through the lowerer's value-kind
 // policy (collection element reads, counts, field reads, buffer loads, operators, control flow). An expression the HIR
 // has no scalar kind for is not resolved here and falls through to the next stage.
-static bool hirCallKind(const Expr &expr, LocalInfo::ValueKind &kindOut) {
+static bool hirCallKind(const HirExprView &expr, LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   const HirIndex *hirIndex = currentHirIndex();
   if (hirIndex == nullptr || expr.kind() != Expr::Kind::Call || expr.hirNodeId() == 0) {
@@ -41,19 +42,19 @@ bool runLowerInferenceExprKindCallFallbackSetup(LowerInferenceSetupBootstrapStat
                                                 std::string &errorOut) {
   (void)errorOut;
   stateInOut.inferCallExprCountAccessGpuFallbackKind =
-      [](const Expr &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+      [](const HirExprView &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
         return hirCallKind(expr, kindOut);
       };
   stateInOut.inferCallExprOperatorFallbackKind =
-      [](const Expr &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+      [](const HirExprView &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
         return hirCallKind(expr, kindOut);
       };
   stateInOut.inferCallExprControlFlowFallbackKind =
-      [](const Expr &expr, const LocalMap &, std::string &, LocalInfo::ValueKind &kindOut) {
+      [](const HirExprView &expr, const LocalMap &, std::string &, LocalInfo::ValueKind &kindOut) {
         return hirCallKind(expr, kindOut);
       };
   stateInOut.inferCallExprPointerFallbackKind =
-      [](const Expr &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+      [](const HirExprView &expr, const LocalMap &, LocalInfo::ValueKind &kindOut) {
         if (hirCallKind(expr, kindOut)) {
           return true;
         }
@@ -114,7 +115,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
   const auto resolveExprPath = input.resolveExprPath;
   std::string *const inferenceError = input.error;
   stateInOut.inferExprKind = [defMap, resolveExprPath, inferenceError, &stateInOut](
-                                 const Expr &expr,
+                                 const HirExprView &expr,
                                  const LocalMap &localsIn) -> LocalInfo::ValueKind {
     if (!expr.isMethodCall && expr.kind() == Expr::Kind::Call && !expr.args().empty()) {
       std::string canonicalKeyValueHelperName;
@@ -142,7 +143,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         return stateInOut.inferExprKind(rewrittenExpr, localsIn);
       }
     }
-    auto resolveDefinitionCallForResultInfo = [&](const Expr &candidate) -> const Definition * {
+    auto resolveDefinitionCallForResultInfo =
+        [&](const HirExprView &candidate) -> const Definition * {
       if (candidate.isMethodCall || defMap == nullptr || !resolveExprPath) {
         return nullptr;
       }
@@ -160,13 +162,13 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       return defIt != defMap->end() ? defIt->second : nullptr;
     };
     auto resolveMethodCallDefinitionForResultInfo =
-        [&](const Expr &candidate, const LocalMap &candidateLocals) -> const Definition * {
+        [&](const HirExprView &candidate, const LocalMap &candidateLocals) -> const Definition * {
       if (!stateInOut.resolveMethodCallDefinition) {
         return nullptr;
       }
       return stateInOut.resolveMethodCallDefinition(candidate, candidateLocals);
     };
-    auto inferSemanticResultMethodKind = [&](const Expr &candidate,
+    auto inferSemanticResultMethodKind = [&](const HirExprView &candidate,
                                              LocalInfo::ValueKind &kindOut) {
       kindOut = LocalInfo::ValueKind::Unknown;
       if (!isDispatchSetupResultTypeMethodCall(candidate) ||
@@ -189,7 +191,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       }
       return true;
     };
-    auto resolveTryValueKind = [&](const Expr &tryExpr, LocalInfo::ValueKind &kindOut) -> bool {
+    auto resolveTryValueKind = [&](const HirExprView &tryExpr,
+                                   LocalInfo::ValueKind &kindOut) -> bool {
       kindOut = LocalInfo::ValueKind::Unknown;
       std::string semanticTryFactError;
       auto resolveTryFactValueTypeText = [&](const SemanticProgramTryFact &tryFact) {
@@ -254,8 +257,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       if (hasSemanticDereferencedResultOperand) {
         return true;
       }
-      auto resolveCallReceiverCollectionValueKind = [&](const Expr &receiverExpr,
-                                                        LocalInfo::ValueKind &receiverKindOut) -> bool {
+      auto resolveCallReceiverCollectionValueKind =
+          [&](const HirExprView &receiverExpr, LocalInfo::ValueKind &receiverKindOut) -> bool {
         receiverKindOut = LocalInfo::ValueKind::Unknown;
         if (receiverExpr.kind() != Expr::Kind::Call) {
           return false;
@@ -355,13 +358,14 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
         if (stateInOut.getReturnInfo && stateInOut.inferExprKind) {
           auto resolveMethodCallDefinitionNoProbeError =
-              [&](const Expr &candidate, const LocalMap &candidateLocals) -> const Definition * {
+              [&](const HirExprView &candidate,
+                  const LocalMap &candidateLocals) -> const Definition * {
             if (!stateInOut.resolveMethodCallDefinition) {
               return nullptr;
             }
             return stateInOut.resolveMethodCallDefinition(candidate, candidateLocals);
           };
-          auto resolveDefinitionCall = [&](const Expr &candidate) -> const Definition * {
+          auto resolveDefinitionCall = [&](const HirExprView &candidate) -> const Definition * {
             if (candidate.isMethodCall || defMap == nullptr || !resolveExprPath) {
               return nullptr;
             }
@@ -596,7 +600,8 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         LocalInfo::ValueKind keyValueValueKind = LocalInfo::ValueKind::Unknown;
         ReturnInfo accessReturnInfo;
         auto resolveAccessReceiverKeyValueValueKind =
-            [&](const Expr &receiverExpr, LocalInfo::ValueKind &receiverKeyValueValueKindOut) {
+            [&](const HirExprView &receiverExpr,
+                LocalInfo::ValueKind &receiverKeyValueValueKindOut) {
               receiverKeyValueValueKindOut = LocalInfo::ValueKind::Unknown;
               std::string semanticReceiverTypeText;
               LocalInfo::ValueKind semanticKeyValueKeyKind = LocalInfo::ValueKind::Unknown;
@@ -800,7 +805,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
   // A struct value has one kind whatever expression built it, and a block or `if` of pointer type answers as a call of
   // that type does; the staged answers above depend on the expression.
   stateInOut.inferExprKind = [stagedInferExprKind = std::move(stateInOut.inferExprKind)](
-                                 const Expr &expr,
+                                 const HirExprView &expr,
                                  const LocalMap &localsIn) -> LocalInfo::ValueKind {
     const LocalInfo::ValueKind stagedKind = stagedInferExprKind(expr, localsIn);
     if (expr.kind() != Expr::Kind::Call || expr.semanticNodeId == 0) {

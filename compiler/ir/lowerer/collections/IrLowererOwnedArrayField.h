@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
 
@@ -32,7 +33,7 @@ int32_t arrayStructElementSlots(
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout);
 
 // Whether `expr` is an `array<T>{...}` literal, whose elements are temporaries nothing else destroys.
-bool isArrayLiteralExpr(const Expr &expr);
+bool isArrayLiteralExpr(const HirExprView &expr);
 
 // Code run for each element of an `array<T>` field whose elements need copy or destroy code: `copyElement(dest,
 // src)` gives an element that starts as a slot copy of another what it owns, `destroyElement(element)` destroys one.

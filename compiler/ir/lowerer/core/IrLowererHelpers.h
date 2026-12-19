@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/support/TypeText.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,24 +60,25 @@ struct ScopedVectorElementResolver {
   ScopedVectorElementResolver &operator=(const ScopedVectorElementResolver &) = delete;
 };
 
-bool isSimpleCallName(const Expr &expr, const char *nameToMatch);
+bool isSimpleCallName(const HirExprView &expr, const char *nameToMatch);
 // TODO-5288: single shared implementation for this stage - see
 // IrLowererBuiltinNameHelpers.cpp for the definition and its guard notes.
 bool resolvesKeyValueHelperSurfacePath(std::string_view path);
-bool isBuiltinClassifiedMethodCallTarget(const std::string &semanticTarget, const Expr &callExpr);
-bool isFileHandleCall(const Expr &expr);
-bool isReturnCall(const Expr &expr);
-bool isIfCall(const Expr &expr);
-bool isMatchCall(const Expr &expr);
-bool isLoopCall(const Expr &expr);
-bool isWhileCall(const Expr &expr);
-bool isForCall(const Expr &expr);
-bool isRepeatCall(const Expr &expr);
-bool isBlockCall(const Expr &expr);
+bool isBuiltinClassifiedMethodCallTarget(const std::string &semanticTarget,
+                                         const HirExprView &callExpr);
+bool isFileHandleCall(const HirExprView &expr);
+bool isReturnCall(const HirExprView &expr);
+bool isIfCall(const HirExprView &expr);
+bool isMatchCall(const HirExprView &expr);
+bool isLoopCall(const HirExprView &expr);
+bool isWhileCall(const HirExprView &expr);
+bool isForCall(const HirExprView &expr);
+bool isRepeatCall(const HirExprView &expr);
+bool isBlockCall(const HirExprView &expr);
 
 bool hasNamedArguments(const std::vector<std::optional<std::string>> &argNames);
 
-bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error);
+bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error);
 
 enum class PrintTarget { Out, Err };
 
@@ -91,39 +93,38 @@ struct PathSpaceBuiltin {
   size_t argumentCount = 0;
 };
 
-bool getPrintBuiltin(const Expr &expr, PrintBuiltin &out);
-bool getPathSpaceBuiltin(const Expr &expr, PathSpaceBuiltin &out);
+bool getPrintBuiltin(const HirExprView &expr, PrintBuiltin &out);
+bool getPathSpaceBuiltin(const HirExprView &expr, PathSpaceBuiltin &out);
 
-bool getBuiltinOperatorName(const Expr &expr, std::string &out);
-bool getBuiltinComparisonName(const Expr &expr, std::string &out);
-bool getBuiltinClampName(const Expr &expr, bool allowBare);
-bool getBuiltinMinMaxName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinLerpName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinFmaName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinHypotName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinCopysignName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinAngleName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinTrigName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinTrig2Name(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinArcTrigName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinHyperbolicName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinArcHyperbolicName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinExpName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinLogName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinAbsSignName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinSaturateName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinPowName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinMathPredicateName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinRoundingName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinRootName(const Expr &expr, std::string &out, bool allowBare);
-bool getBuiltinConvertName(const Expr &expr);
-bool getBuiltinMemoryName(const Expr &expr, std::string &out);
-bool getBuiltinGpuName(const Expr &expr, std::string &out);
-bool getBuiltinArrayAccessName(const Expr &expr, std::string &out);
-bool getBuiltinPointerName(const Expr &expr, std::string &out);
-bool getBuiltinCollectionName(const Expr &expr, std::string &out);
-bool getExperimentalVectorConstructorElementTypeAlias(const Expr &expr,
-                                                      std::string &out);
+bool getBuiltinOperatorName(const HirExprView &expr, std::string &out);
+bool getBuiltinComparisonName(const HirExprView &expr, std::string &out);
+bool getBuiltinClampName(const HirExprView &expr, bool allowBare);
+bool getBuiltinMinMaxName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinLerpName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinFmaName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinHypotName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinCopysignName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinAngleName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinTrigName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinTrig2Name(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinArcTrigName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinHyperbolicName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinArcHyperbolicName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinExpName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinLogName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinAbsSignName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinSaturateName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinPowName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinMathPredicateName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinRoundingName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinRootName(const HirExprView &expr, std::string &out, bool allowBare);
+bool getBuiltinConvertName(const HirExprView &expr);
+bool getBuiltinMemoryName(const HirExprView &expr, std::string &out);
+bool getBuiltinGpuName(const HirExprView &expr, std::string &out);
+bool getBuiltinArrayAccessName(const HirExprView &expr, std::string &out);
+bool getBuiltinPointerName(const HirExprView &expr, std::string &out);
+bool getBuiltinCollectionName(const HirExprView &expr, std::string &out);
+bool getExperimentalVectorConstructorElementTypeAlias(const HirExprView &expr, std::string &out);
 bool getExperimentalVectorConstructorElementTypeAliasFromPath(
     std::string path,
     std::string &out);

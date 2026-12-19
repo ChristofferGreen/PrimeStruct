@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -22,15 +23,16 @@ struct StructAssignServices {
   std::string &error;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   ResolveStructFieldSlotFn resolveStructFieldSlot;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
   std::function<int32_t()> allocTempLocal;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopySlots;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopyFromPtrs;
   std::function<bool(const LowerSetupStageState::DropEntry &)> emitBuiltinVectorDrop;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
-  std::function<bool(const Expr &, const LocalMap &)> isTemporaryStructCopySource;
+  std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructCopySource;
   std::function<void()> emitArrayIndexOutOfBounds;
 };
 
@@ -45,7 +47,7 @@ bool emitStructAssign(const StructAssignServices &services,
                       int32_t srcPtrLocal,
                       int32_t slotCount,
                       const std::string &structPath,
-                      const Expr &rhsExpr,
+                      const HirExprView &rhsExpr,
                       int32_t destDropFlagLocal);
 
 } // namespace primec::ir_lowerer

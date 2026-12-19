@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -19,18 +20,18 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     std::unordered_map<std::string, const Definition *> &defMap,
     IrFunction &function,
     int32_t &nextLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<bool(int32_t, int32_t, int32_t)> &emitStructCopySlots,
     const ResolveDefinitionCallFn &resolveDefinitionCall,
     const ExprStringFn &resolveExprPath,
     const ResolveInlineParameterStructSlotLayoutFn &resolveStructSlotLayout,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     const std::function<void()> &emitArrayIndexOutOfBounds,
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     std::string &error,
-    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryStructCopySource);
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isTemporaryStructCopySource);
 
 } // namespace primec::ir_lowerer

@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererStatementBindingHelpers*.cpp units (split out of
 // IrLowererStatementBindingHelpers.cpp without changes).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include <algorithm>
@@ -87,10 +88,10 @@ inline bool isSpecializedExperimentalSoaVectorStructPathText(const std::string &
   return normalized.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0;
 }
 
-inline bool resolveSpecializedExperimentalVectorElementKind(const std::string &typeText,
-                                                     const std::function<const Definition *(const Expr &)>
-                                                         &resolveDefinitionCall,
-                                                     LocalInfo::ValueKind &elemKindOut) {
+inline bool resolveSpecializedExperimentalVectorElementKind(
+    const std::string &typeText,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    LocalInfo::ValueKind &elemKindOut) {
   elemKindOut = LocalInfo::ValueKind::Unknown;
   if (!isSpecializedExperimentalVectorTypeText(typeText) || !resolveDefinitionCall) {
     return false;
@@ -125,11 +126,11 @@ inline bool resolveSpecializedExperimentalVectorElementKind(const std::string &t
   return false;
 }
 
-inline bool resolveSpecializedExperimentalMapTypeKinds(const std::string &typeText,
-                                                const std::function<const Definition *(const Expr &)>
-                                                    &resolveDefinitionCall,
-                                                LocalInfo::ValueKind &keyKindOut,
-                                                LocalInfo::ValueKind &valueKindOut) {
+inline bool resolveSpecializedExperimentalMapTypeKinds(
+    const std::string &typeText,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    LocalInfo::ValueKind &keyKindOut,
+    LocalInfo::ValueKind &valueKindOut) {
   keyKindOut = LocalInfo::ValueKind::Unknown;
   valueKindOut = LocalInfo::ValueKind::Unknown;
   if (!isSpecializedExperimentalMapTypeText(typeText) || !resolveDefinitionCall) {
@@ -258,7 +259,7 @@ resolveSpecializedExperimentalSoaVectorStructPath(const std::string &typeText,
   }
 }
 
-inline bool isIfBlockEnvelopeForBindingTypeInfo(const Expr &candidate) {
+inline bool isIfBlockEnvelopeForBindingTypeInfo(const HirExprView &candidate) {
   if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
     return false;
   }
@@ -307,9 +308,9 @@ inline void deferSurfaceStructTypeName(StatementBindingTypeInfo &info) {
   }
 }
 
-inline const Expr *findIfBranchValueExprForBindingTypeInfo(const Expr &candidate) {
+inline const Expr *findIfBranchValueExprForBindingTypeInfo(const HirExprView &candidate) {
   if (!isIfBlockEnvelopeForBindingTypeInfo(candidate)) {
-    return &candidate;
+    return &candidate.asExpr();
   }
   const Expr *valueExpr = nullptr;
   for (const auto &bodyExpr : candidate.bodyArguments()) {
@@ -320,9 +321,9 @@ inline const Expr *findIfBranchValueExprForBindingTypeInfo(const Expr &candidate
       if (bodyExpr.args().size() != 1) {
         return nullptr;
       }
-      return &bodyExpr.args().front();
+      return &bodyExpr.args().front().asExpr();
     }
-    valueExpr = &bodyExpr;
+    valueExpr = &bodyExpr.asExpr();
   }
   return valueExpr;
 }
@@ -615,7 +616,7 @@ inline bool populateBindingTypeInfoFromTypeText(
 }
 
 inline bool populateBindingTypeInfoFromSemanticBindingFact(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
     StatementBindingTypeInfo &infoOut) {
   if (!hasHirPublishedFacts() || expr.semanticNodeId == 0) {
@@ -652,7 +653,7 @@ inline bool populateBindingTypeInfoFromSemanticBindingFact(
 }
 
 inline bool populateBindingTypeInfoFromSemanticTryFact(
-    const Expr &expr,
+    const HirExprView &expr,
     const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
     StatementBindingTypeInfo &infoOut) {
   // A try fact describes a `try` call itself. A field access on a `try` shares its source position,
@@ -686,11 +687,12 @@ inline bool populateBindingTypeInfoFromSemanticTryFact(
                                              tryFact->valueTypeIdTyped);
 }
 
-inline bool inferExprBindingTypeInfo(const Expr &expr,
-                              const LocalMap &localsIn,
-                              const ExprLocalsValueKindFn &inferExprKind,
-                              const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
-                              StatementBindingTypeInfo &infoOut) {
+inline bool
+inferExprBindingTypeInfo(const HirExprView &expr,
+                         const LocalMap &localsIn,
+                         const ExprLocalsValueKindFn &inferExprKind,
+                         const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
+                         StatementBindingTypeInfo &infoOut) {
   infoOut = {};
   if (populateBindingTypeInfoFromSemanticBindingFact(expr, resolveDefinitionCall, infoOut)) {
     return true;
@@ -826,7 +828,7 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
   }
 
   const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
-      [](const Expr &, const LocalMap &) -> const Definition * { return nullptr; };
+      [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
   const LookupReturnInfoFn noopLookupReturnInfo =
       [](const std::string &, ReturnInfo &) { return false; };
   ResultExprInfo resultInfo;

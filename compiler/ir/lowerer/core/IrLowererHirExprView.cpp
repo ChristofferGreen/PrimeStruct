@@ -6,109 +6,132 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-HirAstNodeKind kindOf(Expr::Kind kind) {
+Expr::Kind kindOf(HirAstNodeKind kind) {
   switch (kind) {
-  case Expr::Kind::Literal:
-    return HirAstNodeKind::Literal;
-  case Expr::Kind::BoolLiteral:
-    return HirAstNodeKind::BoolLiteral;
-  case Expr::Kind::FloatLiteral:
-    return HirAstNodeKind::FloatLiteral;
-  case Expr::Kind::StringLiteral:
-    return HirAstNodeKind::StringLiteral;
-  case Expr::Kind::Name:
-    return HirAstNodeKind::Name;
-  case Expr::Kind::Call:
-    return HirAstNodeKind::Call;
+  case HirAstNodeKind::Literal:
+    return Expr::Kind::Literal;
+  case HirAstNodeKind::BoolLiteral:
+    return Expr::Kind::BoolLiteral;
+  case HirAstNodeKind::FloatLiteral:
+    return Expr::Kind::FloatLiteral;
+  case HirAstNodeKind::StringLiteral:
+    return Expr::Kind::StringLiteral;
+  case HirAstNodeKind::Name:
+    return Expr::Kind::Name;
+  case HirAstNodeKind::Call:
+    return Expr::Kind::Call;
   }
-  return HirAstNodeKind::Call;
+  return Expr::Kind::Call;
+}
+
+const std::string &emptyText() {
+  static const std::string Empty;
+  return Empty;
 }
 
 } // namespace
 
+const std::string &HirExprStrings::operator[](size_t index) const {
+  return built != nullptr ? (*built)[index] : hirAstTextRef((*symbols)[index]);
+}
+
 HirExprView HirExprOverlay::adopt(Expr built) {
   nodes_.push_back(std::move(built));
-  HirExprView view;
-  view.built_ = &nodes_.back();
-  return view;
+  return HirExprView(nodes_.back());
+}
+
+void HirExprView::takeFlags(const Expr &expr) noexcept {
+  kind_ = expr.kind();
+  literalValue_ = expr.literalValue();
+  semanticNodeId = expr.semanticNodeId;
+  rewrittenFromNodeId = expr.rewrittenFromNodeId;
+  sourceLine = expr.sourceLine;
+  sourceColumn = expr.sourceColumn;
+  intWidth = expr.intWidth;
+  floatWidth = expr.floatWidth;
+  isUnsigned = expr.isUnsigned;
+  boolValue = expr.boolValue;
+  sourceIsMethodCall = expr.sourceIsMethodCall;
+  hasBodyArguments = expr.hasBodyArguments;
+  isBinding = expr.isBinding;
+  isBraceConstructor = expr.isBraceConstructor;
+  isMethodCall = expr.isMethodCall;
+  isFieldAccess = expr.isFieldAccess;
+  isLambda = expr.isLambda;
+  isSpread = expr.isSpread;
+}
+
+void HirExprView::takeFlags(const HirAstNode &node, uint64_t id) noexcept {
+  kind_ = kindOf(node.kind);
+  literalValue_ = node.kind == HirAstNodeKind::Literal ? node.literalValue : 0;
+  semanticNodeId = id;
+  sourceLine = node.sourceLine;
+  sourceColumn = node.sourceColumn;
+  intWidth = node.intWidth;
+  floatWidth = node.floatWidth;
+  isUnsigned = node.isUnsigned;
+  boolValue = node.kind == HirAstNodeKind::BoolLiteral && node.literalValue != 0;
+  hasBodyArguments = node.hasBodyArguments;
+  isBinding = node.isBinding;
+  isBraceConstructor = node.isBraceConstructor;
+  isMethodCall = node.isMethodCall;
+  sourceIsMethodCall = node.sourceIsMethodCall;
+  isFieldAccess = node.isFieldAccess;
+  isLambda = node.isLambda;
+  isSpread = node.isSpread;
+}
+
+HirExprView::HirExprView(const Expr &expr) : built_(&expr) {
+  takeFlags(expr);
 }
 
 HirExprView HirExprView::of(const Expr &expr) {
-  HirExprView view;
   if (expr.semanticNodeId != 0) {
     if (const HirAstNode *node = hirAstNode(expr.semanticNodeId)) {
+      HirExprView view;
       view.node_ = node;
-      view.nodeId_ = expr.semanticNodeId;
+      view.takeFlags(*node, expr.semanticNodeId);
       return view;
     }
   }
-  view.built_ = &expr;
-  return view;
+  return HirExprView(expr);
 }
 
-HirAstNodeKind HirExprView::kind() const noexcept {
-  return node_ != nullptr ? node_->kind : kindOf(built_->kind());
+const std::string &HirExprView::name() const {
+  return node_ != nullptr ? hirAstTextRef(node_->nameId) : built_->name();
 }
 
-std::string_view HirExprView::name() const {
-  return node_ != nullptr ? hirAstText(node_->nameId) : std::string_view(built_->name());
+const std::string &HirExprView::namespacePrefix() const {
+  return node_ != nullptr ? hirAstTextRef(node_->namespacePrefixId) : built_->namespacePrefix();
 }
 
-std::string_view HirExprView::namespacePrefix() const {
-  return node_ != nullptr ? hirAstText(node_->namespacePrefixId) : std::string_view(built_->namespacePrefix());
+const std::string &HirExprView::resolvedCallPath() const {
+  return node_ != nullptr ? hirAstTextRef(node_->resolvedCallPathId) : built_->resolvedCallPath();
 }
 
-std::string_view HirExprView::resolvedCallPath() const {
-  return node_ != nullptr ? hirAstText(node_->resolvedCallPathId) : std::string_view(built_->resolvedCallPath());
+const std::string &HirExprView::sourceName() const {
+  return node_ != nullptr ? hirAstTextRef(node_->sourceNameId) : built_->sourceName();
 }
 
-std::string_view HirExprView::sourceName() const {
-  return node_ != nullptr ? hirAstText(node_->sourceNameId) : std::string_view(built_->sourceName());
-}
-
-uint64_t HirExprView::literalValue() const noexcept {
+const std::string &HirExprView::floatValue() const {
   if (node_ != nullptr) {
-    return node_->kind == HirAstNodeKind::Literal ? node_->literalValue : 0;
-  }
-  return built_->literalValue();
-}
-
-bool HirExprView::boolValue() const noexcept {
-  if (node_ != nullptr) {
-    return node_->kind == HirAstNodeKind::BoolLiteral && node_->literalValue != 0;
-  }
-  return built_->boolValue;
-}
-
-std::string_view HirExprView::floatValue() const {
-  if (node_ != nullptr) {
-    return node_->kind == HirAstNodeKind::FloatLiteral ? hirAstText(node_->literalTextId) : std::string_view{};
+    return node_->kind == HirAstNodeKind::FloatLiteral ? hirAstTextRef(node_->literalTextId)
+                                                       : emptyText();
   }
   return built_->floatValue();
 }
 
-std::string_view HirExprView::stringValue() const {
+const std::string &HirExprView::stringValue() const {
   if (node_ != nullptr) {
-    return node_->kind == HirAstNodeKind::StringLiteral ? hirAstText(node_->literalTextId) : std::string_view{};
+    return node_->kind == HirAstNodeKind::StringLiteral ? hirAstTextRef(node_->literalTextId)
+                                                        : emptyText();
   }
   return built_->stringValue();
 }
 
-int HirExprView::intWidth() const noexcept {
-  return node_ != nullptr ? node_->intWidth : built_->intWidth;
-}
-
-int HirExprView::floatWidth() const noexcept {
-  return node_ != nullptr ? node_->floatWidth : built_->floatWidth;
-}
-
-bool HirExprView::isUnsigned() const noexcept {
-  return node_ != nullptr ? node_->isUnsigned : built_->isUnsigned;
-}
-
 const char *HirExprView::integerTypeName() const {
-  if (isUnsigned()) {
-    switch (intWidth()) {
+  if (isUnsigned) {
+    switch (intWidth) {
     case 8:
       return "u8";
     case 16:
@@ -119,7 +142,7 @@ const char *HirExprView::integerTypeName() const {
       return "u64";
     }
   }
-  switch (intWidth()) {
+  switch (intWidth) {
   case 8:
     return "i8";
   case 16:
@@ -129,41 +152,6 @@ const char *HirExprView::integerTypeName() const {
   default:
     return "i32";
   }
-}
-
-bool HirExprView::isBinding() const noexcept {
-  return node_ != nullptr ? node_->isBinding : built_->isBinding;
-}
-bool HirExprView::isBraceConstructor() const noexcept {
-  return node_ != nullptr ? node_->isBraceConstructor : built_->isBraceConstructor;
-}
-bool HirExprView::isMethodCall() const noexcept {
-  return node_ != nullptr ? node_->isMethodCall : built_->isMethodCall;
-}
-bool HirExprView::isFieldAccess() const noexcept {
-  return node_ != nullptr ? node_->isFieldAccess : built_->isFieldAccess;
-}
-bool HirExprView::isLambda() const noexcept {
-  return node_ != nullptr ? node_->isLambda : built_->isLambda;
-}
-bool HirExprView::isSpread() const noexcept {
-  return node_ != nullptr ? node_->isSpread : built_->isSpread;
-}
-bool HirExprView::hasBodyArguments() const noexcept {
-  return node_ != nullptr ? node_->hasBodyArguments : built_->hasBodyArguments;
-}
-
-uint64_t HirExprView::semanticNodeId() const noexcept {
-  return node_ != nullptr ? nodeId_ : built_->semanticNodeId;
-}
-uint64_t HirExprView::hirNodeId() const noexcept {
-  return node_ != nullptr ? nodeId_ : built_->hirNodeId();
-}
-int HirExprView::sourceLine() const noexcept {
-  return node_ != nullptr ? node_->sourceLine : built_->sourceLine;
-}
-int HirExprView::sourceColumn() const noexcept {
-  return node_ != nullptr ? node_->sourceColumn : built_->sourceColumn;
 }
 
 size_t HirExprView::childCount(HirExprChildren which) const noexcept {
@@ -178,10 +166,12 @@ HirExprView HirExprView::child(HirExprChildren which, size_t index) const {
     const uint64_t id = which == HirExprChildren::Args ? node_->argNodeIds[index] : node_->bodyArgumentNodeIds[index];
     HirExprView view;
     view.node_ = hirAstNode(id);
-    view.nodeId_ = id;
+    assert(view.node_ != nullptr);
+    view.takeFlags(*view.node_, id);
     return view;
   }
-  return of(which == HirExprChildren::Args ? built_->args()[index] : built_->bodyArguments()[index]);
+  return HirExprView(which == HirExprChildren::Args ? built_->args()[index]
+                                                    : built_->bodyArguments()[index]);
 }
 
 size_t HirExprView::argCount() const noexcept {
@@ -203,26 +193,27 @@ HirExprViewRange HirExprView::bodyArguments() const {
   return HirExprViewRange(*this, HirExprChildren::BodyArguments, bodyArgumentCount());
 }
 
-std::optional<std::string_view> HirExprView::argName(size_t index) const {
+std::optional<std::string> HirExprView::argName(size_t index) const {
   if (node_ != nullptr) {
     if (index >= node_->argNameIds.size() || node_->argNameIds[index] == InvalidSymbolId) {
       return std::nullopt;
     }
-    return hirAstText(node_->argNameIds[index]);
+    return hirAstTextRef(node_->argNameIds[index]);
   }
   const auto &names = built_->argNames();
-  if (index >= names.size() || !names[index].has_value()) {
+  if (index >= names.size()) {
     return std::nullopt;
   }
-  return std::string_view(*names[index]);
+  return names[index];
 }
 
 size_t HirExprView::templateArgCount() const noexcept {
   return node_ != nullptr ? node_->templateArgIds.size() : built_->templateArgs().size();
 }
 
-std::string_view HirExprView::templateArg(size_t index) const {
-  return node_ != nullptr ? hirAstText(node_->templateArgIds[index]) : std::string_view(built_->templateArgs()[index]);
+const std::string &HirExprView::templateArg(size_t index) const {
+  return node_ != nullptr ? hirAstTextRef(node_->templateArgIds[index])
+                          : built_->templateArgs()[index];
 }
 
 size_t HirExprView::transformCount() const noexcept {
@@ -230,27 +221,16 @@ size_t HirExprView::transformCount() const noexcept {
 }
 
 HirExprTransformView HirExprView::transform(size_t index) const {
-  HirExprTransformView out;
   if (node_ != nullptr) {
     const HirAstTransform &fact = node_->transforms[index];
-    out.name = hirAstText(fact.nameId);
-    for (const SymbolId id : fact.templateArgIds) {
-      out.templateArgs.push_back(hirAstText(id));
-    }
-    for (const SymbolId id : fact.argumentIds) {
-      out.arguments.push_back(hirAstText(id));
-    }
-    return out;
+    return HirExprTransformView{hirAstTextRef(fact.nameId),
+                                HirExprStrings{nullptr, &fact.templateArgIds},
+                                HirExprStrings{nullptr, &fact.argumentIds}};
   }
   const Transform &transform = built_->transforms()[index];
-  out.name = transform.name;
-  for (const std::string &arg : transform.templateArgs) {
-    out.templateArgs.push_back(arg);
-  }
-  for (const std::string &arg : transform.arguments) {
-    out.arguments.push_back(arg);
-  }
-  return out;
+  return HirExprTransformView{transform.name,
+                              HirExprStrings{&transform.templateArgs, nullptr},
+                              HirExprStrings{&transform.arguments, nullptr}};
 }
 
 } // namespace primec::ir_lowerer

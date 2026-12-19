@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererOperatorCollectionMutationHelpers*.cpp units (split out of
 // IrLowererOperatorCollectionMutationHelpers.cpp without changes).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -144,8 +145,8 @@ inline bool classifyArrayVectorFieldBinding(
       targetInfoOut);
 }
 
-inline bool resolveArrayVectorAssignmentAccessName(const Expr &expr,
-                                            std::string &accessNameOut) {
+inline bool resolveArrayVectorAssignmentAccessName(const HirExprView &expr,
+                                                   std::string &accessNameOut) {
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
@@ -159,9 +160,8 @@ inline bool resolveArrayVectorAssignmentAccessName(const Expr &expr,
   return true;
 }
 
-inline bool resolveSemanticBareArrayVectorAssignmentAccessName(
-    const Expr &expr,
-    std::string &accessNameOut) {
+inline bool resolveSemanticBareArrayVectorAssignmentAccessName(const HirExprView &expr,
+                                                               std::string &accessNameOut) {
   if (expr.kind() != Expr::Kind::Call || !expr.namespacePrefix().empty() ||
       expr.name().find('/') != std::string::npos) {
     return false;
@@ -174,7 +174,7 @@ inline bool resolveSemanticBareArrayVectorAssignmentAccessName(
 }
 
 inline bool resolveSemanticArrayVectorTargetInfo(
-    const Expr &expr,
+    const HirExprView &expr,
     const ConversionsAndCallsValueKindFromTypeNameFn &valueKindFromTypeName,
     ArrayVectorAccessTargetInfo &targetInfoOut,
     bool &hasSemanticFactOut) {
@@ -240,7 +240,7 @@ inline LocalInfo::ValueKind scalarMutationValueKindFromTypeText(
 }
 
 inline bool inferSemanticMutationTargetValueKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const ConversionsAndCallsValueKindFromTypeNameFn &valueKindFromTypeName,
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -267,7 +267,7 @@ inline bool inferSemanticMutationTargetValueKind(
 // Whether `candidate` is a SoA `ref(values, index)` call (free or method form) a field write goes through; gives
 // the values and the index expression.
 inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context,
-                                     const Expr &candidate,
+                                     const HirExprView &candidate,
                                      const Expr *&valuesExprOut,
                                      const Expr *&indexExprOut) {
   valuesExprOut = nullptr;
@@ -300,8 +300,8 @@ inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context
       return false;
     }
   }
-  valuesExprOut = &candidate.args().front();
-  indexExprOut = &candidate.args()[1];
+  valuesExprOut = &candidate.args().front().asExpr();
+  indexExprOut = &candidate.args()[1].asExpr();
   return true;
 }
 

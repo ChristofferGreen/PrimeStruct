@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <type_traits>
 #include <utility>
@@ -101,26 +102,26 @@ const Fact *findHirFactByKey(const std::unordered_map<uint64_t, Fact> &facts, ui
   return it == facts.end() ? nullptr : &it->second;
 }
 
-inline const SemanticProgramQueryFact *findHirQueryFact(const Expr &expr) {
+inline const SemanticProgramQueryFact *findHirQueryFact(const HirExprView &expr) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   return facts == nullptr ? nullptr
                           : findHirFactByKey(facts->queryFactsByExpr, expr.semanticNodeId);
 }
 
-inline const SemanticProgramTryFact *findHirTryFact(const Expr &expr) {
+inline const SemanticProgramTryFact *findHirTryFact(const HirExprView &expr) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   return facts == nullptr ? nullptr : findHirFactByKey(facts->tryFactsByExpr, expr.semanticNodeId);
 }
 
 inline const SemanticProgramCollectionSpecialization *
-findHirCollectionSpecialization(const Expr &expr) {
+findHirCollectionSpecialization(const HirExprView &expr) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   return facts == nullptr
              ? nullptr
              : findHirFactByKey(facts->collectionSpecializationsByExpr, expr.semanticNodeId);
 }
 
-inline const SemanticProgramArrayExtentFact *findHirArrayExtentFact(const Expr &expr) {
+inline const SemanticProgramArrayExtentFact *findHirArrayExtentFact(const HirExprView &expr) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   return facts == nullptr ? nullptr
                           : findHirFactByKey(facts->arrayExtentFactsByExpr, expr.semanticNodeId);
@@ -300,7 +301,7 @@ inline const std::vector<SemanticProgramBindingFact> &hirBindingFacts() {
   return facts == nullptr ? empty : facts->bindingFactList;
 }
 
-inline const SemanticProgramBindingFact *findHirBindingFact(const Expr &expr) {
+inline const SemanticProgramBindingFact *findHirBindingFact(const HirExprView &expr) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   if (facts == nullptr || expr.semanticNodeId == 0) {
     return nullptr;
@@ -311,7 +312,7 @@ inline const SemanticProgramBindingFact *findHirBindingFact(const Expr &expr) {
              : &facts->bindingFactList[it->second];
 }
 
-inline const SemanticProgramLocalAutoFact *findHirLocalAutoFact(const Expr &expr) {
+inline const SemanticProgramLocalAutoFact *findHirLocalAutoFact(const HirExprView &expr) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   return facts == nullptr ? nullptr
                           : findHirFactByKey(facts->localAutoFactsByExpr, expr.semanticNodeId);
@@ -379,12 +380,12 @@ bool resolveHirPreflightRuntimeReflectionPath(std::string_view &found, std::stri
 bool hirRuntimeReflectionUsesObjectTable();
 
 // The call-target and surface facts of a call node, read from the HIR in scope.
-std::string findHirDirectCallTarget(const Expr &expr);
-std::string findHirMethodCallTarget(const Expr &expr);
-std::string findHirBridgePathChoice(const Expr &expr);
-std::optional<StdlibSurfaceId> findHirDirectCallStdlibSurfaceId(const Expr &expr);
-std::optional<StdlibSurfaceId> findHirMethodCallStdlibSurfaceId(const Expr &expr);
-std::optional<StdlibSurfaceId> findHirBridgePathChoiceStdlibSurfaceId(const Expr &expr);
+std::string findHirDirectCallTarget(const HirExprView &expr);
+std::string findHirMethodCallTarget(const HirExprView &expr);
+std::string findHirBridgePathChoice(const HirExprView &expr);
+std::optional<StdlibSurfaceId> findHirDirectCallStdlibSurfaceId(const HirExprView &expr);
+std::optional<StdlibSurfaceId> findHirMethodCallStdlibSurfaceId(const HirExprView &expr);
+std::optional<StdlibSurfaceId> findHirBridgePathChoiceStdlibSurfaceId(const HirExprView &expr);
 
 // The entry path the HIR was built for (empty when none is recorded).
 std::string hirModuleEntryPath();
@@ -401,7 +402,7 @@ struct HirCallTarget {
 };
 
 // Reads the published call target of `kind` for `expr`; false (and `targetOut` empty) when the HIR holds none.
-bool lookupHirCallTarget(const Expr &expr, HirCallTargetKind kind, HirCallTarget &targetOut);
+bool lookupHirCallTarget(const HirExprView &expr, HirCallTargetKind kind, HirCallTarget &targetOut);
 
 // True when the published return fact of `helperPath` keeps a key-value access helper on its builtin return.
 bool hirKeyValueAccessHelperKeepsBuiltinReturn(std::string_view helperPath);

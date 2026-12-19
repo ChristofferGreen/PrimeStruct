@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineParamHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "calls/IrLowererReferenceCallAddress.h"
 #include "inline/IrLowererInlinePackedArgs.h"
@@ -21,9 +22,9 @@
 namespace primec::ir_lowerer {
 
 bool isBlockPlaceArgumentExpr(
-    const Expr &expr,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &)> &isElementPlace) {
+    const HirExprView &expr,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &)> &isElementPlace) {
   return isSimpleCallName(expr, "block") && expr.args().empty() && !expr.bodyArguments().empty() &&
          !expr.bodyArguments().back().isBinding &&
          !isOwnedTemporaryArgumentExpr(expr, resolveDefinitionCall, isElementPlace);
@@ -49,7 +50,7 @@ bool definitionReturnsReference(const Definition &callee, std::string &referentT
   return false;
 }
 
-bool callReturnsReference(const Expr &call,
+bool callReturnsReference(const HirExprView &call,
                           const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
                           const ResolveInlineParameterDefinitionCallFn &resolveMethodCall,
                           std::string &error) {
@@ -71,7 +72,7 @@ namespace {
 // plain scalar or another borrowed collection record. A `mut`, `Reference` or `Pointer` parameter, a closure or an
 // argument pack could reach the argument's storage, so a callee that has one keeps its copy.
 bool otherParametersCannotWriteBorrowedArgument(
-    const std::vector<Expr> &callParams,
+    const HirExprViewRange &callParams,
     size_t borrowedIndex,
     const InferInlineParameterLocalInfoFn &inferCallParameterLocalInfo) {
   for (size_t i = 0; i < callParams.size(); ++i) {
@@ -270,7 +271,7 @@ bool emitBuiltinSoaToAosStructBridge(
 // Whether `arg` calls a definition declared `return<Reference<T>>`: the call yields the address of its referent, which
 // a `Reference<T>` or `[T mut]` scalar parameter takes as it is instead of borrowing a temporary copy of it.
 bool isReferenceReturningCallExpr(
-    const Expr &arg, const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall) {
+    const HirExprView &arg, const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall) {
   if (arg.kind() != Expr::Kind::Call || arg.isMethodCall || arg.isBinding ||
       !resolveDefinitionCall) {
     return false;
@@ -298,10 +299,11 @@ bool resolveIdentityReferenceForwardParamIndex(const Definition &callee, size_t 
   return false;
 }
 
-bool peelMapReferenceReceiverExpr(const Expr &receiverExpr,
-                                  const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
-                                  Expr &peeledOut) {
-  const Expr *current = &receiverExpr;
+bool peelMapReferenceReceiverExpr(
+    const HirExprView &receiverExpr,
+    const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
+    Expr &peeledOut) {
+  const Expr *current = &receiverExpr.asExpr();
   bool changed = false;
   for (size_t peelSteps = 0; peelSteps < 8; ++peelSteps) {
     if (current->kind() != Expr::Kind::Call) {
@@ -333,9 +335,10 @@ bool peelMapReferenceReceiverExpr(const Expr &receiverExpr,
   return true;
 }
 
-bool rewriteMapReferenceFieldAccessReceiverExpr(const Expr &argExpr,
-                                                const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
-                                                Expr &rewrittenExpr) {
+bool rewriteMapReferenceFieldAccessReceiverExpr(
+    const HirExprView &argExpr,
+    const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
+    Expr &rewrittenExpr) {
   if (argExpr.kind() != Expr::Kind::Call || !argExpr.isFieldAccess || argExpr.args().size() != 1) {
     return false;
   }
@@ -675,11 +678,11 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
 
     // `box.number` names a place inside a struct local: a scalar reference parameter takes its address (as
     // `location(box.number)` does) instead of borrowing a temporary copy, so a write reaches the field.
-    auto isStructFieldPlaceExpr = [&](const Expr &arg, const auto &locals) -> bool {
+    auto isStructFieldPlaceExpr = [&](const HirExprView &arg, const auto &locals) -> bool {
       return arg.kind() == Expr::Kind::Call && arg.isFieldAccess && arg.args().size() == 1 &&
              !inferStructExprPath(arg.args().front(), locals).empty();
     };
-    auto emitFieldPlaceAddress = [&](const Expr &arg, const auto &locals) -> bool {
+    auto emitFieldPlaceAddress = [&](const HirExprView &arg, const auto &locals) -> bool {
       Expr locationCall;
       locationCall.setKind(Expr::Kind::Call);
       locationCall.setName("location");
@@ -698,7 +701,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         return false;
       }
       const Expr &argExpr = *orderedArg;
-      auto emitMutableScalarReference = [&](const Expr &arg) -> bool {
+      auto emitMutableScalarReference = [&](const HirExprView &arg) -> bool {
         if (arg.kind() == Expr::Kind::Name) {
           auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end() && it->second.structTypeName.empty() &&
@@ -766,7 +769,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         return false;
       }
       const Expr &argExpr = *argExprPtr;
-      auto emitStructPointer = [&](const Expr &arg) -> bool {
+      auto emitStructPointer = [&](const HirExprView &arg) -> bool {
         if (arg.kind() == Expr::Kind::Name) {
           auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end()) {
@@ -911,11 +914,11 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
                   orderedArg->args().front(),
                   orderedArg->args()[1],
                   callerLocals,
-                  [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+                  [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                     return inferExprKind(valueExpr, valueLocals);
                   },
                   [&]() { return allocTempLocal(); },
-                  [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+                  [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                     return emitExpr(valueExpr, valueLocals);
                   },
                   // TODO-5300 round 6: these three callbacks used to be
@@ -1009,7 +1012,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         paramInfo.structTypeName = argStruct;
       }
       const Expr &argExpr = *orderedArg;
-      auto emitStructReference = [&](const Expr &arg) -> bool {
+      auto emitStructReference = [&](const HirExprView &arg) -> bool {
         if (arg.kind() == Expr::Kind::Name) {
           auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end()) {
@@ -1047,7 +1050,7 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         return false;
       }
       const Expr &argExpr = *orderedArg;
-      auto emitScalarReference = [&](const Expr &arg) -> bool {
+      auto emitScalarReference = [&](const HirExprView &arg) -> bool {
         if (arg.kind() == Expr::Kind::Name) {
           auto it = callerLocals.find(arg.name());
           if (it != callerLocals.end() && it->second.structTypeName.empty() &&

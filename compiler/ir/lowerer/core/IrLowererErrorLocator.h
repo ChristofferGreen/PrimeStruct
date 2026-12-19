@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "primec/ast/Ast.h"
@@ -26,7 +27,7 @@ public:
   }
 
   // Lowering `expr` failed with `error`.
-  void noteFailure(const Expr &expr, const std::string &error);
+  void noteFailure(const HirExprView &expr, const std::string &error);
 
   // The place of the failure `error` in the file the user wrote; nothing when no expression was recorded for it.
   std::optional<DiagnosticSpan> spanOf(const std::string &error) const;

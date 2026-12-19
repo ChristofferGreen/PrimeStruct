@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererNativeTailArrayVectorTarget.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -21,7 +22,7 @@
 
 namespace primec::ir_lowerer {
 
-bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
+bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
                                         const LocalMap &localsIn,
                                         const NativeTailArrayVectorServices &services,
                                         ArrayVectorAccessTargetInfo &targetInfoOut) {

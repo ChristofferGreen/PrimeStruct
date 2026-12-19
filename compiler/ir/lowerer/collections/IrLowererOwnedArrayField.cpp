@@ -1,4 +1,5 @@
 #include "collections/IrLowererOwnedArrayField.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 
@@ -65,7 +66,7 @@ int32_t arrayStructElementSlots(
   return std::max(layout.totalSlots, 0);
 }
 
-bool isArrayLiteralExpr(const Expr &expr) {
+bool isArrayLiteralExpr(const HirExprView &expr) {
   std::string collection;
   return !expr.isBinding && !expr.isMethodCall && !expr.templateArgs().empty() &&
          getBuiltinCollectionName(expr, collection) && collection == "array";

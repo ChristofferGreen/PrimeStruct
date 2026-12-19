@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 
@@ -29,14 +30,15 @@ struct ExprStatementServices {
   const ActionFn &pushFileScope;
   const ActionFn &popFileScope;
   const LowerReturnEmitFileScopeCleanupFn &emitFileScopeCleanup;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
-  std::function<std::string(const Expr &)> resolveExprPath;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
+  std::function<std::string(const HirExprView &)> resolveExprPath;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
   ExprLocalsPredicateFn isArrayCountCall;
   ExprLocalsPredicateFn isStringCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;
-  std::function<std::string(const Expr &, const LocalMap &)> discardedTemporaryStructPath;
-  std::function<std::string(const Expr &, const LocalMap &)> discardedTemporarySumPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> discardedTemporaryStructPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> discardedTemporarySumPath;
   std::function<bool(const std::string &, const std::string &, std::string &)>
       resolveStructTypeName;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
@@ -47,7 +49,8 @@ struct ExprStatementServices {
 // a body, a call to a vector backing member, and a call whose result nobody binds (a returned array, an owning
 // struct, a sum, or a fresh builtin vector) which is destroyed at the end of its statement. Returns nothing when
 // `stmt` is none of them, true when emitted, and false with the error set on failure.
-std::optional<bool>
-tryEmitExprStatement(const ExprStatementServices &services, const Expr &stmt, LocalMap &localsIn);
+std::optional<bool> tryEmitExprStatement(const ExprStatementServices &services,
+                                         const HirExprView &stmt,
+                                         LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

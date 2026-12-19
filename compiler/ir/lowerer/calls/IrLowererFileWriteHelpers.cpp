@@ -1,4 +1,5 @@
 #include "calls/IrLowererFileWriteHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHelpers.h"
 #include "primec/support/BuiltinGenericTypes.h"
 
@@ -6,7 +7,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-std::string resolveScopedExprPath(const Expr &expr) {
+std::string resolveScopedExprPath(const HirExprView &expr) {
   if (expr.name().empty()) {
     return {};
   }
@@ -16,7 +17,7 @@ std::string resolveScopedExprPath(const Expr &expr) {
   return expr.name();
 }
 
-bool resolveBuiltinAccessName(const Expr &expr, std::string &accessNameOut) {
+bool resolveBuiltinAccessName(const HirExprView &expr, std::string &accessNameOut) {
   if (getBuiltinArrayAccessName(expr, accessNameOut)) {
     return true;
   }
@@ -80,7 +81,7 @@ bool emitFileOpenCall(const std::string &mode,
 }
 
 FileConstructorCallEmitResult tryEmitFileConstructorCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ResolveStringTableTargetWithLocalsForWriteFn &resolveStringTableTarget,
     const InferExprKindWithLocalsForWriteFn &inferExprKind,
@@ -174,7 +175,7 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
 }
 
 FileConstructorCallEmitResult tryEmitFileConstructorCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ResolveStringTableTargetWithLocalsForWriteFn &resolveStringTableTarget,
     const EmitInstructionFn &emitInstruction,
@@ -183,17 +184,17 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
       expr,
       localsIn,
       resolveStringTableTarget,
-      [](const Expr &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; },
-      [](const Expr &, const LocalMap &) { return false; },
-      [](const Expr &, const LocalMap &) { return false; },
+      [](const HirExprView &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; },
+      [](const HirExprView &, const LocalMap &) { return false; },
+      [](const HirExprView &, const LocalMap &) { return false; },
       emitInstruction,
       error);
 }
 
 FileConstructorCallEmitResult tryEmitFileOpenByViewCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     const std::function<bool(int32_t &, int32_t &)> &viewFieldSlots,
     const ExprLocalsPredicateFn &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
@@ -256,7 +257,7 @@ bool resolveFileWriteValueOpcode(LocalInfo::ValueKind kind, IrOpcode &opcodeOut)
   return false;
 }
 
-bool emitFileWriteStep(const Expr &arg,
+bool emitFileWriteStep(const HirExprView &arg,
                        int32_t handleIndex,
                        int32_t errorLocal,
                        const ResolveStringTableTargetForWriteFn &resolveStringTableTarget,
@@ -312,7 +313,7 @@ bool emitFileWriteStep(const Expr &arg,
   return true;
 }
 
-bool emitFileWriteCall(const Expr &expr,
+bool emitFileWriteCall(const HirExprView &expr,
                        int32_t handleIndex,
                        const EmitFileWriteStepFn &emitWriteStep,
                        const Int32ProviderFn &allocTempLocal,
@@ -350,7 +351,7 @@ bool emitFileWriteCall(const Expr &expr,
   return true;
 }
 
-bool emitFileWriteByteCall(const Expr &expr,
+bool emitFileWriteByteCall(const HirExprView &expr,
                            int32_t handleIndex,
                            const ExprPredicateFn &emitExpr,
                            const EmitInstructionFn &emitInstruction,
@@ -367,7 +368,7 @@ bool emitFileWriteByteCall(const Expr &expr,
   return true;
 }
 
-bool emitFileReadByteCall(const Expr &expr,
+bool emitFileReadByteCall(const HirExprView &expr,
                           const LocalMap &localsIn,
                           int32_t handleIndex,
                           const Int32ProviderFn &allocTempLocal,
@@ -421,7 +422,7 @@ bool emitFileReadByteCall(const Expr &expr,
   return true;
 }
 
-bool emitFileReadByteCall(const Expr &expr,
+bool emitFileReadByteCall(const HirExprView &expr,
                           const LocalMap &localsIn,
                           int32_t handleIndex,
                           const EmitInstructionFn &emitInstruction,
@@ -438,7 +439,7 @@ bool emitFileReadByteCall(const Expr &expr,
       error);
 }
 
-bool emitFileWriteBytesCall(const Expr &expr,
+bool emitFileWriteBytesCall(const HirExprView &expr,
                             int32_t handleIndex,
                             const ExprPredicateFn &emitExpr,
                             const Int32ProviderFn &allocTempLocal,
@@ -459,7 +460,7 @@ bool emitFileWriteBytesCall(const Expr &expr,
                                 patchInstructionImm);
 }
 
-bool emitFileWriteBytesLoop(const Expr &bytesExpr,
+bool emitFileWriteBytesLoop(const HirExprView &bytesExpr,
                             int32_t handleIndex,
                             const ExprPredicateFn &emitExpr,
                             const Int32ProviderFn &allocTempLocal,
@@ -520,7 +521,7 @@ bool emitFileWriteBytesLoop(const Expr &bytesExpr,
 }
 
 FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsPredicateFn &shouldBypassBuiltin,
     const ResolveStringTableTargetWithLocalsForWriteFn &resolveStringTableTarget,
@@ -605,16 +606,16 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     return FileHandleMethodCallEmitResult::NotMatched;
   }
 
-  auto emitWriteStep = [&](const Expr &arg, int32_t errorLocal) -> bool {
+  auto emitWriteStep = [&](const HirExprView &arg, int32_t errorLocal) -> bool {
     return emitFileWriteStep(
         arg,
         handleIndex,
         errorLocal,
-        [&](const Expr &valueExpr, int32_t &stringIndex, size_t &length) {
+        [&](const HirExprView &valueExpr, int32_t &stringIndex, size_t &length) {
           return resolveStringTableTarget(valueExpr, localsIn, stringIndex, length);
         },
-        [&](const Expr &valueExpr) { return inferExprKind(valueExpr, localsIn); },
-        [&](const Expr &valueExpr) { return emitExpr(valueExpr, localsIn); },
+        [&](const HirExprView &valueExpr) { return inferExprKind(valueExpr, localsIn); },
+        [&](const HirExprView &valueExpr) { return emitExpr(valueExpr, localsIn); },
         emitInstruction,
         error);
   };
@@ -632,11 +633,12 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     return FileHandleMethodCallEmitResult::Emitted;
   }
   if (expr.name() == "write_byte") {
-    if (!emitFileWriteByteCall(expr,
-                               handleIndex,
-                               [&](const Expr &valueExpr) { return emitExpr(valueExpr, localsIn); },
-                               emitInstruction,
-                               error)) {
+    if (!emitFileWriteByteCall(
+            expr,
+            handleIndex,
+            [&](const HirExprView &valueExpr) { return emitExpr(valueExpr, localsIn); },
+            emitInstruction,
+            error)) {
       return FileHandleMethodCallEmitResult::Error;
     }
     return FileHandleMethodCallEmitResult::Emitted;
@@ -655,14 +657,15 @@ FileHandleMethodCallEmitResult tryEmitFileHandleMethodCall(
     return FileHandleMethodCallEmitResult::Emitted;
   }
   if (expr.name() == "write_bytes") {
-    if (!emitFileWriteBytesCall(expr,
-                                handleIndex,
-                                [&](const Expr &valueExpr) { return emitExpr(valueExpr, localsIn); },
-                                allocTempLocal,
-                                emitInstruction,
-                                getInstructionCount,
-                                patchInstructionImm,
-                                error)) {
+    if (!emitFileWriteBytesCall(
+            expr,
+            handleIndex,
+            [&](const HirExprView &valueExpr) { return emitExpr(valueExpr, localsIn); },
+            allocTempLocal,
+            emitInstruction,
+            getInstructionCount,
+            patchInstructionImm,
+            error)) {
       return FileHandleMethodCallEmitResult::Error;
     }
     return FileHandleMethodCallEmitResult::Emitted;

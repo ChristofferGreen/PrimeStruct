@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererLowerInferenceBaseKindHelpers*.cpp units (split out of
 // IrLowererLowerInferenceBaseKindHelpers.cpp without changes, ticket).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
@@ -16,7 +17,7 @@ namespace primec::ir_lowerer {
 
 namespace base_kind_internal {
 
-inline std::string resolveScopedExprPath(const Expr &expr) {
+inline std::string resolveScopedExprPath(const HirExprView &expr) {
   if (expr.name().empty()) {
     return {};
   }
@@ -26,7 +27,7 @@ inline std::string resolveScopedExprPath(const Expr &expr) {
   return expr.name();
 }
 
-inline bool isBaseSetupResultTypeCall(const Expr &expr) {
+inline bool isBaseSetupResultTypeCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call ||
       (expr.name() != "ok" && expr.name() != "error" && expr.name() != "why")) {
     return false;
@@ -42,7 +43,7 @@ inline bool isBaseSetupResultTypeCall(const Expr &expr) {
   return normalizedPrefix == "Result";
 }
 
-inline bool isBaseSetupResultOrTryCall(const Expr &expr) {
+inline bool isBaseSetupResultOrTryCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call) {
     return false;
   }
@@ -52,34 +53,35 @@ inline bool isBaseSetupResultOrTryCall(const Expr &expr) {
   return isBaseSetupResultTypeCall(expr);
 }
 
-inline bool isBaseSetupResultTypeMethodCall(const Expr &expr) {
+inline bool isBaseSetupResultTypeMethodCall(const HirExprView &expr) {
   return isBaseSetupResultTypeCall(expr);
 }
 
-inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
-                                                  const LocalMap &localsIn,
-                                                  const ResolveMethodCallWithLocalsFn *resolveMethodCall,
-                                                  const ResolveCallDefinitionFn *resolveDefinitionCall,
-                                                  const LookupReturnInfoFn *lookupReturnInfo,
-                                                  const ExprLocalsValueKindFn *fallbackInferExprKind);
+inline LocalInfo::ValueKind
+inferBaseSetupSimpleExprKind(const HirExprView &expr,
+                             const LocalMap &localsIn,
+                             const ResolveMethodCallWithLocalsFn *resolveMethodCall,
+                             const ResolveCallDefinitionFn *resolveDefinitionCall,
+                             const LookupReturnInfoFn *lookupReturnInfo,
+                             const ExprLocalsValueKindFn *fallbackInferExprKind);
 
-inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
-                                    const LocalMap &localsIn,
-                                    const ResolveMethodCallWithLocalsFn *resolveMethodCall,
-                                    const ResolveCallDefinitionFn *resolveDefinitionCall,
-                                    const LookupReturnInfoFn *lookupReturnInfo,
-                                    const ExprLocalsValueKindFn *fallbackInferExprKind,
-                                    ResultExprInfo &out);
+inline bool resolveBaseSetupResultExprInfo(const HirExprView &expr,
+                                           const LocalMap &localsIn,
+                                           const ResolveMethodCallWithLocalsFn *resolveMethodCall,
+                                           const ResolveCallDefinitionFn *resolveDefinitionCall,
+                                           const LookupReturnInfoFn *lookupReturnInfo,
+                                           const ExprLocalsValueKindFn *fallbackInferExprKind,
+                                           ResultExprInfo &out);
 
-inline bool hasSemanticProductResultMethodFactContext(const Expr &expr);
+inline bool hasSemanticProductResultMethodFactContext(const HirExprView &expr);
 
-inline bool inferBaseSetupResultTypeCallKind(const Expr &expr,
-                                      const LocalMap &localsIn,
-                                      const ResolveMethodCallWithLocalsFn *resolveMethodCall,
-                                      const ResolveCallDefinitionFn *resolveDefinitionCall,
-                                      const LookupReturnInfoFn *lookupReturnInfo,
-                                      const ExprLocalsValueKindFn *fallbackInferExprKind,
-                                      LocalInfo::ValueKind &kindOut) {
+inline bool inferBaseSetupResultTypeCallKind(const HirExprView &expr,
+                                             const LocalMap &localsIn,
+                                             const ResolveMethodCallWithLocalsFn *resolveMethodCall,
+                                             const ResolveCallDefinitionFn *resolveDefinitionCall,
+                                             const LookupReturnInfoFn *lookupReturnInfo,
+                                             const ExprLocalsValueKindFn *fallbackInferExprKind,
+                                             LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (!isBaseSetupResultTypeMethodCall(expr)) {
     return false;
@@ -130,11 +132,11 @@ inline bool inferBaseSetupResultTypeCallKind(const Expr &expr,
   return false;
 }
 
-inline bool hasSemanticProductBaseSetupSite(const Expr &expr) {
+inline bool hasSemanticProductBaseSetupSite(const HirExprView &expr) {
   return hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0;
 }
 
-inline bool hasSemanticProductResultMethodFactContext(const Expr &expr) {
+inline bool hasSemanticProductResultMethodFactContext(const HirExprView &expr) {
   if (hasSemanticProductBaseSetupSite(expr)) {
     return true;
   }
@@ -143,7 +145,8 @@ inline bool hasSemanticProductResultMethodFactContext(const Expr &expr) {
 }
 
 // The query fact of the node, else the first query fact with the node's call name, line and column.
-inline const SemanticProgramQueryFact *findBaseSetupSemanticQueryFactForExpr(const Expr &expr) {
+inline const SemanticProgramQueryFact *
+findBaseSetupSemanticQueryFactForExpr(const HirExprView &expr) {
   if (const auto *queryFact = findHirQueryFact(expr)) {
     return queryFact;
   }
@@ -190,10 +193,9 @@ inline bool inferBaseSetupMapKindsFromTypeText(const std::string &typeText,
          valueKindOut != LocalInfo::ValueKind::Unknown;
 }
 
-inline bool inferBaseSetupSemanticMapTryAtReceiverKind(
-    const Expr &receiver,
-    LocalInfo::ValueKind &kindOut,
-    bool &hasSemanticReceiverOut) {
+inline bool inferBaseSetupSemanticMapTryAtReceiverKind(const HirExprView &receiver,
+                                                       LocalInfo::ValueKind &kindOut,
+                                                       bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticReceiverOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || receiver.semanticNodeId == 0) {
@@ -233,7 +235,7 @@ inline bool inferBaseSetupSemanticMapTryAtReceiverKind(
 }
 
 // True when the semantic type of `receiver` is not a scalar: the receiver is a struct, a pointer or a reference.
-inline bool semanticReceiverNamesStruct(const Expr &receiver) {
+inline bool semanticReceiverNamesStruct(const HirExprView &receiver) {
   std::string receiverType;
   if (!resolveInferenceSemanticReceiverTypeText(receiver, receiverType)) {
     return false;
@@ -242,11 +244,12 @@ inline bool semanticReceiverNamesStruct(const Expr &receiver) {
   return !trimmed.empty() && valueKindFromTypeName(trimmed) == LocalInfo::ValueKind::Unknown;
 }
 
-inline bool inferBaseSetupSemanticFieldAccessKind(const Expr &receiver,
-                                           const std::string &fieldName,
-                                           const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-                                           LocalInfo::ValueKind &kindOut,
-                                           bool &hasSemanticReceiverOut) {
+inline bool
+inferBaseSetupSemanticFieldAccessKind(const HirExprView &receiver,
+                                      const std::string &fieldName,
+                                      const ResolveStructFieldSlotFn &resolveStructFieldSlot,
+                                      LocalInfo::ValueKind &kindOut,
+                                      bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticReceiverOut = false;
   std::string receiverType;
@@ -287,10 +290,9 @@ inline bool inferBaseSetupSemanticFieldAccessKind(const Expr &receiver,
   return false;
 }
 
-inline bool
-inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &expr,
-                                                     LocalInfo::ValueKind &kindOut,
-                                                     bool &hasSemanticQueryOut) {
+inline bool inferBaseSetupSemanticQueryFactValueKindWithPresence(const HirExprView &expr,
+                                                                 LocalInfo::ValueKind &kindOut,
+                                                                 bool &hasSemanticQueryOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticQueryOut = false;
   const auto *queryFact = findBaseSetupSemanticQueryFactForExpr(expr);
@@ -329,8 +331,8 @@ inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &expr,
   return false;
 }
 
-inline bool inferBaseSetupSemanticQueryFactValueKind(const Expr &expr,
-                                              LocalInfo::ValueKind &kindOut) {
+inline bool inferBaseSetupSemanticQueryFactValueKind(const HirExprView &expr,
+                                                     LocalInfo::ValueKind &kindOut) {
   bool hasSemanticQuery = false;
   return inferBaseSetupSemanticQueryFactValueKindWithPresence(expr, kindOut, hasSemanticQuery);
 }
@@ -346,9 +348,9 @@ inline std::string resolveBaseSetupSemanticTryValueTypeText(
   return trimTemplateTypeText(tryFact.valueType);
 }
 
-inline bool inferBaseSetupSemanticTryFactValueKind(const Expr &expr,
-                                            LocalInfo::ValueKind &kindOut,
-                                            bool &hasSemanticTrySiteOut) {
+inline bool inferBaseSetupSemanticTryFactValueKind(const HirExprView &expr,
+                                                   LocalInfo::ValueKind &kindOut,
+                                                   bool &hasSemanticTrySiteOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTrySiteOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0 ||
@@ -368,16 +370,17 @@ inline bool inferBaseSetupSemanticTryFactValueKind(const Expr &expr,
   return kindOut != LocalInfo::ValueKind::Unknown;
 }
 
-inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
-                                    const LocalMap &localsIn,
-                                    const ResolveMethodCallWithLocalsFn *resolveMethodCall,
-                                    const ResolveCallDefinitionFn *resolveDefinitionCall,
-                                    const LookupReturnInfoFn *lookupReturnInfo,
-                                    const ExprLocalsValueKindFn *fallbackInferExprKind,
-                                    ResultExprInfo &out) {
+inline bool resolveBaseSetupResultExprInfo(const HirExprView &expr,
+                                           const LocalMap &localsIn,
+                                           const ResolveMethodCallWithLocalsFn *resolveMethodCall,
+                                           const ResolveCallDefinitionFn *resolveDefinitionCall,
+                                           const LookupReturnInfoFn *lookupReturnInfo,
+                                           const ExprLocalsValueKindFn *fallbackInferExprKind,
+                                           ResultExprInfo &out) {
   const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
-      [](const Expr &, const LocalMap &) -> const Definition * { return nullptr; };
-  const ResolveCallDefinitionFn noopResolveDefinitionCall = [](const Expr &) -> const Definition * { return nullptr; };
+      [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
+  const ResolveCallDefinitionFn noopResolveDefinitionCall =
+      [](const HirExprView &) -> const Definition * { return nullptr; };
   const LookupReturnInfoFn noopLookupReturnInfo = [](const std::string &, ReturnInfo &) { return false; };
   const ResolveMethodCallWithLocalsFn &resolveMethodCallFn =
       (resolveMethodCall != nullptr && *resolveMethodCall) ? *resolveMethodCall : noopResolveMethodCall;
@@ -392,7 +395,7 @@ inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
       resolveDefinitionCallFn,
       lookupReturnInfoFn,
       [resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, fallbackInferExprKind](
-          const Expr &candidate, const LocalMap &candidateLocals) {
+          const HirExprView &candidate, const LocalMap &candidateLocals) {
         return inferBaseSetupSimpleExprKind(
             candidate,
             candidateLocals,
@@ -404,12 +407,13 @@ inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
       out);
 }
 
-inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
-                                                  const LocalMap &localsIn,
-                                                  const ResolveMethodCallWithLocalsFn *resolveMethodCall,
-                                                  const ResolveCallDefinitionFn *resolveDefinitionCall,
-                                                  const LookupReturnInfoFn *lookupReturnInfo,
-                                                  const ExprLocalsValueKindFn *fallbackInferExprKind) {
+inline LocalInfo::ValueKind
+inferBaseSetupSimpleExprKind(const HirExprView &expr,
+                             const LocalMap &localsIn,
+                             const ResolveMethodCallWithLocalsFn *resolveMethodCall,
+                             const ResolveCallDefinitionFn *resolveDefinitionCall,
+                             const LookupReturnInfoFn *lookupReturnInfo,
+                             const ExprLocalsValueKindFn *fallbackInferExprKind) {
   switch (expr.kind()) {
   case Expr::Kind::Literal:
     return integerLiteralValueKind(expr);

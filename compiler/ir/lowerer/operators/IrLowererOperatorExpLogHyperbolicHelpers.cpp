@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorExpLogHyperbolicHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "operators/IrLowererMathEmitter.h"
@@ -7,7 +8,7 @@
 namespace primec::ir_lowerer {
 
 OperatorArcHyperbolicEmitResult
-emitExpOperatorExpr(const Expr &expr,
+emitExpOperatorExpr(const HirExprView &expr,
                     const LocalMap &localsIn,
                     bool hasMathImport,
                     const ExprLocalsPredicateFn &emitExpr,
@@ -61,7 +62,7 @@ emitExpOperatorExpr(const Expr &expr,
 }
 
 OperatorArcHyperbolicEmitResult
-emitLogOperatorExpr(const Expr &expr,
+emitLogOperatorExpr(const HirExprView &expr,
                     const LocalMap &localsIn,
                     bool hasMathImport,
                     const ExprLocalsPredicateFn &emitExpr,
@@ -119,7 +120,7 @@ emitLogOperatorExpr(const Expr &expr,
 }
 
 OperatorArcHyperbolicEmitResult
-emitHyperbolicOperatorExpr(const Expr &expr,
+emitHyperbolicOperatorExpr(const HirExprView &expr,
                            const LocalMap &localsIn,
                            bool hasMathImport,
                            const ExprLocalsPredicateFn &emitExpr,
@@ -179,7 +180,7 @@ emitHyperbolicOperatorExpr(const Expr &expr,
 }
 
 OperatorArcHyperbolicEmitResult
-emitArcHyperbolicBuiltinExpr(const Expr &expr,
+emitArcHyperbolicBuiltinExpr(const HirExprView &expr,
                              const LocalMap &localsIn,
                              bool hasMathImport,
                              const ExprLocalsPredicateFn &emitExpr,

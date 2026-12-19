@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererSumBinding.h"
 
@@ -29,8 +30,8 @@
 namespace primec::ir_lowerer {
 
 void applyWrappedStdlibResultSumBindingInfo(const StatementServices &s,
-                                            const Expr &stmt,
-                                            const Expr &bindingTypeExprRef,
+                                            const HirExprView &stmt,
+                                            const HirExprView &bindingTypeExprRef,
                                             LocalInfo &info) {
   if (info.kind != LocalInfo::Kind::Reference && info.kind != LocalInfo::Kind::Pointer) {
     return;
@@ -52,9 +53,9 @@ void applyWrappedStdlibResultSumBindingInfo(const StatementServices &s,
 }
 
 const Definition *resolveBindingSumDefinition(const StatementServices &s,
-                                              const Expr &stmt,
-                                              const Expr &init,
-                                              const Expr &bindingTypeExprRef,
+                                              const HirExprView &stmt,
+                                              const HirExprView &init,
+                                              const HirExprView &bindingTypeExprRef,
                                               const LocalInfo &info) {
   if (info.kind != LocalInfo::Kind::Value) {
     return nullptr;
@@ -111,8 +112,8 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
 }
 
 bool lowerSumBinding(const StatementServices &s,
-                     const Expr &stmt,
-                     const Expr &init,
+                     const HirExprView &stmt,
+                     const HirExprView &init,
                      const Definition &sumDefRef,
                      LocalInfo &info,
                      LocalMap &localsIn) {

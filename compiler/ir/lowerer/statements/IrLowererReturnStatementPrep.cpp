@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnStatementPrep.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
 #include "statements/IrLowererReturnShapes.h"
@@ -8,7 +9,7 @@
 
 namespace primec::ir_lowerer {
 
-void releaseReturnedLocals(const Expr &returnedExpr,
+void releaseReturnedLocals(const HirExprView &returnedExpr,
                            LocalMap &locals,
                            std::vector<IrInstruction> &instructions,
                            SumHelpersContext &sumHelpers) {
@@ -40,7 +41,7 @@ void releaseReturnedLocals(const Expr &returnedExpr,
   }
 }
 
-bool rewriteReturnedVectorPlace(const Expr &stmt,
+bool rewriteReturnedVectorPlace(const HirExprView &stmt,
                                 const LocalMap &locals,
                                 const std::string &definitionPath,
                                 LowerSetupStageState &setupStage,
@@ -110,11 +111,11 @@ bool rewriteReturnedVectorPlace(const Expr &stmt,
 }
 
 SumReturnResult
-tryEmitResultSumReturn(const Expr &returnValueExpr,
+tryEmitResultSumReturn(const HirExprView &returnValueExpr,
                        const LocalMap &locals,
                        const Definition *returnSumDef,
                        bool returnsStdlibResultSum,
-                       const std::function<bool(const Expr &)> &returnValueIsPackedResult,
+                       const std::function<bool(const HirExprView &)> &returnValueIsPackedResult,
                        const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,
                        LowerSetupStageState &setupStage,
                        const ReturnPrepServices &services,

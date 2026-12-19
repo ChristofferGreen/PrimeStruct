@@ -1,4 +1,5 @@
 #include "access/IrLowererVectorElementLocation.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
@@ -9,7 +10,7 @@
 
 namespace primec::ir_lowerer {
 
-bool emitVectorElementLocation(const Expr &target,
+bool emitVectorElementLocation(const HirExprView &target,
                                ConversionsAndCallsOperatorContext &context,
                                bool &handled) {
   handled = false;

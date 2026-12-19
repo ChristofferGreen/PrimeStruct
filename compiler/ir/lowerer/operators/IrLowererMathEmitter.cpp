@@ -1,4 +1,5 @@
 #include "operators/IrLowererMathEmitter.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <cstring>
 
@@ -35,7 +36,7 @@ FloatOpcodes floatOpcodesFor(LocalInfo::ValueKind kind) {
           IrOpcode::PushF32};
 }
 
-bool checkUnaryFloatArgument(const Expr &expr,
+bool checkUnaryFloatArgument(const HirExprView &expr,
                              const std::string &name,
                              const FloatArgKindFn &inferExprKind,
                              const LocalMap &locals,
@@ -53,7 +54,7 @@ bool checkUnaryFloatArgument(const Expr &expr,
   return true;
 }
 
-bool argsMixSignedAndUnsigned(const std::vector<Expr> &args,
+bool argsMixSignedAndUnsigned(const HirExprViewRange &args,
                               const FloatArgKindFn &inferExprKind,
                               const LocalMap &locals) {
   bool sawUnsigned = false;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -30,19 +31,25 @@ struct LowerInferenceSetupBootstrapState {
   ExprLocalsValueKindFn inferExprKind;
   ExprLocalsValueKindFn inferArrayElementKind;
   ExprLocalsValueKindFn inferBufferElementKind;
-  std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &)> inferLiteralOrNameExprKind;
-  std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &)> inferCallExprBaseKind;
-  std::function<CallExpressionReturnKindResolution(const Expr &, const LocalMap &, LocalInfo::ValueKind &)>
+  std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>
+      inferLiteralOrNameExprKind;
+  std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>
+      inferCallExprBaseKind;
+  std::function<CallExpressionReturnKindResolution(
+      const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>
       inferCallExprDirectReturnKind;
-  std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &)>
+  std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>
       inferCallExprCountAccessGpuFallbackKind;
-  std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &)> inferCallExprOperatorFallbackKind;
-  std::function<bool(const Expr &, const LocalMap &, std::string &, LocalInfo::ValueKind &)>
+  std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>
+      inferCallExprOperatorFallbackKind;
+  std::function<bool(const HirExprView &, const LocalMap &, std::string &, LocalInfo::ValueKind &)>
       inferCallExprControlFlowFallbackKind;
-  std::function<bool(const Expr &, const LocalMap &, LocalInfo::ValueKind &)> inferCallExprPointerFallbackKind;
+  std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>
+      inferCallExprPointerFallbackKind;
 
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
   ExprLocalsValueKindFn inferPointerTargetKind;
   // Internal storage for inference-time errors referenced by nested setup callbacks
   std::string inferenceError;
@@ -76,7 +83,8 @@ struct LowerInferenceExprKindBaseSetupInput {
 struct LowerInferenceExprKindCallBaseSetupInput {
   InferStructExprWithLocalsFn inferStructExprPath = {};
   ResolveStructFieldSlotFn resolveStructFieldSlot = {};
-  std::function<bool(const Expr &, const LocalMap &, UninitializedStorageAccessInfo &, bool &)>
+  std::function<bool(
+      const HirExprView &, const LocalMap &, UninitializedStorageAccessInfo &, bool &)>
       resolveUninitializedStorage = {};
 };
 struct LowerInferenceExprKindCallReturnSetupInput {
@@ -157,7 +165,8 @@ struct LowerInferenceSetupInput {
   ResolveStructArrayTypeInfoFn resolveStructArrayInfoFromPath = {};
   InferStructExprWithLocalsFn inferStructExprPath = {};
   ResolveStructFieldSlotFn resolveStructFieldSlot = {};
-  std::function<bool(const Expr &, const LocalMap &, UninitializedStorageAccessInfo &, bool &)>
+  std::function<bool(
+      const HirExprView &, const LocalMap &, UninitializedStorageAccessInfo &, bool &)>
       resolveUninitializedStorage = {};
   bool hasMathImport = false;
   SetupInferenceCombineNumericKindsFn combineNumericKinds = {};

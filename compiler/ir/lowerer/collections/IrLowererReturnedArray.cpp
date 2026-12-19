@@ -1,4 +1,5 @@
 #include "collections/IrLowererReturnedArray.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <set>
@@ -64,7 +65,7 @@ void emitReturnedArrayViewHandoff(std::vector<IrInstruction> &instructions,
 int32_t emitReturnedArrayFieldHandoff(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
-    const Expr &returned,
+    const HirExprView &returned,
     const LocalMap &locals,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     int32_t resultFlagLocal) {
@@ -136,8 +137,8 @@ int32_t returnedArrayOwnedFlag(const ReturnedArrayResult &published, const Defin
 
 int32_t returnedArrayOwnedFlagOfCall(
     const ReturnedArrayResult &published,
-    const Expr &arg,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall) {
+    const HirExprView &arg,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall) {
   if (published.ownedFlagLocal < 0 || arg.kind() != Expr::Kind::Call || arg.isBinding ||
       arg.isMethodCall || arg.isFieldAccess || arg.isBraceConstructor || !resolveDefinitionCall) {
     return -1;
@@ -149,8 +150,8 @@ bool emitReturnedArrayFieldInit(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
-    const Expr &arg,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const HirExprView &arg,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
     int32_t elementSlots,
@@ -207,11 +208,11 @@ ReturnedArrayFieldInitFn makeReturnedArrayFieldInit(
     std::vector<IrInstruction> &instructions,
     Int32ProviderFn allocTempLocal,
     const ReturnedArrayResult &published,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall) {
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall) {
   return [&instructions,
           allocTempLocal = std::move(allocTempLocal),
           &published,
-          &resolveDefinitionCall](const Expr &arg,
+          &resolveDefinitionCall](const HirExprView &arg,
                                   int32_t srcArrayLocal,
                                   int32_t destPtrLocal,
                                   const StructSlotFieldInfo &field,
@@ -232,8 +233,8 @@ bool emitOwnedArrayFieldAssign(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
-    const Expr &rhs,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const HirExprView &rhs,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
     int32_t elementSlots,
@@ -346,11 +347,11 @@ bool emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
 }
 
 bool callReadsReturnedArrays(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &locals,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath) {
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath) {
   if (isSimpleCallName(expr, "assign") && expr.args().size() == 2 &&
       expr.args().front().kind() == Expr::Kind::Name) {
     const auto targetIt = locals.find(expr.args().front().name());
@@ -409,14 +410,14 @@ int declaredResultKind(const Definition &callee) {
 }
 
 // Collects the names bound with an `array<T>` type and the arguments of the `return` statements of a body.
-void collectArrayBindingsAndReturns(const Expr &expr,
+void collectArrayBindingsAndReturns(const HirExprView &expr,
                                     std::set<std::string> &arrayNames,
                                     std::vector<const Expr *> &returned) {
   if (expr.isBinding && hasArrayTypeTransform(expr.transforms())) {
     arrayNames.insert(expr.name());
   }
   if (isSimpleCallName(expr, "return") && expr.args().size() == 1) {
-    returned.push_back(&expr.args().front());
+    returned.push_back(&expr.args().front().asExpr());
   }
   for (const Expr &arg : expr.args()) {
     collectArrayBindingsAndReturns(arg, arrayNames, returned);
@@ -467,7 +468,7 @@ bool returnsOwnableArray(const ReturnInfo &info) {
 bool mayReturnOwnedArray(
     const Definition &callee,
     const ReturnInfo &info,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published) {
   return returnsOwnableArray(info) &&
          definitionResultIsArray(callee, resolveDefinitionCall, published);
@@ -478,7 +479,7 @@ namespace {
 // Whether the result of `callee` is an array, decided from its declaration or, when it declares none, its body.
 bool decideResultIsArray(
     const Definition &callee,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published) {
   const int declared = declaredResultKind(callee);
   if (declared != 0) {
@@ -525,7 +526,7 @@ bool decideResultIsArray(
 
 bool definitionResultIsArray(
     const Definition &callee,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published) {
   const auto known = published.arrayResultCache.find(&callee);
   if (known != published.arrayResultCache.end()) {

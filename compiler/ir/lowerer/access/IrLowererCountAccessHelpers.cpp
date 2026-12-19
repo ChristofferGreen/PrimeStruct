@@ -1,4 +1,5 @@
 #include "access/IrLowererCountAccessHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 
 #include <algorithm>
@@ -82,26 +83,27 @@ CountAccessClassifiers makeCountAccessClassifiers(bool hasEntryArgs,
 }
 
 ExprLocalsPredicateFn makeIsEntryArgsName(bool hasEntryArgs, const std::string &entryArgsName) {
-  return [=](const Expr &expr, const LocalMap &localsIn) {
+  return [=](const HirExprView &expr, const LocalMap &localsIn) {
     return isEntryArgsName(expr, localsIn, hasEntryArgs, entryArgsName);
   };
 }
 
 ExprLocalsPredicateFn makeIsArrayCountCall(bool hasEntryArgs, const std::string &entryArgsName) {
-  return [=](const Expr &expr, const LocalMap &localsIn) {
+  return [=](const HirExprView &expr, const LocalMap &localsIn) {
     return isArrayCountCall(expr, localsIn, hasEntryArgs, entryArgsName);
   };
 }
 
 ExprLocalsPredicateFn makeIsVectorCapacityCall() {
-  return [=](const Expr &expr, const LocalMap &localsIn) {
+  return [=](const HirExprView &expr, const LocalMap &localsIn) {
     return isVectorCapacityCall(expr, localsIn);
   };
 }
 
 ExprLocalsPredicateFn makeIsStringCountCall() {
-  return
-      [=](const Expr &expr, const LocalMap &localsIn) { return isStringCountCall(expr, localsIn); };
+  return [=](const HirExprView &expr, const LocalMap &localsIn) {
+    return isStringCountCall(expr, localsIn);
+  };
 }
 
 } // namespace primec::ir_lowerer

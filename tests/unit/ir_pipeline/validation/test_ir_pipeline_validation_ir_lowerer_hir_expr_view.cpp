@@ -25,30 +25,11 @@ struct ViewTally {
   size_t floats = 0;
 };
 
-bool sameKind(primec::HirAstNodeKind view, Expr::Kind expr) {
-  switch (expr) {
-  case Expr::Kind::Literal:
-    return view == primec::HirAstNodeKind::Literal;
-  case Expr::Kind::BoolLiteral:
-    return view == primec::HirAstNodeKind::BoolLiteral;
-  case Expr::Kind::FloatLiteral:
-    return view == primec::HirAstNodeKind::FloatLiteral;
-  case Expr::Kind::StringLiteral:
-    return view == primec::HirAstNodeKind::StringLiteral;
-  case Expr::Kind::Call:
-    return view == primec::HirAstNodeKind::Call;
-  case Expr::Kind::Name:
-    return view == primec::HirAstNodeKind::Name;
-  }
-  return false;
-}
-
 // Every accessor of the view against the `Expr` it stands for, and the same for every child.
 void checkView(const HirExprView &view, const Expr &expr, ViewTally &tally) {
   ++tally.nodes;
   tally.fromHir += view.fromHir() ? 1 : 0;
-  CHECK_FALSE(view.isNull());
-  CHECK(sameKind(view.kind(), expr.kind()));
+  CHECK(view.kind() == expr.kind());
   CHECK(view.isLiteral() == expr.isLiteral());
   CHECK(view.isBoolLiteral() == expr.isBoolLiteral());
   CHECK(view.isFloatLiteral() == expr.isFloatLiteral());
@@ -59,30 +40,31 @@ void checkView(const HirExprView &view, const Expr &expr, ViewTally &tally) {
   CHECK(view.namespacePrefix() == expr.namespacePrefix());
   CHECK(view.resolvedCallPath() == expr.resolvedCallPath());
   CHECK(view.sourceName() == expr.sourceName());
+  CHECK(view.sourceIsMethodCall == expr.sourceIsMethodCall);
   CHECK(view.literalValue() == expr.literalValue());
-  CHECK(view.boolValue() == expr.boolValue);
+  CHECK(view.boolValue == expr.boolValue);
   CHECK(view.floatValue() == expr.floatValue());
   CHECK(view.stringValue() == expr.stringValue());
-  CHECK(view.intWidth() == expr.intWidth);
-  CHECK(view.floatWidth() == expr.floatWidth);
-  CHECK(view.isUnsigned() == expr.isUnsigned);
+  CHECK(view.intWidth == expr.intWidth);
+  CHECK(view.floatWidth == expr.floatWidth);
+  CHECK(view.isUnsigned == expr.isUnsigned);
   if (expr.isLiteral()) {
     CHECK(std::string(view.integerTypeName()) == expr.integerTypeName());
     ++tally.literals;
   }
   tally.strings += expr.isStringLiteral() ? 1 : 0;
   tally.floats += expr.isFloatLiteral() ? 1 : 0;
-  CHECK(view.isBinding() == expr.isBinding);
-  CHECK(view.isBraceConstructor() == expr.isBraceConstructor);
-  CHECK(view.isMethodCall() == expr.isMethodCall);
-  CHECK(view.isFieldAccess() == expr.isFieldAccess);
-  CHECK(view.isLambda() == expr.isLambda);
-  CHECK(view.isSpread() == expr.isSpread);
-  CHECK(view.hasBodyArguments() == expr.hasBodyArguments);
-  CHECK(view.semanticNodeId() == expr.semanticNodeId);
+  CHECK(view.isBinding == expr.isBinding);
+  CHECK(view.isBraceConstructor == expr.isBraceConstructor);
+  CHECK(view.isMethodCall == expr.isMethodCall);
+  CHECK(view.isFieldAccess == expr.isFieldAccess);
+  CHECK(view.isLambda == expr.isLambda);
+  CHECK(view.isSpread == expr.isSpread);
+  CHECK(view.hasBodyArguments == expr.hasBodyArguments);
+  CHECK(view.semanticNodeId == expr.semanticNodeId);
   CHECK(view.hirNodeId() == expr.hirNodeId());
-  CHECK(view.sourceLine() == expr.sourceLine);
-  CHECK(view.sourceColumn() == expr.sourceColumn);
+  CHECK(view.sourceLine == expr.sourceLine);
+  CHECK(view.sourceColumn == expr.sourceColumn);
 
   REQUIRE(view.templateArgCount() == expr.templateArgs().size());
   for (size_t i = 0; i < expr.templateArgs().size(); ++i) {
@@ -120,7 +102,7 @@ void checkView(const HirExprView &view, const Expr &expr, ViewTally &tally) {
   }
   size_t walked = 0;
   for (const HirExprView arg : view.args()) {
-    CHECK(arg.semanticNodeId() == expr.args()[walked].semanticNodeId);
+    CHECK(arg.semanticNodeId == expr.args()[walked].semanticNodeId);
     ++walked;
   }
   CHECK(walked == expr.args().size());
@@ -254,7 +236,8 @@ TEST_CASE("hir expr view: a node the lowering built answers from the overlay") {
   CHECK(std::string(view.arg(0).integerTypeName()) == "u64");
 }
 
-TEST_CASE("hir expr view: a rewritten copy of a program node answers from the overlay and keeps the HIR id") {
+TEST_CASE(
+    "hir expr view: a rewritten copy of a program node answers from itself and keeps the HIR id") {
   const std::string source = "[i32]\nmain() {\n  return(1 + 2)\n}\n";
   const std::filesystem::path tempPath = makeTempIrPipelineSourcePath();
   {
@@ -291,12 +274,16 @@ TEST_CASE("hir expr view: a rewritten copy of a program node answers from the ov
   primec::ir_lowerer::HirExprOverlay overlay;
   const HirExprView view = overlay.adopt(rewritten);
   CHECK_FALSE(view.fromHir());
-  CHECK(view.semanticNodeId() == 0);
+  CHECK(view.semanticNodeId == 0);
   CHECK(view.hirNodeId() == originalId);
   ViewTally tally;
   checkView(view, rewritten, tally);
-  // Its operands are untouched program nodes, so they answer from the HIR.
-  CHECK(tally.fromHir == tally.nodes - 1);
+  // A view of an expression answers from the expression, however it was rewritten.
+  CHECK(tally.fromHir == 0);
+  // The program's own node still answers from the HIR, under the id the copy kept.
+  const HirExprView original = HirExprView::of(*main->returnExpr);
+  CHECK(original.fromHir());
+  CHECK(original.hirNodeId() == view.hirNodeId());
 }
 
 TEST_CASE("hir expr view: a child without a node id still has a node of its own in the HIR") {
@@ -322,7 +309,6 @@ TEST_CASE("hir expr view: a child without a node id still has a node of its own 
   REQUIRE(view.fromHir());
   REQUIRE(view.argCount() == 1);
   const HirExprView loose = view.arg(0);
-  CHECK_FALSE(loose.isNull());
   CHECK(loose.fromHir());
   CHECK(loose.name() == "loose");
   CHECK(loose.isName());

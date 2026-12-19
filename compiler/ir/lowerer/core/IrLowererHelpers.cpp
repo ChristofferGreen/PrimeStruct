@@ -1,4 +1,5 @@
 #include "primec/support/CallNames.h"
+#include "core/IrLowererHirExprView.h"
 #include "primec/support/CompileContext.h"
 #include "primec/support/Hash.h"
 #include "core/IrLowererHelpers.h"
@@ -20,7 +21,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-std::string resolveScopedExprName(const Expr &expr) {
+std::string resolveScopedExprName(const HirExprView &expr) {
   if (!expr.name().empty() && expr.name().front() == '/') {
     return expr.name();
   }
@@ -353,7 +354,7 @@ decideLowererScopedBuiltin(const std::string &name, std::string &simpleName, boo
   return false;
 }
 
-bool isSimpleCallName(const Expr &expr, const char *nameToMatch) {
+bool isSimpleCallName(const HirExprView &expr, const char *nameToMatch) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -398,7 +399,8 @@ std::string_view canonicalCollectionHelperLeaf(std::string_view semanticTarget,
 
 } // namespace
 
-bool isBuiltinClassifiedMethodCallTarget(const std::string &semanticTarget, const Expr &callExpr) {
+bool isBuiltinClassifiedMethodCallTarget(const std::string &semanticTarget,
+                                         const HirExprView &callExpr) {
   if (semanticTarget.empty()) {
     return false;
   }
@@ -437,7 +439,7 @@ bool isBuiltinClassifiedMethodCallTarget(const std::string &semanticTarget, cons
   return false;
 }
 
-bool isFileHandleCall(const Expr &expr) {
+bool isFileHandleCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
       expr.name().empty()) {
     return false;
@@ -457,35 +459,35 @@ bool isFileHandleCall(const Expr &expr) {
   return scopedName == "File" || scopedName == "/std/file/File";
 }
 
-bool isReturnCall(const Expr &expr) {
+bool isReturnCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::Return.data());
 }
 
-bool isIfCall(const Expr &expr) {
+bool isIfCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::If.data());
 }
 
-bool isMatchCall(const Expr &expr) {
+bool isMatchCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::Match.data());
 }
 
-bool isLoopCall(const Expr &expr) {
+bool isLoopCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::Loop.data());
 }
 
-bool isWhileCall(const Expr &expr) {
+bool isWhileCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::While.data());
 }
 
-bool isForCall(const Expr &expr) {
+bool isForCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::For.data());
 }
 
-bool isRepeatCall(const Expr &expr) {
+bool isRepeatCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::Repeat.data());
 }
 
-bool isBlockCall(const Expr &expr) {
+bool isBlockCall(const HirExprView &expr) {
   return isSimpleCallName(expr, call_names::Block.data());
 }
 
@@ -498,7 +500,7 @@ bool hasNamedArguments(const std::vector<std::optional<std::string>> &argNames) 
   return false;
 }
 
-bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error) {
+bool lowerMatchToIf(const HirExprView &expr, Expr &out, std::string &error) {
   if (!isMatchCall(expr)) {
     out = expr;
     return true;
@@ -515,7 +517,7 @@ bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error) {
     error = "match requires value, cases, else";
     return false;
   }
-  auto isBlockEnvelope = [&](const Expr &candidate, size_t expectedArgs) -> bool {
+  auto isBlockEnvelope = [&](const HirExprView &candidate, size_t expectedArgs) -> bool {
     if (candidate.kind() != Expr::Kind::Call || candidate.isBinding || candidate.isMethodCall) {
       return false;
     }
@@ -530,7 +532,7 @@ bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error) {
     }
     return true;
   };
-  auto wrapInBlockEnvelope = [&](const Expr &value) -> Expr {
+  auto wrapInBlockEnvelope = [&](const HirExprView &value) -> Expr {
     Expr block;
     block.setKind(Expr::Kind::Call);
     block.setName("else");
@@ -598,7 +600,7 @@ bool lowerMatchToIf(const Expr &expr, Expr &out, std::string &error) {
   return true;
 }
 
-bool getPrintBuiltin(const Expr &expr, PrintBuiltin &out) {
+bool getPrintBuiltin(const HirExprView &expr, PrintBuiltin &out) {
   // Monomorphized template bodies carry their enclosing namespace on every
   // expression, so a bare `print_line` there reads as `/ns/print_line`; the
   // bare spelling is still the builtin.
@@ -633,7 +635,7 @@ bool getPrintBuiltin(const Expr &expr, PrintBuiltin &out) {
   return false;
 }
 
-bool getPathSpaceBuiltin(const Expr &expr, PathSpaceBuiltin &out) {
+bool getPathSpaceBuiltin(const HirExprView &expr, PathSpaceBuiltin &out) {
   if (isSimpleCallName(expr, "notify")) {
     out.name = "notify";
     out.argumentCount = 2;
@@ -667,7 +669,7 @@ bool getPathSpaceBuiltin(const Expr &expr, PathSpaceBuiltin &out) {
   return false;
 }
 
-bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
+bool getBuiltinOperatorName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -688,7 +690,7 @@ bool getBuiltinOperatorName(const Expr &expr, std::string &out) {
   return false;
 }
 
-bool getBuiltinComparisonName(const Expr &expr, std::string &out) {
+bool getBuiltinComparisonName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -19,10 +20,12 @@ struct CountAccessServices {
   std::vector<IrInstruction> &instructions;
   std::string &error;
   ExprLocalsValueKindFn inferExprKind;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   std::function<LocalInfo::ValueKind(const std::string &)> valueKindFromTypeName;
-  std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> resolveStringTableTarget;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
+  std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+      resolveStringTableTarget;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
   ExprLocalsPredicateFn isArrayCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;
   ExprLocalsPredicateFn isStringCountCall;
@@ -37,7 +40,7 @@ struct CountAccessServices {
 // the result of the rule that handled `expr` (false with `services.error` set on failure), or nothing when no rule
 // applies and lowering goes on.
 std::optional<bool> tryLowerCountAccessCall(const CountAccessServices &services,
-                                            const Expr &expr,
+                                            const HirExprView &expr,
                                             const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

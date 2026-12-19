@@ -1,4 +1,5 @@
 #include "calls/IrLowererCallHeadRules.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <utility>
 
@@ -38,7 +39,7 @@ bool isVectorAccessPath(std::string path) {
 
 // Vector access helpers forwarding a helper-returned vector are only a struct mismatch when the helper actually
 // yields a struct; a declared scalar/string return is a valid `count(...)` operand.
-bool vectorAccessHelperYieldsValue(const CallHeadServices &s, const Expr &candidate) {
+bool vectorAccessHelperYieldsValue(const CallHeadServices &s, const HirExprView &candidate) {
   const auto &adapters = s.callResolutionAdapters;
   const Definition *accessCallee = s.resolveDefinitionCall(candidate);
   if (accessCallee == nullptr) {
@@ -65,7 +66,7 @@ bool vectorAccessHelperYieldsValue(const CallHeadServices &s, const Expr &candid
 // Whether `candidate` is an element access call (`wrapValues().at(i)`) on a call result: a wrapper returned the
 // collection, so the element is a struct the wrapper's caller cannot read as a place.
 bool isWrapperReturnedKeyValueAccessCall(const CallHeadServices &s,
-                                         const Expr &candidate,
+                                         const HirExprView &candidate,
                                          const LocalMap &localsIn) {
   const auto &adapters = s.callResolutionAdapters;
   if (candidate.kind() != Expr::Kind::Call || candidate.args().size() < 2 ||
@@ -106,8 +107,9 @@ bool isWrapperReturnedKeyValueAccessCall(const CallHeadServices &s,
 }
 
 // `at(index, values = v)`: the named `values` argument goes first, and the access is lowered in its plain order.
-RuleResult
-tryReorderNamedAtAccess(const CallHeadServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryReorderNamedAtAccess(const CallHeadServices &s,
+                                   const HirExprView &expr,
+                                   const LocalMap &localsIn) {
   if (expr.isMethodCall || expr.args().size() != 2 || expr.argNames().size() != 2 ||
       !expr.argNames()[0].has_value() || !expr.argNames()[1].has_value() ||
       *expr.argNames()[0] == "values" || *expr.argNames()[1] != "values") {
@@ -129,7 +131,7 @@ tryReorderNamedAtAccess(const CallHeadServices &s, const Expr &expr, const Local
 // A count or field read of an element a wrapper returned as a struct is not supported. An element of a builtin
 // `vector<vector<T>>` field is an inline vector record, not a struct a wrapper returned.
 RuleResult tryRejectWrapperReturnedAccess(const CallHeadServices &s,
-                                          const Expr &expr,
+                                          const HirExprView &expr,
                                           const LocalMap &localsIn) {
   if (expr.args().size() == 1 && !expr.isFieldAccess &&
       isWrapperReturnedKeyValueAccessCall(s, expr.args().front(), localsIn) &&
@@ -141,7 +143,7 @@ RuleResult tryRejectWrapperReturnedAccess(const CallHeadServices &s,
   return std::nullopt;
 }
 
-bool isPlainWaitCall(const Expr &expr) {
+bool isPlainWaitCall(const HirExprView &expr) {
   return !expr.isMethodCall && !expr.isFieldAccess && expr.transforms().empty() &&
          isSimpleCallName(expr, "wait") && !expr.hasBodyArguments && expr.bodyArguments().empty() &&
          expr.templateArgs().empty();
@@ -149,7 +151,7 @@ bool isPlainWaitCall(const Expr &expr) {
 
 // `wait(task)`: the task handle's own read waits.
 RuleResult
-tryEmitSingleWait(const CallHeadServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryEmitSingleWait(const CallHeadServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   if (!isPlainWaitCall(expr) || expr.args().size() != 1) {
     return std::nullopt;
   }
@@ -158,7 +160,8 @@ tryEmitSingleWait(const CallHeadServices &s, const Expr &expr, const LocalMap &l
 
 // A multi-wait that is still a call waits tasks without results (one with results is a tuple constructor by now):
 // each handle in order, and the last wait's 0 is the call's value, which its statement pops.
-RuleResult tryEmitMultiWait(const CallHeadServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryEmitMultiWait(const CallHeadServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   if (!isPlainWaitCall(expr) || expr.args().size() <= 1) {
     return std::nullopt;
   }
@@ -173,7 +176,8 @@ RuleResult tryEmitMultiWait(const CallHeadServices &s, const Expr &expr, const L
   return true;
 }
 
-RuleResult tryEmitPick(const CallHeadServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryEmitPick(const CallHeadServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   const auto pickExprResult = s.sumHelpers.tryEmitPickExpr(expr, localsIn);
   if (pickExprResult == LoweredSumPickEmitResult::Error) {
     return false;
@@ -184,8 +188,9 @@ RuleResult tryEmitPick(const CallHeadServices &s, const Expr &expr, const LocalM
   return std::nullopt;
 }
 
-RuleResult
-tryEmitSumConstructor(const CallHeadServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryEmitSumConstructor(const CallHeadServices &s,
+                                 const HirExprView &expr,
+                                 const LocalMap &localsIn) {
   if (expr.isMethodCall || expr.isFieldAccess) {
     return std::nullopt;
   }
@@ -198,9 +203,10 @@ tryEmitSumConstructor(const CallHeadServices &s, const Expr &expr, const LocalMa
 
 } // namespace
 
-std::optional<bool>
-tryEmitCallHeadRule(const CallHeadServices &services, const Expr &expr, const LocalMap &localsIn) {
-  using Rule = RuleResult (*)(const CallHeadServices &, const Expr &, const LocalMap &);
+std::optional<bool> tryEmitCallHeadRule(const CallHeadServices &services,
+                                        const HirExprView &expr,
+                                        const LocalMap &localsIn) {
+  using Rule = RuleResult (*)(const CallHeadServices &, const HirExprView &, const LocalMap &);
   static constexpr Rule Rules[] = {tryReorderNamedAtAccess,
                                    tryRejectWrapperReturnedAccess,
                                    tryEmitSingleWait,
@@ -215,8 +221,9 @@ tryEmitCallHeadRule(const CallHeadServices &services, const Expr &expr, const Lo
   return std::nullopt;
 }
 
-std::optional<bool>
-tryEmitKeyValueHelperAlias(const CallHeadServices &s, const Expr &expr, const LocalMap &localsIn) {
+std::optional<bool> tryEmitKeyValueHelperAlias(const CallHeadServices &s,
+                                               const HirExprView &expr,
+                                               const LocalMap &localsIn) {
   if (expr.isMethodCall || expr.args().empty()) {
     return std::nullopt;
   }

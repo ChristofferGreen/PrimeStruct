@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 
@@ -50,9 +51,8 @@ const StdlibSurfaceMetadata *keyValueConstructorSurfaceMetadataLocal() {
   return keyValueConstructorSurfaceMetadata();
 }
 
-bool resolveSemanticProductResultOkPayloadInfo(
-    const Expr &payloadExpr,
-    ResultOkPayloadSemanticInfo &out) {
+bool resolveSemanticProductResultOkPayloadInfo(const HirExprView &payloadExpr,
+                                               ResultOkPayloadSemanticInfo &out) {
   out = ResultOkPayloadSemanticInfo{};
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || payloadExpr.semanticNodeId == 0) {
     return false;
@@ -137,11 +137,12 @@ bool resolveSemanticProductResultOkPayloadInfo(
   return true;
 }
 
-bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
-                                           LocalInfo::ValueKind fallbackKeyKind,
-                                           LocalInfo::ValueKind fallbackValueKind,
-                                           const ResolveCallDefinitionFn &resolveDefinitionCall,
-                                           Expr &rewrittenExpr) {
+bool rewritePackedResultKeyValueConstructorExpr(
+    const HirExprView &callExpr,
+    LocalInfo::ValueKind fallbackKeyKind,
+    LocalInfo::ValueKind fallbackValueKind,
+    const ResolveCallDefinitionFn &resolveDefinitionCall,
+    Expr &rewrittenExpr) {
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
@@ -194,7 +195,7 @@ bool rewritePackedResultKeyValueConstructorExpr(const Expr &callExpr,
   }
 
   if (callExpr.args().size() % 2 == 0) {
-    auto inferLiteralKind = [&](const Expr &value) {
+    auto inferLiteralKind = [&](const HirExprView &value) {
       if (value.kind() == Expr::Kind::Literal) {
         return valueKindFromTypeName(value.integerTypeName());
       }
@@ -451,13 +452,13 @@ std::string unsupportedPackedResultValueKindError(const std::string &builtinName
 }
 
 ResultOkMethodCallEmitResult tryEmitResultOkCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &isFileHandleExpr,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isFileHandleExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
@@ -625,10 +626,10 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
 }
 
 bool inferPackedResultStructType(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
     std::string &structTypeOut) {
   structTypeOut.clear();
   if (inferStructExprPath) {
@@ -640,7 +641,7 @@ bool inferPackedResultStructType(
   return inferDirectResultValueStructType(expr, localsIn, resolveDefinitionCall, structTypeOut);
 }
 
-bool resolveResultWhyCallInfo(const Expr &expr,
+bool resolveResultWhyCallInfo(const HirExprView &expr,
                               const LocalMap &localsIn,
                               const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
                               ResultExprInfo &resultInfo,
@@ -657,7 +658,7 @@ bool resolveResultWhyCallInfo(const Expr &expr,
   return true;
 }
 
-bool resolveResultErrorCallInfo(const Expr &expr,
+bool resolveResultErrorCallInfo(const HirExprView &expr,
                                 const LocalMap &localsIn,
                                 const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
                                 ResultExprInfo &resultInfo,
@@ -674,7 +675,7 @@ bool resolveResultErrorCallInfo(const Expr &expr,
   return true;
 }
 
-const Expr *resultErrorValueArgument(const Expr &expr, std::string &error) {
+const Expr *resultErrorValueArgument(const HirExprView &expr, std::string &error) {
   const bool methodCall = expr.isMethodCall && !expr.args().empty() &&
                           expr.args().front().kind() == Expr::Kind::Name &&
                           expr.args().front().name() == "Result" && expr.name() == "error";
@@ -695,19 +696,19 @@ const Expr *resultErrorValueArgument(const Expr &expr, std::string &error) {
     error = "Result.error requires exactly one argument";
     return nullptr;
   }
-  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u];
+  return &expr.args()[(methodCall || receiverArgCall) ? 1u : 0u].asExpr();
 }
 
-ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
-    const ResolveCallDefinitionFn &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<int32_t()> &allocTempLocal,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    std::string &error) {
+ResultErrorMethodCallEmitResult
+tryEmitResultErrorCall(const HirExprView &expr,
+                       const LocalMap &localsIn,
+                       const std::unordered_map<std::string, const Definition *> &defMap,
+                       const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
+                       const ResolveCallDefinitionFn &resolveDefinitionCall,
+                       const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+                       const std::function<int32_t()> &allocTempLocal,
+                       const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
+                       std::string &error) {
   std::string matchError;
   const Expr *valueArg = resultErrorValueArgument(expr, matchError);
   if (valueArg == nullptr && matchError.empty()) {
@@ -738,8 +739,8 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
     return false;
   };
 
-  auto directCallReturnsImportedStdlibResultSum =
-      [&](const Expr &valueExpr, bool &returnsResultOut) {
+  auto directCallReturnsImportedStdlibResultSum = [&](const HirExprView &valueExpr,
+                                                      bool &returnsResultOut) {
     returnsResultOut = false;
     // A definition returning the stdlib Result sum returns its sum storage, whatever the
     // payload types (the semantic query fact decides when present); the legacy `Result.ok`
@@ -863,6 +864,5 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
   emitInstruction(IrOpcode::CmpEqI64, 0);
   return ResultErrorMethodCallEmitResult::Emitted;
 }
-
 
 } // namespace primec::ir_lowerer

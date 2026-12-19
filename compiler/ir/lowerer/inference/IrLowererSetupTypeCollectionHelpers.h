@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -32,13 +33,13 @@ std::string preferredGfxErrorHelperTarget(
 const StdlibSurfaceMetadata *vectorHelperSurfaceMetadata();
 const StdlibSurfaceMetadata *keyValueHelperSurfaceMetadata();
 const StdlibSurfaceMetadata *keyValueConstructorSurfaceMetadata();
-bool resolveVectorHelperAliasName(const Expr &expr, std::string &helperNameOut);
-bool resolveKeyValueHelperAliasName(const Expr &expr, std::string &helperNameOut);
-bool resolveBorrowedKeyValueHelperAliasName(const Expr &expr, std::string &helperNameOut);
+bool resolveVectorHelperAliasName(const HirExprView &expr, std::string &helperNameOut);
+bool resolveKeyValueHelperAliasName(const HirExprView &expr, std::string &helperNameOut);
+bool resolveBorrowedKeyValueHelperAliasName(const HirExprView &expr, std::string &helperNameOut);
 
 // The rooted path a call expression names: its own name when that is already a path
 // or has no namespace, else the namespace prefix joined to the name.
-std::string resolveScopedCallPath(const Expr &expr);
+std::string resolveScopedCallPath(const HirExprView &expr);
 std::string stdCollectionsRoot(bool leadingSlash = true);
 std::string collectionTypePath(std::string_view collectionName,
                                bool leadingSlash = true);
@@ -74,34 +75,33 @@ std::string normalizeCollectionHelperPath(const std::string &path);
 bool isExplicitRemovedVectorMethodAliasPath(const std::string &methodName);
 bool isExplicitKeyValueMethodAliasPath(const std::string &methodName);
 bool isExplicitKeyValueContainsOrTryAtMethodPath(const std::string &methodName);
-bool isUnqualifiedCollectionBuiltinName(const Expr &expr, const char *name);
-bool isExplicitKeyValueHelperFallbackPath(const Expr &expr);
-bool isExplicitKeyValueReceiverProbeHelperExpr(const Expr &expr);
+bool isUnqualifiedCollectionBuiltinName(const HirExprView &expr, const char *name);
+bool isExplicitKeyValueHelperFallbackPath(const HirExprView &expr);
+bool isExplicitKeyValueReceiverProbeHelperExpr(const HirExprView &expr);
 bool isExplicitVectorAccessHelperPath(const std::string &path);
-bool isExplicitVectorAccessHelperExpr(const Expr &expr);
-bool isExplicitVectorReceiverProbeHelperExpr(const Expr &expr);
-bool blocksExplicitVectorReceiverProbeKindFallbackExpr(const Expr &expr);
+bool isExplicitVectorAccessHelperExpr(const HirExprView &expr);
+bool isExplicitVectorReceiverProbeHelperExpr(const HirExprView &expr);
+bool blocksExplicitVectorReceiverProbeKindFallbackExpr(const HirExprView &expr);
 
 bool isAllowedResolvedMapDirectCallPath(const std::string &callPath, const std::string &resolvedPath);
 bool isAllowedResolvedVectorDirectCallPath(const std::string &callPath, const std::string &resolvedPath);
 bool resolvePublishedStdlibSurfaceMemberToken(std::string_view memberToken,
                                               StdlibSurfaceId surfaceId,
                                               std::string &memberNameOut);
-bool resolvePublishedStdlibSurfaceExprMemberName(const Expr &expr,
+bool resolvePublishedStdlibSurfaceExprMemberName(const HirExprView &expr,
                                                  StdlibSurfaceId surfaceId,
                                                  std::string &memberNameOut);
 bool resolvePublishedStdlibSurfaceConstructorMemberName(std::string_view path,
                                                         StdlibSurfaceId surfaceId,
                                                         std::string &memberNameOut);
-bool resolvePublishedStdlibSurfaceConstructorExprMemberName(const Expr &expr,
+bool resolvePublishedStdlibSurfaceConstructorExprMemberName(const HirExprView &expr,
                                                             StdlibSurfaceId surfaceId,
                                                             std::string &memberNameOut);
 bool isResolvedCanonicalPublishedStdlibSurfaceConstructorPath(std::string_view path,
                                                               StdlibSurfaceId surfaceId);
-bool isPublishedStdlibSurfaceConstructorExpr(const Expr &expr,
-                                             StdlibSurfaceId surfaceId);
+bool isPublishedStdlibSurfaceConstructorExpr(const HirExprView &expr, StdlibSurfaceId surfaceId);
 std::string inferPublishedKeyValueStorageStructPathFromConstructorPath(std::string_view path);
-bool resolvePublishedSemanticStdlibSurfaceMemberName(const Expr &expr,
+bool resolvePublishedSemanticStdlibSurfaceMemberName(const HirExprView &expr,
                                                      StdlibSurfaceId surfaceId,
                                                      std::string &memberNameOut);
 bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,

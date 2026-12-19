@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererResultHelpers*.cpp units (split out of
 // IrLowererResultHelpers.cpp without changes, ticket).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -23,7 +24,7 @@ namespace primec::ir_lowerer {
 
 namespace result_helpers_file_local {
 
-inline bool isResultBuiltinCall(const Expr &expr, const std::string &name, size_t argCount) {
+inline bool isResultBuiltinCall(const HirExprView &expr, const std::string &name, size_t argCount) {
   return expr.kind() == Expr::Kind::Call && expr.name() == name && expr.args().size() == argCount &&
          !expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
          expr.args().front().name() == "Result";
@@ -35,11 +36,11 @@ inline void assignSemanticResultError(std::string *errorOut, const std::string &
   }
 }
 
-inline std::string describeSemanticResultCall(const Expr &expr) {
+inline std::string describeSemanticResultCall(const HirExprView &expr) {
   return expr.name().empty() ? "<call>" : expr.name();
 }
 
-inline std::string resolveScopedExprPath(const Expr &expr) {
+inline std::string resolveScopedExprPath(const HirExprView &expr) {
   if (expr.name().empty()) {
     return {};
   }
@@ -207,9 +208,9 @@ inline std::string resolveSemanticQueryResultValueTypeText(
       queryFact.resultValueTypeId);
 }
 
-inline bool applySemanticQueryFactResultInfo(const Expr &expr,
-                                      std::string *errorOut,
-                                      ResultExprInfo &out) {
+inline bool applySemanticQueryFactResultInfo(const HirExprView &expr,
+                                             std::string *errorOut,
+                                             ResultExprInfo &out) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
@@ -238,11 +239,11 @@ inline bool applySemanticQueryFactResultInfo(const Expr &expr,
   return true;
 }
 
-inline bool resolveSemanticQueryResultInfoWithPresence(const Expr &expr,
-                                                std::string *errorOut,
-                                                ResultExprInfo &out,
-                                                bool &hasSemanticQueryOut,
-                                                bool allowPointerLikeResultTarget = false) {
+inline bool resolveSemanticQueryResultInfoWithPresence(const HirExprView &expr,
+                                                       std::string *errorOut,
+                                                       ResultExprInfo &out,
+                                                       bool &hasSemanticQueryOut,
+                                                       bool allowPointerLikeResultTarget = false) {
   hasSemanticQueryOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
@@ -284,10 +285,11 @@ inline bool resolveSemanticQueryResultInfoWithPresence(const Expr &expr,
   return true;
 }
 
-inline bool resolveSemanticBindingResultInfoWithPresence(const Expr &expr,
-                                                  ResultExprInfo &out,
-                                                  bool &hasSemanticBindingOut,
-                                                  bool allowPointerLikeResultTarget = false) {
+inline bool
+resolveSemanticBindingResultInfoWithPresence(const HirExprView &expr,
+                                             ResultExprInfo &out,
+                                             bool &hasSemanticBindingOut,
+                                             bool allowPointerLikeResultTarget = false) {
   hasSemanticBindingOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
@@ -300,8 +302,8 @@ inline bool resolveSemanticBindingResultInfoWithPresence(const Expr &expr,
   return false;
 }
 
-inline bool needsSemanticQueryResultValueMetadata(const Expr &expr,
-                                           const ResultExprInfo &out) {
+inline bool needsSemanticQueryResultValueMetadata(const HirExprView &expr,
+                                                  const ResultExprInfo &out) {
   return hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0 &&
          out.valueKind == LocalInfo::ValueKind::Unknown &&
          out.valueCollectionKind == LocalInfo::Kind::Value &&

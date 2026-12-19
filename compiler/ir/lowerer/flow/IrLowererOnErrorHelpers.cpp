@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererOnErrorHelpers.h"
 
 #include "primec/frontend/Lexer.h"

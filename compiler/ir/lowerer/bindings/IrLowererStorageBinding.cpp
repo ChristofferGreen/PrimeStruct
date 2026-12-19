@@ -1,4 +1,5 @@
 #include "bindings/IrLowererStorageBinding.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingCopyInit.h"
 #include "bindings/IrLowererBindingInit.h"
@@ -31,8 +32,8 @@ namespace primec::ir_lowerer {
 using StructSlotLayout = StructSlotLayoutInfo;
 
 std::optional<bool> tryLowerUninitializedBinding(const StatementServices &s,
-                                                 const Expr &stmt,
-                                                 const Expr &init,
+                                                 const HirExprView &stmt,
+                                                 const HirExprView &init,
                                                  LocalMap &localsIn) {
   std::string uninitializedType;
   if (!extractUninitializedTemplateArg(stmt, uninitializedType) &&

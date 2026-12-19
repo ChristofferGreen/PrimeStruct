@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererSetupInferenceHelpers.h"
 
 #include <algorithm>
@@ -10,7 +11,7 @@
 namespace primec::ir_lowerer {
 namespace {
 
-bool isPointerExpression(const Expr &expr,
+bool isPointerExpression(const HirExprView &expr,
                          const LocalMap &localsIn,
                          const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName) {
   if (expr.kind() == Expr::Kind::Name) {
@@ -50,10 +51,10 @@ bool isPointerExpression(const Expr &expr,
 
 } // namespace
 
-LocalInfo::ValueKind inferPointerTargetValueKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName) {
+LocalInfo::ValueKind
+inferPointerTargetValueKind(const HirExprView &expr,
+                            const LocalMap &localsIn,
+                            const GetSetupInferenceBuiltinOperatorNameFn &getBuiltinOperatorName) {
   if (expr.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(expr.name());
     if (it == localsIn.end()) {
@@ -124,10 +125,10 @@ LocalInfo::ValueKind inferPointerTargetValueKind(
   return LocalInfo::ValueKind::Unknown;
 }
 
-LocalInfo::ValueKind inferBufferElementValueKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferArrayElementKind) {
+LocalInfo::ValueKind
+inferBufferElementValueKind(const HirExprView &expr,
+                            const LocalMap &localsIn,
+                            const ExprLocalsValueKindFn &inferArrayElementKind) {
   if (expr.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(expr.name());
     if (it != localsIn.end() && it->second.kind == LocalInfo::Kind::Buffer) {
@@ -168,7 +169,7 @@ LocalInfo::ValueKind inferBufferElementValueKind(
 }
 
 LocalInfo::ValueKind inferArrayElementValueKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ExprLocalsValueKindFn &inferBufferElementKind,
     const ExprStringFn &resolveExprPath,
@@ -230,7 +231,7 @@ LocalInfo::ValueKind inferArrayElementValueKind(
 }
 
 CallExpressionReturnKindResolution resolveCallExpressionReturnKind(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const ResolveSetupInferenceCallReturnKindFn &resolveDefinitionCallReturnKind,
     const ResolveSetupInferenceCallReturnKindFn &resolveCountMethodCallReturnKind,
@@ -238,7 +239,7 @@ CallExpressionReturnKindResolution resolveCallExpressionReturnKind(
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   const ResolveSetupInferenceCallReturnKindFn noopResolveCallReturnKind =
-      [](const Expr &, const LocalMap &, LocalInfo::ValueKind &, bool &matched) {
+      [](const HirExprView &, const LocalMap &, LocalInfo::ValueKind &, bool &matched) {
         matched = false;
         return false;
       };
@@ -297,22 +298,24 @@ CallExpressionReturnKindResolution resolveCallExpressionReturnKind(
   return CallExpressionReturnKindResolution::NotResolved;
 }
 
-ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsPredicateFn &isEntryArgsName,
-    LocalInfo::ValueKind &kindOut,
-    const ResolveSetupInferenceCallCollectionAccessValueKindFn &resolveCallCollectionAccessValueKind,
-    const ExprLocalsValueKindFn &inferExprKind) {
+ArrayKeyValueAccessElementKindResolution
+resolveArrayKeyValueAccessElementKind(const HirExprView &expr,
+                                      const LocalMap &localsIn,
+                                      const ExprLocalsPredicateFn &isEntryArgsName,
+                                      LocalInfo::ValueKind &kindOut,
+                                      const ResolveSetupInferenceCallCollectionAccessValueKindFn
+                                          &resolveCallCollectionAccessValueKind,
+                                      const ExprLocalsValueKindFn &inferExprKind) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  const ExprLocalsPredicateFn noopIsEntryArgsName =
-      [](const Expr &, const LocalMap &) { return false; };
+  const ExprLocalsPredicateFn noopIsEntryArgsName = [](const HirExprView &, const LocalMap &) {
+    return false;
+  };
   const ExprLocalsPredicateFn &isEntryArgsNameFn =
       isEntryArgsName ? isEntryArgsName : noopIsEntryArgsName;
-  const auto inferExprKindOrUnknown = [&](const Expr &candidate) {
+  const auto inferExprKindOrUnknown = [&](const HirExprView &candidate) {
     return inferExprKind ? inferExprKind(candidate, localsIn) : LocalInfo::ValueKind::Unknown;
   };
-  auto isGraphOrFallbackStringReceiver = [&](const Expr &candidate, const LocalInfo *info) {
+  auto isGraphOrFallbackStringReceiver = [&](const HirExprView &candidate, const LocalInfo *info) {
     const LocalInfo::ValueKind inferredKind = inferExprKindOrUnknown(candidate);
     if (inferredKind == LocalInfo::ValueKind::String) {
       return true;
@@ -358,7 +361,7 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
     }
     return false;
   };
-  auto isKnownCollectionAccessReceiverExpr = [&](const Expr &candidate) -> bool {
+  auto isKnownCollectionAccessReceiverExpr = [&](const HirExprView &candidate) -> bool {
     if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
@@ -509,7 +512,7 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
 }
 
 LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
-    const std::vector<Expr> &bodyExpressions,
+    const HirExprViewRange &bodyExpressions,
     const LocalMap &localsBase,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprPredicateFn &isBindingMutable,
@@ -519,18 +522,18 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const ExprLocalInfoVisitorFn &applyStructValueInfo,
     const InferSetupInferenceStructExprPathFn &inferStructExprPath,
     const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall) {
-  const ExprLocalsValueKindFn noopInferExprKind =
-      [](const Expr &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; };
-  const ExprPredicateFn noopIsBindingMutable =
-      [](const Expr &) { return false; };
-  const SetupInferenceBindingKindFn noopBindingKind =
-      [](const Expr &) { return LocalInfo::Kind::Value; };
+  const ExprLocalsValueKindFn noopInferExprKind = [](const HirExprView &, const LocalMap &) {
+    return LocalInfo::ValueKind::Unknown;
+  };
+  const ExprPredicateFn noopIsBindingMutable = [](const HirExprView &) { return false; };
+  const SetupInferenceBindingKindFn noopBindingKind = [](const HirExprView &) {
+    return LocalInfo::Kind::Value;
+  };
   const SetupInferenceBindingValueKindFn noopBindingValueKind =
-      [](const Expr &, LocalInfo::Kind) { return LocalInfo::ValueKind::Unknown; };
-  const ExprLocalInfoVisitorFn noopApplyStructInfo =
-      [](const Expr &, LocalInfo &) {};
+      [](const HirExprView &, LocalInfo::Kind) { return LocalInfo::ValueKind::Unknown; };
+  const ExprLocalInfoVisitorFn noopApplyStructInfo = [](const HirExprView &, LocalInfo &) {};
   const InferSetupInferenceStructExprPathFn noopInferStructExprPath =
-      [](const Expr &, const LocalMap &) { return std::string{}; };
+      [](const HirExprView &, const LocalMap &) { return std::string{}; };
   const ExprLocalsValueKindFn &inferExprKindFn =
       inferExprKind ? inferExprKind : noopInferExprKind;
   const ExprPredicateFn &isBindingMutableFn =

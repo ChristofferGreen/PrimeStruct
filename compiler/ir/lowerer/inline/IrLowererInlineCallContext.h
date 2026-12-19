@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 #include <type_traits>
 
 #include "inline/IrLowererLowerInlineCalls.h"
@@ -14,7 +15,7 @@ struct InlineCallContext {
                     LowerReturnEmitStageState &stateOut,
                     const CallResolutionAdapters &callResolutionAdapters,
                     OnErrorByDefinition *onErrorByDefPtr,
-                    const Expr &callExpr,
+                    const HirExprView &callExpr,
                     const Definition &callee,
                     const LocalMap &callerLocals,
                     bool requireValue,

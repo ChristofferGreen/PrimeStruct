@@ -1,4 +1,5 @@
 #include "collections/IrLowererCollectionRecordShapes.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "results/IrLowererPackedErrorTypes.h"
 #include "core/IrLowererRecursionAnalysis.h"
@@ -13,7 +14,7 @@
 
 namespace primec::ir_lowerer {
 
-std::string callLeafNameWithoutSuffix(const Expr &expr) {
+std::string callLeafNameWithoutSuffix(const HirExprView &expr) {
   std::string path = expr.name();
   if (path.find('/') == std::string::npos && !expr.namespacePrefix().empty()) {
     path = expr.namespacePrefix() == "/" ? "/" + path : expr.namespacePrefix() + "/" + path;

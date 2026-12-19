@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -21,20 +22,20 @@ struct BuiltinVectorBindingServices {
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopySlots;
   std::function<int32_t()> allocTempLocal;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
   // Whether `expr` is a struct temporary whose value may be taken over instead of copied.
-  std::function<bool(const Expr &, const LocalMap &)> isTemporaryStructCopySource;
+  std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructCopySource;
   // Whether `place` lies inside a vector temporary that ends with the statement.
-  std::function<bool(const Expr &, const LocalMap &)> isPlaceInStatementVectorTemporary;
+  std::function<bool(const HirExprView &, const LocalMap &)> isPlaceInStatementVectorTemporary;
 };
 
 // Finishes a binding whose local `info` is already stored: a mutable builtin-vector binding initialized from another
 // vector place owns a copy of the elements, and a binding that owns its record registers it with the innermost scope
 // for destruction. `initMakesFreshVector` says the initializer made a fresh vector. Does nothing for other kinds.
-bool lowerBuiltinVectorBindingTail(const Expr &stmt,
-                                   const Expr &init,
-                                   const Expr &bindingTypeExpr,
+bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
+                                   const HirExprView &init,
+                                   const HirExprView &bindingTypeExpr,
                                    LocalInfo &info,
                                    const LocalMap &locals,
                                    bool initMakesFreshVector,

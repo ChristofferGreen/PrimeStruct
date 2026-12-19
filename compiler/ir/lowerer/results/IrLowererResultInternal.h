@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/frontend/SemanticProduct.h"
+#include "core/IrLowererHirExprView.h"
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererHirFacts.h"
 
@@ -14,24 +15,26 @@ std::string resolveSemanticQueryResultErrorTypeText(const SemanticProgramQueryFa
 // Whether two result error type texts name the same type, ignoring a leading slash.
 bool resultErrorTypesMatch(std::string left, std::string right);
 
-bool populateMetadataBindingInfo(const Expr &bindingExpr,
+bool populateMetadataBindingInfo(const HirExprView &bindingExpr,
                                  LocalMap &localsIn,
                                  const ResolveMethodCallWithLocalsFn &resolveMethodCall,
                                  const ResolveCallDefinitionFn &resolveDefinitionCall,
                                  const LookupReturnInfoFn &lookupReturnInfo,
                                  const ExprLocalsValueKindFn &inferExprKind,
                                  std::string *errorOut = nullptr);
-bool isInlineBodyBlockEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall);
-bool isInlineBodyValueEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall);
+bool isInlineBodyBlockEnvelope(const HirExprView &candidate,
+                               const ResolveCallDefinitionFn &resolveDefinitionCall);
+bool isInlineBodyValueEnvelope(const HirExprView &candidate,
+                               const ResolveCallDefinitionFn &resolveDefinitionCall);
 bool mergeControlFlowResultInfos(const ResultExprInfo &first,
                                  const ResultExprInfo &second,
                                  ResultExprInfo &out);
-bool inferDirectResultValueStructType(const Expr &expr,
+bool inferDirectResultValueStructType(const HirExprView &expr,
                                       const LocalMap &localsIn,
                                       const ResolveCallDefinitionFn &resolveDefinitionCall,
                                       std::string &structTypeOut,
                                       bool suppressCallDefinitionFallback = false);
-bool inferDirectResultValueCollectionInfo(const Expr &expr,
+bool inferDirectResultValueCollectionInfo(const HirExprView &expr,
                                           const LocalMap &localsIn,
                                           const ResolveCallDefinitionFn &resolveDefinitionCall,
                                           LocalInfo::Kind &collectionKindOut,
@@ -39,12 +42,12 @@ bool inferDirectResultValueCollectionInfo(const Expr &expr,
                                           LocalInfo::ValueKind &keyValueKeyKindOut,
                                           bool suppressCallDefinitionFallback = false);
 void applyResultValueInfoToLocal(const ResultExprInfo &resultInfo, LocalInfo &paramInfo);
-void applyDirectResultValueMetadata(const Expr &valueExpr,
+void applyDirectResultValueMetadata(const HirExprView &valueExpr,
                                     const LocalMap &localsIn,
                                     const ResolveCallDefinitionFn &resolveDefinitionCall,
                                     const ExprLocalsValueKindFn &inferExprKind,
                                     ResultExprInfo &out);
-bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
+bool resolveBodyResultExprInfo(const HirExprViewRange &bodyExprs,
                                const LocalMap &localsIn,
                                const ResolveMethodCallWithLocalsFn &resolveMethodCall,
                                const ResolveCallDefinitionFn &resolveDefinitionCall,
@@ -52,7 +55,7 @@ bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
                                const ExprLocalsValueKindFn &inferExprKind,
                                ResultExprInfo &out,
                                std::string *errorOut = nullptr);
-bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
+bool resolveResultLambdaValueExprForMetadata(const HirExprView &lambdaExpr,
                                              LocalMap &lambdaLocals,
                                              const ResolveMethodCallWithLocalsFn &resolveMethodCall,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,

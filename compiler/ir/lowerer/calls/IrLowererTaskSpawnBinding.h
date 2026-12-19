@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
@@ -33,9 +34,9 @@ struct TaskSpawnBindingServices {
 // the shape of one, the arguments are evaluated here and the binding holds the task handle (scalars cross on the
 // stack, structs and vectors in a heap block); otherwise the call runs inline. Returns no value when `stmt` is not
 // a task binding, true when it lowered the binding and false when lowering failed (`error` set).
-std::optional<bool> tryLowerTaskSpawnBinding(const Expr &stmt,
-                                             const Expr &bindingTypeExpr,
-                                             const Expr &init,
+std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
+                                             const HirExprView &bindingTypeExpr,
+                                             const HirExprView &init,
                                              LocalMap &localsIn,
                                              const TaskSpawnBindingServices &services);
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -33,9 +34,9 @@ struct FieldAccessServices {
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<bool(const std::string &, const std::string &, StructSlotFieldInfo &)>
       resolveStructFieldSlot;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   // The struct path of a call result nobody binds that needs destroying (empty for any other expression).
-  std::function<std::string(const Expr &, const LocalMap &)> discardedTemporaryStructPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> discardedTemporaryStructPath;
   std::function<LocalInfo::ValueKind(const std::string &)> valueKindFromTypeName;
 };
 
@@ -44,7 +45,7 @@ struct FieldAccessServices {
 // the raw storage bridge of a builtin soa vector, or the field of a struct place. Returns false with the error set
 // on failure.
 bool emitFieldAccess(const FieldAccessServices &services,
-                     const Expr &expr,
+                     const HirExprView &expr,
                      const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 
@@ -12,11 +13,12 @@ namespace primec::ir_lowerer {
 struct LowerStatementsEntryStatementStepInput {
   IrFunction *function = nullptr;
   ExprPredicateFn emitStatement;
-  std::function<void(const std::string &, const Expr &, size_t, size_t)> appendInstructionSourceRange;
+  std::function<void(const std::string &, const HirExprView &, size_t, size_t)>
+      appendInstructionSourceRange;
 };
 
 bool runLowerStatementsEntryStatementStep(const LowerStatementsEntryStatementStepInput &input,
-                                          const Expr &stmt,
+                                          const HirExprView &stmt,
                                           std::string &errorOut);
 
 } // namespace primec::ir_lowerer

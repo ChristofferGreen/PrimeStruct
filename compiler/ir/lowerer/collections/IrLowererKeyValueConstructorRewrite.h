@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 
 #include "primec/ast/Ast.h"
 #include "results/IrLowererResultHelpers.h"
@@ -11,7 +12,7 @@ namespace primec::ir_lowerer {
 // The type text of a parameter's first type-like transform (qualifiers and
 // transforms with arguments are skipped), with template arguments trimmed and
 // re-joined by ", "; empty when there is none.
-std::string extractParameterTypeName(const Expr &paramExpr);
+std::string extractParameterTypeName(const HirExprView &paramExpr);
 
 struct KeyValueConstructorRewriteOptions {
   // Also take the builtin `map(...)` constructor call as a published constructor.
@@ -23,11 +24,11 @@ struct KeyValueConstructorRewriteOptions {
 
 // True for a call of the published key-value constructor surface (and, with
 // `acceptBuiltinMap`, the builtin map constructor).
-bool isPublishedKeyValueConstructorExpr(const Expr &callExpr, bool acceptBuiltinMap);
+bool isPublishedKeyValueConstructorExpr(const HirExprView &callExpr, bool acceptBuiltinMap);
 
 // Rewrites a published key-value constructor call into `rewrittenExpr`, filling
 // the template arguments from the fallback kinds or the callee's parameters.
-bool rewritePublishedKeyValueConstructorExpr(const Expr &callExpr,
+bool rewritePublishedKeyValueConstructorExpr(const HirExprView &callExpr,
                                              LocalInfo::ValueKind fallbackKeyKind,
                                              LocalInfo::ValueKind fallbackValueKind,
                                              const ResolveCallDefinitionFn &resolveDefinitionCall,

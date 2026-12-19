@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineStructArgHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "primec/ast/AstFieldModifiers.h"
 #include "flow/IrLowererFlowHelpers.h"
@@ -100,12 +101,12 @@ std::string pathLeaf(std::string_view path) {
   return std::string(path.substr(slash + 1));
 }
 
-bool isCanonicalBraceBlock(const Expr &expr) {
+bool isCanonicalBraceBlock(const HirExprView &expr) {
   return expr.kind() == Expr::Kind::Call && expr.name() == "block" && expr.args().empty() &&
          expr.bodyArguments().size() == 1;
 }
 
-bool isExpectedStructBraceConstructor(const Expr &arg,
+bool isExpectedStructBraceConstructor(const HirExprView &arg,
                                       const std::string &expectedStructPath) {
   if (isCanonicalBraceBlock(arg)) {
     return isExpectedStructBraceConstructor(arg.bodyArguments().front(), expectedStructPath);
@@ -133,7 +134,7 @@ bool isExpectedStructBraceConstructor(const Expr &arg,
          pathLeaf(expectedStructPath) == arg.name();
 }
 
-bool isExpectedUninitializedStructStorageField(const Expr &param,
+bool isExpectedUninitializedStructStorageField(const HirExprView &param,
                                                const std::string &expectedStructPath) {
   for (const Transform &transform : param.transforms()) {
     if (transform.name != "uninitialized" || transform.templateArgs.size() != 1) {
@@ -176,14 +177,14 @@ struct UnstoredFieldEmitter {
   const Int32ProviderFn &allocTempLocal;
   const EmitInstructionFn &emitInstruction;
   const std::function<bool(int32_t, int32_t, const StructSlotFieldInfo &)> &emitPlaceCopyHelpers;
-  const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &isTemporaryCopySource;
   int32_t &nextLocal;
 
   // The element struct path of the builtin `vector<T>` a place argument names (empty for scalars), when the
   // argument is a local (`Type{v}` parses it as `block() { v }`) whose element type is known.
-  static std::optional<std::string> vectorPlaceElementPath(const Expr &arg,
+  static std::optional<std::string> vectorPlaceElementPath(const HirExprView &arg,
                                                            const LocalMap &argLocals) {
-    const Expr *place = &arg;
+    const Expr *place = &arg.asExpr();
     if (place->kind() == Expr::Kind::Call && place->name() == "block" && place->args().empty() &&
         place->bodyArguments().size() == 1) {
       place = &place->bodyArguments().front();
@@ -206,8 +207,8 @@ struct UnstoredFieldEmitter {
   }
 
   bool emit(const std::string &calleePath,
-            const Expr &param,
-            const Expr &arg,
+            const HirExprView &param,
+            const HirExprView &arg,
             const LocalMap &argLocals,
             LocalMap &structLocals,
             std::string &error) const {
@@ -304,7 +305,7 @@ struct UnstoredFieldEmitter {
 
 bool emitInlineStructDefinitionArguments(
     const std::string &calleePath,
-    const std::vector<Expr> &params,
+    const HirExprViewRange &params,
     const std::vector<const Expr *> &orderedArgs,
     const LocalMap &callerLocals,
     bool requireValue,
@@ -320,7 +321,7 @@ bool emitInlineStructDefinitionArguments(
     std::string &error,
     std::optional<int32_t> destBaseLocal,
     const std::function<bool(int32_t, int32_t, const StructSlotFieldInfo &)> &emitPlaceCopyHelpers,
-    const std::function<bool(const Expr &, const LocalMap &)> &isTemporaryCopySource,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isTemporaryCopySource,
     const ReturnedArrayFieldInitFn &emitReturnedArrayFieldInit) {
   StructSlotLayoutInfo layout;
   if (!resolveStructSlotLayout(calleePath, layout)) {
@@ -590,24 +591,25 @@ bool emitInlineStructDefinitionArguments(const std::string &calleePath,
                                          const EmitInstructionFn &emitInstruction,
                                          std::string &error) {
   std::vector<Expr> synthesizedParams(orderedArgs.size());
-  return emitInlineStructDefinitionArguments(calleePath,
-                                             synthesizedParams,
-                                             orderedArgs,
-                                             callerLocals,
-                                             requireValue,
-                                             nextLocal,
-                                             resolveStructSlotLayout,
-                                             inferExprKind,
-                                             inferStructExprPath,
-                                             emitExpr,
-                                             [](const Expr &, const LocalMap &, LocalInfo &fieldInfoOut, std::string &) {
-                                               fieldInfoOut = LocalInfo{};
-                                               return true;
-                                             },
-                                             emitStructCopySlots,
-                                             allocTempLocal,
-                                             emitInstruction,
-                                             error);
+  return emitInlineStructDefinitionArguments(
+      calleePath,
+      synthesizedParams,
+      orderedArgs,
+      callerLocals,
+      requireValue,
+      nextLocal,
+      resolveStructSlotLayout,
+      inferExprKind,
+      inferStructExprPath,
+      emitExpr,
+      [](const HirExprView &, const LocalMap &, LocalInfo &fieldInfoOut, std::string &) {
+        fieldInfoOut = LocalInfo{};
+        return true;
+      },
+      emitStructCopySlots,
+      allocTempLocal,
+      emitInstruction,
+      error);
 }
 
 } // namespace primec::ir_lowerer

@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructReturnPathHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererRecursionAnalysis.h"
 
@@ -150,7 +151,7 @@ std::string normalizeCollectionMethodName(std::string methodName) {
 }
 
 std::string inferBuiltinCollectionReceiverPath(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields) {
   auto normalizeBuiltinCollectionName = [](const std::string &typeName) -> std::string {
     if (typeName == "vector" || typeName == "array" || typeName == "map" || typeName == "string") {
@@ -248,7 +249,7 @@ std::string preferCollectionHelperPath(const std::string &path,
 }
 
 std::string inferStructReturnPathFromExprInternal(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,
@@ -325,8 +326,9 @@ std::string inferStructReturnPathFromDefinitionInternal(
     break;
   }
 
-  auto inferFromReturnValue = [&](const Expr &valueExpr,
-                                  const std::unordered_map<std::string, LayoutFieldBinding> &knownFields) {
+  auto inferFromReturnValue = [&](const HirExprView &valueExpr,
+                                  const std::unordered_map<std::string, LayoutFieldBinding>
+                                      &knownFields) {
     return inferStructReturnPathFromExprInternal(
         valueExpr, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
   };
@@ -384,7 +386,7 @@ std::string inferStructReturnPathFromDefinitionInternal(
 }
 
 std::string inferStructReturnPathFromExprInternal(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,
@@ -418,8 +420,8 @@ std::string inferStructReturnPathFromExprInternal(
   if (isIfCall(expr) && expr.args().size() == 3) {
     const Expr *thenValue = getEnvelopeValueExpr(expr.args()[1], true);
     const Expr *elseValue = getEnvelopeValueExpr(expr.args()[2], true);
-    const Expr &thenExpr = thenValue ? *thenValue : expr.args()[1];
-    const Expr &elseExpr = elseValue ? *elseValue : expr.args()[2];
+    const Expr &thenExpr = thenValue ? *thenValue : expr.args()[1].asExpr();
+    const Expr &elseExpr = elseValue ? *elseValue : expr.args()[2].asExpr();
     const std::string thenPath = inferStructReturnPathFromExprInternal(
         thenExpr, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
     if (thenPath.empty()) {
@@ -592,7 +594,7 @@ std::string inferStructReturnPathFromDefinition(
 }
 
 std::string inferStructReturnPathFromExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCountAccessCalls.h"
 
 #include <algorithm>
@@ -28,7 +29,7 @@ using RuleResult = std::optional<bool>;
 class CountAccessRules {
 public:
   CountAccessRules(const CountAccessServices &services,
-                   const Expr &callExpr,
+                   const HirExprView &callExpr,
                    const LocalMap &locals)
       : expr(callExpr), localsIn(locals), statementsExprHelpers(services.keyValue.helpers),
         emitInlineDefinitionCall(services.keyValue.emitInlineDefinitionCall),
@@ -65,18 +66,18 @@ private:
   const Expr &expr;
   const LocalMap &localsIn;
   StatementsExprContext &statementsExprHelpers;
-  const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
       &emitInlineDefinitionCall;
-  const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
-  const std::function<std::string(const Expr &)> &resolveExprPath;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
+  const std::function<std::string(const HirExprView &)> &resolveExprPath;
   std::vector<IrInstruction> &instructions;
   std::string &error;
   const ExprLocalsValueKindFn &inferExprKind;
-  const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath;
+  const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath;
   const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName;
-  const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+  const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       &resolveStringTableTarget;
-  const std::function<const Definition *(const Expr &, const LocalMap &)>
+  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinition;
   const ExprLocalsPredicateFn &isArrayCountCall;
   const ExprLocalsPredicateFn &isVectorCapacityCall;
@@ -212,7 +213,7 @@ private:
                 localsIn,
                 resolveStringTableTarget,
                 0,
-                [&](const Expr &targetCallExpr,
+                [&](const HirExprView &targetCallExpr,
                     ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
                   return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
                       targetCallExpr, targetInfoOut, localsIn);
@@ -220,7 +221,7 @@ private:
                 inferExprKind,
                 isEntryArgsName,
                 allocTempLocal,
-                [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+                [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                   return emitExpr(valueExpr, valueLocals);
                 },
                 emitStringIndexOutOfBounds,
@@ -242,7 +243,7 @@ private:
 
   // `count` of a string, as a method call the semantic product names or whose receiver it types as a string.
   RuleResult methodStringCountRule() {
-    auto semanticQueryExprReturnsString = [&](const Expr &candidate) {
+    auto semanticQueryExprReturnsString = [&](const HirExprView &candidate) {
       if (!hasHirPublishedFacts()) {
         return false;
       }
@@ -374,7 +375,7 @@ private:
   RuleResult countAccessRule() {
     Expr countAccessExpr = expr;
     if (!expr.isMethodCall && expr.args().size() == 1) {
-      auto resolveSourceQueryPath = [&](const Expr &callExpr) {
+      auto resolveSourceQueryPath = [&](const HirExprView &callExpr) {
         if (!hasHirPublishedFacts()) {
           return std::string{};
         }
@@ -477,7 +478,7 @@ private:
         isVectorCapacityCall,
         isStringCountCall,
         isEntryArgsName,
-        [&](const Expr &targetExpr, const LocalMap &targetLocals) {
+        [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
           if (hasHirPublishedFacts()) {
             if (const auto *queryFact = ir_lowerer::findHirQueryFact(targetExpr);
                 queryFact != nullptr) {
@@ -504,7 +505,7 @@ private:
           const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
               targetExpr,
               targetLocals,
-              [&](const Expr &targetCallExpr,
+              [&](const HirExprView &targetCallExpr,
                   ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
                 return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
                     targetCallExpr, targetInfoOut, targetLocals);
@@ -533,11 +534,11 @@ private:
                  isExperimentalKeyValueTarget || isSemanticKeyValueTarget ||
                  isExperimentalSoaVectorTarget;
         },
-        [&](const Expr &targetExpr, const LocalMap &targetLocals) {
+        [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
           const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
               targetExpr,
               targetLocals,
-              [&](const Expr &targetCallExpr,
+              [&](const HirExprView &targetCallExpr,
                   ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
                 return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
                     targetCallExpr, targetInfoOut, targetLocals);
@@ -546,11 +547,11 @@ private:
           return (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
                  statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
         },
-        [&](const Expr &targetExpr, const LocalMap &targetLocals) {
+        [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
           const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
               targetExpr,
               targetLocals,
-              [&](const Expr &targetCallExpr,
+              [&](const HirExprView &targetCallExpr,
                   ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
                 return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
                     targetCallExpr, targetInfoOut, targetLocals);
@@ -561,7 +562,7 @@ private:
         },
         inferExprKind,
         resolveStringTableTarget,
-        [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
           return emitExpr(valueExpr, valueLocals);
         },
         [&](IrOpcode opcode, uint64_t imm) { instructions.push_back({opcode, imm}); },
@@ -574,10 +575,12 @@ private:
     }
     const auto countFallbackResult = tryEmitNonMethodCountFallback(
         expr,
-        [&](const Expr &callExpr) { return isArrayCountCall(callExpr, localsIn); },
-        [&](const Expr &callExpr) { return isStringCountCall(callExpr, localsIn); },
-        [&](const Expr &callExpr) { return resolveMethodCallDefinition(callExpr, localsIn); },
-        [&](const Expr &callExpr, const Definition &callee) {
+        [&](const HirExprView &callExpr) { return isArrayCountCall(callExpr, localsIn); },
+        [&](const HirExprView &callExpr) { return isStringCountCall(callExpr, localsIn); },
+        [&](const HirExprView &callExpr) {
+          return resolveMethodCallDefinition(callExpr, localsIn);
+        },
+        [&](const HirExprView &callExpr, const Definition &callee) {
           return emitInlineDefinitionCall(callExpr, callee, localsIn, true);
         },
         error);
@@ -594,7 +597,7 @@ private:
 } // namespace
 
 std::optional<bool> tryLowerCountAccessCall(const CountAccessServices &services,
-                                            const Expr &expr,
+                                            const HirExprView &expr,
                                             const LocalMap &localsIn) {
   return CountAccessRules(services, expr, localsIn).lower();
 }

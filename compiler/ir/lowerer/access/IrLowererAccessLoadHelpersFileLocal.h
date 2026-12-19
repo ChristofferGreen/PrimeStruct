@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererAccessLoadHelpers*.cpp units (split out of
 // IrLowererAccessLoadHelpers.cpp without changes).
 #include "calls/IrLowererCallHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "strings/IrLowererStringPushMarks.h"
 #include "access/IrLowererIndexKindHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -122,16 +123,17 @@ inline KeyValueLookupLoopLocals emitExperimentalMapLookupLoopSearchScaffold(
 inline bool emitExperimentalMapLookupAccess(
     const std::string &accessName,
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     int32_t countSlotOffset,
     int32_t keysDataSlotOffset,
     int32_t payloadDataSlotOffset,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<void()> &emitMapKeyNotFound,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
@@ -192,15 +194,16 @@ inline bool emitExperimentalMapLookupAccess(
 
 inline bool emitExperimentalMapLookupContains(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     int32_t countSlotOffset,
     int32_t keysDataSlotOffset,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
@@ -247,16 +250,17 @@ inline bool emitExperimentalMapLookupContains(
 
 inline bool emitExperimentalMapLookupTryAt(
     LocalInfo::ValueKind keyValueKeyKind,
-    const Expr &targetExpr,
-    const Expr &lookupKeyExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &lookupKeyExpr,
     int32_t countSlotOffset,
     int32_t keysDataSlotOffset,
     int32_t payloadDataSlotOffset,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,

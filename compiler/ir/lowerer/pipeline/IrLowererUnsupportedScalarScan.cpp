@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererUnsupportedScalarScan.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <cctype>
 #include <string_view>
@@ -48,7 +49,7 @@ std::optional<std::string> scanTransforms(const std::vector<Transform> &transfor
   return std::nullopt;
 }
 
-std::optional<std::string> scanExpr(const Expr &expr) {
+std::optional<std::string> scanExpr(const HirExprView &expr) {
   if (expr.kind() == Expr::Kind::Literal && isUnsupportedScalarName(expr.integerTypeName())) {
     return std::string(expr.integerTypeName());
   }
@@ -73,7 +74,7 @@ std::optional<std::string> scanExpr(const Expr &expr) {
   return std::nullopt;
 }
 
-std::optional<std::string> scanExprs(const std::vector<Expr> &exprs) {
+std::optional<std::string> scanExprs(const HirExprViewRange &exprs) {
   for (const Expr &expr : exprs) {
     if (std::optional<std::string> found = scanExpr(expr)) {
       return found;

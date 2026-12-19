@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -16,7 +17,7 @@ namespace primec::ir_lowerer {
 struct LowerStatementsCallsStepInput {
 
   ExprLocalsValueKindFn inferExprKind;
-  std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;
+  std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   ExprLocalsPredicateFn emitExpr;
   Int32ProviderFn allocTempLocal;
 
@@ -29,10 +30,12 @@ struct LowerStatementsCallsStepInput {
   ExprLocalsPredicateFn isStringCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;
   ResolveStructSlotLayoutFn resolveStructSlotLayout;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> emitInlineDefinitionCall;
+  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+      emitInlineDefinitionCall;
   ActionFn emitArrayIndexOutOfBounds;
   ActionFn emitVectorCapacityExceeded;
   ActionFn emitVectorPopOnEmpty;
@@ -49,12 +52,12 @@ struct LowerStatementsCallsStepInput {
   // A legacy `Result.ok(x)` pushed onto a vector of stdlib Result sums: `isResultOkSumArgument` tells whether the
   // payload is one, and `emitResultOkArgument` builds the sum for the element type in fresh locals and pushes its
   // address (nullopt when the payload or element type is no such pair).
-  std::function<bool(const Expr &)> isResultOkSumArgument;
-  std::function<std::optional<bool>(const Expr &, const std::string &, const LocalMap &)>
+  std::function<bool(const HirExprView &)> isResultOkSumArgument;
+  std::function<std::optional<bool>(const HirExprView &, const std::string &, const LocalMap &)>
       emitResultOkArgument;
   // Whether a struct-valued payload is a temporary the vector takes over (a constructor or a call
   // result) rather than a place that keeps owning it.
-  std::function<bool(const Expr &, const LocalMap &)> isTemporaryStructSource;
+  std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructSource;
   // The struct path (or nested builtin vector path) of a vector element type that needs
   // destroying when `pop` or `clear` drops it; empty when the element owns nothing. Returns false
   // when the element type cannot be resolved.
@@ -70,7 +73,7 @@ struct LowerStatementsCallsStepInput {
 };
 
 bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
-                                 const Expr &stmt,
+                                 const HirExprView &stmt,
                                  const LocalMap &localsIn,
                                  std::string &errorOut);
 

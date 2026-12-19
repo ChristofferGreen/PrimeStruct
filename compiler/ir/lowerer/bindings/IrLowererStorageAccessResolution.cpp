@@ -1,4 +1,5 @@
 #include "bindings/IrLowererStorageResolution.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -14,7 +15,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-bool isBareOrInternalSoaHelperCall(const Expr &expr, const char *helperName) {
+bool isBareOrInternalSoaHelperCall(const HirExprView &expr, const char *helperName) {
   if (isSimpleCallName(expr, helperName)) {
     return true;
   }
@@ -45,7 +46,7 @@ bool isPointerRootPreservingStorageCall(const std::string &name) {
          leafName == "bufferReinterpretFromBytes";
 }
 
-bool isIndexedArgsPackAccessCall(const Expr &expr) {
+bool isIndexedArgsPackAccessCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.args().size() != 2) {
     return false;
   }
@@ -60,7 +61,7 @@ bool isIndexedArgsPackAccessCall(const Expr &expr) {
 } // namespace
 
 const Definition *resolveUninitializedReceiverHelperDefinition(
-    const Expr &expr, const std::unordered_map<std::string, const Definition *> &defMap) {
+    const HirExprView &expr, const std::unordered_map<std::string, const Definition *> &defMap) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name().empty()) {
     return nullptr;
   }
@@ -88,7 +89,7 @@ const Definition *resolveUninitializedReceiverHelperDefinition(
 }
 
 bool resolveUninitializedFieldReceiverInfo(
-    const Expr &receiverExpr,
+    const HirExprView &receiverExpr,
     const LocalMap &localsIn,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const LocalInfo *&receiverOut,
@@ -167,7 +168,7 @@ bool resolveUninitializedFieldReceiverInfo(
 namespace {
 
 bool resolveUninitializedFieldStorageCandidateWithDefinitions(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -193,7 +194,7 @@ bool resolveUninitializedFieldStorageCandidateWithDefinitions(
 }
 
 bool resolveUninitializedFieldStorageTypeInfoWithDefinitions(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -230,7 +231,7 @@ bool resolveUninitializedFieldStorageTypeInfoWithDefinitions(
 }
 
 bool resolveUninitializedFieldStorageAccessWithDefinitions(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -278,7 +279,7 @@ bool resolveUninitializedFieldStorageAccessWithDefinitions(
 }
 
 bool resolveUninitializedStorageAccessWithDefinitions(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -306,9 +307,9 @@ bool resolveUninitializedStorageAccessWithDefinitions(
       }
       return resolveUninitializedTypeInfo(argText, namespacePrefix, typeInfoOut);
     };
-    std::function<bool(const Expr &, const LocalInfo *&, UninitializedTypeInfo &, bool &)>
+    std::function<bool(const HirExprView &, const LocalInfo *&, UninitializedTypeInfo &, bool &)>
         resolveIndirectPointerTargetInfo;
-    resolveIndirectPointerTargetInfo = [&](const Expr &candidate,
+    resolveIndirectPointerTargetInfo = [&](const HirExprView &candidate,
                                            const LocalInfo *&pointerOut,
                                            UninitializedTypeInfo &typeInfoOut,
                                            bool &pointerResolvedOut) -> bool {
@@ -455,7 +456,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
 }
 
 bool resolveUninitializedStorageAccessWithFieldBindingsAndDefinitions(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const CollectUninitializedFieldBindingsFn &collectFieldBindings,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -486,7 +487,7 @@ bool resolveUninitializedStorageAccessWithFieldBindingsAndDefinitions(
 } // namespace
 
 bool resolveUninitializedStorageAccessFromDefinitions(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const CollectUninitializedFieldBindingsFn &collectFieldBindings,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -511,7 +512,7 @@ bool resolveUninitializedStorageAccessFromDefinitions(
 }
 
 bool resolveUninitializedStorageAccessFromDefinitionFieldIndex(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const UninitializedFieldBindingIndex &fieldIndex,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -542,7 +543,7 @@ makeResolveUninitializedStorageAccessFromDefinitionFieldIndex(
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
     std::string &error) {
   return [fieldIndex, defMap, resolveUninitializedTypeInfo, resolveStructFieldSlot, &error](
-             const Expr &storage,
+             const HirExprView &storage,
              const LocalMap &localsIn,
              UninitializedStorageAccessInfo &out,
              bool &resolvedOut) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 
 #include "primec/hir/HirIndex.h"
@@ -37,12 +38,12 @@ void setReferenceTargetInfoOfHirType(const HirModule &module, TypeId typeId, Loc
 
 // The HIR local declared by the AST binding or parameter `binding`, from the HIR in scope; nullptr when no HIR is in
 // scope or it has no local for that node (a binding the lowerer built itself carries no semantic node id).
-const HirLocalDecl *hirLocalOfBinding(const Expr &binding);
+const HirLocalDecl *hirLocalOfBinding(const HirExprView &binding);
 
 // The HIR type of `binding`: the type of its HIR local, or, for a binding the lowerer built to hold the value of an
 // expression of the program (it names that expression with `rewrittenFromNodeId`, as a rewrite names the node it replaces),
 // the type of that expression. Nothing when the binding has neither.
-std::optional<TypeId> hirTypeIdOfBinding(const Expr &binding);
+std::optional<TypeId> hirTypeIdOfBinding(const HirExprView &binding);
 
 // The module of the HIR in scope; nullptr when none is.
 const HirModule *currentHirModule();

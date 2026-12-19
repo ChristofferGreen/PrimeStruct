@@ -1,4 +1,5 @@
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "primec/support/MathNames.h"
 
 #include <algorithm>
@@ -79,7 +80,7 @@ std::string stripGeneratedSuffix(std::string alias) {
   return alias;
 }
 
-std::string resolveScopedExprName(const Expr &expr) {
+std::string resolveScopedExprName(const HirExprView &expr) {
   if (expr.name().find('/') != std::string::npos || expr.namespacePrefix().empty()) {
     return expr.name();
   }
@@ -89,7 +90,7 @@ std::string resolveScopedExprName(const Expr &expr) {
   return expr.namespacePrefix() + "/" + expr.name();
 }
 
-std::string resolveMathExprName(const Expr &expr) {
+std::string resolveMathExprName(const HirExprView &expr) {
   return resolveScopedExprName(expr);
 }
 
@@ -178,7 +179,10 @@ std::string normalizeInternalSoaStorageBuiltinAlias(std::string name) {
   return name;
 }
 
-bool classifyMathName(const Expr &expr, std::string &out, bool allowBare, MathFamily family) {
+bool classifyMathName(const HirExprView &expr,
+                      std::string &out,
+                      bool allowBare,
+                      MathFamily family) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -188,88 +192,88 @@ bool classifyMathName(const Expr &expr, std::string &out, bool allowBare, MathFa
 
 } // namespace
 
-bool getBuiltinClampName(const Expr &expr, bool allowBare) {
+bool getBuiltinClampName(const HirExprView &expr, bool allowBare) {
   std::string name;
   return classifyMathName(expr, name, allowBare, MathFamily::Clamp);
 }
 
-bool getBuiltinMinMaxName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinMinMaxName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::MinMax);
 }
 
-bool getBuiltinLerpName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinLerpName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Lerp);
 }
 
-bool getBuiltinFmaName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinFmaName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Fma);
 }
 
-bool getBuiltinHypotName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinHypotName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Hypot);
 }
 
-bool getBuiltinCopysignName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinCopysignName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Copysign);
 }
 
-bool getBuiltinAngleName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinAngleName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Angle);
 }
 
-bool getBuiltinTrigName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinTrigName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Trig);
 }
 
-bool getBuiltinTrig2Name(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinTrig2Name(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Trig2);
 }
 
-bool getBuiltinArcTrigName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinArcTrigName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::ArcTrig);
 }
 
-bool getBuiltinHyperbolicName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinHyperbolicName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Hyperbolic);
 }
 
-bool getBuiltinArcHyperbolicName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinArcHyperbolicName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::ArcHyperbolic);
 }
 
-bool getBuiltinExpName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinExpName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Exp);
 }
 
-bool getBuiltinLogName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinLogName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Log);
 }
 
-bool getBuiltinAbsSignName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinAbsSignName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::AbsSign);
 }
 
-bool getBuiltinSaturateName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinSaturateName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Saturate);
 }
 
-bool getBuiltinPowName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinPowName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Pow);
 }
 
-bool getBuiltinMathPredicateName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinMathPredicateName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Predicate);
 }
 
-bool getBuiltinRoundingName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinRoundingName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Rounding);
 }
 
-bool getBuiltinRootName(const Expr &expr, std::string &out, bool allowBare) {
+bool getBuiltinRootName(const HirExprView &expr, std::string &out, bool allowBare) {
   return classifyMathName(expr, out, allowBare, MathFamily::Root);
 }
 
-bool getBuiltinConvertName(const Expr &expr) {
+bool getBuiltinConvertName(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -288,7 +292,7 @@ bool getBuiltinConvertName(const Expr &expr) {
   return name == "convert";
 }
 
-bool getBuiltinMemoryName(const Expr &expr, std::string &out) {
+bool getBuiltinMemoryName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -311,7 +315,7 @@ bool getBuiltinMemoryName(const Expr &expr, std::string &out) {
   return false;
 }
 
-bool getBuiltinGpuName(const Expr &expr, std::string &out) {
+bool getBuiltinGpuName(const HirExprView &expr, std::string &out) {
   if (expr.name().empty()) {
     return false;
   }
@@ -363,7 +367,7 @@ primec::BuiltinArrayAccessAliasResult irLowererKeyValueLookup(std::string_view s
 // two are no longer separately maintained. Branch 1's `Expr::Kind::Call`
 // gate is deliberately kept here rather than inside the shared module (see
 // the header's design notes - the module operates on strings, not `Expr`).
-bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
+bool getBuiltinArrayAccessName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -402,7 +406,7 @@ bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
       out);
 }
 
-bool getBuiltinPointerName(const Expr &expr, std::string &out) {
+bool getBuiltinPointerName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -433,7 +437,7 @@ bool getBuiltinPointerName(const Expr &expr, std::string &out) {
   return false;
 }
 
-bool getBuiltinCollectionName(const Expr &expr, std::string &out) {
+bool getBuiltinCollectionName(const HirExprView &expr, std::string &out) {
   if (expr.kind() != Expr::Kind::Call || expr.name().empty()) {
     return false;
   }
@@ -485,8 +489,7 @@ bool getBuiltinCollectionName(const Expr &expr, std::string &out) {
   return false;
 }
 
-bool getExperimentalVectorConstructorElementTypeAlias(const Expr &expr,
-                                                      std::string &out) {
+bool getExperimentalVectorConstructorElementTypeAlias(const HirExprView &expr, std::string &out) {
   out.clear();
   if (expr.kind() != Expr::Kind::Call || expr.name().empty() || expr.isMethodCall ||
       !expr.templateArgs().empty()) {

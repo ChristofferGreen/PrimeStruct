@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineExpansion.h"
+#include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
 #include "calls/IrLowererFunctionAddress.h"
@@ -50,7 +51,7 @@ bool InlineExpansion::bindParameters() {
           .nextLocal = nextLocal,
           .calleeLocals = calleeLocals,
           .inferCallParameterLocalInfo =
-              [&](const Expr &param, LocalInfo &infoOut, std::string &errorOut) {
+              [&](const HirExprView &param, LocalInfo &infoOut, std::string &errorOut) {
                 return ir_lowerer::inferCallParameterLocalInfo(
                     param,
                     callerLocals,
@@ -65,17 +66,17 @@ bool InlineExpansion::bindParameters() {
                     isStringBinding,
                     infoOut,
                     errorOut,
-                    [&](const Expr &callExpr, const LocalMap &callLocals) {
+                    [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                       return resolveMethodCallDefinition(callExpr, callLocals);
                     },
-                    [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+                    [&](const HirExprView &callExpr) { return resolveDefinitionCall(callExpr); },
                     [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
                       return getReturnInfo(definitionPath, returnInfo);
                     });
               },
-          .isStringBinding = [&](const Expr &param) { return isStringBinding(param); },
+          .isStringBinding = [&](const HirExprView &param) { return isStringBinding(param); },
           .emitStringValueForCall =
-              [&](const Expr &argExpr,
+              [&](const HirExprView &argExpr,
                   const LocalMap &locals,
                   LocalInfo::StringSource &sourceOut,
                   int32_t &indexOut,
@@ -83,30 +84,30 @@ bool InlineExpansion::bindParameters() {
                 return emitStringValueForCall(argExpr, locals, sourceOut, indexOut, argvCheckedOut);
               },
           .inferStructExprPath =
-              [&](const Expr &argExpr, const LocalMap &locals) {
+              [&](const HirExprView &argExpr, const LocalMap &locals) {
                 return inferStructExprPath(argExpr, locals);
               },
-          .inferExprKind = [&](const Expr &argExpr,
+          .inferExprKind = [&](const HirExprView &argExpr,
                                const LocalMap &locals) { return inferExprKind(argExpr, locals); },
           .resolveDefinitionCall =
-              [&](const Expr &argExpr) { return resolveDefinitionCall(argExpr); },
+              [&](const HirExprView &argExpr) { return resolveDefinitionCall(argExpr); },
           .resolveMethodCallDefinition =
-              [&](const Expr &argExpr, const LocalMap &argLocals) {
+              [&](const HirExprView &argExpr, const LocalMap &argLocals) {
                 return resolveMethodCallDefinition(argExpr, argLocals);
               },
           .isBuiltinVectorElementPlace =
-              [&](const Expr &argExpr) {
+              [&](const HirExprView &argExpr) {
                 return stateOut.isBuiltinVectorElementPlace(argExpr, callerLocals);
               },
           .isTemporaryCopySource =
-              [&](const Expr &argExpr) {
+              [&](const HirExprView &argExpr) {
                 return stateOut.isTemporaryStructCopySource(argExpr, callerLocals);
               },
           .resolveStructSlotLayout =
               [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
                 return resolveStructSlotLayout(structPath, layoutOut);
               },
-          .emitExpr = [&](const Expr &argExpr,
+          .emitExpr = [&](const HirExprView &argExpr,
                           const LocalMap &locals) { return emitArgumentInCaller(argExpr, locals); },
           .emitStructCopySlots =
               [&](int32_t destBaseLocal, int32_t srcPtrLocal, int32_t slotCount) {
@@ -118,11 +119,11 @@ bool InlineExpansion::bindParameters() {
           .trackFileHandleLocal =
               [&](int32_t localIndex) { fileScopeStack.back().push_back(localIndex); },
           .error = error,
-          .inferExprLocalInfo = [&](const Expr &argExpr,
+          .inferExprLocalInfo = [&](const HirExprView &argExpr,
                                     const LocalMap &localsForInference,
                                     LocalInfo &infoOut,
                                     std::string &infoError) -> bool {
-            const Expr *targetExpr = &argExpr;
+            const Expr *targetExpr = &argExpr.asExpr();
             for (size_t peelSteps = 0; peelSteps < 8; ++peelSteps) {
               if (targetExpr->kind() != Expr::Kind::Call || targetExpr->args().size() != 1 ||
                   (!isSimpleCallName(*targetExpr, "location") &&
@@ -185,7 +186,7 @@ bool InlineExpansion::bindParameters() {
                       return resolveStructSlotLayout(path, layoutOut);
                     });
               },
-          .emitResultOkArgument = [&](const Expr &okArg,
+          .emitResultOkArgument = [&](const HirExprView &okArg,
                                       const std::string &structPath,
                                       const LocalMap &argLocals) -> std::optional<bool> {
             SumHelpersContext argSumHelpers(setupStage, stateOut, callResolutionAdapters, error);
@@ -217,8 +218,8 @@ bool InlineExpansion::bindParameters() {
   return true;
 }
 
-InlineExpansion::ParameterOwnership
-InlineExpansion::registerArrayParameter(const Expr &param, const Expr *argExpr, bool temporaryArg) {
+InlineExpansion::ParameterOwnership InlineExpansion::registerArrayParameter(
+    const HirExprView &param, const Expr *argExpr, bool temporaryArg) {
   // An `array<T>` parameter reads struct elements by their slots; a `copy` one owns a copy of the caller's array.
   if (const auto arrayIt = calleeLocals.find(param.name());
       arrayIt != calleeLocals.end() && arrayIt->second.kind == LocalInfo::Kind::Array &&
@@ -251,7 +252,7 @@ InlineExpansion::registerArrayParameter(const Expr &param, const Expr *argExpr, 
 }
 
 InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParameter(
-    const Expr &param, const Expr *argExpr, bool /*temporaryArg*/) {
+    const HirExprView &param, const Expr *argExpr, bool /*temporaryArg*/) {
   // A builtin `vector<T>` `copy` parameter gets a buffer of its own, except from a fresh vector
   // (a constructor or a call returning one) or `move(x)`, which the callee takes over; a fresh vector passed
   // to a read-only parameter belongs to the callee too. The callee's scope frees it
@@ -266,7 +267,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
             *argExpr,
             ir_lowerer::makeCallOrMethodResolver(
                 resolveDefinitionCall, resolveMethodCallDefinition, callerLocals),
-            [&](const Expr &candidate) {
+            [&](const HirExprView &candidate) {
               return stateOut.isBuiltinVectorElementPlace(candidate, callerLocals);
             });
     const bool moveParam = ir_lowerer::parameterHasTransform(param, "move") && !movesBlockPlace;
@@ -386,7 +387,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
 }
 
 InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(
-    const Expr &param, const Expr * /*argExpr*/, bool /*temporaryArg*/) {
+    const HirExprView &param, const Expr * /*argExpr*/, bool /*temporaryArg*/) {
   // An `args<T>` pack of a struct with a `Destroy` helper owns its elements (the call site copied places into
   // it and took temporaries over): the callee's body destroys them, first element first, when it ends.
   if (const auto packIt = calleeLocals.find(param.name());
@@ -424,7 +425,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerArgsPackParameter(
 }
 
 InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter(
-    const Expr &param, const Expr * /*argExpr*/, bool temporaryArg) {
+    const HirExprView &param, const Expr * /*argExpr*/, bool temporaryArg) {
   const bool ownedParam = ir_lowerer::parameterHasTransform(param, "copy") ||
                           ir_lowerer::parameterHasTransform(param, "move");
   if (fileScopeStack.empty() || (!ownedParam && !temporaryArg)) {
@@ -490,11 +491,11 @@ bool InlineExpansion::registerOwnedParameters() {
             *argExpr,
             ir_lowerer::makeCallOrMethodResolver(
                 resolveDefinitionCall, resolveMethodCallDefinition, callerLocals),
-            [&](const Expr &candidate) {
+            [&](const HirExprView &candidate) {
               return stateOut.isBuiltinVectorElementPlace(candidate, callerLocals);
             });
     using Rule = ParameterOwnership (InlineExpansion::*)(
-        const Expr &param, const Expr *argExpr, bool temporaryArg);
+        const HirExprView &param, const Expr *argExpr, bool temporaryArg);
     static const Rule Rules[] = {&InlineExpansion::registerArrayParameter,
                                  &InlineExpansion::registerBuiltinVectorParameter,
                                  &InlineExpansion::registerArgsPackParameter,

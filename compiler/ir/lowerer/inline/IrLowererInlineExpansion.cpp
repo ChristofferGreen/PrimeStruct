@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineExpansion.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererFunctionAddress.h"
 #include "strings/IrLowererStringPushMarks.h"
@@ -120,7 +121,7 @@ bool InlineExpansion::prepareCallSetup() {
   return true;
 }
 
-bool InlineExpansion::emitArgumentInCaller(const Expr &argExpr, const LocalMap &argLocals) {
+bool InlineExpansion::emitArgumentInCaller(const HirExprView &argExpr, const LocalMap &argLocals) {
   const std::optional<OnErrorHandler> calleeOnError = currentOnError;
   const std::optional<ResultReturnInfo> calleeReturnResult = currentReturnResult;
   currentOnError = callerOnError;
@@ -168,11 +169,11 @@ bool InlineExpansion::emitStructDefinitionArguments() {
       .applyStructValueInfo = applyStructValueInfo,
       .isStringBinding = isStringBinding,
       .resolveMethodCallDefinition =
-          [&](const Expr &callExpr, const LocalMap &callLocals) {
+          [&](const HirExprView &callExpr, const LocalMap &callLocals) {
             return resolveMethodCallDefinition(callExpr, callLocals);
           },
       .resolveDefinitionCall =
-          [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+          [&](const HirExprView &callExpr) { return resolveDefinitionCall(callExpr); },
       .getReturnInfo =
           [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
             return getReturnInfo(definitionPath, returnInfo);
@@ -188,16 +189,16 @@ bool InlineExpansion::emitStructDefinitionArguments() {
           [&](const std::string &structPath, StructSlotLayoutInfo &layoutOut) {
             return resolveStructSlotLayout(structPath, layoutOut);
           },
-          [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+          [&](const HirExprView &candidateExpr, const LocalMap &candidateLocals) {
             return inferExprKind(candidateExpr, candidateLocals);
           },
-          [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+          [&](const HirExprView &candidateExpr, const LocalMap &candidateLocals) {
             return inferStructExprPath(candidateExpr, candidateLocals);
           },
-          [&](const Expr &candidateExpr, const LocalMap &candidateLocals) {
+          [&](const HirExprView &candidateExpr, const LocalMap &candidateLocals) {
             return emitArgumentInCaller(candidateExpr, candidateLocals);
           },
-          [&](const Expr &fieldParam,
+          [&](const HirExprView &fieldParam,
               const LocalMap &fieldLocals,
               LocalInfo &infoOut,
               std::string &errorOut) {
@@ -231,7 +232,7 @@ bool InlineExpansion::emitStructDefinitionArguments() {
                 ranCopyHelper,
                 error);
           },
-          [&](const Expr &argExpr, const LocalMap &argLocals) {
+          [&](const HirExprView &argExpr, const LocalMap &argLocals) {
             return stateOut.isTemporaryStructCopySource(argExpr, argLocals);
           },
           ir_lowerer::makeReturnedArrayFieldInit(function.instructions,
@@ -269,7 +270,7 @@ void InlineExpansion::claimCallSiteArguments() {
   }
 }
 
-void InlineExpansion::captureLoweringDiagnosticPrimarySpan(const Expr &expr) {
+void InlineExpansion::captureLoweringDiagnosticPrimarySpan(const HirExprView &expr) {
   if (expr.sourceLine <= 0 || expr.sourceColumn <= 0) {
     return;
   }

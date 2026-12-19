@@ -1,4 +1,5 @@
 #include "emit/IrLowererEmitTailCallDispatch.h"
+#include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
 #include <string>
@@ -22,7 +23,7 @@ namespace {
 
 // The key-value helper spellings (`insert`, `count`, canonical and explicit helper paths) are rewritten to the form
 // the later rules match, in this order.
-Expr rewriteKeyValueHelperSpellings(const Expr &callExpr,
+Expr rewriteKeyValueHelperSpellings(const HirExprView &callExpr,
                                     const LocalMap &localsIn,
                                     TailDispatchContext &tailDispatchHelpers) {
   Expr inlineDispatchExpr = callExpr;
@@ -51,7 +52,7 @@ Expr rewriteKeyValueHelperSpellings(const Expr &callExpr,
 
 // `count` and `capacity` of a vector, array or map receiver whose helper is a real definition: the definition is
 // inlined.
-std::optional<bool> tryEmitVectorMetadataHelperRule(const Expr &inlineDispatchExpr,
+std::optional<bool> tryEmitVectorMetadataHelperRule(const HirExprView &inlineDispatchExpr,
                                                     const LocalMap &localsIn,
                                                     const TailCallServices &services) {
   TailDispatchContext &tailDispatchHelpers = services.rules.helpers;
@@ -108,7 +109,7 @@ std::optional<bool> tryEmitVectorMetadataHelperRule(const Expr &inlineDispatchEx
 
 // A call whose callee is a definition (direct helper or method) is inlined, unless it is one of the builtin count
 // and capacity calls.
-std::optional<bool> tryEmitInlineCallDispatchRule(const Expr &inlineDispatchExpr,
+std::optional<bool> tryEmitInlineCallDispatchRule(const HirExprView &inlineDispatchExpr,
                                                   const LocalMap &localsIn,
                                                   const TailCallServices &services) {
   TailDispatchContext &tailDispatchHelpers = services.rules.helpers;
@@ -121,27 +122,29 @@ std::optional<bool> tryEmitInlineCallDispatchRule(const Expr &inlineDispatchExpr
   const auto inlineDispatchResult = ir_lowerer::tryEmitInlineCallDispatchWithLocals(
       inlineDispatchExpr,
       localsIn,
-      [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
+      [&](const HirExprView &callExpr, const ir_lowerer::LocalMap &localMap) {
         return primec::ir_lowerer::isArrayCountCall(
             callExpr, localMap, hasEntryArgs, entryArgsName);
       },
-      [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
+      [&](const HirExprView &callExpr, const ir_lowerer::LocalMap &localMap) {
         return primec::ir_lowerer::isStringCountCall(callExpr, localMap);
       },
-      [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
+      [&](const HirExprView &callExpr, const ir_lowerer::LocalMap &localMap) {
         return primec::ir_lowerer::isVectorCapacityCall(callExpr, localMap);
       },
-      [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
+      [&](const HirExprView &callExpr, const ir_lowerer::LocalMap &localMap) {
         return resolveMethodCallDefinition(callExpr, localMap);
       },
-      [&](const Expr &callExpr) {
+      [&](const HirExprView &callExpr) {
         return tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(callExpr);
       },
-      [&](const Expr &callExpr, const Definition &callee, const ir_lowerer::LocalMap &localMap) {
+      [&](const HirExprView &callExpr,
+          const Definition &callee,
+          const ir_lowerer::LocalMap &localMap) {
         return emitInlineDefinitionCall(callExpr, callee, localMap, true);
       },
       error,
-      [&](const Expr &candidateExpr, const ir_lowerer::LocalMap &localMap) {
+      [&](const HirExprView &candidateExpr, const ir_lowerer::LocalMap &localMap) {
         return inferExprKind(candidateExpr, localMap);
       });
   if (inlineDispatchResult == ir_lowerer::InlineCallDispatchResult::Emitted) {
@@ -166,7 +169,7 @@ std::optional<bool> tryEmitInlineCallDispatchRule(const Expr &inlineDispatchExpr
 }
 
 // `field_count` and `field_capacity` of the internal soa storage, after the native-tail rewrites.
-std::optional<bool> tryEmitInternalSoaMetadataCall(const Expr &nativeTailExpr,
+std::optional<bool> tryEmitInternalSoaMetadataCall(const HirExprView &nativeTailExpr,
                                                    const LocalMap &localsIn,
                                                    const TailCallServices &services) {
   TailDispatchContext &tailDispatchHelpers = services.rules.helpers;
@@ -189,7 +192,7 @@ std::optional<bool> tryEmitInternalSoaMetadataCall(const Expr &nativeTailExpr,
 }
 
 // The builtin calls that have no definition: math, count, capacity, `at`, print and the map and string accessors.
-std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
+std::optional<bool> tryEmitNativeCallTailRule(const HirExprView &nativeTailExpr,
                                               const LocalMap &localsIn,
                                               const TailCallServices &services) {
   TailDispatchContext &tailDispatchHelpers = services.rules.helpers;
@@ -213,7 +216,7 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
       localsIn,
       NativeCallTailDispatchHooks{
           .tryGetMathBuiltinName =
-              [&](const Expr &callExpr, std::string &mathBuiltinName) {
+              [&](const HirExprView &callExpr, std::string &mathBuiltinName) {
                 return tailDispatchHelpers.resolveCanonicalMathBuiltinName(callExpr,
                                                                            mathBuiltinName);
               },
@@ -222,24 +225,24 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
                 return ir_lowerer::isSupportedMathBuiltinName(mathBuiltinName);
               },
           .isArrayCountCall =
-              [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
+              [&](const HirExprView &callExpr, const ir_lowerer::LocalMap &localMap) {
                 return primec::ir_lowerer::isArrayCountCall(
                     callExpr, localMap, hasEntryArgs, entryArgsName);
               },
           .isVectorCapacityCall =
-              [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
+              [&](const HirExprView &callExpr, const ir_lowerer::LocalMap &localMap) {
                 return primec::ir_lowerer::isVectorCapacityCall(callExpr, localMap);
               },
           .isStringCountCall =
-              [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
+              [&](const HirExprView &callExpr, const ir_lowerer::LocalMap &localMap) {
                 return primec::ir_lowerer::isStringCountCall(callExpr, localMap);
               },
           .isEntryArgsName =
-              [&](const Expr &targetExpr, const ir_lowerer::LocalMap &localMap) {
+              [&](const HirExprView &targetExpr, const ir_lowerer::LocalMap &localMap) {
                 return isEntryArgsName(targetExpr, localMap);
               },
           .resolveStringTableTarget =
-              [&](const Expr &targetExpr,
+              [&](const HirExprView &targetExpr,
                   const ir_lowerer::LocalMap &localMap,
                   int32_t &stringIndexOut,
                   size_t &lengthOut) {
@@ -247,15 +250,16 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
               },
           .stringTableCount = stringTableCount,
           .emitExpr =
-              [&](const Expr &valueExpr, const ir_lowerer::LocalMap &localMap) {
+              [&](const HirExprView &valueExpr, const ir_lowerer::LocalMap &localMap) {
                 return emitExpr(valueExpr, localMap);
               },
           .resolveCallCollectionPairTypeInfo =
-              [&](const Expr &targetCallExpr, ir_lowerer::CollectionPairTypeInfo &targetInfoOut) {
+              [&](const HirExprView &targetCallExpr,
+                  ir_lowerer::CollectionPairTypeInfo &targetInfoOut) {
                 targetInfoOut = ir_lowerer::resolveCollectionPairTypeInfo(
                     targetCallExpr,
                     localsIn,
-                    [&](const Expr &keyValueTargetExpr,
+                    [&](const HirExprView &keyValueTargetExpr,
                         ir_lowerer::CollectionPairTypeInfo &keyValueTargetInfoOut) {
                       return tailDispatchHelpers.inferCallKeyValueTargetInfo(
                           keyValueTargetExpr, keyValueTargetInfoOut, localsIn);
@@ -263,13 +267,13 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
                 return targetInfoOut.isKeyValueTarget;
               },
           .resolveCallArrayVectorAccessTargetInfo =
-              [&](const Expr &targetCallExpr,
+              [&](const HirExprView &targetCallExpr,
                   ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
                 return ir_lowerer::resolveNativeTailArrayVectorTarget(
                     targetCallExpr, localsIn, services.arrayVector, targetInfoOut);
               },
           .tryGetPrintBuiltinName =
-              [&](const Expr &callExpr, std::string &builtinName) {
+              [&](const HirExprView &callExpr, std::string &builtinName) {
                 PrintBuiltin printBuiltin;
                 if (!getPrintBuiltin(callExpr, printBuiltin)) {
                   return false;
@@ -278,7 +282,7 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
                 return true;
               },
           .inferExprKind =
-              [&](const Expr &lookupKeyExpr, const ir_lowerer::LocalMap &localMap) {
+              [&](const HirExprView &lookupKeyExpr, const ir_lowerer::LocalMap &localMap) {
                 return inferExprKind(lookupKeyExpr, localMap);
               },
           .allocTempLocal = [&]() { return allocTempLocal(); },
@@ -304,7 +308,7 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
 
 // A method call whose semantic-product target has no lowered definition is an error unless a builtin bridge form
 // handles it further down.
-std::optional<bool> rejectUnloweredMethodTarget(const Expr &expr,
+std::optional<bool> rejectUnloweredMethodTarget(const HirExprView &expr,
                                                 const TailCallServices &services) {
   std::string &error = services.rules.error;
   if (expr.isMethodCall && hasHirPublishedFacts()) {
@@ -329,8 +333,9 @@ std::optional<bool> rejectUnloweredMethodTarget(const Expr &expr,
 
 } // namespace
 
-std::optional<bool>
-emitCallTailDispatch(const Expr &expr, const LocalMap &localsIn, const TailCallServices &services) {
+std::optional<bool> emitCallTailDispatch(const HirExprView &expr,
+                                         const LocalMap &localsIn,
+                                         const TailCallServices &services) {
   const EmitTailRuleContext &rules = services.rules;
   TailDispatchContext &tailDispatchHelpers = rules.helpers;
   Expr inlineDispatchExpr = expr;

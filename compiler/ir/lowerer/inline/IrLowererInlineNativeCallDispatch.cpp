@@ -1,4 +1,5 @@
 #include "calls/IrLowererCallHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <cctype>
@@ -24,7 +25,7 @@
 namespace primec::ir_lowerer {
 using namespace inline_native_call_dispatch_file_local;
 
-bool isKeyValueContainsHelperName(const Expr &expr) {
+bool isKeyValueContainsHelperName(const HirExprView &expr) {
   if (isSimpleCallName(expr, "contains")) {
     return true;
   }
@@ -32,7 +33,7 @@ bool isKeyValueContainsHelperName(const Expr &expr) {
   return resolveKeyValueHelperAliasName(expr, aliasName) && aliasName == "contains";
 }
 
-bool isKeyValueTryAtHelperName(const Expr &expr) {
+bool isKeyValueTryAtHelperName(const HirExprView &expr) {
   if (isSimpleCallName(expr, "tryAt")) {
     return true;
   }
@@ -41,9 +42,9 @@ bool isKeyValueTryAtHelperName(const Expr &expr) {
 }
 
 ResolvedInlineCallResult emitResolvedInlineDefinitionCall(
-    const Expr &callExpr,
+    const HirExprView &callExpr,
     const Definition *callee,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error) {
   if (!callee) {
     return ResolvedInlineCallResult::NoCallee;
@@ -65,15 +66,15 @@ ResolvedInlineCallResult emitResolvedInlineDefinitionCall(
 }
 
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
-    const Expr &expr,
-    const std::function<bool(const Expr &)> &isArrayCountCall,
-    const std::function<bool(const Expr &)> &isStringCountCall,
-    const std::function<bool(const Expr &)> &isVectorCapacityCall,
-    const std::function<bool(const Expr &)> &isSoaVectorReceiverExpr,
-    const std::function<bool(const Expr &)> &isCollectionAccessReceiverExpr,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &)> &isVectorCapacityCall,
+    const std::function<bool(const HirExprView &)> &isSoaVectorReceiverExpr,
+    const std::function<bool(const HirExprView &)> &isCollectionAccessReceiverExpr,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error);
 
 // TODO-5304: test-only (declared only in
@@ -87,14 +88,14 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
 // be unit-tested in isolation with a real isCollectionAccessReceiverExpr
 // classifier but no LocalMap plumbing.
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
-    const Expr &expr,
-    const std::function<bool(const Expr &)> &isArrayCountCall,
-    const std::function<bool(const Expr &)> &isStringCountCall,
-    const std::function<bool(const Expr &)> &isVectorCapacityCall,
-    const std::function<bool(const Expr &)> &isCollectionAccessReceiverExpr,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &)> &isVectorCapacityCall,
+    const std::function<bool(const HirExprView &)> &isCollectionAccessReceiverExpr,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error) {
   return tryEmitInlineCallWithCountFallbacksImpl(expr,
                                                  isArrayCountCall,
@@ -114,13 +115,13 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
 // calls tryEmitInlineCallWithCountFallbacksImpl directly with a real
 // classifier.
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
-    const Expr &expr,
-    const std::function<bool(const Expr &)> &isArrayCountCall,
-    const std::function<bool(const Expr &)> &isStringCountCall,
-    const std::function<bool(const Expr &)> &isVectorCapacityCall,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &)> &isVectorCapacityCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error) {
   return tryEmitInlineCallWithCountFallbacksImpl(expr,
                                                  isArrayCountCall,
@@ -135,15 +136,15 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
 }
 
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
-    const Expr &expr,
-    const std::function<bool(const Expr &)> &isArrayCountCall,
-    const std::function<bool(const Expr &)> &isStringCountCall,
-    const std::function<bool(const Expr &)> &isVectorCapacityCall,
-    const std::function<bool(const Expr &)> &isSoaVectorReceiverExpr,
-    const std::function<bool(const Expr &)> &isCollectionAccessReceiverExpr,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &)> &isStringCountCall,
+    const std::function<bool(const HirExprView &)> &isVectorCapacityCall,
+    const std::function<bool(const HirExprView &)> &isSoaVectorReceiverExpr,
+    const std::function<bool(const HirExprView &)> &isCollectionAccessReceiverExpr,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
     std::string &error) {
   const Definition *directCallee = nullptr;
   if (!expr.isMethodCall) {
@@ -362,18 +363,19 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
 // semantic product, since IrLowererLower.cpp hard-errors before lowering
 // starts when one is absent.
 InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCallFn,
-    const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCallFn,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn,
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinitionFn,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCallFnIn,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)>
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCallFnIn,
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
         &emitInlineDefinitionCallFn,
     std::string &error,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind) {
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)>
+        &inferExprKind) {
   const InlineDispatchServices services{isArrayCountCallFn,
                                         isStringCountCallFn,
                                         isVectorCapacityCallFn,

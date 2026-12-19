@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -62,13 +63,13 @@ public:
   bool isLowerableSumDefinition(const Definition &def);
   const SumVariant * findSumVariantByName(const Definition &sumDef, const std::string &variantName);
   bool isStdlibResultSumDefinition(const Definition &sumDef);
-  bool isLegacyResultOkCall(const Expr &expr);
+  bool isLegacyResultOkCall(const HirExprView &expr);
   std::string stripGeneratedResultHelperSuffix(std::string helperPath);
-  bool isStdlibResultVariantHelperCall(const Expr &expr, const std::string &variantName);
-  unsigned stdlibResultVariantHelperPayloadIndex(const Expr &expr);
-  bool isLegacyResultMapCall(const Expr &expr);
-  bool isLegacyResultAndThenCall(const Expr &expr);
-  bool isLegacyResultMap2Call(const Expr &expr);
+  bool isStdlibResultVariantHelperCall(const HirExprView &expr, const std::string &variantName);
+  unsigned stdlibResultVariantHelperPayloadIndex(const HirExprView &expr);
+  bool isLegacyResultMapCall(const HirExprView &expr);
+  bool isLegacyResultAndThenCall(const HirExprView &expr);
+  bool isLegacyResultMap2Call(const HirExprView &expr);
   std::string sumPayloadTypeText(const SumVariant &variant);
   bool splitPointerLikePayloadTypeText(const std::string &typeText, std::string &elementTypeTextOut);
   LocalInfo::ValueKind pointerLikePayloadValueKind(const std::string &typeText);
@@ -86,12 +87,18 @@ public:
   bool resolveSemanticProductSumPayloadStorageInfo(const Definition &sumDef, const SumVariant &variant, std::string_view operationLabel, LoweredSumPayloadStorageInfo &infoOut);
   bool loweredSumSlotCount(const Definition &sumDef, int32_t &totalSlotsOut);
   const SumVariant * defaultUnitVariant(const Definition &sumDef);
-  const SumVariant * unitVariantForNameExpr(const Definition &sumDef, const Expr &expr);
-  const SumVariant * unitVariantForConstructorArg(const Definition &sumDef, const Expr &arg);
-  const SumVariant * payloadVariantForConstructorArg(const Definition &sumDef, const Expr &arg);
+  const SumVariant *unitVariantForNameExpr(const Definition &sumDef, const HirExprView &expr);
+  const SumVariant *unitVariantForConstructorArg(const Definition &sumDef, const HirExprView &arg);
+  const SumVariant *payloadVariantForConstructorArg(const Definition &sumDef,
+                                                    const HirExprView &arg);
   const SumVariant * firstUnsupportedSumPayloadVariant(const Definition &sumDef);
-  bool selectExplicitSumVariantForConstructor(const Expr &initializer, const Definition &targetSum, LoweredSumVariantSelection &selectionOut);
-  bool selectSumVariantForInitializer(const Expr &initializer, const Definition &targetSum, const LocalMap &valueLocals, LoweredSumVariantSelection &selectionOut);
+  bool selectExplicitSumVariantForConstructor(const HirExprView &initializer,
+                                              const Definition &targetSum,
+                                              LoweredSumVariantSelection &selectionOut);
+  bool selectSumVariantForInitializer(const HirExprView &initializer,
+                                      const Definition &targetSum,
+                                      const LocalMap &valueLocals,
+                                      LoweredSumVariantSelection &selectionOut);
   void emitLoweredSumHeader(int32_t baseLocal, int32_t totalSlots);
   // Keeps every slot of a sum block of `structPath` inside the frame of the function that copies it (a no-op for a
   // struct).
@@ -99,16 +106,21 @@ public:
   std::optional<bool> emitPackedResultIntoSum(const Definition &sumDef,
                                               int32_t baseLocal,
                                               const std::function<bool()> &emitPackedValue);
-  bool emitLoweredSumConstructionIntoLocal(int32_t baseLocal, const Definition &sumDef, const Expr &initializer, const LocalMap &valueLocals);
+  bool emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
+                                           const Definition &sumDef,
+                                           const HirExprView &initializer,
+                                           const LocalMap &valueLocals);
   // A legacy `Result.ok(x)` that feeds a parameter of the stdlib Result sum `targetPath`: builds the sum in
   // fresh locals and pushes its address. nullopt when `arg` is no such call or the target no such sum.
-  std::optional<bool> emitLegacyResultOkAsSumPointer(const Expr &arg,
+  std::optional<bool> emitLegacyResultOkAsSumPointer(const HirExprView &arg,
                                                      const std::string &targetPath,
                                                      const LocalMap &valueLocals);
-  bool tryEmitLoweredSumConstructorExpr(const Expr &expr, const LocalMap &valueLocals);
-  std::string describePickTargetName(const Expr &targetExpr);
-  const Definition * resolveSemanticProductPickTargetSumDefinition(const Expr &targetExpr, const LocalMap &valueLocals);
-  const Definition * resolvePickTargetSumDefinition(const Expr &targetExpr, const LocalMap &valueLocals);
+  bool tryEmitLoweredSumConstructorExpr(const HirExprView &expr, const LocalMap &valueLocals);
+  std::string describePickTargetName(const HirExprView &targetExpr);
+  const Definition *resolveSemanticProductPickTargetSumDefinition(const HirExprView &targetExpr,
+                                                                  const LocalMap &valueLocals);
+  const Definition *resolvePickTargetSumDefinition(const HirExprView &targetExpr,
+                                                   const LocalMap &valueLocals);
   void emitLoadSumSlotIndirect(int32_t sumPtrLocal, int32_t slotOffset);
   void emitSumTagComparison(int32_t sumPtrLocal, int32_t tagValue);
   const Definition * findSumPayloadMoveHelper(const std::string &structPath);
@@ -122,50 +134,56 @@ public:
                                            int32_t sourceSumPtrLocal,
                                            const LocalMap &valueLocals);
   bool emitActiveSumPayloadMoveFromSumPtr(int32_t destBaseLocal, const Definition &sumDef, int32_t sourceSumPtrLocal, const LocalMap &valueLocals);
-  bool tryEmitLoweredSumMoveIntoLocal(int32_t baseLocal, const Definition &sumDef, const Expr &initializer, const LocalMap &valueLocals, bool &emittedOut);
-  bool isMutableLocalExpr(const Expr &candidate, const LocalMap &localsIn);
+  bool tryEmitLoweredSumMoveIntoLocal(int32_t baseLocal,
+                                      const Definition &sumDef,
+                                      const HirExprView &initializer,
+                                      const LocalMap &valueLocals,
+                                      bool &emittedOut);
+  bool isMutableLocalExpr(const HirExprView &candidate, const LocalMap &localsIn);
   bool makePickPayloadLocalInfo(const Definition &sumDef, const SumVariant &variant, LocalInfo &payloadInfoOut);
   bool bindPickPayload(const Definition &sumDef,
                        const SumVariant &variant,
-                       const Expr &binderExpr,
+                       const HirExprView &binderExpr,
                        int32_t sumPtrLocal,
                        LocalMap &branchLocals,
                        bool isMutable,
                        int32_t ownerDropFlagLocal);
-  bool isOwnedTemporaryPickSubject(const Expr &subject, const LocalMap &valueLocals);
-  int32_t pickSubjectDropFlagLocal(const Expr &subject, const LocalMap &valueLocals);
-  bool beginOwnedPickSubjectScope(const Expr &subject,
+  bool isOwnedTemporaryPickSubject(const HirExprView &subject, const LocalMap &valueLocals);
+  int32_t pickSubjectDropFlagLocal(const HirExprView &subject, const LocalMap &valueLocals);
+  bool beginOwnedPickSubjectScope(const HirExprView &subject,
                                   const Definition &sumDef,
                                   int32_t sumPtrLocal,
                                   const LocalMap &valueLocals,
                                   int32_t &dropFlagLocalOut);
   void endOwnedPickSubjectScope();
-  bool isPickCall(const Expr &candidate);
-  bool isPickArmEnvelopeBase(const Expr &candidate);
-  bool isPayloadPickArmEnvelope(const Expr &candidate);
-  bool isUnitCallPickArmEnvelope(const Expr &candidate);
-  bool isUnitBindingPickArmEnvelope(const Expr &candidate);
-  bool isSupportedPickArmEnvelope(const Expr &candidate);
-  std::vector<const Expr *> pickArmBodyExprs(const Expr &arm);
-  const Expr * findPickArmValueExpr(const Expr &arm);
-  const SumVariant * resolvePickArmVariant(const Definition &sumDef, const Expr &arm);
-  bool emitPickArmPrefixStatements(const Expr &arm, const Expr *valueExpr, LocalMap &branchLocals);
+  bool isPickCall(const HirExprView &candidate);
+  bool isPickArmEnvelopeBase(const HirExprView &candidate);
+  bool isPayloadPickArmEnvelope(const HirExprView &candidate);
+  bool isUnitCallPickArmEnvelope(const HirExprView &candidate);
+  bool isUnitBindingPickArmEnvelope(const HirExprView &candidate);
+  bool isSupportedPickArmEnvelope(const HirExprView &candidate);
+  std::vector<const Expr *> pickArmBodyExprs(const HirExprView &arm);
+  const Expr *findPickArmValueExpr(const HirExprView &arm);
+  const SumVariant *resolvePickArmVariant(const Definition &sumDef, const HirExprView &arm);
+  bool emitPickArmPrefixStatements(const HirExprView &arm,
+                                   const Expr *valueExpr,
+                                   LocalMap &branchLocals);
   // `vectorLifecyclePathOut` gets the builtin vector element path when the arm yields a `vector<T>`, whose
   // result is the vector record `structPathOut` names.
   std::optional<bool>
-  resolveSemanticProductPickAggregateResultStructPath(const Expr &valueExpr,
+  resolveSemanticProductPickAggregateResultStructPath(const HirExprView &valueExpr,
                                                       const Definition &sumDef,
                                                       const SumVariant &variant,
                                                       std::string &structPathOut,
                                                       std::string &vectorLifecyclePathOut);
-  bool inferPickAggregateResult(const Expr &expr,
+  bool inferPickAggregateResult(const HirExprView &expr,
                                 const Definition &sumDef,
                                 const LocalMap &valueLocals,
                                 std::string &structPathOut,
                                 StructSlotLayout &layoutOut,
                                 std::string &vectorLifecyclePathOut);
-  LoweredSumPickEmitResult tryEmitPickExpr(const Expr &expr, const LocalMap &valueLocals);
-  LoweredSumPickEmitResult tryEmitPickStatement(const Expr &stmt, LocalMap &localsIn);
+  LoweredSumPickEmitResult tryEmitPickExpr(const HirExprView &expr, const LocalMap &valueLocals);
+  LoweredSumPickEmitResult tryEmitPickStatement(const HirExprView &stmt, LocalMap &localsIn);
 
 private:
   LowerSetupStageState &setupStage;
@@ -175,17 +193,18 @@ private:
   IrFunction &function;
   int32_t &nextLocal;
   std::unordered_map<std::string, const Definition *> &defMap;
-  const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
-  const std::function<bool(const Expr &, LocalMap &)> &emitStatement;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
+  const std::function<bool(const HirExprView &, LocalMap &)> &emitStatement;
   const std::function<int32_t()> &allocTempLocal;
   const ResolveDefinitionCallFn &resolveDefinitionCall;
   const std::function<bool(const std::string &, const std::string &, std::string &)> &resolveStructTypeName;
   const std::function<bool(const std::string &, StructSlotLayout &)> &resolveStructSlotLayout;
   const ExprStringFn &resolveExprPath;
-  const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind;
-  const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath;
+  const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind;
+  const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath;
   const std::function<bool(int32_t, int32_t, int32_t)> &emitStructCopyFromPtrs;
-  const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall;
+  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+      &emitInlineDefinitionCall;
 };
 
 } // namespace primec::ir_lowerer

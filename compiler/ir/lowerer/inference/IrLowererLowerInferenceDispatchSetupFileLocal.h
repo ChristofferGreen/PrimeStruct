@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererLowerInferenceDispatchSetup*.cpp units (split out of
 // IrLowererLowerInferenceDispatchSetup.cpp without changes).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
@@ -54,13 +55,13 @@ inline LocalInfo::ValueKind inferDispatchSetupNameValueKindFromTypeText(
   return valueKindFromTypeName(normalizeCollectionBindingTypeName(normalizedType));
 }
 
-inline bool isDispatchSetupResultTypeMethodCall(const Expr &expr) {
+inline bool isDispatchSetupResultTypeMethodCall(const HirExprView &expr) {
   return expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty() &&
          expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result" &&
          (expr.name() == "ok" || expr.name() == "error" || expr.name() == "why");
 }
 
-inline bool hasSemanticProductDispatchResultMethodFactContext(const Expr &expr) {
+inline bool hasSemanticProductDispatchResultMethodFactContext(const HirExprView &expr) {
   if (hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
     return true;
   }
@@ -110,10 +111,10 @@ inline bool inferDispatchSetupKeyValueKindsFromTypeText(const std::string &typeT
          valueKindOut != LocalInfo::ValueKind::Unknown;
 }
 
-inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const Expr &receiver,
-                                                    bool containsResult,
-                                                    LocalInfo::ValueKind &kindOut,
-                                                    bool &hasSemanticReceiverOut) {
+inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const HirExprView &receiver,
+                                                           bool containsResult,
+                                                           LocalInfo::ValueKind &kindOut,
+                                                           bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticReceiverOut = false;
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || receiver.semanticNodeId == 0) {
@@ -152,9 +153,8 @@ inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const Expr &receiver,
   return true;
 }
 
-
-inline bool inferDispatchSetupSemanticBindingFactKind(const Expr &expr,
-                                               LocalInfo::ValueKind &kindOut) {
+inline bool inferDispatchSetupSemanticBindingFactKind(const HirExprView &expr,
+                                                      LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   std::string bindingTypeText;
   if (!findInferenceSemanticBindingTypeText(expr, bindingTypeText)) {
@@ -164,8 +164,8 @@ inline bool inferDispatchSetupSemanticBindingFactKind(const Expr &expr,
   return kindOut != LocalInfo::ValueKind::Unknown;
 }
 
-inline bool inferDispatchSetupSemanticNameKind(const Expr &expr,
-                                        LocalInfo::ValueKind &kindOut) {
+inline bool inferDispatchSetupSemanticNameKind(const HirExprView &expr,
+                                               LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (expr.kind() != Expr::Kind::Name) {
     return false;

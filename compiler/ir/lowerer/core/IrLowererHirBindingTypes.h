@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "core/IrLowererHirScope.h"
@@ -19,7 +20,7 @@ namespace primec::ir_lowerer {
 //
 // Each lookup answers true when the node carries that kind of fact, with `textOut` empty when the fact has no text, and
 // false when it carries none or no HIR is in scope.
-inline const HirPublishedBindingType *findHirPublishedBindingType(const Expr &expr) {
+inline const HirPublishedBindingType *findHirPublishedBindingType(const HirExprView &expr) {
   const HirIndex *index = currentHirIndex();
   if (index == nullptr || expr.semanticNodeId == 0) {
     return nullptr;
@@ -36,7 +37,7 @@ inline std::string hirBindingTypeText(const HirIndex &index, SymbolId id) {
 }
 
 // A binding fact of the node (a declaration or a use of a name).
-inline bool findHirBindingFactTypeText(const Expr &expr, std::string &textOut) {
+inline bool findHirBindingFactTypeText(const HirExprView &expr, std::string &textOut) {
   textOut.clear();
   const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
   if (entry == nullptr || !entry->hasBindingFact) {
@@ -47,18 +48,18 @@ inline bool findHirBindingFactTypeText(const Expr &expr, std::string &textOut) {
 }
 
 // Whether the node carries a binding fact / a local-auto fact, whatever its text.
-inline bool hasHirBindingFact(const Expr &expr) {
+inline bool hasHirBindingFact(const HirExprView &expr) {
   const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
   return entry != nullptr && entry->hasBindingFact;
 }
 
-inline bool hasHirLocalAutoFact(const Expr &expr) {
+inline bool hasHirLocalAutoFact(const HirExprView &expr) {
   const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
   return entry != nullptr && entry->hasLocalAutoFact;
 }
 
 // A binding fact of the node with its name, site kind and type text.
-inline bool findHirBindingFactSite(const Expr &expr,
+inline bool findHirBindingFactSite(const HirExprView &expr,
                                    std::string &nameOut,
                                    std::string &siteKindOut,
                                    std::string &textOut) {
@@ -79,7 +80,7 @@ inline bool findHirBindingFactSite(const Expr &expr,
 }
 
 // The resolved path the product recorded on the binding fact of the node, empty when it has none.
-inline bool findHirBindingFactResolvedPath(const Expr &expr, std::string &pathOut) {
+inline bool findHirBindingFactResolvedPath(const HirExprView &expr, std::string &pathOut) {
   pathOut.clear();
   const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
   if (entry == nullptr || !entry->hasBindingFact) {
@@ -92,7 +93,7 @@ inline bool findHirBindingFactResolvedPath(const Expr &expr, std::string &pathOu
 }
 
 // A local-auto fact of the node (a declaration without a spelled type).
-inline bool findHirLocalAutoTypeText(const Expr &expr, std::string &textOut) {
+inline bool findHirLocalAutoTypeText(const HirExprView &expr, std::string &textOut) {
   textOut.clear();
   const HirPublishedBindingType *entry = findHirPublishedBindingType(expr);
   if (entry == nullptr || !entry->hasLocalAutoFact) {
@@ -104,7 +105,7 @@ inline bool findHirLocalAutoTypeText(const Expr &expr, std::string &textOut) {
 
 // A binding fact of the node, else the first binding fact with the node's name, line and column (for a node the product
 // keyed by position because it has no id).
-inline bool findHirBindingFactTypeTextOrAtPosition(const Expr &expr, std::string &textOut) {
+inline bool findHirBindingFactTypeTextOrAtPosition(const HirExprView &expr, std::string &textOut) {
   if (expr.semanticNodeId != 0 && findHirBindingFactTypeText(expr, textOut)) {
     return true;
   }

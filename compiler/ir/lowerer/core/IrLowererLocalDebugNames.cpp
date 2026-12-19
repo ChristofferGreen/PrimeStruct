@@ -1,4 +1,5 @@
 #include "core/IrLowererLocalDebugNames.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -115,7 +116,7 @@ int32_t ownedBlockBase(const IrFunction &function, size_t firstInstruction, int3
 } // namespace
 
 void recordBindingDebugSlots(IrFunction &function,
-                             const Expr &stmt,
+                             const HirExprView &stmt,
                              const LocalMap &locals,
                              size_t firstInstruction,
                              const ResolveStructSlotLayoutFn &resolveStructSlotLayout) {
@@ -135,7 +136,7 @@ void recordBindingDebugSlots(IrFunction &function,
     addSlot(function, info.index, stmt.name(), "Reference<" + info.structTypeName + ">");
     return;
   }
-  addSlot(function, info.index, stmt.name(), localTypeText(&stmt, info));
+  addSlot(function, info.index, stmt.name(), localTypeText(&stmt.asExpr(), info));
 }
 
 void recordInlinedBodySlots(IrFunction &function,
@@ -153,7 +154,7 @@ void recordInlinedBodySlots(IrFunction &function,
 
 void recordInlinedParameterSlots(IrFunction &function,
                                  const std::string &calleePath,
-                                 const std::vector<Expr> &callParams,
+                                 const HirExprViewRange &callParams,
                                  const LocalMap &calleeLocals,
                                  int32_t firstSlot) {
   if (calleePath.rfind("/std/", 0) == 0) {

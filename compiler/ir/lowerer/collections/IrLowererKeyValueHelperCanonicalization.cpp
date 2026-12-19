@@ -1,4 +1,5 @@
 #include "collections/IrLowererKeyValueHelperCanonicalization.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
@@ -10,7 +11,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-std::string resolveDirectKeyValueHelperPath(const Expr &exprIn) {
+std::string resolveDirectKeyValueHelperPath(const HirExprView &exprIn) {
   if (!exprIn.name().empty() && exprIn.name().front() == '/') {
     return exprIn.name();
   }

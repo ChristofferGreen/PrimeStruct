@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererTryResultInfo.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -101,7 +102,8 @@ public:
     }
     return true;
   }
-  auto applySemanticOperandResultType(const Expr &operandExpr, ResultExprInfo &resultInfoOut) {
+  auto applySemanticOperandResultType(const HirExprView &operandExpr,
+                                      ResultExprInfo &resultInfoOut) {
     if (!hasHirPublishedFacts() || operandExpr.semanticNodeId == 0) {
       return false;
     }
@@ -120,7 +122,7 @@ public:
         resolveSemanticTryProductTypeText(queryFact->resultValueType, queryFact->resultValueTypeId),
         resultInfoOut);
   }
-  auto resolveLambdaReturnedValueExpr(const Expr &lambdaExpr, const Expr *&valueExprOut) {
+  auto resolveLambdaReturnedValueExpr(const HirExprView &lambdaExpr, const Expr *&valueExprOut) {
     valueExprOut = nullptr;
     if (!lambdaExpr.isLambda) {
       return false;
@@ -143,7 +145,7 @@ public:
     }
     return false;
   }
-  auto applyBuiltinCombinatorStructFallback(const Expr &operandExpr,
+  auto applyBuiltinCombinatorStructFallback(const HirExprView &operandExpr,
                                             ResultExprInfo &resultInfoOut) {
     if (operandExpr.kind() != Expr::Kind::Call) {
       return false;
@@ -164,7 +166,7 @@ public:
     if (candidateValueExpr == nullptr) {
       return false;
     }
-    const auto isResultOkCall = [&](const Expr &candidateExpr) {
+    const auto isResultOkCall = [&](const HirExprView &candidateExpr) {
       return candidateExpr.kind() == Expr::Kind::Call && candidateExpr.name() == "ok" &&
              candidateExpr.args().size() == 2 &&
              candidateExpr.args().front().kind() == Expr::Kind::Name &&
@@ -176,7 +178,7 @@ public:
     if (candidateValueExpr->kind() != Expr::Kind::Call) {
       return false;
     }
-    auto resolveScopedCallPath = [](const Expr &candidateExpr) {
+    auto resolveScopedCallPath = [](const HirExprView &candidateExpr) {
       if (!candidateExpr.name().empty() && candidateExpr.name().front() == '/') {
         return candidateExpr.name();
       }
@@ -224,7 +226,7 @@ public:
     resultInfoOut.valueStructType = std::move(valueStructType);
     return true;
   }
-  auto applyBuiltinCombinatorValueKindFallback(const Expr &operandExpr,
+  auto applyBuiltinCombinatorValueKindFallback(const HirExprView &operandExpr,
                                                ResultExprInfo &resultInfoOut) {
     if (operandExpr.kind() != Expr::Kind::Call ||
         resultInfoOut.valueCollectionKind != LocalInfo::Kind::Value ||
@@ -246,7 +248,7 @@ public:
     } else {
       return false;
     }
-    const auto isResultOkCall = [&](const Expr &candidateExpr) {
+    const auto isResultOkCall = [&](const HirExprView &candidateExpr) {
       return candidateExpr.kind() == Expr::Kind::Call && candidateExpr.name() == "ok" &&
              candidateExpr.args().size() == 2 &&
              candidateExpr.args().front().kind() == Expr::Kind::Name &&
@@ -273,7 +275,7 @@ public:
     return true;
   }
 
-  auto resolveResultFieldInfo(const Expr &valueExpr, ResultExprInfo &fieldResultOut) {
+  auto resolveResultFieldInfo(const HirExprView &valueExpr, ResultExprInfo &fieldResultOut) {
     fieldResultOut = ResultExprInfo{};
     if (!(valueExpr.kind() == Expr::Kind::Call && valueExpr.isFieldAccess &&
           valueExpr.args().size() == 1)) {
@@ -457,14 +459,14 @@ public:
           !ir_lowerer::resolveResultExprInfoFromLocals(
               expr.args().front(),
               localsIn,
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
+              [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                 return resolveMethodCallDefinition(callExpr, callLocals);
               },
-              [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
+              [&](const HirExprView &callExpr) { return resolveDefinitionCall(callExpr); },
               [&](const std::string &definitionPath, ReturnInfo &returnInfoOut) {
                 return getReturnInfo && getReturnInfo(definitionPath, returnInfoOut);
               },
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                 return inferExprKind(valueExpr, valueLocals);
               },
               resultInfo,

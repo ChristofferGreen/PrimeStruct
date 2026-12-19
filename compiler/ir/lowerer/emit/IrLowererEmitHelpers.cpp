@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "emit/IrLowererEmitHelpers.h"
 
 #include "flow/IrLowererFlowHelpers.h"
@@ -72,7 +73,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
         [&]() { return allocTempLocal(); },
         function.instructions,
         locals,
-        [&](const Expr &callExpr,
+        [&](const HirExprView &callExpr,
             const Definition &callee,
             const LocalMap &callLocals,
             bool requireValue) {
@@ -134,7 +135,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
   pushFileScope = [&]() { fileScopeStack.emplace_back(); };
   popFileScope = [&]() { fileScopeStack.pop_back(); };
 
-  emitBlock = [&](const Expr &blockExpr, LocalMap &blockLocals) -> bool {
+  emitBlock = [&](const HirExprView &blockExpr, LocalMap &blockLocals) -> bool {
     if (blockExpr.kind() != Expr::Kind::Call) {
       error = "native backend expects if branch blocks to be calls";
       return false;
@@ -154,7 +155,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
     return true;
   };
 
-  emitFloatLiteral = [&](const Expr &expr) -> bool {
+  emitFloatLiteral = [&](const HirExprView &expr) -> bool {
     return ir_lowerer::emitFloatLiteral(function.instructions, expr, error);
   };
 
@@ -164,19 +165,19 @@ void installEmitHelpers(const EmitHelperServices &services) {
 
   resolveDefinitionCall = ir_lowerer::makeResolveDefinitionCall(defMap, resolveExprPath);
   resolveResultExprInfo = ir_lowerer::makeResolveResultExprInfoFromLocals(
-      [&](const Expr &callExpr, const LocalMap &localsForCall) -> const Definition * {
+      [&](const HirExprView &callExpr, const LocalMap &localsForCall) -> const Definition * {
         return resolveMethodCallDefinition(callExpr, localsForCall);
       },
       resolveDefinitionCall,
       [&](const std::string &path, ReturnInfo &info) -> bool {
         return getReturnInfo && getReturnInfo(path, info);
       },
-      [&](const Expr &expr, const LocalMap &localsForKind) -> LocalInfo::ValueKind {
+      [&](const HirExprView &expr, const LocalMap &localsForKind) -> LocalInfo::ValueKind {
         return inferExprKind(expr, localsForKind);
       },
       &error);
 
-  emitStringValueForCall = [&](const Expr &arg,
+  emitStringValueForCall = [&](const HirExprView &arg,
                                const LocalMap &callerLocals,
                                LocalInfo::StringSource &sourceOut,
                                int32_t &stringIndexOut,
@@ -186,7 +187,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
         callerLocals,
         internString,
         [&](IrOpcode op, uint64_t imm) { function.instructions.push_back({op, imm}); },
-        [&](const Expr &callExpr, std::string &accessName) {
+        [&](const HirExprView &callExpr, std::string &accessName) {
           if (getBuiltinArrayAccessName(callExpr, accessName)) {
             return true;
           }
@@ -200,8 +201,8 @@ void installEmitHelpers(const EmitHelperServices &services) {
           }
           return false;
         },
-        [&](const Expr &targetExpr) { return isEntryArgsName(targetExpr, callerLocals); },
-        [&](const Expr &indexExpr,
+        [&](const HirExprView &targetExpr) { return isEntryArgsName(targetExpr, callerLocals); },
+        [&](const HirExprView &indexExpr,
             const std::string &accessName,
             ir_lowerer::StringIndexOps &ops,
             std::string &helperError) -> bool {
@@ -218,8 +219,8 @@ void installEmitHelpers(const EmitHelperServices &services) {
                                     indexKind == LocalInfo::ValueKind::UInt8));
           return true;
         },
-        [&](const Expr &exprToEmit) { return emitExpr(exprToEmit, callerLocals); },
-        [&](const Expr &callExpr) {
+        [&](const HirExprView &exprToEmit) { return emitExpr(exprToEmit, callerLocals); },
+        [&](const HirExprView &callExpr) {
           if (inferExprKind(callExpr, callerLocals) == LocalInfo::ValueKind::String) {
             return true;
           }
@@ -238,7 +239,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
                  bindingType == "string" ||
                  bindingType == primec::collection_helpers::kRootedString;
         },
-        [&](const Expr &valueExpr) { return inferExprKind(valueExpr, callerLocals); },
+        [&](const HirExprView &valueExpr) { return inferExprKind(valueExpr, callerLocals); },
         [&]() { return allocTempLocal(); },
         [&]() { return function.instructions.size(); },
         [&](size_t index, int32_t imm) { function.instructions.at(index).imm = imm; },

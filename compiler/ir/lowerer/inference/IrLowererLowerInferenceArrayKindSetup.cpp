@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -63,10 +64,9 @@ LocalInfo::ValueKind semanticElementKindFromCollectionFact(
   return LocalInfo::ValueKind::Unknown;
 }
 
-bool inferSemanticElementKindForName(
-    const Expr &expr,
-    bool bufferOnly,
-    LocalInfo::ValueKind &kindOut) {
+bool inferSemanticElementKindForName(const HirExprView &expr,
+                                     bool bufferOnly,
+                                     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       expr.semanticNodeId == 0) {
@@ -151,16 +151,14 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
     return true;
   };
 
-  stateInOut.inferBufferElementKind = [&stateInOut](const Expr &expr,
-                                                    const LocalMap &localsIn) -> LocalInfo::ValueKind {
+  stateInOut.inferBufferElementKind =
+      [&stateInOut](const HirExprView &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
     LocalInfo::ValueKind semanticKind = LocalInfo::ValueKind::Unknown;
     if (inferSemanticElementKindForName(expr, true, semanticKind)) {
       return semanticKind;
     }
     return inferBufferElementValueKind(
-        expr,
-        localsIn,
-        [&](const Expr &candidate, const LocalMap &candidateLocals) {
+        expr, localsIn, [&](const HirExprView &candidate, const LocalMap &candidateLocals) {
           return stateInOut.inferArrayElementKind(candidate, candidateLocals);
         });
   };
@@ -172,7 +170,7 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
        isArrayCountCall,
        isStringCountCall,
        isZeroFieldStructDef,
-       &stateInOut](const Expr &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
+       &stateInOut](const HirExprView &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
     LocalInfo::ValueKind semanticKind = LocalInfo::ValueKind::Unknown;
     if (inferSemanticElementKindForName(expr, false, semanticKind)) {
       return semanticKind;
@@ -180,10 +178,10 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
     return inferArrayElementValueKind(
         expr,
         localsIn,
-        [&](const Expr &candidate, const LocalMap &candidateLocals) {
+        [&](const HirExprView &candidate, const LocalMap &candidateLocals) {
           return stateInOut.inferBufferElementKind(candidate, candidateLocals);
         },
-        [&](const Expr &candidate) { return resolveExprPath(candidate); },
+        [&](const HirExprView &candidate) { return resolveExprPath(candidate); },
         [&](const std::string &structPath, LocalInfo::ValueKind &kindOut) {
           StructArrayTypeInfo structInfo;
           if (resolveStructArrayInfoFromPath(structPath, structInfo)) {
@@ -197,14 +195,14 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
           }
           return false;
         },
-        [&](const Expr &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+        [&](const HirExprView &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
           return resolveDefinitionCallReturnKindFromHir(
               candidate, resolveExprPath(candidate), true, kindOut);
         },
-        [&](const Expr &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+        [&](const HirExprView &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
           return resolveCallReturnKindFromHir(candidate, true, kindOut);
         },
-        [&](const Expr &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
+        [&](const HirExprView &candidate, const LocalMap &, LocalInfo::ValueKind &kindOut) {
           return resolveCallReturnKindFromHir(candidate, true, kindOut);
         });
   };

@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererResultMetadataHelpers*.cpp units (split out of
 // IrLowererResultMetadataHelpers.cpp without changes).
 #include "results/IrLowererResultInternal.h"
+#include "core/IrLowererHirExprView.h"
 #include <utility>
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -31,7 +32,7 @@ inline bool isFileHandleTypeText(const std::string &typeText) {
          normalizeCollectionBindingTypeName(base) == "File";
 }
 
-inline bool isBufferHandleCall(const Expr &expr) {
+inline bool isBufferHandleCall(const HirExprView &expr) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.isBinding) {
     return false;
   }
@@ -181,7 +182,8 @@ inline void assignDeclaredResultCollectionInfo(const std::string &typeText,
   }
 }
 
-inline void applyDeclaredResultBindingMetadata(const Expr &bindingExpr, LocalInfo &bindingInfo) {
+inline void applyDeclaredResultBindingMetadata(const HirExprView &bindingExpr,
+                                               LocalInfo &bindingInfo) {
   for (const auto &transform : bindingExpr.transforms()) {
     if (isResultTemplateTypeBaseName(transform.name)) {
       bindingInfo.isResult = true;

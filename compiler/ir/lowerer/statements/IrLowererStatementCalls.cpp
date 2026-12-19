@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementCalls.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "pipeline/IrLowererLowerStatementsCallsStep.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -8,23 +9,26 @@
 
 namespace primec::ir_lowerer {
 
-bool lowerCallStatement(const StatementServices &s, const Expr &stmt, const LocalMap &localsIn) {
+bool lowerCallStatement(const StatementServices &s,
+                        const HirExprView &stmt,
+                        const LocalMap &localsIn) {
   const bool lowered = ir_lowerer::runLowerStatementsCallsStep(
       {
           .inferExprKind =
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                 return s.inferExprKind(valueExpr, valueLocals);
               },
           .inferStructExprPath =
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                 return s.inferStructExprPath(valueExpr, valueLocals);
               },
           .emitExpr =
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                 return s.emitExpr(valueExpr, valueLocals);
               },
           .allocTempLocal = [&]() { return s.allocTempLocal(); },
-          .resolveExprPath = [&](const Expr &valueExpr) { return s.resolveExprPath(valueExpr); },
+          .resolveExprPath =
+              [&](const HirExprView &valueExpr) { return s.resolveExprPath(valueExpr); },
           .findDefinitionByPath = [&](const std::string &path) -> const Definition * {
             auto it = s.defMap.find(path);
             return it == s.defMap.end() ? nullptr : it->second;
@@ -36,15 +40,15 @@ bool lowerCallStatement(const StatementServices &s, const Expr &stmt, const Loca
             return nullptr;
           },
           .isArrayCountCall =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
+              [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                 return s.isArrayCountCall(callExpr, callLocals);
               },
           .isStringCountCall =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
+              [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                 return s.isStringCountCall(callExpr, callLocals);
               },
           .isVectorCapacityCall =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
+              [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                 return s.isVectorCapacityCall(callExpr, callLocals);
               },
           .resolveStructSlotLayout =
@@ -52,17 +56,17 @@ bool lowerCallStatement(const StatementServices &s, const Expr &stmt, const Loca
                 return s.resolveStructSlotLayout(structPath, layoutOut);
               },
           .resolveMethodCallDefinition =
-              [&](const Expr &callExpr, const LocalMap &callLocals) {
+              [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                 return s.resolveMethodCallDefinition(callExpr, callLocals);
               },
           .resolveDefinitionCall =
-              [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
+              [&](const HirExprView &callExpr) { return s.resolveDefinitionCall(callExpr); },
           .getReturnInfo =
               [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
                 return s.getReturnInfo(definitionPath, returnInfo);
               },
           .emitInlineDefinitionCall =
-              [&](const Expr &callExpr,
+              [&](const HirExprView &callExpr,
                   const Definition &callee,
                   const LocalMap &callLocals,
                   bool expectValue) {
@@ -100,14 +104,16 @@ bool lowerCallStatement(const StatementServices &s, const Expr &stmt, const Loca
                     s.error);
               },
           .isResultOkSumArgument =
-              [&](const Expr &valueExpr) { return s.sumHelpers.isLegacyResultOkCall(valueExpr); },
-          .emitResultOkArgument = [&](const Expr &okArg,
+              [&](const HirExprView &valueExpr) {
+                return s.sumHelpers.isLegacyResultOkCall(valueExpr);
+              },
+          .emitResultOkArgument = [&](const HirExprView &okArg,
                                       const std::string &structPath,
                                       const LocalMap &callLocals) -> std::optional<bool> {
             return s.sumHelpers.emitLegacyResultOkAsSumPointer(okArg, structPath, callLocals);
           },
           .isTemporaryStructSource =
-              [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+              [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                 return s.stateOut.isTemporaryStructCopySource(valueExpr, valueLocals);
               },
           .resolveDroppedVectorElementStructPath = s.resolveDroppedVectorElementStructPath,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include "core/IrLowererHirExprView.h"
 
 #include "statements/IrLowererStatementServices.h"
 
@@ -11,6 +12,6 @@ namespace primec::ir_lowerer {
 // Result sum is returned as sum storage and an aggregate is stabilized; then the value is emitted and the exits run.
 // Returns no value when `stmt` is not a `return`, true when emitted and false with the error set on failure.
 std::optional<bool>
-tryLowerReturnStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn);
+tryLowerReturnStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

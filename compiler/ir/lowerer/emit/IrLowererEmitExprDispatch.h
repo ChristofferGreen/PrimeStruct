@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 
@@ -39,10 +40,10 @@ struct EmitExprServices {
   const StorageAccessServices &storageAccess;
   // The `try(...)` family and the collection helper family keep their long argument lists in the code that
   // builds them; each returns nothing when the call is not theirs.
-  std::function<std::optional<bool>(const Expr &, const LocalMap &)> tryHelper;
+  std::function<std::optional<bool>(const HirExprView &, const LocalMap &)> tryHelper;
   const ResultCombinatorServices &resultCombinator;
   const ResultFileCallServices &resultFile;
-  std::function<std::optional<bool>(const Expr &, const LocalMap &)> collectionHelpers;
+  std::function<std::optional<bool>(const HirExprView &, const LocalMap &)> collectionHelpers;
   const TailCallServices &tailCall;
   const OperatorExprServices &operatorExpr;
   const DirectDefinitionCallServices &directDefinition;
@@ -56,6 +57,8 @@ struct EmitExprServices {
 // storage take or borrow, call with a body, `try`, Result accessors, files and buffers, collection helpers, the
 // native tail, operators, direct definitions, counts, methods and collection access). Returns false with the error
 // set on failure.
-bool emitExprDispatch(const EmitExprServices &services, const Expr &expr, const LocalMap &localsIn);
+bool emitExprDispatch(const EmitExprServices &services,
+                      const HirExprView &expr,
+                      const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

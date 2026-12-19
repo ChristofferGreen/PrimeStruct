@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "statements/IrLowererStatementContext.h"
 
 #include "flow/IrLowererFlowHelpers.h"
@@ -17,7 +18,7 @@ namespace primec::ir_lowerer {
 
 bool initializerMakesFreshBuiltinVector(const StatementServices &s,
                                         const LocalInfo &vectorInfo,
-                                        const Expr &initExpr,
+                                        const HirExprView &initExpr,
                                         const LocalMap &localsIn) {
   if (s.fileScopeStack.empty() || vectorInfo.kind != LocalInfo::Kind::Vector ||
       vectorInfo.isSoaVector) {
@@ -36,7 +37,7 @@ bool initializerMakesFreshBuiltinVector(const StatementServices &s,
 
 bool initializerMakesFreshSoa(const StatementServices &s,
                               const LocalInfo &soaInfo,
-                              const Expr &initExpr,
+                              const HirExprView &initExpr,
                               const LocalMap &localsIn) {
   return soaInfo.isSoaVector && !soaInfo.structTypeName.empty() && !s.fileScopeStack.empty() &&
          ir_lowerer::isFreshSoaVectorExpr(

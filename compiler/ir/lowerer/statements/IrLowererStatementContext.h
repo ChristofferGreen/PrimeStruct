@@ -1,6 +1,7 @@
 #pragma once
 
 #include "statements/IrLowererStatementServices.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
@@ -9,13 +10,13 @@ namespace primec::ir_lowerer {
 // field, element or stdlib accessor result.
 bool initializerMakesFreshBuiltinVector(const StatementServices &s,
                                         const LocalInfo &vectorInfo,
-                                        const Expr &initExpr,
+                                        const HirExprView &initExpr,
                                         const LocalMap &localsIn);
 
 // A `soa<T>` local owns its record when the initializer makes a fresh soa.
 bool initializerMakesFreshSoa(const StatementServices &s,
                               const LocalInfo &soaInfo,
-                              const Expr &initExpr,
+                              const HirExprView &initExpr,
                               const LocalMap &localsIn);
 
 // The definition whose result a `return` statement here returns: the inlined callee, or the function being lowered.

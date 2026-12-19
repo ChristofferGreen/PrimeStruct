@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -29,7 +30,7 @@ struct BindingInitContext {
   // The instruction list of the function being lowered.
   std::vector<IrInstruction> &instructions;
   // Lowers an expression to its value.
-  const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
   // Makes `info` owned by the innermost scope when its type needs destroying.
   const std::function<void(LocalInfo &)> &registerOwned;
 };
@@ -62,9 +63,9 @@ struct BraceConstructorServices {
   Int32ProviderFn allocTempLocal;
   // The `Copy` helper definition of a struct path, or null.
   std::function<const Definition *(const std::string &)> findCopyHelper;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
-  std::function<bool(const Expr &, const LocalMap &)> isTemporaryCopySource;
+  std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryCopySource;
   ReturnedArrayFieldInitFn emitReturnedArrayFieldInit;
 };
 

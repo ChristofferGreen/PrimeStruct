@@ -1,4 +1,5 @@
 #include "operators/IrLowererNarrowIntegerCut.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string>
 
@@ -21,7 +22,7 @@ NarrowInteger narrowIntegerForTypeName(const std::string &typeName) {
   }
 }
 
-NarrowInteger narrowIntegerOfExpr(const Expr &expr) {
+NarrowInteger narrowIntegerOfExpr(const HirExprView &expr) {
   const HirIndex *index = currentHirIndex();
   if (index == nullptr || expr.semanticNodeId == 0) {
     return NarrowInteger::None;

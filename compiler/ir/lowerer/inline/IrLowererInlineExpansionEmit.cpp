@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineExpansion.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererFunctionAddress.h"
 #include "strings/IrLowererStringPushMarks.h"
@@ -126,7 +127,7 @@ bool InlineExpansion::checkCalleeContracts() {
   if (!ir_lowerer::emitRequirementContractChecks(
           callee,
           function,
-          [&](const Expr &predicateExpr) { return emitExpr(predicateExpr, calleeLocals); },
+          [&](const HirExprView &predicateExpr) { return emitExpr(predicateExpr, calleeLocals); },
           internString,
           error)) {
     popInlineStack();
@@ -183,17 +184,17 @@ bool InlineExpansion::emitCalleeBody() {
                   },
               .restoreInlineContext = [&]() { activeInlineContext = prevContext; },
               .emitInlineStatement =
-                  [&](const Expr &stmt) {
+                  [&](const HirExprView &stmt) {
                     return ir_lowerer::runLowerInlineCallStatementStep(
                         {
                             .function = &function,
                             .emitStatement =
-                                [&](const Expr &inlineStmt) {
+                                [&](const HirExprView &inlineStmt) {
                                   return emitStatement(inlineStmt, calleeLocals);
                                 },
                             .appendInstructionSourceRange =
                                 [&](const std::string &functionName,
-                                    const Expr &inlineStmt,
+                                    const HirExprView &inlineStmt,
                                     size_t beginIndex,
                                     size_t endIndex) {
                                   appendInstructionSourceRange(
@@ -226,7 +227,7 @@ bool InlineExpansion::emitCalleeBody() {
           context.returnsVoid ? -1 : context.returnLocal,
           context.returnKind,
           function,
-          [&](const Expr &predicateExpr) { return emitExpr(predicateExpr, calleeLocals); },
+          [&](const HirExprView &predicateExpr) { return emitExpr(predicateExpr, calleeLocals); },
           internString,
           error)) {
     popInlineStack();

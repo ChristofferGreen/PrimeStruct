@@ -1,4 +1,5 @@
 #include "structs/IrLowererRecordLocalAssign.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "operators/IrLowererOperatorCollectionMutationHelpersFileLocal.h"
 
@@ -7,7 +8,7 @@ namespace primec::ir_lowerer {
 bool emitAssignToRecordLocal(ConversionsAndCallsOperatorContext &context,
                              int32_t recordAddressLocal,
                              const std::string &structPath,
-                             const Expr &rhsExpr,
+                             const HirExprView &rhsExpr,
                              int32_t destDropFlagLocal,
                              bool requireMatchingStruct) {
   auto &instructions = context.instructions;

@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerStatementsCallsStep.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -21,7 +22,7 @@ enum class VectorMutationStatementEmitResult {
   Error,
 };
 
-bool isNamedArgument(const Expr &expr, size_t index, std::string_view name) {
+bool isNamedArgument(const HirExprView &expr, size_t index, std::string_view name) {
   return index < expr.argNames().size() && expr.argNames()[index].has_value() &&
          *expr.argNames()[index] == name;
 }
@@ -64,7 +65,7 @@ struct FoldedReserveCapacity {
   uint64_t unsignedValue = 0;
 };
 
-FoldedReserveCapacity foldReserveCapacityExpr(const Expr &expr) {
+FoldedReserveCapacity foldReserveCapacityExpr(const HirExprView &expr) {
   FoldedReserveCapacity result;
   if (expr.kind() == Expr::Kind::Literal) {
     result.foldable = true;
@@ -124,7 +125,7 @@ FoldedReserveCapacity foldReserveCapacityExpr(const Expr &expr) {
   return result;
 }
 
-std::string resolveDirectHelperPath(const Expr &callExpr) {
+std::string resolveDirectHelperPath(const HirExprView &callExpr) {
   if (!callExpr.name().empty() && callExpr.name().front() == '/') {
     return callExpr.name();
   }
@@ -138,7 +139,7 @@ std::string resolveDirectHelperPath(const Expr &callExpr) {
   return callExpr.name();
 }
 
-bool resolveVectorMutationHelperName(const Expr &stmt,
+bool resolveVectorMutationHelperName(const HirExprView &stmt,
                                      std::string &helperNameOut,
                                      bool &isSemanticMatchOut) {
   helperNameOut.clear();
@@ -170,7 +171,7 @@ bool resolveVectorMutationHelperName(const Expr &stmt,
   return false;
 }
 
-bool selectVectorMutationArgs(const Expr &stmt,
+bool selectVectorMutationArgs(const HirExprView &stmt,
                               std::string_view helperName,
                               const Expr *&valuesArgOut,
                               const Expr *&payloadArgOut) {
@@ -180,8 +181,8 @@ bool selectVectorMutationArgs(const Expr &stmt,
     if (stmt.args().size() != 2) {
       return false;
     }
-    valuesArgOut = &stmt.args()[0];
-    payloadArgOut = &stmt.args()[1];
+    valuesArgOut = &stmt.args()[0].asExpr();
+    payloadArgOut = &stmt.args()[1].asExpr();
     return true;
   }
 
@@ -195,14 +196,14 @@ bool selectVectorMutationArgs(const Expr &stmt,
       if (valuesArgOut != nullptr) {
         return false;
       }
-      valuesArgOut = &stmt.args()[index];
+      valuesArgOut = &stmt.args()[index].asExpr();
       continue;
     }
     if (isNamedArgument(stmt, index, payloadName)) {
       if (payloadArgOut != nullptr) {
         return false;
       }
-      payloadArgOut = &stmt.args()[index];
+      payloadArgOut = &stmt.args()[index].asExpr();
       continue;
     }
     if (index < stmt.argNames().size() && stmt.argNames()[index].has_value()) {
@@ -216,9 +217,9 @@ bool selectVectorMutationArgs(const Expr &stmt,
       continue;
     }
     if (positionalIndex == 0 && valuesArgOut == nullptr) {
-      valuesArgOut = &stmt.args()[index];
+      valuesArgOut = &stmt.args()[index].asExpr();
     } else if (positionalIndex <= 1 && payloadArgOut == nullptr) {
-      payloadArgOut = &stmt.args()[index];
+      payloadArgOut = &stmt.args()[index].asExpr();
     } else {
       return false;
     }
@@ -228,12 +229,12 @@ bool selectVectorMutationArgs(const Expr &stmt,
   return valuesArgOut != nullptr && payloadArgOut != nullptr;
 }
 
-VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
-    const LowerStatementsCallsStepInput &input,
-    const Expr &stmt,
-    const LocalMap &localsIn,
-    std::vector<IrInstruction> &instructions,
-    std::string &errorOut) {
+VectorMutationStatementEmitResult
+tryEmitCanonicalVectorMutationStatement(const LowerStatementsCallsStepInput &input,
+                                        const HirExprView &stmt,
+                                        const LocalMap &localsIn,
+                                        std::vector<IrInstruction> &instructions,
+                                        std::string &errorOut) {
   if (stmt.kind() != Expr::Kind::Call || stmt.hasBodyArguments || !stmt.bodyArguments().empty() ||
       !input.emitVectorCapacityExceeded || !input.emitVectorReserveNegative ||
       !input.emitVectorReserveExceeded) {
@@ -250,7 +251,7 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
     if (stmt.args().size() != 1) {
       return VectorMutationStatementEmitResult::NotMatched;
     }
-    const Expr *valuesArg = &stmt.args()[0];
+    const Expr *valuesArg = &stmt.args()[0].asExpr();
     const ArrayVectorAccessTargetInfo targetInfo =
         resolveArrayVectorAccessTargetInfo(*valuesArg, localsIn, {});
     if (!targetInfo.isArrayOrVectorTarget) {
@@ -787,7 +788,7 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
 } // namespace
 
 bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
-                                 const Expr &stmt,
+                                 const HirExprView &stmt,
                                  const LocalMap &localsIn,
                                  std::string &errorOut) {
   if (!input.inferExprKind) {
@@ -851,10 +852,10 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
   const auto bufferStoreResult = tryEmitBufferStoreStatement(
       stmt,
       localsIn,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return input.inferExprKind(valueExpr, valueLocals);
       },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return input.emitExpr(valueExpr, valueLocals);
       },
       [&]() { return input.allocTempLocal(); },
@@ -870,16 +871,16 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
   const auto dispatchResult = tryEmitDispatchStatement(
       stmt,
       localsIn,
-      [&](const Expr &valueExpr) { return input.resolveExprPath(valueExpr); },
+      [&](const HirExprView &valueExpr) { return input.resolveExprPath(valueExpr); },
       [&](const std::string &path) { return input.findDefinitionByPath(path); },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return input.inferExprKind(valueExpr, valueLocals);
       },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return input.emitExpr(valueExpr, valueLocals);
       },
       [&]() { return input.allocTempLocal(); },
-      [&](const Expr &callExpr,
+      [&](const HirExprView &callExpr,
           const Definition &callee,
           const LocalMap &callLocals,
           bool expectValue) {
@@ -906,26 +907,26 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
   const auto directCallResult = tryEmitDirectCallStatement(
       stmt,
       localsIn,
-      [&](const Expr &callExpr, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr, const LocalMap &callLocals) {
         return input.isArrayCountCall(callExpr, callLocals);
       },
-      [&](const Expr &callExpr, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr, const LocalMap &callLocals) {
         return input.isStringCountCall(callExpr, callLocals);
       },
-      [&](const Expr &callExpr, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr, const LocalMap &callLocals) {
         return input.isVectorCapacityCall(callExpr, callLocals);
       },
-      [&](const Expr &callExpr, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr, const LocalMap &callLocals) {
         return input.emitExpr(callExpr, callLocals);
       },
-      [&](const Expr &callExpr, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr, const LocalMap &callLocals) {
         return input.resolveMethodCallDefinition(callExpr, callLocals);
       },
-      [&](const Expr &callExpr) { return input.resolveDefinitionCall(callExpr); },
+      [&](const HirExprView &callExpr) { return input.resolveDefinitionCall(callExpr); },
       [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
         return input.getReturnInfo(definitionPath, returnInfo);
       },
-      [&](const Expr &callExpr,
+      [&](const HirExprView &callExpr,
           const Definition &callee,
           const LocalMap &callLocals,
           bool expectValue) {
@@ -944,7 +945,9 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
   const auto assignOrExprResult = emitAssignOrExprStatementWithPop(
       stmt,
       localsIn,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) { return input.emitExpr(valueExpr, valueLocals); },
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
+        return input.emitExpr(valueExpr, valueLocals);
+      },
       instructions);
   if (assignOrExprResult == AssignOrExprStatementEmitResult::Error) {
     return false;

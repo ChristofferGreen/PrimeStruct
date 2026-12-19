@@ -532,7 +532,7 @@ TEST_CASE("ir lowerer call helpers reject missing definition path resolver") {
   directCall.setName("callee");
 
   CHECK(primec::ir_lowerer::resolveDefinitionCall(
-            directCall, defMap, primec::ExprStringFn{}) == nullptr);
+            directCall, defMap, primec::ir_lowerer::ExprStringFn{}) == nullptr);
 }
 
 TEST_CASE("ir lowerer call helpers build definition call resolver") {

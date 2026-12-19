@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "results/IrLowererResultInternal.h"
 
 #include "calls/IrLowererCallHelpers.h"
@@ -20,7 +21,7 @@
 namespace primec::ir_lowerer {
 using namespace result_helpers_file_local;
 
-bool resolveResultExprInfo(const Expr &expr,
+bool resolveResultExprInfo(const HirExprView &expr,
                            const LookupLocalResultInfoFn &lookupLocal,
                            const ResolveCallDefinitionFn &resolveMethodCall,
                            const ResolveCallDefinitionFn &resolveDefinitionCall,
@@ -29,8 +30,9 @@ bool resolveResultExprInfo(const Expr &expr,
   out = ResultExprInfo{};
   const LookupLocalResultInfoFn noopLookupLocal =
       [](const std::string &) { return LocalResultInfo{}; };
-  const ResolveCallDefinitionFn noopResolveCall =
-      [](const Expr &) -> const Definition * { return nullptr; };
+  const ResolveCallDefinitionFn noopResolveCall = [](const HirExprView &) -> const Definition * {
+    return nullptr;
+  };
   const LookupDefinitionResultInfoFn noopLookupDefinitionResult =
       [](const std::string &, ResultExprInfo &) { return false; };
   const LookupLocalResultInfoFn &lookupLocalFn =
@@ -170,7 +172,7 @@ bool resolveResultExprInfo(const Expr &expr,
   return applyDeclaredResultFromDefinition(*callee);
 }
 
-bool resolveResultExprInfoFromLocals(const Expr &expr,
+bool resolveResultExprInfoFromLocals(const HirExprView &expr,
                                      const LocalMap &localsIn,
                                      const ResolveMethodCallWithLocalsFn &resolveMethodCall,
                                      const ResolveCallDefinitionFn &resolveDefinitionCall,
@@ -180,13 +182,14 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
                                      std::string *errorOut) {
   out = ResultExprInfo{};
   const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
-      [](const Expr &, const LocalMap &) -> const Definition * { return nullptr; };
+      [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
   const ResolveCallDefinitionFn noopResolveDefinitionCall =
-      [](const Expr &) -> const Definition * { return nullptr; };
+      [](const HirExprView &) -> const Definition * { return nullptr; };
   const LookupReturnInfoFn noopLookupReturnInfo =
       [](const std::string &, ReturnInfo &) { return false; };
-  const ExprLocalsValueKindFn noopInferExprKind =
-      [](const Expr &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; };
+  const ExprLocalsValueKindFn noopInferExprKind = [](const HirExprView &, const LocalMap &) {
+    return LocalInfo::ValueKind::Unknown;
+  };
   const ResolveMethodCallWithLocalsFn &resolveMethodCallFn =
       resolveMethodCall ? resolveMethodCall : noopResolveMethodCall;
   const ResolveCallDefinitionFn &resolveDefinitionCallFn =
@@ -226,7 +229,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     local.isFileHandle = it->second.isFileHandle;
     return local;
   };
-  auto resolveMethod = [&](const Expr &callExpr) -> const Definition * {
+  auto resolveMethod = [&](const HirExprView &callExpr) -> const Definition * {
     return resolveMethodCallFn(callExpr, localsIn);
   };
   auto lookupDefinitionResult = [&](const std::string &path, ResultExprInfo &resultOut) -> bool {
@@ -258,7 +261,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     out.errorType = local.resultErrorType;
     return true;
   };
-  auto inferCallKeyValueTargetInfo = [&](const Expr &targetExpr, CollectionPairTypeInfo &targetInfoOut) {
+  auto inferCallKeyValueTargetInfo = [&](const HirExprView &targetExpr,
+                                         CollectionPairTypeInfo &targetInfoOut) {
     targetInfoOut = {};
     const Definition *callee = resolveDefinitionCallFn(targetExpr);
     if (callee == nullptr) {
@@ -276,7 +280,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     targetInfoOut.keyValueValueKind = valueKindFromTypeName(collectionArgs[1]);
     return true;
   };
-  auto getResultArgsPackAccessName = [&](const Expr &candidate, std::string &accessNameOut) {
+  auto getResultArgsPackAccessName = [&](const HirExprView &candidate, std::string &accessNameOut) {
     if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
       return true;
     }
@@ -386,7 +390,7 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     }
   }
   if (isIfCall(expr) && expr.args().size() == 3) {
-    auto resolveBranchResultInfo = [&](const Expr &branchExpr, ResultExprInfo &branchOut) {
+    auto resolveBranchResultInfo = [&](const HirExprView &branchExpr, ResultExprInfo &branchOut) {
       if (isInlineBodyValueEnvelope(branchExpr, resolveDefinitionCallFn)) {
         return resolveBodyResultExprInfo(branchExpr.bodyArguments(),
                                          localsIn,
@@ -709,7 +713,7 @@ ResolveResultExprInfoWithLocalsFn makeResolveResultExprInfoFromLocals(
     const ExprLocalsValueKindFn &inferExprKind,
     std::string *errorOut) {
   return [resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, inferExprKind, errorOut](
-             const Expr &expr, const LocalMap &localsIn, ResultExprInfo &out) {
+             const HirExprView &expr, const LocalMap &localsIn, ResultExprInfo &out) {
     return resolveResultExprInfoFromLocals(
         expr,
         localsIn,

@@ -1,4 +1,5 @@
 #include "access/IrLowererStorageAccess.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -61,7 +62,7 @@ bool takeFromLocal(const StorageAccessServices &s, const Access &access, bool is
 
 // `ptrLocal` ends up holding the field's address, and nothing stays on the operand stack.
 bool emitFieldPointer(const StorageAccessServices &s,
-                      const Expr &receiver,
+                      const HirExprView &receiver,
                       const LocalInfo *receiverLocal,
                       const StructSlotFieldInfo &field,
                       int32_t ptrLocal,
@@ -85,7 +86,7 @@ bool emitFieldPointer(const StorageAccessServices &s,
 
 bool takeFromField(const StorageAccessServices &s,
                    const Access &access,
-                   const Expr &storage,
+                   const HirExprView &storage,
                    bool isBorrowCall,
                    const LocalMap &localsIn) {
   auto &instructions = instructionsOf(s);
@@ -131,7 +132,7 @@ bool takeFromField(const StorageAccessServices &s,
 
 // The address a pointer or reference expression holds, stored in `ptrLocal`.
 bool emitIndirectPointer(const StorageAccessServices &s,
-                         const Expr &pointerExpr,
+                         const HirExprView &pointerExpr,
                          int32_t ptrLocal,
                          const LocalMap &localsIn) {
   auto &instructions = instructionsOf(s);
@@ -186,7 +187,7 @@ bool takeFromIndirect(const StorageAccessServices &s,
 } // namespace
 
 std::optional<bool> tryEmitStorageTakeOrBorrow(const StorageAccessServices &s,
-                                               const Expr &expr,
+                                               const HirExprView &expr,
                                                const LocalMap &localsIn) {
   if (expr.isMethodCall || !(isSimpleCallName(expr, "take") || isSimpleCallName(expr, "borrow")) ||
       expr.args().size() != 1) {
@@ -213,8 +214,9 @@ std::optional<bool> tryEmitStorageTakeOrBorrow(const StorageAccessServices &s,
   return std::nullopt;
 }
 
-std::optional<bool>
-tryEmitCallWithBody(const StorageAccessServices &s, const Expr &expr, const LocalMap &localsIn) {
+std::optional<bool> tryEmitCallWithBody(const StorageAccessServices &s,
+                                        const HirExprView &expr,
+                                        const LocalMap &localsIn) {
   if (!((expr.hasBodyArguments || !expr.bodyArguments().empty()) && !isBlockCall(expr))) {
     return std::nullopt;
   }

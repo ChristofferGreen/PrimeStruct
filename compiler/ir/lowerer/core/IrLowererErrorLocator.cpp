@@ -1,4 +1,5 @@
 #include "core/IrLowererErrorLocator.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHirAstFacts.h"
 #include "primec/support/DiagnosticNames.h"
@@ -10,7 +11,7 @@
 
 namespace primec::ir_lowerer {
 
-void LoweringErrorLocator::noteFailure(const Expr &expr, const std::string &error) {
+void LoweringErrorLocator::noteFailure(const HirExprView &expr, const std::string &error) {
   if (error.empty() || expr.sourceLine <= 0 || expr.sourceColumn <= 0) {
     return;
   }

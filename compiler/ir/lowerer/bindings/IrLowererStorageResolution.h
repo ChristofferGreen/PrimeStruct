@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -79,8 +80,8 @@ struct UninitializedLocalStorageAccessInfo {
   UninitializedTypeInfo typeInfo;
 };
 
-using ResolveUninitializedStorageAccessFromFieldIndexFn =
-    std::function<bool(const Expr &, const LocalMap &, UninitializedStorageAccessInfo &, bool &)>;
+using ResolveUninitializedStorageAccessFromFieldIndexFn = std::function<bool(
+    const HirExprView &, const LocalMap &, UninitializedStorageAccessInfo &, bool &)>;
 
 struct UninitializedResolutionAdapters {
   ResolveUninitializedFieldTypeInfoFn resolveUninitializedTypeInfo{};
@@ -213,12 +214,12 @@ bool resolveUninitializedTypeInfoFromPointerTargetLocal(const LocalInfo &local,
                                                         UninitializedTypeInfo &out);
 bool resolveUninitializedTypeInfoFromArgsPackPointerTargetLocal(const LocalInfo &local,
                                                                 UninitializedTypeInfo &out);
-bool resolveUninitializedLocalStorageCandidate(const Expr &storage,
+bool resolveUninitializedLocalStorageCandidate(const HirExprView &storage,
                                                const LocalMap &localsIn,
                                                const LocalInfo *&localOut,
                                                UninitializedTypeInfo &typeInfoOut,
                                                bool &resolvedOut);
-bool resolveUninitializedLocalStorageAccess(const Expr &storage,
+bool resolveUninitializedLocalStorageAccess(const HirExprView &storage,
                                             const LocalMap &localsIn,
                                             UninitializedLocalStorageAccessInfo &out,
                                             bool &resolvedOut);
@@ -245,7 +246,7 @@ bool findUninitializedFieldTemplateArg(const std::vector<UninitializedFieldBindi
                                        const std::string &fieldName,
                                        std::string &typeTemplateArgOut);
 bool resolveUninitializedStorageAccessFromDefinitions(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const CollectUninitializedFieldBindingsFn &collectFieldBindings,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -255,7 +256,7 @@ bool resolveUninitializedStorageAccessFromDefinitions(
     bool &resolvedOut,
     std::string &error);
 bool resolveUninitializedStorageAccessFromDefinitionFieldIndex(
-    const Expr &storage,
+    const HirExprView &storage,
     const LocalMap &localsIn,
     const UninitializedFieldBindingIndex &fieldIndex,
     const std::unordered_map<std::string, const Definition *> &defMap,

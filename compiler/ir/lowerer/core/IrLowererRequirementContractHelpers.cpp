@@ -1,4 +1,5 @@
 #include "core/IrLowererRequirementContractHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <optional>
 #include <string_view>
@@ -11,7 +12,7 @@ bool emitContractChecks(const Definition &definition,
                         std::string_view messagePrefix,
                         const std::vector<RequirementContractCheck> &checks,
                         IrFunction &function,
-                        const std::function<bool(const Expr &)> &emitPredicateExpr,
+                        const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                         const InternRuntimeErrorStringFn &internString,
                         std::string &error) {
   for (const RequirementContractCheck &check : checks) {
@@ -44,11 +45,12 @@ bool emitContractChecks(const Definition &definition,
 
 } // namespace
 
-bool emitRequirementContractChecks(const Definition &definition,
-                                   IrFunction &function,
-                                   const std::function<bool(const Expr &)> &emitPredicateExpr,
-                                   const InternRuntimeErrorStringFn &internString,
-                                   std::string &error) {
+bool emitRequirementContractChecks(
+    const Definition &definition,
+    IrFunction &function,
+    const std::function<bool(const HirExprView &)> &emitPredicateExpr,
+    const InternRuntimeErrorStringFn &internString,
+    std::string &error) {
   std::vector<RequirementContractCheck> checks;
   if (!collectRequirementContractChecks(definition, checks, error)) {
     return false;
@@ -64,7 +66,7 @@ bool emitRequirementContractChecks(const Definition &definition,
 
 bool emitEnsureContractChecks(const Definition &definition,
                               IrFunction &function,
-                              const std::function<bool(const Expr &)> &emitPredicateExpr,
+                              const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                               const InternRuntimeErrorStringFn &internString,
                               std::string &error) {
   std::vector<RequirementContractCheck> checks;
@@ -85,7 +87,7 @@ bool lowerEnsureContracts(const Definition &callee,
                           int32_t returnLocal,
                           LocalInfo::ValueKind returnKind,
                           IrFunction &function,
-                          const std::function<bool(const Expr &)> &emitPredicateExpr,
+                          const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                           const InternRuntimeErrorStringFn &internString,
                           std::string &error) {
   bool hasEnsure = false;
@@ -128,7 +130,7 @@ bool lowerRealCallEnsureContracts(const Definition &callee,
                                   int32_t resultLocal,
                                   LocalInfo::ValueKind returnKind,
                                   IrFunction &function,
-                                  const std::function<bool(const Expr &)> &emitPredicateExpr,
+                                  const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                                   const InternRuntimeErrorStringFn &internString,
                                   std::string &error) {
   bool hasEnsure = false;

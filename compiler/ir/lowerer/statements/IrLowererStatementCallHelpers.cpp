@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementCallHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
@@ -22,7 +23,8 @@ bool buildCallableDefinitionCallContext(
     LocalMap &definitionLocals,
     Expr &callExpr,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
-    const std::function<bool(const Expr &, const LocalMap &, LocalInfo &, std::string &)> &inferParameterLocalInfo,
+    const std::function<bool(const HirExprView &, const LocalMap &, LocalInfo &, std::string &)>
+        &inferParameterLocalInfo,
     std::string &error) {
   definitionLocals.clear();
   callExpr = Expr{};
@@ -172,7 +174,7 @@ bool buildCallableDefinitionCallContext(
 namespace {
 
 // The number of `return` statements in a body, nested blocks included.
-size_t countReturnStatements(const std::vector<Expr> &statements) {
+size_t countReturnStatements(const HirExprViewRange &statements) {
   size_t count = 0;
   for (const Expr &stmt : statements) {
     if (stmt.kind() != Expr::Kind::Call) {
@@ -197,7 +199,7 @@ emitEntryCallableExecutionWithCleanup(const Definition &entryDef,
                                       const std::optional<OnErrorHandler> &entryOnError,
                                       std::optional<ResultReturnInfo> &currentReturnResult,
                                       const std::optional<ResultReturnInfo> &entryResult,
-                                      const std::function<bool(const Expr &)> &emitStatement,
+                                      const std::function<bool(const HirExprView &)> &emitStatement,
                                       const std::function<void()> &pushFileScope,
                                       const std::function<void()> &emitCurrentFileScopeCleanup,
                                       const std::function<void()> &popFileScope,

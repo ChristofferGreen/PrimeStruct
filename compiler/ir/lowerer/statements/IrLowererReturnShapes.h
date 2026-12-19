@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -18,18 +19,18 @@ namespace primec::ir_lowerer {
 // Whether a call is a builtin `File` operation that yields a packed Result whatever Result the program imports:
 // `File<Mode>(path)` (the handle, or the error code in the high half) or a builtin method of a `File` handle local
 // (`write_line`, `close`, ...; the error code, zero on success).
-bool isBuiltinFilePackedResultCall(const Expr &expr, const LocalMap &locals);
+bool isBuiltinFilePackedResultCall(const HirExprView &expr, const LocalMap &locals);
 
 // Whether a returned value is an integer that is not sum storage: a packed Result. `returnsStdlibResultSum` says
 // whether a call's callee is declared to return the stdlib Result sum; `inferStructPath` and `inferKind` read the
 // value's struct path and scalar kind.
 bool isPackedResultReturnValue(
-    const Expr &valueExpr,
+    const HirExprView &valueExpr,
     const LocalMap &locals,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const Definition &)> &returnsStdlibResultSum,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructPath,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferKind);
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructPath,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferKind);
 
 // The struct a definition's `Result<V, E>` return carries as its value (outside the collections), or empty. Such a
 // result is the address of the payload block, or the error code in the high half.
@@ -75,7 +76,7 @@ realCallPackedResultSlots(const Definition &def,
 
 // Whether `expr` is `wait(t)` of a task handle whose result is a builtin vector: the vector the task built, which the
 // waiter owns, so a binding takes it over and a read of it as a temporary destroys it.
-bool isTaskVectorWait(const Expr &expr, const LocalMap &locals);
+bool isTaskVectorWait(const HirExprView &expr, const LocalMap &locals);
 
 // Whether the definition at `path` is declared `return<vector<T>>` of a builtin vector.
 bool definitionReturnsBuiltinVector(
@@ -87,15 +88,16 @@ bool definitionReturnsBuiltinVector(
 // the waiter owns it now. `returnStmt` is rewritten to return the block's address in `rewrittenStmt`, with the
 // local it names added to `rewrittenLocals` (a copy of `locals`). False with `error` set when the value is not a
 // local vector that owns its buffer.
-bool emitRealCallVectorReturn(const Expr &returnStmt,
-                              const LocalMap &locals,
-                              int32_t resultBlockLocal,
-                              const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-                              const std::function<int32_t()> &allocTempLocal,
-                              std::vector<IrInstruction> &instructions,
-                              Expr &rewrittenStmt,
-                              LocalMap &rewrittenLocals,
-                              std::string &error);
+bool emitRealCallVectorReturn(
+    const HirExprView &returnStmt,
+    const LocalMap &locals,
+    int32_t resultBlockLocal,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+    const std::function<int32_t()> &allocTempLocal,
+    std::vector<IrInstruction> &instructions,
+    Expr &rewrittenStmt,
+    LocalMap &rewrittenLocals,
+    std::string &error);
 
 // The return of a sum built in this frame, as a pointer to its `totalSlots` slots at `ptrLocal`. An inlined call
 // stores the pointer in the call's result local and jumps to its exit. A real call returns the sum in the caller's

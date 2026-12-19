@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
@@ -32,8 +33,7 @@ LocalInfo::ValueKind semanticPointerTargetKindFromTypeText(const std::string &ty
   return valueKindFromTypeName(trimTemplateTypeText(args.front()));
 }
 
-bool inferSemanticPointerTargetKindForName(const Expr &expr,
-                                           LocalInfo::ValueKind &kindOut) {
+bool inferSemanticPointerTargetKindForName(const HirExprView &expr, LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
@@ -102,25 +102,25 @@ bool runLowerInferenceSetupBootstrap(const LowerInferenceSetupBootstrapInput &in
   const auto getBuiltinOperatorName = input.getBuiltinOperatorName;
 
   // The definition a method call calls is the one its HIR expression names; the HIR also says when the call is a builtin.
-  stateOut.resolveMethodCallDefinition =
-      [defMap, resolveExprPath](const Expr &callExpr, const LocalMap &) -> const Definition * {
+  stateOut.resolveMethodCallDefinition = [defMap,
+                                          resolveExprPath](const HirExprView &callExpr,
+                                                           const LocalMap &) -> const Definition * {
     return resolveCallDefinitionFromHir(callExpr, *defMap, resolveExprPath);
   };
-  stateOut.resolveDefinitionCall = [defMap,
-                                    resolveExprPath](const Expr &callExpr) -> const Definition * {
+  stateOut.resolveDefinitionCall =
+      [defMap, resolveExprPath](const HirExprView &callExpr) -> const Definition * {
     return primec::ir_lowerer::resolveDefinitionCall(callExpr, *defMap, resolveExprPath);
   };
 
   stateOut.inferPointerTargetKind =
-      [getBuiltinOperatorName](const Expr &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
+      [getBuiltinOperatorName](const HirExprView &expr,
+                               const LocalMap &localsIn) -> LocalInfo::ValueKind {
     LocalInfo::ValueKind semanticKind = LocalInfo::ValueKind::Unknown;
     if (inferSemanticPointerTargetKindForName(expr, semanticKind)) {
       return semanticKind;
     }
     return inferPointerTargetValueKind(
-        expr,
-        localsIn,
-        [&](const Expr &candidate, std::string &builtinName) {
+        expr, localsIn, [&](const HirExprView &candidate, std::string &builtinName) {
           return getBuiltinOperatorName(candidate, builtinName);
         });
   };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
 
@@ -32,10 +33,12 @@ struct ResultFileCallServices {
   const LowerExprEmitReadbackPassthroughCallFn &emitReadbackPassthroughCall;
   InternRuntimeErrorStringFn internString;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
-  std::function<LocalInfo::Kind(const Expr &)> bindingKind;
-  std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> resolveStringTableTarget;
+  std::function<LocalInfo::Kind(const HirExprView &)> bindingKind;
+  std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+      resolveStringTableTarget;
   ExprLocalsPredicateFn isEntryArgsName;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
 };
 
 // Tries, in order, `Result.ok`, `Result.error`, `Result.why` (and the file error's `why`), `File` opened by view,
@@ -43,7 +46,7 @@ struct ResultFileCallServices {
 // readback, and the buffer builtins. Returns nothing when `expr` is none of them, true when emitted, and false with
 // the error set on failure.
 std::optional<bool> tryEmitResultFileCall(const ResultFileCallServices &services,
-                                          const Expr &expr,
+                                          const HirExprView &expr,
                                           const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

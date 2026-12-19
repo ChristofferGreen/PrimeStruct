@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -25,10 +26,10 @@ namespace primec::ir_lowerer {
 // elements, which its scope end destroys.
 void bindOwnedArrayLocal(
     LocalInfo &info,
-    const Expr &init,
+    const HirExprView &init,
     const LocalMap &locals,
     bool isTemporarySource,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage);
@@ -38,7 +39,7 @@ void bindOwnedArrayLocal(
 // record its type names. Does nothing for another parameter.
 void applyArrayParameterElementInfo(
     LocalInfo &info,
-    const Expr &param,
+    const HirExprView &param,
     const std::function<bool(const std::string &, const std::string &, std::string &)>
         &resolveStructTypeName,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
@@ -49,10 +50,10 @@ void applyArrayParameterElementInfo(
 // its scope end destroys the copied elements and frees the buffer. A temporary argument is the callee's as it is.
 void bindArrayCopyParameter(
     LocalInfo &info,
-    const Expr &arg,
+    const HirExprView &arg,
     const LocalMap &callerLocals,
     bool isTemporaryArgument,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage);
@@ -71,7 +72,7 @@ bool isOwnedArrayAssignTarget(const LocalInfo &info);
 // `mut` parameter (no drop flag) borrows the caller's array: the elements are copied into it, and a different count
 // runs `emitCountMismatch`, since the caller's array keeps its size.
 bool emitOwnedArrayLocalAssign(const LocalInfo &target,
-                               const Expr &rhs,
+                               const HirExprView &rhs,
                                const LocalMap &locals,
                                const ExprLocalsPredicateFn &emitExpr,
                                std::vector<IrInstruction> &instructions,
@@ -88,7 +89,7 @@ bool emitOwnedArrayLocalElementsAssign(std::vector<IrInstruction> &instructions,
                                        int32_t localIndex,
                                        int32_t dropFlagLocal,
                                        int32_t srcPtrLocal,
-                                       const Expr &rhs,
+                                       const HirExprView &rhs,
                                        const LocalMap &locals,
                                        int32_t elementSlots,
                                        const OwnedArrayElementHelpers &helpers,
@@ -113,13 +114,13 @@ OwnedArrayElementHelpers makeOwnedArrayElementHelpers(
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &locals,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error);
 
 // A struct whose fields are all one scalar kind lives as an array local. Whether `init` is a place such a binding of
 // `structTypeName` copies the slots of: another such local, or an element access or a struct field that is not a temporary.
-bool isScalarStructPlaceSource(const Expr &init,
+bool isScalarStructPlaceSource(const HirExprView &init,
                                const LocalMap &locals,
                                const std::string &structTypeName,
                                bool isTemporarySource);

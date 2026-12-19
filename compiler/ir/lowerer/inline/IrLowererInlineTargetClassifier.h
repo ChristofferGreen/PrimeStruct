@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 #include <string_view>
 
 #include "calls/IrLowererCallHelpers.h"
@@ -21,10 +22,10 @@ enum class InlineCollectionAccessTargetFact {
 
 // The receiver is a vector, a vector record, an soa vector or an internal soa metadata view, judged from the
 // lowering locals alone.
-bool isVectorTarget(const Expr &expr, const LocalMap &localsIn);
-bool isCollectionVectorTarget(const Expr &expr, const LocalMap &localsIn);
-bool isSoaVectorTarget(const Expr &expr, const LocalMap &localsIn);
-bool isInternalSoaMetadataTarget(const Expr &expr, const LocalMap &localsIn);
+bool isVectorTarget(const HirExprView &expr, const LocalMap &localsIn);
+bool isCollectionVectorTarget(const HirExprView &expr, const LocalMap &localsIn);
+bool isSoaVectorTarget(const HirExprView &expr, const LocalMap &localsIn);
+bool isInternalSoaMetadataTarget(const HirExprView &expr, const LocalMap &localsIn);
 bool isInternalSoaMetadataHelperPath(std::string_view path);
 
 // Classifies the receiver of an inline call from the semantic-product facts of its expression (collection
@@ -42,11 +43,11 @@ public:
                                                       TypeId typeId = InvalidTypeId);
   static InlineVectorTargetFact combineInlineVectorTargetFacts(InlineVectorTargetFact lhs,
                                                                InlineVectorTargetFact rhs);
-  InlineVectorTargetFact classifyInlineVectorTargetFromSemanticFacts(const Expr &targetExpr);
-  bool isSemanticOrLegacyVectorTarget(const Expr &targetExpr);
-  bool isSemanticOrLegacyExperimentalVectorTarget(const Expr &targetExpr);
+  InlineVectorTargetFact classifyInlineVectorTargetFromSemanticFacts(const HirExprView &targetExpr);
+  bool isSemanticOrLegacyVectorTarget(const HirExprView &targetExpr);
+  bool isSemanticOrLegacyExperimentalVectorTarget(const HirExprView &targetExpr);
   bool isInlineRawBuiltinSoaVectorTypeText(SymbolId typeTextId, const std::string &typeText);
-  bool isRawBuiltinSoaVectorTarget(const Expr &targetExpr);
+  bool isRawBuiltinSoaVectorTarget(const HirExprView &targetExpr);
   bool isInlineCollectionAccessTypeText(const std::string &typeText, TypeId typeId = InvalidTypeId);
   InlineCollectionAccessTargetFact classifyInlineCollectionAccessTypeText(
       SymbolId typeTextId, const std::string &typeText, TypeId typeId = InvalidTypeId);
@@ -54,7 +55,7 @@ public:
   combineInlineCollectionAccessTargetFacts(InlineCollectionAccessTargetFact lhs,
                                            InlineCollectionAccessTargetFact rhs);
   InlineCollectionAccessTargetFact
-  classifyInlineCollectionAccessTargetFromSemanticFacts(const Expr &targetExpr);
+  classifyInlineCollectionAccessTargetFromSemanticFacts(const HirExprView &targetExpr);
 
 private:
   const LocalMap &localsIn;

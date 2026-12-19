@@ -1,4 +1,5 @@
 #include "emit/IrLowererEmitExprDispatch.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "primec/ir/Ir.h"
@@ -8,16 +9,16 @@ namespace primec::ir_lowerer {
 namespace {
 
 using RuleResult = std::optional<bool>;
-using CallRule = RuleResult (*)(const EmitExprServices &, const Expr &, const LocalMap &);
+using CallRule = RuleResult (*)(const EmitExprServices &, const HirExprView &, const LocalMap &);
 
 // A `move` of a name hands its value on and releases the name's drop flag.
 RuleResult
-tryMovePassthrough(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryMovePassthrough(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   const auto moveResult = runLowerExprEmitMovePassthroughStep(
       expr,
       localsIn,
       s.emitMovePassthroughCall,
-      [&](const Expr &argExpr, const LocalMap &argLocals) {
+      [&](const HirExprView &argExpr, const LocalMap &argLocals) {
         return s.emitExpr(argExpr, argLocals);
       },
       s.error);
@@ -33,66 +34,73 @@ tryMovePassthrough(const EmitExprServices &s, const Expr &expr, const LocalMap &
   return moveResult == UnaryPassthroughCallResult::Emitted;
 }
 
-RuleResult tryCallHead(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryCallHead(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryEmitCallHeadRule(s.callHead, expr, localsIn);
 }
 
-RuleResult tryFieldAccess(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryFieldAccess(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   if (!expr.isFieldAccess) {
     return std::nullopt;
   }
   return emitFieldAccess(s.fieldAccess, expr, localsIn);
 }
 
-RuleResult tryKeyValueAlias(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryKeyValueAlias(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryEmitKeyValueHelperAlias(s.callHead, expr, localsIn);
 }
 
-RuleResult tryStorage(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryStorage(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryEmitStorageTakeOrBorrow(s.storageAccess, expr, localsIn);
 }
 
-RuleResult tryBody(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryBody(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryEmitCallWithBody(s.storageAccess, expr, localsIn);
 }
 
-RuleResult tryTry(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryTry(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return s.tryHelper(expr, localsIn);
 }
 
 RuleResult
-tryResultCombinator(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryResultCombinator(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryEmitResultCombinatorCall(s.resultCombinator, expr, localsIn);
 }
 
-RuleResult tryResultFile(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryResultFile(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryEmitResultFileCall(s.resultFile, expr, localsIn);
 }
 
 RuleResult
-tryCollectionHelpers(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryCollectionHelpers(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return s.collectionHelpers(expr, localsIn);
 }
 
-RuleResult tryTail(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult tryTail(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return emitCallTailDispatch(expr, localsIn, s.tailCall);
 }
 
-RuleResult tryOperator(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryOperator(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryEmitOperatorExpr(s.operatorExpr, expr, localsIn);
 }
 
 RuleResult
-tryDirectDefinition(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryDirectDefinition(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryLowerDirectDefinitionCall(s.directDefinition, expr, localsIn);
 }
 
-RuleResult tryCountAccess(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+RuleResult
+tryCountAccess(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryLowerCountAccessCall(s.countAccess, expr, localsIn);
 }
 
 RuleResult
-tryMethodDefinition(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+tryMethodDefinition(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   return tryLowerMethodDefinitionCall(s.methodDefinition, expr, localsIn);
 }
 
@@ -111,7 +119,7 @@ constexpr CallRule CallRules[] = {tryCallHead,
                                   tryCountAccess,
                                   tryMethodDefinition};
 
-bool emitCall(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+bool emitCall(const EmitExprServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   for (const CallRule rule : CallRules) {
     if (const RuleResult result = rule(s, expr, localsIn); result.has_value()) {
       return *result;
@@ -122,7 +130,9 @@ bool emitCall(const EmitExprServices &s, const Expr &expr, const LocalMap &local
 
 } // namespace
 
-bool emitExprDispatch(const EmitExprServices &s, const Expr &expr, const LocalMap &localsIn) {
+bool emitExprDispatch(const EmitExprServices &s,
+                      const HirExprView &expr,
+                      const LocalMap &localsIn) {
   if (expr.isLambda) {
     s.error = "IR backends do not support lambdas";
     return false;

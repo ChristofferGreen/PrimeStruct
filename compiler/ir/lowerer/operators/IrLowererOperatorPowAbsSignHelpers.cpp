@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorPowAbsSignHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "operators/IrLowererMathEmitter.h"
@@ -9,7 +10,7 @@
 namespace primec::ir_lowerer {
 
 OperatorPowAbsSignEmitResult
-emitPowAbsSignOperatorExpr(const Expr &expr,
+emitPowAbsSignOperatorExpr(const HirExprView &expr,
                            const LocalMap &localsIn,
                            bool hasMathImport,
                            const ExprLocalsPredicateFn &emitExpr,
@@ -45,8 +46,8 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
       const int32_t tempBase = allocTempLocal();
       const int32_t tempExponent = allocTempLocal();
       const int32_t tempOut = allocTempLocal();
-      for (const auto &[arg, local] :
-           {std::pair{&expr.args()[0], tempBase}, std::pair{&expr.args()[1], tempExponent}}) {
+      for (const auto &[arg, local] : {std::pair{&expr.args()[0].asExpr(), tempBase},
+                                       std::pair{&expr.args()[1].asExpr(), tempExponent}}) {
         if (!emitExpr(*arg, localsIn)) {
           return OperatorPowAbsSignEmitResult::Error;
         }

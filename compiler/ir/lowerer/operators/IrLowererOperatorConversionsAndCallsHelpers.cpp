@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
 
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -15,7 +16,7 @@
 namespace primec::ir_lowerer {
 
 bool emitConversionsAndCallsOperatorExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     int32_t &nextLocal,
     const ExprLocalsPredicateFn &emitExpr,
@@ -65,7 +66,7 @@ bool emitConversionsAndCallsOperatorExpr(
                            [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); });
     };
     const bool narrowTargetKind = narrowTarget != NarrowInteger::None;
-    auto tryEmitMathConstantConvert = [&](const Expr &arg) -> bool {
+    auto tryEmitMathConstantConvert = [&](const HirExprView &arg) -> bool {
       if (arg.kind() != Expr::Kind::Name) {
         return false;
       }
@@ -312,7 +313,7 @@ bool emitConversionsAndCallsOperatorExpr(
 }
 
 bool emitConversionsAndCallsOperatorExpr(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     int32_t &nextLocal,
     const ExprLocalsPredicateFn &emitExpr,

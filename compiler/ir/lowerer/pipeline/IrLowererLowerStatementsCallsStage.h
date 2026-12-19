@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
 #include <string>
@@ -48,9 +49,10 @@ struct LowerStatementsCallsStageInput {
 
   ExprLocalsValueKindFn inferExprKind;
   ExprLocalsPredicateFn emitExpr;
-  std::function<bool(const Expr &, LocalMap &)> emitStatement;
+  std::function<bool(const HirExprView &, LocalMap &)> emitStatement;
   Int32ProviderFn allocTempLocal;
-  std::function<void(const std::string &, const Expr &, size_t, size_t)> appendInstructionSourceRange;
+  std::function<void(const std::string &, const HirExprView &, size_t, size_t)>
+      appendInstructionSourceRange;
 
   // Interns the text of a failed contract (a real function checks its `require` and `ensure` contracts itself).
   InternRuntimeErrorStringFn internString;
@@ -61,10 +63,12 @@ struct LowerStatementsCallsStageInput {
   ActionFn popFileScope;
 
   ExprStringFn resolveExprPath;
-  std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
-  std::function<const Definition *(const Expr &)> resolveDefinitionCall;
+  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+      resolveMethodCallDefinition;
+  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
-  std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> emitInlineDefinitionCall;
+  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+      emitInlineDefinitionCall;
 
   ExprPredicateFn isTailCallCandidate;
   std::function<bool(const Definition &)> isStructDefinition;

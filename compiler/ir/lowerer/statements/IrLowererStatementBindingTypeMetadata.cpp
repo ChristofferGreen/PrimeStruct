@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementBindingInternal.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <cctype>
@@ -19,12 +20,12 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-bool isExplicitPackedResultLiteral(const Expr &expr) {
+bool isExplicitPackedResultLiteral(const HirExprView &expr) {
   return expr.kind() == Expr::Kind::Literal && !expr.isUnsigned && expr.intWidth == 64 &&
          expr.literalValue() == 4294967296ull;
 }
 
-bool isPointerMemoryIntrinsicCallImpl(const Expr &expr) {
+bool isPointerMemoryIntrinsicCallImpl(const HirExprView &expr) {
   std::string builtinName;
   if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return false;
@@ -33,7 +34,8 @@ bool isPointerMemoryIntrinsicCallImpl(const Expr &expr) {
          builtinName == "at_unsafe" || builtinName == "reinterpret";
 }
 
-bool inferPointerMemoryIntrinsicTargetsUninitializedStorageImpl(const Expr &expr, const LocalMap &localsIn) {
+bool inferPointerMemoryIntrinsicTargetsUninitializedStorageImpl(const HirExprView &expr,
+                                                                const LocalMap &localsIn) {
   std::string builtinName;
   if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return false;
@@ -194,7 +196,7 @@ bool extractResultValueTypeText(const std::string &typeText, std::string &valueT
   return true;
 }
 
-bool hasSoaVectorTypeTransform(const Expr &expr) {
+bool hasSoaVectorTypeTransform(const HirExprView &expr) {
   for (const auto &transform : expr.transforms()) {
     if (normalizeCollectionBindingTypeName(transform.name) == "soa") {
       return true;
@@ -203,7 +205,7 @@ bool hasSoaVectorTypeTransform(const Expr &expr) {
   return false;
 }
 
-bool extractArgsPackElementTypeText(const Expr &expr, std::string &typeTextOut) {
+bool extractArgsPackElementTypeText(const HirExprView &expr, std::string &typeTextOut) {
   typeTextOut.clear();
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
@@ -240,7 +242,7 @@ bool extractArgsPackElementTypeTextFromTypeText(const std::string &typeText,
   return !typeTextOut.empty();
 }
 
-bool isExplicitPackedResultReturnExpr(const Expr &expr) {
+bool isExplicitPackedResultReturnExpr(const HirExprView &expr) {
   if (!(expr.kind() == Expr::Kind::Call && isSimpleCallName(expr, "multiply") &&
         expr.args().size() == 2)) {
     return false;
@@ -250,20 +252,21 @@ bool isExplicitPackedResultReturnExpr(const Expr &expr) {
 }
 
 bool inferCallParameterDefaultResultInfo(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsForKindInference,
     const ExprLocalsValueKindFn &inferExprKind,
-    const std::function<const Definition *(const Expr &, const LocalMap &)>
+    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
     ResultExprInfo &infoOut) {
-  const auto resolveMethodCall = resolveMethodCallDefinition
-                                     ? resolveMethodCallDefinition
-                                     : [](const Expr &, const LocalMap &) -> const Definition * { return nullptr; };
-  const auto resolveDefinition = resolveDefinitionCall
-                                     ? resolveDefinitionCall
-                                     : [](const Expr &) -> const Definition * { return nullptr; };
+  const auto resolveMethodCall =
+      resolveMethodCallDefinition
+          ? resolveMethodCallDefinition
+          : [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
+  const auto resolveDefinition =
+      resolveDefinitionCall ? resolveDefinitionCall
+                            : [](const HirExprView &) -> const Definition * { return nullptr; };
   const auto lookupReturnInfo = getReturnInfo ? getReturnInfo : [](const std::string &, ReturnInfo &) { return false; };
   return resolveResultExprInfoFromLocals(
       expr,
@@ -271,7 +274,7 @@ bool inferCallParameterDefaultResultInfo(
       resolveMethodCall,
       resolveDefinition,
       lookupReturnInfo,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+      [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
         return inferExprKind(valueExpr, valueLocals);
       },
       infoOut);
@@ -597,7 +600,7 @@ void applyArgsPackElementMetadata(const std::string &typeText,
   }
 }
 
-void applyArgsPackElementStructMetadata(const Expr &param,
+void applyArgsPackElementStructMetadata(const HirExprView &param,
                                         const std::string &elementTypeText,
                                         const ExprLocalInfoVisitorFn &applyStructArrayInfo,
                                         const ExprLocalInfoVisitorFn &applyStructValueInfo,
@@ -673,9 +676,8 @@ void applyArgsPackElementStructMetadata(const Expr &param,
   }
 }
 
-LocalInfo::ValueKind inferPointerMemoryIntrinsicValueKind(const Expr &expr,
-                                                          const LocalMap &localsIn,
-                                                          const ExprLocalsValueKindFn &inferExprKind) {
+LocalInfo::ValueKind inferPointerMemoryIntrinsicValueKind(
+    const HirExprView &expr, const LocalMap &localsIn, const ExprLocalsValueKindFn &inferExprKind) {
   std::string builtinName;
   if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return LocalInfo::ValueKind::Unknown;
@@ -698,7 +700,8 @@ LocalInfo::ValueKind inferPointerMemoryIntrinsicValueKind(const Expr &expr,
   return LocalInfo::ValueKind::Unknown;
 }
 
-std::string inferPointerMemoryIntrinsicStructType(const Expr &expr, const LocalMap &localsIn) {
+std::string inferPointerMemoryIntrinsicStructType(const HirExprView &expr,
+                                                  const LocalMap &localsIn) {
   std::string builtinName;
   if (expr.kind() != Expr::Kind::Call || !getBuiltinMemoryName(expr, builtinName)) {
     return "";
@@ -732,7 +735,7 @@ std::string inferPointerMemoryIntrinsicStructType(const Expr &expr, const LocalM
   return "";
 }
 
-LocalInfo::ValueKind inferSpecialCallValueKind(const Expr &expr) {
+LocalInfo::ValueKind inferSpecialCallValueKind(const HirExprView &expr) {
   if (!(expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.args().empty() &&
         expr.args().front().kind() == Expr::Kind::Name && expr.args().front().name() == "Result")) {
     return LocalInfo::ValueKind::Unknown;
@@ -749,11 +752,12 @@ LocalInfo::ValueKind inferSpecialCallValueKind(const Expr &expr) {
   return LocalInfo::ValueKind::Unknown;
 }
 
-bool inferPointerMemoryIntrinsicTargetsUninitializedStorage(const Expr &expr, const LocalMap &localsIn) {
+bool inferPointerMemoryIntrinsicTargetsUninitializedStorage(const HirExprView &expr,
+                                                            const LocalMap &localsIn) {
   return inferPointerMemoryIntrinsicTargetsUninitializedStorageImpl(expr, localsIn);
 }
 
-bool isPointerMemoryIntrinsicCall(const Expr &expr) {
+bool isPointerMemoryIntrinsicCall(const HirExprView &expr) {
   return isPointerMemoryIntrinsicCallImpl(expr);
 }
 

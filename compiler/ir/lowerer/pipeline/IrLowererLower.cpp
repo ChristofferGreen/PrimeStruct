@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "primec/semantics/ExternDefinitions.h"
 #include "statements/IrLowererReturnShapes.h"
@@ -398,15 +399,15 @@ bool IrLowerer::lower(const Program &program,
                             .locals = &locals,
                             .outModule = &out,
                             .inferExprKind =
-                                [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+                                [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                                   return inferExprKind(valueExpr, valueLocals);
                                 },
                             .emitExpr =
-                                [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+                                [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
                                   return emitExpr(valueExpr, valueLocals);
                                 },
                             .emitStatement =
-                                [&](const Expr &stmt, LocalMap &localsIn) {
+                                [&](const HirExprView &stmt, LocalMap &localsIn) {
                                   return emitStatement(stmt, localsIn);
                                 },
                             .allocTempLocal = [&]() { return allocTempLocal(); },
@@ -424,13 +425,15 @@ bool IrLowerer::lower(const Program &program,
                                 },
                             .popFileScope = [&]() { popFileScope(); },
                             .resolveExprPath =
-                                [&](const Expr &valueExpr) { return resolveExprPath(valueExpr); },
+                                [&](const HirExprView &valueExpr) {
+                                  return resolveExprPath(valueExpr);
+                                },
                             .resolveMethodCallDefinition =
-                                [&](const Expr &callExpr, const LocalMap &callLocals) {
+                                [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                                   return resolveMethodCallDefinition(callExpr, callLocals);
                                 },
                             .resolveDefinitionCall =
-                                [&](const Expr &callExpr) {
+                                [&](const HirExprView &callExpr) {
                                   return resolveDefinitionCall(callExpr);
                                 },
                             .getReturnInfo =
@@ -438,7 +441,7 @@ bool IrLowerer::lower(const Program &program,
                                   return getReturnInfo(definitionPath, returnInfo);
                                 },
                             .emitInlineDefinitionCall =
-                                [&](const Expr &callExpr,
+                                [&](const HirExprView &callExpr,
                                     const Definition &def,
                                     const LocalMap &definitionLocals,
                                     bool expectValue) {
@@ -446,19 +449,19 @@ bool IrLowerer::lower(const Program &program,
                                       callExpr, def, definitionLocals, expectValue);
                                 },
                             .isTailCallCandidate =
-                                [&](const Expr &expr) { return isTailCallCandidate(expr); },
+                                [&](const HirExprView &expr) { return isTailCallCandidate(expr); },
                             .isStructDefinition =
                                 [&](const Definition &def) { return isStructDefinition(def); },
                             .isArrayCountCall =
-                                [&](const Expr &callExpr, const LocalMap &callLocals) {
+                                [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                                   return isArrayCountCall(callExpr, callLocals);
                                 },
                             .isStringCountCall =
-                                [&](const Expr &callExpr, const LocalMap &callLocals) {
+                                [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                                   return isStringCountCall(callExpr, callLocals);
                                 },
                             .isVectorCapacityCall =
-                                [&](const Expr &callExpr, const LocalMap &callLocals) {
+                                [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                                   return isVectorCapacityCall(callExpr, callLocals);
                                 },
                             .buildDefinitionCallContext =
@@ -477,7 +480,7 @@ bool IrLowerer::lower(const Program &program,
                                           ir_lowerer::StructSlotLayoutInfo &layoutOut) {
                                         return resolveStructSlotLayout(structPath, layoutOut);
                                       },
-                                      [&](const Expr &param,
+                                      [&](const HirExprView &param,
                                           const LocalMap &localsForKindInference,
                                           LocalInfo &info,
                                           std::string &inferError) {
@@ -495,12 +498,12 @@ bool IrLowerer::lower(const Program &program,
                                             isStringBinding,
                                             info,
                                             inferError,
-                                            [&](const Expr &nestedCallExpr,
+                                            [&](const HirExprView &nestedCallExpr,
                                                 const LocalMap &nestedCallLocals) {
                                               return resolveMethodCallDefinition(
                                                   nestedCallExpr, nestedCallLocals);
                                             },
-                                            [&](const Expr &nestedCallExpr) {
+                                            [&](const HirExprView &nestedCallExpr) {
                                               return resolveDefinitionCall(nestedCallExpr);
                                             },
                                             [&](const std::string &definitionPath,

@@ -1,4 +1,5 @@
 #include "calls/IrLowererDirectDefinitionCall.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -17,7 +18,7 @@ namespace {
 using RuleResult = std::optional<bool>;
 
 bool emitInline(const DirectDefinitionCallServices &s,
-                const Expr &expr,
+                const HirExprView &expr,
                 const Definition &callee,
                 const LocalMap &localsIn) {
   return s.keyValue.emitInlineDefinitionCall(expr, callee, localsIn, true);
@@ -26,7 +27,7 @@ bool emitInline(const DirectDefinitionCallServices &s,
 // The stdlib spelling of the experimental vector constructor (`vector<T>(...)` through an alias) is rewritten to the
 // canonical constructor definition and inlined.
 RuleResult tryEmitExperimentalVectorConstructor(const DirectDefinitionCallServices &s,
-                                                const Expr &expr,
+                                                const HirExprView &expr,
                                                 const LocalMap &localsIn) {
   StatementsExprContext &helpers = s.keyValue.helpers;
   std::string experimentalVectorElementType;
@@ -51,7 +52,7 @@ RuleResult tryEmitExperimentalVectorConstructor(const DirectDefinitionCallServic
 // names, and otherwise found through the direct helper families by the raw and the resolved path. A call of the
 // key-value entry constructor that no definition covers is emitted here (`handled`).
 RuleResult resolveDirectCallee(const DirectDefinitionCallServices &s,
-                               const Expr &expr,
+                               const HirExprView &expr,
                                const LocalMap &localsIn,
                                const std::string &rawPath,
                                std::string &resolvedExprPath,
@@ -112,7 +113,7 @@ RuleResult resolveDirectCallee(const DirectDefinitionCallServices &s,
 
 // The vector backing definition of `set_field_count` / `set_field_capacity` called on a local, or null.
 const Definition *findVectorMetadataMethodDefinition(const DirectDefinitionCallServices &s,
-                                                     const Expr &expr,
+                                                     const HirExprView &expr,
                                                      const LocalMap &localsIn) {
   if (expr.args().empty() || (!isSimpleCallName(expr, "set_field_count") &&
                               !isSimpleCallName(expr, "set_field_capacity"))) {
@@ -154,7 +155,7 @@ const Definition *findVectorMetadataMethodDefinition(const DirectDefinitionCallS
 }
 
 bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
-                                   const Expr &receiver,
+                                   const HirExprView &receiver,
                                    const LocalMap &localsIn) {
   std::string structPath = s.inferStructExprPath(receiver, localsIn);
   const size_t templateStart = structPath.find('<');
@@ -206,14 +207,14 @@ std::string internalSoaMetadataHelperLeaf(const Definition &definition) {
   return {};
 }
 
-bool isInternalSoaMetadataMethodCall(const Expr &expr) {
+bool isInternalSoaMetadataMethodCall(const HirExprView &expr) {
   return expr.isMethodCall && expr.args().size() == 1 &&
          (isSimpleCallName(expr, "field_count") || isSimpleCallName(expr, "field_capacity"));
 }
 
 // The read of the field count or capacity slot of an internal soa column or view.
 RuleResult tryEmitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
-                                          const Expr &expr,
+                                          const HirExprView &expr,
                                           const LocalMap &localsIn,
                                           const Definition *directCallee) {
   if (directCallee != nullptr && expr.args().size() == 1) {
@@ -261,7 +262,7 @@ std::string firstParameterCollectionName(const Definition &callee) {
 // A call of a builtin vector helper (`count`, `capacity`, `at`, `at_unsafe`) that resolved to a user definition of the
 // vector family: inlined unless the builtin vector access is meant.
 RuleResult tryEmitVectorFamilyHelper(const DirectDefinitionCallServices &s,
-                                     const Expr &expr,
+                                     const HirExprView &expr,
                                      const LocalMap &localsIn,
                                      const Definition &callee) {
   StatementsExprContext &helpers = s.keyValue.helpers;
@@ -290,7 +291,7 @@ RuleResult tryEmitVectorFamilyHelper(const DirectDefinitionCallServices &s,
 // A call whose definition is known: struct constructors and the soa, array and vector helper families are inlined,
 // then the key-value paths get their turn.
 RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
-                                 const Expr &expr,
+                                 const HirExprView &expr,
                                  const LocalMap &localsIn,
                                  const Definition &callee,
                                  const std::string &rawPath,
@@ -364,7 +365,7 @@ bool definitionFirstParameterIsStruct(
 }
 
 std::optional<bool> tryLowerDirectDefinitionCall(const DirectDefinitionCallServices &services,
-                                                 const Expr &expr,
+                                                 const HirExprView &expr,
                                                  const LocalMap &localsIn) {
   if (expr.isMethodCall) {
     return std::nullopt;

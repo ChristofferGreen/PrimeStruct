@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "core/IrLowererSharedTypes.h"
@@ -10,9 +11,9 @@
 
 namespace primec::ir_lowerer {
 
-using BindingKindFromTransformsFn = std::function<LocalInfo::Kind(const Expr &)>;
+using BindingKindFromTransformsFn = std::function<LocalInfo::Kind(const HirExprView &)>;
 using BindingValueKindFromTransformsFn =
-    std::function<LocalInfo::ValueKind(const Expr &, LocalInfo::Kind)>;
+    std::function<LocalInfo::ValueKind(const HirExprView &, LocalInfo::Kind)>;
 
 struct BindingTypeAdapters {
   BindingKindFromTransformsFn bindingKind{};
@@ -28,10 +29,10 @@ struct BindingTypeAdapters {
 uint64_t bindingFallbackReadCount();
 BindingTypeAdapters makeBindingTypeAdapters();
 // The `this` parameter the lowerer builds for a struct helper (`makeStructHelperThisParam`): a reference to the struct.
-bool isStructHelperThisParam(const Expr &expr);
+bool isStructHelperThisParam(const HirExprView &expr);
 
 // Whether the binding or parameter spells its type, read from the HIR in scope (`HirLocalDecl::hasExplicitType`).
 // A binding the HIR knows nothing of answers false and is counted as a fallback read.
-bool bindingSpellsTypeInHir(const Expr &expr);
+bool bindingSpellsTypeInHir(const HirExprView &expr);
 
 } // namespace primec::ir_lowerer

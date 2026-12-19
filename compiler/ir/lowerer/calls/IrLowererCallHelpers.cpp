@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "primec/support/CallNames.h"
 
@@ -131,7 +132,7 @@ bool isRemovedCountFallbackKeyValueHelper(std::string_view helperName) {
          helperName == collection_helpers::kAtRef || helperName == collection_helpers::kAtUnsafeRef;
 }
 
-bool isArgsPackParam(const Expr &param) {
+bool isArgsPackParam(const HirExprView &param) {
   for (const auto &transform : param.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
@@ -147,7 +148,7 @@ bool isArgsPackParam(const Expr &param) {
   return false;
 }
 
-bool isEmptyBraceBlockArgument(const Expr &arg) {
+bool isEmptyBraceBlockArgument(const HirExprView &arg) {
   return arg.kind() == Expr::Kind::Call && arg.name() == "block" && arg.args().empty() &&
          arg.bodyArguments().empty() && arg.hasBodyArguments;
 }
@@ -155,13 +156,13 @@ bool isEmptyBraceBlockArgument(const Expr &arg) {
 } // namespace
 
 BufferBuiltinDispatchResult tryEmitBufferBuiltinDispatchWithLocals(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<int32_t(int32_t)> &allocLocalRange,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
   const auto result = tryEmitBufferBuiltinCall(expr,
@@ -183,13 +184,13 @@ BufferBuiltinDispatchResult tryEmitBufferBuiltinDispatchWithLocals(
 }
 
 CountMethodFallbackResult tryEmitNonMethodCountFallback(
-    const Expr &expr,
-    const std::function<bool(const Expr &)> &isArrayCountCall,
-    const std::function<bool(const Expr &)> &isStringCountCall,
-    const std::function<const Definition *(const Expr &)> &resolveMethodCallDefinition,
-    const std::function<bool(const Expr &, const Definition &)> &emitInlineDefinitionCall,
-  std::string &error,
-  std::function<bool(const Expr &)> isCollectionAccessReceiverExpr) {
+    const HirExprView &expr,
+    const std::function<bool(const HirExprView &)> &isArrayCountCall,
+    const std::function<bool(const HirExprView &)> &isStringCountCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
+    std::string &error,
+    std::function<bool(const HirExprView &)> isCollectionAccessReceiverExpr) {
   auto resolveDirectHelperPath = [&]() {
     if (!expr.name().empty() && expr.name().front() == '/') {
       return expr.name();
@@ -427,8 +428,8 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   return CountMethodFallbackResult::NoCallee;
 }
 
-bool buildOrderedCallArguments(const Expr &callExpr,
-                               const std::vector<Expr> &params,
+bool buildOrderedCallArguments(const HirExprView &callExpr,
+                               const HirExprViewRange &params,
                                std::vector<const Expr *> &ordered,
                                std::string &error) {
   const std::string callName = callExpr.name().empty() ? "<anonymous>" : callExpr.name();
@@ -455,7 +456,7 @@ bool buildOrderedCallArguments(const Expr &callExpr,
         error = "named argument duplicates parameter: " + name;
         return false;
       }
-      ordered[index] = &callExpr.args()[i];
+      ordered[index] = &callExpr.args()[i].asExpr();
       continue;
     }
     while (positionalIndex < ordered.size() && ordered[positionalIndex] != nullptr) {
@@ -465,7 +466,7 @@ bool buildOrderedCallArguments(const Expr &callExpr,
       error = "argument count mismatch for " + callName;
       return false;
     }
-    ordered[positionalIndex] = &callExpr.args()[i];
+    ordered[positionalIndex] = &callExpr.args()[i].asExpr();
     ++positionalIndex;
   }
 
@@ -474,7 +475,7 @@ bool buildOrderedCallArguments(const Expr &callExpr,
       continue;
     }
     if (!params[i].args().empty()) {
-      ordered[i] = &params[i].args().front();
+      ordered[i] = &params[i].args().front().asExpr();
       continue;
     }
     error = "argument count mismatch for " + callName;
@@ -483,12 +484,12 @@ bool buildOrderedCallArguments(const Expr &callExpr,
   return true;
 }
 
-bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
-                                            const std::vector<Expr> &params,
-                                            std::vector<const Expr *> &ordered,
-                                            std::vector<const Expr *> &packedArgs,
-                                            size_t &packedParamIndex,
-                                            std::string &error) {
+bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
+                                             const HirExprViewRange &params,
+                                             std::vector<const Expr *> &ordered,
+                                             std::vector<const Expr *> &packedArgs,
+                                             size_t &packedParamIndex,
+                                             std::string &error) {
   const std::string callName = callExpr.name().empty() ? "<anonymous>" : callExpr.name();
   ordered.assign(params.size(), nullptr);
   packedArgs.clear();
@@ -523,7 +524,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
         error = "named argument duplicates parameter: " + name;
         return false;
       }
-      ordered[index] = &callExpr.args()[i];
+      ordered[index] = &callExpr.args()[i].asExpr();
       continue;
     }
 
@@ -532,7 +533,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
         error = "spread argument requires variadic parameter";
         return false;
       }
-      packedArgs.push_back(&callExpr.args()[i]);
+      packedArgs.push_back(&callExpr.args()[i].asExpr());
       continue;
     }
 
@@ -540,14 +541,14 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
       ++positionalIndex;
     }
     if (packedParamIndex < params.size() && positionalIndex >= packedParamIndex) {
-      packedArgs.push_back(&callExpr.args()[i]);
+      packedArgs.push_back(&callExpr.args()[i].asExpr());
       continue;
     }
     if (positionalIndex >= params.size()) {
       error = "argument count mismatch for " + callName;
       return false;
     }
-    ordered[positionalIndex] = &callExpr.args()[i];
+    ordered[positionalIndex] = &callExpr.args()[i].asExpr();
     ++positionalIndex;
   }
 
@@ -559,7 +560,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const Expr &callExpr,
       continue;
     }
     if (!params[i].args().empty()) {
-      ordered[i] = &params[i].args().front();
+      ordered[i] = &params[i].args().front().asExpr();
       continue;
     }
     error = "argument count mismatch for " + callName;
@@ -578,7 +579,7 @@ bool definitionHasTransform(const Definition &def, const std::string &transformN
   return false;
 }
 
-bool isStructConstructorCallShape(const Expr &expr) {
+bool isStructConstructorCallShape(const HirExprView &expr) {
   return expr.kind() == Expr::Kind::Call && !expr.isMethodCall && !expr.isFieldAccess;
 }
 
@@ -691,7 +692,7 @@ Expr makeStructHelperThisParam(const std::string &structPath, bool isMutable) {
   return param;
 }
 
-bool isStaticFieldBinding(const Expr &expr) {
+bool isStaticFieldBinding(const HirExprView &expr) {
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "static") {
       return true;
@@ -744,7 +745,7 @@ bool buildInlineCallParameterList(const Definition &callee,
   return true;
 }
 
-bool buildInlineCallOrderedArguments(const Expr &callExpr,
+bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
                                      const Definition &callee,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,

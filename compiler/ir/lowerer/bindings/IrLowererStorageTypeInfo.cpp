@@ -1,4 +1,5 @@
 #include "bindings/IrLowererStorageResolution.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -189,7 +190,7 @@ bool resolveUninitializedTypeInfoFromArgsPackPointerTargetLocal(const LocalInfo 
   return true;
 }
 
-bool resolveUninitializedLocalStorageCandidate(const Expr &storage,
+bool resolveUninitializedLocalStorageCandidate(const HirExprView &storage,
                                                const LocalMap &localsIn,
                                                const LocalInfo *&localOut,
                                                UninitializedTypeInfo &typeInfoOut,
@@ -209,7 +210,7 @@ bool resolveUninitializedLocalStorageCandidate(const Expr &storage,
   return true;
 }
 
-bool resolveUninitializedLocalStorageAccess(const Expr &storage,
+bool resolveUninitializedLocalStorageAccess(const HirExprView &storage,
                                             const LocalMap &localsIn,
                                             UninitializedLocalStorageAccessInfo &out,
                                             bool &resolvedOut) {

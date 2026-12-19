@@ -1,4 +1,5 @@
 #include "calls/IrLowererCallHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "strings/IrLowererStringPushMarks.h"
 
 #include <limits>
@@ -32,14 +33,14 @@ bool isInlineStructArrayTarget(const ArrayVectorAccessTargetInfo &targetInfo) {
 
 StringTableAccessEmitResult tryEmitStringTableAccessLoad(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
         &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void()> &emitStringIndexOutOfBounds,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
@@ -92,14 +93,14 @@ enum class DynamicStringAccessEmitResult {
 
 DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
     size_t stringTableCount,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsName,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void()> &emitStringIndexOutOfBounds,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
@@ -264,13 +265,13 @@ bool validateArrayVectorAccessTargetInfo(const ArrayVectorAccessTargetInfo &targ
 
 bool emitArrayVectorIndexedAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
@@ -289,10 +290,10 @@ bool emitArrayVectorIndexedAccess(
   }
 
   const int32_t ptrLocal = allocTempLocal();
-  const Expr *emittedTargetExpr = &targetExpr;
+  const Expr *emittedTargetExpr = &targetExpr.asExpr();
   if (arrayVectorTargetInfo.isArgsPackTarget && isSimpleCallName(targetExpr, "dereference") &&
       targetExpr.args().size() == 1 && targetExpr.args().front().kind() == Expr::Kind::Name) {
-    emittedTargetExpr = &targetExpr.args().front();
+    emittedTargetExpr = &targetExpr.args().front().asExpr();
   }
   if (!emitExpr(*emittedTargetExpr, localsIn)) {
     return false;
@@ -375,12 +376,12 @@ bool emitArrayVectorIndexedAccess(
 
 bool emitArrayVectorIndexedAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
@@ -403,17 +404,17 @@ bool emitArrayVectorIndexedAccess(
 
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
         &resolveStringTableTarget,
     size_t stringTableCount,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsName,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void()> &emitStringIndexOutOfBounds,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     const std::function<size_t()> &instructionCount,
@@ -531,15 +532,16 @@ bool emitBuiltinArrayAccess(
 
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     size_t stringTableCount,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsName,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void()> &emitStringIndexOutOfBounds,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     const std::function<size_t()> &instructionCount,
@@ -567,14 +569,15 @@ bool emitBuiltinArrayAccess(
 
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
+    const HirExprView &targetExpr,
+    const HirExprView &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
+    const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &isEntryArgsName,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void()> &emitStringIndexOutOfBounds,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     const std::function<size_t()> &instructionCount,

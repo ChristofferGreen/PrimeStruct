@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineCallDispatcher.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <cctype>
@@ -45,7 +46,7 @@ const InlineCallDispatcher::Rule InlineCallDispatcher::Rules[] = {
     &InlineCallDispatcher::ruleKeyValueAccessHelper,
 };
 
-InlineCallDispatcher::InlineCallDispatcher(const Expr &exprIn,
+InlineCallDispatcher::InlineCallDispatcher(const HirExprView &exprIn,
                                            const LocalMap &localsInIn,
                                            const InlineDispatchServices &services,
                                            std::string &errorIn)
@@ -78,7 +79,7 @@ InlineCallDispatchResult InlineCallDispatcher::dispatch() {
 // with "struct parameter type mismatch". Drop key/value helper callees
 // for string receivers so the builtin string-access path handles them,
 // exactly as it already does when no such specialization exists.
-bool InlineCallDispatcher::isStringReceiverBareAccessCall(const Expr &callExpr) {
+bool InlineCallDispatcher::isStringReceiverBareAccessCall(const HirExprView &callExpr) {
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall || callExpr.args().size() != 2 ||
       !callExpr.namespacePrefix().empty() ||
       !(isSimpleCallName(callExpr, "at") || isSimpleCallName(callExpr, "at_unsafe"))) {
@@ -102,7 +103,7 @@ bool InlineCallDispatcher::isStringReceiverBareAccessCall(const Expr &callExpr) 
          localIt->second.structTypeName.empty();
 }
 
-const Definition *InlineCallDispatcher::resolveDefinitionCallFn(const Expr &callExpr) {
+const Definition *InlineCallDispatcher::resolveDefinitionCallFn(const HirExprView &callExpr) {
   const Definition *callee =
       resolveDefinitionCallFnIn ? resolveDefinitionCallFnIn(callExpr) : nullptr;
   std::string keyValueHelperName;
@@ -114,7 +115,7 @@ const Definition *InlineCallDispatcher::resolveDefinitionCallFn(const Expr &call
   return callee;
 }
 
-bool InlineCallDispatcher::emitCanonicalInlineDefinitionCall(const Expr &callExpr,
+bool InlineCallDispatcher::emitCanonicalInlineDefinitionCall(const HirExprView &callExpr,
                                                              const Definition &callee) {
   bool emitted = false;
   if (isTypeNamespaceMethodCallForInlineEmit(callExpr, callee, localsIn)) {
@@ -129,7 +130,7 @@ bool InlineCallDispatcher::emitCanonicalInlineDefinitionCall(const Expr &callExp
   return emitted;
 }
 
-bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const Expr &receiverExpr) {
+bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const HirExprView &receiverExpr) {
   if (receiverExpr.kind() == Expr::Kind::StringLiteral) {
     return true;
   }
@@ -219,7 +220,7 @@ bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const Expr &receiverEx
   return false;
 }
 
-const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const Expr &callExpr) {
+const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const HirExprView &callExpr) {
   const Definition *callee = resolveMethodCallDefinitionFn(callExpr, localsIn);
   if (callee != nullptr && callExpr.isMethodCall && callExpr.args().size() == 1 &&
       isInternalSoaMetadataHelperPath(callee->fullPath)) {
@@ -297,14 +298,16 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleArgsPackAccess
 InlineCallDispatchResult InlineCallDispatcher::emitWithCountFallbacks() {
   return tryEmitInlineCallWithCountFallbacksImpl(
       expr,
-      [&](const Expr &callExpr) { return isArrayCountCallFn(callExpr, localsIn); },
-      [&](const Expr &callExpr) { return isStringCountCallFn(callExpr, localsIn); },
-      [&](const Expr &callExpr) { return isVectorCapacityCallFn(callExpr, localsIn); },
-      [&](const Expr &receiverExpr) { return targets.isRawBuiltinSoaVectorTarget(receiverExpr); },
-      [&](const Expr &receiverExpr) { return isCollectionAccessReceiverExpr(receiverExpr); },
-      [&](const Expr &callExpr) { return resolveInlineMethodCallee(callExpr); },
-      [&](const Expr &callExpr) { return resolveDefinitionCallFn(callExpr); },
-      [&](const Expr &callExpr, const Definition &callee) {
+      [&](const HirExprView &callExpr) { return isArrayCountCallFn(callExpr, localsIn); },
+      [&](const HirExprView &callExpr) { return isStringCountCallFn(callExpr, localsIn); },
+      [&](const HirExprView &callExpr) { return isVectorCapacityCallFn(callExpr, localsIn); },
+      [&](const HirExprView &receiverExpr) {
+        return targets.isRawBuiltinSoaVectorTarget(receiverExpr);
+      },
+      [&](const HirExprView &receiverExpr) { return isCollectionAccessReceiverExpr(receiverExpr); },
+      [&](const HirExprView &callExpr) { return resolveInlineMethodCallee(callExpr); },
+      [&](const HirExprView &callExpr) { return resolveDefinitionCallFn(callExpr); },
+      [&](const HirExprView &callExpr, const Definition &callee) {
         return emitCanonicalInlineDefinitionCall(callExpr, callee);
       },
       error);

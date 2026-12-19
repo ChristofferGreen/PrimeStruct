@@ -1,4 +1,5 @@
 #include "inference/IrLowererHirReturnFacts.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string>
 #include <string_view>
@@ -278,7 +279,7 @@ returnKindOfHirPath(const HirIndex &index, const std::string &path, bool require
   return {};
 }
 
-bool resolveDefinitionCallReturnKindFromHir(const Expr &callExpr,
+bool resolveDefinitionCallReturnKindFromHir(const HirExprView &callExpr,
                                             const std::string &resolvedPath,
                                             bool requireArrayReturn,
                                             LocalInfo::ValueKind &kindOut,
@@ -388,7 +389,7 @@ HirCallReturnKind returnKindOfHirCallExpr(const HirIndex &index,
   return {};
 }
 
-bool resolveCallReturnKindFromHir(const Expr &callExpr,
+bool resolveCallReturnKindFromHir(const HirExprView &callExpr,
                                   bool requireArrayReturn,
                                   LocalInfo::ValueKind &kindOut,
                                   bool *matchedOut) {
@@ -415,7 +416,7 @@ bool resolveCallReturnKindFromHir(const Expr &callExpr,
   return true;
 }
 
-bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &kindOut) {
+bool resolveResultValueKindFromHir(const HirExprView &callExpr, LocalInfo::ValueKind &kindOut) {
   kindOut = ValueKind::Unknown;
   const HirIndex *index = currentHirIndex();
   if (index == nullptr || callExpr.semanticNodeId == 0) {
@@ -442,7 +443,7 @@ bool resolveResultValueKindFromHir(const Expr &callExpr, LocalInfo::ValueKind &k
 }
 
 const Definition *
-resolveCallDefinitionFromHir(const Expr &callExpr,
+resolveCallDefinitionFromHir(const HirExprView &callExpr,
                              const std::unordered_map<std::string, const Definition *> &defMap,
                              const ExprStringFn &resolveExprPath) {
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding) {
@@ -470,7 +471,7 @@ resolveCallDefinitionFromHir(const Expr &callExpr,
   return defIt != defMap.end() ? defIt->second : nullptr;
 }
 
-bool callsProgramFunctionInHir(const Expr &callExpr) {
+bool callsProgramFunctionInHir(const HirExprView &callExpr) {
   const HirIndex *index = currentHirIndex();
   if (index == nullptr || callExpr.kind() != Expr::Kind::Call || callExpr.hirNodeId() == 0) {
     return false;

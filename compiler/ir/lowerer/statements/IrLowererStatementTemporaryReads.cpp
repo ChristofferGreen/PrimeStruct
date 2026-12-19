@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementTemporaryReads.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string>
 #include <utility>
@@ -14,7 +15,7 @@
 
 namespace primec::ir_lowerer {
 
-Expr makeTemporaryReceiverBinding(const Expr &receiver, int32_t tempLocal) {
+Expr makeTemporaryReceiverBinding(const HirExprView &receiver, int32_t tempLocal) {
   Expr hiddenBinding;
   hiddenBinding.setKind(Expr::Kind::Call);
   hiddenBinding.isBinding = true;
@@ -39,7 +40,7 @@ void replaceWithHiddenLocalName(Expr &target,
 
 bool emitStatementLifetimeBinding(LowerSetupStageState &setupStage,
                                   const LowerReturnEmitStatementFn &emitStatement,
-                                  const Expr &hiddenBinding,
+                                  const HirExprView &hiddenBinding,
                                   LocalMap &readLocals) {
   const size_t scopeDepth = setupStage.fileScopeStack.size() - 1;
   const size_t entriesBefore = setupStage.fileScopeStack[scopeDepth].size();
@@ -56,7 +57,7 @@ bool emitStatementLifetimeBinding(LowerSetupStageState &setupStage,
 }
 
 bool readsStatementVectorTemporary(const StatementTemporaryServices &s,
-                                   const Expr &candidate,
+                                   const HirExprView &candidate,
                                    const LocalMap &localsIn) {
   return candidate.kind() == Expr::Kind::Call && candidate.args().size() == 2 &&
          !s.setupStage.fileScopeStack.empty() && s.setupStage.statementNesting > 0 &&
@@ -68,9 +69,9 @@ bool readsStatementVectorTemporary(const StatementTemporaryServices &s,
 }
 
 bool isPlaceInStatementVectorTemporary(const StatementTemporaryServices &s,
-                                       const Expr &place,
+                                       const HirExprView &place,
                                        const LocalMap &localsIn) {
-  const Expr *current = &place;
+  const Expr *current = &place.asExpr();
   while (current->kind() == Expr::Kind::Call && !current->args().empty()) {
     if (readsStatementVectorTemporary(s, *current, localsIn)) {
       return true;
@@ -89,13 +90,13 @@ namespace {
 using RuleResult = std::optional<bool>;
 
 // `at(items, i)` and `at_unsafe(items, i)` spelled as a call or a method.
-bool isSimpleElementReadName(const Expr &expr) {
+bool isSimpleElementReadName(const HirExprView &expr) {
   return isSimpleCallName(expr, "at") || isSimpleCallName(expr, "at_unsafe");
 }
 
 // A returned array that is an argument of this call (IrLowererReturnedArrayHoist.h).
 RuleResult tryHoistReturnedArrayArguments(const StatementTemporaryServices &s,
-                                          const Expr &expr,
+                                          const HirExprView &expr,
                                           const LocalMap &localsIn) {
   if (!mayHoistReturnedArrayArguments(s.setupStage, expr)) {
     return std::nullopt;
@@ -125,7 +126,7 @@ RuleResult tryHoistReturnedArrayArguments(const StatementTemporaryServices &s,
 // the task handle a `wait` reads, or the callee's declared or inferred return type.
 void declareHiddenVectorType(const StatementTemporaryServices &s,
                              Expr &hiddenBinding,
-                             const Expr &receiver,
+                             const HirExprView &receiver,
                              const LocalMap &localsIn) {
   Transform vectorType;
   vectorType.name = "vector";
@@ -170,14 +171,14 @@ void declareHiddenVectorType(const StatementTemporaryServices &s,
 // scope that spans the read: it is lowered like any named vector and destroyed once the scalar result is loaded
 // (docs/spec/value-lifecycle.md, Ownership).
 RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
-                                  const Expr &expr,
+                                  const HirExprView &expr,
                                   const LocalMap &localsIn) {
   auto &function = s.setupStage.function;
   if (expr.kind() != Expr::Kind::Call || expr.isBinding || s.setupStage.fileScopeStack.empty()) {
     return std::nullopt;
   }
   size_t fieldDepth = 0;
-  const Expr *read = &expr;
+  const Expr *read = &expr.asExpr();
   while (read->isFieldAccess && read->args().size() == 1 &&
          read->args().front().kind() == Expr::Kind::Call) {
     read = &read->args().front();
@@ -258,7 +259,7 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
 // a hidden local that lives to the end of the statement and is destroyed there, so the receiver is evaluated once and
 // is still alive while the method reads it (docs/spec/value-lifecycle.md).
 RuleResult tryEmitReadOfCallResult(const StatementTemporaryServices &s,
-                                   const Expr &expr,
+                                   const HirExprView &expr,
                                    const LocalMap &localsIn) {
   const bool receiverReadForm =
       expr.isMethodCall ||
@@ -302,14 +303,14 @@ RuleResult tryEmitReadOfCallResult(const StatementTemporaryServices &s,
 // place inside the temporary, so the temporary becomes a hidden local that lives to the end of the statement and is
 // destroyed there, after the view was read (docs/spec/value-lifecycle.md, Ownership).
 RuleResult tryEmitMethodOnFieldOfCallResult(const StatementTemporaryServices &s,
-                                            const Expr &expr,
+                                            const HirExprView &expr,
                                             const LocalMap &localsIn) {
   if (!(expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.isBinding &&
         !expr.isFieldAccess && !expr.args().empty() && expr.args().front().isFieldAccess &&
         !s.setupStage.fileScopeStack.empty() && s.setupStage.statementNesting > 0)) {
     return std::nullopt;
   }
-  const Expr *base = &expr.args().front();
+  const Expr *base = &expr.args().front().asExpr();
   while (base->isFieldAccess && base->args().size() == 1) {
     base = &base->args().front();
   }
@@ -338,7 +339,7 @@ RuleResult tryEmitMethodOnFieldOfCallResult(const StatementTemporaryServices &s,
 } // namespace
 
 std::optional<bool> tryEmitStatementTemporaryRead(const StatementTemporaryServices &services,
-                                                  const Expr &expr,
+                                                  const HirExprView &expr,
                                                   const LocalMap &localsIn) {
   if (const RuleResult result = tryHoistReturnedArrayArguments(services, expr, localsIn);
       result.has_value()) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -19,15 +20,15 @@ using InferClampMinMaxTrigExprKindWithLocalsFn =
 using CombineClampMinMaxTrigNumericKindsFn =
     std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 
-OperatorClampMinMaxTrigEmitResult emitClampMinMaxTrigOperatorExpr(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    bool hasMathImport,
-    const ExprLocalsPredicateFn &emitExpr,
-    const InferClampMinMaxTrigExprKindWithLocalsFn &inferExprKind,
-    const CombineClampMinMaxTrigNumericKindsFn &combineNumericKinds,
-    const Int32ProviderFn &allocTempLocal,
-    std::vector<IrInstruction> &instructions,
-    std::string &error);
+OperatorClampMinMaxTrigEmitResult
+emitClampMinMaxTrigOperatorExpr(const HirExprView &expr,
+                                const LocalMap &localsIn,
+                                bool hasMathImport,
+                                const ExprLocalsPredicateFn &emitExpr,
+                                const InferClampMinMaxTrigExprKindWithLocalsFn &inferExprKind,
+                                const CombineClampMinMaxTrigNumericKindsFn &combineNumericKinds,
+                                const Int32ProviderFn &allocTempLocal,
+                                std::vector<IrInstruction> &instructions,
+                                std::string &error);
 
 } // namespace primec::ir_lowerer

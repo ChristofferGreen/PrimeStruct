@@ -1,4 +1,5 @@
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
@@ -13,7 +14,8 @@
 namespace primec::ir_lowerer {
 using namespace base_kind_internal;
 
-bool isIndexedArgsPackFileHandleReceiver(const Expr &receiverExpr, const LocalMap &localsIn) {
+bool isIndexedArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
+                                         const LocalMap &localsIn) {
   std::string accessName;
   if (receiverExpr.kind() != Expr::Kind::Call ||
       !getBuiltinArrayAccessName(receiverExpr, accessName) || receiverExpr.args().size() != 2 ||
@@ -27,7 +29,8 @@ bool isIndexedArgsPackFileHandleReceiver(const Expr &receiverExpr, const LocalMa
           it->second.argsPackElementKind == LocalInfo::Kind::Pointer);
 }
 
-bool isIndexedBorrowedArgsPackFileHandleReceiver(const Expr &receiverExpr, const LocalMap &localsIn) {
+bool isIndexedBorrowedArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
+                                                 const LocalMap &localsIn) {
   if (!(receiverExpr.kind() == Expr::Kind::Call && isSimpleCallName(receiverExpr, "dereference") &&
         receiverExpr.args().size() == 1)) {
     return false;
@@ -43,7 +46,8 @@ bool isIndexedBorrowedArgsPackFileHandleReceiver(const Expr &receiverExpr, const
          it->second.argsPackElementKind == LocalInfo::Kind::Reference;
 }
 
-bool isIndexedPointerArgsPackFileHandleReceiver(const Expr &receiverExpr, const LocalMap &localsIn) {
+bool isIndexedPointerArgsPackFileHandleReceiver(const HirExprView &receiverExpr,
+                                                const LocalMap &localsIn) {
   if (!(receiverExpr.kind() == Expr::Kind::Call && isSimpleCallName(receiverExpr, "dereference") &&
         receiverExpr.args().size() == 1)) {
     return false;
@@ -59,7 +63,7 @@ bool isIndexedPointerArgsPackFileHandleReceiver(const Expr &receiverExpr, const 
          it->second.argsPackElementKind == LocalInfo::Kind::Pointer;
 }
 
-std::string resolveScopedCallName(const Expr &expr) {
+std::string resolveScopedCallName(const HirExprView &expr) {
   if (expr.name().find('/') != std::string::npos || expr.namespacePrefix().empty()) {
     return expr.name();
   }
@@ -69,7 +73,7 @@ std::string resolveScopedCallName(const Expr &expr) {
   return expr.namespacePrefix() + "/" + expr.name();
 }
 
-bool isMapTryAtCallName(const Expr &expr) {
+bool isMapTryAtCallName(const HirExprView &expr) {
   if (isSimpleCallName(expr, "tryAt")) {
     return true;
   }
@@ -83,7 +87,7 @@ bool isMapTryAtCallName(const Expr &expr) {
   return normalized == canonicalKeyValueHelperPath("tryAt", false);
 }
 
-bool isMapContainsCallName(const Expr &expr) {
+bool isMapContainsCallName(const HirExprView &expr) {
   if (isSimpleCallName(expr, "contains")) {
     return true;
   }
@@ -97,7 +101,7 @@ bool isMapContainsCallName(const Expr &expr) {
   return normalized == canonicalKeyValueHelperPath("contains", false);
 }
 
-bool inferMapTryAtResultValueKind(const Expr &expr,
+bool inferMapTryAtResultValueKind(const HirExprView &expr,
                                   const LocalMap &localsIn,
                                   LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -112,7 +116,7 @@ bool inferMapTryAtResultValueKind(const Expr &expr,
   return true;
 }
 
-bool inferMapContainsResultKind(const Expr &expr,
+bool inferMapContainsResultKind(const HirExprView &expr,
                                 const LocalMap &localsIn,
                                 LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -136,10 +140,11 @@ bool runLowerInferenceExprKindBaseSetup(const LowerInferenceExprKindBaseSetupInp
   }
 
   const auto getMathConstantName = input.getMathConstantName;
-  stateInOut.inferLiteralOrNameExprKind =
-      [getMathConstantName](const Expr &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
-        return inferLiteralOrNameExprKindImpl(expr, localsIn, getMathConstantName, kindOut);
-      };
+  stateInOut.inferLiteralOrNameExprKind = [getMathConstantName](const HirExprView &expr,
+                                                                const LocalMap &localsIn,
+                                                                LocalInfo::ValueKind &kindOut) {
+    return inferLiteralOrNameExprKindImpl(expr, localsIn, getMathConstantName, kindOut);
+  };
   return true;
 }
 
@@ -164,14 +169,16 @@ bool runLowerInferenceExprKindCallBaseSetup(const LowerInferenceExprKindCallBase
   const auto resolveUninitializedStorage = input.resolveUninitializedStorage;
   stateInOut.inferCallExprBaseKind =
       [inferStructExprPath, resolveStructFieldSlot, resolveUninitializedStorage, &stateInOut](
-          const Expr &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
+          const HirExprView &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
         const ResolveMethodCallWithLocalsFn resolveMethodCall =
-            [&stateInOut](const Expr &candidate, const LocalMap &candidateLocals) -> const Definition * {
+            [&stateInOut](const HirExprView &candidate,
+                          const LocalMap &candidateLocals) -> const Definition * {
           return stateInOut.resolveMethodCallDefinition != nullptr
                      ? stateInOut.resolveMethodCallDefinition(candidate, candidateLocals)
                      : nullptr;
         };
-        const ResolveCallDefinitionFn resolveDefinitionCall = [&stateInOut](const Expr &candidate) -> const Definition * {
+        const ResolveCallDefinitionFn resolveDefinitionCall =
+            [&stateInOut](const HirExprView &candidate) -> const Definition * {
           return stateInOut.resolveDefinitionCall != nullptr ? stateInOut.resolveDefinitionCall(candidate) : nullptr;
         };
         const LookupReturnInfoFn lookupReturnInfo = [&stateInOut](const std::string &path, ReturnInfo &returnInfoOut) {
@@ -192,7 +199,7 @@ bool runLowerInferenceExprKindCallBaseSetup(const LowerInferenceExprKindCallBase
   return true;
 }
 
-bool inferLiteralOrNameExprKindImpl(const Expr &expr,
+bool inferLiteralOrNameExprKindImpl(const HirExprView &expr,
                                     const LocalMap &localsIn,
                                     const GetSetupMathConstantNameFn &getMathConstantName,
                                     LocalInfo::ValueKind &kindOut) {
@@ -239,19 +246,19 @@ bool inferLiteralOrNameExprKindImpl(const Expr &expr,
     }
 }
 
-bool inferCallExprBaseKindImpl(const Expr &expr,
-                               const LocalMap &localsIn,
-                               const InferStructExprWithLocalsFn &inferStructExprPath,
-                               const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-                               const std::function<bool(const Expr &,
-                                                        const LocalMap &,
-                                                        UninitializedStorageAccessInfo &,
-                                                        bool &)> &resolveUninitializedStorage,
-                               const ResolveMethodCallWithLocalsFn *resolveMethodCall,
-                               const ResolveCallDefinitionFn *resolveDefinitionCall,
-                               const LookupReturnInfoFn *lookupReturnInfo,
-                               const ExprLocalsValueKindFn *fallbackInferExprKind,
-                               LocalInfo::ValueKind &kindOut) {
+bool inferCallExprBaseKindImpl(
+    const HirExprView &expr,
+    const LocalMap &localsIn,
+    const InferStructExprWithLocalsFn &inferStructExprPath,
+    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
+    const std::function<
+        bool(const HirExprView &, const LocalMap &, UninitializedStorageAccessInfo &, bool &)>
+        &resolveUninitializedStorage,
+    const ResolveMethodCallWithLocalsFn *resolveMethodCall,
+    const ResolveCallDefinitionFn *resolveDefinitionCall,
+    const LookupReturnInfoFn *lookupReturnInfo,
+    const ExprLocalsValueKindFn *fallbackInferExprKind,
+    LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (expr.kind() != Expr::Kind::Call) {
     return false;

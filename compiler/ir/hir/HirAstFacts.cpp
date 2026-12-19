@@ -234,6 +234,7 @@ private:
     node.isBinding = expr.isBinding;
     node.isBraceConstructor = expr.isBraceConstructor;
     node.isMethodCall = expr.isMethodCall;
+    node.sourceIsMethodCall = expr.sourceIsMethodCall;
     node.isFieldAccess = expr.isFieldAccess;
     node.isLambda = expr.isLambda;
     node.isSpread = expr.isSpread;

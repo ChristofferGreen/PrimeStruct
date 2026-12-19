@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
 
@@ -109,13 +110,13 @@ void emitVectorReserveExceeded(IrFunction &function, const InternRuntimeErrorStr
 void emitLoopCountNegative(IrFunction &function, const InternRuntimeErrorStringFn &internString);
 void emitPowNegativeExponent(IrFunction &function, const InternRuntimeErrorStringFn &internString);
 void emitFileErrorWhy(IrFunction &function, int32_t errorLocal, const InternRuntimeErrorStringFn &internString);
-FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const ExprLocalsPredicateFn &emitExpr,
-    const Int32ProviderFn &allocTempLocal,
-    const EmitInstructionFn &emitInstruction,
-    const std::function<void(int32_t)> &emitFileErrorWhy,
-    std::string &error);
+FileErrorWhyCallEmitResult
+tryEmitFileErrorWhyCall(const HirExprView &expr,
+                        const LocalMap &localsIn,
+                        const ExprLocalsPredicateFn &emitExpr,
+                        const Int32ProviderFn &allocTempLocal,
+                        const EmitInstructionFn &emitInstruction,
+                        const std::function<void(int32_t)> &emitFileErrorWhy,
+                        std::string &error);
 
 } // namespace primec::ir_lowerer

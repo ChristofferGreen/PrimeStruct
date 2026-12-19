@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "inline/IrLowererInlineTargetClassifier.h"
 
@@ -25,12 +26,12 @@
 namespace primec::ir_lowerer {
 using namespace inline_native_call_dispatch_file_local;
 
-bool isPublicOrCompatibilitySoaToAosCall(const Expr &expr) {
+bool isPublicOrCompatibilitySoaToAosCall(const HirExprView &expr) {
   return isCanonicalCollectionHelperCall(expr, "std/collections/soa", "to_aos", 1) ||
          isCanonicalCollectionHelperCall(expr, "std/collections/soa", "to_aos", 1);
 }
 
-bool isVectorTarget(const Expr &expr, const LocalMap &localsIn) {
+bool isVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
   if (expr.kind() == Expr::Kind::Name) {
     auto it = localsIn.find(expr.name());
     return it != localsIn.end() && !it->second.isSoaVector &&
@@ -52,7 +53,7 @@ bool isVectorTarget(const Expr &expr, const LocalMap &localsIn) {
   return false;
 }
 
-bool isInternalSoaMetadataTarget(const Expr &expr, const LocalMap &localsIn) {
+bool isInternalSoaMetadataTarget(const HirExprView &expr, const LocalMap &localsIn) {
   if (expr.kind() != Expr::Kind::Name) {
     return false;
   }
@@ -112,7 +113,7 @@ bool isInternalSoaMetadataHelperPath(std::string_view path) {
   return leaf == "field_count" || leaf == "field_capacity";
 }
 
-bool isCollectionVectorTarget(const Expr &expr, const LocalMap &localsIn) {
+bool isCollectionVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
   if (expr.kind() != Expr::Kind::Name) {
     return false;
   }
@@ -124,8 +125,8 @@ bool isCollectionVectorTarget(const Expr &expr, const LocalMap &localsIn) {
          isCollectionVectorRecordPath(it->second.structTypeName);
 }
 
-bool isSoaVectorTarget(const Expr &expr, const LocalMap &localsIn) {
-  auto isWrappedSoaVectorLocal = [&](const Expr &candidate, bool fromArgsPack) {
+bool isSoaVectorTarget(const HirExprView &expr, const LocalMap &localsIn) {
+  auto isWrappedSoaVectorLocal = [&](const HirExprView &candidate, bool fromArgsPack) {
     if (candidate.kind() != Expr::Kind::Name) {
       return false;
     }
@@ -223,7 +224,7 @@ InlineTargetClassifier::combineInlineVectorTargetFacts(InlineVectorTargetFact lh
 }
 
 InlineVectorTargetFact
-InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &targetExpr) {
+InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const HirExprView &targetExpr) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return InlineVectorTargetFact::Unknown;
   }
@@ -257,7 +258,7 @@ InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &
   return InlineVectorTargetFact::Unknown;
 }
 
-bool InlineTargetClassifier::isSemanticOrLegacyVectorTarget(const Expr &targetExpr) {
+bool InlineTargetClassifier::isSemanticOrLegacyVectorTarget(const HirExprView &targetExpr) {
   const InlineVectorTargetFact semanticFact =
       classifyInlineVectorTargetFromSemanticFacts(targetExpr);
   if (semanticFact == InlineVectorTargetFact::Vector) {
@@ -269,7 +270,8 @@ bool InlineTargetClassifier::isSemanticOrLegacyVectorTarget(const Expr &targetEx
   return isVectorTarget(targetExpr, localsIn);
 }
 
-bool InlineTargetClassifier::isSemanticOrLegacyExperimentalVectorTarget(const Expr &targetExpr) {
+bool InlineTargetClassifier::isSemanticOrLegacyExperimentalVectorTarget(
+    const HirExprView &targetExpr) {
   const InlineVectorTargetFact semanticFact =
       classifyInlineVectorTargetFromSemanticFacts(targetExpr);
   if (semanticFact == InlineVectorTargetFact::Vector) {
@@ -311,7 +313,7 @@ bool InlineTargetClassifier::isInlineRawBuiltinSoaVectorTypeText(SymbolId typeTe
          normalizedTypeText == collection_helpers::kCanonicalSoa;
 }
 
-bool InlineTargetClassifier::isRawBuiltinSoaVectorTarget(const Expr &targetExpr) {
+bool InlineTargetClassifier::isRawBuiltinSoaVectorTarget(const HirExprView &targetExpr) {
   if (hasHirPublishedFacts() && hasHirPublishedFacts() && targetExpr.semanticNodeId != 0) {
     if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
         collectionFact != nullptr &&
@@ -417,7 +419,7 @@ InlineCollectionAccessTargetFact InlineTargetClassifier::combineInlineCollection
 
 InlineCollectionAccessTargetFact
 InlineTargetClassifier::classifyInlineCollectionAccessTargetFromSemanticFacts(
-    const Expr &targetExpr) {
+    const HirExprView &targetExpr) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return InlineCollectionAccessTargetFact::Unknown;
   }

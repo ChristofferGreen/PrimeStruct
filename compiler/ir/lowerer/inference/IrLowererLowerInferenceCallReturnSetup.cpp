@@ -1,4 +1,5 @@
 #include "inference/IrLowererLowerInferenceSetup.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "inference/IrLowererHirReturnFacts.h"
@@ -33,7 +34,7 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
   const auto resolveExprPath = input.resolveExprPath;
   const auto isArrayCountCall = input.isArrayCountCall;
   const auto isStringCountCall = input.isStringCountCall;
-  auto isNamespacedCollectionReceiverProbeCall = [](const Expr &candidate) {
+  auto isNamespacedCollectionReceiverProbeCall = [](const HirExprView &candidate) {
     if (candidate.kind() != Expr::Kind::Call || candidate.isMethodCall ||
         candidate.name().empty()) {
       return false;
@@ -66,7 +67,7 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
   };
   auto resolveDefinitionCallReturnKindForCandidate =
       [resolveExprPath](
-          const Expr &candidate, LocalInfo::ValueKind &candidateKindOut, bool &matchedOut) {
+          const HirExprView &candidate, LocalInfo::ValueKind &candidateKindOut, bool &matchedOut) {
         bool definitionMatched = false;
         const bool resolved = resolveDefinitionCallReturnKindFromHir(
             candidate, resolveExprPath(candidate), false, candidateKindOut, &definitionMatched);
@@ -79,11 +80,11 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
        isStringCountCall,
        isNamespacedCollectionReceiverProbeCall,
        resolveDefinitionCallReturnKindForCandidate](
-          const Expr &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
+          const HirExprView &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
         return resolveCallExpressionReturnKind(
             expr,
             localsIn,
-            [&](const Expr &candidate,
+            [&](const HirExprView &candidate,
                 const LocalMap &,
                 LocalInfo::ValueKind &candidateKindOut,
                 bool &matchedOut) {
@@ -93,7 +94,7 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
               }
               return resolveDefinitionCallReturnKindForCandidate(candidate, candidateKindOut, matchedOut);
             },
-            [&](const Expr &candidate,
+            [&](const HirExprView &candidate,
                 const LocalMap &,
                 LocalInfo::ValueKind &candidateKindOut,
                 bool &matchedOut) {
@@ -110,7 +111,7 @@ bool runLowerInferenceExprKindCallReturnSetup(const LowerInferenceExprKindCallRe
               }
               return resolveDefinitionCallReturnKindForCandidate(candidate, candidateKindOut, matchedOut);
             },
-            [&](const Expr &candidate,
+            [&](const HirExprView &candidate,
                 const LocalMap &,
                 LocalInfo::ValueKind &candidateKindOut,
                 bool &matchedOut) {

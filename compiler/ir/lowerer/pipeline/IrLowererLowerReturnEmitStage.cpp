@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "core/IrLowererHirExprView.h"
 #include "bindings/IrLowererHirBindingFacts.h"
 #include "collections/IrLowererOwnedArrayField.h"
 #include "collections/IrLowererOwnedArrayLocal.h"
@@ -189,7 +190,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   auto &appendInstructionSourceRange = stateOut.appendInstructionSourceRange;
   appendInstructionSourceRange = [&](const std::string &functionName,
-                                     const Expr &expr,
+                                     const HirExprView &expr,
                                      size_t beginIndex,
                                      size_t endIndex) {
     if (functionName.empty() || endIndex <= beginIndex) {
@@ -269,7 +270,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveMethodCallDefinition,
       resolveDefinitionCall};
   auto isBuiltinVectorElementHelperCall =
-      [&](const Expr &callExpr, const Definition &callee, const LocalMap &locals) {
+      [&](const HirExprView &callExpr, const Definition &callee, const LocalMap &locals) {
         return ir_lowerer::isBuiltinVectorElementHelperCall(
             builtinVectorElementServices, callExpr, callee, locals);
       };
@@ -278,7 +279,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // statement result, a field-access receiver): a definition returning a struct by value (not a
   // reference, pointer or constructor) that needs destroying.
   // With `allowSum`, a sum result counts too when its payloads need destroying.
-  auto ownedTemporaryStructPath = [&](const Expr &callExpr,
+  auto ownedTemporaryStructPath = [&](const HirExprView &callExpr,
                                       const LocalMap &locals,
                                       bool allowSum = false) {
     if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.isFieldAccess ||
@@ -334,7 +335,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // constructor such as `Named{...}` or a bindings-only definition called as `round()` (an
   // implicit struct), whose temporary is destroyed at the end of the statement
   // (docs/spec/value-lifecycle.md, Ownership).
-  auto discardedTemporaryStructPath = [&](const Expr &stmtExpr, const LocalMap &locals) {
+  auto discardedTemporaryStructPath = [&](const HirExprView &stmtExpr, const LocalMap &locals) {
     if (std::string structPath = ownedTemporaryStructPath(stmtExpr, locals); !structPath.empty()) {
       return structPath;
     }
@@ -361,7 +362,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       // A definition returning a `soa<T>` by value: the discarded soa owns its column.
       if (ir_lowerer::isFreshSoaVectorExpr(
               stmtExpr,
-              [&](const Expr &callExpr) {
+              [&](const HirExprView &callExpr) {
                 return callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
                                              : resolveDefinitionCall(callExpr);
               },
@@ -401,7 +402,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   // The sum path of a discarded call result whose active payload needs destroying (a
   // `Maybe<String>`, a user `[sum]` holding a struct with `Destroy`); empty otherwise.
-  auto discardedTemporarySumPath = [&](const Expr &stmtExpr, const LocalMap &locals) {
+  auto discardedTemporarySumPath = [&](const HirExprView &stmtExpr, const LocalMap &locals) {
     return ownedTemporaryStructPath(stmtExpr, locals, true);
   };
 
@@ -444,7 +445,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // After `init(slot, v)` slot-copied the five-slot record of a builtin vector into uninitialized storage: a named
   // owner (its drop flag is released at the call) and a temporary hand their buffer over, a place gets a copy of
   // its elements (docs/spec/value-lifecycle.md, Uninitialized Storage).
-  auto emitBuiltinVectorSlotInit = [&](const Expr &valueExpr,
+  auto emitBuiltinVectorSlotInit = [&](const HirExprView &valueExpr,
                                        const LocalMap &locals,
                                        int32_t destPtrLocal,
                                        int32_t srcPtrLocal,
@@ -533,7 +534,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // Whether `callExpr` reads an element of a builtin vector in place: the stdlib `at` a builtin vector's `items[i]`
   // resolves to (`isBuiltinVectorElementHelperCall`). That element is a place the vector keeps owning, whatever
   // `at` it was spelled as; every decision between a place and a temporary asks this one predicate.
-  stateOut.isBuiltinVectorElementPlace = [&](const Expr &callExpr, const LocalMap &locals) {
+  stateOut.isBuiltinVectorElementPlace = [&](const HirExprView &callExpr, const LocalMap &locals) {
     if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.args().size() != 2) {
       return false;
     }
@@ -545,18 +546,20 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   // Whether a struct value copied out of `sourceExpr` is a temporary the copy takes over (and
   // disarms) rather than a place that keeps owning it (an element access, unless a user `at`).
   // Every site that copies a struct asks this one predicate (docs/spec/value-lifecycle.md, Copies).
-  stateOut.isTemporaryStructCopySource = [&](const Expr &sourceExpr, const LocalMap &locals) {
+  stateOut.isTemporaryStructCopySource = [&](const HirExprView &sourceExpr,
+                                             const LocalMap &locals) {
     if (stateOut.isBuiltinVectorElementPlace(sourceExpr, locals)) {
       return false;
     }
-    return ir_lowerer::isTemporaryStructCopySourceExpr(sourceExpr, [&](const Expr &callExpr) {
-      return callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
-                                   : resolveDefinitionCall(callExpr);
-    });
+    return ir_lowerer::isTemporaryStructCopySourceExpr(
+        sourceExpr, [&](const HirExprView &callExpr) {
+          return callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
+                                       : resolveDefinitionCall(callExpr);
+        });
   };
   const auto &isTemporaryStructCopySource = stateOut.isTemporaryStructCopySource;
 
-  emitInlineDefinitionCall = [&](const Expr &callExpr,
+  emitInlineDefinitionCall = [&](const HirExprView &callExpr,
                                  const Definition &callee,
                                  const LocalMap &callerLocals,
                                  bool requireValue) -> bool {
@@ -604,11 +607,11 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       function,
       error,
       defMap,
-      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
-      [&](const Expr &e, const LocalMap &m) { return inferExprKind(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return emitExpr(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return inferExprKind(e, m); },
       [&]() { return allocTempLocal(); },
       [&]() { emitArrayIndexOutOfBounds(); },
-      [&](const Expr &e) { return resolveExprPath(e); },
+      [&](const HirExprView &e) { return resolveExprPath(e); },
       resolveStructTypeName,
       resolveStructSlotLayout};
   ir_lowerer::NativeTailArrayVectorServices nativeTailArrayVectorServices{
@@ -644,13 +647,14 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       emitStructCopyFromPtrs,
       [&](const LowerSetupStageState::DropEntry &entry) { return emitBuiltinVectorDrop(entry); },
       emitInlineDefinitionCall,
-      [&](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
       [&]() { emitArrayIndexOutOfBounds(); }};
 
   // Lowers a scalar expression that runs conditionally or repeatedly inside one statement (a loop condition,
   // the right side of `and`/`or`) in a scope of its own, so the hidden locals it makes are destroyed each
   // time it has run instead of at the end of the statement.
-  auto emitScopedValueExpr = [&](const Expr &valueExpr, const LocalMap &valueLocals) -> bool {
+  auto emitScopedValueExpr = [&](const HirExprView &valueExpr,
+                                 const LocalMap &valueLocals) -> bool {
     pushFileScope();
     if (!emitExpr(valueExpr, valueLocals)) {
       return false;
@@ -669,9 +673,9 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       setupStage,
       error,
       structAssignServices,
-      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
-      [&](const Expr &e, const LocalMap &m) { return emitScopedValueExpr(e, m); },
-      [&](const Expr &e, LocalMap &m) { return emitStatement(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return emitExpr(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return emitScopedValueExpr(e, m); },
+      [&](const HirExprView &e, LocalMap &m) { return emitStatement(e, m); },
       inferExprKind,
       inferStructExprPath,
       combineNumericKinds,
@@ -729,7 +733,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       .inferStructExprPath = inferStructExprPath,
       .allocTempLocal = [&]() { return allocTempLocal(); },
       .emitStatement =
-          [&](const Expr &hiddenStmt, LocalMap &hiddenLocals) {
+          [&](const HirExprView &hiddenStmt, LocalMap &hiddenLocals) {
             return emitStatement(hiddenStmt, hiddenLocals);
           },
   };
@@ -746,16 +750,16 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveMethodCallDefinition,
       inferExprKind,
       inferStructExprPath,
-      [&](const Expr &e, const LocalMap &m) { return ownedTemporaryStructPath(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return ownedTemporaryStructPath(e, m); },
       stateOut.isTemporaryStructCopySource,
       pushFileScope,
       popFileScope,
       emitFileScopeCleanup};
-  auto readsStatementVectorTemporary = [&](const Expr &candidate, const LocalMap &localsIn) {
+  auto readsStatementVectorTemporary = [&](const HirExprView &candidate, const LocalMap &localsIn) {
     return ir_lowerer::readsStatementVectorTemporary(
         statementTemporaryServices, candidate, localsIn);
   };
-  auto isPlaceInStatementVectorTemporary = [&](const Expr &place, const LocalMap &localsIn) {
+  auto isPlaceInStatementVectorTemporary = [&](const HirExprView &place, const LocalMap &localsIn) {
     return ir_lowerer::isPlaceInStatementVectorTemporary(
         statementTemporaryServices, place, localsIn);
   };
@@ -773,7 +777,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveStructSlotLayout,
       resolveStructFieldSlot,
       inferStructExprPath,
-      [&](const Expr &e, const LocalMap &m) { return discardedTemporaryStructPath(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return discardedTemporaryStructPath(e, m); },
       valueKindFromTypeName};
 
   const ir_lowerer::CallHeadServices callHeadServices{setupStage,
@@ -848,8 +852,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   const ir_lowerer::KeyValueCallServices keyValueCallServices{
       statementsExprHelpers,
       emitInlineDefinitionCall,
-      [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
-      [&](const Expr &e) { return resolveExprPath(e); }};
+      [&](const HirExprView &e, const LocalMap &m) { return emitExpr(e, m); },
+      [&](const HirExprView &e) { return resolveExprPath(e); }};
 
   const ir_lowerer::DirectDefinitionCallServices directDefinitionCallServices{
       keyValueCallServices,
@@ -863,7 +867,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   const ir_lowerer::MethodDefinitionCallServices methodDefinitionCallServices{
       directDefinitionCallServices,
       resolveMethodCallDefinition,
-      [&](const Expr &e, const LocalMap &m) { return readsStatementVectorTemporary(e, m); }};
+      [&](const HirExprView &e, const LocalMap &m) { return readsStatementVectorTemporary(e, m); }};
 
   const ir_lowerer::CollectionAccessServices collectionAccessServices{
       keyValueCallServices,
@@ -906,13 +910,13 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       callHeadServices,
       fieldAccessServices,
       storageAccessServices,
-      [&](const Expr &e, const LocalMap &m) {
+      [&](const HirExprView &e, const LocalMap &m) {
         return tryLowerEmitExprTryHelper(
             setupStage, stateOut, callResolutionAdapters, sumHelpers, e, m, error);
       },
       resultCombinatorServices,
       resultFileCallServices,
-      [&](const Expr &e, const LocalMap &m) {
+      [&](const HirExprView &e, const LocalMap &m) {
         return tryLowerEmitExprCollectionHelpers(defMap,
                                                  function,
                                                  nextLocal,
@@ -936,11 +940,12 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       countAccessServices,
       methodDefinitionCallServices,
       collectionAccessServices};
-  emitExpr = [&](const Expr &e, const LocalMap &m) -> bool {
+  emitExpr = [&](const HirExprView &e, const LocalMap &m) -> bool {
     return ir_lowerer::emitExprDispatch(emitExprServices, e, m);
   };
 
-  emitPrintArg = [&](const Expr &printArgExpr, const LocalMap &printArgLocals,
+  emitPrintArg = [&](const HirExprView &printArgExpr,
+                     const LocalMap &printArgLocals,
                      const PrintBuiltin &printBuiltin) -> bool {
     return ir_lowerer::emitPrintArgImpl(setupStage, stateOut, callResolutionAdapters, printArgExpr,
                                         printArgLocals, printBuiltin, error);
@@ -950,7 +955,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       setupStage.function,
       error,
       emitExpr,
-      [&](const Expr &e, const LocalMap &m) { return emitScopedValueExpr(e, m); },
+      [&](const HirExprView &e, const LocalMap &m) { return emitScopedValueExpr(e, m); },
       inferExprKind,
       allocTempLocal,
       emitLoopCountNegative,
@@ -1009,14 +1014,14 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                                          resolveDroppedVectorElementStructPath,
                                                          emitStructDestroyFromPtr}};
 
-  emitStatement = [&](const Expr &stmt, LocalMap &localsIn) -> bool {
+  emitStatement = [&](const HirExprView &stmt, LocalMap &localsIn) -> bool {
     return ir_lowerer::emitStatementWithTemporaries(statementServices, stmt, localsIn);
   };
 
   // Every failure names its expression, innermost first (the callers of `emitExpr` and `emitStatement` below reach
   // the wrapped functions through these variables).
   if (setupStage.errorLocator != nullptr) {
-    emitExpr = [&, emitExprBody = std::move(emitExpr)](const Expr &expr,
+    emitExpr = [&, emitExprBody = std::move(emitExpr)](const HirExprView &expr,
                                                        const LocalMap &localsIn) -> bool {
       const bool lowered = emitExprBody(expr, localsIn);
       if (!lowered) {
@@ -1024,7 +1029,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       }
       return lowered;
     };
-    emitStatement = [&, emitStatementBody = std::move(emitStatement)](const Expr &stmt,
+    emitStatement = [&, emitStatementBody = std::move(emitStatement)](const HirExprView &stmt,
                                                                       LocalMap &localsIn) -> bool {
       const bool lowered = emitStatementBody(stmt, localsIn);
       if (!lowered) {

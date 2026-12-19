@@ -1,4 +1,5 @@
 #include "collections/IrLowererReturnedArrayHoist.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <optional>
@@ -12,7 +13,8 @@ namespace primec::ir_lowerer {
 namespace {
 
 // The definition `arg` calls when it returns an array that can own a heap buffer, else null.
-const Definition *returnedArrayCallee(const ReturnedArrayHoistInput &input, const Expr &arg) {
+const Definition *returnedArrayCallee(const ReturnedArrayHoistInput &input,
+                                      const HirExprView &arg) {
   if (arg.kind() != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.isFieldAccess ||
       arg.isBraceConstructor) {
     return nullptr;
@@ -59,7 +61,7 @@ std::optional<Transform> declaredStructArrayType(const Definition &callee) {
   return std::nullopt;
 }
 
-Expr makeHiddenBinding(const Expr &arg, int32_t id, const Definition &callee) {
+Expr makeHiddenBinding(const HirExprView &arg, int32_t id, const Definition &callee) {
   Expr hiddenBinding;
   hiddenBinding.setKind(Expr::Kind::Call);
   hiddenBinding.isBinding = true;
@@ -80,7 +82,7 @@ Expr makeHiddenBinding(const Expr &arg, int32_t id, const Definition &callee) {
 // statement; gives the hidden local's name. Returns false when lowering the binding failed.
 bool bindHiddenReturnedArray(const ReturnedArrayHoistInput &input,
                              LocalMap &locals,
-                             const Expr &arg,
+                             const HirExprView &arg,
                              const Definition &callee,
                              std::string &hiddenNameOut) {
   LowerSetupStageState &setupStage = input.setupStage;
@@ -104,7 +106,7 @@ bool bindHiddenReturnedArray(const ReturnedArrayHoistInput &input,
 
 bool bindDiscardedReturnedArray(const ReturnedArrayHoistInput &input,
                                 const LocalMap &locals,
-                                const Expr &stmt,
+                                const HirExprView &stmt,
                                 bool &lowered) {
   if (input.setupStage.fileScopeStack.empty() || input.setupStage.statementNesting <= 0) {
     return false;
@@ -119,11 +121,12 @@ bool bindDiscardedReturnedArray(const ReturnedArrayHoistInput &input,
   return true;
 }
 
-bool mayHoistReturnedArrayArguments(const LowerSetupStageState &setupStage, const Expr &expr) {
+bool mayHoistReturnedArrayArguments(const LowerSetupStageState &setupStage,
+                                    const HirExprView &expr) {
   return expr.kind() == Expr::Kind::Call && !expr.isBinding && !expr.isFieldAccess &&
          !expr.args().empty() && !setupStage.fileScopeStack.empty() &&
          setupStage.statementNesting > 0 &&
-         std::any_of(expr.args().begin(), expr.args().end(), [](const Expr &arg) {
+         std::any_of(expr.args().begin(), expr.args().end(), [](const HirExprView &arg) {
            return arg.kind() == Expr::Kind::Call && !arg.isBinding && !arg.isMethodCall &&
                   !arg.isFieldAccess && !arg.isBraceConstructor;
          });
@@ -131,7 +134,7 @@ bool mayHoistReturnedArrayArguments(const LowerSetupStageState &setupStage, cons
 
 bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
                                  const LocalMap &locals,
-                                 const Expr &expr,
+                                 const HirExprView &expr,
                                  ReturnedArrayHoistResult &result) {
   LowerSetupStageState &setupStage = input.setupStage;
   auto &fileScopeStack = setupStage.fileScopeStack;
@@ -139,7 +142,7 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
       expr.args().empty() || fileScopeStack.empty() || setupStage.statementNesting <= 0) {
     return false;
   }
-  if (std::none_of(expr.args().begin(), expr.args().end(), [&](const Expr &arg) {
+  if (std::none_of(expr.args().begin(), expr.args().end(), [&](const HirExprView &arg) {
         return returnedArrayCallee(input, arg) != nullptr;
       })) {
     return false;

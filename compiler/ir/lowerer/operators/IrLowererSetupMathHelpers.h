@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
 
@@ -10,7 +11,7 @@
 
 namespace primec::ir_lowerer {
 
-using GetSetupMathBuiltinNameFn = std::function<bool(const Expr &, std::string &)>;
+using GetSetupMathBuiltinNameFn = std::function<bool(const HirExprView &, std::string &)>;
 using GetSetupMathConstantNameFn = std::function<bool(const std::string &, std::string &)>;
 
 struct SetupMathResolvers {
@@ -29,7 +30,7 @@ SetupMathResolvers makeSetupMathResolvers(bool hasMathImport);
 SetupMathAndBindingAdapters makeSetupMathAndBindingAdapters(bool hasMathImport);
 GetSetupMathBuiltinNameFn makeGetSetupMathBuiltinName(bool hasMathImport);
 GetSetupMathConstantNameFn makeGetSetupMathConstantName(bool hasMathImport);
-bool getSetupMathBuiltinName(const Expr &expr, bool hasMathImport, std::string &out);
+bool getSetupMathBuiltinName(const HirExprView &expr, bool hasMathImport, std::string &out);
 bool getSetupMathConstantName(const std::string &name, bool hasMathImport, std::string &out);
 
 } // namespace primec::ir_lowerer

@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineForeignCall.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererRecursionAnalysis.h"
@@ -532,10 +533,12 @@ bool emitForeignArguments(const InlineCallContext &context,
       const std::string path = pointeeText.substr(2);
       const CLayoutBuildServices build{
           context.structNames,
-          [&](const Expr &e) { return context.resolveDefinitionCall(e); },
-          [&](const Expr &e, const LocalMap &l) { return context.emitExpr(e, l); },
+          [&](const HirExprView &e) { return context.resolveDefinitionCall(e); },
+          [&](const HirExprView &e, const LocalMap &l) { return context.emitExpr(e, l); },
           [&]() { return context.allocTempLocal(); },
-          [&](const Expr &e, const LocalMap &l) { return context.inferStructExprPath(e, l); },
+          [&](const HirExprView &e, const LocalMap &l) {
+            return context.inferStructExprPath(e, l);
+          },
           context.function.instructions,
           context.error};
       if (!emitCLayoutValueAddress(build,

@@ -1,4 +1,5 @@
 #include "bindings/IrLowererBindingTransformHelpers.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
@@ -6,7 +7,7 @@
 
 namespace primec::ir_lowerer {
 
-bool isBindingMutable(const Expr &expr) {
+bool isBindingMutable(const HirExprView &expr) {
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "mut") {
       return true;
@@ -21,7 +22,7 @@ bool isBindingQualifierName(const std::string &name) {
          name == "align_bytes" || name == "align_kbytes";
 }
 
-bool extractFirstBindingTypeTransform(const Expr &expr,
+bool extractFirstBindingTypeTransform(const HirExprView &expr,
                                       std::string &typeNameOut,
                                       std::vector<std::string> &templateArgsOut) {
   typeNameOut.clear();
@@ -43,7 +44,7 @@ bool extractFirstBindingTypeTransform(const Expr &expr,
   return false;
 }
 
-bool extractUninitializedTemplateArg(const Expr &expr, std::string &typeTextOut) {
+bool extractUninitializedTemplateArg(const HirExprView &expr, std::string &typeTextOut) {
   typeTextOut.clear();
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
@@ -97,7 +98,7 @@ std::string unsupportedAllocTargetMessage(const std::string &targetTypeName) {
   return "native backend does not support alloc target type: " + targetTypeName;
 }
 
-bool isArgsPackBinding(const Expr &expr) {
+bool isArgsPackBinding(const HirExprView &expr) {
   for (const auto &transform : expr.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities") {
       continue;
@@ -113,7 +114,7 @@ bool isArgsPackBinding(const Expr &expr) {
   return false;
 }
 
-bool isEntryArgsParam(const Expr &param) {
+bool isEntryArgsParam(const HirExprView &param) {
   std::string typeName;
   std::string templateArg;
   bool hasTemplateArg = false;

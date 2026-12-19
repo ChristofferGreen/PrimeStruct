@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <string_view>
@@ -25,14 +26,14 @@ public:
                         const CallResolutionAdapters &callResolutionAdapters,
                         std::string &error);
 
-  std::string resolveDirectHelperPath(const Expr &callExpr);
+  std::string resolveDirectHelperPath(const HirExprView &callExpr);
   bool matchesGeneratedSpecializedType(std::string_view path, std::string_view collectionName, std::string_view typeName);
   bool isCollectionVectorRecordTypePath(std::string_view path);
   bool matchesDirectHelperDefinitionFamilyPath(const std::string &candidatePath, const Definition &callee);
-  bool isDirectHelperDefinitionFamily(const Expr &callExpr, const Definition &callee);
+  bool isDirectHelperDefinitionFamily(const HirExprView &callExpr, const Definition &callee);
   const Definition * findDirectHelperDefinition(const std::string &rawPath);
   bool isExplicitExperimentalVectorConstructorHelper(const std::string &path);
-  const Definition * resolveDirectHelperDefinition(const Expr &targetExpr);
+  const Definition *resolveDirectHelperDefinition(const HirExprView &targetExpr);
   std::string extractHelperTail(std::string helperPath);
   const StdlibSurfaceMetadata * keyValueHelperMetadata();
   const StdlibSurfaceMetadata * keyValueConstructorMetadata();
@@ -44,47 +45,63 @@ public:
   bool isKeyValueHelperMemberPath(const std::string &path, std::string_view expectedName);
   bool importPathCoversPublishedTarget(const std::string &importPath, const std::string &targetPath);
   bool hasSemanticKeyValueHelperDefinition(std::string_view helperName);
-  std::string semanticCollectionFamilyForExpr(const Expr &receiverExpr, const LocalMap &localsIn);
+  std::string semanticCollectionFamilyForExpr(const HirExprView &receiverExpr,
+                                              const LocalMap &localsIn);
   bool populateKeyValueInfoFromCollectionFact(const SemanticProgramCollectionSpecialization &collectionFact, CollectionPairTypeInfo &targetInfoOut);
-  bool resolveLocalNameKeyValueInfo(const Expr &receiverExpr, CollectionPairTypeInfo &targetInfoOut);
-  bool resolveKeyValueInfoFromCallReceiverQuery(const Expr &callExpr, const Expr &receiverExpr, CollectionPairTypeInfo &targetInfoOut);
-  ir_lowerer::CollectionPairTypeInfo resolveKeyValueAccessReceiverInfo(const Expr &callExpr, const Expr &receiverExpr, const LocalMap &localsIn);
-  bool resolveSameFamilyKeyValueHelperMemberName(const Expr &callExpr, const Expr &receiverExpr, std::string &helperNameOut, const LocalMap &localsIn);
+  bool resolveLocalNameKeyValueInfo(const HirExprView &receiverExpr,
+                                    CollectionPairTypeInfo &targetInfoOut);
+  bool resolveKeyValueInfoFromCallReceiverQuery(const HirExprView &callExpr,
+                                                const HirExprView &receiverExpr,
+                                                CollectionPairTypeInfo &targetInfoOut);
+  ir_lowerer::CollectionPairTypeInfo resolveKeyValueAccessReceiverInfo(
+      const HirExprView &callExpr, const HirExprView &receiverExpr, const LocalMap &localsIn);
+  bool resolveSameFamilyKeyValueHelperMemberName(const HirExprView &callExpr,
+                                                 const HirExprView &receiverExpr,
+                                                 std::string &helperNameOut,
+                                                 const LocalMap &localsIn);
   bool isCanonicalKeyValueConstructorPath(const std::string &path);
   bool isDirectCollectionHelperPath(const std::string &path);
-  bool hasKeyValueEntryCtorArgs(const Expr &callExpr);
+  bool hasKeyValueEntryCtorArgs(const HirExprView &callExpr);
   bool isInternalSoaHelperFamilyName(const std::string &helperName);
   bool isInternalSoaHelperFamilyPath(const std::string &path);
   bool isSamePathSoaHelperPath(const std::string &path);
   bool isSoaWrapperHelperFamilyPath(const std::string &path);
   const Definition * findDirectInternalSoaDefinition(const std::string &rawPath);
-  const Definition * findDirectSoaWrapperDefinition(const Expr &callExpr, const std::string &rawPath, const LocalMap &localsIn);
-  std::string resolveSemanticCallTargetPath(const Expr &callExpr);
-  const Definition * findDirectEntryKeyValueConstructorDefinition(const Expr &callExpr);
-  const Definition * findDirectStructDefinition(const Expr &callExpr);
-  bool resolveBuiltinAccessName(const Expr &callExpr, std::string &accessNameOut);
-  bool resolveHelperReturnedArrayVectorAccessTargetInfo(const Expr &targetCallExpr, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut, const LocalMap &localsIn);
+  const Definition *findDirectSoaWrapperDefinition(const HirExprView &callExpr,
+                                                   const std::string &rawPath,
+                                                   const LocalMap &localsIn);
+  std::string resolveSemanticCallTargetPath(const HirExprView &callExpr);
+  const Definition *findDirectEntryKeyValueConstructorDefinition(const HirExprView &callExpr);
+  const Definition *findDirectStructDefinition(const HirExprView &callExpr);
+  bool resolveBuiltinAccessName(const HirExprView &callExpr, std::string &accessNameOut);
+  bool resolveHelperReturnedArrayVectorAccessTargetInfo(
+      const HirExprView &targetCallExpr,
+      ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut,
+      const LocalMap &localsIn);
   // The key-value `count(receiver)` fast path of an expression statement: when `expr` counts a receiver of the same
   // key-value family and the stdlib surface publishes a canonical `count` helper, `countAccessExpr` (a copy of `expr`
   // the caller reads afterwards) is renamed to that helper and, for a receiver that is not itself a call, the helper is
   // inlined through `emitInline`. `handledOut` is set when the call was emitted; false is returned when emitting failed.
   bool tryEmitKeyValueCountFastPath(
-      const Expr &expr,
+      const HirExprView &expr,
       Expr &countAccessExpr,
       const LocalMap &localsIn,
-      const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+      const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
           &emitInline,
       bool &handledOut);
-  bool tryEmitBuiltinKeyValueConstructor(const Expr &callExpr, const std::string &resolvedCallPath, bool &handledOut, const LocalMap &localsIn);
+  bool tryEmitBuiltinKeyValueConstructor(const HirExprView &callExpr,
+                                         const std::string &resolvedCallPath,
+                                         bool &handledOut,
+                                         const LocalMap &localsIn);
   std::string experimentalCollectionMemberPath(std::string_view collectionName, std::string_view memberName);
 
 private:
   std::string &error;
   IrFunction &function;
   std::unordered_map<std::string, const Definition *> &defMap;
-  const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
+  const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
   const std::function<int32_t()> &allocTempLocal;
-  const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath;
+  const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath;
   const ExprStringFn &resolveExprPath;
   const ResolveDefinitionCallFn &resolveDefinitionCall;
   const ResolveStructTypeNameFn &resolveStructTypeName;

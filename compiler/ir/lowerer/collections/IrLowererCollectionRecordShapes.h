@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string>
 #include <string_view>
@@ -14,7 +15,7 @@ std::string resolveStructTypeName(const std::string &typeName,
                                   const std::unordered_set<std::string> &structNames);
 
 // The last path segment of a call's name (resolved in its namespace), without the `__` suffix of a generated instance.
-std::string callLeafNameWithoutSuffix(const Expr &expr);
+std::string callLeafNameWithoutSuffix(const HirExprView &expr);
 
 // Whether a parameter or the result of `def` is a collection record: a builtin `vector<T>`, `map<K, V>` or
 // `array<T>`, or a struct of the canonical collections (`/std/collections/...`), each as written or behind a

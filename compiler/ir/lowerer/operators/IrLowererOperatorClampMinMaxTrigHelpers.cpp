@@ -1,4 +1,5 @@
 #include "operators/IrLowererOperatorClampMinMaxTrigHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "operators/IrLowererOperatorAngleTrigHelpers.h"
 
 #include "core/IrLowererHelpers.h"
@@ -7,7 +8,7 @@
 namespace primec::ir_lowerer {
 
 OperatorClampMinMaxTrigEmitResult
-emitClampMinMaxTrigOperatorExpr(const Expr &expr,
+emitClampMinMaxTrigOperatorExpr(const HirExprView &expr,
                                 const LocalMap &localsIn,
                                 bool hasMathImport,
                                 const ExprLocalsPredicateFn &emitExpr,

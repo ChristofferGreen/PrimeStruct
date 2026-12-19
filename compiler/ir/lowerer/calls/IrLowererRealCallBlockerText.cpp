@@ -1,4 +1,5 @@
 #include "calls/IrLowererRealCallBlockerText.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
@@ -18,7 +19,7 @@ std::string returnTypeText(const Definition &def) {
   return {};
 }
 
-void collectVectorReturnForms(const Expr &expr,
+void collectVectorReturnForms(const HirExprView &expr,
                               std::unordered_set<std::string> &ownedVectors,
                               bool &allReturnsOwned) {
   if (expr.isLambda) {

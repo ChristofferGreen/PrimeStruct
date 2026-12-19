@@ -1,4 +1,5 @@
 #include "calls/IrLowererTaskSpawnBinding.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
 #include <string>
@@ -33,7 +34,7 @@ bool isTaskSpawnTransformName(std::string name) {
 }
 
 // The result type `T` of a binding declared `Task<T>`.
-bool extractTaskResultType(const Expr &bindingExpr, std::string &resultTypeOut) {
+bool extractTaskResultType(const HirExprView &bindingExpr, std::string &resultTypeOut) {
   resultTypeOut.clear();
   for (const Transform &transform : bindingExpr.transforms()) {
     if (!isTaskTransformName(transform.name) || transform.templateArgs.size() != 1 ||
@@ -56,7 +57,7 @@ Expr removeTaskSpawnTransform(Expr expr) {
   return expr;
 }
 
-bool hasTaskSpawnTransform(const Expr &candidate) {
+bool hasTaskSpawnTransform(const HirExprView &candidate) {
   return std::any_of(
       candidate.transforms().begin(),
       candidate.transforms().end(),
@@ -64,7 +65,7 @@ bool hasTaskSpawnTransform(const Expr &candidate) {
 }
 
 // The spawned call of an initializer written `spawn(call)`, `Task<T>(spawn: call)` or with the `spawn` transform.
-bool extractTaskSpawnInitializer(const Expr &candidate, Expr &spawnedCallOut) {
+bool extractTaskSpawnInitializer(const HirExprView &candidate, Expr &spawnedCallOut) {
   spawnedCallOut = {};
   if (candidate.kind() != Expr::Kind::Call || candidate.isBinding) {
     return false;
@@ -98,10 +99,10 @@ bool extractTaskSpawnInitializer(const Expr &candidate, Expr &spawnedCallOut) {
   const Expr *initializer = nullptr;
   if (candidate.args().size() == 1 && !candidate.hasBodyArguments &&
       candidate.bodyArguments().empty()) {
-    initializer = &candidate.args().front();
+    initializer = &candidate.args().front().asExpr();
   } else if (candidate.args().empty() && candidate.hasBodyArguments &&
              candidate.bodyArguments().size() == 1) {
-    initializer = &candidate.bodyArguments().front();
+    initializer = &candidate.bodyArguments().front().asExpr();
   }
   if (initializer == nullptr || (!hasSpawnLabel && !hasTaskSpawnTransform(*initializer)) ||
       initializer->kind() != Expr::Kind::Call || initializer->isBinding) {
@@ -223,7 +224,7 @@ bool taskSpawnNeedsBlock(const TaskSpawnShape &taskShape) {
 }
 
 // A spawn whose arguments and result are scalars: the arguments are the task's, and the binding holds the handle.
-bool emitScalarTaskSpawn(const Expr &stmt,
+bool emitScalarTaskSpawn(const HirExprView &stmt,
                          LocalMap &localsIn,
                          const Definition &calleeDef,
                          const std::vector<const Expr *> &taskArgs,
@@ -257,7 +258,7 @@ bool emitScalarTaskSpawn(const Expr &stmt,
 // A spawn that crosses structs or vectors in a heap block (LowerSetupStageState::TaskSpawnSite): every argument is
 // evaluated here first, a struct into a hidden binding of this scope that owns the copy (or the moved or temporary
 // value), whose slots the block then aliases for the task to read.
-bool emitTaskBlockSpawn(const Expr &stmt,
+bool emitTaskBlockSpawn(const HirExprView &stmt,
                         LocalMap &localsIn,
                         const Definition &calleeDef,
                         const TaskSpawnShape &taskShape,
@@ -527,9 +528,9 @@ bool emitTaskBlockSpawn(const Expr &stmt,
 
 } // namespace
 
-std::optional<bool> tryLowerTaskSpawnBinding(const Expr &stmt,
-                                             const Expr &bindingTypeExpr,
-                                             const Expr &init,
+std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
+                                             const HirExprView &bindingTypeExpr,
+                                             const HirExprView &init,
                                              LocalMap &localsIn,
                                              const TaskSpawnBindingServices &services) {
   LowerSetupStageState &setupStage = services.setupStage;

@@ -1,4 +1,5 @@
 #include "bindings/IrLowererBindingValueInit.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <optional>
 
@@ -9,9 +10,9 @@
 
 namespace primec::ir_lowerer {
 
-bool lowerValueBindingInit(const Expr &stmt,
-                           const Expr &init,
-                           const Expr &bindingTypeExpr,
+bool lowerValueBindingInit(const HirExprView &stmt,
+                           const HirExprView &init,
+                           const HirExprView &bindingTypeExpr,
                            LocalInfo &info,
                            LocalMap &locals,
                            LowerSetupStageState &setupStage,
@@ -31,7 +32,9 @@ bool lowerValueBindingInit(const Expr &stmt,
         callReturnsReference(
             init,
             services.resolveDefinitionCall,
-            [&](const Expr &call) { return services.resolveMethodCallDefinition(call, locals); },
+            [&](const HirExprView &call) {
+              return services.resolveMethodCallDefinition(call, locals);
+            },
             error)) {
       addressScope.emplace();
     }

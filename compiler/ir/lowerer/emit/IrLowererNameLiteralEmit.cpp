@@ -1,4 +1,5 @@
 #include "emit/IrLowererNameLiteralEmit.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <cstring>
 #include <limits>
@@ -115,7 +116,7 @@ bool emitLocalRead(const NameLiteralServices &s, const LocalInfo &local) {
 
 } // namespace
 
-bool emitIntegerLiteral(const NameLiteralServices &s, const Expr &expr) {
+bool emitIntegerLiteral(const NameLiteralServices &s, const HirExprView &expr) {
   auto &instructions = s.setupStage.function.instructions;
   // A u16 literal is an i32 slot value; the other unsigned widths and i64 push 64 bits.
   if (expr.intWidth == 64 || (expr.isUnsigned && expr.intWidth != 16)) {
@@ -137,7 +138,7 @@ bool emitIntegerLiteral(const NameLiteralServices &s, const Expr &expr) {
   return true;
 }
 
-bool emitStringLiteral(const NameLiteralServices &s, const Expr &expr) {
+bool emitStringLiteral(const NameLiteralServices &s, const HirExprView &expr) {
   std::string decoded;
   if (!parseLowererStringLiteral(expr.stringValue(), decoded, s.error)) {
     return false;
@@ -148,7 +149,7 @@ bool emitStringLiteral(const NameLiteralServices &s, const Expr &expr) {
   return true;
 }
 
-bool emitBoolLiteral(const NameLiteralServices &s, const Expr &expr) {
+bool emitBoolLiteral(const NameLiteralServices &s, const HirExprView &expr) {
   IrInstruction inst;
   inst.op = IrOpcode::PushI32;
   inst.imm = expr.boolValue ? 1 : 0;
@@ -156,7 +157,7 @@ bool emitBoolLiteral(const NameLiteralServices &s, const Expr &expr) {
   return true;
 }
 
-bool emitNameExpr(const NameLiteralServices &s, const Expr &expr, const LocalMap &localsIn) {
+bool emitNameExpr(const NameLiteralServices &s, const HirExprView &expr, const LocalMap &localsIn) {
   auto it = localsIn.find(expr.name());
   if (it != localsIn.end()) {
     return emitLocalRead(s, it->second);

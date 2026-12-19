@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "core/IrLowererHirExprView.h"
 
 #include <string>
 
@@ -8,7 +9,7 @@ namespace primec::ir_lowerer {
 
 // A call that opens the file at its one path argument: `File<Mode>(path)`, or the `/File/open...` helpers of the
 // file library that forward to it.
-bool isFileOpenWithPath(const Expr &call);
+bool isFileOpenWithPath(const HirExprView &call);
 
 // Whether every use of the `string` parameter `name` in `def` reads the runtime string index the parameter holds:
 // `count()` of it, its passing to `__pstext_literal`, or its being the path of a file open (`File<Mode>(name)`, which

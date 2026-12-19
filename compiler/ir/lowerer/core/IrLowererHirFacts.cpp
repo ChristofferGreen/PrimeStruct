@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
@@ -6,7 +7,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-const HirResolvedCallTargets *findHirCallTargets(const Expr &expr) {
+const HirResolvedCallTargets *findHirCallTargets(const HirExprView &expr) {
   const HirIndex *index = currentHirIndex();
   if (index == nullptr || expr.semanticNodeId == 0) {
     return nullptr;
@@ -34,32 +35,32 @@ std::string resolveHirTypeText(const std::string &text, SymbolId textId) {
   return trimTemplateTypeText(text);
 }
 
-std::string findHirDirectCallTarget(const Expr &expr) {
+std::string findHirDirectCallTarget(const HirExprView &expr) {
   const HirResolvedCallTargets *targets = findHirCallTargets(expr);
   return targets == nullptr ? std::string{} : hirCallTargetPath(targets->directPathId);
 }
 
-std::optional<StdlibSurfaceId> findHirDirectCallStdlibSurfaceId(const Expr &expr) {
+std::optional<StdlibSurfaceId> findHirDirectCallStdlibSurfaceId(const HirExprView &expr) {
   const HirResolvedCallTargets *targets = findHirCallTargets(expr);
   return targets == nullptr ? std::nullopt : targets->directSurfaceId;
 }
 
-std::string findHirMethodCallTarget(const Expr &expr) {
+std::string findHirMethodCallTarget(const HirExprView &expr) {
   const HirResolvedCallTargets *targets = findHirCallTargets(expr);
   return targets == nullptr ? std::string{} : hirCallTargetPath(targets->methodPathId);
 }
 
-std::optional<StdlibSurfaceId> findHirMethodCallStdlibSurfaceId(const Expr &expr) {
+std::optional<StdlibSurfaceId> findHirMethodCallStdlibSurfaceId(const HirExprView &expr) {
   const HirResolvedCallTargets *targets = findHirCallTargets(expr);
   return targets == nullptr ? std::nullopt : targets->methodSurfaceId;
 }
 
-std::string findHirBridgePathChoice(const Expr &expr) {
+std::string findHirBridgePathChoice(const HirExprView &expr) {
   const HirResolvedCallTargets *targets = findHirCallTargets(expr);
   return targets == nullptr ? std::string{} : hirCallTargetPath(targets->bridgeChoicePathId);
 }
 
-std::optional<StdlibSurfaceId> findHirBridgePathChoiceStdlibSurfaceId(const Expr &expr) {
+std::optional<StdlibSurfaceId> findHirBridgePathChoiceStdlibSurfaceId(const HirExprView &expr) {
   const HirResolvedCallTargets *targets = findHirCallTargets(expr);
   return targets == nullptr ? std::nullopt : targets->bridgeChoiceSurfaceId;
 }
@@ -72,7 +73,9 @@ std::string hirModuleEntryPath() {
   return std::string(index->module().resolveSymbol(index->module().entryPathId));
 }
 
-bool lookupHirCallTarget(const Expr &expr, HirCallTargetKind kind, HirCallTarget &targetOut) {
+bool lookupHirCallTarget(const HirExprView &expr,
+                         HirCallTargetKind kind,
+                         HirCallTarget &targetOut) {
   targetOut = {};
   switch (kind) {
   case HirCallTargetKind::DirectCall:

@@ -1,4 +1,5 @@
 #include "core/IrLowererRuntimeErrorHelpers.h"
+#include "core/IrLowererHirExprView.h"
 #include "strings/IrLowererStringPushMarks.h"
 
 #include "core/IrLowererHelpers.h"
@@ -316,14 +317,14 @@ void emitFileErrorWhy(IrFunction &function, int32_t errorLocal, const InternRunt
   }
 }
 
-FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
-    const Expr &expr,
-    const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<int32_t()> &allocTempLocal,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    const std::function<void(int32_t)> &emitFileErrorWhyFn,
-    std::string &error) {
+FileErrorWhyCallEmitResult
+tryEmitFileErrorWhyCall(const HirExprView &expr,
+                        const LocalMap &localsIn,
+                        const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
+                        const std::function<int32_t()> &allocTempLocal,
+                        const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
+                        const std::function<void(int32_t)> &emitFileErrorWhyFn,
+                        std::string &error) {
   auto resolveDirectCallPath = [&]() {
     if (!expr.name().empty() && expr.name().front() == '/') {
       return expr.name();
@@ -337,7 +338,7 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
     }
     return expr.name();
   };
-  auto resolveScopedExprPath = [](const Expr &candidate) {
+  auto resolveScopedExprPath = [](const HirExprView &candidate) {
     if (!candidate.name().empty() && candidate.name().front() == '/') {
       return candidate.name();
     }
@@ -350,8 +351,7 @@ FileErrorWhyCallEmitResult tryEmitFileErrorWhyCall(
     }
     return candidate.name();
   };
-  auto resolveBuiltinAccessName = [&](const Expr &candidate,
-                                      std::string &accessNameOut) {
+  auto resolveBuiltinAccessName = [&](const HirExprView &candidate, std::string &accessNameOut) {
     if (getBuiltinArrayAccessName(candidate, accessNameOut)) {
       return true;
     }

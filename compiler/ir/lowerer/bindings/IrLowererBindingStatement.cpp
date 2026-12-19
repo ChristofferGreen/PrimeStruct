@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirExprView.h"
 #include "bindings/IrLowererBindingStatement.h"
 
 #include "statements/IrLowererStatementContext.h"
@@ -42,10 +43,10 @@ using StructSlotLayout = StructSlotLayoutInfo;
 // The expression whose transforms spell the binding's type: the statement itself, or a copy that spells the type the
 // semantic product recorded for a local declared `auto`. False with the error set when the product has no fact.
 bool resolveBindingTypeExpr(const StatementServices &s,
-                            const Expr &stmt,
+                            const HirExprView &stmt,
                             Expr &semanticLocalAutoBindingExpr,
                             const Expr *&bindingTypeExpr) {
-  auto isLocalAutoBindingCandidate = [&](const Expr &bindingExpr) {
+  auto isLocalAutoBindingCandidate = [&](const HirExprView &bindingExpr) {
     std::string explicitTypeName;
     std::vector<std::string> explicitTemplateArgs;
     if (!extractFirstBindingTypeTransform(bindingExpr, explicitTypeName, explicitTemplateArgs)) {
@@ -53,7 +54,7 @@ bool resolveBindingTypeExpr(const StatementServices &s,
     }
     return trimTemplateTypeText(explicitTypeName) == "auto";
   };
-  bindingTypeExpr = &stmt;
+  bindingTypeExpr = &stmt.asExpr();
   if (hasHirPublishedFacts() && stmt.semanticNodeId != 0 && isLocalAutoBindingCandidate(stmt)) {
     std::string bindingTypeText;
     findHirLocalAutoTypeText(stmt, bindingTypeText);
@@ -76,8 +77,8 @@ bool resolveBindingTypeExpr(const StatementServices &s,
 
 // A `string` value local: the initializer is a literal, a string value or an entry argument.
 bool lowerStringBinding(const StatementServices &s,
-                        const Expr &stmt,
-                        const Expr &init,
+                        const HirExprView &stmt,
+                        const HirExprView &init,
                         LocalMap &localsIn) {
   if (!ir_lowerer::emitStringStatementBindingInitializer(
           stmt,
@@ -85,16 +86,16 @@ bool lowerStringBinding(const StatementServices &s,
           localsIn,
           s.nextLocal,
           s.function.instructions,
-          [&](const Expr &bindingExpr) { return s.isBindingMutable(bindingExpr); },
+          [&](const HirExprView &bindingExpr) { return s.isBindingMutable(bindingExpr); },
           [&](const std::string &decoded) { return s.internString(decoded); },
-          [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+          [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
             return s.emitExpr(valueExpr, valueLocals);
           },
-          [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+          [&](const HirExprView &valueExpr, const LocalMap &valueLocals) {
             return s.inferExprKind(valueExpr, valueLocals);
           },
           [&]() { return s.allocTempLocal(); },
-          [&](const Expr &entryArgsExpr, const LocalMap &valueLocals) {
+          [&](const HirExprView &entryArgsExpr, const LocalMap &valueLocals) {
             return s.isEntryArgsName(entryArgsExpr, valueLocals);
           },
           [&]() { s.emitArrayIndexOutOfBounds(); },
@@ -108,8 +109,8 @@ bool lowerStringBinding(const StatementServices &s,
 // another such binding or from an element it gets slots of its own, so a write to either leaves the other intact;
 // a temporary is taken over as is.
 std::optional<bool> tryLowerScalarStructPlaceBinding(const StatementServices &s,
-                                                     const Expr &stmt,
-                                                     const Expr &init,
+                                                     const HirExprView &stmt,
+                                                     const HirExprView &init,
                                                      LocalInfo &info,
                                                      LocalMap &localsIn) {
   if (info.kind == LocalInfo::Kind::Array && info.structFieldCount > 0 &&
@@ -142,7 +143,7 @@ std::optional<bool> tryLowerScalarStructPlaceBinding(const StatementServices &s,
 } // namespace
 
 std::optional<bool>
-tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap &localsIn) {
+tryLowerBindingStatement(const StatementServices &s, const HirExprView &stmt, LocalMap &localsIn) {
   if (!stmt.isBinding) {
     return std::nullopt;
   }
@@ -161,7 +162,7 @@ tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap 
     return uninitialized;
   }
   Expr semanticLocalAutoBindingExpr;
-  const Expr *bindingTypeExpr = &stmt;
+  const Expr *bindingTypeExpr = &stmt.asExpr();
   if (!resolveBindingTypeExpr(s, stmt, semanticLocalAutoBindingExpr, bindingTypeExpr)) {
     return false;
   }
@@ -177,13 +178,13 @@ tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap 
       s.bindingKind,
       s.bindingValueKind,
       s.inferExprKind,
-      [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); });
+      [&](const HirExprView &callExpr) { return s.resolveDefinitionCall(callExpr); });
   LocalInfo::Kind kind = bindingTypeInfo.kind;
   LocalInfo::ValueKind valueKind = bindingTypeInfo.valueKind;
   std::string structTypeName = bindingTypeInfo.structTypeName;
   LocalInfo info;
   if (!ir_lowerer::buildBindingLocalInfo(
-          {stmt, *bindingTypeExpr, init, localsIn, bindingTypeExpr != &stmt},
+          {stmt, *bindingTypeExpr, init, localsIn, bindingTypeExpr != &stmt.asExpr()},
           bindingTypeInfo,
           s.bindingLocalInfoServices,
           info)) {
@@ -228,28 +229,34 @@ tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap 
       localsIn,
       s.setupStage,
       ir_lowerer::ValueBindingServices{
-          [&](const Expr &e, const LocalMap &m) { return s.emitExpr(e, m); },
-          [&](const Expr &e) { return s.resolveDefinitionCall(e); },
-          [&](const Expr &e, const LocalMap &m) { return s.resolveMethodCallDefinition(e, m); },
-          [&](const Expr &e, const LocalMap &m) { return s.isTemporaryStructCopySource(e, m); },
+          [&](const HirExprView &e, const LocalMap &m) { return s.emitExpr(e, m); },
+          [&](const HirExprView &e) { return s.resolveDefinitionCall(e); },
+          [&](const HirExprView &e, const LocalMap &m) {
+            return s.resolveMethodCallDefinition(e, m);
+          },
+          [&](const HirExprView &e, const LocalMap &m) {
+            return s.isTemporaryStructCopySource(e, m);
+          },
           [&]() { return s.allocTempLocal(); },
-          [&](const LocalInfo &i, const Expr &e) {
+          [&](const LocalInfo &i, const HirExprView &e) {
             return initializerMakesFreshSoa(s, i, e, localsIn);
           },
-          [&](const LocalInfo &i, const Expr &e) {
+          [&](const LocalInfo &i, const HirExprView &e) {
             return initializerMakesFreshBuiltinVector(s, i, e, localsIn);
           },
-          ir_lowerer::BuiltinVectorBindingServices{
-              s.defMap,
-              s.resolveStructTypeName,
-              s.resolveStructSlotLayout,
-              s.emitStructCopySlots,
-              [&]() { return s.allocTempLocal(); },
-              s.emitInlineDefinitionCall,
-              [&](const Expr &e, const LocalMap &m) { return s.isTemporaryStructCopySource(e, m); },
-              [&](const Expr &e, const LocalMap &m) {
-                return s.isPlaceInStatementVectorTemporary(e, m);
-              }}},
+          ir_lowerer::BuiltinVectorBindingServices{s.defMap,
+                                                   s.resolveStructTypeName,
+                                                   s.resolveStructSlotLayout,
+                                                   s.emitStructCopySlots,
+                                                   [&]() { return s.allocTempLocal(); },
+                                                   s.emitInlineDefinitionCall,
+                                                   [&](const HirExprView &e, const LocalMap &m) {
+                                                     return s.isTemporaryStructCopySource(e, m);
+                                                   },
+                                                   [&](const HirExprView &e, const LocalMap &m) {
+                                                     return s.isPlaceInStatementVectorTemporary(e,
+                                                                                                m);
+                                                   }}},
       s.error);
 }
 

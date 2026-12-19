@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlinePackedArgs.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "primec/support/Diagnostics.h"
 
@@ -14,7 +15,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-bool extractArgsPackElementTypeName(const Expr &paramExpr, std::string &typeNameOut) {
+bool extractArgsPackElementTypeName(const HirExprView &paramExpr, std::string &typeNameOut) {
   typeNameOut.clear();
   for (const auto &transform : paramExpr.transforms()) {
     if (transform.name == "mut" || transform.name == "public" || transform.name == "private" ||
@@ -56,7 +57,7 @@ bool namesExplicitExperimentalKeyValueType(const std::string &typeText) {
 } // namespace
 
 bool emitInlinePackedCallParameter(
-    const Expr &param,
+    const HirExprView &param,
     LocalInfo &paramInfo,
     const std::vector<const Expr *> &packedArgs,
     const LocalMap &callerLocals,
@@ -92,7 +93,7 @@ bool emitInlinePackedCallParameter(
     return false;
   }
 
-  auto inferDirectLocationTargetInfo = [&](const Expr &argExpr,
+  auto inferDirectLocationTargetInfo = [&](const HirExprView &argExpr,
                                            LocalInfo &targetInfoOut) -> bool {
     targetInfoOut = LocalInfo{};
     if (!isSimpleCallName(argExpr, "location") || argExpr.args().size() != 1) {
@@ -242,9 +243,9 @@ bool emitInlinePackedCallParameter(
     }
   };
 
-  auto emitPackedValueToLocal = [&](const Expr &argExpr, int32_t destLocal) -> bool {
+  auto emitPackedValueToLocal = [&](const HirExprView &argExpr, int32_t destLocal) -> bool {
     Expr rewrittenKeyValueArgExpr;
-    const Expr *emittedArgExpr = &argExpr;
+    const Expr *emittedArgExpr = &argExpr.asExpr();
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Value &&
         paramInfo.keyValueKeyKind != LocalInfo::ValueKind::Unknown &&
         paramInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown &&
@@ -381,7 +382,7 @@ bool emitInlinePackedCallParameter(
     return true;
   };
 
-  auto validatePackedValueExpr = [&](const Expr &argExpr) -> bool {
+  auto validatePackedValueExpr = [&](const HirExprView &argExpr) -> bool {
     if (paramInfo.argsPackElementKind == LocalInfo::Kind::Array ||
         paramInfo.argsPackElementKind == LocalInfo::Kind::Vector ||
         paramInfo.argsPackElementKind == LocalInfo::Kind::Buffer ||
@@ -484,7 +485,8 @@ bool emitInlinePackedCallParameter(
     return emitStructCopyHelper(destPtrLocal, srcPtrLocal, paramInfo.structTypeName, ranHelper);
   };
 
-  auto emitStructPackedValueToSlots = [&](const Expr &argExpr, int32_t destBaseLocal) -> bool {
+  auto emitStructPackedValueToSlots = [&](const HirExprView &argExpr,
+                                          int32_t destBaseLocal) -> bool {
     const std::string argStruct = inferStructExprPath(argExpr, callerLocals);
     if (argStruct.empty() || argStruct != paramInfo.structTypeName) {
       error = "variadic parameter type mismatch";
@@ -507,7 +509,7 @@ bool emitInlinePackedCallParameter(
     return true;
   };
 
-  auto emitArgsPackAlias = [&](const Expr &argExpr,
+  auto emitArgsPackAlias = [&](const HirExprView &argExpr,
                                bool emitAliasInstructions,
                                LocalInfo *sourceInfoOut = nullptr) -> bool {
     if (argExpr.kind() != Expr::Kind::Name) {

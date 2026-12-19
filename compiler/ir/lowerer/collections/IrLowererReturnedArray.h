@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -47,7 +48,7 @@ void emitReturnedArrayViewHandoff(std::vector<IrInstruction> &instructions,
 int32_t emitReturnedArrayFieldHandoff(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
-    const Expr &returned,
+    const HirExprView &returned,
     const LocalMap &locals,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     int32_t resultFlagLocal);
@@ -65,8 +66,8 @@ int32_t returnedArrayOwnedFlag(const ReturnedArrayResult &published, const Defin
 // The ownership flag of the returned array the call `arg` just yielded, or -1 when `arg` is not such a call.
 int32_t returnedArrayOwnedFlagOfCall(
     const ReturnedArrayResult &published,
-    const Expr &arg,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall);
+    const HirExprView &arg,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall);
 
 // Initializes an owned `array<T>` struct field (the slot `destFieldPtrLocal` points to) from the call result `arg`,
 // whose array pointer is in `srcArrayLocal`: an owned heap buffer is taken over (its flag is cleared), any other
@@ -77,8 +78,8 @@ bool emitReturnedArrayFieldInit(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
-    const Expr &arg,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const HirExprView &arg,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
     int32_t elementSlots,
@@ -91,7 +92,7 @@ ReturnedArrayFieldInitFn makeReturnedArrayFieldInit(
     std::vector<IrInstruction> &instructions,
     Int32ProviderFn allocTempLocal,
     const ReturnedArrayResult &published,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall);
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall);
 
 // `assign` of a whole `array<T>` struct field (the slot `destFieldPtrLocal` points to) from `rhs`, whose array
 // pointer is in `srcArrayLocal`: the new array is taken over (an owned returned buffer) or cloned (any other array,
@@ -102,8 +103,8 @@ bool emitOwnedArrayFieldAssign(
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
-    const Expr &rhs,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const HirExprView &rhs,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
     int32_t elementSlots,
@@ -135,11 +136,11 @@ bool emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
 // Whether the call `expr` only reads or copies its arguments, so that a returned array passed to it can be freed
 // at the end of the statement: `at`, `count`, `assign` to an owned array local, a call that returns a scalar.
 bool callReadsReturnedArrays(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &locals,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath);
+    const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath);
 
 // Whether a definition with this result can return an array that owns a heap buffer: an `array<T>` result with a
 // scalar `T`, declared or inferred (a vector, a map or an array of strings never hands over a buffer).
@@ -150,7 +151,7 @@ bool returnsOwnableArray(const ReturnInfo &info);
 bool mayReturnOwnedArray(
     const Definition &callee,
     const ReturnInfo &info,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published);
 
 // Whether the result of `callee` is an `array<T>` and not a vector or a map, which return info does not tell apart:
@@ -160,7 +161,7 @@ bool mayReturnOwnedArray(
 // array, which ends recursion through a cycle of definitions.
 bool definitionResultIsArray(
     const Definition &callee,
-    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published);
 
 } // namespace primec::ir_lowerer

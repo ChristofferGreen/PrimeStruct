@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementServices.h"
+#include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
 
@@ -137,9 +138,11 @@ StatementServices::StatementServices(LowerSetupStageState &setupStageIn,
           emitStructCopyFromPtrs,
           [this]() { return allocTempLocal(); },
           emitInlineDefinitionCall,
-          [this](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
-          [this](const Expr &e, const LocalMap &m) { return isTemporaryStructCopySource(e, m); },
-          [this](const Expr &e, const LocalMap &m) { return inferStructExprPath(e, m); }},
+          [this](const HirExprView &e, const LocalMap &m) { return emitExpr(e, m); },
+          [this](const HirExprView &e, const LocalMap &m) {
+            return isTemporaryStructCopySource(e, m);
+          },
+          [this](const HirExprView &e, const LocalMap &m) { return inferStructExprPath(e, m); }},
       loopStatementServices{setupStage.function,
                             error,
                             emitExpr,

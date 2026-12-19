@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
 
@@ -22,7 +23,7 @@ using primec::collectRequirementContractChecks;
 bool emitRequirementContractChecks(
     const Definition &definition,
     IrFunction &function,
-    const std::function<bool(const Expr &)> &emitPredicateExpr,
+    const std::function<bool(const HirExprView &)> &emitPredicateExpr,
     const InternRuntimeErrorStringFn &internString,
     std::string &error);
 
@@ -31,7 +32,7 @@ bool emitRequirementContractChecks(
 // stderr and fails with exit code 3, as a failed require(...) does.
 bool emitEnsureContractChecks(const Definition &definition,
                               IrFunction &function,
-                              const std::function<bool(const Expr &)> &emitPredicateExpr,
+                              const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                               const InternRuntimeErrorStringFn &internString,
                               std::string &error);
 
@@ -43,7 +44,7 @@ bool lowerEnsureContracts(const Definition &callee,
                           int32_t returnLocal,
                           LocalInfo::ValueKind returnKind,
                           IrFunction &function,
-                          const std::function<bool(const Expr &)> &emitPredicateExpr,
+                          const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                           const InternRuntimeErrorStringFn &internString,
                           std::string &error);
 
@@ -57,7 +58,7 @@ bool lowerRealCallEnsureContracts(const Definition &callee,
                                   int32_t resultLocal,
                                   LocalInfo::ValueKind returnKind,
                                   IrFunction &function,
-                                  const std::function<bool(const Expr &)> &emitPredicateExpr,
+                                  const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                                   const InternRuntimeErrorStringFn &internString,
                                   std::string &error);
 

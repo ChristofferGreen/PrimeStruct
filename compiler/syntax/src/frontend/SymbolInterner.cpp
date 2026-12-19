@@ -234,6 +234,14 @@ std::string_view SymbolInterner::resolve(SymbolId id) const {
   return storage_[id - 1];
 }
 
+const std::string &SymbolInterner::text(SymbolId id) const {
+  static const std::string Empty;
+  if (id == InvalidSymbolId || id > storage_.size()) {
+    return Empty;
+  }
+  return storage_[id - 1];
+}
+
 std::size_t SymbolInterner::size() const noexcept {
   return storage_.size();
 }

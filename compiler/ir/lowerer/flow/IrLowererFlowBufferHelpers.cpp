@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererFlowHelpers.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -36,7 +37,7 @@ LocalInfo::ValueKind semanticBufferElementKindFromTypeText(const std::string &ty
   return valueKindFromTypeName(trimTemplateTypeText(argText));
 }
 
-std::optional<LocalInfo::ValueKind> inferSemanticBufferElementKind(const Expr &expr) {
+std::optional<LocalInfo::ValueKind> inferSemanticBufferElementKind(const HirExprView &expr) {
   if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       expr.semanticNodeId == 0) {
     return std::nullopt;
@@ -62,10 +63,11 @@ std::optional<LocalInfo::ValueKind> inferSemanticBufferElementKind(const Expr &e
 
 } // namespace
 
-bool resolveBufferInitInfo(const Expr &expr,
-                           const std::function<LocalInfo::ValueKind(const std::string &)> &resolveValueKind,
-                           BufferInitInfo &out,
-                           std::string &error) {
+bool resolveBufferInitInfo(
+    const HirExprView &expr,
+    const std::function<LocalInfo::ValueKind(const std::string &)> &resolveValueKind,
+    BufferInitInfo &out,
+    std::string &error) {
   if (expr.templateArgs().size() != 1) {
     error = "buffer requires exactly one template argument";
     return false;
@@ -104,10 +106,11 @@ bool resolveBufferInitInfo(const Expr &expr,
 }
 
 bool resolveBufferLoadInfo(
-    const Expr &expr,
-    const std::function<std::optional<LocalInfo::ValueKind>(const Expr &)> &resolveBufferElemKind,
+    const HirExprView &expr,
+    const std::function<std::optional<LocalInfo::ValueKind>(const HirExprView &)>
+        &resolveBufferElemKind,
     const std::function<LocalInfo::ValueKind(const std::string &)> &resolveValueKind,
-    const std::function<LocalInfo::ValueKind(const Expr &)> &inferExprKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &)> &inferExprKind,
     BufferLoadInfo &out,
     std::string &error) {
   if (expr.args().size() != 2) {
@@ -140,9 +143,9 @@ bool resolveBufferLoadInfo(
   return true;
 }
 
-bool emitBufferLoadCall(const Expr &expr,
+bool emitBufferLoadCall(const HirExprView &expr,
                         LocalInfo::ValueKind indexKind,
-                        const std::function<bool(const Expr &)> &emitExpr,
+                        const std::function<bool(const HirExprView &)> &emitExpr,
                         const std::function<int32_t()> &allocTempLocal,
                         const std::function<void(IrOpcode, uint64_t)> &emitInstruction) {
   const int32_t ptrLocal = allocTempLocal();
@@ -169,13 +172,13 @@ bool emitBufferLoadCall(const Expr &expr,
 }
 
 BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
-    const Expr &expr,
+    const HirExprView &expr,
     const LocalMap &localsIn,
     const std::function<LocalInfo::ValueKind(const std::string &)> &resolveValueKind,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
+    const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<int32_t(int32_t)> &allocLocalRange,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
+    const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     std::string &error) {
   if (isSimpleCallName(expr, "buffer")) {
@@ -200,7 +203,7 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
     BufferLoadInfo loadInfo;
     if (!resolveBufferLoadInfo(
             expr,
-            [&](const Expr &bufferExpr) -> std::optional<LocalInfo::ValueKind> {
+            [&](const HirExprView &bufferExpr) -> std::optional<LocalInfo::ValueKind> {
               if (const auto semanticKind = inferSemanticBufferElementKind(bufferExpr)) {
                 return *semanticKind;
               }
@@ -254,7 +257,7 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
               return std::nullopt;
             },
             resolveValueKind,
-            [&](const Expr &indexExpr) { return inferExprKind(indexExpr, localsIn); },
+            [&](const HirExprView &indexExpr) { return inferExprKind(indexExpr, localsIn); },
             loadInfo,
             error)) {
       return BufferBuiltinCallEmitResult::Error;
@@ -263,7 +266,7 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
     if (!emitBufferLoadCall(
             expr,
             loadInfo.indexKind,
-            [&](const Expr &argExpr) { return emitExpr(argExpr, localsIn); },
+            [&](const HirExprView &argExpr) { return emitExpr(argExpr, localsIn); },
             allocTempLocal,
             emitInstruction)) {
       return BufferBuiltinCallEmitResult::Error;

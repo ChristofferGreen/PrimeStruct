@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <string>
 
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
@@ -15,7 +16,7 @@ struct TryContext {
              LowerReturnEmitStageState &stateOutIn,
              const CallResolutionAdapters &callResolutionAdaptersIn,
              SumHelpersContext &sumHelpersIn,
-             const Expr &exprIn,
+             const HirExprView &exprIn,
              const LocalMap &localsInIn,
              std::string &errorIn);
 

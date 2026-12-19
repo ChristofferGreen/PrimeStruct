@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirExprView.h"
 
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
@@ -25,16 +26,18 @@ struct NameLiteralServices {
 };
 
 // An integer literal: `i64` and `u64` push a 64-bit constant, every other width must fit `i32`.
-bool emitIntegerLiteral(const NameLiteralServices &services, const Expr &expr);
+bool emitIntegerLiteral(const NameLiteralServices &services, const HirExprView &expr);
 
 // A string literal: the decoded text is interned in the string table and its index pushed.
-bool emitStringLiteral(const NameLiteralServices &services, const Expr &expr);
+bool emitStringLiteral(const NameLiteralServices &services, const HirExprView &expr);
 
 // A bool literal: pushes 0 or 1.
-bool emitBoolLiteral(const NameLiteralServices &services, const Expr &expr);
+bool emitBoolLiteral(const NameLiteralServices &services, const HirExprView &expr);
 
 // A name: the local it names (a task handle is waited, a task result struct taken over from its heap block, a
 // reference to a scalar loaded through its pointer), or a math constant (`pi`, `tau`, `e`).
-bool emitNameExpr(const NameLiteralServices &services, const Expr &expr, const LocalMap &localsIn);
+bool emitNameExpr(const NameLiteralServices &services,
+                  const HirExprView &expr,
+                  const LocalMap &localsIn);
 
 } // namespace primec::ir_lowerer

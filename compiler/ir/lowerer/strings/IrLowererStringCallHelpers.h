@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -35,11 +36,12 @@ struct StringIndexOps {
 
 using InternStringFn = std::function<int32_t(const std::string &)>;
 using LookupStringBindingFn = std::function<StringBindingInfo(const std::string &)>;
-using ResolveArrayAccessNameFn = std::function<bool(const Expr &, std::string &)>;
-using ResolveStringIndexOpsFn = std::function<bool(const Expr &, const std::string &, StringIndexOps &, std::string &)>;
-using InferCallValueKindFn = std::function<LocalInfo::ValueKind(const Expr &)>;
+using ResolveArrayAccessNameFn = std::function<bool(const HirExprView &, std::string &)>;
+using ResolveStringIndexOpsFn =
+    std::function<bool(const HirExprView &, const std::string &, StringIndexOps &, std::string &)>;
+using InferCallValueKindFn = std::function<LocalInfo::ValueKind(const HirExprView &)>;
 
-StringCallEmitResult emitLiteralOrBindingStringCallValue(const Expr &arg,
+StringCallEmitResult emitLiteralOrBindingStringCallValue(const HirExprView &arg,
                                                          const InternStringFn &internString,
                                                          const EmitInstructionFn &emitInstruction,
                                                          const LookupStringBindingFn &lookupBinding,
@@ -48,7 +50,7 @@ StringCallEmitResult emitLiteralOrBindingStringCallValue(const Expr &arg,
                                                          bool &argvCheckedOut,
                                                          std::string &error);
 
-StringCallEmitResult emitCallStringCallValue(const Expr &arg,
+StringCallEmitResult emitCallStringCallValue(const HirExprView &arg,
                                              const ResolveArrayAccessNameFn &resolveArrayAccessName,
                                              const ExprPredicateFn &isEntryArgsName,
                                              const ResolveStringIndexOpsFn &resolveStringIndexOps,
@@ -62,7 +64,7 @@ StringCallEmitResult emitCallStringCallValue(const Expr &arg,
                                              StringCallSource &sourceOut,
                                              bool &argvCheckedOut,
                                              std::string &error);
-bool emitStringValueForCallFromLocals(const Expr &arg,
+bool emitStringValueForCallFromLocals(const HirExprView &arg,
                                       const LocalMap &callerLocals,
                                       const InternStringFn &internString,
                                       const EmitInstructionFn &emitInstruction,
@@ -80,7 +82,7 @@ bool emitStringValueForCallFromLocals(const Expr &arg,
                                       int32_t &stringIndexOut,
                                       bool &argvCheckedOut,
                                       std::string &error);
-bool emitStringValueForCallFromLocals(const Expr &arg,
+bool emitStringValueForCallFromLocals(const HirExprView &arg,
                                       const LocalMap &callerLocals,
                                       const InternStringFn &internString,
                                       const EmitInstructionFn &emitInstruction,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
 
@@ -13,11 +14,12 @@ namespace primec::ir_lowerer {
 
 enum class OperatorArithmeticEmitResult { Handled, NotHandled, Error };
 
-using InferStructExprPathWithLocalsFn = std::function<std::string(const Expr &, const LocalMap &)>;
+using InferStructExprPathWithLocalsFn =
+    std::function<std::string(const HirExprView &, const LocalMap &)>;
 using CombineNumericKindsFn = std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 
 OperatorArithmeticEmitResult
-emitArithmeticOperatorExpr(const Expr &expr,
+emitArithmeticOperatorExpr(const HirExprView &expr,
                            const LocalMap &localsIn,
                            const ExprLocalsPredicateFn &emitExpr,
                            const ExprLocalsValueKindFn &inferExprKind,

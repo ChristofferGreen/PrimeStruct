@@ -1,9 +1,10 @@
 #include "inline/IrLowererInlineStructFieldInfo.h"
+#include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
 
 bool inferInlineStructFieldLocalInfo(const InlineStructFieldAdapters &adapters,
-                                     const Expr &fieldParam,
+                                     const HirExprView &fieldParam,
                                      const LocalMap &fieldLocals,
                                      LocalInfo &infoOut,
                                      std::string &errorOut) {
