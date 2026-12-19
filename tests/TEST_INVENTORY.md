@@ -7282,7 +7282,7 @@ Total: 12808 test cases across 763 files.
 
 - hir expr view: every accessor matches the AST for every node of a program
 - hir expr view: a node the lowering built answers from the overlay
-- hir expr view: a rewritten copy of a program node answers from the overlay and keeps the HIR id
+- hir expr view: a rewritten copy of a program node answers from itself and keeps the HIR id
 - hir expr view: a child without a node id still has a node of its own in the HIR
 
 ### test_ir_pipeline_validation_ir_lowerer_hir_method_call_return_kind.cpp
