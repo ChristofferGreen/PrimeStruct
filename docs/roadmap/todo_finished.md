@@ -3539,6 +3539,7 @@ are left unarchived.
 | TODO-7966 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7968 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/operators/`, `inference/` and... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7971 | Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argumen... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 
 <!-- INDEX-END -->
 

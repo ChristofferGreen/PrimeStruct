@@ -6,6 +6,7 @@
 #include "test_ir_pipeline_validation_helpers.h"
 #include "primec/ir/IrLowerer.h"
 #include "tests/support/ir_lowerer/IrLowererBindingAdapters.h"
+#include "tests/support/ir_lowerer/IrLowererHirAstFacts.h"
 #include "tests/support/ir_lowerer/IrLowererHirBindingFacts.h"
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
 
@@ -443,6 +444,32 @@ TEST_CASE("hir binding facts: a definition returns a builtin map by value when i
   CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(wrapperMaker));
   CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(intMaker));
   CHECK_FALSE(primec::ir_lowerer::definitionReturnsBuiltinMap(unknownMaker));
+}
+
+TEST_CASE("hir ast facts: the readers answer from the HIR in scope by node id") {
+  primec::HirModule module;
+  primec::HirAstNode node;
+  node.nameId = module.symbols.intern("add");
+  primec::HirAstTransform effects;
+  effects.nameId = module.symbols.intern("effects");
+  effects.argumentIds.push_back(module.symbols.intern("io_out"));
+  node.transforms.push_back(effects);
+  node.templateArgIds.push_back(module.symbols.intern("i32"));
+  module.astNodes.emplace(42, node);
+
+  CHECK(primec::ir_lowerer::hirAstNode(42) == nullptr);
+  const primec::ir_lowerer::HirLoweringScope scope(module);
+  const primec::HirAstNode *found = primec::ir_lowerer::hirAstNode(42);
+  REQUIRE(found != nullptr);
+  CHECK(primec::ir_lowerer::hirAstText(found->nameId) == "add");
+  const primec::HirAstTransform *transform =
+      primec::ir_lowerer::hirAstFindTransform(found->transforms, "effects");
+  REQUIRE(transform != nullptr);
+  CHECK(primec::ir_lowerer::hirAstText(transform->argumentIds.front()) == "io_out");
+  CHECK(primec::ir_lowerer::hirAstFindTransform(found->transforms, "mut") == nullptr);
+  CHECK(primec::ir_lowerer::hirAstNode(0) == nullptr);
+  CHECK(primec::ir_lowerer::hirAstNode(43) == nullptr);
+  CHECK(primec::ir_lowerer::hirAstCallable(42) == nullptr);
 }
 
 TEST_SUITE_END();

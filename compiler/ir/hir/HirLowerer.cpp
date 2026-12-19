@@ -1,5 +1,6 @@
 #include "primec/hir/HirLowerer.h"
 
+#include "HirAstFacts.h"
 #include "HirLowererInternal.h"
 #include "primec/hir/HirCallTargets.h"
 #include "primec/hir/HirContractClauses.h"
@@ -953,6 +954,7 @@ bool lowerAstToHir(const Program &program,
         outModule, ctx.semanticProgram, ctx.facts.methodCallByExprId, placedNodeIds);
     publishBindingTypes(outModule, ctx.semanticProgram);
     publishFactCopies(outModule, ctx.semanticProgram);
+    publishAstNodeFacts(program, outModule);
   }
 
   return true;

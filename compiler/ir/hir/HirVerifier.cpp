@@ -397,6 +397,51 @@ bool verifyStmt(VerifyContext &ctx, HirStmtId stmtId) {
       stmt.payload);
 }
 
+// The AST facts name their children by node id: each id must have its own entry, and a transform must be named.
+bool verifyAstFacts(VerifyContext &ctx) {
+  const HirModule &module = ctx.module;
+  const auto checkChildren = [&](const std::vector<uint64_t> &ids, std::string_view what) {
+    for (const uint64_t id : ids) {
+      if (id != 0 && module.astNode(id) == nullptr) {
+        return ctx.fail(std::string("HirModule::astNodes has no entry for a ") + std::string(what));
+      }
+    }
+    return true;
+  };
+  const auto checkTransforms = [&](const std::vector<HirAstTransform> &transforms,
+                                   std::string_view what) {
+    for (const HirAstTransform &transform : transforms) {
+      if (!ctx.checkNonEmptySymbol(transform.nameId, what)) {
+        return false;
+      }
+    }
+    return true;
+  };
+  for (const auto &[id, node] : module.astNodes) {
+    ctx.currentScope = "HirModule::astNodes";
+    if (id == 0 || !checkChildren(node.argNodeIds, "call argument") ||
+        !checkChildren(node.bodyArgumentNodeIds, "body argument") ||
+        !checkTransforms(node.transforms, "HirAstNode transform name")) {
+      return ctx.fail("an AST node entry is not keyed by a node id or names a missing child");
+    }
+    if (!node.argNameIds.empty() && node.argNameIds.size() != node.argNodeIds.size()) {
+      return ctx.fail("an AST node has labels for a different number of arguments");
+    }
+  }
+  for (const auto &[id, callable] : module.astCallables) {
+    ctx.currentScope = "HirModule::astCallables";
+    if (id == 0 || !checkChildren(callable.parameterNodeIds, "parameter") ||
+        !checkChildren(callable.statementNodeIds, "statement") ||
+        (callable.returnNodeId != 0 && module.astNode(callable.returnNodeId) == nullptr) ||
+        !checkTransforms(callable.transforms, "HirAstCallable transform name") ||
+        !ctx.checkNonEmptySymbol(callable.fullPathId, "HirAstCallable::fullPathId")) {
+      return ctx.fail("an AST callable entry is not keyed by a node id or names a missing child");
+    }
+  }
+  ctx.currentScope.clear();
+  return true;
+}
+
 } // namespace
 
 bool verifyHirModule(const HirModule &module, std::string &errorOut) {
@@ -559,7 +604,7 @@ bool verifyHirModule(const HirModule &module, std::string &errorOut) {
     }
   }
 
-  return true;
+  return verifyAstFacts(ctx);
 }
 
 } // namespace primec

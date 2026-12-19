@@ -555,6 +555,73 @@ struct HirDefRef {
   uint32_t index = 0;
 };
 
+// What the lowerer reads from an AST `Expr`, `Definition` or `Execution` that the typed HIR nodes do not keep: the
+// spelling of a name, the transforms written on a node (`effects(...)`, `mut`, `align_bytes(...)`), the template
+// arguments as text, argument labels and which children are arguments and which are body arguments. They are keyed by
+// the AST node's `semanticNodeId` (an `Expr`/`HirExpr`/`HirStmt` pair share it), and children are named by the
+// `semanticNodeId` of the child, so a reader walks the tree through `HirModule::astNode`. A node without an id
+// (`semanticNodeId == 0`: a node the lowerer itself builds) has no entry. Built by `publishAstNodeFacts`.
+enum class HirAstNodeKind : uint8_t {
+  Literal,
+  BoolLiteral,
+  FloatLiteral,
+  StringLiteral,
+  Name,
+  Call,
+};
+
+struct HirAstTransform {
+  SymbolId nameId = InvalidSymbolId;
+  std::vector<SymbolId> templateArgIds;
+  std::vector<SymbolId> argumentIds;
+};
+
+struct HirAstNode {
+  HirAstNodeKind kind = HirAstNodeKind::Call;
+  SymbolId nameId = InvalidSymbolId;
+  SymbolId namespacePrefixId = InvalidSymbolId;
+  // The text of a string or float literal; the value of an integer or bool literal is in `literalValue`.
+  SymbolId literalTextId = InvalidSymbolId;
+  uint64_t literalValue = 0;
+  int32_t intWidth = 32;
+  int32_t floatWidth = 32;
+  bool isUnsigned = false;
+  bool isBinding = false;
+  bool isBraceConstructor = false;
+  bool isMethodCall = false;
+  bool isFieldAccess = false;
+  bool isLambda = false;
+  bool isSpread = false;
+  bool hasBodyArguments = false;
+  int32_t sourceLine = 0;
+  int32_t sourceColumn = 0;
+  std::vector<HirAstTransform> transforms;
+  std::vector<SymbolId> templateArgIds;
+  // One entry per argument: the label (`InvalidSymbolId` for none).
+  std::vector<SymbolId> argNameIds;
+  std::vector<uint64_t> argNodeIds;
+  std::vector<uint64_t> bodyArgumentNodeIds;
+};
+
+// A definition or an execution as written: the same facts, keyed by its own `semanticNodeId`.
+struct HirAstCallable {
+  bool isExecution = false;
+  SymbolId nameId = InvalidSymbolId;
+  SymbolId fullPathId = InvalidSymbolId;
+  SymbolId namespacePrefixId = InvalidSymbolId;
+  std::vector<HirAstTransform> transforms;
+  std::vector<SymbolId> templateArgIds;
+  // A definition: its parameters and body statements. An execution: its arguments (`parameterNodeIds`) and body
+  // arguments (`statementNodeIds`).
+  std::vector<uint64_t> parameterNodeIds;
+  std::vector<uint64_t> statementNodeIds;
+  std::vector<SymbolId> argNameIds;
+  uint64_t returnNodeId = 0;
+  bool hasBodyArguments = false;
+  int32_t sourceLine = 0;
+  int32_t sourceColumn = 0;
+};
+
 struct HirModule {
   SymbolInterner symbols;
   TypeTable types;
@@ -591,6 +658,19 @@ struct HirModule {
   std::unordered_map<std::string, SymbolId> publishedBindingTypesByPosition;
 
   HirPublishedFacts publishedFacts;
+
+  // What the AST says about each node, by `semanticNodeId` (see `HirAstNode`).
+  std::unordered_map<uint64_t, HirAstNode> astNodes;
+  std::unordered_map<uint64_t, HirAstCallable> astCallables;
+
+  const HirAstNode *astNode(uint64_t semanticNodeId) const noexcept {
+    const auto it = astNodes.find(semanticNodeId);
+    return it == astNodes.end() ? nullptr : &it->second;
+  }
+  const HirAstCallable *astCallable(uint64_t semanticNodeId) const noexcept {
+    const auto it = astCallables.find(semanticNodeId);
+    return it == astCallables.end() ? nullptr : &it->second;
+  }
 
   std::vector<HirDefRef> defTable;
   std::unordered_map<SymbolId, DefId> defByPath;

@@ -153,8 +153,7 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
-| TODO-7971 | Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argument texts, names, body arguments) | ready | gemini-audit |
-| TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer/core` and `effects` onto the HIR | blocked | gemini-audit |
+| TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer/core` and `effects` onto the HIR | ready | gemini-audit |
 | TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | blocked | gemini-audit |
 | TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | blocked | gemini-audit |
 | TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions | blocked | gemini-audit |
@@ -750,7 +749,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-7971, TODO-7972, TODO-7973, TODO-7974, TODO-7975, TODO-7976
+  - blocked_on: TODO-7972, TODO-7973, TODO-7974, TODO-7975, TODO-7976
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
@@ -763,29 +762,12 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's input; one leaf per directory if one attempt fails.
 
-- [~] TODO-7971: Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argument texts, names, body arguments)
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
-  - parallel_track: gemini-audit
-  - scope: `HirExpr`/`HirStmt`/`HirFunction` (`compiler/ir/include/primec/hir/Hir.h`) lack what the lowerer reads from the AST: the lowerer under `compiler/ir/lowerer` has 2929 `const Expr &` uses in 315 files, `.args()` 1825, `.name()` 940, `isMethodCall` 386, `isBinding` 216, `templateArgs()` 213 (the HIR keeps `TypeId`s, not the text), `bodyArguments()` 135, `transforms()` 81 (the HIR has no per-expression transforms, so no `effects(...)`, `mut`, `public` or `align` on a local or an expression) and `semanticNodeId` 120. Add to the HIR what each of these reads, keyed so a reader can ask for it by `HirExprId`/`HirStmtId`/`DefId`, with a reader per fact in `compiler/ir/lowerer/core/IrLowererHirFacts.h` and a verifier rule in `HirVerifier.cpp`. No emitter changes yet.
-  - acceptance:
-    - every Expr accessor above has a HIR reader, and a test builds a HIR from a program and compares each reader with the AST for the six apps' definitions
-    - the HIR printer and verifier cover the new fields
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the HIR data and its readers only; no emitter reads them yet.
-
 - [ ] TODO-7972: Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer/core` and `effects` onto the HIR
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7971
+  - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
   - parallel_track: gemini-audit
-  - depends_on: TODO-7971
   - scope: `compiler/ir/lowerer/effects/` (8 files use `program`: `validateProgramEffectsForBackendSurface` walks every `Expr` of every definition and execution for `effects(...)` transforms, `findEntryDefinition`) and `core/` (13 files: `findRecursiveDefinitionPaths`, `findReachableDefinitionPaths`, the real-call shape check, `userFacingLoweringError`, `ScopedSoaVectorSpecializations`, the definition path index) read `program.definitions` and `program.executions`. Port each onto `HirModule::functions`, `executions` and the TODO-7971 readers.
   - acceptance:
     - no function of `effects/` or `core/` takes a `Program`
