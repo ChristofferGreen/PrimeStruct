@@ -8,7 +8,9 @@ no tracked file may live under a scratch directory (`primec_tests/`,
 `.claude-run/`, `.primec_test_scratch/`, `.primec_test_cache/`) or be a
 serialized IR dump (`*.psir`) or a Finder `.DS_Store` file. A BSD `sed -i -e`
 backup (`name.ext-e`) is rejected too, and no tracked file under `docs/` may
-hold a merge conflict marker line (`<<<<<<<` or `>>>>>>>`).
+hold a merge conflict marker line (`<<<<<<<` or `>>>>>>>`). No source or
+emitted-output file (`*.cpp`, `*.h`, `*.prime`, ...) may sit at the repository
+root, where a stray `--emit` output lands (TODO-7983).
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ SCRATCH_NAMES = (".DS_Store",)
 SED_BACKUP_SUFFIX = "-e"
 CONFLICT_MARKERS = ("<<<<<<<", ">>>>>>>")
 CONFLICT_CHECKED_DIRS = ("docs",)
+ROOT_SOURCE_SUFFIXES = (".cpp", ".cc", ".c", ".h", ".hpp", ".prime", ".ll", ".s")
 
 
 def is_sed_backup(name: str) -> bool:
@@ -59,6 +62,8 @@ def find_violations(paths: list[str]) -> list[str]:
             problems.append(f"{path}: tracked generated IR dump")
         elif is_sed_backup(name):
             problems.append(f"{path}: tracked sed backup file")
+        elif len(parts) == 1 and name.endswith(ROOT_SOURCE_SUFFIXES):
+            problems.append(f"{path}: tracked source file at the repository root (likely emitted output)")
     return problems
 
 

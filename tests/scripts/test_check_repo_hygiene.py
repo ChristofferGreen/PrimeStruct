@@ -37,6 +37,9 @@ def main() -> int:
     expect(module.find_violations(["docs/roadmap/todo_archive/2026-12.md-e"]) != [], "a sed -i -e backup is reported")
     expect(module.find_violations(["src/x.cpp-e"]) != [], "a sed backup outside docs is reported")
     expect(module.find_violations(["tools/make-e"]) == [], "a name ending in -e without an extension passes")
+    expect(module.find_violations(["main.cpp"]) != [], "a source file at the repository root is reported")
+    expect(module.find_violations(["out.prime"]) != [], "a .prime file at the repository root is reported")
+    expect(module.find_violations(["CMakeLists.txt", "README.md"]) == [], "ordinary root files pass")
     expect(module.conflict_marker_lines("a\n<<<<<<< HEAD\nb\n=======\nc\n>>>>>>> topic\n") == [2, 6],
            "conflict marker lines are reported")
     expect(module.conflict_marker_lines("a\n<<<<<<<\n") == [2], "a bare marker is reported")

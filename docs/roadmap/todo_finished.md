@@ -3543,6 +3543,7 @@ are left unarchived.
 | TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7979 | Give the lowerer an AST-free expression view (`HirExprView`) with the read API of `Expr` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7980 | Move the shared `const Expr &` signatures of the lowerer onto `HirExprView` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7983 | A 17,406-line emitted `main.cpp` is tracked at the repository root | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 
 <!-- INDEX-END -->
 
