@@ -1154,9 +1154,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - under a bounded busy-loop stress (load average above 100) the case passes on repeated runs
   - stop_rule: this test's timing check only; not the server.
 
-- [ ] TODO-7961: Give property-test diagnostics the source span of the test
+- [~] TODO-7961: Give property-test diagnostics the source span of the test
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-19
   - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7720
   - parallel_track: verify-proptest
