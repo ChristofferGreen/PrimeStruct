@@ -733,8 +733,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
 
-- [ ] TODO-7977: The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0
+- [~] TODO-7977: The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0
   - owner: ai
+  - claimed_by: lang-b, 2026-12-19
   - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
