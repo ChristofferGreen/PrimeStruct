@@ -4,6 +4,7 @@
 #include "primec/hir/Hir.h"
 
 #include <cassert>
+#include <cstdlib>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -104,7 +105,7 @@ public:
   // The expression a view of an expression stands for, for the helpers that still take `Expr`. Not for a view of a
   // HIR node.
   const Expr &asExpr() const noexcept {
-    assert(built_ != nullptr);
+    requireBuilt();
     return *built_;
   }
 
@@ -165,15 +166,15 @@ public:
   // The labels, the template arguments and the transforms as the AST holds them: only for a view of an expression
   // (the HIR spellings are `argName`, `templateArg` and `transform`).
   const std::vector<std::optional<std::string>> &argNames() const noexcept {
-    assert(built_ != nullptr);
+    requireBuilt();
     return built_->argNames();
   }
   const std::vector<std::string> &templateArgs() const noexcept {
-    assert(built_ != nullptr);
+    requireBuilt();
     return built_->templateArgs();
   }
   const std::vector<Transform> &transforms() const noexcept {
-    assert(built_ != nullptr);
+    requireBuilt();
     return built_->transforms();
   }
 
@@ -198,6 +199,12 @@ public:
 private:
   friend class HirExprOverlay;
   HirExprView() = default;
+  // The AST-typed accessors answer only for a view of an expression: a view of a HIR node has no `Expr` to give.
+  void requireBuilt() const noexcept {
+    if (built_ == nullptr) {
+      std::abort();
+    }
+  }
   void takeFlags(const Expr &expr) noexcept;
   void takeFlags(const HirAstNode &node, uint64_t id) noexcept;
   size_t childCount(HirExprChildren which) const noexcept;
@@ -259,9 +266,12 @@ public:
   HirExprView back() const {
     return (*this)[count_ - 1];
   }
-  // The list itself, for the helpers that still take `std::vector<Expr>`: only for a range made from a list.
+  // The list itself, for the helpers that still take `std::vector<Expr>`: a range of the arguments of a view of an
+  // expression is a range of that expression's list; only a range of the arguments of a HIR node has none.
   const std::vector<Expr> &asList() const noexcept {
-    assert(list_ != nullptr);
+    if (list_ == nullptr) {
+      std::abort();
+    }
     return *list_;
   }
   operator const std::vector<Expr> &() const noexcept {

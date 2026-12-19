@@ -187,9 +187,15 @@ HirExprView HirExprView::bodyArgument(size_t index) const {
   return child(HirExprChildren::BodyArguments, index);
 }
 HirExprViewRange HirExprView::args() const {
+  if (node_ == nullptr) {
+    return HirExprViewRange(built_->args());
+  }
   return HirExprViewRange(*this, HirExprChildren::Args, argCount());
 }
 HirExprViewRange HirExprView::bodyArguments() const {
+  if (node_ == nullptr) {
+    return HirExprViewRange(built_->bodyArguments());
+  }
   return HirExprViewRange(*this, HirExprChildren::BodyArguments, bodyArgumentCount());
 }
 
