@@ -154,6 +154,12 @@ of sync with them.
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7965 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/` | ready | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
+| TODO-7971 | Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argument texts, names, body arguments) | ready | gemini-audit |
+| TODO-7972 | Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer/core` and `effects` onto the HIR | blocked | gemini-audit |
+| TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | blocked | gemini-audit |
+| TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | blocked | gemini-audit |
+| TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions | blocked | gemini-audit |
+| TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
@@ -742,21 +748,111 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
 
-- [~] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
+- [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai
   - status: blocked
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - blocked_on: TODO-7965, TODO-7966, TODO-7967, TODO-7968
+  - blocked_on: TODO-7971, TODO-7972, TODO-7973, TODO-7974, TODO-7975, TODO-7976
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
   - depends_on: TODO-7968
+  - note: attempted 2026-12-19 by lang-a; split into TODO-7971..TODO-7976 (see todo_log.md). This leaf closes when they do.
   - scope: `IrLowerer::lower` still takes `const Program &`: 66 files under `compiler/ir/lowerer` use `program` (`rg -l '\bprogram\b' compiler/ir/lowerer`), the definition map, struct names, imports, recursion analysis, effects, error locator and every emitter walk AST `Expr` trees, and `HirModule` holds no AST pointers. Move the emitters to read `HirModule::stmts`/`exprs`/`functions`, directory by directory, then drop the parameter. This is the part of TODO-6859 that no fact leaf covers; split by lowerer directory once an attempt shows the order.
   - acceptance:
     - `IrLowerer::lower` takes `const HirModule &` and no `Program`
     - the six apps are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's input; one leaf per directory if one attempt fails.
+
+- [ ] TODO-7971: Publish what the lowerer reads from an AST `Expr` and `Definition` on the HIR (transforms, template-argument texts, names, body arguments)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
+  - parallel_track: gemini-audit
+  - scope: `HirExpr`/`HirStmt`/`HirFunction` (`compiler/ir/include/primec/hir/Hir.h`) lack what the lowerer reads from the AST: the lowerer under `compiler/ir/lowerer` has 2929 `const Expr &` uses in 315 files, `.args()` 1825, `.name()` 940, `isMethodCall` 386, `isBinding` 216, `templateArgs()` 213 (the HIR keeps `TypeId`s, not the text), `bodyArguments()` 135, `transforms()` 81 (the HIR has no per-expression transforms, so no `effects(...)`, `mut`, `public` or `align` on a local or an expression) and `semanticNodeId` 120. Add to the HIR what each of these reads, keyed so a reader can ask for it by `HirExprId`/`HirStmtId`/`DefId`, with a reader per fact in `compiler/ir/lowerer/core/IrLowererHirFacts.h` and a verifier rule in `HirVerifier.cpp`. No emitter changes yet.
+  - acceptance:
+    - every Expr accessor above has a HIR reader, and a test builds a HIR from a program and compares each reader with the AST for the six apps' definitions
+    - the HIR printer and verifier cover the new fields
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the HIR data and its readers only; no emitter reads them yet.
+
+- [ ] TODO-7972: Move the whole-program analyses (effects, recursion, reachability, error locator, entry lookup) of `lowerer/core` and `effects` onto the HIR
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7971
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7971
+  - scope: `compiler/ir/lowerer/effects/` (8 files use `program`: `validateProgramEffectsForBackendSurface` walks every `Expr` of every definition and execution for `effects(...)` transforms, `findEntryDefinition`) and `core/` (13 files: `findRecursiveDefinitionPaths`, `findReachableDefinitionPaths`, the real-call shape check, `userFacingLoweringError`, `ScopedSoaVectorSpecializations`, the definition path index) read `program.definitions` and `program.executions`. Port each onto `HirModule::functions`, `executions` and the TODO-7971 readers.
+  - acceptance:
+    - no function of `effects/` or `core/` takes a `Program`
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: those two directories and their callers' argument lists.
+
+- [ ] TODO-7973: Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7972
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7972
+  - scope: `pipeline/` (13 files use `program`: the definition map, struct names, imports, lambda and function-value setup), `structs/` (7) and `bindings/` (3): the emitters walk `Expr` trees of definition bodies obtained through `Definition` pointers. Make each read `HirStmt`/`HirExpr` through the TODO-7971 readers, one directory per commit if a single commit is too large, until nothing in these directories names `Expr`, `Definition` or `Program`.
+  - acceptance:
+    - no file of these directories includes `primec/ast/` types
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: these directories only.
+
+- [ ] TODO-7974: Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7973
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7973
+  - scope: `inference/` (8 files use `program`), `inline/` (4), `calls/` (4) and `collections/` (1): the emitters walk `Expr` trees of definition bodies obtained through `Definition` pointers. Make each read `HirStmt`/`HirExpr` through the TODO-7971 readers, one directory per commit if a single commit is too large, until nothing in these directories names `Expr`, `Definition` or `Program`.
+  - acceptance:
+    - no file of these directories includes `primec/ast/` types
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: these directories only.
+
+- [ ] TODO-7975: Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7974
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7974
+  - scope: `statements/`, `flow/` (3 files use `program`), `access/`, `results/`, `operators/`, `strings/` and `emit/` (`IrLowererNativeTailDispatch.cpp` waits for TODO-7965 and TODO-7970): the emitters walk `Expr` trees of definition bodies obtained through `Definition` pointers. Make each read `HirStmt`/`HirExpr` through the TODO-7971 readers, one directory per commit if a single commit is too large, until nothing in these directories names `Expr`, `Definition` or `Program`.
+  - acceptance:
+    - no file of these directories includes `primec/ast/` types
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: these directories only.
+
+- [ ] TODO-7976: Drop the `Program` parameter of `IrLowerer::lower`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-7975
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
+  - parallel_track: gemini-audit
+  - depends_on: TODO-7975
+  - scope: After TODO-7972..TODO-7975 nothing reads the AST: `IrLowerer::lower` takes `const HirModule &` and no `Program`, its callers (`IrPreparation`, `TestCommand.cpp`, `LibraryBuild.cpp`, the tests) lose the argument, and `HirLoweringScope` no longer carries one.
+  - acceptance:
+    - `IrLowerer::lower` takes `const HirModule &` and no `Program`
+    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
+    - `./scripts/compile.sh --release` green
+  - stop_rule: the signature and its callers.
+
 - [ ] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
   - owner: ai
   - status: ready
