@@ -729,9 +729,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - progress: 2026-12-19 (lang-b, bisect): 15 of the 16 regions in `emit/IrLowererNativeTailDispatch.cpp` change nothing when removed (six apps byte-identical); the one in the `at`/`at_unsafe` tail path (`arrayVectorTargetInfo`, the `resolveArrayVectorAccessTargetInfo` call before `resolvePublishedNativeTailVectorHelperName`) changes `hsk1_tutor` and `todo_web`. It stays until TODO-7970 is decided.
   - stop_rule: the listed directories only.
 
-- [ ] TODO-7968: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/operators/`, `inference/` and the suppression facility
+- [~] TODO-7968: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/operators/`, `inference/` and the suppression facility
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
