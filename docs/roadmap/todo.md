@@ -711,8 +711,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs and the coverage validators only.
 
-- [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
+- [~] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
+  - claimed_by: lang-b (builds on the unlanded TODO-7891 commits of branch lang-b-dev), 2026-12-19
   - status: blocked
   - blocked_on: TODO-7886, TODO-7887, TODO-7888, TODO-7889, TODO-7890, TODO-7891 (TODO-7354, TODO-7355 and TODO-7356 are done)
   - children: TODO-7885..TODO-7891 (one leaf per fact family, then the signature)
