@@ -161,6 +161,7 @@ of sync with them.
 | TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions | blocked | gemini-audit |
 | TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | blocked | gemini-audit |
+| TODO-7977 | The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0 | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -747,6 +748,19 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - if yes: the region is removed and the six apps are regenerated; if no: the HIR answer is made to copy like the AST one (a bug only if the copy is needed)
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
+
+- [ ] TODO-7977: The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
+  - parallel_track: gemini-audit
+  - scope: In `compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp` the `isVectorTarget` classifier passed to `tryEmitCountAccessCall` (the first of the two `[&](const Expr &targetExpr, const LocalMap &targetLocals)` lambdas after `isArrayOrVectorTarget`; region 4 of 16) runs `resolveArrayVectorAccessTargetInfo` inside `withoutHirProduct`. With the HIR answering, the program `temporaries_mut_params_vector_copy` (`tests/unit/program_matrix/test_program_matrix_lifecycle.cpp`, `vectorCount<Noisy>(make_vec())`) prints `0` where it must print `7` then `1`, so the HIR answer is wrong for a call that returns a `Vector<Noisy>`, a changed run-time result and not only a different frame size. Repro: delete the `withoutHirProduct` wrapper of that lambda and run `PrimeStruct_program_matrix_tests --test-case='temporaries passed to mut parameters*'` (tests `PrimeStruct_primestruct_program_matrix_lifecycle_13_13` and `lifecycle_slow_13_15` fail); the other 14 regions removed do not change this.
+  - acceptance:
+    - the HIR answer for a call returning a vector is a vector target, as the AST answer is
+    - the `withoutHirProduct` wrapper of that lambda is removed and the six apps are byte-identical
+    - `temporaries_mut_params_vector_copy` passes
+  - stop_rule: this one classifier.
 
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai
