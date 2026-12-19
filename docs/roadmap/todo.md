@@ -153,7 +153,6 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
-| TODO-7979 | Give the lowerer an AST-free expression view (`HirExprView`) with the read API of `Expr` | ready | gemini-audit |
 | TODO-7980 | Move the shared `const Expr &` signatures of the lowerer onto `HirExprView` | blocked | gemini-audit |
 | TODO-7973 | Lower `lowerer/pipeline`, `structs` and `bindings` from HIR statements and expressions | blocked | gemini-audit |
 | TODO-7974 | Lower `lowerer/inference`, `inline`, `calls` and `collections` from HIR statements and expressions | blocked | gemini-audit |
@@ -764,20 +763,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the six apps are byte-identical before and after
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's input; one leaf per directory if one attempt fails.
-
-- [~] TODO-7979: Give the lowerer an AST-free expression view (`HirExprView`) with the read API of `Expr`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
-  - parallel_track: gemini-audit
-  - scope: The lowerer's directories cannot be ported one at a time: 48 `std::function` aliases take `const Expr &` (`ExprLocalsValueKindFn`, `ExprLocalsPredicateFn`, `BindingKindFn`, `InferStructExprPathWithLocalsFn`, ...), `emitExpr`/`inferExprKind`/`resolveDefinitionCall` callbacks appear in 202 files, and a function in one directory hands its `Expr` to a callback built in another (TODO-7973 attempt, `todo_log.md`). Add a class `HirExprView` in `compiler/ir/lowerer/core/` that answers the read API the lowerer uses on an `Expr` (`kind()`, `name()`, `namespacePrefix()`, `args()`, `argNames()`, `bodyArguments()`, `templateArgs()`, `transforms()`, `isBinding`, `isMethodCall`, `hasBodyArguments`, literals, `semanticNodeId`, `resolvedCallPath()`) from the `HirAstNode` of the HIR in scope, and for a node the lowerer builds itself (`semanticNodeId == 0`, e.g. `IrLowererTaskSpawnBinding.cpp`) from an overlay the lowering owns. Cover every accessor with a test that compares the view of each node of a program with the `Expr`. No signature changes yet.
-  - acceptance:
-    - every `Expr` accessor the lowerer calls (`rg -o '\\.(\\w+)\\(' compiler/ir/lowerer`, the list is in the test) is answered by the view, and a test compares them for every node of a program and for a node built at lowering time
-    - the six `apps` are byte-identical before and after (`--emit=optcpp`, `--emit=ir`, `--emit=optcpp --dump-stage ir_lowered`, timing lines removed)
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the view and its overlay only; no emitter changes.
 
 - [ ] TODO-7980: Move the shared `const Expr &` signatures of the lowerer onto `HirExprView`
   - owner: ai

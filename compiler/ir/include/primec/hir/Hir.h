@@ -585,6 +585,8 @@ struct HirAstNode {
   // The path a call resolved to (`Expr::resolvedCallPath()`), empty for anything else.
   SymbolId resolvedCallPathId = InvalidSymbolId;
   SymbolId literalTextId = InvalidSymbolId;
+  // The name the call was written with before a rewrite changed `nameId` (`Expr::sourceName()`), invalid when none.
+  SymbolId sourceNameId = InvalidSymbolId;
   uint64_t literalValue = 0;
   int32_t intWidth = 32;
   int32_t floatWidth = 32;

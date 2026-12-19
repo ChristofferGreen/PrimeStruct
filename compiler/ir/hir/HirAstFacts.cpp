@@ -175,22 +175,28 @@ private:
     return out;
   }
 
-  // Publishes `expr` and everything below it; returns its node id (0 when the node has none).
-  uint64_t publishExpr(const Expr &expr) {
+  // Publishes `expr` and everything below it; returns its node id (0 when the node has none). A node without an id
+  // that sits below a node that has one (`needsId`) gets a synthetic id, so that every child a published node lists
+  // has a node of its own; synthetic ids set the top bit and never collide with the program's ids.
+  uint64_t publishExpr(const Expr &expr, bool needsId = false) {
+    uint64_t id = expr.semanticNodeId;
+    if (id == 0 && needsId) {
+      id = SyntheticNodeIdBit | ++syntheticNodeCount_;
+    }
     std::vector<uint64_t> argIds;
     argIds.reserve(expr.args().size());
     for (const Expr &arg : expr.args()) {
-      argIds.push_back(publishExpr(arg));
+      argIds.push_back(publishExpr(arg, id != 0));
     }
     std::vector<uint64_t> bodyIds;
     bodyIds.reserve(expr.bodyArguments().size());
     for (const Expr &bodyArgument : expr.bodyArguments()) {
-      bodyIds.push_back(publishExpr(bodyArgument));
+      bodyIds.push_back(publishExpr(bodyArgument, id != 0));
     }
     for (const Expr &capture : expr.lambdaInitCaptures()) {
-      publishExpr(capture);
+      publishExpr(capture, id != 0);
     }
-    if (expr.semanticNodeId == 0) {
+    if (id == 0) {
       return 0;
     }
     HirAstNode node;
@@ -221,6 +227,7 @@ private:
     node.nameId = intern(expr.name());
     node.resolvedCallPathId = internOrInvalid(expr.resolvedCallPath());
     node.namespacePrefixId = intern(expr.namespacePrefix());
+    node.sourceNameId = internOrInvalid(expr.sourceName());
     node.intWidth = expr.intWidth;
     node.floatWidth = expr.floatWidth;
     node.isUnsigned = expr.isUnsigned;
@@ -238,10 +245,12 @@ private:
     node.argNameIds = labelsOf(expr.argNames());
     node.argNodeIds = std::move(argIds);
     node.bodyArgumentNodeIds = std::move(bodyIds);
-    place(module_.astNodes, expr.semanticNodeId, std::move(node));
-    return expr.semanticNodeId;
+    place(module_.astNodes, id, std::move(node));
+    return id;
   }
 
+  static constexpr uint64_t SyntheticNodeIdBit = uint64_t{1} << 63;
+  uint64_t syntheticNodeCount_ = 0;
   HirModule &module_;
 };
 
