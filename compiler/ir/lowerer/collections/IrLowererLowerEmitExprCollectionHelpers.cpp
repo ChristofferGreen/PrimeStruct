@@ -37,8 +37,6 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
     const std::function<void()> &emitArrayIndexOutOfBounds,
-    const CallResolutionAdapters &callResolutionAdapters,
-    const SemanticProgram *semanticProgram,
     const Expr &expr,
     const LocalMap &localsIn,
     std::string &error,
@@ -139,7 +137,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         memberNameOut.clear();
         const bool resolved =
             ir_lowerer::resolvePublishedSemanticStdlibSurfaceMemberName(
-                callResolutionAdapters.semanticProgram, candidate, surfaceId, memberNameOut) ||
+                candidate, surfaceId, memberNameOut) ||
             ir_lowerer::resolvePublishedStdlibSurfaceExprMemberName(
                 candidate, surfaceId, memberNameOut) ||
             ir_lowerer::resolvePublishedStdlibSurfaceMemberName(
@@ -441,9 +439,6 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
             inferPublishedKeyValueStorageStructPathFromConstructorPath(receiverDef->fullPath);
       }
     }
-    const auto *lateCollectionSemanticProgram = callResolutionAdapters.semanticProgram;
-    const auto *lateCollectionSemanticIndex =
-        &callResolutionAdapters.semanticProductTargets.semanticIndex;
     if (!resolvedCollectionFromDef) {
       auto isKeyValueAccessValueCall = [&](const Expr &candidateExpr) {
         if (candidateExpr.kind() != Expr::Kind::Call || candidateExpr.isMethodCall) {
@@ -480,14 +475,10 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
         return out.keyValueKeyKind != ir_lowerer::LocalInfo::ValueKind::Unknown &&
                out.keyValueValueKind != ir_lowerer::LocalInfo::ValueKind::Unknown;
       };
-      const auto keyValueTargetInfo =
-          ir_lowerer::resolveCollectionPairTypeInfo(*receiverExpr,
-                                                    localsIn,
-                                                    inferCallKeyValueTargetInfo,
-                                                    lateCollectionSemanticProgram,
-                                                    lateCollectionSemanticIndex);
-      const auto arrayVectorTargetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-          *receiverExpr, localsIn, {}, lateCollectionSemanticProgram, lateCollectionSemanticIndex);
+      const auto keyValueTargetInfo = ir_lowerer::resolveCollectionPairTypeInfo(
+          *receiverExpr, localsIn, inferCallKeyValueTargetInfo);
+      const auto arrayVectorTargetInfo =
+          ir_lowerer::resolveArrayVectorAccessTargetInfo(*receiverExpr, localsIn, {});
       if (keyValueTargetInfo.isKeyValueTarget && arrayVectorTargetInfo.isWrappedKeyValueTarget) {
         materializedWrappedMapReceiver = true;
         materializedMapReceiverKind = arrayVectorTargetInfo.argsPackElementKind;
@@ -565,11 +556,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
           getMaterializedArgsPackAccessName(valueExpr, accessName) &&
           valueExpr.args().size() == 2) {
         const auto targetInfo =
-            ir_lowerer::resolveArrayVectorAccessTargetInfo(valueExpr.args().front(),
-                                                           localsIn,
-                                                           {},
-                                                           lateCollectionSemanticProgram,
-                                                           lateCollectionSemanticIndex);
+            ir_lowerer::resolveArrayVectorAccessTargetInfo(valueExpr.args().front(), localsIn, {});
         const bool isStructArgsPackAccess =
             targetInfo.isArgsPackTarget && !targetInfo.isVectorTarget &&
             !targetInfo.structTypeName.empty() && targetInfo.elemSlotCount > 0 &&
@@ -737,12 +724,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       }
     }
     if (callExpr.args().front().kind() != Expr::Kind::Call) {
-      const auto targetInfo = ir_lowerer::resolveCollectionPairTypeInfo(
-          callExpr.args().front(),
-          localsIn,
-          {},
-          semanticProgram,
-          &callResolutionAdapters.semanticProductTargets.semanticIndex);
+      const auto targetInfo =
+          ir_lowerer::resolveCollectionPairTypeInfo(callExpr.args().front(), localsIn, {});
       if (!targetInfo.isKeyValueTarget) {
         return false;
       }

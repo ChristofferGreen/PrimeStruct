@@ -165,7 +165,7 @@ TEST_CASE("ir lowerer on_error helpers prefer semantic-product metadata") {
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   REQUIRE(primec::ir_lowerer::buildOnErrorByDefinition(
-      program, &semanticProgram, resolveExprPath, definitionExists, onErrorByDef, error));
+      program, resolveExprPath, definitionExists, onErrorByDef, error));
   CHECK(error.empty());
 
   REQUIRE(onErrorByDef.count("/main") == 1);
@@ -238,7 +238,7 @@ TEST_CASE("ir lowerer on_error helpers skip semantic-product sum definitions") {
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   REQUIRE(primec::ir_lowerer::buildOnErrorByDefinition(
-      program, &semanticProgram, resolveExprPath, definitionExists, onErrorByDef, error));
+      program, resolveExprPath, definitionExists, onErrorByDef, error));
   CHECK(error.empty());
   CHECK(onErrorByDef.count("/Choice") == 0);
   CHECK(onErrorByDef.count(generatedResultDef.fullPath) == 0);
@@ -296,7 +296,7 @@ TEST_CASE("ir lowerer on_error helpers reject missing semantic bound arg ids") {
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::buildOnErrorByDefinition(
-      program, &semanticProgram, resolveExprPath, definitionExists, onErrorByDef, error));
+      program, resolveExprPath, definitionExists, onErrorByDef, error));
   CHECK(error == "missing semantic-product on_error bound arg text id: /main");
 }
 
@@ -342,7 +342,7 @@ TEST_CASE("ir lowerer on_error helpers require definition semantic ids for seman
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::buildOnErrorByDefinition(
-      program, &semanticProgram, resolveExprPath, definitionExists, onErrorByDef, error));
+      program, resolveExprPath, definitionExists, onErrorByDef, error));
   CHECK(error == "missing semantic-product on_error fact: /main");
 }
 
@@ -389,7 +389,7 @@ TEST_CASE("ir lowerer on_error helpers reject definition-path fallback facts") {
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::buildOnErrorByDefinition(
-      program, &semanticProgram, resolveExprPath, definitionExists, onErrorByDef, error));
+      program, resolveExprPath, definitionExists, onErrorByDef, error));
   CHECK(error == "missing semantic-product on_error fact: /main");
 }
 
@@ -459,7 +459,7 @@ TEST_CASE("ir lowerer on_error helpers use semantic-id facts without definition-
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   REQUIRE(primec::ir_lowerer::buildOnErrorByDefinition(
-      program, &semanticProgram, resolveExprPath, definitionExists, onErrorByDef, error));
+      program, resolveExprPath, definitionExists, onErrorByDef, error));
   CHECK(error.empty());
   REQUIRE(onErrorByDef.count("/main") == 1);
   REQUIRE(onErrorByDef.at("/main").has_value());
@@ -617,7 +617,7 @@ TEST_CASE("ir lowerer on_error entry setup validates semantic bound arg counts")
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::buildEntryCallOnErrorSetup(
-      program, program.definitions[1], true, defMap, importAliases, &semanticProgram, setup, error));
+      program, program.definitions[1], true, defMap, importAliases, setup, error));
   CHECK(error == "semantic-product on_error bound arg mismatch on /main");
 }
 

@@ -123,8 +123,6 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
   installDispatchSetup(state, defMap, inferenceError);
 
   CHECK(state.inferExprKind(makeTryExpr(makeFileCallExpr(7601)),
@@ -313,8 +311,6 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
   installDispatchSetup(state, defMap, inferenceError);
 
   CHECK(state.inferExprKind(

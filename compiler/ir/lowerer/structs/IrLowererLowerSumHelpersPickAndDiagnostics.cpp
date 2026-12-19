@@ -1,7 +1,6 @@
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 
 #include <algorithm>
 
@@ -19,17 +18,12 @@ namespace primec::ir_lowerer {
     bool SumHelpersContext::tryEmitLoweredSumConstructorExpr(const Expr &expr, const LocalMap &valueLocals) {
       const Definition *sumDef =
           resolveSumDefinitionForTypeText(expr.name(), expr.namespacePrefix());
-      if (sumDef == nullptr && callResolutionAdapters.semanticProductTargets.hasSemanticProduct &&
-          expr.semanticNodeId != 0) {
+      if (sumDef == nullptr && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
         auto resolveSemanticTypeText = [&](const std::string &typeText,
                                            SymbolId typeTextId) -> const Definition * {
           std::string resolvedTypeText;
-          const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-          if (semanticTargets.semanticProgram != nullptr &&
-              typeTextId != InvalidSymbolId) {
-            resolvedTypeText = std::string(semanticProgramResolveCallTargetString(
-                *semanticTargets.semanticProgram,
-                typeTextId));
+          if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+            resolvedTypeText = std::string(hirString(typeTextId));
           }
           if (resolvedTypeText.empty()) {
             resolvedTypeText = typeText;
@@ -98,14 +92,13 @@ namespace primec::ir_lowerer {
 
     const Definition * SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const Expr &targetExpr,
             const LocalMap &valueLocals) {
-      const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-      if (!semanticTargets.hasSemanticProduct || semanticTargets.semanticProgram == nullptr) {
+      if (!hasHirPublishedFacts()) {
         return nullptr;
       }
 
-      auto requirePublishedSumMetadata =
-          [&](const Definition &sumDef, const Expr &sourceExpr) -> const Definition * {
-        if (findSemanticProductSumTypeMetadata(semanticTargets, sumDef.fullPath) == nullptr) {
+      auto requirePublishedSumMetadata = [&](const Definition &sumDef,
+                                             const Expr &sourceExpr) -> const Definition * {
+        if (findHirSumTypeMetadata(sumDef.fullPath) == nullptr) {
           error = "missing semantic-product sum metadata for pick target: " +
                   describePickTargetName(sourceExpr);
           return nullptr;
@@ -113,13 +106,10 @@ namespace primec::ir_lowerer {
         return &sumDef;
       };
 
-      auto resolveSemanticProductTypeText =
-          [&](const std::string &typeText, auto typeTextId) {
+      auto resolveHirTypeText = [&](const std::string &typeText, auto typeTextId) {
         std::string resolvedTypeText;
         if (typeTextId != InvalidSymbolId) {
-          resolvedTypeText = std::string(semanticProgramResolveCallTargetString(
-              *semanticTargets.semanticProgram,
-              typeTextId));
+          resolvedTypeText = std::string(hirString(typeTextId));
         }
         if (resolvedTypeText.empty()) {
           resolvedTypeText = typeText;
@@ -172,12 +162,10 @@ namespace primec::ir_lowerer {
             return nullptr;
           }
           std::string queryTypeText =
-              resolveSemanticProductTypeText(queryFact->bindingTypeText,
-                                             queryFact->bindingTypeTextId);
+              resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
           if (queryTypeText.empty()) {
             queryTypeText =
-                resolveSemanticProductTypeText(queryFact->queryTypeText,
-                                               queryFact->queryTypeTextId);
+                resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
           }
           if (queryTypeText.empty()) {
             error = "incomplete semantic-product pick target query fact: " +
@@ -191,15 +179,12 @@ namespace primec::ir_lowerer {
                     describePickTargetName(targetExpr);
             return nullptr;
           }
-          const std::string queryTargetPath =
-              std::string(semanticProgramQueryFactResolvedPath(
-                  *semanticTargets.semanticProgram, *queryFact));
+          const std::string queryTargetPath = std::string(hirString(queryFact->resolvedPathId));
           if (!queryTargetPath.empty()) {
             const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(queryTargetPath);
             const std::string returnTypeText =
                 returnFact != nullptr
-                    ? resolveSemanticProductTypeText(returnFact->bindingTypeText,
-                                                     returnFact->bindingTypeTextId)
+                    ? resolveHirTypeText(returnFact->bindingTypeText, returnFact->bindingTypeTextId)
                     : std::string{};
             if (!returnTypeText.empty()) {
               const Definition *returnSumDef =
@@ -749,8 +734,7 @@ namespace primec::ir_lowerer {
         std::string &vectorLifecyclePathOut) {
       structPathOut.clear();
       vectorLifecyclePathOut.clear();
-      const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-      if (!semanticTargets.hasSemanticProduct || valueExpr.semanticNodeId == 0) {
+      if (!hasHirPublishedFacts() || valueExpr.semanticNodeId == 0) {
         return std::nullopt;
       }
 
@@ -758,11 +742,8 @@ namespace primec::ir_lowerer {
       auto addSemanticProductCandidateTypeText =
           [&](const std::string &typeText, auto typeTextId) {
         std::string resolvedTypeText;
-        if (semanticTargets.semanticProgram != nullptr &&
-            typeTextId != InvalidSymbolId) {
-          resolvedTypeText = std::string(semanticProgramResolveCallTargetString(
-              *semanticTargets.semanticProgram,
-              typeTextId));
+        if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+          resolvedTypeText = std::string(hirString(typeTextId));
         }
         if (resolvedTypeText.empty()) {
           resolvedTypeText = typeText;

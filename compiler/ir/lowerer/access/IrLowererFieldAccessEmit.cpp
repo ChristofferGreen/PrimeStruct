@@ -178,19 +178,17 @@ std::string FieldAccessEmitter::describeFieldReceiver() const {
 // The field-access fact the semantic product recorded for `expr_`: found by node id, else by the call's name and
 // source position, preferring the one of the function being lowered.
 const SemanticProgramQueryFact *FieldAccessEmitter::findFieldAccessQueryFact() const {
-  const auto &semanticTargets = s_.callResolutionAdapters.semanticProductTargets;
   if (expr_.semanticNodeId != 0) {
     if (const SemanticProgramQueryFact *fieldQueryFact = findHirQueryFact(expr_);
         fieldQueryFact != nullptr) {
       return fieldQueryFact;
     }
   }
-  if (semanticTargets.semanticProgram == nullptr || expr_.sourceLine <= 0 ||
-      expr_.sourceColumn <= 0) {
+  if (hasHirPublishedFacts()) {
     return nullptr;
   }
   const SemanticProgramQueryFact *fallbackQueryFact = nullptr;
-  for (const SemanticProgramQueryFact &candidate : semanticTargets.semanticProgram->queryFacts) {
+  for (const SemanticProgramQueryFact &candidate : hirQueryFacts()) {
     if (candidate.callName != expr_.name() || candidate.sourceLine != expr_.sourceLine ||
         candidate.sourceColumn != expr_.sourceColumn ||
         (candidate.receiverBindingTypeText.empty() &&
@@ -213,25 +211,22 @@ const SemanticProgramQueryFact *FieldAccessEmitter::findFieldAccessQueryFact() c
 std::optional<bool>
 FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &structPathOut) {
   structPathOut.clear();
-  const auto &semanticTargets = s_.callResolutionAdapters.semanticProductTargets;
-  if (!semanticTargets.hasSemanticProduct) {
+  if (!hasHirPublishedFacts()) {
     return std::nullopt;
   }
   std::vector<SemanticTypeCandidate> candidateTypeTexts;
   if (receiver_.semanticNodeId != 0) {
     if (std::string factTypeText; findHirBindingFactTypeText(receiver_, factTypeText)) {
       appendSemanticProductTypeTextCandidate(
-          semanticTargets, candidateTypeTexts, factTypeText, InvalidSymbolId, InvalidTypeId);
+          candidateTypeTexts, factTypeText, InvalidSymbolId, InvalidTypeId);
     }
     if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(receiver_);
         queryFact != nullptr) {
-      appendSemanticProductTypeTextCandidate(semanticTargets,
-                                             candidateTypeTexts,
+      appendSemanticProductTypeTextCandidate(candidateTypeTexts,
                                              queryFact->bindingTypeText,
                                              queryFact->bindingTypeTextId,
                                              queryFact->bindingTypeId);
-      appendSemanticProductTypeTextCandidate(semanticTargets,
-                                             candidateTypeTexts,
+      appendSemanticProductTypeTextCandidate(candidateTypeTexts,
                                              queryFact->queryTypeText,
                                              queryFact->queryTypeTextId,
                                              queryFact->queryTypeId);
@@ -239,8 +234,7 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
   }
   if (const SemanticProgramQueryFact *fieldQueryFact = findFieldAccessQueryFact();
       fieldQueryFact != nullptr) {
-    appendSemanticProductTypeTextCandidate(semanticTargets,
-                                           candidateTypeTexts,
+    appendSemanticProductTypeTextCandidate(candidateTypeTexts,
                                            fieldQueryFact->receiverBindingTypeText,
                                            fieldQueryFact->receiverBindingTypeTextId,
                                            fieldQueryFact->receiverBindingTypeId);
@@ -256,11 +250,7 @@ FieldAccessEmitter::resolveReceiverStructPathBySemanticProduct(std::string &stru
     }
     std::string wrapperBase;
     std::string wrapperArgs;
-    if (splitSemanticTypeRef(semanticTargets.semanticProgram,
-                             candidate.typeId,
-                             normalizedTypeText,
-                             wrapperBase,
-                             wrapperArgs) &&
+    if (splitSemanticTypeRef(candidate.typeId, normalizedTypeText, wrapperBase, wrapperArgs) &&
         (normalizeCollectionBindingTypeName(trimTemplateTypeText(wrapperBase)) == "Reference" ||
          normalizeCollectionBindingTypeName(trimTemplateTypeText(wrapperBase)) == "Pointer")) {
       std::vector<std::string> wrappedArgs;

@@ -3,7 +3,6 @@
 
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "primec/ir/Ir.h"
 #include "primec/frontend/SemanticProduct.h"
 
@@ -17,22 +16,17 @@ void expandEffectImplications(std::unordered_set<std::string> &effects) {
 }
 
 bool isDefinitionCallableForEffectMetadata(const Definition &def) {
-  return !definitionHasTransform(def, "sum");
-}
-
-bool isDefinitionCallableForEffectMetadata(const Definition &def,
-                                           const SemanticProgram *semanticProgram) {
-  if (!isDefinitionCallableForEffectMetadata(def)) {
+  if (definitionHasTransform(def, "sum")) {
     return false;
   }
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return true;
   }
   if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath);
       typeMetadata != nullptr && typeMetadata->category == "sum") {
     return false;
   }
-  for (const auto &sumMetadata : semanticProgram->sumTypeMetadata) {
+  for (const auto &sumMetadata : hirSumTypeMetadata()) {
     if (sumMetadata.fullPath == def.fullPath) {
       return false;
     }
@@ -60,15 +54,13 @@ bool findEntryDefinition(const Program &program,
   return true;
 }
 
-bool validateNoSoftwareNumericTypesForBackendSurface(const SemanticProgram *semanticProgram,
-                                                     std::string_view backendSurfaceName,
+bool validateNoSoftwareNumericTypesForBackendSurface(std::string_view backendSurfaceName,
                                                      std::string &error) {
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return true;
   }
   std::string_view found;
-  if (!semanticProgramResolvePublishedLowererSoftwareNumericType(
-          *semanticProgram, found, error)) {
+  if (!resolveHirPreflightSoftwareNumericType(found, error)) {
     return false;
   }
   if (found.empty()) {
@@ -78,21 +70,19 @@ bool validateNoSoftwareNumericTypesForBackendSurface(const SemanticProgram *sema
   return false;
 }
 
-bool validateNoRuntimeReflectionQueriesForBackendSurface(const SemanticProgram *semanticProgram,
-                                                         std::string_view backendSurfaceName,
+bool validateNoRuntimeReflectionQueriesForBackendSurface(std::string_view backendSurfaceName,
                                                          std::string &error) {
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return true;
   }
   std::string_view found;
-  if (!semanticProgramResolvePublishedLowererRuntimeReflectionPath(
-          *semanticProgram, found, error)) {
+  if (!resolveHirPreflightRuntimeReflectionPath(found, error)) {
     return false;
   }
   if (found.empty()) {
     return true;
   }
-  if (semanticProgramLookupPublishedLowererRuntimeReflectionUsesObjectTable(*semanticProgram)) {
+  if (hirRuntimeReflectionUsesObjectTable()) {
     error = "runtime reflection objects/tables are unsupported: " + std::string(found);
   } else {
     error = std::string(backendSurfaceName) + " requires compile-time reflection query elimination before IR emission: " +
@@ -265,18 +255,16 @@ bool validateActiveEffectsForBackendSurface(const std::vector<Transform> &transf
 }
 
 bool validateProgramEffectsForBackendSurface(const Program &program,
-                                             const SemanticProgram *semanticProgram,
                                              const std::string &entryPath,
                                              const std::vector<std::string> &defaultEffects,
                                              const std::vector<std::string> &entryDefaultEffects,
                                              std::string_view backendSurfaceName,
                                              std::string &error) {
-  const auto validateCallableEffects =
-      [&](const std::string &fullPath,
-          const std::vector<Transform> &transforms,
-          bool isEntry,
-          const std::string &context) -> bool {
-    if (semanticProgram != nullptr) {
+  const auto validateCallableEffects = [&](const std::string &fullPath,
+                                           const std::vector<Transform> &transforms,
+                                           bool isEntry,
+                                           const std::string &context) -> bool {
+    if (hasHirPublishedFacts()) {
       if (const auto *callableSummary = findHirCallableSummary(fullPath);
           callableSummary != nullptr) {
         for (const auto &effect : callableSummary->activeEffects) {
@@ -314,8 +302,9 @@ bool validateProgramEffectsForBackendSurface(const Program &program,
   };
 
   for (const auto &def : program.definitions) {
-    if (isDefinitionCallableForEffectMetadata(def, semanticProgram) &&
-        !validateCallableEffects(def.fullPath, def.transforms, def.fullPath == entryPath, def.fullPath)) {
+    if (isDefinitionCallableForEffectMetadata(def) &&
+        !validateCallableEffects(
+            def.fullPath, def.transforms, def.fullPath == entryPath, def.fullPath)) {
       return false;
     }
     for (const auto &param : def.parameters) {
@@ -359,25 +348,7 @@ bool resolveEntryMetadataMasks(const Definition &entryDef,
                                uint64_t &entryEffectMaskOut,
                                uint64_t &entryCapabilityMaskOut,
                                std::string &error) {
-  return resolveEntryMetadataMasks(entryDef,
-                                   nullptr,
-                                   entryPath,
-                                   defaultEffects,
-                                   entryDefaultEffects,
-                                   entryEffectMaskOut,
-                                   entryCapabilityMaskOut,
-                                   error);
-}
-
-bool resolveEntryMetadataMasks(const Definition &entryDef,
-                               const SemanticProgram *semanticProgram,
-                               const std::string &entryPath,
-                               const std::vector<std::string> &defaultEffects,
-                               const std::vector<std::string> &entryDefaultEffects,
-                               uint64_t &entryEffectMaskOut,
-                               uint64_t &entryCapabilityMaskOut,
-                               std::string &error) {
-  if (semanticProgram != nullptr) {
+  if (hasHirPublishedFacts()) {
     if (const auto *callableSummary = findHirCallableSummary(entryPath);
         callableSummary != nullptr) {
       entryEffectMaskOut = 0;

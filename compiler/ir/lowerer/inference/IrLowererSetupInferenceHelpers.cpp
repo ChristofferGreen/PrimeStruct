@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupInferenceHelpers.h"
 
 #include <algorithm>
@@ -343,7 +344,7 @@ ArrayKeyValueAccessElementKindResolution resolveArrayKeyValueAccessElementKind(
   // `LocalInfo` alone, matches the same "structural fallback needs
   // corroboration" discipline already applied to sibling functions in this
   // cluster (see `IrLowererLowerInferenceBaseKindHelpers.cpp`'s
-  // `semanticProgram != nullptr` gates), without touching any of this
+  // `hasHirPublishedFacts()` gates), without touching any of this
   // function's real early-return paths for genuine compiled-program nodes.
   if (expr.semanticNodeId == 0) {
     return ArrayKeyValueAccessElementKindResolution::NotMatched;
@@ -517,9 +518,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const ExprLocalInfoVisitorFn &applyStructArrayInfo,
     const ExprLocalInfoVisitorFn &applyStructValueInfo,
     const InferSetupInferenceStructExprPathFn &inferStructExprPath,
-    const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall) {
   const ExprLocalsValueKindFn noopInferExprKind =
       [](const Expr &, const LocalMap &) { return LocalInfo::ValueKind::Unknown; };
   const ExprPredicateFn noopIsBindingMutable =
@@ -564,9 +563,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
                                         bindingKindFn,
                                         bindingValueKindFn,
                                         inferExprKindFn,
-                                        resolveDefinitionCall,
-                                        semanticProgram,
-                                        semanticIndex);
+                                        resolveDefinitionCall);
       info.kind = typeInfo.kind;
       info.valueKind = typeInfo.valueKind;
       info.keyValueKeyKind = typeInfo.keyValueKeyKind;
@@ -617,33 +614,6 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     }
   }
   return sawValue ? lastKind : LocalInfo::ValueKind::Unknown;
-}
-
-LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
-    const std::vector<Expr> &bodyExpressions,
-    const LocalMap &localsBase,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const ExprPredicateFn &isBindingMutable,
-    const SetupInferenceBindingKindFn &bindingKind,
-    const SetupInferenceBindingValueKindFn &bindingValueKind,
-    const ExprLocalInfoVisitorFn &applyStructArrayInfo,
-    const ExprLocalInfoVisitorFn &applyStructValueInfo,
-    const InferSetupInferenceStructExprPathFn &inferStructExprPath,
-    const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall,
-    const SemanticProductTargetAdapter *semanticProductTargets) {
-  return inferBodyValueKindWithLocalsScaffolding(
-      bodyExpressions,
-      localsBase,
-      inferExprKind,
-      isBindingMutable,
-      bindingKind,
-      bindingValueKind,
-      applyStructArrayInfo,
-      applyStructValueInfo,
-      inferStructExprPath,
-      resolveDefinitionCall,
-      semanticProductTargets == nullptr ? nullptr : semanticProductTargets->semanticProgram,
-      semanticProductTargets == nullptr ? nullptr : &semanticProductTargets->semanticIndex);
 }
 
 } // namespace primec::ir_lowerer

@@ -12,7 +12,6 @@
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
@@ -34,10 +33,9 @@ public:
       : expr(callExpr), localsIn(locals), statementsExprHelpers(services.keyValue.helpers),
         emitInlineDefinitionCall(services.keyValue.emitInlineDefinitionCall),
         emitExpr(services.keyValue.emitExpr), resolveExprPath(services.keyValue.resolveExprPath),
-        semanticProgram(services.keyValue.semanticProgram),
-        semanticIndex(services.keyValue.semanticIndex), instructions(services.instructions),
-        error(services.error), inferExprKind(services.inferExprKind),
-        inferStructExprPath(services.inferStructExprPath), allocTempLocal(services.allocTempLocal),
+        instructions(services.instructions), error(services.error),
+        inferExprKind(services.inferExprKind), inferStructExprPath(services.inferStructExprPath),
+        allocTempLocal(services.allocTempLocal),
         emitArrayIndexOutOfBounds(services.emitArrayIndexOutOfBounds),
         emitMapKeyNotFound(services.emitMapKeyNotFound),
         resolveStringTableTarget(services.resolveStringTableTarget),
@@ -70,8 +68,6 @@ private:
       &emitInlineDefinitionCall;
   const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
   const std::function<std::string(const Expr &)> &resolveExprPath;
-  const SemanticProgram *semanticProgram;
-  const SemanticProductIndex *semanticIndex;
   std::vector<IrInstruction> &instructions;
   std::string &error;
   const ExprLocalsValueKindFn &inferExprKind;
@@ -119,9 +115,7 @@ private:
           [&](const Expr &targetCallExpr, ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
             return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
                 targetCallExpr, targetInfoOut, localsIn);
-          },
-          semanticProgram,
-          semanticIndex);
+          });
       const std::string structPath = inferStructExprPath(expr.args().front(), localsIn);
       const bool isSemanticVectorTarget =
           (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
@@ -194,8 +188,8 @@ private:
                                                          borrowedAccessName)) {
           return emitInlineDefinitionCall(expr, *directVectorAccessCallee, localsIn, true);
         }
-        const auto arrayVectorTargetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-            expr.args().front(), localsIn, {}, semanticProgram, semanticIndex);
+        const auto arrayVectorTargetInfo =
+            ir_lowerer::resolveArrayVectorAccessTargetInfo(expr.args().front(), localsIn, {});
         const bool localVectorTarget = expr.args().front().kind() == Expr::Kind::Name && [&]() {
           auto localIt = localsIn.find(expr.args().front().name());
           return localIt != localsIn.end() &&
@@ -310,8 +304,8 @@ private:
         }
         const auto keyValueTargetInfo = statementsExprHelpers.resolveKeyValueAccessReceiverInfo(
             expr, expr.args().front(), localsIn);
-        const auto arrayVectorTargetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-            expr.args().front(), localsIn, {}, semanticProgram, semanticIndex);
+        const auto arrayVectorTargetInfo =
+            ir_lowerer::resolveArrayVectorAccessTargetInfo(expr.args().front(), localsIn, {});
         if (!keyValueTargetInfo.isKeyValueTarget && arrayVectorTargetInfo.isArrayOrVectorTarget) {
           return ir_lowerer::emitArrayVectorIndexedAccess(
               vectorAccessName,
@@ -332,9 +326,7 @@ private:
               [&](size_t indexToPatch, uint64_t target) {
                 instructions[indexToPatch].imm = target;
               },
-              error,
-              semanticProgram,
-              semanticIndex);
+              error);
         }
       }
     } // end if (!expr.isMethodCall && expr.args.size() == 2)
@@ -389,8 +381,8 @@ private:
         }
       }
       if (isCanonicalBareKeyValueAccess && !targetInfo.isKeyValueTarget) {
-        const auto arrayVectorTargetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-            expr.args().front(), localsIn, {}, semanticProgram, semanticIndex);
+        const auto arrayVectorTargetInfo =
+            ir_lowerer::resolveArrayVectorAccessTargetInfo(expr.args().front(), localsIn, {});
         if (arrayVectorTargetInfo.isArrayOrVectorTarget) {
           return ir_lowerer::emitArrayVectorIndexedAccess(
               bareKeyValueAccessName,
@@ -531,7 +523,7 @@ private:
           }
         }
         auto metadataTargetReturnsString = [&]() {
-          if (vectorMetadataHelperName != "count" || semanticProgram == nullptr) {
+          if (vectorMetadataHelperName != "count" || !hasHirPublishedFacts()) {
             return false;
           }
           const Expr &targetExpr = expr.args().front();
@@ -544,8 +536,7 @@ private:
           }
           auto resolveFactTypeText = [&](SymbolId typeTextId, const std::string &fallback) {
             if (typeTextId != InvalidSymbolId) {
-              const std::string resolvedTypeText =
-                  std::string(semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+              const std::string resolvedTypeText = std::string(hirString(typeTextId));
               if (!resolvedTypeText.empty()) {
                 return trimTemplateTypeText(resolvedTypeText);
               }

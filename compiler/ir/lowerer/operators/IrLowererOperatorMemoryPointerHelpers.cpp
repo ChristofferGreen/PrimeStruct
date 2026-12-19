@@ -11,7 +11,6 @@
 #include "inline/IrLowererInlineParamHelpers.h"
 #include "access/IrLowererPointeeRecordPaths.h"
 #include "calls/IrLowererReferenceCallAddress.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
@@ -28,15 +27,11 @@ std::string inferPointerStructTypePath(
     const InferConversionsAndCallsStructExprPathFn &inferStructExprPath,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
     const ResolveConversionsAndCallsStructFieldInfoFn &resolveStructFieldInfo,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::string_view currentScopePath);
 
-std::string resolveSemanticPointerFactTypeText(const SemanticProgram *semanticProgram,
-                                               const std::string &typeText,
-                                               SymbolId typeTextId) {
-  if (semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-    std::string resolvedTypeText =
-        std::string(semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+std::string resolveSemanticPointerFactTypeText(const std::string &typeText, SymbolId typeTextId) {
+  if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+    std::string resolvedTypeText = std::string(hirString(typeTextId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -76,26 +71,23 @@ std::string inferPointerTargetStructPathFromTypeText(
 
 std::string resolveSemanticPointerStructTypePath(
     const Expr &expr,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
     std::string_view currentScopePath,
     bool &hasSemanticPointerFactOut,
     std::string *pointerTypeTextOut = nullptr) {
   hasSemanticPointerFactOut = false;
-  if (semanticProductTargets == nullptr || !semanticProductTargets->hasSemanticProduct ||
-      semanticProductTargets->semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return "";
   }
 
-  const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
   std::string typeText;
   auto assignQueryFactType = [&](const SemanticProgramQueryFact &queryFact) {
     hasSemanticPointerFactOut = true;
-    typeText = resolveSemanticPointerFactTypeText(
-        semanticProgram, queryFact.bindingTypeText, queryFact.bindingTypeTextId);
+    typeText =
+        resolveSemanticPointerFactTypeText(queryFact.bindingTypeText, queryFact.bindingTypeTextId);
     if (typeText.empty()) {
-      typeText = resolveSemanticPointerFactTypeText(
-          semanticProgram, queryFact.queryTypeText, queryFact.queryTypeTextId);
+      typeText =
+          resolveSemanticPointerFactTypeText(queryFact.queryTypeText, queryFact.queryTypeTextId);
     }
   };
 
@@ -118,7 +110,7 @@ std::string resolveSemanticPointerStructTypePath(
 
   if (!hasSemanticPointerFactOut && !currentScopePath.empty() && expr.sourceLine > 0 &&
       expr.sourceColumn > 0) {
-    for (const auto &queryFact : semanticProgram->queryFacts) {
+    for (const auto &queryFact : hirQueryFacts()) {
       if (queryFact.scopePath != currentScopePath ||
           queryFact.sourceLine != expr.sourceLine ||
           queryFact.sourceColumn != expr.sourceColumn) {
@@ -146,7 +138,7 @@ std::string resolveSemanticPointerStructTypePath(
 
   if (expr.sourceLine > 0 && expr.sourceColumn > 0) {
     std::vector<std::string> structCandidates;
-    for (const auto &queryFact : semanticProgram->queryFacts) {
+    for (const auto &queryFact : hirQueryFacts()) {
       if (queryFact.sourceLine != expr.sourceLine ||
           queryFact.sourceColumn != expr.sourceColumn) {
         continue;
@@ -157,10 +149,10 @@ std::string resolveSemanticPointerStructTypePath(
       }
 
       std::string candidateTypeText = resolveSemanticPointerFactTypeText(
-          semanticProgram, queryFact.bindingTypeText, queryFact.bindingTypeTextId);
+          queryFact.bindingTypeText, queryFact.bindingTypeTextId);
       if (candidateTypeText.empty()) {
-        candidateTypeText = resolveSemanticPointerFactTypeText(
-            semanticProgram, queryFact.queryTypeText, queryFact.queryTypeTextId);
+        candidateTypeText =
+            resolveSemanticPointerFactTypeText(queryFact.queryTypeText, queryFact.queryTypeTextId);
       }
       const std::string candidateStruct = inferPointerTargetStructPathFromTypeText(
           candidateTypeText, expr.namespacePrefix(), resolveStructTypeName);
@@ -185,11 +177,10 @@ std::string inferPointerStructTypePath(
     const InferConversionsAndCallsStructExprPathFn &inferStructExprPath,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
     const ResolveConversionsAndCallsStructFieldInfoFn &resolveStructFieldInfo,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::string_view currentScopePath) {
   bool hasSemanticPointerFact = false;
   const std::string semanticPointerStruct = resolveSemanticPointerStructTypePath(
-      expr, semanticProductTargets, resolveStructTypeName, currentScopePath, hasSemanticPointerFact);
+      expr, resolveStructTypeName, currentScopePath, hasSemanticPointerFact);
   if (!semanticPointerStruct.empty()) {
     return semanticPointerStruct;
   }
@@ -269,7 +260,6 @@ std::string inferPointerStructTypePath(
                                         inferStructExprPath,
                                         resolveStructTypeName,
                                         resolveStructFieldInfo,
-                                        semanticProductTargets,
                                         currentScopePath);
     }
     if (memoryBuiltin == "at" && expr.args().size() == 3) {
@@ -278,7 +268,6 @@ std::string inferPointerStructTypePath(
                                         inferStructExprPath,
                                         resolveStructTypeName,
                                         resolveStructFieldInfo,
-                                        semanticProductTargets,
                                         currentScopePath);
     }
     if (memoryBuiltin == "at_unsafe" && expr.args().size() == 2) {
@@ -287,7 +276,6 @@ std::string inferPointerStructTypePath(
                                         inferStructExprPath,
                                         resolveStructTypeName,
                                         resolveStructFieldInfo,
-                                        semanticProductTargets,
                                         currentScopePath);
     }
     if (memoryBuiltin == "reinterpret" && expr.args().size() == 1) {
@@ -303,7 +291,6 @@ std::string inferPointerStructTypePath(
                                       inferStructExprPath,
                                       resolveStructTypeName,
                                       resolveStructFieldInfo,
-                                      semanticProductTargets,
                                       currentScopePath);
   }
 
@@ -313,7 +300,6 @@ std::string inferPointerStructTypePath(
                                       inferStructExprPath,
                                       resolveStructTypeName,
                                       resolveStructFieldInfo,
-                                      semanticProductTargets,
                                       currentScopePath);
   }
 
@@ -427,12 +413,9 @@ bool isReferenceReturnType(const std::string &returnType) {
 }
 
 std::string resolveSemanticReturnFactBindingTypeText(
-    const SemanticProgram *semanticProgram,
     const SemanticProgramReturnFact &returnFact) {
-  if (semanticProgram != nullptr && returnFact.bindingTypeTextId != InvalidSymbolId) {
-    std::string resolvedTypeText = std::string(
-        semanticProgramResolveCallTargetString(*semanticProgram,
-                                               returnFact.bindingTypeTextId));
+  if (hasHirPublishedFacts() && returnFact.bindingTypeTextId != InvalidSymbolId) {
+    std::string resolvedTypeText = std::string(hirString(returnFact.bindingTypeTextId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -444,7 +427,6 @@ bool resolveAggregatePointerLikeCallExpr(
     const Expr &expr,
     const ResolveConversionsAndCallsDefinitionCallFn &resolveDefinitionCall,
     const ResolveConversionsAndCallsStructTypeNameFn &resolveStructTypeName,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     bool &aggregatePointerLikeOut,
     std::string &error) {
   aggregatePointerLikeOut = false;
@@ -457,14 +439,11 @@ bool resolveAggregatePointerLikeCallExpr(
     return true;
   }
 
-  if (semanticProductTargets != nullptr &&
-      semanticProductTargets->hasSemanticProduct &&
-      expr.semanticNodeId != 0) {
+  if (hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
     const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(callee->fullPath);
     std::string returnBindingType;
     if (returnFact != nullptr) {
-      returnBindingType = resolveSemanticReturnFactBindingTypeText(
-          semanticProductTargets->semanticProgram, *returnFact);
+      returnBindingType = resolveSemanticReturnFactBindingTypeText(*returnFact);
     }
     if (returnFact == nullptr || returnBindingType.empty()) {
       error = "missing semantic-product aggregate pointer return metadata: " +
@@ -494,7 +473,6 @@ bool resolveAggregatePointerLikeCallExpr(
 bool resolveReferenceReturnCallExpr(
     const Expr &expr,
     const ResolveConversionsAndCallsDefinitionCallFn &resolveDefinitionCall,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     bool &referenceReturnOut,
     std::string &error) {
   referenceReturnOut = false;
@@ -507,14 +485,11 @@ bool resolveReferenceReturnCallExpr(
     return true;
   }
 
-  if (semanticProductTargets != nullptr &&
-      semanticProductTargets->hasSemanticProduct &&
-      expr.semanticNodeId != 0) {
+  if (hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
     const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(callee->fullPath);
     std::string returnBindingType;
     if (returnFact != nullptr) {
-      returnBindingType = resolveSemanticReturnFactBindingTypeText(
-          semanticProductTargets->semanticProgram, *returnFact);
+      returnBindingType = resolveSemanticReturnFactBindingTypeText(*returnFact);
     }
     if (returnFact == nullptr || returnBindingType.empty()) {
       error = "missing semantic-product location reference return metadata: " +
@@ -559,11 +534,10 @@ bool pointerTypeTextTargetsBytes(const std::string &typeText) {
 
 bool pointerTargetsBytes(const Expr &expr, ConversionsAndCallsOperatorContext &context) {
   const LocalMap &localsIn = context.localsIn;
-  if (context.semanticProductTargets != nullptr && context.semanticProductTargets->hasSemanticProduct) {
+  if (hasHirPublishedFacts() && hasHirPublishedFacts()) {
     bool hasFact = false;
     std::string typeText;
     resolveSemanticPointerStructTypePath(expr,
-                                         context.semanticProductTargets,
                                          context.resolveStructTypeName,
                                          context.currentScopePath,
                                          hasFact,
@@ -642,8 +616,6 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
   auto &instructions = context.instructions;
   auto &error = context.error;
   const auto &resolveDefinitionCall = context.resolveDefinitionCall;
-  const SemanticProductTargetAdapter *semanticProductTargets =
-      context.semanticProductTargets;
 
   handled = true;
   std::string builtin;
@@ -696,7 +668,6 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
                                                                     inferStructExprPath,
                                                                     resolveStructTypeName,
                                                                     resolveStructFieldInfo,
-                                                                    semanticProductTargets,
                                                                     context.currentScopePath);
       if (!structTypeName.empty()) {
         if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
@@ -794,7 +765,6 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
                                                                     inferStructExprPath,
                                                                     resolveStructTypeName,
                                                                     resolveStructFieldInfo,
-                                                                    semanticProductTargets,
                                                                     context.currentScopePath);
       if (!structTypeName.empty()) {
         if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
@@ -840,7 +810,6 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
                                                                     inferStructExprPath,
                                                                     resolveStructTypeName,
                                                                     resolveStructFieldInfo,
-                                                                    semanticProductTargets,
                                                                     context.currentScopePath);
       if (!structTypeName.empty()) {
         if (!resolveStructSlotCount(structTypeName, slotCountMultiplier)) {
@@ -909,7 +878,6 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
             inferStructExprPath,
             resolveStructTypeName,
             resolveStructFieldInfo,
-            semanticProductTargets,
             context.currentScopePath);
       }
       if (resolvedStructType.empty()) {
@@ -1060,7 +1028,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
           resolveDefinitionCall != nullptr) {
         bool referenceReturn = false;
         if (!resolveReferenceReturnCallExpr(
-                target, resolveDefinitionCall, semanticProductTargets, referenceReturn, error)) {
+                target, resolveDefinitionCall, referenceReturn, error)) {
           return false;
         }
         if (referenceReturn) {
@@ -1144,7 +1112,6 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(
       if (!resolveAggregatePointerLikeCallExpr(pointerExpr,
                                               resolveDefinitionCall,
                                               resolveStructTypeName,
-                                              semanticProductTargets,
                                               aggregatePointerLike,
                                               error)) {
         return false;

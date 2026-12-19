@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "primec/frontend/SymbolInterner.h"
 #include "primec/frontend/TypeTable.h"
 
@@ -17,8 +17,7 @@ struct SemanticTypeCandidate {
 
 // Appends the type of a semantic-product fact to `candidates`: the product's own text when `typeTextId` names one,
 // else `typeText` (trimmed), with the fact's `typeId`; an empty text appends nothing.
-void appendSemanticProductTypeTextCandidate(const SemanticProductTargetAdapter &semanticTargets,
-                                            std::vector<SemanticTypeCandidate> &candidates,
+void appendSemanticProductTypeTextCandidate(std::vector<SemanticTypeCandidate> &candidates,
                                             const std::string &typeText,
                                             SymbolId typeTextId,
                                             TypeId typeId);

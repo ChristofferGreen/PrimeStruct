@@ -194,8 +194,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch rejects stale indexed map val
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope46(semanticProgram);
   state.inferLiteralOrNameExprKind = [](const primec::Expr &,
                                         const primec::ir_lowerer::LocalMap &,
                                         Kind &kindOut) {
@@ -486,8 +485,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic map receiver fa
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope47(semanticProgram);
   installDispatchSetup(state, defMap, inferenceError);
 
   CHECK(state.inferExprKind(makeTryExpr(makeMapCallExpr("tryAt",
@@ -501,6 +499,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic map receiver fa
                             staleLocals) == Kind::Unknown);
   CHECK(inferenceError.empty());
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   std::unordered_map<std::string, const primec::Definition *> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
@@ -753,8 +752,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic try operand Res
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope48(semanticProgram);
   installDispatchSetup(state, defMap, inferenceError);
 
   CHECK(state.inferExprKind(makeTryExpr(makeNameExpr("result", 7401)), staleLocals) ==
@@ -773,6 +771,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic try operand Res
             staleLocals) == Kind::Unknown);
   CHECK(inferenceError.empty());
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   std::unordered_map<std::string, const primec::Definition *> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
@@ -956,8 +955,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic name facts befo
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope49(semanticProgram);
   installDispatchSetup(state, defMap, inferenceError);
 
   CHECK(state.inferExprKind(makeNameExpr("count", 7801), staleLocals) ==
@@ -972,6 +970,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic name facts befo
         Kind::Unknown);
   CHECK(inferenceError.empty());
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   std::unordered_map<std::string, const primec::Definition *> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
@@ -1200,8 +1199,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic method receiver
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope50(semanticProgram);
   installDispatchSetup(state, defMap, inferenceError);
 
   CHECK(state.inferExprKind(makeMethodExpr("why", makeNameExpr("err", 7501)), staleLocals) ==
@@ -1244,6 +1242,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic method receiver
             staleLocals) == Kind::Unknown);
   CHECK(inferenceError.empty());
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   std::unordered_map<std::string, const primec::Definition *> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;

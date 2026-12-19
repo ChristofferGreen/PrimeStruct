@@ -29,8 +29,7 @@ arithmeticRule(const OperatorExprServices &s, const Expr &expr, const LocalMap &
       s.inferStructExprPath,
       s.combineNumericKinds,
       [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      s.error,
-      s.semanticProductTargets);
+      s.error);
   if (result == OperatorArithmeticEmitResult::Error) {
     return false;
   }
@@ -212,7 +211,6 @@ conversionsAndCallsRule(const OperatorExprServices &s, const Expr &expr, const L
           handled,
           s.error,
           s.resolveDefinitionCall,
-          s.semanticProductTargets,
           s.currentScopePath(),
           [&](int32_t destPtrLocal,
               int32_t srcPtrLocal,

@@ -772,8 +772,7 @@ TEST_CASE("ir lowerer setup inference helper prefers semantic binding facts for 
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
           [](const primec::Expr &, primec::ir_lowerer::LocalInfo &) {},
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string(); },
-          [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-          &semanticTargets);
+          [](const primec::Expr &) -> const primec::Definition * { return nullptr; });
 
   CHECK(kind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
 }

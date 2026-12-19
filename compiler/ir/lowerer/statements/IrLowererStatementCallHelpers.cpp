@@ -5,7 +5,7 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "effects/IrLowererLowerEffects.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 

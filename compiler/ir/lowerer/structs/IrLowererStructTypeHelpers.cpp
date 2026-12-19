@@ -303,8 +303,7 @@ bool isWildcardImportPath(const std::string &path, std::string &prefixOut) {
 void buildDefinitionMapAndStructNames(
     const std::vector<Definition> &definitions,
     std::unordered_map<std::string, const Definition *> &defMapOut,
-    std::unordered_set<std::string> &structNamesOut,
-    const SemanticProgram *semanticProgram) {
+    std::unordered_set<std::string> &structNamesOut) {
   defMapOut.clear();
   structNamesOut.clear();
   defMapOut.reserve(definitions.size());
@@ -312,7 +311,7 @@ void buildDefinitionMapAndStructNames(
     defMapOut.emplace(def.fullPath, &def);
   }
 
-  if (semanticProgram != nullptr) {
+  if (hasHirPublishedFacts()) {
     const auto structTypeMetadata = hirStructTypeMetadataView();
     structNamesOut.reserve(structTypeMetadata.size());
     for (const SemanticProgramTypeMetadata *typeMetadata : structTypeMetadata) {
@@ -322,7 +321,7 @@ void buildDefinitionMapAndStructNames(
         structNamesOut.insert(typeMetadata->fullPath);
       }
     }
-    for (const auto &sumMetadata : semanticProgram->sumTypeMetadata) {
+    for (const auto &sumMetadata : hirSumTypeMetadata()) {
       if (!sumMetadata.fullPath.empty()) {
         structNamesOut.insert(sumMetadata.fullPath);
       }
@@ -331,7 +330,7 @@ void buildDefinitionMapAndStructNames(
 
   structNamesOut.reserve(structNamesOut.size() + definitions.size());
   for (const auto &def : definitions) {
-    if (isStructDefinition(def, semanticProgram)) {
+    if (isStructDefinitionWithProduct(def)) {
       structNamesOut.insert(def.fullPath);
     }
   }

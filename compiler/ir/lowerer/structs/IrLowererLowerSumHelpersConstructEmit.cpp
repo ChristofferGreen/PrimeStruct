@@ -212,12 +212,8 @@ namespace primec::ir_lowerer {
         auto typeTextResolvesToTargetSum =
             [&](const std::string &typeText, auto typeTextId) {
           std::string resolvedTypeText;
-          const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-          if (semanticTargets.semanticProgram != nullptr &&
-              typeTextId != InvalidSymbolId) {
-            resolvedTypeText = std::string(semanticProgramResolveCallTargetString(
-                *semanticTargets.semanticProgram,
-                typeTextId));
+          if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+            resolvedTypeText = std::string(hirString(typeTextId));
           }
           if (resolvedTypeText.empty()) {
             resolvedTypeText = typeText;
@@ -259,8 +255,7 @@ namespace primec::ir_lowerer {
             }
           }
         }
-        const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-        if (semanticTargets.hasSemanticProduct && valueExpr.semanticNodeId != 0) {
+        if (hasHirPublishedFacts() && valueExpr.semanticNodeId != 0) {
           if (std::string factTypeText;
               findHirBindingFactTypeText(valueExpr, factTypeText) &&
               typeTextResolvesToTargetSum(factTypeText, InvalidSymbolId)) {
@@ -531,8 +526,7 @@ namespace primec::ir_lowerer {
               const std::string &sourceLabel,
               const Definition *&sourceSumDefOut) -> std::optional<bool> {
         sourceSumDefOut = nullptr;
-        const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-        if (!semanticTargets.hasSemanticProduct || sourceExpr.semanticNodeId == 0) {
+        if (!hasHirPublishedFacts() || sourceExpr.semanticNodeId == 0) {
           return std::nullopt;
         }
         const SemanticProgramQueryFact *queryFact = findHirQueryFact(sourceExpr);
@@ -542,11 +536,8 @@ namespace primec::ir_lowerer {
         auto resolveQueryTypeText = [&](const std::string &typeText,
                                         SymbolId typeTextId) -> const Definition * {
           std::string resolvedTypeText;
-          if (semanticTargets.semanticProgram != nullptr &&
-              typeTextId != InvalidSymbolId) {
-            resolvedTypeText = std::string(semanticProgramResolveCallTargetString(
-                *semanticTargets.semanticProgram,
-                typeTextId));
+          if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+            resolvedTypeText = std::string(hirString(typeTextId));
           }
           if (resolvedTypeText.empty()) {
             resolvedTypeText = typeText;

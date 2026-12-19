@@ -3,7 +3,6 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/semantics/SemanticReturnDependencyOrder.h"
@@ -34,22 +33,14 @@ bool isSumDefinitionForReturnInfo(const Definition &definition) {
       return true;
     }
   }
-  return false;
-}
-
-bool isSumDefinitionForReturnInfo(const Definition &definition,
-                                  const SemanticProgram *semanticProgram) {
-  if (isSumDefinitionForReturnInfo(definition)) {
-    return true;
-  }
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return false;
   }
   if (const auto *typeMetadata = findHirTypeMetadata(definition.fullPath);
       typeMetadata != nullptr && typeMetadata->category == "sum") {
     return true;
   }
-  for (const auto &sumMetadata : semanticProgram->sumTypeMetadata) {
+  for (const auto &sumMetadata : hirSumTypeMetadata()) {
     if (sumMetadata.fullPath == definition.fullPath) {
       return true;
     }
@@ -58,9 +49,8 @@ bool isSumDefinitionForReturnInfo(const Definition &definition,
 }
 
 bool assignTypeDefinitionReturnInfo(const Definition &definition,
-                                    const SemanticProgram *semanticProgram,
                                     ReturnInfo &infoOut) {
-  if (!isSumDefinitionForReturnInfo(definition, semanticProgram)) {
+  if (!isSumDefinitionForReturnInfo(definition)) {
     return false;
   }
   infoOut = {};
@@ -107,12 +97,9 @@ bool isSemanticFileHandleTypeText(const std::string &typeText) {
          normalizeCollectionBindingTypeName(base) == "File";
 }
 
-std::string resolveSemanticProductReturnText(const SemanticProgram &semanticProgram,
-                                             const std::string &text,
-                                             SymbolId textId) {
+std::string resolveSemanticProductReturnText(const std::string &text, SymbolId textId) {
   if (textId != InvalidSymbolId) {
-    std::string resolvedText =
-        std::string(semanticProgramResolveCallTargetString(semanticProgram, textId));
+    std::string resolvedText = std::string(hirString(textId));
     if (!resolvedText.empty()) {
       return trimTemplateTypeText(resolvedText);
     }
@@ -176,11 +163,10 @@ bool applySemanticResultValueTypeText(const LowerInferenceReturnInfoSetupInput &
 }
 
 bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &input,
-                                    const SemanticProgram &semanticProgram,
                                     const Definition &definition,
                                     ReturnInfo &infoOut,
                                     std::string &errorOut) {
-  if (assignTypeDefinitionReturnInfo(definition, &semanticProgram, infoOut)) {
+  if (assignTypeDefinitionReturnInfo(definition, infoOut)) {
     return true;
   }
   if (!input.resolveStructTypeName) {
@@ -203,8 +189,8 @@ bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &in
     errorOut = "missing semantic-product return fact: " + definition.fullPath;
     return false;
   }
-  const std::string returnBindingTypeText = resolveSemanticProductReturnText(
-      semanticProgram, returnFact->bindingTypeText, returnFact->bindingTypeTextId);
+  const std::string returnBindingTypeText =
+      resolveSemanticProductReturnText(returnFact->bindingTypeText, returnFact->bindingTypeTextId);
   if (returnBindingTypeText.empty()) {
     errorOut = "missing semantic-product return binding type: " + definition.fullPath;
     return false;
@@ -243,9 +229,9 @@ bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &in
 
   if (callableSummary->hasResultType) {
     const std::string resultValueType = resolveSemanticProductReturnText(
-        semanticProgram, callableSummary->resultValueType, callableSummary->resultValueTypeId);
+        callableSummary->resultValueType, callableSummary->resultValueTypeId);
     const std::string resultErrorType = resolveSemanticProductReturnText(
-        semanticProgram, callableSummary->resultErrorType, callableSummary->resultErrorTypeId);
+        callableSummary->resultErrorType, callableSummary->resultErrorTypeId);
     infoOut.returnsVoid = false;
     infoOut.returnsArray = false;
     infoOut.isResult = true;
@@ -268,8 +254,8 @@ bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &in
     return false;
   } else {
     clearReturnInfoResultValue(infoOut);
-    const std::string returnKind = resolveSemanticProductReturnText(
-        semanticProgram, callableSummary->returnKind, callableSummary->returnKindId);
+    const std::string returnKind = resolveSemanticProductReturnText(callableSummary->returnKind,
+                                                                    callableSummary->returnKindId);
     if (returnKind == "void") {
       infoOut = {};
       infoOut.returnsVoid = true;
@@ -298,8 +284,8 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
     errorOut = "native backend missing inference get-return-info setup dependency: returnInfoCache";
     return false;
   }
-  if (input.semanticProgram == nullptr || input.semanticIndex == nullptr) {
-    errorOut = "native backend missing inference get-return-info setup dependency: semanticProgram";
+  if (!hasHirPublishedFacts()) {
+    errorOut = "native backend missing inference get-return-info setup dependency: hir";
     return false;
   }
 
@@ -311,8 +297,7 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
     if (entry == nullptr) {
       continue;
     }
-    const std::string_view callablePath =
-        semanticProgramCallableSummaryFullPath(*input.semanticProgram, *entry);
+    const std::string_view callablePath = hirString(entry->fullPathId);
     if (entry->fullPathId == InvalidSymbolId || callablePath.empty()) {
       errorOut = "missing semantic-product callable summary path id";
       return false;
@@ -320,22 +305,13 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
   }
 
   std::vector<const Definition *> definitions;
-  const auto &publishedCallableSummaryIndices =
-      input.semanticProgram->publishedRoutingLookups.callableSummaryIndicesByPathId;
-  definitions.reserve(publishedCallableSummaryIndices.size());
+  definitions.reserve(callableSummaries.size());
 
-  if (publishedCallableSummaryIndices.empty() && !callableSummaries.empty()) {
-    errorOut = "missing semantic-product callable summary path id";
-    return false;
-  }
-
-  for (const auto &[pathId, callableSummaryIndex] : publishedCallableSummaryIndices) {
-    if (callableSummaryIndex >= input.semanticProgram->callableSummaries.size()) {
-      errorOut = "missing semantic-product callable summary path id";
-      return false;
+  for (const auto *entry : callableSummaries) {
+    if (entry == nullptr) {
+      continue;
     }
-    const std::string_view pathView = semanticProgramResolveCallTargetString(
-        *input.semanticProgram, pathId);
+    const std::string_view pathView = hirString(entry->fullPathId);
     if (pathView.empty()) {
       errorOut = "missing semantic-product callable summary path id";
       return false;
@@ -353,7 +329,6 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
     ReturnInfo info;
     if (!buildSemanticProductReturnInfo(
             returnInfoSetupInput,
-            *input.semanticProgram,
             *definition,
             info,
             errorOut)) {
@@ -713,15 +688,14 @@ bool runLowerInferenceGetReturnInfoStep(const LowerInferenceGetReturnInfoStepInp
     errorOut = "native backend cannot resolve definition: " + path;
     return false;
   }
-  if (assignTypeDefinitionReturnInfo(*defIt->second, input.semanticProgram, outInfo)) {
+  if (assignTypeDefinitionReturnInfo(*defIt->second, outInfo)) {
     returnInfoCache.insert_or_assign(path, outInfo);
     return true;
   }
-  if (input.semanticProgram != nullptr && input.semanticIndex != nullptr) {
+  if (hasHirPublishedFacts() && hasHirPublishedFacts()) {
     ReturnInfo info;
     if (!buildSemanticProductReturnInfo(
             *input.returnInfoSetupInput,
-            *input.semanticProgram,
             *defIt->second,
             info,
             errorOut)) {
@@ -778,8 +752,6 @@ bool runLowerInferenceGetReturnInfoCallbackSetup(const LowerInferenceGetReturnIn
       .returnInfoCache = input.returnInfoCache,
       .returnInferenceStack = input.returnInferenceStack,
       .returnInfoSetupInput = input.returnInfoSetupInput,
-      .semanticProgram = input.semanticProgram,
-      .semanticIndex = input.semanticIndex,
   };
   std::string *const inferenceError = input.error;
   getReturnInfoOut = [stepInput, inferenceError](const std::string &path, ReturnInfo &outInfo) -> bool {
@@ -817,8 +789,6 @@ bool runLowerInferenceGetReturnInfoSetup(const LowerInferenceGetReturnInfoSetupI
   const auto *defMap = input.defMap;
   auto *returnInfoCache = input.returnInfoCache;
   auto *returnInferenceStack = input.returnInferenceStack;
-  const auto *semanticProgram = input.semanticProgram;
-  const auto *semanticIndex = input.semanticIndex;
   std::string *const inferenceError = input.error;
   returnInferenceStack->clear();
 
@@ -843,8 +813,6 @@ bool runLowerInferenceGetReturnInfoSetup(const LowerInferenceGetReturnInfoSetupI
       .defMap = defMap,
       .returnInfoCache = returnInfoCache,
       .returnInferenceStack = returnInferenceStack,
-      .semanticProgram = semanticProgram,
-      .semanticIndex = semanticIndex,
       .resolveStructTypeName = input.resolveStructTypeName,
       .resolveStructArrayInfoFromPath = input.resolveStructArrayInfoFromPath,
       .isBindingMutable = input.isBindingMutable,
@@ -861,15 +829,15 @@ bool runLowerInferenceGetReturnInfoSetup(const LowerInferenceGetReturnInfoSetupI
       .lowerMatchToIf = input.lowerMatchToIf,
       .error = inferenceError,
   };
-  const bool useSemanticProductReturnInfo =
-      semanticProgram != nullptr && semanticIndex != nullptr;
+  const bool useSemanticProductReturnInfo = hasHirPublishedFacts() && hasHirPublishedFacts();
   if (!(useSemanticProductReturnInfo
             ? precomputeSemanticProductReturnInfoCache(precomputeInput, returnInfoSetupInput, errorOut)
             : precomputeOrderedReturnInfoCache(precomputeInput, returnInfoSetupInput, errorOut))) {
     return false;
   }
-  getReturnInfoOut = [defMap, returnInfoCache, returnInferenceStack, semanticProgram, semanticIndex, returnInfoSetupInput, inferenceError](
-                         const std::string &path, ReturnInfo &outInfo) -> bool {
+  getReturnInfoOut =
+      [defMap, returnInfoCache, returnInferenceStack, returnInfoSetupInput, inferenceError](
+          const std::string &path, ReturnInfo &outInfo) -> bool {
     auto cached = returnInfoCache->find(path);
     if (cached != returnInfoCache->end()) {
       outInfo = cached->second;
@@ -881,8 +849,6 @@ bool runLowerInferenceGetReturnInfoSetup(const LowerInferenceGetReturnInfoSetupI
             .returnInfoCache = returnInfoCache,
             .returnInferenceStack = returnInferenceStack,
             .returnInfoSetupInput = &returnInfoSetupInput,
-            .semanticProgram = semanticProgram,
-            .semanticIndex = semanticIndex,
         },
         path,
         outInfo,

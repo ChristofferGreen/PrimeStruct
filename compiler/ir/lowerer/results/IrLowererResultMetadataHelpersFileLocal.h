@@ -9,7 +9,7 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"

@@ -4,7 +4,7 @@
 #include <utility>
 
 #include "calls/IrLowererCallHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "primec/frontend/StringLiteral.h"
 
 namespace primec::ir_lowerer {
@@ -32,14 +32,12 @@ bool parseLowererStringLiteral(const std::string &text, std::string &decoded, st
   return true;
 }
 
-StringLiteralHelperContext makeStringLiteralHelperContext(
-    std::vector<std::string> &stringTable,
-    std::string &error,
-    const SemanticProgram *semanticProgram) {
+StringLiteralHelperContext makeStringLiteralHelperContext(std::vector<std::string> &stringTable,
+                                                          std::string &error) {
   StringLiteralHelperContext context;
   context.internString = makeInternLowererString(stringTable);
   context.resolveStringTableTarget =
-      makeResolveStringTableTarget(stringTable, context.internString, error, semanticProgram);
+      makeResolveStringTableTarget(stringTable, context.internString, error);
   return context;
 }
 
@@ -52,28 +50,16 @@ InternStringLiteralFn makeInternLowererString(std::vector<std::string> &stringTa
 
 ResolveStringTableTargetFn makeResolveStringTableTarget(const std::vector<std::string> &stringTable,
                                                         const InternStringLiteralFn &internString,
-                                                        std::string &error,
-                                                        const SemanticProgram *semanticProgram) {
+                                                        std::string &error) {
   const auto *stringTablePtr = &stringTable;
   auto internStringFn = internString;
   auto *errorPtr = &error;
-  auto semanticIndex = semanticProgram == nullptr
-                           ? std::shared_ptr<SemanticProductIndex>{}
-                           : std::make_shared<SemanticProductIndex>(
-                                 buildSemanticProductIndex(semanticProgram));
-  return [stringTablePtr, internStringFn, errorPtr, semanticProgram, semanticIndex](
-             const Expr &expr, const LocalMap &localsIn, int32_t &stringIndexOut, size_t &lengthOut) {
-    return resolveStringTableTarget(
-        expr,
-        localsIn,
-        *stringTablePtr,
-        internStringFn,
-        stringIndexOut,
-        lengthOut,
-        *errorPtr,
-        semanticProgram,
-        semanticIndex.get());
-  };
+  return
+      [stringTablePtr, internStringFn, errorPtr](
+          const Expr &expr, const LocalMap &localsIn, int32_t &stringIndexOut, size_t &lengthOut) {
+        return resolveStringTableTarget(
+            expr, localsIn, *stringTablePtr, internStringFn, stringIndexOut, lengthOut, *errorPtr);
+      };
 }
 
 bool resolveStringTableTarget(const Expr &expr,
@@ -82,9 +68,7 @@ bool resolveStringTableTarget(const Expr &expr,
                               const InternStringLiteralFn &internString,
                               int32_t &stringIndexOut,
                               size_t &lengthOut,
-                              std::string &error,
-                              const SemanticProgram *semanticProgram,
-                              const SemanticProductIndex *semanticIndex) {
+                              std::string &error) {
   stringIndexOut = -1;
   lengthOut = 0;
   if (expr.kind() == Expr::Kind::StringLiteral) {
@@ -98,7 +82,7 @@ bool resolveStringTableTarget(const Expr &expr,
   }
   if (expr.kind() == Expr::Kind::Name) {
     const SemanticStringAccessTargetKind semanticStringKind =
-        classifyAccessTargetSemanticStringKind(expr, semanticProgram, semanticIndex);
+        classifyAccessTargetSemanticStringKind(expr);
     if (semanticStringKind == SemanticStringAccessTargetKind::NonString) {
       return false;
     }

@@ -21,8 +21,6 @@ struct InlineStructFieldAdapters {
   std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
   std::function<const Definition *(const Expr &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
 };
 
 // What the local of the constructor field `fieldParam` holds (its kind, mutability and struct layout).

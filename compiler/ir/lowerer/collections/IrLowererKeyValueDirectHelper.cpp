@@ -19,12 +19,8 @@ KeyValueCallResult inlineCall(const Expr &expr,
                                                                        : KeyValueCallResult::Failed;
 }
 
-bool isKeyValueTargetOf(const Expr &target,
-                        const LocalMap &locals,
-                        const KeyValueCallServices &services) {
-  return resolveCollectionPairTypeInfo(
-             target, locals, {}, services.semanticProgram, services.semanticIndex)
-      .isKeyValueTarget;
+bool isKeyValueTargetOf(const Expr &target, const LocalMap &locals) {
+  return resolveCollectionPairTypeInfo(target, locals, {}).isKeyValueTarget;
 }
 
 // The leaf of `rawPath` without a generated `__` suffix.
@@ -58,7 +54,7 @@ KeyValueCallResult tryInlineKeyValueConstructor(const Expr &expr,
        helpers.isCanonicalKeyValueConstructorPath(resolvedExprPath) ||
        helpers.isCanonicalKeyValueConstructorPath(directCallee.fullPath)) &&
       helpers.isDirectHelperDefinitionFamily(expr, directCallee) &&
-      isKeyValueTargetOf(expr, locals, services)) {
+      isKeyValueTargetOf(expr, locals)) {
     return inlineCall(expr, directCallee, locals, services);
   }
   return KeyValueCallResult::NotThisKind;
@@ -150,7 +146,7 @@ KeyValueCallResult tryLowerExplicitCanonicalKeyValueAccess(const Expr &expr,
       !helpers.isDirectHelperDefinitionFamily(expr, directCallee)) {
     return KeyValueCallResult::NotThisKind;
   }
-  if (isKeyValueTargetOf(expr.args().front(), locals, services)) {
+  if (isKeyValueTargetOf(expr.args().front(), locals)) {
     std::string builtinAccessName = accessName;
     if (builtinAccessName.empty()) {
       builtinAccessName = explicitKeyValueAccessHelperName;

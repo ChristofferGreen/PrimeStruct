@@ -5,7 +5,6 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -28,25 +27,18 @@ struct ResultOkPayloadSemanticInfo {
   std::string structType;
 };
 
-bool isSemanticFileHandleTypeText(const SemanticProgram *semanticProgram,
-                                  TypeId typeId,
-                                  const std::string &typeText) {
+bool isSemanticFileHandleTypeText(TypeId typeId, const std::string &typeText) {
   std::string base;
   std::string arg;
-  return splitSemanticTypeRef(semanticProgram, typeId, trimTemplateTypeText(typeText), base, arg) &&
+  return splitSemanticTypeRef(typeId, trimTemplateTypeText(typeText), base, arg) &&
          normalizeCollectionBindingTypeName(base) == "File";
 }
 
 std::string resolveSemanticProductPayloadTypeText(
-    const SemanticProductTargetAdapter &semanticProductTargets,
     const std::string &text,
     SymbolId textId) {
-  if (semanticProductTargets.semanticProgram != nullptr &&
-      textId != InvalidSymbolId) {
-    const std::string resolvedText = std::string(
-        semanticProgramResolveCallTargetString(
-            *semanticProductTargets.semanticProgram,
-            textId));
+  if (hasHirPublishedFacts() && textId != InvalidSymbolId) {
+    const std::string resolvedText = std::string(hirString(textId));
     if (!resolvedText.empty()) {
       return trimTemplateTypeText(resolvedText);
     }
@@ -60,12 +52,9 @@ const StdlibSurfaceMetadata *keyValueConstructorSurfaceMetadataLocal() {
 
 bool resolveSemanticProductResultOkPayloadInfo(
     const Expr &payloadExpr,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     ResultOkPayloadSemanticInfo &out) {
   out = ResultOkPayloadSemanticInfo{};
-  if (semanticProductTargets == nullptr ||
-      !semanticProductTargets->hasSemanticProduct ||
-      payloadExpr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || payloadExpr.semanticNodeId == 0) {
     return false;
   }
 
@@ -75,13 +64,11 @@ bool resolveSemanticProductResultOkPayloadInfo(
   if (bindingTypeText.empty()) {
     if (const auto *queryFact = findHirQueryFact(payloadExpr); queryFact != nullptr) {
       bindingTypeText = resolveSemanticProductPayloadTypeText(
-          *semanticProductTargets,
           queryFact->bindingTypeText,
           queryFact->bindingTypeTextId);
       bindingTypeId = queryFact->bindingTypeId;
       if (bindingTypeText.empty()) {
         bindingTypeText = resolveSemanticProductPayloadTypeText(
-            *semanticProductTargets,
             queryFact->queryTypeText,
             queryFact->queryTypeTextId);
         bindingTypeId = queryFact->queryTypeId;
@@ -95,11 +82,7 @@ bool resolveSemanticProductResultOkPayloadInfo(
   out.found = true;
   std::string payloadBase;
   std::string payloadArgs;
-  if (splitSemanticTypeRef(semanticProductTargets->semanticProgram,
-                           bindingTypeId,
-                           bindingTypeText,
-                           payloadBase,
-                           payloadArgs)) {
+  if (splitSemanticTypeRef(bindingTypeId, bindingTypeText, payloadBase, payloadArgs)) {
     std::string normalizedBase = trimTemplateTypeText(payloadBase);
     if (!normalizedBase.empty() && normalizedBase.front() == '/') {
       normalizedBase.erase(normalizedBase.begin());
@@ -110,16 +93,14 @@ bool resolveSemanticProductResultOkPayloadInfo(
       return true;
     }
   }
-  if (resolveSupportedResultCollectionType(semanticProductTargets->semanticProgram,
-                                           bindingTypeId,
+  if (resolveSupportedResultCollectionType(bindingTypeId,
                                            bindingTypeText,
                                            out.collectionKind,
                                            out.collectionValueKind,
                                            &out.collectionMapKeyKind)) {
     return true;
   }
-  if (isSemanticFileHandleTypeText(
-          semanticProductTargets->semanticProgram, bindingTypeId, bindingTypeText)) {
+  if (isSemanticFileHandleTypeText(bindingTypeId, bindingTypeText)) {
     out.valueKind = LocalInfo::ValueKind::Int64;
     out.isFileHandle = true;
     return true;
@@ -352,8 +333,7 @@ bool resolveSupportedResultCollectionType(const std::string &typeText,
       base, argList, collectionKindOut, valueKindOut, keyValueKeyKindOut);
 }
 
-bool resolveSupportedResultCollectionType(const SemanticProgram *semanticProgram,
-                                          TypeId typeId,
+bool resolveSupportedResultCollectionType(TypeId typeId,
                                           const std::string &typeText,
                                           LocalInfo::Kind &collectionKindOut,
                                           LocalInfo::ValueKind &valueKindOut,
@@ -361,8 +341,7 @@ bool resolveSupportedResultCollectionType(const SemanticProgram *semanticProgram
   resetResultCollectionOutputs(collectionKindOut, valueKindOut, keyValueKeyKindOut);
   std::string base;
   std::string argList;
-  if (!splitSemanticTypeRef(
-          semanticProgram, typeId, trimTemplateTypeText(typeText), base, argList)) {
+  if (!splitSemanticTypeRef(typeId, trimTemplateTypeText(typeText), base, argList)) {
     return false;
   }
   return resolveResultCollectionFromParts(
@@ -482,11 +461,9 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     const std::function<int32_t()> &allocTempLocal,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    std::string &error,
-    const SemanticProductTargetAdapter *semanticProductTargets) {
-  const bool semanticResultOkTarget = semanticProductTargets != nullptr &&
-                                      semanticProductTargets->hasSemanticProduct &&
-                                      findSemanticProductMethodCallTarget(expr) == "/result/ok";
+    std::string &error) {
+  const bool semanticResultOkTarget = hasHirPublishedFacts() && hasHirPublishedFacts() &&
+                                      findHirMethodCallTarget(expr) == "/result/ok";
   if (expr.kind() != Expr::Kind::Call ||
       (expr.name() != "ok" && expr.name() != "/result/ok" && expr.name() != "/std/result/ok" &&
        !isSimpleCallName(expr, "Result.ok") && !semanticResultOkTarget)) {
@@ -517,12 +494,12 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
   const bool isSyntaxOwnedComparisonPayload =
       getBuiltinComparisonName(payloadExpr, builtinComparison);
   const bool requiresSemanticPayloadInfo =
-      semanticProductTargets != nullptr && semanticProductTargets->hasSemanticProduct &&
-      payloadExpr.semanticNodeId != 0 && payloadExpr.kind() == Expr::Kind::Call &&
-      !payloadExpr.isMethodCall && !payloadExpr.isFieldAccess && !isSyntaxOwnedOperatorPayload &&
+      hasHirPublishedFacts() && hasHirPublishedFacts() && payloadExpr.semanticNodeId != 0 &&
+      payloadExpr.kind() == Expr::Kind::Call && !payloadExpr.isMethodCall &&
+      !payloadExpr.isFieldAccess && !isSyntaxOwnedOperatorPayload &&
       !isSyntaxOwnedComparisonPayload;
   const bool hasSemanticPayloadInfo =
-      resolveSemanticProductResultOkPayloadInfo(payloadExpr, semanticProductTargets, semanticPayload);
+      resolveSemanticProductResultOkPayloadInfo(payloadExpr, semanticPayload);
   if (requiresSemanticPayloadInfo && !hasSemanticPayloadInfo) {
     error = "missing semantic-product Result.ok payload metadata: " + payloadExpr.name();
     return ResultOkMethodCallEmitResult::Error;
@@ -730,7 +707,6 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::string &error) {
   std::string matchError;
   const Expr *valueArg = resultErrorValueArgument(expr, matchError);
@@ -772,16 +748,14 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
         !hasImportedStdlibResultSum()) {
       return true;
     }
-    if (semanticProductTargets != nullptr &&
-        semanticProductTargets->hasSemanticProduct &&
-        valueExpr.semanticNodeId != 0) {
+    if (hasHirPublishedFacts() && hasHirPublishedFacts() && valueExpr.semanticNodeId != 0) {
       const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr);
       if (queryFact == nullptr) {
         error = "missing semantic-product Result.error source query fact: " + valueExpr.name();
         return false;
       }
       if (!queryFact->hasResultType || queryFact->resultTypeHasValue != resultInfo.hasValue ||
-          resolveSemanticQueryResultErrorTypeText(semanticProductTargets, *queryFact) !=
+          resolveSemanticQueryResultErrorTypeText(*queryFact) !=
               trimTemplateTypeText(resultInfo.errorType)) {
         error = "stale semantic-product Result.error source query metadata: " + valueExpr.name();
         return false;

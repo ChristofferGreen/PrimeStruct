@@ -376,19 +376,19 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic temporary facts"
   staleTransform.templateArgs = {"i32", "i32"};
   init.mutableTransforms().push_back(staleTransform);
 
-  const primec::ir_lowerer::StatementBindingTypeInfo info = primec::ir_lowerer::inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      {},
-      [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
-      [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-      },
-      {},
-      &semanticTargets);
+  const primec::ir_lowerer::StatementBindingTypeInfo info =
+      primec::ir_lowerer::inferStatementBindingTypeInfo(
+          stmt,
+          init,
+          {},
+          [](const primec::Expr &) { return primec::ir_lowerer::LocalInfo::Kind::Value; },
+          [](const primec::Expr &, primec::ir_lowerer::LocalInfo::Kind) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+          },
+          {});
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Vector);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int64);
@@ -935,8 +935,7 @@ TEST_CASE("ir lowerer statement binding helper uses semantic query facts for def
       error,
       {},
       {},
-      {},
-      &semanticTargets));
+      {}));
   CHECK(error.empty());
   CHECK(info.isResult);
   CHECK(info.resultHasValue);

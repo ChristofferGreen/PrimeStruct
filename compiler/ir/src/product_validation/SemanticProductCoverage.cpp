@@ -1,4 +1,5 @@
-#include "core/IrLowererSemanticProductCoverage.h"
+#include "SemanticProductCoverage.h"
+#include "ValidationHirScope.h"
 
 #include <atomic>
 #include <cctype>
@@ -10,14 +11,14 @@
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "SemanticProductFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/SoaPathHelpers.h"
 #include "primec/support/StdlibCollectionPaths.h"
-#include "core/IrLowererSemanticProductCoverageHelpers.h"
+#include "SemanticProductCoverageHelpers.h"
 
 namespace primec::ir_lowerer {
 using namespace semantic_product_coverage_helpers;
@@ -38,6 +39,7 @@ std::string resolveSemanticProductTypeText(const SemanticProgram *semanticProgra
 bool validateSemanticProductBindingCoverage(const Program &program,
                                            const SemanticProgram *semanticProgram,
                                            std::string &error) {
+  const ValidationHirScope hirScope(semanticProgram);
   if (semanticProgram == nullptr) {
     return true;
   }
@@ -122,6 +124,7 @@ bool validateSemanticProductBindingCoverage(const Program &program,
 bool validateSemanticProductLocalAutoCoverage(const Program &program,
                                               const SemanticProgram *semanticProgram,
                                               std::string &error) {
+  const ValidationHirScope hirScope(semanticProgram);
   if (semanticProgram == nullptr) {
     return true;
   }
@@ -278,6 +281,7 @@ bool validateSemanticProductCollectionSpecializationCoverage(
     const Program &program,
     const SemanticProgram *semanticProgram,
     std::string &error) {
+  const ValidationHirScope hirScope(semanticProgram);
   if (semanticProgram == nullptr) {
     return true;
   }
@@ -406,6 +410,7 @@ bool validateSemanticProductCollectionSpecializationCoverage(
 bool validateSemanticProductArrayExtentCoverage(const Program &program,
                                                 const SemanticProgram *semanticProgram,
                                                 std::string &error) {
+  const ValidationHirScope hirScope(semanticProgram);
   if (semanticProgram == nullptr) {
     return true;
   }

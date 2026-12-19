@@ -1,13 +1,14 @@
+#include "core/IrLowererHirFacts.h"
 #include "pipeline/IrLowererForeignStructChecks.h"
 
 namespace primec::ir_lowerer {
 
-std::vector<IrForeignStructCheck> buildForeignStructChecks(const SemanticProgram *semanticProgram) {
+std::vector<IrForeignStructCheck> buildForeignStructChecks() {
   std::vector<IrForeignStructCheck> checks;
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return checks;
   }
-  for (const auto &definition : semanticProgram->definitions) {
+  for (const auto &definition : hirDefinitions()) {
     if (!definition.hasCLayout || definition.cLayoutHeader.empty()) {
       continue;
     }

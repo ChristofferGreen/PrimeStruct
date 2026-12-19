@@ -9,7 +9,7 @@
 #include "primec/ast/Ast.h"
 #include "primec/support/CanonicalReceiverType.h"
 
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSharedTypes.h"
 #include "primec/support/CallbackTypes.h"
 

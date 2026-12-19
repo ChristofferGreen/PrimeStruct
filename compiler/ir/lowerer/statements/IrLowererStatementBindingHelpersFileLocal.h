@@ -12,7 +12,6 @@
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -45,12 +44,9 @@ inline bool isSpecializedExperimentalMapTypeText(const std::string &typeText) {
   return normalized.rfind(keyValueStorageStructRootPath() + "__", 0) == 0;
 }
 
-inline std::string resolveSemanticTryValueTypeText(const SemanticProgram *semanticProgram,
-                                            const SemanticProgramTryFact &tryFact) {
-  if (semanticProgram != nullptr && tryFact.valueTypeId != InvalidSymbolId) {
-    std::string resolvedTypeText = std::string(
-        semanticProgramResolveCallTargetString(*semanticProgram,
-                                               tryFact.valueTypeId));
+inline std::string resolveSemanticTryValueTypeText(const SemanticProgramTryFact &tryFact) {
+  if (hasHirPublishedFacts() && tryFact.valueTypeId != InvalidSymbolId) {
+    std::string resolvedTypeText = std::string(hirString(tryFact.valueTypeId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -59,12 +55,10 @@ inline std::string resolveSemanticTryValueTypeText(const SemanticProgram *semant
 }
 
 inline std::string resolveSemanticCollectionSpecializationText(
-    const SemanticProgram *semanticProgram,
     const std::string &fallback,
     SymbolId textId) {
-  if (semanticProgram != nullptr && textId != InvalidSymbolId) {
-    std::string resolvedText = std::string(
-        semanticProgramResolveCallTargetString(*semanticProgram, textId));
+  if (hasHirPublishedFacts() && textId != InvalidSymbolId) {
+    std::string resolvedText = std::string(hirString(textId));
     if (!resolvedText.empty()) {
       return trimTemplateTypeText(resolvedText);
     }
@@ -199,7 +193,6 @@ inline bool resolveSpecializedKeyValueStorageStructPathFromTypeText(const std::s
 inline bool
 resolveSpecializedExperimentalSoaVectorStructPath(const std::string &typeText,
                                                   std::string &structPathOut,
-                                                  const SemanticProgram *semanticProgram = nullptr,
                                                   TypeId typeId = InvalidTypeId) {
   structPathOut.clear();
   std::string normalizedType = trimTemplateTypeText(typeText);
@@ -218,7 +211,7 @@ resolveSpecializedExperimentalSoaVectorStructPath(const std::string &typeText,
     std::string base;
     std::string argList;
     if (!addedSlash || published.front() != '<') {
-      if (!splitSemanticTypeRef(semanticProgram, typeId, published, base, argList)) {
+      if (!splitSemanticTypeRef(typeId, published, base, argList)) {
         return false;
       }
       if (addedSlash) {
@@ -235,7 +228,7 @@ resolveSpecializedExperimentalSoaVectorStructPath(const std::string &typeText,
       std::vector<std::string> wrappedArgs;
       TypeId wrappedTypeId = InvalidTypeId;
       if (splitTemplateArgs(argList, wrappedArgs) && wrappedArgs.size() == 1) {
-        wrappedTypeId = semanticTypeRefArgId(semanticProgram, typeId, published, 0);
+        wrappedTypeId = semanticTypeRefArgId(typeId, published, 0);
         normalizedType = unwrapTopLevelUninitializedTypeText(
             trimTemplateTypeText(wrappedArgs.front()));
       } else {
@@ -339,7 +332,6 @@ inline bool populateBindingTypeInfoFromTypeText(
     const std::string &typeText,
     const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
     StatementBindingTypeInfo &infoOut,
-    const SemanticProgram *semanticProgram = nullptr,
     TypeId typeId = InvalidTypeId) {
   const std::string normalizedTypeText = trimTemplateTypeText(typeText);
   if (normalizedTypeText.empty()) {
@@ -347,7 +339,7 @@ inline bool populateBindingTypeInfoFromTypeText(
   }
 
   if (resolveSpecializedExperimentalSoaVectorStructPath(
-          normalizedTypeText, infoOut.structTypeName, semanticProgram, typeId)) {
+          normalizedTypeText, infoOut.structTypeName, typeId)) {
     infoOut.kind = LocalInfo::Kind::Vector;
     infoOut.valueKind = LocalInfo::ValueKind::Unknown;
     infoOut.isSoaVector = true;
@@ -362,7 +354,7 @@ inline bool populateBindingTypeInfoFromTypeText(
 
   std::string base;
   std::string argText;
-  if (!splitSemanticTypeRef(semanticProgram, typeId, normalizedTypeText, base, argText)) {
+  if (!splitSemanticTypeRef(typeId, normalizedTypeText, base, argText)) {
     if (normalizedTypeText == "ContainerError" ||
         normalizedTypeText == collection_helpers::kCanonicalContainerErrorType) {
       infoOut.kind = LocalInfo::Kind::Value;
@@ -427,7 +419,7 @@ inline bool populateBindingTypeInfoFromTypeText(
     if (normalizedBase == "soa") {
       infoOut.isSoaVector = true;
       resolveSpecializedExperimentalSoaVectorStructPath(
-          normalizedTypeText, infoOut.structTypeName, semanticProgram, typeId);
+          normalizedTypeText, infoOut.structTypeName, typeId);
     } else {
       infoOut.structTypeName =
           infoOut.valueKind == LocalInfo::ValueKind::Unknown
@@ -486,10 +478,8 @@ inline bool populateBindingTypeInfoFromTypeText(
     }
     std::string targetBase;
     std::string targetArgText;
-    const TypeId targetTypeId =
-        semanticTypeRefArgId(semanticProgram, typeId, normalizedTypeText, 0);
-    if (splitSemanticTypeRef(
-            semanticProgram, targetTypeId, targetType, targetBase, targetArgText)) {
+    const TypeId targetTypeId = semanticTypeRefArgId(typeId, normalizedTypeText, 0);
+    if (splitSemanticTypeRef(targetTypeId, targetType, targetBase, targetArgText)) {
       const std::string normalizedTargetBase =
           normalizeCollectionBindingTypeName(trimTemplateTypeText(targetBase));
       if (normalizedTargetBase == "array") {
@@ -524,7 +514,7 @@ inline bool populateBindingTypeInfoFromTypeText(
         infoOut.isSoaVector = true;
         infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(targetArgText));
         resolveSpecializedExperimentalSoaVectorStructPath(
-            targetType, infoOut.structTypeName, semanticProgram, targetTypeId);
+            targetType, infoOut.structTypeName, targetTypeId);
         return true;
       }
       if (normalizedTargetBase == "map") {
@@ -572,7 +562,7 @@ inline bool populateBindingTypeInfoFromTypeText(
     }
     std::string columnarVectorStructPath;
     if (resolveSpecializedExperimentalSoaVectorStructPath(
-            targetType, columnarVectorStructPath, semanticProgram, targetTypeId)) {
+            targetType, columnarVectorStructPath, targetTypeId)) {
       infoOut.structTypeName = std::move(columnarVectorStructPath);
       infoOut.valueKind = LocalInfo::ValueKind::Unknown;
     }
@@ -627,16 +617,14 @@ inline bool populateBindingTypeInfoFromTypeText(
 inline bool populateBindingTypeInfoFromSemanticBindingFact(
     const Expr &expr,
     const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     StatementBindingTypeInfo &infoOut) {
-  if (semanticIndex == nullptr || expr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
   std::string bindingTypeText;
   if (!findHirBindingFactTypeText(expr, bindingTypeText) || bindingTypeText.empty() ||
       !populateBindingTypeInfoFromTypeText(
-          bindingTypeText, resolveDefinitionCall, infoOut, semanticProgram, InvalidTypeId)) {
+          bindingTypeText, resolveDefinitionCall, infoOut, InvalidTypeId)) {
     return false;
   }
 
@@ -645,22 +633,20 @@ inline bool populateBindingTypeInfoFromSemanticBindingFact(
     return true;
   }
   const std::string collectionFamily = resolveSemanticCollectionSpecializationText(
-      semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
+      collectionFact->collectionFamily, collectionFact->collectionFamilyId);
   if (collectionFamily != "map") {
     return true;
   }
-  infoOut.keyValueKeyKind = valueKindFromTypeName(
-      resolveSemanticCollectionSpecializationText(
-          semanticProgram, collectionFact->keyTypeText, collectionFact->keyTypeTextId));
-  infoOut.keyValueValueKind = valueKindFromTypeName(
-      resolveSemanticCollectionSpecializationText(
-          semanticProgram, collectionFact->valueTypeText, collectionFact->valueTypeTextId));
+  infoOut.keyValueKeyKind = valueKindFromTypeName(resolveSemanticCollectionSpecializationText(
+      collectionFact->keyTypeText, collectionFact->keyTypeTextId));
+  infoOut.keyValueValueKind = valueKindFromTypeName(resolveSemanticCollectionSpecializationText(
+      collectionFact->valueTypeText, collectionFact->valueTypeTextId));
   if (infoOut.valueKind == LocalInfo::ValueKind::Unknown) {
     infoOut.valueKind = infoOut.keyValueValueKind;
   }
   if (infoOut.structTypeName.empty()) {
     infoOut.structTypeName = resolveSemanticCollectionSpecializationText(
-        semanticProgram, collectionFact->structPath, collectionFact->structPathId);
+        collectionFact->structPath, collectionFact->structPathId);
   }
   return true;
 }
@@ -668,8 +654,6 @@ inline bool populateBindingTypeInfoFromSemanticBindingFact(
 inline bool populateBindingTypeInfoFromSemanticTryFact(
     const Expr &expr,
     const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     StatementBindingTypeInfo &infoOut) {
   // A try fact describes a `try` call itself. A field access on a `try` shares its source position,
   // so the position fallback below would hand the field the struct type of the payload.
@@ -677,16 +661,15 @@ inline bool populateBindingTypeInfoFromSemanticTryFact(
       !isSimpleCallName(expr, "try")) {
     return false;
   }
-  if (semanticIndex == nullptr || expr.semanticNodeId == 0) {
-    if (semanticProgram == nullptr || expr.sourceLine == 0 ||
-        expr.sourceColumn == 0) {
+  if (!hasHirPublishedFacts() || expr.semanticNodeId == 0) {
+    if (!hasHirPublishedFacts() || expr.sourceLine == 0 || expr.sourceColumn == 0) {
       return false;
     }
   }
   const auto *tryFact = expr.semanticNodeId != 0 ? findHirTryFact(expr) : nullptr;
-  if (tryFact == nullptr && semanticProgram != nullptr &&
-      expr.sourceLine != 0 && expr.sourceColumn != 0) {
-    for (const auto &candidate : semanticProgram->tryFacts) {
+  if (tryFact == nullptr && hasHirPublishedFacts() && expr.sourceLine != 0 &&
+      expr.sourceColumn != 0) {
+    for (const auto &candidate : hirTryFacts()) {
       if (candidate.sourceLine == expr.sourceLine &&
           candidate.sourceColumn == expr.sourceColumn) {
         tryFact = &candidate;
@@ -695,14 +678,11 @@ inline bool populateBindingTypeInfoFromSemanticTryFact(
     }
   }
   const std::string valueTypeText =
-      tryFact != nullptr
-          ? resolveSemanticTryValueTypeText(semanticProgram, *tryFact)
-          : std::string{};
+      tryFact != nullptr ? resolveSemanticTryValueTypeText(*tryFact) : std::string{};
   return tryFact != nullptr && !valueTypeText.empty() &&
          populateBindingTypeInfoFromTypeText(valueTypeText,
                                              resolveDefinitionCall,
                                              infoOut,
-                                             semanticProgram,
                                              tryFact->valueTypeIdTyped);
 }
 
@@ -710,12 +690,9 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
                               const LocalMap &localsIn,
                               const ExprLocalsValueKindFn &inferExprKind,
                               const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
-                              const SemanticProgram *semanticProgram,
-                              const SemanticProductIndex *semanticIndex,
                               StatementBindingTypeInfo &infoOut) {
   infoOut = {};
-  if (populateBindingTypeInfoFromSemanticBindingFact(
-          expr, resolveDefinitionCall, semanticProgram, semanticIndex, infoOut)) {
+  if (populateBindingTypeInfoFromSemanticBindingFact(expr, resolveDefinitionCall, infoOut)) {
     return true;
   }
   if (expr.kind() == Expr::Kind::Name) {
@@ -768,9 +745,9 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
     StatementBindingTypeInfo thenInfo;
     StatementBindingTypeInfo elseInfo;
     if (!inferExprBindingTypeInfo(
-            *thenValue, localsIn, inferExprKind, resolveDefinitionCall, semanticProgram, semanticIndex, thenInfo) ||
+            *thenValue, localsIn, inferExprKind, resolveDefinitionCall, thenInfo) ||
         !inferExprBindingTypeInfo(
-            *elseValue, localsIn, inferExprKind, resolveDefinitionCall, semanticProgram, semanticIndex, elseInfo)) {
+            *elseValue, localsIn, inferExprKind, resolveDefinitionCall, elseInfo)) {
       return false;
     }
     if (thenInfo.kind != elseInfo.kind) {
@@ -801,8 +778,7 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
     return false;
   }
 
-  if (populateBindingTypeInfoFromSemanticTryFact(
-          expr, resolveDefinitionCall, semanticProgram, semanticIndex, infoOut)) {
+  if (populateBindingTypeInfoFromSemanticTryFact(expr, resolveDefinitionCall, infoOut)) {
     return true;
   }
 
@@ -815,8 +791,10 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
       const std::string elementType = trimTemplateTypeText(expr.templateArgs().front());
       infoOut.valueKind = valueKindFromTypeName(elementType);
       if (collection == "soa") {
-        resolveSpecializedExperimentalSoaVectorStructPath(expr.name() + "<" + elementType + ">",
-                                                          infoOut.structTypeName);
+        withoutHirProduct([&]() {
+          return resolveSpecializedExperimentalSoaVectorStructPath(
+              expr.name() + "<" + elementType + ">", infoOut.structTypeName);
+        });
       } else {
         infoOut.structTypeName =
             infoOut.valueKind == LocalInfo::ValueKind::Unknown
@@ -843,8 +821,10 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
             transform.templateArgs.front() == "auto") {
           continue;
         }
-        return populateBindingTypeInfoFromTypeText(
-            transform.templateArgs.front(), resolveDefinitionCall, infoOut);
+        return withoutHirProduct([&]() {
+          return populateBindingTypeInfoFromTypeText(
+              transform.templateArgs.front(), restoringHirProduct(resolveDefinitionCall), infoOut);
+        });
       }
     }
   }
@@ -860,9 +840,7 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
                                       resolveDefinitionCall,
                                       noopLookupReturnInfo,
                                       inferExprKind,
-                                      resultInfo,
-                                      semanticProgram,
-                                      semanticIndex) &&
+                                      resultInfo) &&
       resultInfo.isResult) {
     infoOut.kind = LocalInfo::Kind::Value;
     infoOut.valueKind =

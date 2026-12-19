@@ -4,7 +4,7 @@
 #include <string>
 
 #include "calls/IrLowererCallHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSharedTypes.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
@@ -16,7 +16,6 @@ namespace primec::ir_lowerer {
 struct PackedResultPayloadServices {
   const std::string &functionName;
   std::string &error;
-  const SemanticProductTargetAdapter &semanticTargets;
   ExprStringFn resolveExprPath;
   std::function<const Definition *(const Expr &)> resolveDefinitionCall;
   ExprLocalsValueKindFn inferExprKind;

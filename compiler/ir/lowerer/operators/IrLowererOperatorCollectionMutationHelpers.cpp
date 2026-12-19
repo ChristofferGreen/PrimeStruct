@@ -10,7 +10,7 @@
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -62,7 +62,6 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
     }
     return emitStructCopyFromPtrs(destPtrLocal, srcPtrLocal, slotCount);
   };
-  const auto *semanticProductTargets = context.semanticProductTargets;
   const CLayoutSlotLayout cLayoutSlots = cLayoutSlotLayoutOfContext(context);
   auto &instructions = context.instructions;
   auto &error = context.error;
@@ -355,8 +354,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       }
       LocalInfo::ValueKind targetValueKind = it->second.valueKind;
       LocalInfo::ValueKind semanticValueKind = LocalInfo::ValueKind::Unknown;
-      if (inferSemanticMutationTargetValueKind(
-              target, context.semanticProductTargets, valueKindFromTypeName, semanticValueKind)) {
+      if (inferSemanticMutationTargetValueKind(target, valueKindFromTypeName, semanticValueKind)) {
         targetValueKind = semanticValueKind;
       }
       if (it->second.kind == LocalInfo::Kind::Reference) {
@@ -402,7 +400,7 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       const Expr &pointerExpr = target.args().front();
       LocalInfo::ValueKind semanticValueKind = LocalInfo::ValueKind::Unknown;
       if (inferSemanticMutationTargetValueKind(
-              pointerExpr, context.semanticProductTargets, valueKindFromTypeName, semanticValueKind)) {
+              pointerExpr, valueKindFromTypeName, semanticValueKind)) {
         valueKind = semanticValueKind;
       }
       if (valueKind == LocalInfo::ValueKind::Unknown || valueKind == LocalInfo::ValueKind::Bool ||
@@ -698,7 +696,6 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
       ArrayVectorAccessTargetInfo targetInfo;
       bool hasSemanticArrayVectorFact = false;
       if (!resolveSemanticArrayVectorTargetInfo(collectionTarget,
-                                                semanticProductTargets,
                                                 valueKindFromTypeName,
                                                 targetInfo,
                                                 hasSemanticArrayVectorFact)) {

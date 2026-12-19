@@ -10,7 +10,7 @@
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -20,7 +20,6 @@
 #include "bindings/IrLowererHirBindingFacts.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHirScope.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 
 namespace primec::ir_lowerer {
 

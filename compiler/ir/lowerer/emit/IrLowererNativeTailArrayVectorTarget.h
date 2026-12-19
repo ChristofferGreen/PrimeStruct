@@ -15,8 +15,6 @@ namespace primec::ir_lowerer {
 // queries and the definition resolver. Built once per lowering.
 struct NativeTailArrayVectorServices {
   TailDispatchContext &helpers;
-  const SemanticProgram *semanticProgram;
-  const SemanticProductIndex *semanticIndex;
   std::function<const Definition *(const Expr &)> resolveDefinitionCall;
   ResolveStructTypeNameFn resolveStructTypeName;
   ResolveStructSlotLayoutFn resolveStructSlotLayout;

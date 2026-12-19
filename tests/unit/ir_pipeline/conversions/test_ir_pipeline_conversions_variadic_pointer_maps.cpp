@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include <cstring>
 #include <string>
 #include <vector>
@@ -68,7 +69,13 @@ main() {
   primec::IrLowerer lowerer;
   primec::IrModule module;
   INFO(error);
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -135,7 +142,13 @@ main() {
   primec::IrLowerer lowerer;
   primec::IrModule module;
   INFO(error);
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   primec::Vm vm;

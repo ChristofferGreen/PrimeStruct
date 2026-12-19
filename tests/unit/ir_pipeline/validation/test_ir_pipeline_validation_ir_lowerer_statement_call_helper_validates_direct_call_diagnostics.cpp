@@ -162,11 +162,11 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
   primec::SemanticProgramDefinition semanticDef;
   semanticDef.fullPath = def.fullPath;
   semanticProgram.definitions.push_back(semanticDef);
-
   bool emittedInlineCall = false;
   bool requiredValue = true;
   std::vector<primec::IrInstruction> instructions;
   std::string error = "preserve me";
+  const HirCallTargetsScope hirScope66(semanticProgram);
   CHECK(primec::ir_lowerer::tryEmitDirectCallStatement(
             stmt,
             {},
@@ -191,8 +191,7 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
               return true;
             },
             instructions,
-            error,
-            &semanticProgram) == EmitResult::Emitted);
+            error) == EmitResult::Emitted);
   CHECK(error == "preserve me");
   CHECK(emittedInlineCall);
   CHECK_FALSE(requiredValue);
@@ -213,6 +212,7 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
   requiredValue = true;
   instructions.clear();
   error = "preserve me";
+  const HirCallTargetsScope hirScope65(semanticProgram);
   CHECK(primec::ir_lowerer::tryEmitDirectCallStatement(
             methodStmt,
             {},
@@ -237,8 +237,7 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
               return true;
             },
             instructions,
-            error,
-            &semanticProgram) == EmitResult::Emitted);
+            error) == EmitResult::Emitted);
   CHECK(error == "preserve me");
   CHECK(emittedInlineCall);
   CHECK_FALSE(requiredValue);

@@ -26,42 +26,11 @@ bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResol
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error) {
-  return buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-      stringTable,
-      function,
-      program,
-      nullptr,
-      entryDef,
-      entryPath,
-      defMap,
-      importAliases,
-      structNames,
-      structReserveHint,
-      enumerateStructLayoutFields,
-      out,
-      error);
-}
-
-bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    std::vector<std::string> &stringTable,
-    IrFunction &function,
-    const Program &program,
-    const SemanticProgram *semanticProgram,
-    const Definition &entryDef,
-    const std::string &entryPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error) {
   const bool hasMathImport = hasProgramMathImport(program.imports);
   return buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
       stringTable,
       function,
       program,
-      semanticProgram,
       entryDef,
       entryPath,
       defMap,
@@ -88,46 +57,13 @@ bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSe
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error) {
-  return buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-      stringTable,
-      function,
-      program,
-      nullptr,
-      entryDef,
-      entryPath,
-      defMap,
-      importAliases,
-      hasMathImport,
-      structNames,
-      structReserveHint,
-      enumerateStructLayoutFields,
-      out,
-      error);
-}
-
-bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    std::vector<std::string> &stringTable,
-    IrFunction &function,
-    const Program &program,
-    const SemanticProgram *semanticProgram,
-    const Definition &entryDef,
-    const std::string &entryPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    bool hasMathImport,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error) {
-  if (!analyzeEntryReturnTransforms(entryDef, semanticProgram, entryPath, out.entryReturnConfig, error)) {
+  if (!analyzeEntryReturnTransforms(entryDef, entryPath, out.entryReturnConfig, error)) {
     return false;
   }
   if (!buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
           stringTable,
           function,
           program,
-          semanticProgram,
           entryDef,
           out.entryReturnConfig.returnsVoid,
           defMap,
@@ -157,43 +93,10 @@ bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     RuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error) {
-  return buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-      stringTable,
-      function,
-      program,
-      nullptr,
-      entryDef,
-      definitionReturnsVoid,
-      defMap,
-      importAliases,
-      hasMathImport,
-      structNames,
-      structReserveHint,
-      enumerateStructLayoutFields,
-      out,
-      error);
-}
-
-bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    std::vector<std::string> &stringTable,
-    IrFunction &function,
-    const Program &program,
-    const SemanticProgram *semanticProgram,
-    const Definition &entryDef,
-    bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    bool hasMathImport,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    RuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error) {
   out.runtimeErrorAndStringLiteralSetup =
-      makeRuntimeErrorAndStringLiteralSetup(stringTable, function, error, semanticProgram);
+      makeRuntimeErrorAndStringLiteralSetup(stringTable, function, error);
   if (!buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
           program,
-          semanticProgram,
           entryDef,
           definitionReturnsVoid,
           defMap,
@@ -221,39 +124,11 @@ bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     EntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error) {
-  return buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(program,
-                                                                      nullptr,
-                                                                      entryDef,
-                                                                      definitionReturnsVoid,
-                                                                      defMap,
-                                                                      importAliases,
-                                                                      hasMathImport,
-                                                                      structNames,
-                                                                      structReserveHint,
-                                                                      enumerateStructLayoutFields,
-                                                                      out,
-                                                                      error);
-}
-
-bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    const Program &program,
-    const SemanticProgram *semanticProgram,
-    const Definition &entryDef,
-    bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    bool hasMathImport,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    EntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error) {
   if (!buildEntryCountCallOnErrorSetup(program,
                                         entryDef,
                                         definitionReturnsVoid,
                                         defMap,
                                         importAliases,
-                                        semanticProgram,
                                         out.entryCountCallOnErrorSetup,
                                         error)) {
     return false;

@@ -1,10 +1,8 @@
 #include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
-#include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHirBindingTypes.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
@@ -46,46 +44,38 @@ LocalInfo::ValueKind semanticElementKindFromCollectionTypeText(
 }
 
 LocalInfo::ValueKind semanticElementKindFromCollectionFact(
-    const SemanticProgram *semanticProgram,
     const SemanticProgramCollectionSpecialization &fact,
     bool bufferOnly) {
   const std::string family = normalizeCollectionBindingTypeName(
-      resolveSemanticProductTypeText(
-          semanticProgram, fact.collectionFamily, fact.collectionFamilyId));
+      resolveHirTypeText(fact.collectionFamily, fact.collectionFamilyId));
   if (family == "Buffer") {
-    return valueKindFromTypeName(resolveSemanticProductTypeText(
-        semanticProgram, fact.elementTypeText, fact.elementTypeTextId));
+    return valueKindFromTypeName(resolveHirTypeText(fact.elementTypeText, fact.elementTypeTextId));
   }
   if (bufferOnly) {
     return LocalInfo::ValueKind::Unknown;
   }
   if (family == "array" || family == "vector" || family == "soa") {
-    return valueKindFromTypeName(resolveSemanticProductTypeText(
-        semanticProgram, fact.elementTypeText, fact.elementTypeTextId));
+    return valueKindFromTypeName(resolveHirTypeText(fact.elementTypeText, fact.elementTypeTextId));
   }
   if (family == "map") {
-    return valueKindFromTypeName(resolveSemanticProductTypeText(
-        semanticProgram, fact.valueTypeText, fact.valueTypeTextId));
+    return valueKindFromTypeName(resolveHirTypeText(fact.valueTypeText, fact.valueTypeTextId));
   }
   return LocalInfo::ValueKind::Unknown;
 }
 
 bool inferSemanticElementKindForName(
     const Expr &expr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     bool bufferOnly,
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Name || semanticProgram == nullptr || semanticIndex == nullptr ||
+  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       expr.semanticNodeId == 0) {
     return false;
   }
   if (const SemanticProgramCollectionSpecialization *collectionFact =
           findHirCollectionSpecialization(expr);
       collectionFact != nullptr) {
-    kindOut = semanticElementKindFromCollectionFact(
-        semanticProgram, *collectionFact, bufferOnly);
+    kindOut = semanticElementKindFromCollectionFact(*collectionFact, bufferOnly);
     return true;
   }
   if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
@@ -94,11 +84,9 @@ bool inferSemanticElementKindForName(
     return true;
   }
   if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr); queryFact != nullptr) {
-    std::string typeText = resolveSemanticProductTypeText(
-        semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+    std::string typeText = resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeText.empty()) {
-      typeText = resolveSemanticProductTypeText(
-          semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      typeText = resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
     }
     kindOut = semanticElementKindFromCollectionTypeText(typeText, bufferOnly);
     return true;
@@ -141,8 +129,6 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
   const auto resolveStructArrayInfoFromPath = input.resolveStructArrayInfoFromPath;
   const auto isArrayCountCall = input.isArrayCountCall;
   const auto isStringCountCall = input.isStringCountCall;
-  const auto *semanticProgram = stateInOut.semanticProgram;
-  const auto *semanticIndex = stateInOut.semanticIndex;
   auto isZeroFieldStructDef = [](const Definition &def) -> bool {
     if (!isStructDefinition(def)) {
       return false;
@@ -168,8 +154,7 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
   stateInOut.inferBufferElementKind = [&stateInOut](const Expr &expr,
                                                     const LocalMap &localsIn) -> LocalInfo::ValueKind {
     LocalInfo::ValueKind semanticKind = LocalInfo::ValueKind::Unknown;
-    if (inferSemanticElementKindForName(
-            expr, stateInOut.semanticProgram, stateInOut.semanticIndex, true, semanticKind)) {
+    if (inferSemanticElementKindForName(expr, true, semanticKind)) {
       return semanticKind;
     }
     return inferBufferElementValueKind(
@@ -180,19 +165,16 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
         });
   };
 
-  stateInOut.inferArrayElementKind = [defMap,
-                                      resolveExprPath,
-                                      resolveStructArrayInfoFromPath,
-                                      isArrayCountCall,
-                                      isStringCountCall,
-                                      isZeroFieldStructDef,
-                                      semanticProgram,
-                                      semanticIndex,
-                                      &stateInOut](const Expr &expr,
-                                                   const LocalMap &localsIn) -> LocalInfo::ValueKind {
+  stateInOut.inferArrayElementKind =
+      [defMap,
+       resolveExprPath,
+       resolveStructArrayInfoFromPath,
+       isArrayCountCall,
+       isStringCountCall,
+       isZeroFieldStructDef,
+       &stateInOut](const Expr &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
     LocalInfo::ValueKind semanticKind = LocalInfo::ValueKind::Unknown;
-    if (inferSemanticElementKindForName(
-            expr, semanticProgram, semanticIndex, false, semanticKind)) {
+    if (inferSemanticElementKindForName(expr, false, semanticKind)) {
       return semanticKind;
     }
     return inferArrayElementValueKind(

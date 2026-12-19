@@ -17,7 +17,6 @@
 
 namespace primec::ir_lowerer {
 
-struct SemanticProductIndex;
 struct StructSlotLayoutInfo;
 
 enum class BufferStoreStatementEmitResult {
@@ -44,16 +43,14 @@ enum class EntryCallableExecutionResult {
   Error,
 };
 
-BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
-    const Expr &stmt,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const ExprLocalsPredicateFn &emitExpr,
-    const Int32ProviderFn &allocTempLocal,
-    std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+BufferStoreStatementEmitResult
+tryEmitBufferStoreStatement(const Expr &stmt,
+                            const LocalMap &localsIn,
+                            const ExprLocalsValueKindFn &inferExprKind,
+                            const ExprLocalsPredicateFn &emitExpr,
+                            const Int32ProviderFn &allocTempLocal,
+                            std::vector<IrInstruction> &instructions,
+                            std::string &error);
 DispatchStatementEmitResult tryEmitDispatchStatement(
     const Expr &stmt,
     const LocalMap &localsIn,
@@ -62,11 +59,10 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &emitExpr,
     const Int32ProviderFn &allocTempLocal,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+    std::string &error);
 DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const Expr &stmt,
     const LocalMap &localsIn,
@@ -74,15 +70,15 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     const ActionFn &emitArrayIndexOutOfBounds,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+    std::string &error);
 DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const Expr &stmt,
     const LocalMap &localsIn,
@@ -90,14 +86,14 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+    std::string &error);
 AssignOrExprStatementEmitResult emitAssignOrExprStatementWithPop(
     const Expr &stmt,
     const LocalMap &localsIn,

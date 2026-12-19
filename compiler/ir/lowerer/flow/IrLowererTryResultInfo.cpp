@@ -38,10 +38,8 @@ public:
   }
 
   auto resolveSemanticTryProductTypeText(const std::string &typeText, SymbolId typeTextId) {
-    const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-    if (semanticTargets.semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-      std::string resolvedTypeText = std::string(
-          semanticProgramResolveCallTargetString(*semanticTargets.semanticProgram, typeTextId));
+    if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+      std::string resolvedTypeText = std::string(hirString(typeTextId));
       if (!resolvedTypeText.empty()) {
         return trimTemplateTypeText(resolvedTypeText);
       }
@@ -104,8 +102,7 @@ public:
     return true;
   }
   auto applySemanticOperandResultType(const Expr &operandExpr, ResultExprInfo &resultInfoOut) {
-    if (!callResolutionAdapters.semanticProductTargets.hasSemanticProduct ||
-        operandExpr.semanticNodeId == 0) {
+    if (!hasHirPublishedFacts() || operandExpr.semanticNodeId == 0) {
       return false;
     }
     const auto *queryFact = findHirQueryFact(operandExpr);
@@ -439,8 +436,7 @@ public:
   }
 
   bool run() {
-    if (callResolutionAdapters.semanticProductTargets.hasSemanticProduct &&
-        expr.semanticNodeId != 0) {
+    if (hasHirPublishedFacts() && expr.semanticNodeId != 0) {
       const auto *tryFact = findHirTryFact(expr);
       if (tryFact != nullptr) {
         resultInfo.isResult = true;
@@ -472,8 +468,6 @@ public:
                 return inferExprKind(valueExpr, valueLocals);
               },
               resultInfo,
-              callResolutionAdapters.semanticProgram,
-              &callResolutionAdapters.semanticProductTargets.semanticIndex,
               &error)) ||
          !resultInfo.isResult) &&
         !resolveResultFieldInfo(expr.args().front(), resultInfo)) {

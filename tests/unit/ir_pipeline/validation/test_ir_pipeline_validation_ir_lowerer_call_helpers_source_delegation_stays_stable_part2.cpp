@@ -462,6 +462,7 @@ TEST_CASE("ir lowerer statement binding helper consumes semantic-product index d
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
   const HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope16(semanticProgram);
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
           bindingExpr,
@@ -474,9 +475,7 @@ TEST_CASE("ir lowerer statement binding helper consumes semantic-product index d
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          {},
-          &semanticProgram,
-          &semanticIndex);
+          {});
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(info.keyValueKeyKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
@@ -523,6 +522,7 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic initializer bind
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
   const HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope17(semanticProgram);
   const primec::ir_lowerer::StatementBindingTypeInfo info =
       primec::ir_lowerer::inferStatementBindingTypeInfo(
           bindingExpr,
@@ -535,9 +535,7 @@ TEST_CASE("ir lowerer statement binding helper prefers semantic initializer bind
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          {},
-          &semanticProgram,
-          &semanticIndex);
+          {});
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(info.keyValueKeyKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
@@ -1419,12 +1417,10 @@ TEST_CASE("ir lowerer call helpers keep lowered collection helper paths reachabl
       81, semanticProgram.directCallTargets.front().resolvedPathId);
   semanticProgram.publishedRoutingLookups.directCallStdlibSurfaceIdsByExpr.insert_or_assign(
       81, primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_helpers")->id);
+  const HirCallTargetsScope hirScope18(semanticProgram);
 
   const auto resolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(
-          defMap,
-          importAliases,
-          &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   primec::Expr callExpr;
   callExpr.setKind(primec::Expr::Kind::Call);
@@ -1475,9 +1471,9 @@ TEST_CASE("ir lowerer call helpers classify lowered map helper overloads through
   keyArg.setName("key");
   callExpr.mutableArgs().push_back(mapArg);
   callExpr.mutableArgs().push_back(keyArg);
+  const HirCallTargetsScope hirScope19(semanticProgram);
 
-  CHECK(primec::ir_lowerer::resolveDefinitionCall(
-            callExpr, defMap, resolveExprPath, &semanticProgram) ==
+  CHECK(primec::ir_lowerer::resolveDefinitionCall(callExpr, defMap, resolveExprPath) ==
         &loweredMapContainsOverloadDef);
 }
 
@@ -1686,11 +1682,9 @@ TEST_CASE("ir lowerer call helpers keep semantic direct-call targets authoritati
       42, primec::semanticProgramInternCallTargetString(semanticProgram, "/multiply"));
 
   const HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope20(semanticProgram);
   const auto resolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(
-          defMap,
-          importAliases,
-          &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   primec::Expr rewrittenExpr;
   rewrittenExpr.setKind(primec::Expr::Kind::Call);

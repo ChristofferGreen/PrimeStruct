@@ -5,7 +5,7 @@
 #include "statements/IrLowererReturnShapes.h"
 #include "statements/IrLowererReturnStatementPrep.h"
 #include "collections/IrLowererReturnedArray.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeText.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include "statements/IrLowererStatementCallHelpers.h"

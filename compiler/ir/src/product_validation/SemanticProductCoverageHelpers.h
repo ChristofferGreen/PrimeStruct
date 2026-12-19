@@ -3,10 +3,10 @@
 // Helpers of the semantic-product coverage checks of IrLowererSemanticProductCoverage.cpp.
 #include "core/IrLowererSemanticTypeRef.h"
 #include "collections/IrLowererCollectionTypeNames.h"
-#include "core/IrLowererSemanticProductCoverage.h"
+#include "SemanticProductCoverage.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "SemanticProductFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -186,17 +186,14 @@ inline bool extractExpectedArrayExtent(std::string typeText,
 
   std::string base;
   std::string argText;
-  if (!splitSemanticTypeRef(semanticProgram, typeId, typeText, base, argText)) {
+  if (!splitSemanticTypeRef(typeId, typeText, base, argText)) {
     return false;
   }
   base = normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
   argText = trimTemplateTypeText(argText);
   if (base == "Reference") {
-    return extractExpectedArrayExtent(argText,
-                                      out,
-                                      true,
-                                      semanticProgram,
-                                      semanticTypeRefArgId(semanticProgram, typeId, typeText, 0));
+    return extractExpectedArrayExtent(
+        argText, out, true, semanticProgram, semanticTypeRefArgId(typeId, typeText, 0));
   }
   if (base != "array") {
     return false;

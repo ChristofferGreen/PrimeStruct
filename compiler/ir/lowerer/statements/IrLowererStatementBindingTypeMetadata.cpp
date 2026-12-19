@@ -7,7 +7,7 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -226,12 +226,11 @@ bool extractArgsPackElementTypeText(const Expr &expr, std::string &typeTextOut) 
 
 bool extractArgsPackElementTypeTextFromTypeText(const std::string &typeText,
                                                 std::string &typeTextOut,
-                                                const SemanticProgram *semanticProgram,
                                                 TypeId typeId) {
   typeTextOut.clear();
   std::string base;
   std::string arg;
-  if (!splitSemanticTypeRef(semanticProgram, typeId, trimTemplateTypeText(typeText), base, arg)) {
+  if (!splitSemanticTypeRef(typeId, trimTemplateTypeText(typeText), base, arg)) {
     return false;
   }
   if (normalizeCollectionBindingTypeName(trimTemplateTypeText(base)) != "array") {
@@ -254,12 +253,11 @@ bool inferCallParameterDefaultResultInfo(
     const Expr &expr,
     const LocalMap &localsForKindInference,
     const ExprLocalsValueKindFn &inferExprKind,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    ResultExprInfo &infoOut,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    ResultExprInfo &infoOut) {
   const auto resolveMethodCall = resolveMethodCallDefinition
                                      ? resolveMethodCallDefinition
                                      : [](const Expr &, const LocalMap &) -> const Definition * { return nullptr; };
@@ -273,15 +271,14 @@ bool inferCallParameterDefaultResultInfo(
       resolveMethodCall,
       resolveDefinition,
       lookupReturnInfo,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) { return inferExprKind(valueExpr, valueLocals); },
-      infoOut,
-      semanticProgram,
-      semanticIndex);
+      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        return inferExprKind(valueExpr, valueLocals);
+      },
+      infoOut);
 }
 
 void applyArgsPackElementMetadata(const std::string &typeText,
                                   LocalInfo &infoOut,
-                                  const SemanticProgram *semanticProgram,
                                   TypeId typeId) {
   if (applyErrorTypeMetadata(typeText, infoOut)) {
     return;
@@ -329,7 +326,7 @@ void applyArgsPackElementMetadata(const std::string &typeText,
 
   std::string base;
   std::string arg;
-  if (!splitSemanticTypeRef(semanticProgram, typeId, typeText, base, arg)) {
+  if (!splitSemanticTypeRef(typeId, typeText, base, arg)) {
     return;
   }
   base = normalizeCollectionBindingTypeName(base);
@@ -388,8 +385,10 @@ void applyArgsPackElementMetadata(const std::string &typeText,
       infoOut.pointerToVector = true;
       infoOut.isSoaVector = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(pointerArg));
-      resolveSpecializedExperimentalSoaVectorStructPath(pointerTargetType,
-                                                       infoOut.structTypeName);
+      withoutHirProduct([&]() {
+        return resolveSpecializedExperimentalSoaVectorStructPath(pointerTargetType,
+                                                                 infoOut.structTypeName);
+      });
       return;
     }
     if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "map") {
@@ -544,8 +543,10 @@ void applyArgsPackElementMetadata(const std::string &typeText,
       infoOut.referenceToVector = true;
       infoOut.isSoaVector = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(refArg));
-      resolveSpecializedExperimentalSoaVectorStructPath(refTargetType,
-                                                       infoOut.structTypeName);
+      withoutHirProduct([&]() {
+        return resolveSpecializedExperimentalSoaVectorStructPath(refTargetType,
+                                                                 infoOut.structTypeName);
+      });
       return;
     }
     if (refBase == "map") {
@@ -587,7 +588,9 @@ void applyArgsPackElementMetadata(const std::string &typeText,
     infoOut.argsPackElementKind = LocalInfo::Kind::Vector;
     infoOut.isSoaVector = true;
     infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(arg));
-    resolveSpecializedExperimentalSoaVectorStructPath(typeText, infoOut.structTypeName);
+    withoutHirProduct([&]() {
+      return resolveSpecializedExperimentalSoaVectorStructPath(typeText, infoOut.structTypeName);
+    });
     return;
   }
   if (base == "map") {
@@ -607,7 +610,6 @@ void applyArgsPackElementStructMetadata(const Expr &param,
                                         const ExprLocalInfoVisitorFn &applyStructArrayInfo,
                                         const ExprLocalInfoVisitorFn &applyStructValueInfo,
                                         LocalInfo &infoOut,
-                                        const SemanticProgram *semanticProgram,
                                         TypeId elementTypeId) {
   if (elementTypeText.empty() || !infoOut.structTypeName.empty()) {
     return;
@@ -622,8 +624,7 @@ void applyArgsPackElementStructMetadata(const Expr &param,
   const std::string structElementTypeText = [&]() {
     std::string wrappedBase;
     std::string wrappedArg;
-    if (!splitSemanticTypeRef(
-            semanticProgram, elementTypeId, elementTypeText, wrappedBase, wrappedArg)) {
+    if (!splitSemanticTypeRef(elementTypeId, elementTypeText, wrappedBase, wrappedArg)) {
       return trimTemplateTypeText(elementTypeText);
     }
     wrappedBase = trimTemplateTypeText(wrappedBase);
@@ -633,8 +634,7 @@ void applyArgsPackElementStructMetadata(const Expr &param,
     unwrappedPointerLikeElementType = true;
     return unwrapTopLevelUninitializedTypeText(trimTemplateTypeText(wrappedArg));
   }();
-  if (splitSemanticTypeRef(semanticProgram,
-                           unwrappedPointerLikeElementType ? InvalidTypeId : elementTypeId,
+  if (splitSemanticTypeRef(unwrappedPointerLikeElementType ? InvalidTypeId : elementTypeId,
                            structElementTypeText,
                            base,
                            arg)) {
@@ -675,8 +675,10 @@ void applyArgsPackElementStructMetadata(const Expr &param,
   }
 
   std::string specializedExperimentalSoaVectorStruct;
-  if (resolveSpecializedExperimentalSoaVectorStructPath(
-          elementTypeText, specializedExperimentalSoaVectorStruct)) {
+  if (withoutHirProduct([&]() {
+        return resolveSpecializedExperimentalSoaVectorStructPath(
+            elementTypeText, specializedExperimentalSoaVectorStruct);
+      })) {
     infoOut.structTypeName = specializedExperimentalSoaVectorStruct;
   }
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tests/support/HirForLowering.h"
 #include <atomic>
 #include <chrono>
 #include <cctype>
@@ -286,7 +287,13 @@ inline bool parseValidateAndLower(const std::string &source,
   }
 
   primec::IrLowerer lowerer;
-  return lowerer.lower(program, &semanticProgram, "/main", defaultEffects, entryDefaultEffects, module, error);
+  return lowerer.lower(program,
+                       primec::testing::hirForLowering(program, semanticProgram),
+                       "/main",
+                       defaultEffects,
+                       entryDefaultEffects,
+                       module,
+                       error);
 }
 
 inline bool parseValidateAndLower(const std::string &source,

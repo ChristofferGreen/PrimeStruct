@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
@@ -116,8 +117,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query fa
   HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope36(semanticProgram);
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
@@ -208,11 +208,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File con
     return tryExpr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -455,11 +452,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try oper
     return expr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -697,11 +691,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try file
     return expr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -942,11 +933,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic field re
     return expr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -1100,11 +1088,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic take and
     return expr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -1226,8 +1211,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic Result.o
   const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope37(semanticProgram);
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
@@ -1292,8 +1276,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup does not infer missing
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope38(semanticProgram);
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
@@ -1440,11 +1423,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic FileErro
     return whyExpr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -1539,8 +1519,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup reads a field of a str
   const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope39(semanticProgram);
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
       {

@@ -11,7 +11,7 @@
 
 #include "core/IrLowererHelpers.h"
 #include "inline/IrLowererInlineNativeCallDispatchFileLocal.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -48,18 +48,14 @@ const InlineCallDispatcher::Rule InlineCallDispatcher::Rules[] = {
 InlineCallDispatcher::InlineCallDispatcher(const Expr &exprIn,
                                            const LocalMap &localsInIn,
                                            const InlineDispatchServices &services,
-                                           std::string &errorIn,
-                                           const SemanticProgram *semanticProgramIn,
-                                           const SemanticProductIndex *semanticIndexPtrIn)
+                                           std::string &errorIn)
     : expr(exprIn), localsIn(localsInIn), isArrayCountCallFn(services.isArrayCountCallFn),
       isStringCountCallFn(services.isStringCountCallFn),
       isVectorCapacityCallFn(services.isVectorCapacityCallFn),
       resolveMethodCallDefinitionFn(services.resolveMethodCallDefinitionFn),
       resolveDefinitionCallFnIn(services.resolveDefinitionCallFnIn),
       emitInlineDefinitionCallFn(services.emitInlineDefinitionCallFn),
-      inferExprKind(services.inferExprKind), error(errorIn), semanticProgram(semanticProgramIn),
-      semanticIndexPtr(semanticIndexPtrIn),
-      targets(localsInIn, semanticProgramIn, semanticIndexPtrIn) {
+      inferExprKind(services.inferExprKind), error(errorIn), targets(localsInIn) {
 }
 
 InlineCallDispatchResult InlineCallDispatcher::dispatch() {
@@ -93,7 +89,7 @@ bool InlineCallDispatcher::isStringReceiverBareAccessCall(const Expr &callExpr) 
     return true;
   }
   const SemanticStringAccessTargetKind semanticKind =
-      classifyAccessTargetSemanticStringKind(receiver, semanticProgram, semanticIndexPtr);
+      classifyAccessTargetSemanticStringKind(receiver);
   if (semanticKind != SemanticStringAccessTargetKind::Unknown) {
     return semanticKind == SemanticStringAccessTargetKind::String;
   }
@@ -202,8 +198,7 @@ bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const Expr &receiverEx
   if (semanticFact == InlineCollectionAccessTargetFact::NonCollectionAccess) {
     return false;
   }
-  const auto arrayVectorTargetInfo = resolveArrayVectorAccessTargetInfo(
-      receiverExpr, localsIn, {}, semanticProgram, semanticIndexPtr);
+  const auto arrayVectorTargetInfo = resolveArrayVectorAccessTargetInfo(receiverExpr, localsIn, {});
   if (arrayVectorTargetInfo.isArrayOrVectorTarget) {
     return true;
   }
@@ -230,8 +225,8 @@ const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const Expr &ca
       isInternalSoaMetadataHelperPath(callee->fullPath)) {
     return static_cast<const Definition *>(nullptr);
   }
-  if (callee == nullptr && callExpr.isMethodCall && semanticProgram != nullptr) {
-    const std::string semanticTarget = findSemanticProductMethodCallTarget(callExpr);
+  if (callee == nullptr && callExpr.isMethodCall && hasHirPublishedFacts()) {
+    const std::string semanticTarget = findHirMethodCallTarget(callExpr);
     if (semanticTarget == collection_helpers::kRootedStringCount) {
       Expr directCall = callExpr;
       directCall.isMethodCall = false;
@@ -247,8 +242,8 @@ const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const Expr &ca
 
 std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMethod() {
   const bool isSemanticStringCountMethod =
-      expr.isMethodCall && expr.args().size() == 1 && semanticProgram != nullptr &&
-      findSemanticProductMethodCallTarget(expr) == collection_helpers::kRootedStringCount;
+      expr.isMethodCall && expr.args().size() == 1 && hasHirPublishedFacts() &&
+      findHirMethodCallTarget(expr) == collection_helpers::kRootedStringCount;
   if (expr.isMethodCall && expr.args().size() == 1 &&
       (isStringCountCallFn(expr, localsIn) || isSemanticStringCountMethod)) {
     const Definition *stringCountCallee = resolveMethodCallDefinitionFn(expr, localsIn);
@@ -291,8 +286,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleArgsPackAccess
   }
   std::string accessName;
   if (getBuiltinArrayAccessName(expr, accessName) && expr.args().size() == 2) {
-    const auto targetInfo = resolveArrayVectorAccessTargetInfo(
-        expr.args().front(), localsIn, {}, semanticProgram, semanticIndexPtr);
+    const auto targetInfo = resolveArrayVectorAccessTargetInfo(expr.args().front(), localsIn, {});
     if (targetInfo.isArgsPackTarget) {
       return InlineCallDispatchResult::NotHandled;
     }
@@ -319,8 +313,8 @@ InlineCallDispatchResult InlineCallDispatcher::emitWithCountFallbacks() {
 InlineCallDispatchResult
 InlineCallDispatcher::requireLoweredMethodTarget(InlineCallDispatchResult inlineResult) {
   if (inlineResult == InlineCallDispatchResult::NotHandled && expr.isMethodCall &&
-      semanticProgram != nullptr) {
-    const std::string semanticTarget = findSemanticProductMethodCallTarget(expr);
+      hasHirPublishedFacts()) {
+    const std::string semanticTarget = findHirMethodCallTarget(expr);
     if (!semanticTarget.empty()) {
       if (isBuiltinClassifiedMethodCallTarget(semanticTarget, expr)) {
         return inlineResult;

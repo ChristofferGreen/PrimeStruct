@@ -14,7 +14,7 @@
 #include "core/IrLowererSharedTypes.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -35,35 +35,12 @@ bool isEntryArgsName(const Expr &expr, const LocalMap &localsIn, bool hasEntryAr
   return localsIn.count(entryArgsName) == 0;
 }
 
-bool isArrayCountCall(const Expr &expr, const LocalMap &localsIn, bool hasEntryArgs, const std::string &entryArgsName) {
-  return isArrayCountCall(expr, localsIn, hasEntryArgs, entryArgsName, nullptr, nullptr);
-}
-
 bool isArrayCountCall(const Expr &expr,
                       const LocalMap &localsIn,
                       bool hasEntryArgs,
-                      const std::string &entryArgsName,
-                      const SemanticProgram *semanticProgram) {
-  const auto semanticIndexHolder = acquireSemanticProductIndex(semanticProgram);
-  const SemanticProductIndex &semanticIndex = *semanticIndexHolder;
-  return isArrayCountCall(expr,
-                          localsIn,
-                          hasEntryArgs,
-                          entryArgsName,
-                          semanticProgram,
-                          semanticProgram == nullptr ? nullptr : &semanticIndex);
-}
-
-bool isArrayCountCall(const Expr &expr,
-                      const LocalMap &localsIn,
-                      bool hasEntryArgs,
-                      const std::string &entryArgsName,
-                      const SemanticProgram *semanticProgram,
-                      const SemanticProductIndex *semanticIndex) {
-  const bool isSemanticVectorCountBridge =
-      isSemanticVectorCountBridgeCall(expr, semanticProgram);
-  const bool isSemanticArrayCountMethod =
-      isSemanticArrayCountMethodTarget(expr, semanticProgram);
+                      const std::string &entryArgsName) {
+  const bool isSemanticVectorCountBridge = isSemanticVectorCountBridgeCall(expr);
+  const bool isSemanticArrayCountMethod = isSemanticArrayCountMethodTarget(expr);
   if (!(count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
         isSemanticVectorCountBridge || isSemanticArrayCountMethod) ||
       expr.args().size() != 1) {
@@ -84,10 +61,9 @@ bool isArrayCountCall(const Expr &expr,
     return false;
   }
   SemanticCountTargetInfo semanticTargetInfo;
-  const bool hasSemanticTargetInfo =
-      semanticProgram != nullptr &&
-      semanticIndex != nullptr && target.semanticNodeId != 0 &&
-      classifySemanticCountTarget(target, semanticProgram, semanticIndex, semanticTargetInfo);
+  const bool hasSemanticTargetInfo = hasHirPublishedFacts() && hasHirPublishedFacts() &&
+                                     target.semanticNodeId != 0 &&
+                                     classifySemanticCountTarget(target, semanticTargetInfo);
   const std::string scopedExprPath = resolveScopedCallPath(expr);
   const bool isBareSimpleVectorCountCall = expr.kind() == Expr::Kind::Call && !expr.isMethodCall &&
                                            expr.namespacePrefix().empty() &&
@@ -107,7 +83,7 @@ bool isArrayCountCall(const Expr &expr,
     return semanticTargetInfo.isCollection;
   }
   const SemanticDereferencedCountTargetResolution dereferencedTargetResolution =
-      classifySemanticDereferencedCountTarget(target, semanticProgram, semanticIndex);
+      classifySemanticDereferencedCountTarget(target);
   if (dereferencedTargetResolution ==
       SemanticDereferencedCountTargetResolution::Collection) {
     return true;
@@ -154,7 +130,7 @@ bool isArrayCountCall(const Expr &expr,
     std::string accessName;
     if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2 &&
         target.args().front().kind() == Expr::Kind::Name) {
-      const bool hasSemanticIndexAvailable = semanticProgram != nullptr && semanticIndex != nullptr;
+      const bool hasSemanticIndexAvailable = hasHirPublishedFacts() && hasHirPublishedFacts();
       auto localIt = localsIn.find(target.args().front().name());
       if (!hasSemanticIndexAvailable && localIt != localsIn.end() && localIt->second.isArgsPack) {
         const LocalInfo &info = localIt->second;
@@ -193,13 +169,6 @@ bool isArrayCountCall(const Expr &expr,
 }
 
 bool isVectorCapacityCall(const Expr &expr, const LocalMap &localsIn) {
-  return isVectorCapacityCall(expr, localsIn, nullptr, nullptr);
-}
-
-bool isVectorCapacityCall(const Expr &expr,
-                          const LocalMap &localsIn,
-                          const SemanticProgram *semanticProgram,
-                          const SemanticProductIndex *semanticIndex) {
   if (!count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "capacity") ||
       expr.args().size() != 1) {
     return false;
@@ -237,8 +206,6 @@ bool isVectorCapacityCall(const Expr &expr,
   const auto isSemanticVectorCapacityTarget = [&](const Expr &candidate) {
     SemanticCountTargetInfo semanticInfo;
     if (!classifySemanticCountTarget(candidate,
-                                     semanticProgram,
-                                     semanticIndex,
                                      semanticInfo)) {
       return false;
     }
@@ -247,8 +214,6 @@ bool isVectorCapacityCall(const Expr &expr,
   const auto hasSemanticCapacityTargetFact = [&](const Expr &candidate) {
     SemanticCountTargetInfo semanticInfo;
     return classifySemanticCountTarget(candidate,
-                                       semanticProgram,
-                                       semanticIndex,
                                        semanticInfo);
   };
 
@@ -258,8 +223,7 @@ bool isVectorCapacityCall(const Expr &expr,
            isSupportedVectorTarget(it->second, false);
   }
   if (target.kind() == Expr::Kind::Call) {
-    if (hasPublishedSemanticCountTargetFact(target, semanticIndex) &&
-        hasSemanticCapacityTargetFact(target)) {
+    if (hasPublishedSemanticCountTargetFact(target) && hasSemanticCapacityTargetFact(target)) {
       return isSemanticVectorCapacityTarget(target);
     }
     if (isSimpleCallName(target, "dereference") && target.args().size() == 1) {
@@ -300,24 +264,6 @@ bool isVectorCapacityCall(const Expr &expr,
 }
 
 bool isStringCountCall(const Expr &expr, const LocalMap &localsIn) {
-  return isStringCountCall(expr, localsIn, nullptr, nullptr);
-}
-
-bool isStringCountCall(const Expr &expr,
-                       const LocalMap &localsIn,
-                       const SemanticProgram *semanticProgram) {
-  const auto semanticIndexHolder = acquireSemanticProductIndex(semanticProgram);
-  const SemanticProductIndex &semanticIndex = *semanticIndexHolder;
-  return isStringCountCall(expr,
-                           localsIn,
-                           semanticProgram,
-                           semanticProgram == nullptr ? nullptr : &semanticIndex);
-}
-
-bool isStringCountCall(const Expr &expr,
-                       const LocalMap &localsIn,
-                       const SemanticProgram *semanticProgram,
-                       const SemanticProductIndex *semanticIndex) {
   if (!count_access_detail::isUnqualifiedCollectionBuiltinName(expr, "count") ||
       expr.args().size() != 1) {
     return false;
@@ -333,10 +279,9 @@ bool isStringCountCall(const Expr &expr,
     return true;
   }
   if (target.kind() == Expr::Kind::Name) {
-    if (semanticProgram != nullptr && semanticIndex != nullptr &&
-        target.semanticNodeId != 0) {
+    if (hasHirPublishedFacts() && hasHirPublishedFacts() && target.semanticNodeId != 0) {
       SemanticCountTargetInfo semanticInfo;
-      if (classifySemanticCountTarget(target, semanticProgram, semanticIndex, semanticInfo)) {
+      if (classifySemanticCountTarget(target, semanticInfo)) {
         return semanticInfo.isString;
       }
     }

@@ -8,7 +8,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
@@ -22,8 +21,6 @@ std::optional<bool> tryEmitSoaCountRule(const Expr &inlineDispatchExpr,
                                         const LocalMap &localsIn,
                                         const EmitTailRuleContext &ctx) {
   [[maybe_unused]] auto &tailDispatchHelpers = ctx.helpers;
-  [[maybe_unused]] const SemanticProgram *semanticProgram = ctx.semanticProgram;
-  [[maybe_unused]] const SemanticProductIndex *tailDispatchSemanticIndexPtr = ctx.semanticIndex;
   [[maybe_unused]] IrFunction &function = ctx.function;
   [[maybe_unused]] std::string &error = ctx.error;
   [[maybe_unused]] const auto &defMap = ctx.defMap;
@@ -53,7 +50,7 @@ std::optional<bool> tryEmitSoaCountRule(const Expr &inlineDispatchExpr,
   if (!inlineDispatchExpr.isMethodCall && inlineDispatchExpr.args().size() == 1 &&
       !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaCount) &&
       (inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaCount ||
-       findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
+       findHirDirectCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaCount)) {
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
@@ -72,7 +69,7 @@ std::optional<bool> tryEmitSoaCountRule(const Expr &inlineDispatchExpr,
       !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaCount) &&
       (inlineDispatchRawPath == "count" ||
        inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaCount ||
-       findSemanticProductMethodCallTarget(inlineDispatchExpr) ==
+       findHirMethodCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaCount)) {
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
@@ -90,8 +87,6 @@ std::optional<bool> tryEmitSoaElementRule(const Expr &inlineDispatchExpr,
                                           const LocalMap &localsIn,
                                           const EmitTailRuleContext &ctx) {
   [[maybe_unused]] auto &tailDispatchHelpers = ctx.helpers;
-  [[maybe_unused]] const SemanticProgram *semanticProgram = ctx.semanticProgram;
-  [[maybe_unused]] const SemanticProductIndex *tailDispatchSemanticIndexPtr = ctx.semanticIndex;
   [[maybe_unused]] IrFunction &function = ctx.function;
   [[maybe_unused]] std::string &error = ctx.error;
   [[maybe_unused]] const auto &defMap = ctx.defMap;
@@ -123,20 +118,15 @@ std::optional<bool> tryEmitSoaElementRule(const Expr &inlineDispatchExpr,
       !hasNonCanonicalSoaDefinition(primec::collection_helpers::kCanonicalSoaRef) &&
       (inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaGet ||
        inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaRef ||
-       findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
+       findHirDirectCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaGet ||
-       findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
+       findHirDirectCallTarget(inlineDispatchExpr) ==
            primec::collection_helpers::kCanonicalSoaRef)) {
     const bool returnsReference =
         inlineDispatchRawPath == primec::collection_helpers::kCanonicalSoaRef ||
-        findSemanticProductDirectCallTarget(inlineDispatchExpr) ==
-            primec::collection_helpers::kCanonicalSoaRef;
-    const auto targetInfo =
-        ir_lowerer::resolveArrayVectorAccessTargetInfo(inlineDispatchExpr.args().front(),
-                                                       localsIn,
-                                                       {},
-                                                       semanticProgram,
-                                                       tailDispatchSemanticIndexPtr);
+        findHirDirectCallTarget(inlineDispatchExpr) == primec::collection_helpers::kCanonicalSoaRef;
+    const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+        inlineDispatchExpr.args().front(), localsIn, {});
     const int32_t storagePtrLocal = allocTempLocal();
     if (!emitExpr(inlineDispatchExpr.args().front(), localsIn)) {
       return false;
@@ -255,8 +245,6 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const Expr &inlineDispatchExp
                                                    const LocalMap &localsIn,
                                                    const EmitTailRuleContext &ctx) {
   [[maybe_unused]] auto &tailDispatchHelpers = ctx.helpers;
-  [[maybe_unused]] const SemanticProgram *semanticProgram = ctx.semanticProgram;
-  [[maybe_unused]] const SemanticProductIndex *tailDispatchSemanticIndexPtr = ctx.semanticIndex;
   [[maybe_unused]] IrFunction &function = ctx.function;
   [[maybe_unused]] std::string &error = ctx.error;
   [[maybe_unused]] const auto &defMap = ctx.defMap;
@@ -318,7 +306,7 @@ std::optional<bool> tryEmitInternalSoaMetadataRule(const Expr &inlineDispatchExp
   };
   const Expr &receiverExpr = inlineDispatchExpr.args().front();
   auto classifyInternalReceiverFromSemanticFacts = [&]() -> std::optional<bool> {
-    if (semanticProgram == nullptr || tailDispatchSemanticIndexPtr == nullptr) {
+    if (!hasHirPublishedFacts()) {
       return std::nullopt;
     }
     if (const auto *queryFact = ir_lowerer::findHirQueryFact(inlineDispatchExpr);
@@ -355,8 +343,6 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &inlineDispatchExp
                                                    const LocalMap &localsIn,
                                                    const EmitTailRuleContext &ctx) {
   [[maybe_unused]] auto &tailDispatchHelpers = ctx.helpers;
-  [[maybe_unused]] const SemanticProgram *semanticProgram = ctx.semanticProgram;
-  [[maybe_unused]] const SemanticProductIndex *tailDispatchSemanticIndexPtr = ctx.semanticIndex;
   [[maybe_unused]] IrFunction &function = ctx.function;
   [[maybe_unused]] std::string &error = ctx.error;
   [[maybe_unused]] const auto &defMap = ctx.defMap;
@@ -383,17 +369,13 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &inlineDispatchExp
   if (accessName != "at" && accessName != "at_unsafe") {
     return std::nullopt;
   }
-  const auto targetInfo =
-      ir_lowerer::resolveArrayVectorAccessTargetInfo(inlineDispatchExpr.args().front(),
-                                                     localsIn,
-                                                     {},
-                                                     semanticProgram,
-                                                     tailDispatchSemanticIndexPtr);
+  const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+      inlineDispatchExpr.args().front(), localsIn, {});
   if (!targetInfo.isArrayOrVectorTarget || !targetInfo.isVectorTarget) {
     return std::nullopt;
   }
   if (inlineDispatchExpr.isMethodCall) {
-    const std::string methodResolvedPath = findSemanticProductMethodCallTarget(inlineDispatchExpr);
+    const std::string methodResolvedPath = findHirMethodCallTarget(inlineDispatchExpr);
     const Definition *methodCallee =
         tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(inlineDispatchExpr);
     if (!methodResolvedPath.empty() && methodCallee != nullptr &&
@@ -402,7 +384,7 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &inlineDispatchExp
       return std::nullopt;
     }
     if (!methodResolvedPath.empty() &&
-        !semanticKeyValueAccessHelperKeepsBuiltinReturn(semanticProgram, methodResolvedPath)) {
+        !hirKeyValueAccessHelperKeepsBuiltinReturn(methodResolvedPath)) {
       return std::nullopt;
     }
   } else {
@@ -444,9 +426,7 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const Expr &inlineDispatchExp
       [&](size_t indexToPatch, uint64_t target) {
         function.instructions[indexToPatch].imm = target;
       },
-      error,
-      semanticProgram,
-      tailDispatchSemanticIndexPtr);
+      error);
 }
 
 } // namespace primec::ir_lowerer

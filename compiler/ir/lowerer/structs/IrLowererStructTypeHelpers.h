@@ -169,8 +169,7 @@ bool isWildcardImportPath(const std::string &path, std::string &prefixOut);
 void buildDefinitionMapAndStructNames(
     const std::vector<Definition> &definitions,
     std::unordered_map<std::string, const Definition *> &defMapOut,
-    std::unordered_set<std::string> &structNamesOut,
-    const SemanticProgram *semanticProgram = nullptr);
+    std::unordered_set<std::string> &structNamesOut);
 void appendStructLayoutFieldsFromFieldBindings(
     const std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &structFieldInfoByName,
     const std::unordered_map<std::string, const Definition *> &defMap,

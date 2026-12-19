@@ -674,16 +674,16 @@ TEST_CASE("ir lowerer statement call helper emits buffer_store for variadic Buff
     const auto result = primec::ir_lowerer::tryEmitBufferStoreStatement(
         stmtExpr,
         locals,
-        [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return ValueKind::Int32; },
+        [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+          return ValueKind::Int32;
+        },
         [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
           instructions.push_back({primec::IrOpcode::PushI32, 0});
           return true;
         },
         [&]() { return nextLocal++; },
         instructions,
-        error,
-        &semanticProgram,
-        &semanticIndex);
+        error);
     CAPTURE(error);
     CHECK(result == EmitResult::Emitted);
     CHECK(error.empty());

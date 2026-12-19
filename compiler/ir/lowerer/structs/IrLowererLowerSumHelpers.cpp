@@ -118,16 +118,11 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
            expr.args().front().name() == "/std/result/Result")) {
         return true;
       }
-      const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
       auto semanticResolvedPathMatches = [&](SymbolId resolvedPathId) {
-        if (!semanticTargets.hasSemanticProduct ||
-            semanticTargets.semanticProgram == nullptr ||
-            resolvedPathId == InvalidSymbolId) {
+        if (!hasHirPublishedFacts()) {
           return false;
         }
-        const std::string resolvedPath =
-            std::string(semanticProgramResolveCallTargetString(
-                *semanticTargets.semanticProgram, resolvedPathId));
+        const std::string resolvedPath = std::string(hirString(resolvedPathId));
         return resolvedPath == "/std/result/" + variantName ||
                resolvedPath == "/result/" + variantName;
       };
@@ -461,12 +456,11 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
             std::string_view operationLabel,
             const SemanticProgramSumVariantMetadata *&publishedVariantOut) {
       publishedVariantOut = nullptr;
-      const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-      if (!semanticTargets.hasSemanticProduct || semanticTargets.semanticProgram == nullptr) {
+      if (!hasHirPublishedFacts()) {
         return true;
       }
       const SemanticProgramSumVariantMetadata *publishedVariant =
-          findSemanticProductSumVariantMetadata(semanticTargets, sumDef.fullPath, variant.name);
+          findHirSumVariantMetadata(sumDef.fullPath, variant.name);
       const std::string diagnosticSuffix = sumDef.fullPath + " -> " + variant.name;
       if (publishedVariant == nullptr) {
         error = "missing semantic-product sum variant metadata for " +
@@ -753,19 +747,15 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
               std::string &initializerStructPathOut) -> std::optional<bool> {
         initializerKindOut = LocalInfo::ValueKind::Unknown;
         initializerStructPathOut.clear();
-        const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-        if (!semanticTargets.hasSemanticProduct || initializer.semanticNodeId == 0) {
+        if (!hasHirPublishedFacts() || initializer.semanticNodeId == 0) {
           return std::nullopt;
         }
         std::vector<std::string> candidateTypeTexts;
         auto addSemanticProductCandidateTypeText =
             [&](const std::string &typeText, auto typeTextId) {
           std::string resolvedTypeText;
-          if (semanticTargets.semanticProgram != nullptr &&
-              typeTextId != InvalidSymbolId) {
-            resolvedTypeText = std::string(semanticProgramResolveCallTargetString(
-                *semanticTargets.semanticProgram,
-                typeTextId));
+          if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+            resolvedTypeText = std::string(hirString(typeTextId));
           }
           if (resolvedTypeText.empty()) {
             resolvedTypeText = typeText;

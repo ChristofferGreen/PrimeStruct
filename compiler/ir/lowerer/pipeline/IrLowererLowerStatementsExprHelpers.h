@@ -79,10 +79,8 @@ public:
   std::string experimentalCollectionMemberPath(std::string_view collectionName, std::string_view memberName);
 
 private:
-  const CallResolutionAdapters &callResolutionAdapters;
   std::string &error;
   IrFunction &function;
-  const SemanticProgram *const &semanticProgram;
   std::unordered_map<std::string, const Definition *> &defMap;
   const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
   const std::function<int32_t()> &allocTempLocal;

@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include <filesystem>
 #include <fstream>
@@ -71,7 +72,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
   REQUIRE(module.functions.size() == 1);
   CHECK(module.functions[0].name == "/main");
@@ -102,7 +109,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
 }
 
@@ -134,7 +147,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
 }
 
@@ -172,7 +191,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
 }
 
@@ -206,7 +231,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
 }
 
@@ -230,7 +261,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
   CHECK(primec::validateIrModule(module, primec::IrValidationTarget::Any, error));
   CHECK(error.empty());
@@ -337,7 +374,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK_FALSE(lowerer.lower(program,
+                            primec::testing::hirForLowering(program, semanticProgram),
+                            "/main",
+                            {},
+                            {},
+                            module,
+                            error));
   CHECK(error.find(
             "native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/saturate/"
             "convert/pointer/assign/increment/decrement calls in expressions") !=
@@ -366,7 +409,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK_FALSE(lowerer.lower(program,
+                            primec::testing::hirForLowering(program, semanticProgram),
+                            "/main",
+                            {},
+                            {},
+                            module,
+                            error));
   CHECK(error.find(
             "native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/saturate/"
             "convert/pointer/assign/increment/decrement calls in expressions") !=
@@ -531,7 +580,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   INFO(error);
   CHECK(error.empty());
 }
@@ -565,7 +620,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
 }
 
@@ -630,7 +691,13 @@ main() {
     CHECK(error.empty());
     primec::IrLowerer lowerer;
     primec::IrModule module;
-    CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+    CHECK(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
     CHECK(error.empty());
   }
 }
@@ -660,7 +727,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(lowerer.lower(program,
+                      primec::testing::hirForLowering(program, semanticProgram),
+                      "/main",
+                      {},
+                      {},
+                      module,
+                      error));
   CHECK(error.empty());
 }
 
@@ -741,7 +814,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
   // Lowered for the default (native) target, whose real-call bodies end a runtime error with `Trap`, which the
   // backend-neutral target does not accept.
@@ -936,7 +1015,7 @@ TEST_CASE("ir lowerer vm effects unit reports vm surface diagnostics") {
   program.definitions.push_back(entryDef);
 
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateVmProgramEffects(program, nullptr, "/main", {}, {}, error));
+  CHECK_FALSE(primec::ir_lowerer::validateVmProgramEffects(program, "/main", {}, {}, error));
   CHECK(error == "vm backend does not support effect: unsupported_effect on /main");
 }
 
@@ -956,7 +1035,7 @@ TEST_CASE("ir lowerer gpu effects unit reports gpu surface diagnostics") {
   program.definitions.push_back(entryDef);
 
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateGpuProgramEffects(program, nullptr, "/main", {}, {}, error));
+  CHECK_FALSE(primec::ir_lowerer::validateGpuProgramEffects(program, "/main", {}, {}, error));
   CHECK(error == "gpu backend does not support effect: unsupported_effect on /main");
 }
 
@@ -1010,7 +1089,7 @@ TEST_CASE("ir lowerer effects unit prefers semantic product callable summaries")
 
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
-  CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, &semanticProgram, "/main", {}, {}, error));
+  CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
   CHECK(error.empty());
 }
 
@@ -1062,7 +1141,7 @@ TEST_CASE("ir lowerer effects unit skips semantic callable summaries for sum typ
 
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
-  CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, &semanticProgram, "/main", {}, {}, error));
+  CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
   CHECK(error.empty());
 }
 
@@ -1082,7 +1161,6 @@ TEST_CASE("ir lowerer entry setup uses vm effects surface when requested") {
   uint64_t entryCapabilityMask = 0;
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     nullptr,
                                                      "/main",
                                                      {},
                                                      {},
@@ -1110,7 +1188,6 @@ TEST_CASE("ir lowerer entry setup uses native effects surface when requested") {
   uint64_t entryCapabilityMask = 0;
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     nullptr,
                                                      "/main",
                                                      {},
                                                      {},
@@ -1170,7 +1247,7 @@ TEST_CASE("ir lowerer effects unit keeps nested expression effect checks syntax 
 
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
-  CHECK_FALSE(primec::ir_lowerer::validateNativeProgramEffects(program, &semanticProgram, "/main", {}, {}, error));
+  CHECK_FALSE(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
   CHECK(error == "native backend does not support effect: unsupported_effect on /main");
 }
 
@@ -1235,7 +1312,7 @@ TEST_CASE("ir lowerer effects unit resolves entry metadata masks from semantic p
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
   CHECK(primec::ir_lowerer::resolveEntryMetadataMasks(
-      entryDef, &semanticProgram, "/main", {"io_err"}, {"io_out"}, entryEffectMask, entryCapabilityMask, error));
+      entryDef, "/main", {"io_err"}, {"io_out"}, entryEffectMask, entryCapabilityMask, error));
   CHECK(error.empty());
   CHECK(entryEffectMask == (primec::EffectIoOut | primec::EffectHeapAlloc));
   CHECK(entryCapabilityMask == primec::EffectIoOut);

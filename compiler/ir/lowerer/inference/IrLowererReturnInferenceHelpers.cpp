@@ -6,7 +6,6 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -39,12 +38,9 @@ bool extractResultValueTypeText(const std::string &typeText, std::string &valueT
   return true;
 }
 
-std::string resolveSemanticProductReturnText(const SemanticProgram &semanticProgram,
-                                             const std::string &text,
-                                             SymbolId textId) {
+std::string resolveSemanticProductReturnText(const std::string &text, SymbolId textId) {
   if (textId != InvalidSymbolId) {
-    std::string resolvedText =
-        std::string(semanticProgramResolveCallTargetString(semanticProgram, textId));
+    std::string resolvedText = std::string(hirString(textId));
     if (!resolvedText.empty()) {
       return trimTemplateTypeText(resolvedText);
     }
@@ -58,23 +54,15 @@ bool analyzeEntryReturnTransforms(const Definition &entryDef,
                                   const std::string &entryPath,
                                   EntryReturnConfig &out,
                                   std::string &error) {
-  return analyzeEntryReturnTransforms(entryDef, nullptr, entryPath, out, error);
-}
-
-bool analyzeEntryReturnTransforms(const Definition &entryDef,
-                                  const SemanticProgram *semanticProgram,
-                                  const std::string &entryPath,
-                                  EntryReturnConfig &out,
-                                  std::string &error) {
   out = {};
-  if (semanticProgram != nullptr) {
+  if (hasHirPublishedFacts()) {
     const auto *callableSummary = findHirCallableSummary(entryPath);
     if (callableSummary == nullptr) {
       error = "missing semantic-product callable summary: " + entryPath;
       return false;
     }
-    const std::string returnKind = resolveSemanticProductReturnText(
-        *semanticProgram, callableSummary->returnKind, callableSummary->returnKindId);
+    const std::string returnKind = resolveSemanticProductReturnText(callableSummary->returnKind,
+                                                                    callableSummary->returnKindId);
     out.hasReturnTransform = true;
     out.returnsVoid = returnKind == "void";
     out.hasResultInfo = callableSummary->hasResultType;
@@ -91,9 +79,8 @@ bool analyzeEntryReturnTransforms(const Definition &entryDef,
     std::string base;
     std::string arg;
     const std::string bindingTypeText = resolveSemanticProductReturnText(
-        *semanticProgram, returnFact->bindingTypeText, returnFact->bindingTypeTextId);
-    if (splitSemanticTypeRef(
-            semanticProgram, returnFact->bindingTypeId, bindingTypeText, base, arg) &&
+        returnFact->bindingTypeText, returnFact->bindingTypeTextId);
+    if (splitSemanticTypeRef(returnFact->bindingTypeId, bindingTypeText, base, arg) &&
         base == "array" &&
         valueKindFromTypeName(trimTemplateTypeText(arg)) == LocalInfo::ValueKind::String) {
       error = "native backend does not support string array return types on " + entryPath;

@@ -1,6 +1,5 @@
 #include "core/IrLowererHirFacts.h"
 #include "flow/IrLowererOnErrorHelpers.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/Parser.h"
@@ -31,15 +30,13 @@ bool validateOnErrorByDefinition(const OnErrorByDefinition &out, std::string &er
   return true;
 }
 
-bool validateSemanticProductCallableSummaryPathIds(const SemanticProgram &semanticProgram,
-                                                   std::string &error) {
+bool validateSemanticProductCallableSummaryPathIds(std::string &error) {
   const auto callableSummaries = hirCallableSummaryView();
   for (const auto *summary : callableSummaries) {
     if (summary == nullptr) {
       continue;
     }
-    const std::string_view callablePath =
-        semanticProgramCallableSummaryFullPath(semanticProgram, *summary);
+    const std::string_view callablePath = hirString(summary->fullPathId);
     if (summary->fullPathId == InvalidSymbolId || callablePath.empty()) {
       error = "missing semantic-product callable summary path id";
       return false;
@@ -49,22 +46,17 @@ bool validateSemanticProductCallableSummaryPathIds(const SemanticProgram &semant
 }
 
 bool definitionCanCarryOnErrorHandler(const Definition &def) {
-  return !definitionHasTransform(def, "sum");
-}
-
-bool definitionCanCarryOnErrorHandler(const Definition &def,
-                                      const SemanticProgram *semanticProgram) {
-  if (!definitionCanCarryOnErrorHandler(def)) {
+  if (definitionHasTransform(def, "sum")) {
     return false;
   }
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return true;
   }
   if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath);
       typeMetadata != nullptr && typeMetadata->category == "sum") {
     return false;
   }
-  for (const auto &sumMetadata : semanticProgram->sumTypeMetadata) {
+  for (const auto &sumMetadata : hirSumTypeMetadata()) {
     if (sumMetadata.fullPath == def.fullPath) {
       return false;
     }
@@ -73,14 +65,12 @@ bool definitionCanCarryOnErrorHandler(const Definition &def,
 }
 
 bool buildOnErrorHandlerFromSemanticFact(const Definition &def,
-                                         const SemanticProgram &semanticProgram,
                                          const SemanticProgramOnErrorFact &fact,
                                          std::optional<OnErrorHandler> &out,
                                          std::string &error) {
   out = OnErrorHandler{};
   if (fact.errorTypeId != InvalidSymbolId) {
-    const std::string_view resolvedErrorType =
-        semanticProgramResolveCallTargetString(semanticProgram, fact.errorTypeId);
+    const std::string_view resolvedErrorType = hirString(fact.errorTypeId);
     if (resolvedErrorType.empty()) {
       error = "missing semantic-product on_error error type id: " + def.fullPath;
       return false;
@@ -89,7 +79,7 @@ bool buildOnErrorHandlerFromSemanticFact(const Definition &def,
   } else {
     out->errorType = fact.errorType;
   }
-  const auto handlerPath = semanticProgramOnErrorFactHandlerPath(semanticProgram, fact);
+  const auto handlerPath = hirString(fact.handlerPathId);
   if (fact.handlerPathId == InvalidSymbolId || handlerPath.empty()) {
     error = "missing semantic-product on_error handler path id: " + def.fullPath;
     return false;
@@ -106,8 +96,7 @@ bool buildOnErrorHandlerFromSemanticFact(const Definition &def,
       return false;
     }
     for (const SymbolId argTextId : fact.boundArgTextIds) {
-      const std::string_view argText =
-          semanticProgramResolveCallTargetString(semanticProgram, argTextId);
+      const std::string_view argText = hirString(argTextId);
       if (argTextId == InvalidSymbolId || argText.empty()) {
         error = "missing semantic-product on_error bound arg text id: " + def.fullPath;
         return false;
@@ -202,27 +191,17 @@ bool buildOnErrorByDefinition(const Program &program,
                               const DefinitionExistsFn &definitionExists,
                               OnErrorByDefinition &out,
                               std::string &error) {
-  return buildOnErrorByDefinition(program, nullptr, resolveExprPath, definitionExists, out, error);
-}
-
-bool buildOnErrorByDefinition(const Program &program,
-                              const SemanticProgram *semanticProgram,
-                              const ExprStringFn &resolveExprPath,
-                              const DefinitionExistsFn &definitionExists,
-                              OnErrorByDefinition &out,
-                              std::string &error) {
-  if (semanticProgram != nullptr &&
-      !validateSemanticProductCallableSummaryPathIds(*semanticProgram, error)) {
+  if (hasHirPublishedFacts() && !validateSemanticProductCallableSummaryPathIds(error)) {
     return false;
   }
   out.clear();
   out.reserve(program.definitions.size());
   for (const auto &def : program.definitions) {
-    if (!definitionCanCarryOnErrorHandler(def, semanticProgram)) {
+    if (!definitionCanCarryOnErrorHandler(def)) {
       continue;
     }
     std::optional<OnErrorHandler> handler;
-    if (semanticProgram != nullptr) {
+    if (hasHirPublishedFacts()) {
       const auto *callableSummary = findHirCallableSummary(def.fullPath);
       if (callableSummary == nullptr) {
         error = "missing semantic-product callable summary: " + def.fullPath;
@@ -234,8 +213,7 @@ bool buildOnErrorByDefinition(const Program &program,
           error = "missing semantic-product on_error fact: " + def.fullPath;
           return false;
         }
-        if (!buildOnErrorHandlerFromSemanticFact(
-                def, *semanticProgram, *onErrorFact, handler, error)) {
+        if (!buildOnErrorHandlerFromSemanticFact(def, *onErrorFact, handler, error)) {
           return false;
         }
       }
@@ -258,18 +236,7 @@ bool buildOnErrorByDefinitionFromCallResolutionAdapters(
     const CallResolutionAdapters &callResolutionAdapters,
     OnErrorByDefinition &out,
     std::string &error) {
-  return buildOnErrorByDefinition(
-      program, nullptr, callResolutionAdapters.resolveExprPath, callResolutionAdapters.definitionExists, out, error);
-}
-
-bool buildOnErrorByDefinitionFromCallResolutionAdapters(
-    const Program &program,
-    const SemanticProgram *semanticProgram,
-    const CallResolutionAdapters &callResolutionAdapters,
-    OnErrorByDefinition &out,
-    std::string &error) {
   return buildOnErrorByDefinition(program,
-                                  semanticProgram,
                                   callResolutionAdapters.resolveExprPath,
                                   callResolutionAdapters.definitionExists,
                                   out,
@@ -283,24 +250,12 @@ bool buildEntryCallOnErrorSetup(const Program &program,
                                 const std::unordered_map<std::string, std::string> &importAliases,
                                 EntryCallOnErrorSetup &out,
                                 std::string &error) {
-  return buildEntryCallOnErrorSetup(
-      program, entryDef, definitionReturnsVoid, defMap, importAliases, nullptr, out, error);
-}
-
-bool buildEntryCallOnErrorSetup(const Program &program,
-                                const Definition &entryDef,
-                                bool definitionReturnsVoid,
-                                const std::unordered_map<std::string, const Definition *> &defMap,
-                                const std::unordered_map<std::string, std::string> &importAliases,
-                                const SemanticProgram *semanticProgram,
-                                EntryCallOnErrorSetup &out,
-                                std::string &error) {
-  const EntryCallResolutionSetup entryCallResolutionSetup = buildEntryCallResolutionSetup(
-      entryDef, definitionReturnsVoid, defMap, importAliases, semanticProgram);
+  const EntryCallResolutionSetup entryCallResolutionSetup =
+      buildEntryCallResolutionSetup(entryDef, definitionReturnsVoid, defMap, importAliases);
   out.callResolutionAdapters = entryCallResolutionSetup.adapters;
   out.hasTailExecution = entryCallResolutionSetup.hasTailExecution;
   if (!buildOnErrorByDefinitionFromCallResolutionAdapters(
-          program, semanticProgram, out.callResolutionAdapters, out.onErrorByDefinition, error)) {
+          program, out.callResolutionAdapters, out.onErrorByDefinition, error)) {
     return false;
   }
   return true;
@@ -313,18 +268,6 @@ bool buildEntryCountCallOnErrorSetup(const Program &program,
                                      const std::unordered_map<std::string, std::string> &importAliases,
                                      EntryCountCallOnErrorSetup &out,
                                      std::string &error) {
-  return buildEntryCountCallOnErrorSetup(
-      program, entryDef, definitionReturnsVoid, defMap, importAliases, nullptr, out, error);
-}
-
-bool buildEntryCountCallOnErrorSetup(const Program &program,
-                                     const Definition &entryDef,
-                                     bool definitionReturnsVoid,
-                                     const std::unordered_map<std::string, const Definition *> &defMap,
-                                     const std::unordered_map<std::string, std::string> &importAliases,
-                                     const SemanticProgram *semanticProgram,
-                                     EntryCountCallOnErrorSetup &out,
-                                     std::string &error) {
   // buildEntryCountAccessSetup resolves argc/argv-style entry-argument
   // binding (hasEntryArgs/entryArgsName) - meaningless for a callee, which
   // has no command-line arguments of its own. This is the entry-only seam
@@ -335,7 +278,7 @@ bool buildEntryCountCallOnErrorSetup(const Program &program,
   // lowering, not just for entry-specific concerns - untangling that is
   // deferred to the fuller per-variable inventory this refactor's next step
   // does before generalizing the lowering loop itself.
-  if (!buildEntryCountAccessSetup(entryDef, semanticProgram, out.countAccessSetup, error)) {
+  if (!buildEntryCountAccessSetup(entryDef, out.countAccessSetup, error)) {
     return false;
   }
   if (!buildEntryCallOnErrorSetup(
@@ -344,7 +287,6 @@ bool buildEntryCountCallOnErrorSetup(const Program &program,
           definitionReturnsVoid,
           defMap,
           importAliases,
-          semanticProgram,
           out.callOnErrorSetup,
           error)) {
     return false;

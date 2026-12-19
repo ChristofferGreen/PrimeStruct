@@ -13,10 +13,9 @@ StatementServices::StatementServices(LowerSetupStageState &setupStageIn,
       sumHelpers(sumHelpersIn),
       callResolutionAdapters(
           setupStageIn.setupLocalsOrchestration.entryCallOnErrorSetup.callResolutionAdapters),
-      semanticProgram(callResolutionAdapters.semanticProgram), defMap(setupStageIn.defMap),
-      structNames(setupStageIn.structNames), function(setupStageIn.function),
-      sawReturn(setupStageIn.sawReturn), nextLocal(setupStageIn.nextLocal),
-      fileScopeStack(setupStageIn.fileScopeStack),
+      defMap(setupStageIn.defMap), structNames(setupStageIn.structNames),
+      function(setupStageIn.function), sawReturn(setupStageIn.sawReturn),
+      nextLocal(setupStageIn.nextLocal), fileScopeStack(setupStageIn.fileScopeStack),
       currentReturnResult(setupStageIn.currentReturnResult),
       returnsVoid(setupStageIn.setupLocalsOrchestration.entryReturnConfig.returnsVoid),
       realCallStructReturnLocal(

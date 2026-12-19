@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "primec/semantics/ExternDefinitions.h"
 #include "statements/IrLowererReturnShapes.h"
@@ -117,7 +118,7 @@ struct PerBodyLoweringResetState {
 } // namespace
 
 bool IrLowerer::lower(const Program &program,
-                      const SemanticProgram *semanticProgram,
+                      const HirModule &hirModule,
                       const std::string &entryPath,
                       const std::vector<std::string> &defaultEffects,
                       const std::vector<std::string> &entryDefaultEffects,
@@ -130,7 +131,6 @@ bool IrLowerer::lower(const Program &program,
                       const std::vector<std::string> *libraryRoots,
                       bool userSourceColumns,
                       bool skipUnloweredLibraryRoots,
-                      const HirModule *hirModule,
                       bool cLayoutStructs) const {
   out = IrModule{};
   error.clear();
@@ -163,8 +163,7 @@ bool IrLowerer::lower(const Program &program,
   }
   const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs || targetHoldsCBytes ||
                                                      declaresForeignFunctions);
-  const ir_lowerer::HirLoweringScope hirScope(hirModule, program, semanticProgram);
-  const SemanticProductIndexCacheScope semanticIndexCacheScope;
+  const ir_lowerer::HirLoweringScope hirScope(hirModule);
   const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);
   const ir_lowerer::ScopedVectorElementResolver vectorElementResolver;
   DiagnosticSink diagnosticSink(diagnosticInfo);
@@ -192,13 +191,13 @@ bool IrLowerer::lower(const Program &program,
     }
   } loweringDiagnosticScope{diagnosticSink, error, loweringSucceeded, errorLocator, program};
 
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     error = "semantic product is required for IR lowering";
     return false;
   }
 
   if (const std::optional<std::string> unsupported =
-          ir_lowerer::findUnsupportedFixedWidthScalar(program, hirModule)) {
+          ir_lowerer::findUnsupportedFixedWidthScalar(program, &hirModule)) {
     error = "unsupported scalar type " + *unsupported +
             ": only bindings, parameters, returns, literals, convert, comparisons, print and the "
             "wrapping operators run yet";
@@ -212,7 +211,6 @@ bool IrLowerer::lower(const Program &program,
   if (!ir_lowerer::runLowerSetupStage(
           {
               .program = &program,
-              .semanticProgram = semanticProgram,
               .expandedSource = expandedSource,
               .entryPath = &entryPath,
               .defaultEffects = &defaultEffects,
@@ -381,7 +379,6 @@ bool IrLowerer::lower(const Program &program,
                         {
                             .program = &program,
                             .entryDef = entryDef,
-                            .semanticProgram = semanticProgram,
                             .defaultEffects = &defaultEffects,
                             .entryDefaultEffects = &entryDefaultEffects,
                             .defMap = &defMap,
@@ -511,10 +508,7 @@ bool IrLowerer::lower(const Program &program,
                                             [&](const std::string &definitionPath,
                                                 ReturnInfo &returnInfo) {
                                               return getReturnInfo(definitionPath, returnInfo);
-                                            },
-                                            callResolutionAdapters.semanticProgram,
-                                            &callResolutionAdapters.semanticProductTargets
-                                                 .semanticIndex);
+                                            });
                                       },
                                       callError);
                                 },
@@ -622,7 +616,7 @@ bool IrLowerer::lower(const Program &program,
       .allowStrings = setupStage.realCallAllowStrings,
   });
 
-  out.foreignStructChecks = ir_lowerer::buildForeignStructChecks(semanticProgram);
+  out.foreignStructChecks = ir_lowerer::buildForeignStructChecks();
 
   error.clear();
   loweringSucceeded = true;

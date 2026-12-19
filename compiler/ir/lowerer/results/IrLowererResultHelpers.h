@@ -7,20 +7,17 @@
 #include <vector>
 
 #include "core/IrLowererSharedTypes.h"
-#include "core/IrLowererSemanticProductCoverage.h"
+#include "core/IrLowererHirFacts.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/ir/Ir.h"
 
 namespace primec {
-struct SemanticProgram;
 }
 
 namespace primec::ir_lowerer {
 
-struct SemanticProductIndex;
-struct SemanticProductTargetAdapter;
 
 struct ResultExprInfo {
   bool isResult = false;
@@ -73,35 +70,13 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
                                      const LookupReturnInfoFn &lookupReturnInfo,
                                      const ExprLocalsValueKindFn &inferExprKind,
                                      ResultExprInfo &out,
-                                     const SemanticProgram *semanticProgram = nullptr,
-                                     const SemanticProductIndex *semanticIndex = nullptr,
-                                     std::string *errorOut = nullptr);
-bool resolveResultExprInfoFromLocals(const Expr &expr,
-                                     const LocalMap &localsIn,
-                                     const ResolveMethodCallWithLocalsFn &resolveMethodCall,
-                                     const ResolveCallDefinitionFn &resolveDefinitionCall,
-                                     const LookupReturnInfoFn &lookupReturnInfo,
-                                     const ExprLocalsValueKindFn &inferExprKind,
-                                     ResultExprInfo &out,
-                                     const SemanticProductTargetAdapter *semanticProductTargets,
                                      std::string *errorOut = nullptr);
 ResolveResultExprInfoWithLocalsFn makeResolveResultExprInfoFromLocals(
     const ResolveMethodCallWithLocalsFn &resolveMethodCall,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
     const LookupReturnInfoFn &lookupReturnInfo,
     const ExprLocalsValueKindFn &inferExprKind,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr,
     std::string *errorOut = nullptr);
-ResolveResultExprInfoWithLocalsFn makeResolveResultExprInfoFromLocals(
-    const ResolveMethodCallWithLocalsFn &resolveMethodCall,
-    const ResolveCallDefinitionFn &resolveDefinitionCall,
-    const LookupReturnInfoFn &lookupReturnInfo,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const SemanticProductTargetAdapter *semanticProductTargets,
-    std::string *errorOut = nullptr);
-bool validateSemanticProductResultMetadataCompleteness(const primec::SemanticProgram *semanticProgram,
-                                                       std::string &error);
 bool resolveResultWhyCallInfo(const Expr &expr,
                               const LocalMap &localsIn,
                               const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
@@ -150,8 +125,7 @@ ResultOkMethodCallEmitResult tryEmitResultOkCall(
     const Int32ProviderFn &allocTempLocal,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const EmitInstructionFn &emitInstruction,
-    std::string &error,
-    const SemanticProductTargetAdapter *semanticProductTargets = nullptr);
+    std::string &error);
 bool inferPackedResultStructType(
     const Expr &expr,
     const LocalMap &localsIn,
@@ -167,7 +141,6 @@ ResultErrorMethodCallEmitResult tryEmitResultErrorCall(
     const ExprLocalsPredicateFn &emitExpr,
     const Int32ProviderFn &allocTempLocal,
     const EmitInstructionFn &emitInstruction,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::string &error);
 bool emitResultWhyLocalsFromValueExpr(
     const Expr &valueExpr,
@@ -195,7 +168,6 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
     const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::vector<IrInstruction> *instructionsOut,
     std::string &error);
 ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
@@ -216,7 +188,6 @@ ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
     const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::vector<IrInstruction> *instructionsOut,
     std::string &error);
 ResultWhyExprOps makeResultWhyExprOps(
@@ -259,8 +230,7 @@ bool resolveSupportedResultCollectionType(const std::string &typeText,
                                           LocalInfo::ValueKind &valueKindOut,
                                           LocalInfo::ValueKind *keyValueKeyKindOut = nullptr);
 // The same for a type a semantic-product fact published: the split of `typeText` comes from the fact's `typeId`.
-bool resolveSupportedResultCollectionType(const SemanticProgram *semanticProgram,
-                                          TypeId typeId,
+bool resolveSupportedResultCollectionType(TypeId typeId,
                                           const std::string &typeText,
                                           LocalInfo::Kind &collectionKindOut,
                                           LocalInfo::ValueKind &valueKindOut,

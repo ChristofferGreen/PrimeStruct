@@ -20,8 +20,6 @@ struct EmitTailRuleContext {
   IrFunction &function;
   std::string &error;
   const std::unordered_map<std::string, const Definition *> &defMap;
-  const SemanticProgram *semanticProgram;
-  const SemanticProductIndex *semanticIndex;
   std::function<bool(const Expr &, const LocalMap &)> emitExpr;
   std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> inferExprKind;
   std::function<int32_t()> allocTempLocal;

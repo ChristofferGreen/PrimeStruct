@@ -54,13 +54,10 @@ public:
   bool isInternalSoaMetadataReceiver(const Expr &receiverExpr, const Expr &callExpr, const LocalMap &localsIn);
 
 private:
-  const SemanticProductIndex * semanticIndexPtr();
 
   [[maybe_unused]] LowerSetupStageState &setupStage;
   [[maybe_unused]] LowerReturnEmitStageState &stateOut;
-  const CallResolutionAdapters &callResolutionAdapters;
   [[maybe_unused]] std::string &error;
-  const SemanticProgram *const &semanticProgram;
   std::unordered_map<std::string, const Definition *> &defMap;
   const ExprStringFn &resolveExprPath;
   const ResolveDefinitionCallFn &resolveDefinitionCall;

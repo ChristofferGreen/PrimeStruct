@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirScope.h"
 
 #include <optional>
@@ -25,25 +26,25 @@ HirLoweringScope::HirLoweringScope(const HirModule *module) {
   }
 }
 
-HirLoweringScope::HirLoweringScope(const HirModule *module,
-                                   const Program &program,
-                                   const SemanticProgram *semanticProgram) {
-  if (activeHir != nullptr) {
+HirLoweringScope::HirLoweringScope(const HirModule *module, bool replaceOuter) {
+  if (!replaceOuter) {
+    if (activeHir == nullptr) {
+      activeHir = new ActiveHir{module, std::nullopt};
+      installed_ = true;
+    }
     return;
   }
-  if (module == nullptr && semanticProgram != nullptr) {
-    auto lowered = std::make_unique<HirModule>();
-    std::string error;
-    if (lowerAstToHir(program, *semanticProgram, *lowered, error)) {
-      owned_ = std::move(lowered);
-      module = owned_.get();
-    }
-  }
+  outer_ = activeHir;
   activeHir = new ActiveHir{module, std::nullopt};
-  installed_ = true;
+  replaced_ = true;
 }
 
 HirLoweringScope::~HirLoweringScope() {
+  if (replaced_) {
+    delete activeHir;
+    activeHir = static_cast<ActiveHir *>(outer_);
+    return;
+  }
   if (installed_) {
     delete activeHir;
     activeHir = nullptr;

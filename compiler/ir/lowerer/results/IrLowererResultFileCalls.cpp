@@ -72,8 +72,7 @@ tryResultOk(const ResultFileCallServices &s, const Expr &expr, const LocalMap &l
       tempAllocator(s),
       layoutResolver(s),
       instructionEmitter(s),
-      s.error,
-      &s.queries.semanticTargets);
+      s.error);
   return ruleResult(result == ResultOkMethodCallEmitResult::Emitted,
                     result == ResultOkMethodCallEmitResult::Error);
 }
@@ -88,7 +87,6 @@ tryResultError(const ResultFileCallServices &s, const Expr &expr, const LocalMap
                                              expressionEmitter(s),
                                              tempAllocator(s),
                                              instructionEmitter(s),
-                                             &s.queries.semanticTargets,
                                              s.error);
   return ruleResult(result == ResultErrorMethodCallEmitResult::Emitted,
                     result == ResultErrorMethodCallEmitResult::Error);
@@ -120,7 +118,6 @@ tryResultWhy(const ResultFileCallServices &s, const Expr &expr, const LocalMap &
         return s.emitInlineDefinitionCall(callExpr, callee, callLocals, true);
       },
       s.emitFileErrorWhy,
-      &s.queries.semanticTargets,
       &s.setupStage.function.instructions,
       s.error);
   return ruleResult(result == ResultWhyDispatchEmitResult::Emitted,
@@ -319,8 +316,7 @@ tryBufferBuiltin(const ResultFileCallServices &s, const Expr &expr, const LocalM
       tempAllocator(s),
       expressionEmitter(s),
       instructionEmitter(s),
-      s.error,
-      &s.queries.semanticTargets);
+      s.error);
   if (result == BufferBuiltinDispatchResult::NotHandled) {
     return std::nullopt;
   }

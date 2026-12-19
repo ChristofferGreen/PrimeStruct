@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "primec/ast/AstFieldModifiers.h"
 
@@ -216,18 +217,17 @@ bool collectStructLayoutFieldBindings(
     const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
     const std::function<std::string(const Expr &)> &resolveStructLayoutExprPath,
     const std::unordered_map<std::string, const Definition *> &defMap,
-    const SemanticProgram *semanticProgram,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut) {
   fieldsByStructOut.clear();
   for (const auto &def : program.definitions) {
-    if (!isStructDefinition(def, semanticProgram)) {
+    if (!isStructDefinitionWithProduct(def)) {
       continue;
     }
-    const bool useSemanticProductFields = semanticProgram != nullptr;
-    const auto semanticFields =
-        useSemanticProductFields ? semanticProgramStructFieldMetadataView(*semanticProgram, def.fullPath)
-                                 : std::vector<const SemanticProgramStructFieldMetadata *>{};
+    const bool useSemanticProductFields = hasHirPublishedFacts();
+    const auto semanticFields = useSemanticProductFields
+                                    ? hirStructFieldMetadataView(def.fullPath)
+                                    : std::vector<const SemanticProgramStructFieldMetadata *>{};
     std::vector<LayoutFieldBinding> fields;
     std::unordered_map<std::string, LayoutFieldBinding> knownFields;
     size_t semanticIndex = 0;
@@ -276,7 +276,6 @@ bool collectStructLayoutFieldBindingsFromProgramContext(
     const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases,
-    const SemanticProgram *semanticProgram,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut) {
   const auto resolveStructLayoutExprPath = [&](const Expr &expr) -> std::string {
@@ -287,7 +286,6 @@ bool collectStructLayoutFieldBindingsFromProgramContext(
                                           resolveStructTypePath,
                                           resolveStructLayoutExprPath,
                                           defMap,
-                                          semanticProgram,
                                           fieldsByStructOut,
                                           errorOut);
 }

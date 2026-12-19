@@ -20,7 +20,6 @@ namespace primec::ir_lowerer {
 struct OperatorExprServices {
   LowerSetupStageState &setupStage;
   std::string &error;
-  const SemanticProductTargetAdapter *semanticProductTargets;
   const StructAssignServices &structAssign;
   ExprLocalsPredicateFn emitExpr;
   // Lowers a value that runs conditionally or repeatedly inside one statement in a scope of its own.

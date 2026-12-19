@@ -524,31 +524,43 @@ TEST_CASE("ir lowerer native unsupported count diagnostics prefer semantic facts
     expr.mutableArgs() = {target};
     return expr;
   };
+  const HirCallTargetsScope hirScope1(semanticProgram);
   auto dispatch = [&](const primec::Expr &expr) {
     instructions.clear();
     error.clear();
-    return primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(expr, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
+    return primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+        expr,
+        locals,
+        primec::ir_lowerer::NativeCallTailDispatchHooks{
             .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
             .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-            .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-          return false;
-        },
-            .emitExpr = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
+            .isArrayCountCall = [](const primec::Expr &,
+                                   const primec::ir_lowerer::LocalMap &) { return false; },
+            .isVectorCapacityCall = [](const primec::Expr &,
+                                       const primec::ir_lowerer::LocalMap &) { return false; },
+            .isStringCountCall = [](const primec::Expr &,
+                                    const primec::ir_lowerer::LocalMap &) { return false; },
+            .isEntryArgsName = [](const primec::Expr &,
+                                  const primec::ir_lowerer::LocalMap &) { return false; },
+            .resolveStringTableTarget = [](const primec::Expr &,
+                                           const primec::ir_lowerer::LocalMap &,
+                                           int32_t &,
+                                           size_t &) { return false; },
+            .emitExpr = [](const primec::Expr &,
+                           const primec::ir_lowerer::LocalMap &) { return true; },
             .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-            .inferExprKind = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return LocalInfo::ValueKind::Int32;
-        },
+            .inferExprKind =
+                [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+                  return LocalInfo::ValueKind::Int32;
+                },
             .allocTempLocal = [&]() { return nextLocal++; },
             .emitStringIndexOutOfBounds = []() {},
             .emitMapKeyNotFound = []() {},
             .emitArrayIndexOutOfBounds = []() {},
             .instructionCount = instructionCount,
             .emitInstruction = emitInstruction,
-            .patchInstructionImm = patchInstructionImm}, error, &semanticProgram);
+            .patchInstructionImm = patchInstructionImm},
+        error);
   };
 
   const primec::Expr semanticScalar = makeSemanticName("scalarTarget", 8101);

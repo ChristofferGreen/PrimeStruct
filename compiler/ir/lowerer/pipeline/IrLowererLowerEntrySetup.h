@@ -11,7 +11,6 @@
 namespace primec::ir_lowerer {
 
 bool runLowerEntrySetup(const Program &program,
-                        const SemanticProgram *semanticProgram,
                         const std::string &entryPath,
                         const std::vector<std::string> &defaultEffects,
                         const std::vector<std::string> &entryDefaultEffects,

@@ -9,8 +9,7 @@
 #include <vector>
 
 #include "calls/IrLowererCallHelperTypes.h"
-#include "core/IrLowererSemanticProductCoverage.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSharedTypes.h"
 #include "primec/ir/Ir.h"
 #include "primec/ast/Ast.h"
@@ -31,57 +30,37 @@ struct CallResolutionAdapters {
   ExprStringFn resolveExprPath{};
   ExprPredicateFn isTailCallCandidate{};
   DefinitionExistsFn definitionExists{};
-  const SemanticProgram *semanticProgram = nullptr;
-  SemanticProductTargetAdapter semanticProductTargets{};
 };
 struct EntryCallResolutionSetup {
   CallResolutionAdapters adapters{};
   bool hasTailExecution = false;
 };
 
-const Definition *resolveDefinitionCall(const Expr &callExpr,
-                                        const std::unordered_map<std::string, const Definition *> &defMap,
-                                        const ExprStringFn &resolveExprPath,
-                                        const SemanticProgram *semanticProgram = nullptr);
-ResolveDefinitionCallFn makeResolveDefinitionCall(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ExprStringFn &resolveExprPath,
-    const SemanticProgram *semanticProgram = nullptr);
+const Definition *
+resolveDefinitionCall(const Expr &callExpr,
+                      const std::unordered_map<std::string, const Definition *> &defMap,
+                      const ExprStringFn &resolveExprPath);
+ResolveDefinitionCallFn
+makeResolveDefinitionCall(const std::unordered_map<std::string, const Definition *> &defMap,
+                          const ExprStringFn &resolveExprPath);
 
 CallResolutionAdapters makeCallResolutionAdapters(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases);
-CallResolutionAdapters makeCallResolutionAdapters(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    const SemanticProgram *semanticProgram);
-bool validateSemanticProductDirectCallCoverage(const Program &program,
-                                               const SemanticProgram *semanticProgram,
-                                               std::string &error);
-bool validateSemanticProductBridgePathCoverage(const Program &program,
-                                               const SemanticProgram *semanticProgram,
-                                               std::string &error);
-bool validateSemanticProductMethodCallCoverage(const Program &program,
-                                               const SemanticProgram *semanticProgram,
-                                               std::string &error);
+// The call path rules the semantic-product coverage checks (compiler/ir/src/product_validation) share with the lowerer.
+bool resolvesToPublishedDefinitionFamilyTarget(const std::string &resolvedPath);
+std::string resolveCallPathFromPublishedLookups(const Expr &expr);
+bool isBridgeHelperCall(const Expr &expr, const std::string &resolvedPath);
+bool isPublishedCollectionBridgeStdlibSurfaceId(std::optional<StdlibSurfaceId> surfaceId);
+bool isResidualBridgeHelperPath(const std::string &resolvedPath);
 EntryCallResolutionSetup buildEntryCallResolutionSetup(
     const Definition &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases);
-EntryCallResolutionSetup buildEntryCallResolutionSetup(
-    const Definition &entryDef,
-    bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    const SemanticProgram *semanticProgram);
 ExprStringFn makeResolveCallPathFromScope(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases);
-ExprStringFn makeResolveCallPathFromScope(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    const SemanticProgram *semanticProgram);
 ExprPredicateFn makeIsTailCallCandidate(
     const std::unordered_map<std::string, const Definition *> &defMap,
     const ExprStringFn &resolveExprPath);
@@ -155,13 +134,13 @@ InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &)>
+        &emitInlineDefinitionCall,
     std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const ExprLocalsValueKindFn &inferExprKind = {},
-    const SemanticProductIndex *semanticIndex = nullptr);
+    const ExprLocalsValueKindFn &inferExprKind = {});
 UnsupportedNativeCallResult emitUnsupportedNativeCallDiagnostic(
     const Expr &expr,
     const std::function<bool(const Expr &, std::string &)> &tryGetPrintBuiltinName,
@@ -180,8 +159,7 @@ BufferBuiltinDispatchResult tryEmitBufferBuiltinDispatchWithLocals(
     const Int32ProviderFn &allocTempLocal,
     const ExprLocalsPredicateFn &emitExpr,
     const EmitInstructionFn &emitInstruction,
-    std::string &error,
-    const SemanticProductTargetAdapter *semanticProductTargets = nullptr);
+    std::string &error);
 // Callbacks the native tail dispatch needs from the lowerer. Members a caller does not
 // need stay empty (the classifiers) or zero (stringTableCount). The production caller is
 // IrLowererLowerEmitExprTailDispatch.h; tests fill only what a case exercises.
@@ -210,18 +188,15 @@ struct NativeCallTailDispatchHooks {
 // The semanticProgram default of nullptr exists only so unit tests can exercise the shared
 // dispatch logic without semantic-product plumbing; the production caller always supplies a
 // real semantic product (IrLowererLower.cpp hard-errors before lowering when it is absent).
-NativeCallTailDispatchResult tryEmitNativeCallTailDispatchWithLocals(
-    const Expr &expr,
+NativeCallTailDispatchResult
+tryEmitNativeCallTailDispatchWithLocals(const Expr &expr,
+                                        const LocalMap &localsIn,
+                                        const NativeCallTailDispatchHooks &hooks,
+                                        std::string &error);
+CollectionPairTypeInfo resolveCollectionPairTypeInfo(
+    const Expr &target,
     const LocalMap &localsIn,
-    const NativeCallTailDispatchHooks &hooks,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
-CollectionPairTypeInfo resolveCollectionPairTypeInfo(const Expr &target,
-                                               const LocalMap &localsIn,
-                                               const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
-                                               const SemanticProgram *semanticProgram = nullptr,
-                                               const SemanticProductIndex *semanticIndex = nullptr);
+    const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo);
 CollectionPairTypeInfo resolveCollectionPairTypeInfo(const Expr &target, const LocalMap &localsIn);
 bool inferForwardedCollectionPairTypeInfo(
     const Expr &target,
@@ -232,35 +207,24 @@ bool inferForwardedCollectionPairTypeInfo(
 bool validateCollectionPairTypeInfo(const CollectionPairTypeInfo &targetInfo,
                                  const std::string &accessName,
                                  std::string &error);
-SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(
-    const Expr &targetExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex);
+SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(const Expr &targetExpr);
 ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     const Expr &target,
     const LocalMap &localsIn,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo);
 ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
-    const Expr &target,
-    const LocalMap &localsIn,
-    const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex);
-ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     const Expr &target, const LocalMap &localsIn);
 bool validateArrayVectorAccessTargetInfo(const ArrayVectorAccessTargetInfo &targetInfo, std::string &error);
 // Whether `accessExpr` (`at`/`at_unsafe` with a receiver and an index) reads an element of a
 // builtin `vector<vector<T>>`: an inline vector record whose address the access yields.
-bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr,
-                                        const LocalMap &localsIn,
-                                        const SemanticProgram *semanticProgram,
-                                        const SemanticProductIndex *semanticIndex);
+bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr, const LocalMap &localsIn);
 StringTableAccessEmitResult tryEmitStringTableAccessLoad(
     const std::string &accessName,
     const Expr &targetExpr,
     const Expr &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const ExprLocalsValueKindFn &inferExprKind,
     const Int32ProviderFn &allocTempLocal,
     const ExprLocalsPredicateFn &emitExpr,
@@ -268,9 +232,7 @@ StringTableAccessEmitResult tryEmitStringTableAccessLoad(
     const SizeProviderFn &instructionCount,
     const EmitInstructionFn &emitInstruction,
     const PatchInstructionImmFn &patchInstructionImm,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+    std::string &error);
 bool emitArrayVectorIndexedAccess(
     const std::string &accessName,
     const Expr &targetExpr,
@@ -284,9 +246,7 @@ bool emitArrayVectorIndexedAccess(
     const SizeProviderFn &instructionCount,
     const EmitInstructionFn &emitInstruction,
     const PatchInstructionImmFn &patchInstructionImm,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+    std::string &error);
 bool emitArrayVectorIndexedAccess(
     const std::string &accessName,
     const Expr &targetExpr,
@@ -305,7 +265,8 @@ bool emitBuiltinArrayAccess(
     const Expr &targetExpr,
     const Expr &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     size_t stringTableCount,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
     const ExprLocalsValueKindFn &inferExprKind,
@@ -317,9 +278,7 @@ bool emitBuiltinArrayAccess(
     const SizeProviderFn &instructionCount,
     const EmitInstructionFn &emitInstruction,
     const PatchInstructionImmFn &patchInstructionImm,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+    std::string &error);
 bool emitBuiltinArrayAccess(
     const std::string &accessName,
     const Expr &targetExpr,
@@ -376,14 +335,6 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &isEntryArgsName,
     std::string &error);
-NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
-    const Expr &targetExpr,
-    const LocalMap &localsIn,
-    const ExprLocalsValueKindFn &inferExprKind,
-    const ExprLocalsPredicateFn &isEntryArgsName,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex);
 bool resolveValidatedAccessIndexKind(
     const Expr &indexExpr,
     const LocalMap &localsIn,
@@ -391,15 +342,6 @@ bool resolveValidatedAccessIndexKind(
     const ExprLocalsValueKindFn &inferExprKind,
     LocalInfo::ValueKind &indexKindOut,
     std::string &error);
-bool resolveValidatedAccessIndexKind(
-    const Expr &indexExpr,
-    const LocalMap &localsIn,
-    const std::string &accessName,
-    const ExprLocalsValueKindFn &inferExprKind,
-    LocalInfo::ValueKind &indexKindOut,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex);
 IrOpcode keyValueKeyCompareOpcode(LocalInfo::ValueKind keyValueKeyKind);
 KeyValueLookupStringKeyResult tryResolveKeyValueLookupStringKey(
     LocalInfo::ValueKind keyValueKeyKind,
@@ -610,8 +552,8 @@ bool definitionHasTransform(const Definition &def, const std::string &transformN
 bool isStructConstructorCallShape(const Expr &expr);
 bool isStructTransformName(const std::string &name);
 bool isStructDefinition(const Definition &def);
-bool isStructDefinition(const Definition &def, const SemanticProgram *semanticProgram);
-bool isStructDefinition(const Definition &def, const SemanticProductTargetAdapter *semanticProductTargets);
+// The same, answering from the semantic product's type metadata first when the HIR in scope carries it.
+bool isStructDefinitionWithProduct(const Definition &def);
 bool isStructHelperDefinition(const Definition &def,
                               const std::unordered_set<std::string> &structNames,
                               std::string &parentStructPathOut);

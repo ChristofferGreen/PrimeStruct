@@ -67,8 +67,7 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
       return false;
     }
   }
-  const auto receiverInfo = resolveArrayVectorAccessTargetInfo(
-      callExpr.args().front(), locals, {}, s.semanticProgram, s.semanticIndex);
+  const auto receiverInfo = resolveArrayVectorAccessTargetInfo(callExpr.args().front(), locals, {});
   return receiverInfo.isVectorTarget && !receiverInfo.isSoaVector && !receiverInfo.isArgsPackTarget;
 }
 

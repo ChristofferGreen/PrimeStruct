@@ -10,7 +10,6 @@
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 namespace primec {
-struct SemanticProgram;
 }
 
 namespace primec::ir_lowerer {
@@ -102,8 +101,7 @@ bool isResolvedCanonicalPublishedStdlibSurfaceConstructorPath(std::string_view p
 bool isPublishedStdlibSurfaceConstructorExpr(const Expr &expr,
                                              StdlibSurfaceId surfaceId);
 std::string inferPublishedKeyValueStorageStructPathFromConstructorPath(std::string_view path);
-bool resolvePublishedSemanticStdlibSurfaceMemberName(const SemanticProgram *semanticProgram,
-                                                     const Expr &expr,
+bool resolvePublishedSemanticStdlibSurfaceMemberName(const Expr &expr,
                                                      StdlibSurfaceId surfaceId,
                                                      std::string &memberNameOut);
 bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,

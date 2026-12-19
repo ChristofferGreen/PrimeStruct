@@ -5,7 +5,6 @@
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -16,10 +15,9 @@ namespace primec::ir_lowerer {
 // The binding type text of the name `expr` in the product's spelling (see IrLowererHirBindingTypes.h), found by node id
 // and, for a node without one, by name, line and column.
 inline bool findInferenceSemanticBindingTypeText(const Expr &expr,
-                                                 const SemanticProgram *semanticProgram,
                                                  std::string &typeTextOut) {
   typeTextOut.clear();
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return false;
   }
   return findHirBindingFactTypeTextOrAtPosition(expr, typeTextOut);
@@ -46,12 +44,10 @@ inline bool isInferenceFileHandleTypeText(const std::string &typeText) {
   return base == "File" || base == "std/file/File";
 }
 
-inline std::string resolveInferenceSemanticFactTypeText(const SemanticProgram &semanticProgram,
-                                                        const std::string &typeText,
+inline std::string resolveInferenceSemanticFactTypeText(const std::string &typeText,
                                                         SymbolId typeTextId) {
   if (typeTextId != InvalidSymbolId) {
-    std::string resolvedTypeText =
-        std::string(semanticProgramResolveCallTargetString(semanticProgram, typeTextId));
+    std::string resolvedTypeText = std::string(hirString(typeTextId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -66,19 +62,17 @@ inline bool isInferenceFileHandleMethodName(const std::string &methodName) {
 }
 
 inline bool resolveInferenceSemanticReceiverTypeText(const Expr &receiver,
-                                                     const SemanticProgram *semanticProgram,
-                                                     const SemanticProductIndex *semanticIndex,
                                                      std::string &typeTextOut) {
   typeTextOut.clear();
-  if (semanticProgram == nullptr || semanticIndex == nullptr || receiver.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || receiver.semanticNodeId == 0) {
     return false;
   }
   if (const auto *queryFact = findHirQueryFact(receiver)) {
-    typeTextOut = resolveInferenceSemanticFactTypeText(
-        *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+    typeTextOut =
+        resolveInferenceSemanticFactTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeTextOut.empty()) {
-      typeTextOut = resolveInferenceSemanticFactTypeText(
-          *semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      typeTextOut = resolveInferenceSemanticFactTypeText(queryFact->bindingTypeText,
+                                                         queryFact->bindingTypeTextId);
     }
     return true;
   }
@@ -133,15 +127,12 @@ inline bool inferInferenceResultValueKindFromResultTypeText(const std::string &t
 }
 
 inline bool inferInferenceSemanticFileErrorWhyKind(const Expr &receiver,
-                                                   const SemanticProgram *semanticProgram,
-                                                   const SemanticProductIndex *semanticIndex,
                                                    LocalInfo::ValueKind &kindOut,
                                                    bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticReceiverOut = false;
   std::string receiverType;
-  if (!resolveInferenceSemanticReceiverTypeText(
-          receiver, semanticProgram, semanticIndex, receiverType)) {
+  if (!resolveInferenceSemanticReceiverTypeText(receiver, receiverType)) {
     return false;
   }
   hasSemanticReceiverOut = true;
@@ -153,13 +144,11 @@ inline bool inferInferenceSemanticFileErrorWhyKind(const Expr &receiver,
 }
 
 inline bool inferInferenceSemanticFileHandleCallKind(const Expr &expr,
-                                                     const SemanticProgram *semanticProgram,
-                                                     const SemanticProductIndex *semanticIndex,
                                                      LocalInfo::ValueKind &kindOut,
                                                      bool &hasSemanticCallOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticCallOut = false;
-  if (!isFileHandleCall(expr) || semanticProgram == nullptr || semanticIndex == nullptr ||
+  if (!isFileHandleCall(expr) || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
       expr.semanticNodeId == 0) {
     return false;
   }
@@ -168,11 +157,11 @@ inline bool inferInferenceSemanticFileHandleCallKind(const Expr &expr,
     return false;
   }
   hasSemanticCallOut = true;
-  std::string callType = resolveInferenceSemanticFactTypeText(
-      *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+  std::string callType =
+      resolveInferenceSemanticFactTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
   if (callType.empty()) {
-    callType = resolveInferenceSemanticFactTypeText(
-        *semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+    callType = resolveInferenceSemanticFactTypeText(queryFact->bindingTypeText,
+                                                    queryFact->bindingTypeTextId);
   }
   if (!isInferenceFileHandleTypeText(callType)) {
     return false;
@@ -183,8 +172,6 @@ inline bool inferInferenceSemanticFileHandleCallKind(const Expr &expr,
 
 inline bool inferInferenceSemanticFileHandleMethodKind(const Expr &receiver,
                                                        const std::string &methodName,
-                                                       const SemanticProgram *semanticProgram,
-                                                       const SemanticProductIndex *semanticIndex,
                                                        LocalInfo::ValueKind &kindOut,
                                                        bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -193,8 +180,7 @@ inline bool inferInferenceSemanticFileHandleMethodKind(const Expr &receiver,
     return false;
   }
   std::string receiverType;
-  if (!resolveInferenceSemanticReceiverTypeText(
-          receiver, semanticProgram, semanticIndex, receiverType)) {
+  if (!resolveInferenceSemanticReceiverTypeText(receiver, receiverType)) {
     return false;
   }
   hasSemanticReceiverOut = true;
@@ -206,13 +192,11 @@ inline bool inferInferenceSemanticFileHandleMethodKind(const Expr &receiver,
 }
 
 inline bool inferInferenceSemanticTryOperandResultKind(const Expr &operand,
-                                                       const SemanticProgram *semanticProgram,
-                                                       const SemanticProductIndex *semanticIndex,
                                                        LocalInfo::ValueKind &kindOut,
                                                        bool &hasSemanticOperandOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticOperandOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || operand.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || operand.semanticNodeId == 0) {
     return false;
   }
   if (const auto *queryFact = findHirQueryFact(operand)) {
@@ -223,15 +207,15 @@ inline bool inferInferenceSemanticTryOperandResultKind(const Expr &operand,
         return true;
       }
       return inferInferenceResultValueKindFromValueTypeText(
-          resolveInferenceSemanticFactTypeText(
-              *semanticProgram, queryFact->resultValueType, queryFact->resultValueTypeId),
+          resolveInferenceSemanticFactTypeText(queryFact->resultValueType,
+                                               queryFact->resultValueTypeId),
           kindOut);
     }
-    std::string queryType = resolveInferenceSemanticFactTypeText(
-        *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+    std::string queryType =
+        resolveInferenceSemanticFactTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (queryType.empty()) {
-      queryType = resolveInferenceSemanticFactTypeText(
-          *semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      queryType = resolveInferenceSemanticFactTypeText(queryFact->bindingTypeText,
+                                                       queryFact->bindingTypeTextId);
     }
     return inferInferenceResultValueKindFromResultTypeText(queryType, kindOut);
   }
@@ -246,8 +230,6 @@ inline bool inferInferenceSemanticTryOperandResultKind(const Expr &operand,
 
 inline bool
 inferInferenceSemanticDereferencedFileErrorWhyKind(const Expr &receiver,
-                                                   const SemanticProgram *semanticProgram,
-                                                   const SemanticProductIndex *semanticIndex,
                                                    LocalInfo::ValueKind &kindOut,
                                                    bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -257,8 +239,7 @@ inferInferenceSemanticDereferencedFileErrorWhyKind(const Expr &receiver,
   }
 
   bool hasSemanticTarget = false;
-  if (inferInferenceSemanticFileErrorWhyKind(
-          receiver.args().front(), semanticProgram, semanticIndex, kindOut, hasSemanticTarget)) {
+  if (inferInferenceSemanticFileErrorWhyKind(receiver.args().front(), kindOut, hasSemanticTarget)) {
     hasSemanticTargetOut = true;
     return true;
   }
@@ -269,8 +250,6 @@ inferInferenceSemanticDereferencedFileErrorWhyKind(const Expr &receiver,
 inline bool
 inferInferenceSemanticDereferencedFileHandleMethodKind(const Expr &receiver,
                                                        const std::string &methodName,
-                                                       const SemanticProgram *semanticProgram,
-                                                       const SemanticProductIndex *semanticIndex,
                                                        LocalInfo::ValueKind &kindOut,
                                                        bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -282,8 +261,6 @@ inferInferenceSemanticDereferencedFileHandleMethodKind(const Expr &receiver,
   bool hasSemanticTarget = false;
   if (inferInferenceSemanticFileHandleMethodKind(receiver.args().front(),
                                                  methodName,
-                                                 semanticProgram,
-                                                 semanticIndex,
                                                  kindOut,
                                                  hasSemanticTarget)) {
     hasSemanticTargetOut = true;
@@ -295,8 +272,6 @@ inferInferenceSemanticDereferencedFileHandleMethodKind(const Expr &receiver,
 
 inline bool
 inferInferenceSemanticDereferencedTryOperandResultKind(const Expr &operand,
-                                                       const SemanticProgram *semanticProgram,
-                                                       const SemanticProductIndex *semanticIndex,
                                                        LocalInfo::ValueKind &kindOut,
                                                        bool &hasSemanticTargetOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -307,7 +282,7 @@ inferInferenceSemanticDereferencedTryOperandResultKind(const Expr &operand,
 
   bool hasSemanticTarget = false;
   if (inferInferenceSemanticTryOperandResultKind(
-          operand.args().front(), semanticProgram, semanticIndex, kindOut, hasSemanticTarget)) {
+          operand.args().front(), kindOut, hasSemanticTarget)) {
     hasSemanticTargetOut = true;
     return true;
   }

@@ -10,21 +10,20 @@
 
 namespace primec::ir_lowerer {
 
-struct SemanticProductTargetAdapter;
 
 enum class OperatorArithmeticEmitResult { Handled, NotHandled, Error };
 
 using InferStructExprPathWithLocalsFn = std::function<std::string(const Expr &, const LocalMap &)>;
 using CombineNumericKindsFn = std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 
-OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
-                                                        const LocalMap &localsIn,
-                                                        const ExprLocalsPredicateFn &emitExpr,
-                                                        const ExprLocalsValueKindFn &inferExprKind,
-                                                        const InferStructExprPathWithLocalsFn &inferStructExprPath,
-                                                        const CombineNumericKindsFn &combineNumericKinds,
-                                                        const EmitInstructionFn &emitInstruction,
-                                                        std::string &error,
-                                                        const SemanticProductTargetAdapter *semanticProductTargets = nullptr);
+OperatorArithmeticEmitResult
+emitArithmeticOperatorExpr(const Expr &expr,
+                           const LocalMap &localsIn,
+                           const ExprLocalsPredicateFn &emitExpr,
+                           const ExprLocalsValueKindFn &inferExprKind,
+                           const InferStructExprPathWithLocalsFn &inferStructExprPath,
+                           const CombineNumericKindsFn &combineNumericKinds,
+                           const EmitInstructionFn &emitInstruction,
+                           std::string &error);
 
 } // namespace primec::ir_lowerer

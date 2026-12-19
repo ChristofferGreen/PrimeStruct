@@ -323,14 +323,17 @@ TEST_CASE("ir lowerer struct type helpers build definition map and struct names"
       .category = "struct",
   });
   HirCallTargetsScope hirCallTargets(semanticProgram);
-  primec::ir_lowerer::buildDefinitionMapAndStructNames(
-      definitions, defMap, structNames, &semanticProgram);
+  const HirCallTargetsScope hirScope0(semanticProgram);
+  primec::ir_lowerer::buildDefinitionMapAndStructNames(definitions, defMap, structNames);
   CHECK(structNames.count("/pkg/SemanticOnly") == 1u);
   CHECK(structNames.count("/pkg/StructA") == 1u);
   CHECK(structNames.count("/pkg/StructB") == 1u);
   CHECK(structNames.count("/pkg/Func") == 0u);
 
-  primec::ir_lowerer::buildDefinitionMapAndStructNames({}, defMap, structNames);
+  primec::ir_lowerer::withoutHirProduct([&]() {
+    primec::ir_lowerer::buildDefinitionMapAndStructNames({}, defMap, structNames);
+    return 0;
+  });
   CHECK(defMap.empty());
   CHECK(structNames.empty());
 }

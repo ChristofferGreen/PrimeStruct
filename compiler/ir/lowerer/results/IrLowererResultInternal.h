@@ -2,7 +2,7 @@
 
 #include "primec/frontend/SemanticProduct.h"
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 
 namespace primec::ir_lowerer {
 
@@ -10,9 +10,7 @@ bool usesInlineBufferResultErrorDiscriminator(const ResultExprInfo &resultInfo);
 
 // The query fact's result error type as text, preferring the semantic product's interned
 // string when one is available.
-std::string
-resolveSemanticQueryResultErrorTypeText(const SemanticProductTargetAdapter *semanticProductTargets,
-                                        const SemanticProgramQueryFact &queryFact);
+std::string resolveSemanticQueryResultErrorTypeText(const SemanticProgramQueryFact &queryFact);
 // Whether two result error type texts name the same type, ignoring a leading slash.
 bool resultErrorTypesMatch(std::string left, std::string right);
 
@@ -22,8 +20,6 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
                                  const ResolveCallDefinitionFn &resolveDefinitionCall,
                                  const LookupReturnInfoFn &lookupReturnInfo,
                                  const ExprLocalsValueKindFn &inferExprKind,
-                                 const SemanticProgram *semanticProgram = nullptr,
-                                 const SemanticProductIndex *semanticIndex = nullptr,
                                  std::string *errorOut = nullptr);
 bool isInlineBodyBlockEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall);
 bool isInlineBodyValueEnvelope(const Expr &candidate, const ResolveCallDefinitionFn &resolveDefinitionCall);
@@ -47,8 +43,6 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
                                     const LocalMap &localsIn,
                                     const ResolveCallDefinitionFn &resolveDefinitionCall,
                                     const ExprLocalsValueKindFn &inferExprKind,
-                                    const SemanticProgram *semanticProgram,
-                                    const SemanticProductIndex *semanticIndex,
                                     ResultExprInfo &out);
 bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
                                const LocalMap &localsIn,
@@ -57,8 +51,6 @@ bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
                                const LookupReturnInfoFn &lookupReturnInfo,
                                const ExprLocalsValueKindFn &inferExprKind,
                                ResultExprInfo &out,
-                               const SemanticProgram *semanticProgram = nullptr,
-                               const SemanticProductIndex *semanticIndex = nullptr,
                                std::string *errorOut = nullptr);
 bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
                                              LocalMap &lambdaLocals,
@@ -67,8 +59,6 @@ bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
                                              const LookupReturnInfoFn &lookupReturnInfo,
                                              const ExprLocalsValueKindFn &inferExprKind,
                                              const Expr *&valueExprOut,
-                                             const SemanticProgram *semanticProgram = nullptr,
-                                             const SemanticProductIndex *semanticIndex = nullptr,
                                              std::string *errorOut = nullptr);
 
 } // namespace primec::ir_lowerer

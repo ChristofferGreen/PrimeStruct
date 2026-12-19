@@ -6,21 +6,15 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 
 std::string resolveSemanticQueryResultErrorTypeText(
-    const SemanticProductTargetAdapter *semanticProductTargets,
     const SemanticProgramQueryFact &queryFact) {
-  if (semanticProductTargets != nullptr &&
-      semanticProductTargets->semanticProgram != nullptr &&
+  if (hasHirPublishedFacts() && hasHirPublishedFacts() &&
       queryFact.resultErrorTypeId != InvalidSymbolId) {
-    std::string resolvedErrorType = std::string(
-        semanticProgramResolveCallTargetString(
-            *semanticProductTargets->semanticProgram,
-            queryFact.resultErrorTypeId));
+    std::string resolvedErrorType = std::string(hirString(queryFact.resultErrorTypeId));
     if (!resolvedErrorType.empty()) {
       return trimTemplateTypeText(resolvedErrorType);
     }
@@ -86,7 +80,6 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
     const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::vector<IrInstruction> *instructionsOut,
     std::string &error) {
   std::string matchError;
@@ -129,16 +122,14 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
         !hasImportedStdlibResultSum()) {
       return true;
     }
-    if (semanticProductTargets != nullptr &&
-        semanticProductTargets->hasSemanticProduct &&
-        valueExpr.semanticNodeId != 0) {
+    if (hasHirPublishedFacts() && hasHirPublishedFacts() && valueExpr.semanticNodeId != 0) {
       const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr);
       if (queryFact == nullptr) {
         error = "missing semantic-product Result.why source query fact: " + valueExpr.name();
         return false;
       }
       if (!queryFact->hasResultType || queryFact->resultTypeHasValue != resultInfo.hasValue ||
-          resolveSemanticQueryResultErrorTypeText(semanticProductTargets, *queryFact) !=
+          resolveSemanticQueryResultErrorTypeText(*queryFact) !=
               trimTemplateTypeText(resultInfo.errorType)) {
         error = "stale semantic-product Result.why source query metadata: " + valueExpr.name();
         return false;
@@ -424,7 +415,6 @@ ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
     const std::function<bool(const Expr &, const Definition &, const LocalMap &)> &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::vector<IrInstruction> *instructionsOut,
     std::string &error) {
   const ResultWhyMethodCallEmitResult resultWhyCallResult = tryEmitResultWhyCall(
@@ -445,7 +435,6 @@ ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
       valueKindFromTypeName,
       emitInlineDefinitionCall,
       emitFileErrorWhy,
-      semanticProductTargets,
       instructionsOut,
       error);
   if (resultWhyCallResult == ResultWhyMethodCallEmitResult::Emitted) {

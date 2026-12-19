@@ -8,7 +8,7 @@
 #include "bindings/IrLowererBindingValueInit.h"
 #include "collections/IrLowererBindingVectorTail.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeText.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"

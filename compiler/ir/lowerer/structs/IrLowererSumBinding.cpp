@@ -6,11 +6,9 @@
 #include "bindings/IrLowererBindingInit.h"
 #include "bindings/IrLowererBindingLocalInfo.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 #include "bindings/IrLowererBindingValueInit.h"
 #include "collections/IrLowererBindingVectorTail.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeText.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -67,10 +65,8 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
   }
   auto resolveSemanticSumTypeText = [&](const std::string &typeText,
                                         SymbolId typeTextId) -> const Definition * {
-    const auto &semanticTargets = s.callResolutionAdapters.semanticProductTargets;
-    return s.sumHelpers.resolveSumDefinitionForTypeText(
-        resolveSemanticProductTypeText(semanticTargets.semanticProgram, typeText, typeTextId),
-        stmt.namespacePrefix());
+    return s.sumHelpers.resolveSumDefinitionForTypeText(resolveHirTypeText(typeText, typeTextId),
+                                                        stmt.namespacePrefix());
   };
   for (const auto &transform : bindingTypeExprRef.transforms()) {
     if (transform.name == "effects" || transform.name == "capabilities" ||
@@ -87,8 +83,7 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
     }
     break;
   }
-  const auto &semanticTargets = s.callResolutionAdapters.semanticProductTargets;
-  if (semanticTargets.hasSemanticProduct) {
+  if (hasHirPublishedFacts()) {
     if (std::string factTypeText;
         stmt.semanticNodeId != 0 && findHirBindingFactTypeText(stmt, factTypeText)) {
       if (const Definition *sumDef = resolveSemanticSumTypeText(factTypeText, InvalidSymbolId)) {

@@ -260,24 +260,21 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
                                                 std::string &payloadStructTypeOut) {
   payloadKindOut = LocalInfo::ValueKind::Unknown;
   payloadStructTypeOut.clear();
-  const auto &semanticTargets = s_.semanticTargets;
-  if (!semanticTargets.hasSemanticProduct || valueExpr_.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || valueExpr_.semanticNodeId == 0) {
     return std::nullopt;
   }
   std::vector<SemanticTypeCandidate> candidateTypeTexts;
   if (std::string factTypeText; findHirBindingFactTypeText(valueExpr_, factTypeText)) {
     appendSemanticProductTypeTextCandidate(
-        semanticTargets, candidateTypeTexts, factTypeText, InvalidSymbolId, InvalidTypeId);
+        candidateTypeTexts, factTypeText, InvalidSymbolId, InvalidTypeId);
   }
   if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(valueExpr_);
       queryFact != nullptr) {
-    appendSemanticProductTypeTextCandidate(semanticTargets,
-                                           candidateTypeTexts,
+    appendSemanticProductTypeTextCandidate(candidateTypeTexts,
                                            queryFact->bindingTypeText,
                                            queryFact->bindingTypeTextId,
                                            queryFact->bindingTypeId);
-    appendSemanticProductTypeTextCandidate(semanticTargets,
-                                           candidateTypeTexts,
+    appendSemanticProductTypeTextCandidate(candidateTypeTexts,
                                            queryFact->queryTypeText,
                                            queryFact->queryTypeTextId,
                                            queryFact->queryTypeId);
@@ -292,8 +289,7 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
     }
     LocalInfo::Kind semanticCollectionKind = LocalInfo::Kind::Value;
     LocalInfo::ValueKind semanticMapKeyKind = LocalInfo::ValueKind::Unknown;
-    if (resolveSupportedResultCollectionType(semanticTargets.semanticProgram,
-                                             candidate.typeId,
+    if (resolveSupportedResultCollectionType(candidate.typeId,
                                              normalizedTypeText,
                                              semanticCollectionKind,
                                              payloadKindOut,
@@ -304,11 +300,8 @@ PackedPayloadResolver::resolveBySemanticProduct(LocalInfo::ValueKind &payloadKin
     }
     std::string semanticTypeBase;
     std::string semanticTypeArgs;
-    if (splitSemanticTypeRef(semanticTargets.semanticProgram,
-                             candidate.typeId,
-                             normalizedTypeText,
-                             semanticTypeBase,
-                             semanticTypeArgs) &&
+    if (splitSemanticTypeRef(
+            candidate.typeId, normalizedTypeText, semanticTypeBase, semanticTypeArgs) &&
         normalizeCollectionBindingTypeName(trimTemplateTypeText(semanticTypeBase)) == "File") {
       payloadKindOut = LocalInfo::ValueKind::Int64;
       return true;

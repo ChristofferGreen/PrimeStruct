@@ -10,7 +10,6 @@ namespace primec::ir_lowerer {
 
 bool runLowerImportsStructsSetup(
     const Program &program,
-    const SemanticProgram *semanticProgram,
     IrModule &outModule,
     std::unordered_map<std::string, const Definition *> &defMapOut,
     std::unordered_set<std::string> &structNamesOut,
@@ -22,7 +21,7 @@ bool runLowerImportsStructsSetup(
   importAliasesOut.clear();
   structFieldInfoByNameOut.clear();
 
-  buildDefinitionMapAndStructNames(program.definitions, defMapOut, structNamesOut, semanticProgram);
+  buildDefinitionMapAndStructNames(program.definitions, defMapOut, structNamesOut);
   importAliasesOut = primec::buildSyntaxImportAliases(program.imports, program.definitions, defMapOut);
 
   auto resolveStructTypePath = [&](const std::string &typeName, const std::string &namespacePrefix) -> std::string {
@@ -35,7 +34,6 @@ bool runLowerImportsStructsSetup(
           resolveStructTypePath,
           defMapOut,
           importAliasesOut,
-          semanticProgram,
           structFieldInfoByNameOut,
           errorOut)) {
     return false;
@@ -52,7 +50,6 @@ bool runLowerImportsStructsSetup(
           resolveStructTypePath,
           defMapOut,
           computeStructLayout,
-          semanticProgram,
           layout,
           layoutError);
     };
@@ -61,7 +58,7 @@ bool runLowerImportsStructsSetup(
   };
 
   if (!appendProgramStructLayouts(
-          program, defMapOut, semanticProgram, computeStructLayout, outModule.structLayouts, errorOut)) {
+          program, defMapOut, computeStructLayout, outModule.structLayouts, errorOut)) {
     return false;
   }
 

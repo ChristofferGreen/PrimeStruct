@@ -1,4 +1,6 @@
 #pragma once
 
-// Test seam (TODO-6875): the lowerer header is private to compiler/ir/lowerer/; tests reach it only through tests/support/.
-#include "compiler/ir/lowerer/core/IrLowererSemanticProductCoverage.h"
+// Test seam (TODO-6875): the coverage validators moved out of the lowerer to compiler/ir/src/product_validation (TODO-7891);
+// tests reach them only through tests/support/.
+#include "compiler/ir/src/product_validation/SemanticProductCoverage.h"
+#include "compiler/ir/src/product_validation/SemanticProductValidation.h"

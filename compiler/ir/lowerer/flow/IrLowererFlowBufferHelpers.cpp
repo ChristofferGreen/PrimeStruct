@@ -1,12 +1,10 @@
 #include "core/IrLowererHirFacts.h"
 #include "flow/IrLowererFlowHelpers.h"
 
-#include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
 #include "core/IrLowererHirBindingTypes.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
@@ -38,28 +36,25 @@ LocalInfo::ValueKind semanticBufferElementKindFromTypeText(const std::string &ty
   return valueKindFromTypeName(trimTemplateTypeText(argText));
 }
 
-std::optional<LocalInfo::ValueKind> inferSemanticBufferElementKind(
-    const Expr &expr,
-    const SemanticProductTargetAdapter *semanticProductTargets) {
-  if (semanticProductTargets == nullptr || !semanticProductTargets->hasSemanticProduct ||
-      semanticProductTargets->semanticProgram == nullptr || expr.semanticNodeId == 0) {
+std::optional<LocalInfo::ValueKind> inferSemanticBufferElementKind(const Expr &expr) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
+      expr.semanticNodeId == 0) {
     return std::nullopt;
   }
-  const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
   if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
                                 findHirLocalAutoTypeText(expr, factTypeText)) {
     return semanticBufferElementKindFromTypeText(factTypeText);
   }
   if (const auto *queryFact = findHirQueryFact(expr)) {
-    const std::string queryTypeText = resolveSemanticProductTypeText(
-        semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+    const std::string queryTypeText =
+        resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     LocalInfo::ValueKind kind = semanticBufferElementKindFromTypeText(queryTypeText);
     if (kind != LocalInfo::ValueKind::Unknown) {
       return kind;
     }
 
-    const std::string bindingTypeText = resolveSemanticProductTypeText(
-        semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+    const std::string bindingTypeText =
+        resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
     return semanticBufferElementKindFromTypeText(bindingTypeText);
   }
   return std::nullopt;
@@ -182,8 +177,7 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
     const std::function<int32_t()> &allocTempLocal,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    std::string &error,
-    const SemanticProductTargetAdapter *semanticProductTargets) {
+    std::string &error) {
   if (isSimpleCallName(expr, "buffer")) {
     BufferInitInfo initInfo;
     if (!resolveBufferInitInfo(expr, resolveValueKind, initInfo, error)) {
@@ -207,8 +201,7 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
     if (!resolveBufferLoadInfo(
             expr,
             [&](const Expr &bufferExpr) -> std::optional<LocalInfo::ValueKind> {
-              if (const auto semanticKind =
-                      inferSemanticBufferElementKind(bufferExpr, semanticProductTargets)) {
+              if (const auto semanticKind = inferSemanticBufferElementKind(bufferExpr)) {
                 return *semanticKind;
               }
               if (bufferExpr.kind() == Expr::Kind::Name) {
@@ -222,8 +215,7 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
                   isSimpleCallName(bufferExpr, "dereference") && bufferExpr.args().size() == 1) {
                 const Expr &targetExpr = bufferExpr.args().front();
                 if (targetExpr.kind() == Expr::Kind::Name) {
-                  if (const auto semanticKind =
-                          inferSemanticBufferElementKind(targetExpr, semanticProductTargets)) {
+                  if (const auto semanticKind = inferSemanticBufferElementKind(targetExpr)) {
                     return *semanticKind;
                   }
                   auto it = localsIn.find(targetExpr.name());

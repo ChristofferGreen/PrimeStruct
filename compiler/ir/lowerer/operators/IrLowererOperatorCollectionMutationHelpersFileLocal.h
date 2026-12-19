@@ -5,13 +5,11 @@
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -177,28 +175,25 @@ inline bool resolveSemanticBareArrayVectorAssignmentAccessName(
 
 inline bool resolveSemanticArrayVectorTargetInfo(
     const Expr &expr,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     const ConversionsAndCallsValueKindFromTypeNameFn &valueKindFromTypeName,
     ArrayVectorAccessTargetInfo &targetInfoOut,
     bool &hasSemanticFactOut) {
   hasSemanticFactOut = false;
-  if (semanticProductTargets == nullptr || !semanticProductTargets->hasSemanticProduct ||
-      semanticProductTargets->semanticProgram == nullptr || expr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
+      expr.semanticNodeId == 0) {
     return false;
   }
-  const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
   auto tryClassifyType = [&](SymbolId typeTextId, const std::string &typeText) {
-    const std::string resolvedTypeText =
-        resolveSemanticProductTypeText(semanticProgram, typeText, typeTextId);
+    const std::string resolvedTypeText = resolveHirTypeText(typeText, typeTextId);
     return classifyArrayVectorTypeText(resolvedTypeText, valueKindFromTypeName, targetInfoOut);
   };
 
   if (const auto *collectionFact = findHirCollectionSpecialization(expr)) {
     hasSemanticFactOut = true;
-    const std::string family = resolveSemanticProductTypeText(
-        semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
-    const std::string elementType = resolveSemanticProductTypeText(
-        semanticProgram, collectionFact->elementTypeText, collectionFact->elementTypeTextId);
+    const std::string family =
+        resolveHirTypeText(collectionFact->collectionFamily, collectionFact->collectionFamilyId);
+    const std::string elementType =
+        resolveHirTypeText(collectionFact->elementTypeText, collectionFact->elementTypeTextId);
     const std::string normalizedFamily = normalizeCollectionBindingTypeName(family);
     if (normalizedFamily != "array" && normalizedFamily != "vector") {
       return false;
@@ -246,27 +241,22 @@ inline LocalInfo::ValueKind scalarMutationValueKindFromTypeText(
 
 inline bool inferSemanticMutationTargetValueKind(
     const Expr &expr,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     const ConversionsAndCallsValueKindFromTypeNameFn &valueKindFromTypeName,
     LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Name || semanticProductTargets == nullptr ||
-      !semanticProductTargets->hasSemanticProduct ||
-      semanticProductTargets->semanticProgram == nullptr || expr.semanticNodeId == 0) {
+  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
+      !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
-  const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
   if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
                                 findHirLocalAutoTypeText(expr, factTypeText)) {
     kindOut = scalarMutationValueKindFromTypeText(factTypeText, valueKindFromTypeName);
     return true;
   }
   if (const auto *queryFact = findHirQueryFact(expr)) {
-    std::string typeText = resolveSemanticProductTypeText(
-        semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+    std::string typeText = resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeText.empty()) {
-      typeText = resolveSemanticProductTypeText(
-          semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      typeText = resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
     }
     kindOut = scalarMutationValueKindFromTypeText(typeText, valueKindFromTypeName);
     return true;

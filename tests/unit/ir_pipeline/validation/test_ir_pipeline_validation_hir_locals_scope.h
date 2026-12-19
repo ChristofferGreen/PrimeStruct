@@ -7,6 +7,7 @@
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/hir/Hir.h"
 #include "primec/hir/HirCallTargets.h"
+#include "tests/support/ir_lowerer/IrLowererHirFacts.h"
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
 
 // The HIR of a hand-built binding or expression: one function with a local, or an expression, for each node id given, typed
@@ -80,7 +81,7 @@ public:
     scope_.reset();
     module_ =
         std::make_unique<primec::HirModule>(primec::makeCallTargetsOnlyHirModule(semanticProgram));
-    scope_ = std::make_unique<primec::ir_lowerer::HirLoweringScope>(module_.get());
+    scope_ = std::make_unique<primec::ir_lowerer::HirLoweringScope>(module_.get(), true);
   }
 
 private:

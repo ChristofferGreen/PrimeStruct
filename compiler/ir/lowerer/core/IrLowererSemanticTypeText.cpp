@@ -1,17 +1,16 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeText.h"
 
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 namespace primec::ir_lowerer {
 
-void appendSemanticProductTypeTextCandidate(const SemanticProductTargetAdapter &semanticTargets,
-                                            std::vector<SemanticTypeCandidate> &candidates,
+void appendSemanticProductTypeTextCandidate(std::vector<SemanticTypeCandidate> &candidates,
                                             const std::string &typeText,
                                             SymbolId typeTextId,
                                             TypeId typeId) {
-  if (semanticTargets.semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-    std::string resolvedTypeText = std::string(
-        semanticProgramResolveCallTargetString(*semanticTargets.semanticProgram, typeTextId));
+  if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+    std::string resolvedTypeText = std::string(hirString(typeTextId));
     if (!resolvedTypeText.empty()) {
       candidates.push_back({trimTemplateTypeText(resolvedTypeText), typeId});
       return;

@@ -1,13 +1,11 @@
 #include "core/IrLowererHirFacts.h"
 #include "emit/IrLowererEmitHelpers.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
 #include "collections/IrLowererOwnedArrayLocal.h"
 #include "flow/IrLowererScopeCleanup.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "strings/IrLowererStringLiteralHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -164,8 +162,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
     return ir_lowerer::emitCompareToZero(function.instructions, kind, equals, error);
   };
 
-  resolveDefinitionCall = ir_lowerer::makeResolveDefinitionCall(
-      defMap, resolveExprPath, callResolutionAdapters.semanticProgram);
+  resolveDefinitionCall = ir_lowerer::makeResolveDefinitionCall(defMap, resolveExprPath);
   resolveResultExprInfo = ir_lowerer::makeResolveResultExprInfoFromLocals(
       [&](const Expr &callExpr, const LocalMap &localsForCall) -> const Definition * {
         return resolveMethodCallDefinition(callExpr, localsForCall);
@@ -177,8 +174,6 @@ void installEmitHelpers(const EmitHelperServices &services) {
       [&](const Expr &expr, const LocalMap &localsForKind) -> LocalInfo::ValueKind {
         return inferExprKind(expr, localsForKind);
       },
-      callResolutionAdapters.semanticProgram,
-      &callResolutionAdapters.semanticProductTargets.semanticIndex,
       &error);
 
   emitStringValueForCall = [&](const Expr &arg,
@@ -228,7 +223,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
           if (inferExprKind(callExpr, callerLocals) == LocalInfo::ValueKind::String) {
             return true;
           }
-          if (callResolutionAdapters.semanticProgram == nullptr) {
+          if (!hasHirPublishedFacts()) {
             return false;
           }
           const auto *queryFact = ir_lowerer::findHirQueryFact(callExpr);
@@ -236,13 +231,9 @@ void installEmitHelpers(const EmitHelperServices &services) {
             return false;
           }
           const std::string queryType =
-              resolveSemanticProductTypeText(callResolutionAdapters.semanticProgram,
-                                             queryFact->queryTypeText,
-                                             queryFact->queryTypeTextId);
+              resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
           const std::string bindingType =
-              resolveSemanticProductTypeText(callResolutionAdapters.semanticProgram,
-                                             queryFact->bindingTypeText,
-                                             queryFact->bindingTypeTextId);
+              resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
           return queryType == "string" || queryType == primec::collection_helpers::kRootedString ||
                  bindingType == "string" ||
                  bindingType == primec::collection_helpers::kRootedString;

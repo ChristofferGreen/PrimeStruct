@@ -19,8 +19,6 @@ struct BuiltinVectorElementServices {
       resolveStructFieldSlot;
   std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
   const ResolveDefinitionCallFn &resolveDefinitionCall;
-  const SemanticProgram *semanticProgram;
-  const SemanticProductIndex *semanticIndex;
 };
 
 // `items[i]` of a builtin vector written inside a `/std/` namespace resolves to the stdlib vector `at` helper (or

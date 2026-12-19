@@ -12,7 +12,6 @@
 
 #include "core/IrLowererHelpers.h"
 #include "inline/IrLowererInlineNativeCallDispatchFileLocal.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -45,15 +44,15 @@ bool InlineCallDispatcher::inferCallKeyValueTargetInfo(const Expr &targetExpr,
 }
 
 bool InlineCallDispatcher::isPublishedKeyValueLocalName(const Expr &receiverExpr) {
-  if (semanticProgram == nullptr || receiverExpr.kind() != Expr::Kind::Name) {
+  if (!hasHirPublishedFacts() || receiverExpr.kind() != Expr::Kind::Name) {
     return false;
   }
   const auto *metadata = inlineKeyValueHelperMetadata();
   if (metadata == nullptr) {
     return false;
   }
-  return std::any_of(semanticProgram->collectionSpecializations.begin(),
-                     semanticProgram->collectionSpecializations.end(),
+  return std::any_of(hirCollectionSpecializations().begin(),
+                     hirCollectionSpecializations().end(),
                      [&](const SemanticProgramCollectionSpecialization &collectionFact) {
                        return collectionFact.name == receiverExpr.name() &&
                               collectionFact.helperSurfaceId.has_value() &&
@@ -62,11 +61,11 @@ bool InlineCallDispatcher::isPublishedKeyValueLocalName(const Expr &receiverExpr
 }
 
 bool InlineCallDispatcher::isRewrittenSlashMethodKeyValueAccess() {
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return false;
   }
   const SemanticProgramQueryFact *queryFact = nullptr;
-  if (semanticIndexPtr != nullptr) {
+  if (hasHirPublishedFacts()) {
     queryFact = findHirQueryFact(expr);
   }
   if (queryFact == nullptr) {
@@ -79,7 +78,7 @@ bool InlineCallDispatcher::isRewrittenSlashMethodKeyValueAccess() {
       sourcePositions.emplace_back(expr.args().front().sourceLine,
                                    expr.args().front().sourceColumn);
     }
-    for (const auto &candidate : semanticProgram->queryFacts) {
+    for (const auto &candidate : hirQueryFacts()) {
       const bool sameSourcePosition = std::any_of(
           sourcePositions.begin(), sourcePositions.end(), [&](const auto &sourcePosition) {
             return candidate.sourceLine == sourcePosition.first &&
@@ -88,10 +87,9 @@ bool InlineCallDispatcher::isRewrittenSlashMethodKeyValueAccess() {
       if (!sameSourcePosition) {
         continue;
       }
-      const std::string_view callName =
-          candidate.callNameId != InvalidSymbolId
-              ? semanticProgramResolveCallTargetString(*semanticProgram, candidate.callNameId)
-              : std::string_view(candidate.callName);
+      const std::string_view callName = candidate.callNameId != InvalidSymbolId
+                                            ? hirString(candidate.callNameId)
+                                            : std::string_view(candidate.callName);
       if (callName == expr.name() ||
           (!expr.sourceName().empty() && callName == expr.sourceName())) {
         queryFact = &candidate;
@@ -102,8 +100,7 @@ bool InlineCallDispatcher::isRewrittenSlashMethodKeyValueAccess() {
   if (queryFact == nullptr || queryFact->resolvedPathId == InvalidSymbolId) {
     return false;
   }
-  const std::string resolvedPath = std::string(
-      semanticProgramResolveCallTargetString(*semanticProgram, queryFact->resolvedPathId));
+  const std::string resolvedPath = std::string(hirString(queryFact->resolvedPathId));
   if (resolvedPath != "/at" && resolvedPath != "/at_unsafe") {
     return false;
   }
@@ -121,13 +118,9 @@ bool InlineCallDispatcher::isRewrittenSlashMethodKeyValueAccess() {
 
 CollectionPairTypeInfo InlineCallDispatcher::resolveKeyValueTargetInfo(const Expr &targetExpr) {
   return resolveCollectionPairTypeInfo(
-      targetExpr,
-      localsIn,
-      [&](const Expr &callTarget, CollectionPairTypeInfo &targetInfoOut) {
+      targetExpr, localsIn, [&](const Expr &callTarget, CollectionPairTypeInfo &targetInfoOut) {
         return inferCallKeyValueTargetInfo(callTarget, targetInfoOut);
-      },
-      semanticProgram,
-      semanticIndexPtr);
+      });
 }
 
 std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleBarePreferredKeyValueHelper() {

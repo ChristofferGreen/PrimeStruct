@@ -17,8 +17,6 @@ struct KeyValueCallServices {
       emitInlineDefinitionCall;
   std::function<bool(const Expr &, const LocalMap &)> emitExpr;
   std::function<std::string(const Expr &)> resolveExprPath;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
 };
 
 // Whether `candidate` is a key-value `at`/`at_unsafe` access of a wrapper's result, which a struct parameter cannot

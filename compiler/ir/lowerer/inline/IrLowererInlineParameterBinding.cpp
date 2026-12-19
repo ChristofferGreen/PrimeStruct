@@ -71,9 +71,7 @@ bool InlineExpansion::bindParameters() {
                     [&](const Expr &callExpr) { return resolveDefinitionCall(callExpr); },
                     [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
                       return getReturnInfo(definitionPath, returnInfo);
-                    },
-                    callResolutionAdapters.semanticProgram,
-                    &callResolutionAdapters.semanticProductTargets.semanticIndex);
+                    });
               },
           .isStringBinding = [&](const Expr &param) { return isStringBinding(param); },
           .emitStringValueForCall =

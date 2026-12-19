@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "primec/hir/Hir.h"
 #include "primec/support/Hash.h"
@@ -330,7 +331,13 @@ uint64_t fallbackReadsOfLowering(const std::string &source) {
   const uint64_t before = primec::ir_lowerer::bindingFallbackReadCount();
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  const bool lowered = lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error);
+  const bool lowered = lowerer.lower(program,
+                                     primec::testing::hirForLowering(program, semanticProgram),
+                                     "/main",
+                                     {},
+                                     {},
+                                     module,
+                                     error);
   INFO(error);
   REQUIRE(lowered);
   return primec::ir_lowerer::bindingFallbackReadCount() - before;

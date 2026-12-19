@@ -35,7 +35,8 @@ StringTableAccessEmitResult tryEmitStringTableAccessLoad(
     const Expr &targetExpr,
     const Expr &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
@@ -43,9 +44,7 @@ StringTableAccessEmitResult tryEmitStringTableAccessLoad(
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   int32_t stringIndex = -1;
   size_t stringLength = 0;
   if (!resolveStringTableTarget(targetExpr, localsIn, stringIndex, stringLength)) {
@@ -54,7 +53,7 @@ StringTableAccessEmitResult tryEmitStringTableAccessLoad(
 
   LocalInfo::ValueKind indexKind = LocalInfo::ValueKind::Unknown;
   if (!resolveValidatedAccessIndexKind(
-          indexExpr, localsIn, accessName, inferExprKind, indexKind, error, semanticProgram, semanticIndex)) {
+          indexExpr, localsIn, accessName, inferExprKind, indexKind, error)) {
     return StringTableAccessEmitResult::Error;
   }
   if (stringLength > static_cast<size_t>(std::numeric_limits<int32_t>::max())) {
@@ -105,12 +104,10 @@ DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   bool isRuntimeStringTarget = false;
   const SemanticStringAccessTargetKind semanticTargetKind =
-      classifyAccessTargetSemanticStringKind(targetExpr, semanticProgram, semanticIndex);
+      classifyAccessTargetSemanticStringKind(targetExpr);
   if (semanticTargetKind == SemanticStringAccessTargetKind::NonString) {
     return DynamicStringAccessEmitResult::NotHandled;
   }
@@ -160,7 +157,7 @@ DynamicStringAccessEmitResult tryEmitDynamicStringAccessLoad(
 
   LocalInfo::ValueKind indexKind = LocalInfo::ValueKind::Unknown;
   if (!resolveValidatedAccessIndexKind(
-          indexExpr, localsIn, accessName, inferExprKind, indexKind, error, semanticProgram, semanticIndex)) {
+          indexExpr, localsIn, accessName, inferExprKind, indexKind, error)) {
     return DynamicStringAccessEmitResult::Error;
   }
 
@@ -278,22 +275,16 @@ bool emitArrayVectorIndexedAccess(
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   const auto arrayVectorTargetInfo = resolveArrayVectorAccessTargetInfo(
-      targetExpr,
-      localsIn,
-      resolveCallArrayVectorAccessTargetInfo,
-      semanticProgram,
-      semanticIndex);
+      targetExpr, localsIn, resolveCallArrayVectorAccessTargetInfo);
   if (!validateArrayVectorAccessTargetInfo(arrayVectorTargetInfo, error)) {
     return false;
   }
 
   LocalInfo::ValueKind indexKind = LocalInfo::ValueKind::Unknown;
   if (!resolveValidatedAccessIndexKind(
-          indexExpr, localsIn, accessName, inferExprKind, indexKind, error, semanticProgram, semanticIndex)) {
+          indexExpr, localsIn, accessName, inferExprKind, indexKind, error)) {
     return false;
   }
 
@@ -395,22 +386,19 @@ bool emitArrayVectorIndexedAccess(
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
     std::string &error) {
-  return emitArrayVectorIndexedAccess(
-      accessName,
-      targetExpr,
-      indexExpr,
-      localsIn,
-      {},
-      inferExprKind,
-      allocTempLocal,
-      emitExpr,
-      emitArrayIndexOutOfBounds,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm,
-      error,
-      nullptr,
-      nullptr);
+  return emitArrayVectorIndexedAccess(accessName,
+                                      targetExpr,
+                                      indexExpr,
+                                      localsIn,
+                                      {},
+                                      inferExprKind,
+                                      allocTempLocal,
+                                      emitExpr,
+                                      emitArrayIndexOutOfBounds,
+                                      instructionCount,
+                                      emitInstruction,
+                                      patchInstructionImm,
+                                      error);
 }
 
 bool emitBuiltinArrayAccess(
@@ -418,7 +406,8 @@ bool emitBuiltinArrayAccess(
     const Expr &targetExpr,
     const Expr &indexExpr,
     const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     size_t stringTableCount,
     const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
@@ -430,25 +419,20 @@ bool emitBuiltinArrayAccess(
     const std::function<size_t()> &instructionCount,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  const auto stringTableAccessResult = tryEmitStringTableAccessLoad(
-      accessName,
-      targetExpr,
-      indexExpr,
-      localsIn,
-      resolveStringTableTarget,
-      inferExprKind,
-      allocTempLocal,
-      emitExpr,
-      emitStringIndexOutOfBounds,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm,
-      error,
-      semanticProgram,
-      semanticIndex);
+    std::string &error) {
+  const auto stringTableAccessResult = tryEmitStringTableAccessLoad(accessName,
+                                                                    targetExpr,
+                                                                    indexExpr,
+                                                                    localsIn,
+                                                                    resolveStringTableTarget,
+                                                                    inferExprKind,
+                                                                    allocTempLocal,
+                                                                    emitExpr,
+                                                                    emitStringIndexOutOfBounds,
+                                                                    instructionCount,
+                                                                    emitInstruction,
+                                                                    patchInstructionImm,
+                                                                    error);
   if (stringTableAccessResult == StringTableAccessEmitResult::Error) {
     return false;
   }
@@ -457,11 +441,7 @@ bool emitBuiltinArrayAccess(
   }
 
   const auto arrayVectorTargetInfo = resolveArrayVectorAccessTargetInfo(
-      targetExpr,
-      localsIn,
-      resolveCallArrayVectorAccessTargetInfo,
-      semanticProgram,
-      semanticIndex);
+      targetExpr, localsIn, resolveCallArrayVectorAccessTargetInfo);
   std::string nestedAccessName;
   // TODO-5287 (see docs/roadmap/todo_finished.md): this is the emission-side twin of
   // the gating check `isKeyValueAccessTarget`/
@@ -489,41 +469,35 @@ bool emitBuiltinArrayAccess(
       getBuiltinArrayAccessName(targetExpr, nestedAccessName) && targetExpr.args().size() == 2 &&
       (arrayVectorTargetInfo.isKeyValueTarget || arrayVectorTargetInfo.isWrappedKeyValueTarget);
   if (arrayVectorTargetInfo.isArgsPackTarget && !isMapArgsPackElementTarget) {
-    return emitArrayVectorIndexedAccess(
-        accessName,
-        targetExpr,
-        indexExpr,
-        localsIn,
-        resolveCallArrayVectorAccessTargetInfo,
-        inferExprKind,
-        allocTempLocal,
-        emitExpr,
-        emitArrayIndexOutOfBounds,
-        instructionCount,
-        emitInstruction,
-        patchInstructionImm,
-        error,
-        semanticProgram,
-        semanticIndex);
+    return emitArrayVectorIndexedAccess(accessName,
+                                        targetExpr,
+                                        indexExpr,
+                                        localsIn,
+                                        resolveCallArrayVectorAccessTargetInfo,
+                                        inferExprKind,
+                                        allocTempLocal,
+                                        emitExpr,
+                                        emitArrayIndexOutOfBounds,
+                                        instructionCount,
+                                        emitInstruction,
+                                        patchInstructionImm,
+                                        error);
   }
 
-  const auto dynamicStringAccessResult = tryEmitDynamicStringAccessLoad(
-      accessName,
-      targetExpr,
-      indexExpr,
-      localsIn,
-      stringTableCount,
-      inferExprKind,
-      isEntryArgsName,
-      allocTempLocal,
-      emitExpr,
-      emitStringIndexOutOfBounds,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm,
-      error,
-      semanticProgram,
-      semanticIndex);
+  const auto dynamicStringAccessResult = tryEmitDynamicStringAccessLoad(accessName,
+                                                                        targetExpr,
+                                                                        indexExpr,
+                                                                        localsIn,
+                                                                        stringTableCount,
+                                                                        inferExprKind,
+                                                                        isEntryArgsName,
+                                                                        allocTempLocal,
+                                                                        emitExpr,
+                                                                        emitStringIndexOutOfBounds,
+                                                                        instructionCount,
+                                                                        emitInstruction,
+                                                                        patchInstructionImm,
+                                                                        error);
   if (dynamicStringAccessResult == DynamicStringAccessEmitResult::Error) {
     return false;
   }
@@ -531,9 +505,8 @@ bool emitBuiltinArrayAccess(
     return true;
   }
 
-  const auto nonLiteralStringTargetResult =
-      validateNonLiteralStringAccessTarget(
-          targetExpr, localsIn, inferExprKind, isEntryArgsName, error, semanticProgram, semanticIndex);
+  const auto nonLiteralStringTargetResult = validateNonLiteralStringAccessTarget(
+      targetExpr, localsIn, inferExprKind, isEntryArgsName, error);
   if (nonLiteralStringTargetResult == NonLiteralStringAccessTargetResult::Stop) {
     return false;
   }
@@ -541,61 +514,19 @@ bool emitBuiltinArrayAccess(
     return false;
   }
 
-  return emitArrayVectorIndexedAccess(
-      accessName,
-      targetExpr,
-      indexExpr,
-      localsIn,
-      resolveCallArrayVectorAccessTargetInfo,
-      inferExprKind,
-      allocTempLocal,
-      emitExpr,
-      emitArrayIndexOutOfBounds,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm,
-      error,
-      semanticProgram,
-      semanticIndex);
-}
-
-bool emitBuiltinArrayAccess(
-    const std::string &accessName,
-    const Expr &targetExpr,
-    const Expr &indexExpr,
-    const LocalMap &localsIn,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
-    const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
-    const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<void()> &emitStringIndexOutOfBounds,
-    const std::function<void()> &emitArrayIndexOutOfBounds,
-    const std::function<size_t()> &instructionCount,
-    const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    const std::function<void(size_t, uint64_t)> &patchInstructionImm,
-    std::string &error) {
-  return emitBuiltinArrayAccess(
-      accessName,
-      targetExpr,
-      indexExpr,
-      localsIn,
-      resolveStringTableTarget,
-      0,
-      resolveCallArrayVectorAccessTargetInfo,
-      inferExprKind,
-      isEntryArgsName,
-      allocTempLocal,
-      emitExpr,
-      emitStringIndexOutOfBounds,
-      emitArrayIndexOutOfBounds,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm,
-      error,
-      nullptr,
-      nullptr);
+  return emitArrayVectorIndexedAccess(accessName,
+                                      targetExpr,
+                                      indexExpr,
+                                      localsIn,
+                                      resolveCallArrayVectorAccessTargetInfo,
+                                      inferExprKind,
+                                      allocTempLocal,
+                                      emitExpr,
+                                      emitArrayIndexOutOfBounds,
+                                      instructionCount,
+                                      emitInstruction,
+                                      patchInstructionImm,
+                                      error);
 }
 
 bool emitBuiltinArrayAccess(
@@ -615,26 +546,23 @@ bool emitBuiltinArrayAccess(
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
     std::string &error) {
-  return emitBuiltinArrayAccess(
-      accessName,
-      targetExpr,
-      indexExpr,
-      localsIn,
-      resolveStringTableTarget,
-      stringTableCount,
-      {},
-      inferExprKind,
-      isEntryArgsName,
-      allocTempLocal,
-      emitExpr,
-      emitStringIndexOutOfBounds,
-      emitArrayIndexOutOfBounds,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm,
-      error,
-      nullptr,
-      nullptr);
+  return emitBuiltinArrayAccess(accessName,
+                                targetExpr,
+                                indexExpr,
+                                localsIn,
+                                resolveStringTableTarget,
+                                stringTableCount,
+                                {},
+                                inferExprKind,
+                                isEntryArgsName,
+                                allocTempLocal,
+                                emitExpr,
+                                emitStringIndexOutOfBounds,
+                                emitArrayIndexOutOfBounds,
+                                instructionCount,
+                                emitInstruction,
+                                patchInstructionImm,
+                                error);
 }
 
 bool emitBuiltinArrayAccess(
@@ -653,26 +581,23 @@ bool emitBuiltinArrayAccess(
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
     const std::function<void(size_t, uint64_t)> &patchInstructionImm,
     std::string &error) {
-  return emitBuiltinArrayAccess(
-      accessName,
-      targetExpr,
-      indexExpr,
-      localsIn,
-      resolveStringTableTarget,
-      0,
-      {},
-      inferExprKind,
-      isEntryArgsName,
-      allocTempLocal,
-      emitExpr,
-      emitStringIndexOutOfBounds,
-      emitArrayIndexOutOfBounds,
-      instructionCount,
-      emitInstruction,
-      patchInstructionImm,
-      error,
-      nullptr,
-      nullptr);
+  return emitBuiltinArrayAccess(accessName,
+                                targetExpr,
+                                indexExpr,
+                                localsIn,
+                                resolveStringTableTarget,
+                                0,
+                                {},
+                                inferExprKind,
+                                isEntryArgsName,
+                                allocTempLocal,
+                                emitExpr,
+                                emitStringIndexOutOfBounds,
+                                emitArrayIndexOutOfBounds,
+                                instructionCount,
+                                emitInstruction,
+                                patchInstructionImm,
+                                error);
 }
 
 } // namespace primec::ir_lowerer

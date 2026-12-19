@@ -20,7 +20,6 @@ namespace primec::ir_lowerer {
 struct LowerStatementsCallsStageInput {
   const Program *program = nullptr;
   const Definition *entryDef = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
   const std::vector<std::string> *defaultEffects = nullptr;
   const std::vector<std::string> *entryDefaultEffects = nullptr;
 

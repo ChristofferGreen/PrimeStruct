@@ -327,28 +327,37 @@ TEST_CASE("ir lowerer call helpers keep explicit map helpers out of native built
 
   instructions.clear();
   std::string semanticError = "stale";
-  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(semanticContainsCall, locals, primec::ir_lowerer::NativeCallTailDispatchHooks{
-          .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .isSupportedMathBuiltinName = [](const std::string &) { return true; },
-          .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isStringCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-          .resolveStringTableTarget = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
-              return false;
-            },
-          .emitExpr = emitExpr,
-          .resolveCallCollectionPairTypeInfo = resolveCollectionPairTypeInfo,
-          .resolveCallArrayVectorAccessTargetInfo = resolveArrayVectorAccessTargetInfo,
-          .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
-          .inferExprKind = inferExprKind,
-          .allocTempLocal = []() { return 0; },
-          .emitStringIndexOutOfBounds = []() {},
-          .emitMapKeyNotFound = []() {},
-          .emitArrayIndexOutOfBounds = []() {},
-          .instructionCount = instructionCount,
-          .emitInstruction = emitInstruction,
-          .patchInstructionImm = patchInstructionImm}, semanticError, &semanticProgram) == Result::NotHandled);
+  CHECK(primec::ir_lowerer::tryEmitNativeCallTailDispatchWithLocals(
+            semanticContainsCall,
+            locals,
+            primec::ir_lowerer::NativeCallTailDispatchHooks{
+                .tryGetMathBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+                .isSupportedMathBuiltinName = [](const std::string &) { return true; },
+                .isArrayCountCall = [](const primec::Expr &,
+                                       const primec::ir_lowerer::LocalMap &) { return false; },
+                .isVectorCapacityCall = [](const primec::Expr &,
+                                           const primec::ir_lowerer::LocalMap &) { return false; },
+                .isStringCountCall = [](const primec::Expr &,
+                                        const primec::ir_lowerer::LocalMap &) { return false; },
+                .isEntryArgsName = [](const primec::Expr &,
+                                      const primec::ir_lowerer::LocalMap &) { return false; },
+                .resolveStringTableTarget = [](const primec::Expr &,
+                                               const primec::ir_lowerer::LocalMap &,
+                                               int32_t &,
+                                               size_t &) { return false; },
+                .emitExpr = emitExpr,
+                .resolveCallCollectionPairTypeInfo = resolveCollectionPairTypeInfo,
+                .resolveCallArrayVectorAccessTargetInfo = resolveArrayVectorAccessTargetInfo,
+                .tryGetPrintBuiltinName = [](const primec::Expr &, std::string &) { return false; },
+                .inferExprKind = inferExprKind,
+                .allocTempLocal = []() { return 0; },
+                .emitStringIndexOutOfBounds = []() {},
+                .emitMapKeyNotFound = []() {},
+                .emitArrayIndexOutOfBounds = []() {},
+                .instructionCount = instructionCount,
+                .emitInstruction = emitInstruction,
+                .patchInstructionImm = patchInstructionImm},
+            semanticError) == Result::NotHandled);
   CHECK(semanticError == "stale");
   CHECK(instructions.empty());
 }

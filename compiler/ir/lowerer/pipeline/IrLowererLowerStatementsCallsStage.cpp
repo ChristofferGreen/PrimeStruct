@@ -17,7 +17,6 @@
 #include "core/IrLowererRuntimeErrorHelpers.h"
 #include "core/IrLowererRecursionAnalysis.h"
 #include "core/IrLowererRequirementContractHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 
 #include <algorithm>
@@ -54,9 +53,9 @@ struct CallableBodyToLower {
 
 bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
                                   std::string &errorOut) {
-  if (input.program == nullptr || input.entryDef == nullptr || input.semanticProgram == nullptr ||
-      input.defaultEffects == nullptr || input.entryDefaultEffects == nullptr ||
-      input.defMap == nullptr || input.structNames == nullptr || input.onErrorByDef == nullptr ||
+  if (input.program == nullptr || input.entryDef == nullptr || input.defaultEffects == nullptr ||
+      input.entryDefaultEffects == nullptr || input.defMap == nullptr ||
+      input.structNames == nullptr || input.onErrorByDef == nullptr ||
       input.stringTable == nullptr || input.instructionSourceRangesByFunction == nullptr ||
       input.functionSyntaxProvenanceByName == nullptr || input.currentOnError == nullptr ||
       input.currentReturnResult == nullptr || input.sawReturn == nullptr ||
@@ -239,7 +238,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           input.function->metadata.capabilityMask |= bit;
         }
       } else {
-        if (input.semanticProgram != nullptr) {
+        if (hasHirPublishedFacts()) {
           errorOut = "missing semantic-product callable summary: " + def.fullPath;
           return false;
         }

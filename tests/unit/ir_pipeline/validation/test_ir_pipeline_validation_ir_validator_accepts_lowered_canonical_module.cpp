@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -5,6 +6,7 @@
 #include "primec/ir/IrOpcodeTable.h"
 
 #include "test_ir_pipeline_validation_callback_factories.h"
+#include "test_ir_pipeline_validation_hir_locals_scope.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
@@ -23,7 +25,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   CHECK(primec::validateIrModule(module, primec::IrValidationTarget::Any, error));
@@ -54,7 +62,13 @@ main() {
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(module.stringPushesMarked);
   CHECK(module.schemaVersion == primec::IrSchemaVersion);
   size_t marked = 0;
@@ -90,9 +104,9 @@ main() {
   REQUIRE(parser.parse(program, error));
   CHECK(error.empty());
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error));
   // Per TODO-4728 (ir_lowerer effects-unit test fixtures missing
   // semantic-product callable summaries): this fixture parses without
   // running semantics validation, so `semanticProgram` stays empty and
@@ -127,7 +141,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   REQUIRE(module.entryIndex >= 0);
@@ -166,7 +186,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
   CHECK(primec::validateIrModule(module, primec::IrValidationTarget::Native, error));
   CHECK(error.empty());
@@ -204,7 +230,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
   CHECK(primec::validateIrModule(module, primec::IrValidationTarget::Native, error));
   CHECK(error.empty());
@@ -234,7 +266,8 @@ TEST_CASE("ir lowerer effects unit rejects published software numeric preflight 
   semanticProgram.publishedLowererPreflightFacts.firstSoftwareNumericTypeId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "decimal");
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateNativeNoSoftwareNumericTypes(&semanticProgram, error));
+  const HirCallTargetsScope hirScope74(semanticProgram);
+  CHECK_FALSE(primec::ir_lowerer::validateNativeNoSoftwareNumericTypes(error));
   CHECK(error == "native backend does not support software numeric types: decimal");
 }
 
@@ -243,7 +276,8 @@ TEST_CASE("ir lowerer effects unit rejects published runtime reflection prefligh
   semanticProgram.publishedLowererPreflightFacts.firstRuntimeReflectionPathId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "/meta/type_name");
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateNativeNoRuntimeReflectionQueries(&semanticProgram, error));
+  const HirCallTargetsScope hirScope75(semanticProgram);
+  CHECK_FALSE(primec::ir_lowerer::validateNativeNoRuntimeReflectionQueries(error));
   CHECK(error ==
         "native backend requires compile-time reflection query elimination before IR emission: /meta/type_name");
 }
@@ -253,7 +287,8 @@ TEST_CASE("ir lowerer gpu effects unit rejects published software numeric prefli
   semanticProgram.publishedLowererPreflightFacts.firstSoftwareNumericTypeId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "decimal");
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateGpuNoSoftwareNumericTypes(&semanticProgram, error));
+  const HirCallTargetsScope hirScope76(semanticProgram);
+  CHECK_FALSE(primec::ir_lowerer::validateGpuNoSoftwareNumericTypes(error));
   CHECK(error == "gpu backend does not support software numeric types: decimal");
 }
 
@@ -262,7 +297,8 @@ TEST_CASE("ir lowerer gpu effects unit rejects published runtime reflection pref
   semanticProgram.publishedLowererPreflightFacts.firstRuntimeReflectionPathId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "/meta/type_name");
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateGpuNoRuntimeReflectionQueries(&semanticProgram, error));
+  const HirCallTargetsScope hirScope77(semanticProgram);
+  CHECK_FALSE(primec::ir_lowerer::validateGpuNoRuntimeReflectionQueries(error));
   CHECK(error ==
         "gpu backend requires compile-time reflection query elimination before IR emission: /meta/type_name");
 }

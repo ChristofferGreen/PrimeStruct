@@ -15,7 +15,6 @@
 
 namespace primec::ir_lowerer {
 
-struct SemanticProductTargetAdapter;
 
 struct OnErrorHandler {
   std::string errorType;
@@ -383,7 +382,6 @@ BufferBuiltinCallEmitResult tryEmitBufferBuiltinCall(
     const Int32ProviderFn &allocTempLocal,
     const ExprLocalsPredicateFn &emitExpr,
     const EmitInstructionFn &emitInstruction,
-    std::string &error,
-    const SemanticProductTargetAdapter *semanticProductTargets = nullptr);
+    std::string &error);
 
 } // namespace primec::ir_lowerer

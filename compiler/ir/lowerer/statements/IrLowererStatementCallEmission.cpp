@@ -7,7 +7,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -56,12 +55,9 @@ bool isFreeMemoryIntrinsicCall(const Expr &expr) {
          builtinName == "free";
 }
 
-std::string resolveStatementCallSemanticTypeText(const SemanticProgram *semanticProgram,
-                                                 SymbolId typeTextId,
-                                                 const std::string &typeText) {
-  if (semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-    const std::string resolvedTypeText =
-        std::string(semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+std::string resolveStatementCallSemanticTypeText(SymbolId typeTextId, const std::string &typeText) {
+  if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+    const std::string resolvedTypeText = std::string(hirString(typeTextId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -88,18 +84,14 @@ static bool isStatementSoaVectorTypeText(const std::string &typeText) {
 
 static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
     const Expr &receiverExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     bool &hasSemanticSoaVectorFactOut) {
   hasSemanticSoaVectorFactOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return false;
   }
 
-  auto tryResolveSemanticTypeText =
-      [&](SymbolId typeTextId, const std::string &typeText) {
-    const std::string resolvedTypeText =
-        resolveStatementCallSemanticTypeText(semanticProgram, typeTextId, typeText);
+  auto tryResolveSemanticTypeText = [&](SymbolId typeTextId, const std::string &typeText) {
+    const std::string resolvedTypeText = resolveStatementCallSemanticTypeText(typeTextId, typeText);
     return !resolvedTypeText.empty() && isStatementSoaVectorTypeText(resolvedTypeText);
   };
 
@@ -108,7 +100,6 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
         collectionFact != nullptr) {
       hasSemanticSoaVectorFactOut = true;
       const std::string collectionFamily = resolveStatementCallSemanticTypeText(
-          semanticProgram,
           collectionFact->collectionFamilyId,
           collectionFact->collectionFamily);
       return normalizeCollectionBindingTypeName(collectionFamily) == "soa";
@@ -138,21 +129,16 @@ static bool resolveStatementSoaVectorReceiverFromSemanticFacts(
   if (receiverExpr.kind() == Expr::Kind::Call && receiverExpr.args().size() == 1 &&
       (isSimpleCallName(receiverExpr, "location") ||
        isSimpleCallName(receiverExpr, "dereference"))) {
-    return resolveStatementSoaVectorReceiverFromSemanticFacts(
-        receiverExpr.args().front(), semanticProgram, semanticIndex, hasSemanticSoaVectorFactOut);
+    return resolveStatementSoaVectorReceiverFromSemanticFacts(receiverExpr.args().front(),
+                                                              hasSemanticSoaVectorFactOut);
   }
 
   return false;
 }
 
-static bool isSoaVectorTargetExpr(const Expr &expr,
-                                  const LocalMap &localsIn,
-                                  const SemanticProgram *semanticProgram,
-                                  const SemanticProductIndex *semanticIndex) {
+static bool isSoaVectorTargetExpr(const Expr &expr, const LocalMap &localsIn) {
   bool hasSemanticSoaVectorFact = false;
   if (resolveStatementSoaVectorReceiverFromSemanticFacts(expr,
-                                                         semanticProgram,
-                                                         semanticIndex,
                                                          hasSemanticSoaVectorFact)) {
     return true;
   }
@@ -215,19 +201,16 @@ static std::optional<LocalInfo::ValueKind> resolveBufferElementKindFromTypeText(
 
 static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSemanticFacts(
     const Expr &bufferExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     bool allowWrappedBuffer,
     bool &hasSemanticBufferFactOut) {
   hasSemanticBufferFactOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return std::nullopt;
   }
 
   auto tryResolveSemanticTypeText =
       [&](SymbolId typeTextId, const std::string &typeText) -> std::optional<LocalInfo::ValueKind> {
-    const std::string resolvedTypeText =
-        resolveStatementCallSemanticTypeText(semanticProgram, typeTextId, typeText);
+    const std::string resolvedTypeText = resolveStatementCallSemanticTypeText(typeTextId, typeText);
     if (resolvedTypeText.empty()) {
       return std::nullopt;
     }
@@ -264,20 +247,17 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKindFromSem
   if (bufferExpr.kind() == Expr::Kind::Call && bufferExpr.args().size() == 1 &&
       isSimpleCallName(bufferExpr, "dereference")) {
     return resolveBufferTargetElementKindFromSemanticFacts(
-        bufferExpr.args().front(), semanticProgram, semanticIndex, true, hasSemanticBufferFactOut);
+        bufferExpr.args().front(), true, hasSemanticBufferFactOut);
   }
 
   return std::nullopt;
 }
 
-static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKind(
-    const Expr &bufferExpr,
-    const LocalMap &localsIn,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+static std::optional<LocalInfo::ValueKind>
+resolveBufferTargetElementKind(const Expr &bufferExpr, const LocalMap &localsIn) {
   bool hasSemanticBufferFact = false;
-  if (const auto semanticKind = resolveBufferTargetElementKindFromSemanticFacts(
-          bufferExpr, semanticProgram, semanticIndex, false, hasSemanticBufferFact);
+  if (const auto semanticKind =
+          resolveBufferTargetElementKindFromSemanticFacts(bufferExpr, false, hasSemanticBufferFact);
       semanticKind.has_value() || hasSemanticBufferFact) {
     return semanticKind;
   }
@@ -333,18 +313,15 @@ static std::optional<LocalInfo::ValueKind> resolveBufferTargetElementKind(
 
 static std::optional<LocalInfo::ValueKind> resolveStatementValueKindFromSemanticFacts(
     const Expr &expr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     bool &hasSemanticValueFactOut) {
   hasSemanticValueFactOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return std::nullopt;
   }
 
   auto tryResolveSemanticTypeText =
       [&](SymbolId typeTextId, const std::string &typeText) -> std::optional<LocalInfo::ValueKind> {
-    const std::string resolvedTypeText =
-        resolveStatementCallSemanticTypeText(semanticProgram, typeTextId, typeText);
+    const std::string resolvedTypeText = resolveStatementCallSemanticTypeText(typeTextId, typeText);
     if (resolvedTypeText.empty()) {
       return std::nullopt;
     }
@@ -387,9 +364,7 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   if (stmt.kind() != Expr::Kind::Call || !isSimpleCallName(stmt, "buffer_store")) {
     return BufferStoreStatementEmitResult::NotMatched;
   }
@@ -399,8 +374,7 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
   }
 
   LocalInfo::ValueKind elemKind = LocalInfo::ValueKind::Unknown;
-  if (const auto resolvedKind =
-          resolveBufferTargetElementKind(stmt.args()[0], localsIn, semanticProgram, semanticIndex);
+  if (const auto resolvedKind = resolveBufferTargetElementKind(stmt.args()[0], localsIn);
       resolvedKind.has_value()) {
     elemKind = *resolvedKind;
   }
@@ -410,14 +384,8 @@ BufferStoreStatementEmitResult tryEmitBufferStoreStatement(
   }
 
   LocalInfo::ValueKind indexKind = LocalInfo::ValueKind::Unknown;
-  if (!resolveValidatedAccessIndexKind(stmt.args()[1],
-                                       localsIn,
-                                       "buffer_store",
-                                       inferExprKind,
-                                       indexKind,
-                                       error,
-                                       semanticProgram,
-                                       semanticIndex)) {
+  if (!resolveValidatedAccessIndexKind(
+          stmt.args()[1], localsIn, "buffer_store", inferExprKind, indexKind, error)) {
     error = "buffer_store requires integer index";
     return BufferStoreStatementEmitResult::Error;
   }
@@ -458,11 +426,10 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   if (stmt.kind() != Expr::Kind::Call || !isSimpleCallName(stmt, "dispatch")) {
     return DispatchStatementEmitResult::NotMatched;
   }
@@ -498,8 +465,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
   for (size_t i = 1; i <= 3; ++i) {
     bool hasSemanticDimensionFact = false;
     const std::optional<LocalInfo::ValueKind> semanticDimKind =
-        resolveStatementValueKindFromSemanticFacts(
-            stmt.args()[i], semanticProgram, semanticIndex, hasSemanticDimensionFact);
+        resolveStatementValueKindFromSemanticFacts(stmt.args()[i], hasSemanticDimensionFact);
     const LocalInfo::ValueKind dimKind =
         semanticDimKind.has_value()
             ? *semanticDimKind
@@ -636,15 +602,15 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCall,
     const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCall,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   if (stmt.kind() != Expr::Kind::Call) {
     return DirectCallStatementEmitResult::NotMatched;
   }
@@ -687,10 +653,10 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         callee != nullptr) {
       return callee;
     }
-    if (semanticProgram == nullptr) {
+    if (!hasHirPublishedFacts()) {
       return nullptr;
     }
-    for (const auto &semanticDef : semanticProgram->definitions) {
+    for (const auto &semanticDef : hirDefinitions()) {
       const std::string &candidatePath = semanticDef.fullPath;
       if (matchesGeneratedLeafDefinition(candidatePath, basePath, "__t", 3) ||
           matchesGeneratedLeafDefinition(candidatePath, basePath, "__ov", 4) ||
@@ -719,7 +685,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         callee != nullptr) {
       return callee;
     }
-    const std::string resolvedTarget = findSemanticProductDirectCallTarget(callExpr);
+    const std::string resolvedTarget = findHirDirectCallTarget(callExpr);
     if (!resolvedTarget.empty()) {
       if (const Definition *callee = resolveGeneratedDefinitionPath(callExpr, resolvedTarget);
           callee != nullptr) {
@@ -750,7 +716,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         callee != nullptr) {
       return callee;
     }
-    const std::string resolvedTarget = findSemanticProductMethodCallTarget(callExpr);
+    const std::string resolvedTarget = findHirMethodCallTarget(callExpr);
     if (resolvedTarget.empty()) {
       return nullptr;
     }
@@ -885,7 +851,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
 
   if (!directStmt.isMethodCall && directStmt.namespacePrefix().empty() &&
       directStmt.name().find('/') == std::string::npos && directStmt.args().size() == 1 &&
-      isSoaVectorTargetExpr(directStmt.args().front(), localsIn, semanticProgram, semanticIndex)) {
+      isSoaVectorTargetExpr(directStmt.args().front(), localsIn)) {
     Expr methodStmt = directStmt;
     methodStmt.isMethodCall = true;
     const std::string priorError = error;
@@ -1039,29 +1005,28 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCall,
     const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCall,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  return tryEmitDirectCallStatement(stmt,
-                                    localsIn,
-                                    isArrayCountCall,
-                                    isStringCountCall,
-                                    isVectorCapacityCall,
-                                    emitExpr,
-                                    resolveMethodCallDefinition,
-                                    resolveDefinitionCall,
-                                    getReturnInfo,
-                                    emitInlineDefinitionCall,
-                                    []() {},
-                                    instructions,
-                                    error,
-                                    semanticProgram,
-                                    semanticIndex);
+    std::string &error) {
+  return tryEmitDirectCallStatement(
+      stmt,
+      localsIn,
+      isArrayCountCall,
+      isStringCountCall,
+      isVectorCapacityCall,
+      emitExpr,
+      resolveMethodCallDefinition,
+      resolveDefinitionCall,
+      getReturnInfo,
+      emitInlineDefinitionCall,
+      []() {},
+      instructions,
+      error);
 }
 
 AssignOrExprStatementEmitResult emitAssignOrExprStatementWithPop(

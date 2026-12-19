@@ -125,6 +125,29 @@ struct HirPublishedFacts {
   std::vector<SemanticProgramTypeMetadata> typeMetadata;
   std::unordered_map<std::string, std::size_t> typeMetadataIndexByPath;
   std::vector<std::size_t> structTypeMetadataIndices;
+
+  // The product's call-target string table (id n is `strings[n - 1]`) and type table. The string and type ids inside the
+  // fact copies of this struct index them, so the lowerer resolves them without the semantic product.
+  std::vector<std::string> strings;
+  TypeTable typeTable;
+  // The product's definitions in publication order and the first index per full path.
+  std::vector<SemanticProgramDefinition> definitions;
+  std::unordered_map<std::string, std::size_t> definitionIndexByPath;
+  // The sum type and sum variant metadata in publication order; the variants are keyed by `sumPath\nvariantName`.
+  std::vector<SemanticProgramSumTypeMetadata> sumTypeMetadata;
+  std::unordered_map<std::string, std::size_t> sumTypeMetadataIndexByPath;
+  std::vector<SemanticProgramSumVariantMetadata> sumVariantMetadata;
+  std::unordered_map<std::string, std::size_t> sumVariantMetadataIndexByKey;
+  // The collection specializations, try facts and binding facts in publication order, the binding facts by node id,
+  // the local-auto facts by node id and the struct field metadata.
+  std::vector<SemanticProgramCollectionSpecialization> collectionSpecializationList;
+  std::vector<SemanticProgramTryFact> tryFactList;
+  std::vector<SemanticProgramBindingFact> bindingFactList;
+  std::unordered_map<uint64_t, std::size_t> bindingFactIndexByExpr;
+  std::unordered_map<uint64_t, SemanticProgramLocalAutoFact> localAutoFactsByExpr;
+  std::vector<SemanticProgramStructFieldMetadata> structFieldMetadata;
+  // Indices into `queryFactList` by `makeQueryFactSourcePositionKey(line, column)`; each bucket keeps publication order.
+  std::unordered_map<uint64_t, std::vector<std::size_t>> queryFactIndicesBySourcePosition;
 };
 
 struct HirLocalDecl {

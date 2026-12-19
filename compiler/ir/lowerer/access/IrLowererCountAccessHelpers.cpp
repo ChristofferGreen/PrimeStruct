@@ -14,7 +14,7 @@
 #include "core/IrLowererSharedTypes.h"
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -29,13 +29,12 @@ namespace primec::ir_lowerer {
 using namespace count_access_internal;
 
 bool resolveEntryArgsParameter(const Definition &entryDef,
-                               const SemanticProgram *semanticProgram,
                                bool &hasEntryArgsOut,
                                std::string &entryArgsNameOut,
                                std::string &error) {
-  if (semanticProgram != nullptr) {
+  if (hasHirPublishedFacts()) {
     return resolveEntryArgsParameterFromSemanticProduct(
-        entryDef, semanticProgram, hasEntryArgsOut, entryArgsNameOut, error);
+        entryDef, hasEntryArgsOut, entryArgsNameOut, error);
   }
 
   hasEntryArgsOut = false;
@@ -61,42 +60,24 @@ bool resolveEntryArgsParameter(const Definition &entryDef,
   return true;
 }
 
-bool resolveEntryArgsParameter(const Definition &entryDef,
-                               bool &hasEntryArgsOut,
-                               std::string &entryArgsNameOut,
-                               std::string &error) {
-  return resolveEntryArgsParameter(entryDef, nullptr, hasEntryArgsOut, entryArgsNameOut, error);
-}
-
 bool buildEntryCountAccessSetup(const Definition &entryDef,
-                                const SemanticProgram *semanticProgram,
                                 EntryCountAccessSetup &out,
                                 std::string &error) {
   out = {};
-  if (!resolveEntryArgsParameter(entryDef, semanticProgram, out.hasEntryArgs, out.entryArgsName, error)) {
+  if (!resolveEntryArgsParameter(entryDef, out.hasEntryArgs, out.entryArgsName, error)) {
     return false;
   }
-  out.classifiers =
-      makeCountAccessClassifiers(out.hasEntryArgs, out.entryArgsName, semanticProgram);
+  out.classifiers = makeCountAccessClassifiers(out.hasEntryArgs, out.entryArgsName);
   return true;
 }
 
-bool buildEntryCountAccessSetup(const Definition &entryDef, EntryCountAccessSetup &out, std::string &error) {
-  return buildEntryCountAccessSetup(entryDef, nullptr, out, error);
-}
-
-CountAccessClassifiers makeCountAccessClassifiers(bool hasEntryArgs, const std::string &entryArgsName) {
-  return makeCountAccessClassifiers(hasEntryArgs, entryArgsName, nullptr);
-}
-
 CountAccessClassifiers makeCountAccessClassifiers(bool hasEntryArgs,
-                                                  const std::string &entryArgsName,
-                                                  const SemanticProgram *semanticProgram) {
+                                                  const std::string &entryArgsName) {
   CountAccessClassifiers classifiers{};
   classifiers.isEntryArgsName = makeIsEntryArgsName(hasEntryArgs, entryArgsName);
-  classifiers.isArrayCountCall = makeIsArrayCountCall(hasEntryArgs, entryArgsName, semanticProgram);
-  classifiers.isVectorCapacityCall = makeIsVectorCapacityCall(semanticProgram);
-  classifiers.isStringCountCall = makeIsStringCountCall(semanticProgram);
+  classifiers.isArrayCountCall = makeIsArrayCountCall(hasEntryArgs, entryArgsName);
+  classifiers.isVectorCapacityCall = makeIsVectorCapacityCall();
+  classifiers.isStringCountCall = makeIsStringCountCall();
   return classifiers;
 }
 
@@ -107,52 +88,34 @@ ExprLocalsPredicateFn makeIsEntryArgsName(bool hasEntryArgs, const std::string &
 }
 
 ExprLocalsPredicateFn makeIsArrayCountCall(bool hasEntryArgs, const std::string &entryArgsName) {
-  return makeIsArrayCountCall(hasEntryArgs, entryArgsName, nullptr);
-}
-
-ExprLocalsPredicateFn makeIsArrayCountCall(bool hasEntryArgs,
-                                        const std::string &entryArgsName,
-                                        const SemanticProgram *semanticProgram) {
-  auto semanticIndex = semanticProgram == nullptr
-                           ? std::shared_ptr<SemanticProductIndex>{}
-                           : std::make_shared<SemanticProductIndex>(
-                                 buildSemanticProductIndex(semanticProgram));
   return [=](const Expr &expr, const LocalMap &localsIn) {
-    return isArrayCountCall(expr,
-                            localsIn,
-                            hasEntryArgs,
-                            entryArgsName,
-                            semanticProgram,
-                            semanticIndex.get());
+    return isArrayCountCall(expr, localsIn, hasEntryArgs, entryArgsName);
   };
 }
 
 ExprLocalsPredicateFn makeIsVectorCapacityCall() {
-  return makeIsVectorCapacityCall(nullptr);
-}
-
-ExprLocalsPredicateFn makeIsVectorCapacityCall(const SemanticProgram *semanticProgram) {
-  auto semanticIndex = semanticProgram == nullptr
-                           ? std::shared_ptr<SemanticProductIndex>{}
-                           : std::make_shared<SemanticProductIndex>(
-                                 buildSemanticProductIndex(semanticProgram));
   return [=](const Expr &expr, const LocalMap &localsIn) {
-    return isVectorCapacityCall(expr, localsIn, semanticProgram, semanticIndex.get());
+    return isVectorCapacityCall(expr, localsIn);
   };
 }
 
 ExprLocalsPredicateFn makeIsStringCountCall() {
-  return makeIsStringCountCall(nullptr);
+  return
+      [=](const Expr &expr, const LocalMap &localsIn) { return isStringCountCall(expr, localsIn); };
 }
 
-ExprLocalsPredicateFn makeIsStringCountCall(const SemanticProgram *semanticProgram) {
-  auto semanticIndex = semanticProgram == nullptr
-                           ? std::shared_ptr<SemanticProductIndex>{}
-                           : std::make_shared<SemanticProductIndex>(
-                                 buildSemanticProductIndex(semanticProgram));
-  return [=](const Expr &expr, const LocalMap &localsIn) {
-    return isStringCountCall(expr, localsIn, semanticProgram, semanticIndex.get());
+CountAccessClassifiers makeCountAccessClassifiersWithoutProduct(bool hasEntryArgs,
+                                                                const std::string &entryArgsName) {
+  CountAccessClassifiers classifiers = makeCountAccessClassifiers(hasEntryArgs, entryArgsName);
+  const auto withoutProduct = [](ExprLocalsPredicateFn classify) -> ExprLocalsPredicateFn {
+    return [classify = std::move(classify)](const Expr &expr, const LocalMap &localsIn) {
+      return withoutHirProduct([&]() { return classify(expr, localsIn); });
+    };
   };
+  classifiers.isArrayCountCall = withoutProduct(std::move(classifiers.isArrayCountCall));
+  classifiers.isVectorCapacityCall = withoutProduct(std::move(classifiers.isVectorCapacityCall));
+  classifiers.isStringCountCall = withoutProduct(std::move(classifiers.isStringCountCall));
+  return classifiers;
 }
 
 } // namespace primec::ir_lowerer

@@ -138,14 +138,12 @@ std::string resolveDirectHelperPath(const Expr &callExpr) {
   return callExpr.name();
 }
 
-bool resolveVectorMutationHelperName(const SemanticProgram *semanticProgram,
-                                     const Expr &stmt,
+bool resolveVectorMutationHelperName(const Expr &stmt,
                                      std::string &helperNameOut,
                                      bool &isSemanticMatchOut) {
   helperNameOut.clear();
   isSemanticMatchOut = false;
   if (resolvePublishedSemanticStdlibSurfaceMemberName(
-          semanticProgram,
           stmt,
           StdlibSurfaceId::CollectionsManifestSurface0,
           helperNameOut)) {
@@ -237,15 +235,14 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
     std::vector<IrInstruction> &instructions,
     std::string &errorOut) {
   if (stmt.kind() != Expr::Kind::Call || stmt.hasBodyArguments || !stmt.bodyArguments().empty() ||
-      input.semanticProgram == nullptr || !input.emitVectorCapacityExceeded ||
-      !input.emitVectorReserveNegative || !input.emitVectorReserveExceeded) {
+      !input.emitVectorCapacityExceeded || !input.emitVectorReserveNegative ||
+      !input.emitVectorReserveExceeded) {
     return VectorMutationStatementEmitResult::NotMatched;
   }
 
   std::string helperName;
   bool isSemanticMatch = false;
-  if (!resolveVectorMutationHelperName(
-          input.semanticProgram, stmt, helperName, isSemanticMatch)) {
+  if (!resolveVectorMutationHelperName(stmt, helperName, isSemanticMatch)) {
     return VectorMutationStatementEmitResult::NotMatched;
   }
 
@@ -255,11 +252,7 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
     }
     const Expr *valuesArg = &stmt.args()[0];
     const ArrayVectorAccessTargetInfo targetInfo =
-        resolveArrayVectorAccessTargetInfo(*valuesArg,
-                                           localsIn,
-                                           {},
-                                           input.semanticProgram,
-                                           input.semanticIndex);
+        resolveArrayVectorAccessTargetInfo(*valuesArg, localsIn, {});
     if (!targetInfo.isArrayOrVectorTarget) {
       return VectorMutationStatementEmitResult::NotMatched;
     }
@@ -412,11 +405,7 @@ VectorMutationStatementEmitResult tryEmitCanonicalVectorMutationStatement(
   }
 
   const ArrayVectorAccessTargetInfo targetInfo =
-      resolveArrayVectorAccessTargetInfo(*valuesArg,
-                                         localsIn,
-                                         {},
-                                         input.semanticProgram,
-                                         input.semanticIndex);
+      resolveArrayVectorAccessTargetInfo(*valuesArg, localsIn, {});
   if (!targetInfo.isArrayOrVectorTarget) {
     return VectorMutationStatementEmitResult::NotMatched;
   }
@@ -862,13 +851,15 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
   const auto bufferStoreResult = tryEmitBufferStoreStatement(
       stmt,
       localsIn,
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) { return input.inferExprKind(valueExpr, valueLocals); },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) { return input.emitExpr(valueExpr, valueLocals); },
+      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        return input.inferExprKind(valueExpr, valueLocals);
+      },
+      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        return input.emitExpr(valueExpr, valueLocals);
+      },
       [&]() { return input.allocTempLocal(); },
       instructions,
-      errorOut,
-      input.semanticProgram,
-      input.semanticIndex);
+      errorOut);
   if (bufferStoreResult == BufferStoreStatementEmitResult::Error) {
     return false;
   }
@@ -881,16 +872,21 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
       localsIn,
       [&](const Expr &valueExpr) { return input.resolveExprPath(valueExpr); },
       [&](const std::string &path) { return input.findDefinitionByPath(path); },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) { return input.inferExprKind(valueExpr, valueLocals); },
-      [&](const Expr &valueExpr, const LocalMap &valueLocals) { return input.emitExpr(valueExpr, valueLocals); },
+      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        return input.inferExprKind(valueExpr, valueLocals);
+      },
+      [&](const Expr &valueExpr, const LocalMap &valueLocals) {
+        return input.emitExpr(valueExpr, valueLocals);
+      },
       [&]() { return input.allocTempLocal(); },
-      [&](const Expr &callExpr, const Definition &callee, const LocalMap &callLocals, bool expectValue) {
+      [&](const Expr &callExpr,
+          const Definition &callee,
+          const LocalMap &callLocals,
+          bool expectValue) {
         return input.emitInlineDefinitionCall(callExpr, callee, callLocals, expectValue);
       },
       instructions,
-      errorOut,
-      input.semanticProgram,
-      input.semanticIndex);
+      errorOut);
   if (dispatchResult == DispatchStatementEmitResult::Error) {
     return false;
   }
@@ -910,23 +906,34 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
   const auto directCallResult = tryEmitDirectCallStatement(
       stmt,
       localsIn,
-      [&](const Expr &callExpr, const LocalMap &callLocals) { return input.isArrayCountCall(callExpr, callLocals); },
-      [&](const Expr &callExpr, const LocalMap &callLocals) { return input.isStringCountCall(callExpr, callLocals); },
-      [&](const Expr &callExpr, const LocalMap &callLocals) { return input.isVectorCapacityCall(callExpr, callLocals); },
-      [&](const Expr &callExpr, const LocalMap &callLocals) { return input.emitExpr(callExpr, callLocals); },
+      [&](const Expr &callExpr, const LocalMap &callLocals) {
+        return input.isArrayCountCall(callExpr, callLocals);
+      },
+      [&](const Expr &callExpr, const LocalMap &callLocals) {
+        return input.isStringCountCall(callExpr, callLocals);
+      },
+      [&](const Expr &callExpr, const LocalMap &callLocals) {
+        return input.isVectorCapacityCall(callExpr, callLocals);
+      },
+      [&](const Expr &callExpr, const LocalMap &callLocals) {
+        return input.emitExpr(callExpr, callLocals);
+      },
       [&](const Expr &callExpr, const LocalMap &callLocals) {
         return input.resolveMethodCallDefinition(callExpr, callLocals);
       },
       [&](const Expr &callExpr) { return input.resolveDefinitionCall(callExpr); },
-      [&](const std::string &definitionPath, ReturnInfo &returnInfo) { return input.getReturnInfo(definitionPath, returnInfo); },
-      [&](const Expr &callExpr, const Definition &callee, const LocalMap &callLocals, bool expectValue) {
+      [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
+        return input.getReturnInfo(definitionPath, returnInfo);
+      },
+      [&](const Expr &callExpr,
+          const Definition &callee,
+          const LocalMap &callLocals,
+          bool expectValue) {
         return input.emitInlineDefinitionCall(callExpr, callee, callLocals, expectValue);
       },
       [&]() { input.emitArrayIndexOutOfBounds(); },
       instructions,
-      errorOut,
-      input.semanticProgram,
-      input.semanticIndex);
+      errorOut);
   if (directCallResult == DirectCallStatementEmitResult::Error) {
     return false;
   }

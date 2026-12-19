@@ -64,7 +64,6 @@ struct StatementServices {
   std::string &error;
   SumHelpersContext &sumHelpers;
   const CallResolutionAdapters &callResolutionAdapters;
-  const SemanticProgram *const &semanticProgram;
 
   const std::unordered_map<std::string, const Definition *> &defMap;
   const std::unordered_set<std::string> &structNames;

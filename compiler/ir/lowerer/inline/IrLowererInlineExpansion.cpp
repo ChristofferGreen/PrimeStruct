@@ -177,8 +177,6 @@ bool InlineExpansion::emitStructDefinitionArguments() {
           [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
             return getReturnInfo(definitionPath, returnInfo);
           },
-      .semanticProgram = callResolutionAdapters.semanticProgram,
-      .semanticIndex = &callResolutionAdapters.semanticProductTargets.semanticIndex,
   };
   if (!ir_lowerer::emitInlineStructDefinitionArguments(
           callee.fullPath,

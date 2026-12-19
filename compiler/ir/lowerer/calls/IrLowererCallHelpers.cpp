@@ -163,19 +163,16 @@ BufferBuiltinDispatchResult tryEmitBufferBuiltinDispatchWithLocals(
     const std::function<int32_t()> &allocTempLocal,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    std::string &error,
-    const SemanticProductTargetAdapter *semanticProductTargets) {
-  const auto result = tryEmitBufferBuiltinCall(
-      expr,
-      localsIn,
-      valueKindFromTypeName,
-      inferExprKind,
-      allocLocalRange,
-      allocTempLocal,
-      emitExpr,
-      emitInstruction,
-      error,
-      semanticProductTargets);
+    std::string &error) {
+  const auto result = tryEmitBufferBuiltinCall(expr,
+                                               localsIn,
+                                               valueKindFromTypeName,
+                                               inferExprKind,
+                                               allocLocalRange,
+                                               allocTempLocal,
+                                               emitExpr,
+                                               emitInstruction,
+                                               error);
   if (result == BufferBuiltinCallEmitResult::Emitted) {
     return BufferBuiltinDispatchResult::Emitted;
   }
@@ -590,6 +587,16 @@ bool isStructTransformName(const std::string &name) {
          name == "platform_independent_padding";
 }
 
+bool isStructDefinitionWithProduct(const Definition &def) {
+  if (hasHirPublishedFacts()) {
+    if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath); typeMetadata != nullptr) {
+      return typeMetadata->category == "struct" || typeMetadata->category == "pod" ||
+             typeMetadata->category == "handle" || typeMetadata->category == "gpu_lane";
+    }
+  }
+  return isStructDefinition(def);
+}
+
 bool isStructDefinition(const Definition &def) {
   if (isGeneratedStdlibCollectionStructPath(def.fullPath)) {
     return true;
@@ -634,22 +641,6 @@ bool isStructDefinition(const Definition &def) {
     }
   }
   return true;
-}
-
-bool isStructDefinition(const Definition &def, const SemanticProgram *semanticProgram) {
-  if (semanticProgram != nullptr) {
-    if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath); typeMetadata != nullptr) {
-      return typeMetadata->category == "struct" || typeMetadata->category == "pod" ||
-             typeMetadata->category == "handle" || typeMetadata->category == "gpu_lane";
-    }
-  }
-  return isStructDefinition(def);
-}
-
-bool isStructDefinition(const Definition &def, const SemanticProductTargetAdapter *semanticProductTargets) {
-  return isStructDefinition(def,
-                            semanticProductTargets == nullptr ? nullptr
-                                                              : semanticProductTargets->semanticProgram);
 }
 
 bool isStructHelperDefinition(const Definition &def,

@@ -27,7 +27,6 @@ struct ConversionsAndCallsOperatorContext {
   std::vector<IrInstruction> &instructions;
   std::string &error;
   const ResolveConversionsAndCallsDefinitionCallFn &resolveDefinitionCall;
-  const SemanticProductTargetAdapter *semanticProductTargets = nullptr;
   std::string currentScopePath = {};
   EmitConversionsAndCallsOwnedStructAssignFn emitOwnedStructAssign = {};
 };

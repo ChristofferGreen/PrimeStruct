@@ -9,7 +9,7 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
@@ -112,8 +112,6 @@ std::optional<bool> tryEmitInlineCallDispatchRule(const Expr &inlineDispatchExpr
                                                   const LocalMap &localsIn,
                                                   const TailCallServices &services) {
   TailDispatchContext &tailDispatchHelpers = services.rules.helpers;
-  const SemanticProgram *const semanticProgram = services.rules.semanticProgram;
-  const SemanticProductIndex *const tailDispatchSemanticIndexPtr = services.rules.semanticIndex;
   std::string &error = services.rules.error;
   const bool hasEntryArgs = services.hasEntryArgs;
   const std::string &entryArgsName = services.entryArgsName;
@@ -124,20 +122,14 @@ std::optional<bool> tryEmitInlineCallDispatchRule(const Expr &inlineDispatchExpr
       inlineDispatchExpr,
       localsIn,
       [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
-        return primec::ir_lowerer::isArrayCountCall(callExpr,
-                                                    localMap,
-                                                    hasEntryArgs,
-                                                    entryArgsName,
-                                                    semanticProgram,
-                                                    tailDispatchSemanticIndexPtr);
+        return primec::ir_lowerer::isArrayCountCall(
+            callExpr, localMap, hasEntryArgs, entryArgsName);
       },
       [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
-        return primec::ir_lowerer::isStringCountCall(
-            callExpr, localMap, semanticProgram, tailDispatchSemanticIndexPtr);
+        return primec::ir_lowerer::isStringCountCall(callExpr, localMap);
       },
       [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
-        return primec::ir_lowerer::isVectorCapacityCall(
-            callExpr, localMap, semanticProgram, tailDispatchSemanticIndexPtr);
+        return primec::ir_lowerer::isVectorCapacityCall(callExpr, localMap);
       },
       [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
         return resolveMethodCallDefinition(callExpr, localMap);
@@ -149,18 +141,16 @@ std::optional<bool> tryEmitInlineCallDispatchRule(const Expr &inlineDispatchExpr
         return emitInlineDefinitionCall(callExpr, callee, localMap, true);
       },
       error,
-      semanticProgram,
       [&](const Expr &candidateExpr, const ir_lowerer::LocalMap &localMap) {
         return inferExprKind(candidateExpr, localMap);
-      },
-      tailDispatchSemanticIndexPtr);
+      });
   if (inlineDispatchResult == ir_lowerer::InlineCallDispatchResult::Emitted) {
     return true;
   }
   if (inlineDispatchResult == ir_lowerer::InlineCallDispatchResult::Error) {
     if (error.empty()) {
-      if (inlineDispatchExpr.isMethodCall && semanticProgram != nullptr) {
-        const std::string semanticTarget = findSemanticProductMethodCallTarget(inlineDispatchExpr);
+      if (inlineDispatchExpr.isMethodCall && hasHirPublishedFacts()) {
+        const std::string semanticTarget = findHirMethodCallTarget(inlineDispatchExpr);
         if (!semanticTarget.empty()) {
           error =
               "semantic-product method-call target missing lowered definition: " + semanticTarget;
@@ -203,10 +193,6 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
                                               const LocalMap &localsIn,
                                               const TailCallServices &services) {
   TailDispatchContext &tailDispatchHelpers = services.rules.helpers;
-  const SemanticProgram *const semanticProgram = services.rules.semanticProgram;
-  const SemanticProductIndex *const tailDispatchSemanticIndexPtr = services.rules.semanticIndex;
-  const SemanticProductIndex *const tailDispatchKeyValueSemanticIndexPtr =
-      tailDispatchSemanticIndexPtr;
   IrFunction &function = services.rules.function;
   std::string &error = services.rules.error;
   const bool hasEntryArgs = services.hasEntryArgs;
@@ -237,22 +223,16 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
               },
           .isArrayCountCall =
               [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
-                return primec::ir_lowerer::isArrayCountCall(callExpr,
-                                                            localMap,
-                                                            hasEntryArgs,
-                                                            entryArgsName,
-                                                            semanticProgram,
-                                                            tailDispatchSemanticIndexPtr);
+                return primec::ir_lowerer::isArrayCountCall(
+                    callExpr, localMap, hasEntryArgs, entryArgsName);
               },
           .isVectorCapacityCall =
               [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
-                return primec::ir_lowerer::isVectorCapacityCall(
-                    callExpr, localMap, semanticProgram, tailDispatchSemanticIndexPtr);
+                return primec::ir_lowerer::isVectorCapacityCall(callExpr, localMap);
               },
           .isStringCountCall =
               [&](const Expr &callExpr, const ir_lowerer::LocalMap &localMap) {
-                return primec::ir_lowerer::isStringCountCall(
-                    callExpr, localMap, semanticProgram, tailDispatchSemanticIndexPtr);
+                return primec::ir_lowerer::isStringCountCall(callExpr, localMap);
               },
           .isEntryArgsName =
               [&](const Expr &targetExpr, const ir_lowerer::LocalMap &localMap) {
@@ -279,9 +259,7 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
                         ir_lowerer::CollectionPairTypeInfo &keyValueTargetInfoOut) {
                       return tailDispatchHelpers.inferCallKeyValueTargetInfo(
                           keyValueTargetExpr, keyValueTargetInfoOut, localsIn);
-                    },
-                    semanticProgram,
-                    tailDispatchKeyValueSemanticIndexPtr);
+                    });
                 return targetInfoOut.isKeyValueTarget;
               },
           .resolveCallArrayVectorAccessTargetInfo =
@@ -314,9 +292,7 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
               [&](size_t instructionIndex, uint64_t imm) {
                 function.instructions[instructionIndex].imm = imm;
               }},
-      error,
-      semanticProgram,
-      tailDispatchSemanticIndexPtr);
+      error);
   if (nativeTailResult == ir_lowerer::NativeCallTailDispatchResult::Emitted) {
     return true;
   }
@@ -330,10 +306,9 @@ std::optional<bool> tryEmitNativeCallTailRule(const Expr &nativeTailExpr,
 // handles it further down.
 std::optional<bool> rejectUnloweredMethodTarget(const Expr &expr,
                                                 const TailCallServices &services) {
-  const SemanticProgram *const semanticProgram = services.rules.semanticProgram;
   std::string &error = services.rules.error;
-  if (expr.isMethodCall && semanticProgram != nullptr) {
-    const std::string semanticTarget = findSemanticProductMethodCallTarget(expr);
+  if (expr.isMethodCall && hasHirPublishedFacts()) {
+    const std::string semanticTarget = findHirMethodCallTarget(expr);
     if (!semanticTarget.empty()) {
       if (((semanticTarget == primec::collection_helpers::kRootedStringCount ||
             semanticTarget == primec::collection_helpers::kCanonicalVectorCount) &&

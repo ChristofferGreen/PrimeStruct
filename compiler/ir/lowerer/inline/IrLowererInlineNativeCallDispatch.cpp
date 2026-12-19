@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -373,16 +373,7 @@ InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
     const std::function<bool(const Expr &, const Definition &, const LocalMap &)>
         &emitInlineDefinitionCallFn,
     std::string &error,
-    const SemanticProgram *semanticProgram,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const SemanticProductIndex *semanticIndex) {
-  std::optional<SemanticProductIndex> ownedSemanticIndex;
-  if (semanticProgram != nullptr && semanticIndex == nullptr) {
-    ownedSemanticIndex = buildSemanticProductIndex(semanticProgram);
-    semanticIndex = &*ownedSemanticIndex;
-  }
-  const SemanticProductIndex *const semanticIndexPtr =
-      semanticProgram == nullptr ? nullptr : semanticIndex;
+    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind) {
   const InlineDispatchServices services{isArrayCountCallFn,
                                         isStringCountCallFn,
                                         isVectorCapacityCallFn,
@@ -390,8 +381,7 @@ InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
                                         resolveDefinitionCallFnIn,
                                         emitInlineDefinitionCallFn,
                                         inferExprKind};
-  InlineCallDispatcher dispatcher(
-      expr, localsIn, services, error, semanticProgram, semanticIndexPtr);
+  InlineCallDispatcher dispatcher(expr, localsIn, services, error);
   return dispatcher.dispatch();
 }
 

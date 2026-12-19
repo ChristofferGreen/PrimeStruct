@@ -15,18 +15,18 @@ namespace primec::ir_lowerer {
 class HirLoweringScope {
  public:
   explicit HirLoweringScope(const HirModule *module);
-  // The scope of a lowering that may have been given no module: with `module` null and a `semanticProgram`, the program is
-  // lowered to a module the scope owns (a lowering that fails leaves the scope without one). A module that is passed wins.
-  HirLoweringScope(const HirModule *module,
-                   const Program &program,
-                   const SemanticProgram *semanticProgram);
+  explicit HirLoweringScope(const HirModule &module) : HirLoweringScope(&module) {
+  }
+  // A scope that replaces the outer one for its lifetime (a test that adds facts after a first scope).
+  HirLoweringScope(const HirModule *module, bool replaceOuter);
   ~HirLoweringScope();
   HirLoweringScope(const HirLoweringScope &) = delete;
   HirLoweringScope &operator=(const HirLoweringScope &) = delete;
 
  private:
-   std::unique_ptr<HirModule> owned_;
    bool installed_ = false;
+   void *outer_ = nullptr;
+   bool replaced_ = false;
 };
 
 const HirIndex *currentHirIndex();

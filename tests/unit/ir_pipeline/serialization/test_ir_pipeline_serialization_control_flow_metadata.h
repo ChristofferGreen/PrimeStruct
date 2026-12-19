@@ -406,7 +406,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
   REQUIRE(module.functions.size() == 1);
   CHECK((module.functions[0].metadata.instrumentationFlags & primec::InstrumentationTailExecution) != 0u);
@@ -444,9 +450,21 @@ main() {
   primec::IrLowerer lowerer;
   primec::IrModule firstModule;
   primec::IrModule secondModule;
-  REQUIRE(lowerer.lower(firstProgram, &firstSemanticProgram, "/main", {}, {}, firstModule, error));
+  REQUIRE(lowerer.lower(firstProgram,
+                        primec::testing::hirForLowering(firstProgram, firstSemanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        firstModule,
+                        error));
   CHECK(error.empty());
-  REQUIRE(lowerer.lower(secondProgram, &secondSemanticProgram, "/main", {}, {}, secondModule, error));
+  REQUIRE(lowerer.lower(secondProgram,
+                        primec::testing::hirForLowering(secondProgram, secondSemanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        secondModule,
+                        error));
   CHECK(error.empty());
 
   REQUIRE(firstModule.functions.size() == secondModule.functions.size());
@@ -496,9 +514,21 @@ main() {
   primec::IrLowerer lowerer;
   primec::IrModule firstModule;
   primec::IrModule secondModule;
-  REQUIRE(lowerer.lower(firstProgram, &firstSemanticProgram, "/main", {}, {}, firstModule, error));
+  REQUIRE(lowerer.lower(firstProgram,
+                        primec::testing::hirForLowering(firstProgram, firstSemanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        firstModule,
+                        error));
   CHECK(error.empty());
-  REQUIRE(lowerer.lower(secondProgram, &secondSemanticProgram, "/main", {}, {}, secondModule, error));
+  REQUIRE(lowerer.lower(secondProgram,
+                        primec::testing::hirForLowering(secondProgram, secondSemanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        secondModule,
+                        error));
   CHECK(error.empty());
 
   size_t totalInstructionCount = 0;
@@ -719,7 +749,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {"io_out"}, {"io_out"}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {"io_out"},
+                        {"io_out"},
+                        module,
+                        error));
   CHECK(error.empty());
   REQUIRE(module.functions.size() == 1);
   REQUIRE(!module.functions[0].instructions.empty());
@@ -803,7 +839,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   std::unordered_map<uint32_t, const primec::IrInstructionSourceMapEntry *> sourceMapByDebugId;
@@ -903,7 +945,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
   REQUIRE(module.functions.size() == 1);
   CHECK((module.functions[0].metadata.instrumentationFlags & primec::InstrumentationTailExecution) == 0u);
@@ -929,7 +977,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
   REQUIRE(module.functions.size() == 1);
   CHECK((module.functions[0].metadata.instrumentationFlags & primec::InstrumentationTailExecution) != 0u);
@@ -953,7 +1007,13 @@ main() {
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   bool sawAddressOf = false;

@@ -92,9 +92,7 @@ TEST_CASE("ir lowerer statement call helper validates buffer_store diagnostics")
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
             []() { return 0; },
             instructions,
-            error,
-            &semanticProgram,
-            &semanticIndex) == EmitResult::Emitted);
+            error) == EmitResult::Emitted);
   CHECK(inferCalls == 0);
   CHECK(error.empty());
 
@@ -221,9 +219,7 @@ TEST_CASE("ir lowerer buffer_store target kind uses semantic facts before stale 
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
         [&]() { return nextLocal++; },
         instructions,
-        errorOut,
-        &semanticProgram,
-        &semanticIndex);
+        errorOut);
   };
 
   std::string error;
@@ -428,13 +424,12 @@ TEST_CASE("ir lowerer dispatch dimensions use semantic facts before expression i
         },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
         [&]() { return nextLocal++; },
-        [](const primec::Expr &, const primec::Definition &, const primec::ir_lowerer::LocalMap &, bool) {
-          return true;
-        },
+        [](const primec::Expr &,
+           const primec::Definition &,
+           const primec::ir_lowerer::LocalMap &,
+           bool) { return true; },
         instructions,
-        errorOut,
-        &semanticProgram,
-        &semanticIndex);
+        errorOut);
   };
 
   int inferCalls = 0;
@@ -748,9 +743,7 @@ TEST_CASE("ir lowerer map insert rewrite uses semantic receiver facts before sta
           return true;
         },
         instructions,
-        errorOut,
-        &semanticProgram,
-        &semanticIndex);
+        errorOut);
   };
 
   // TODO-4950: tryEmitDirectCallStatement's direct-call fallback forwards the
@@ -936,9 +929,7 @@ TEST_CASE("ir lowerer vector mutator rewrite uses semantic receiver facts before
           return true;
         },
         instructions,
-        errorOut,
-        &semanticProgram,
-        &semanticIndex);
+        errorOut);
   };
 
   std::string forwardedName;
@@ -1148,9 +1139,7 @@ TEST_CASE("ir lowerer experimental vector setters defer to method definitions") 
           return true;
         },
         instructions,
-        errorOut,
-        &semanticProgram,
-        &semanticIndex);
+        errorOut);
   };
 
   auto hasHeaderStore = [](const std::vector<primec::IrInstruction> &instructions) {
@@ -1337,9 +1326,7 @@ TEST_CASE("ir lowerer SoA helper dispatch uses semantic receiver facts before st
           return true;
         },
         instructions,
-        errorOut,
-        &semanticProgram,
-        &semanticIndex);
+        errorOut);
   };
 
   bool forwardedWasMethod = false;

@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "test_ir_pipeline_validation_transform_binding_fixture.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
@@ -401,7 +402,9 @@ main() {
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
   // The binding adapters answer from the HIR of the program.
-  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
+  const primec::HirModule hirScopeModule =
+      primec::testing::hirForLowering(program, semanticProgram);
+  const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
   const primec::Definition *scoreRefs = findDefinitionByPath(program, "/score_refs");
@@ -453,8 +456,7 @@ main() {
       error,
       {},
       {},
-      {},
-      &semanticProductTargets);
+      {});
   CHECK_MESSAGE(inferred, error);
   REQUIRE(inferred);
   CHECK(error.empty());
@@ -503,6 +505,7 @@ TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack b
   primec::ir_lowerer::LocalInfo info;
   info.index = 14;
   std::string error;
+  const HirCallTargetsScope hirScope62(semanticProgram);
   REQUIRE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
@@ -532,9 +535,7 @@ TEST_CASE("ir lowerer statement binding helper uses semantic-product args-pack b
       error,
       {},
       {},
-      {},
-      &semanticProgram,
-      &semanticIndex));
+      {}));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Array);
   CHECK(info.isArgsPack);
@@ -556,6 +557,7 @@ TEST_CASE("ir lowerer statement binding helper rejects missing semantic args-pac
 
   primec::ir_lowerer::LocalInfo info;
   std::string error;
+  const HirCallTargetsScope hirScope63(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
@@ -578,9 +580,7 @@ TEST_CASE("ir lowerer statement binding helper rejects missing semantic args-pac
       error,
       {},
       {},
-      {},
-      &semanticProgram,
-      &semanticIndex));
+      {}));
   CHECK(error == "missing semantic-product args-pack binding type: values");
 }
 
@@ -614,6 +614,7 @@ TEST_CASE("ir lowerer statement binding helper rejects incomplete semantic args-
 
   primec::ir_lowerer::LocalInfo info;
   std::string error;
+  const HirCallTargetsScope hirScope64(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::inferCallParameterLocalInfo(
       param,
       {},
@@ -636,9 +637,7 @@ TEST_CASE("ir lowerer statement binding helper rejects incomplete semantic args-
       error,
       {},
       {},
-      {},
-      &semanticProgram,
-      &semanticIndex));
+      {}));
   CHECK(error == "incomplete semantic-product args-pack binding type: values");
 }
 
@@ -936,7 +935,9 @@ main() {
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
   // The binding adapters answer from the HIR of the program.
-  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
+  const primec::HirModule hirScopeModule =
+      primec::testing::hirForLowering(program, semanticProgram);
+  const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
   const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
@@ -959,8 +960,7 @@ main() {
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          {},
-          &semanticProductTargets);
+          {});
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Reference);
   CHECK(info.referenceToVector);
@@ -1001,7 +1001,9 @@ main([array<string>] args) {
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
   // The binding adapters answer from the HIR of the program.
-  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
+  const primec::HirModule hirScopeModule =
+      primec::testing::hirForLowering(program, semanticProgram);
+  const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
   const primec::Definition *useLayoutDef = findDefinitionByPath(program, "/use_layout");
@@ -1012,15 +1014,13 @@ main([array<string>] args) {
 
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::unordered_set<std::string> structNames;
-  primec::ir_lowerer::buildDefinitionMapAndStructNames(
-      program.definitions, defMap, structNames, &semanticProgram);
+  primec::ir_lowerer::buildDefinitionMapAndStructNames(program.definitions, defMap, structNames);
   const auto importAliases = primec::ir_lowerer::buildImportAliasesFromProgram(
       program.imports, program.definitions, defMap);
   const auto callResolutionAdapters =
-      primec::ir_lowerer::makeCallResolutionAdapters(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeCallResolutionAdapters(defMap, importAliases);
   const auto resolveDefinitionCall =
-      primec::ir_lowerer::makeResolveDefinitionCall(
-          defMap, callResolutionAdapters.resolveExprPath, &semanticProgram);
+      primec::ir_lowerer::makeResolveDefinitionCall(defMap, callResolutionAdapters.resolveExprPath);
   auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
@@ -1045,8 +1045,7 @@ main([array<string>] args) {
       error,
       {},
       resolveDefinitionCall,
-      {},
-      &semanticProductTargets));
+      {}));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(info.structTypeName == "/shapes/NodeTree");
@@ -1074,7 +1073,9 @@ main([array<string>] args) {
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
   // The binding adapters answer from the HIR of the program.
-  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
+  const primec::HirModule hirScopeModule =
+      primec::testing::hirForLowering(program, semanticProgram);
+  const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
   const primec::Definition *dumpWordsDef = findDefinitionByPath(program, "/dump_words");
@@ -1110,8 +1111,7 @@ main([array<string>] args) {
         }
         return nullptr;
       },
-      {},
-      &semanticProductTargets));
+      {}));
   CHECK(error.empty());
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Vector);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
@@ -1136,7 +1136,9 @@ main() {
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
   // The binding adapters answer from the HIR of the program.
-  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
+  const primec::HirModule hirScopeModule =
+      primec::testing::hirForLowering(program, semanticProgram);
+  const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
   const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
@@ -1147,15 +1149,13 @@ main() {
 
   std::unordered_map<std::string, const primec::Definition *> defMap;
   std::unordered_set<std::string> structNames;
-  primec::ir_lowerer::buildDefinitionMapAndStructNames(
-      program.definitions, defMap, structNames, &semanticProgram);
+  primec::ir_lowerer::buildDefinitionMapAndStructNames(program.definitions, defMap, structNames);
   const auto importAliases = primec::ir_lowerer::buildImportAliasesFromProgram(
       program.imports, program.definitions, defMap);
   const auto callResolutionAdapters =
-      primec::ir_lowerer::makeCallResolutionAdapters(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeCallResolutionAdapters(defMap, importAliases);
   const auto resolveDefinitionCall =
-      primec::ir_lowerer::makeResolveDefinitionCall(
-          defMap, callResolutionAdapters.resolveExprPath, &semanticProgram);
+      primec::ir_lowerer::makeResolveDefinitionCall(defMap, callResolutionAdapters.resolveExprPath);
   auto bindingTypeAdapters = primec::ir_lowerer::makeBindingTypeAdapters();
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
@@ -1170,8 +1170,7 @@ main() {
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          resolveDefinitionCall,
-          &semanticProductTargets);
+          resolveDefinitionCall);
 
   // TODO-4900: verified current behavior - an explicit specialized
   // Vector<T> local binding now classifies as a Kind::Value backing-record
@@ -1240,7 +1239,9 @@ main() {
   std::string error;
   REQUIRE(parseAndValidate(source, program, semanticProgram, error));
   // The binding adapters answer from the HIR of the program.
-  const primec::ir_lowerer::HirLoweringScope hirScope(nullptr, program, &semanticProgram);
+  const primec::HirModule hirScopeModule =
+      primec::testing::hirForLowering(program, semanticProgram);
+  const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
   const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
@@ -1263,8 +1264,7 @@ main() {
           [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          {},
-          &semanticProductTargets);
+          {});
 
   CHECK(info.kind == primec::ir_lowerer::LocalInfo::Kind::Value);
   CHECK(info.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
@@ -1355,9 +1355,7 @@ TEST_CASE(
             return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           inferValueKindFromLocals,
-          {},
-          &semanticProgram,
-          &semanticIndex);
+          {});
 
   CHECK(info.kind == LocalInfo::Kind::Value);
   CHECK(info.valueKind == LocalInfo::ValueKind::Int64);
@@ -1411,9 +1409,7 @@ TEST_CASE(
           inferValueKindFromLocals,
           [&](const primec::Expr &expr) -> const primec::Definition * {
             return expr.name() == "Pair" || expr.name() == "/pkg/Pair" ? &pairDef : nullptr;
-          },
-          &semanticProgram,
-          &semanticIndex);
+          });
 
   CHECK(info.kind == LocalInfo::Kind::Pointer);
   CHECK(info.valueKind == LocalInfo::ValueKind::Unknown);
@@ -1468,9 +1464,7 @@ TEST_CASE(
           inferValueKindFromLocals,
           [&](const primec::Expr &expr) -> const primec::Definition * {
             return expr.name() == "Pair" || expr.name() == "/pkg/Pair" ? &pairDef : nullptr;
-          },
-          &semanticProgram,
-          &semanticIndex);
+          });
 
   CHECK(info.kind == LocalInfo::Kind::Reference);
   CHECK(info.valueKind == LocalInfo::ValueKind::Unknown);
@@ -1516,9 +1510,7 @@ TEST_CASE(
             return primec::ir_lowerer::test_support::bindingValueKindFromTransforms(expr, kind);
           },
           inferValueKindFromLocals,
-          {},
-          &semanticProgram,
-          &semanticIndex);
+          {});
 
   CHECK(info.kind == LocalInfo::Kind::Vector);
   CHECK(info.valueKind == LocalInfo::ValueKind::Float64);

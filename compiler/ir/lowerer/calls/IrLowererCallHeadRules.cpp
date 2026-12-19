@@ -75,11 +75,7 @@ bool isWrapperReturnedKeyValueAccessCall(const CallHeadServices &s,
   // `holder.items[i]`: a field of a builtin vector is a place, not a wrapper call that returns one.
   if (candidate.args().front().isFieldAccess) {
     const auto fieldInfo =
-        resolveArrayVectorAccessTargetInfo(candidate.args().front(),
-                                           localsIn,
-                                           {},
-                                           adapters.semanticProgram,
-                                           &adapters.semanticProductTargets.semanticIndex);
+        resolveArrayVectorAccessTargetInfo(candidate.args().front(), localsIn, {});
     if (fieldInfo.isVectorTarget && !fieldInfo.isSoaVector && !fieldInfo.isArgsPackTarget) {
       return false;
     }
@@ -135,14 +131,10 @@ tryReorderNamedAtAccess(const CallHeadServices &s, const Expr &expr, const Local
 RuleResult tryRejectWrapperReturnedAccess(const CallHeadServices &s,
                                           const Expr &expr,
                                           const LocalMap &localsIn) {
-  const auto &adapters = s.callResolutionAdapters;
   if (expr.args().size() == 1 && !expr.isFieldAccess &&
       isWrapperReturnedKeyValueAccessCall(s, expr.args().front(), localsIn) &&
       !s.readsStatementVectorTemporary(expr.args().front(), localsIn) &&
-      !isNestedBuiltinVectorElementAccess(expr.args().front(),
-                                          localsIn,
-                                          adapters.semanticProgram,
-                                          &adapters.semanticProductTargets.semanticIndex)) {
+      !isNestedBuiltinVectorElementAccess(expr.args().front(), localsIn)) {
     s.error = "struct parameter type mismatch";
     return false;
   }

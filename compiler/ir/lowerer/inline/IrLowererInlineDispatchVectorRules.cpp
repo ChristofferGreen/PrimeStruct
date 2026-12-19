@@ -11,7 +11,7 @@
 
 #include "core/IrLowererHelpers.h"
 #include "inline/IrLowererInlineNativeCallDispatchFileLocal.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -33,8 +33,7 @@ bool InlineCallDispatcher::isVectorReturningCallTarget(const Expr &receiverExpr)
   if (semanticFact == InlineVectorTargetFact::Vector) {
     return true;
   }
-  const auto receiverTargetInfo = resolveArrayVectorAccessTargetInfo(
-      receiverExpr, localsIn, {}, semanticProgram, semanticIndexPtr);
+  const auto receiverTargetInfo = resolveArrayVectorAccessTargetInfo(receiverExpr, localsIn, {});
   if (receiverTargetInfo.isArrayOrVectorTarget && receiverTargetInfo.isVectorTarget &&
       !receiverTargetInfo.isArgsPackTarget) {
     return true;
@@ -150,8 +149,8 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
     const Definition *callee = resolveMethodCallDefinitionFn(methodExpr, localsIn);
     if (callee == nullptr) {
       error = priorError;
-      if (semanticProgram != nullptr) {
-        const std::string semanticTarget = findSemanticProductMethodCallTarget(methodExpr);
+      if (hasHirPublishedFacts()) {
+        const std::string semanticTarget = findHirMethodCallTarget(methodExpr);
         if (!semanticTarget.empty()) {
           if (semanticTarget == collection_helpers::kRootedStringCount &&
               methodExpr.args().size() == 1 && isSimpleCallName(methodExpr, "count")) {
@@ -377,7 +376,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorMethodAc
       // this combination only occurs through this function's own unit
       // tests. Surface it as the real "unknown method" diagnostic in that
       // case instead of silently deferring.
-      if (semanticProgram == nullptr && expr.args().front().kind() == Expr::Kind::Name) {
+      if (!hasHirPublishedFacts() && expr.args().front().kind() == Expr::Kind::Name) {
         const auto receiverIt = localsIn.find(expr.args().front().name());
         if (receiverIt != localsIn.end() && (receiverIt->second.kind == LocalInfo::Kind::Array ||
                                              receiverIt->second.kind == LocalInfo::Kind::Vector)) {

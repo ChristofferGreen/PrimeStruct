@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeRef.h"
 
 #include <string_view>
@@ -7,13 +8,12 @@
 
 namespace primec::ir_lowerer {
 
-bool splitSemanticTypeRef(const SemanticProgram *semanticProgram,
-                          TypeId typeId,
+bool splitSemanticTypeRef(TypeId typeId,
                           const std::string &trimmedText,
                           std::string &base,
                           std::string &args) {
-  if (semanticProgram != nullptr && typeId != InvalidTypeId) {
-    const CanonicalType *type = semanticProgramResolveType(*semanticProgram, typeId);
+  if (hasHirPublishedFacts() && typeId != InvalidTypeId) {
+    const CanonicalType *type = hirResolveType(typeId);
     std::string_view baseView;
     std::string_view argsView;
     if (type != nullptr && type->canonicalText == trimmedText) {
@@ -34,27 +34,22 @@ bool splitSemanticTypeRef(const SemanticProgram *semanticProgram,
   return splitTemplateTypeName(trimmedText, base, args);
 }
 
-TypeId semanticTypeRefArgId(const SemanticProgram *semanticProgram,
-                            TypeId typeId,
-                            const std::string &trimmedText,
-                            std::size_t index) {
-  if (semanticProgram == nullptr || typeId == InvalidTypeId) {
+TypeId semanticTypeRefArgId(TypeId typeId, const std::string &trimmedText, std::size_t index) {
+  if (!hasHirPublishedFacts() || typeId == InvalidTypeId) {
     return InvalidTypeId;
   }
-  const CanonicalType *type = semanticProgramResolveType(*semanticProgram, typeId);
+  const CanonicalType *type = hirResolveType(typeId);
   if (type == nullptr || type->canonicalText != trimmedText || index >= type->typeArgs.size()) {
     return InvalidTypeId;
   }
   return type->typeArgs[index];
 }
 
-Transform makeSemanticTypeTransform(const SemanticProgram *semanticProgram,
-                                    TypeId typeId,
-                                    const std::string &trimmedText) {
+Transform makeSemanticTypeTransform(TypeId typeId, const std::string &trimmedText) {
   Transform transform;
   std::string base;
   std::string argList;
-  if (splitSemanticTypeRef(semanticProgram, typeId, trimmedText, base, argList)) {
+  if (splitSemanticTypeRef(typeId, trimmedText, base, argList)) {
     transform.name = trimTemplateTypeText(base);
     if (!argList.empty()) {
       if (!splitTemplateArgs(argList, transform.templateArgs)) {

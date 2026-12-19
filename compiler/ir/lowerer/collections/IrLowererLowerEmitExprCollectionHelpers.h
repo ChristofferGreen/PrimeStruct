@@ -28,8 +28,6 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
     const std::function<std::string(const Expr &, const LocalMap &)> &inferStructExprPath,
     const std::function<void()> &emitArrayIndexOutOfBounds,
-    const CallResolutionAdapters &callResolutionAdapters,
-    const SemanticProgram *semanticProgram,
     const Expr &expr,
     const LocalMap &localsIn,
     std::string &error,

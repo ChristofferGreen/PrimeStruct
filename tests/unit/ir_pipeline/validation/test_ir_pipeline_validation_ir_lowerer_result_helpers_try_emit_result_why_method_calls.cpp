@@ -87,7 +87,6 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
               fileErrorCalled = true;
               return true;
             },
-            nullptr,
             &instructions,
             error) ==
         EmitResult::Emitted);
@@ -119,7 +118,6 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
             },
             [&](int32_t) { return false; },
             nullptr,
-            nullptr,
             error) ==
         EmitResult::NotHandled);
 
@@ -148,7 +146,6 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
               return false;
             },
             [&](int32_t) { return false; },
-            nullptr,
             nullptr,
             error) ==
         EmitResult::Error);
@@ -275,7 +272,6 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
               fileErrorCalled = true;
               return true;
             },
-            &targets,
             &instructions,
             error);
       };
@@ -406,7 +402,6 @@ TEST_CASE("ir lowerer Result.error source queries prefer interned error ids") {
               return nextTempLocal;
             },
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-            &targets,
             error);
       };
 
@@ -511,7 +506,6 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               fileErrorCalled = true;
               return true;
             },
-            nullptr,
             &instructions,
             error) ==
         EmitResult::Emitted);
@@ -571,7 +565,6 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               fileErrorCalled = true;
               return true;
             },
-            nullptr,
             &instructions,
             error) ==
         EmitResult::Emitted);
@@ -611,7 +604,6 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               fileErrorCalled = true;
               return true;
             },
-            nullptr,
             &instructions,
             error) ==
         EmitResult::Emitted);
@@ -660,7 +652,6 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               return true;
             },
             nullptr,
-            nullptr,
             error) ==
         EmitResult::Emitted);
   CHECK(emittedFileErrorLocal == 33);
@@ -694,7 +685,6 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
             },
             [](int32_t) { return false; },
             nullptr,
-            nullptr,
             error) ==
         EmitResult::NotHandled);
 
@@ -723,7 +713,6 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               return false;
             },
             [](int32_t) { return false; },
-            nullptr,
             nullptr,
             error) ==
         EmitResult::Error);
@@ -760,7 +749,6 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               return false;
             },
             [](int32_t) { return false; },
-            nullptr,
             nullptr,
             error) ==
         EmitResult::Error);

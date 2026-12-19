@@ -8,13 +8,10 @@
 #include "primec/support/CallbackTypes.h"
 
 namespace primec {
-struct SemanticProgram;
 }
 
 namespace primec::ir_lowerer {
 
-struct SemanticProductIndex;
-struct SemanticProductTargetAdapter;
 
 using GetSetupInferenceBuiltinOperatorNameFn = std::function<bool(const Expr &, std::string &)>;
 using ResolveSetupInferenceDefinitionCallFn = std::function<const Definition *(const Expr &)>;
@@ -117,9 +114,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const ExprLocalInfoVisitorFn &applyStructArrayInfo,
     const ExprLocalInfoVisitorFn &applyStructValueInfo,
     const InferSetupInferenceStructExprPathFn &inferStructExprPath,
-    const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall = {},
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr);
+    const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall = {});
 LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const std::vector<Expr> &bodyExpressions,
     const LocalMap &localsBase,
@@ -130,8 +125,7 @@ LocalInfo::ValueKind inferBodyValueKindWithLocalsScaffolding(
     const ExprLocalInfoVisitorFn &applyStructArrayInfo,
     const ExprLocalInfoVisitorFn &applyStructValueInfo,
     const InferSetupInferenceStructExprPathFn &inferStructExprPath,
-    const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall,
-    const SemanticProductTargetAdapter *semanticProductTargets);
+    const ResolveSetupInferenceDefinitionCallFn &resolveDefinitionCall);
 MathBuiltinReturnKindResolution inferMathBuiltinReturnKind(
     const Expr &expr,
     const LocalMap &localsIn,

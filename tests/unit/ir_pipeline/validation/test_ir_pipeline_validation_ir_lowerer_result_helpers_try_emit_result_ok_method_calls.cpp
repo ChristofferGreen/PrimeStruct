@@ -588,7 +588,6 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for generic ca
                                                             lookupReturnInfo,
                                                             inferExprKind,
                                                             out,
-                                                            &semanticTargets,
                                                             &error));
   CHECK(error.empty());
   CHECK(out.isResult);
@@ -609,7 +608,6 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for generic ca
                                                                   lookupReturnInfo,
                                                                   inferExprKind,
                                                                   out,
-                                                                  &missingTargets,
                                                                   &error));
   CHECK(error == "missing semantic-product query fact: lookup");
 }
@@ -679,14 +677,8 @@ TEST_CASE("ir lowerer result helpers use semantic query facts for direct Result 
       };
 
   primec::ir_lowerer::ResultExprInfo out;
-  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(okExpr,
-                                                            {},
-                                                            resolveMethodCall,
-                                                            resolveDefinitionCall,
-                                                            lookupReturnInfo,
-                                                            inferExprKind,
-                                                            out,
-                                                            &semanticTargets));
+  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(
+      okExpr, {}, resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, inferExprKind, out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == ValueKind::Int32);
@@ -701,14 +693,8 @@ TEST_CASE("ir lowerer result helpers use semantic query facts for direct Result 
   out = {};
   fallbackCalled = false;
   resolveDefinitionCalls = 0;
-  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(okExpr,
-                                                            {},
-                                                            resolveMethodCall,
-                                                            resolveDefinitionCall,
-                                                            lookupReturnInfo,
-                                                            inferExprKind,
-                                                            out,
-                                                            &missingTargets));
+  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(
+      okExpr, {}, resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, inferExprKind, out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == ValueKind::Unknown);
@@ -761,6 +747,7 @@ TEST_CASE("ir lowerer result helpers infer syntax-owned direct Result ok payload
   primec::SemanticProgram semanticProgram;
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirScopeR0(semanticProgram);
 
   int fallbackCalls = 0;
   const primec::ir_lowerer::ExprLocalsValueKindFn inferExprKind =
@@ -771,14 +758,8 @@ TEST_CASE("ir lowerer result helpers infer syntax-owned direct Result ok payload
       };
 
   primec::ir_lowerer::ResultExprInfo out;
-  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(okExpr,
-                                                            {},
-                                                            resolveMethodCall,
-                                                            resolveDefinitionCall,
-                                                            lookupReturnInfo,
-                                                            inferExprKind,
-                                                            out,
-                                                            &semanticTargets));
+  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(
+      okExpr, {}, resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, inferExprKind, out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == ValueKind::Int32);
@@ -857,8 +838,7 @@ TEST_CASE("ir lowerer result helpers use semantic binding facts for direct Resul
                                                             resolveDefinitionCall,
                                                             lookupReturnInfo,
                                                             inferExprKind,
-                                                            out,
-                                                            &semanticTargets));
+                                                            out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == ValueKind::Int32);
@@ -876,8 +856,7 @@ TEST_CASE("ir lowerer result helpers use semantic binding facts for direct Resul
                                                             resolveDefinitionCall,
                                                             lookupReturnInfo,
                                                             inferExprKind,
-                                                            out,
-                                                            &missingTargets));
+                                                            out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == ValueKind::Int64);
@@ -934,6 +913,7 @@ TEST_CASE("ir lowerer result helpers reject resolved-path semantic query fallbac
   });
   const auto semanticTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
+  const HirCallTargetsScope hirScopeR1(semanticProgram);
 
   primec::ir_lowerer::ResultExprInfo out;
   std::string error;
@@ -944,7 +924,6 @@ TEST_CASE("ir lowerer result helpers reject resolved-path semantic query fallbac
                                                                   lookupReturnInfo,
                                                                   inferExprKind,
                                                                   out,
-                                                                  &semanticTargets,
                                                                   &error));
   CHECK(error == "missing semantic-product query fact: lookup");
 }
@@ -1025,9 +1004,8 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
   HirCallTargetsScope hirCallTargets(semanticProgram);
-  state.semanticProgram = &semanticProgram;
+  const HirCallTargetsScope hirScope59(semanticProgram);
   hirCallTargets.refresh(semanticProgram);
-  state.semanticIndex = &semanticIndex;
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1070,9 +1048,8 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
   const auto staleValueTextSemanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(
           &staleValueTextSemanticProgram);
-  state.semanticProgram = &staleValueTextSemanticProgram;
+  const HirCallTargetsScope hirScope58(staleValueTextSemanticProgram);
   hirCallTargets.refresh(staleValueTextSemanticProgram);
-  state.semanticIndex = &staleValueTextSemanticIndex;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
       {
@@ -1089,9 +1066,8 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
   primec::SemanticProgram missingSemanticProgram;
   const auto missingSemanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&missingSemanticProgram);
-  state.semanticProgram = &missingSemanticProgram;
+  const HirCallTargetsScope hirScope57(missingSemanticProgram);
   hirCallTargets.refresh(missingSemanticProgram);
-  state.semanticIndex = &missingSemanticIndex;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
       {
@@ -1138,9 +1114,8 @@ TEST_CASE("ir lowerer inference dispatch requires semantic try facts") {
       64, 0);
   const auto incompleteSemanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&incompleteSemanticProgram);
-  state.semanticProgram = &incompleteSemanticProgram;
+  const HirCallTargetsScope hirScope56(incompleteSemanticProgram);
   hirCallTargets.refresh(incompleteSemanticProgram);
-  state.semanticIndex = &incompleteSemanticIndex;
   error.clear();
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
       {
@@ -1240,8 +1215,7 @@ TEST_CASE("ir lowerer inference dispatch rejects operand-path semantic try fallb
   });
   const auto semanticIndex =
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope60(semanticProgram);
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1432,32 +1406,25 @@ TEST_CASE("ir lowerer result helpers emit direct Result.ok arithmetic payloads")
   bool inferCalled = false;
   bool emitCalled = false;
   std::string error;
-  CHECK(primec::ir_lowerer::tryEmitResultOkCall(
-            okExpr,
-            {},
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              inferCalled = true;
-              return ValueKind::Int32;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return std::string{};
-            },
-            [](const primec::Expr &) -> const primec::Definition * {
-              return nullptr;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              emitCalled = true;
-              return true;
-            },
-            []() { return 17; },
-            [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) {
-              return false;
-            },
-            [&](primec::IrOpcode, uint64_t) {},
-            error,
-            &semanticTargets) ==
-        EmitResult::Emitted);
+  CHECK(
+      primec::ir_lowerer::tryEmitResultOkCall(
+          okExpr,
+          {},
+          [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            inferCalled = true;
+            return ValueKind::Int32;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
+          [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            emitCalled = true;
+            return true;
+          },
+          []() { return 17; },
+          [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
+          [&](primec::IrOpcode, uint64_t) {},
+          error) == EmitResult::Emitted);
   CHECK(error.empty());
   CHECK(inferCalled);
   CHECK(emitCalled);
@@ -1511,35 +1478,30 @@ TEST_CASE("ir lowerer result helpers emit Result.ok payloads from semantic query
   bool inferCalled = false;
   bool emitCalled = false;
   std::string error;
-  CHECK(primec::ir_lowerer::tryEmitResultOkCall(
-            okExpr,
-            {},
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              inferCalled = true;
-              return ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return std::string{};
-            },
-            [&](const primec::Expr &valueExpr) -> const primec::Definition * {
-              ++resolveDefinitionCalls;
-              CHECK(valueExpr.semanticNodeId == 913);
-              return &staleCallee;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-              emitCalled = true;
-              CHECK(valueExpr.semanticNodeId == 913);
-              return true;
-            },
-            []() { return 17; },
-            [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) {
-              return false;
-            },
-            [&](primec::IrOpcode, uint64_t) {},
-            error,
-            &semanticTargets) ==
-        EmitResult::Emitted);
+  CHECK(
+      primec::ir_lowerer::tryEmitResultOkCall(
+          okExpr,
+          {},
+          [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            inferCalled = true;
+            return ValueKind::Unknown;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
+          [&](const primec::Expr &valueExpr) -> const primec::Definition * {
+            ++resolveDefinitionCalls;
+            CHECK(valueExpr.semanticNodeId == 913);
+            return &staleCallee;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
+            emitCalled = true;
+            CHECK(valueExpr.semanticNodeId == 913);
+            return true;
+          },
+          []() { return 17; },
+          [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
+          [&](primec::IrOpcode, uint64_t) {},
+          error) == EmitResult::Emitted);
   CHECK(error.empty());
   CHECK(emitCalled);
   CHECK_FALSE(inferCalled);
@@ -1573,35 +1535,30 @@ TEST_CASE("ir lowerer result helpers emit Result.ok payloads from semantic query
   inferCalled = false;
   emitCalled = false;
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitResultOkCall(
-            okExpr,
-            {},
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              inferCalled = true;
-              return ValueKind::Unknown;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return std::string{};
-            },
-            [&](const primec::Expr &valueExpr) -> const primec::Definition * {
-              ++resolveDefinitionCalls;
-              CHECK(valueExpr.semanticNodeId == 913);
-              return &staleCallee;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
-              emitCalled = true;
-              CHECK(valueExpr.semanticNodeId == 913);
-              return true;
-            },
-            []() { return 17; },
-            [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) {
-              return false;
-            },
-            [&](primec::IrOpcode, uint64_t) {},
-            error,
-            &queryTypeSemanticTargets) ==
-        EmitResult::Emitted);
+  CHECK(
+      primec::ir_lowerer::tryEmitResultOkCall(
+          okExpr,
+          {},
+          [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            inferCalled = true;
+            return ValueKind::Unknown;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
+          [&](const primec::Expr &valueExpr) -> const primec::Definition * {
+            ++resolveDefinitionCalls;
+            CHECK(valueExpr.semanticNodeId == 913);
+            return &staleCallee;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
+            emitCalled = true;
+            CHECK(valueExpr.semanticNodeId == 913);
+            return true;
+          },
+          []() { return 17; },
+          [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
+          [&](primec::IrOpcode, uint64_t) {},
+          error) == EmitResult::Emitted);
   CHECK(error.empty());
   CHECK(emitCalled);
   CHECK_FALSE(inferCalled);
@@ -1615,34 +1572,29 @@ TEST_CASE("ir lowerer result helpers emit Result.ok payloads from semantic query
   inferCalled = false;
   emitCalled = false;
   error.clear();
-  CHECK(primec::ir_lowerer::tryEmitResultOkCall(
-            okExpr,
-            {},
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              inferCalled = true;
-              return ValueKind::Int32;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              return std::string{};
-            },
-            [&](const primec::Expr &valueExpr) -> const primec::Definition * {
-              ++resolveDefinitionCalls;
-              CHECK(valueExpr.semanticNodeId == 913);
-              return &staleCallee;
-            },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-              emitCalled = true;
-              return true;
-            },
-            []() { return 17; },
-            [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) {
-              return false;
-            },
-            [&](primec::IrOpcode, uint64_t) {},
-            error,
-            &missingSemanticTargets) ==
-        EmitResult::Error);
+  CHECK(
+      primec::ir_lowerer::tryEmitResultOkCall(
+          okExpr,
+          {},
+          [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            inferCalled = true;
+            return ValueKind::Int32;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
+          [&](const primec::Expr &valueExpr) -> const primec::Definition * {
+            ++resolveDefinitionCalls;
+            CHECK(valueExpr.semanticNodeId == 913);
+            return &staleCallee;
+          },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+            emitCalled = true;
+            return true;
+          },
+          []() { return 17; },
+          [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
+          [&](primec::IrOpcode, uint64_t) {},
+          error) == EmitResult::Error);
   CHECK(error == "missing semantic-product Result.ok payload metadata: lookup");
   CHECK_FALSE(emitCalled);
   CHECK_FALSE(inferCalled);
@@ -1758,15 +1710,9 @@ TEST_CASE("ir lowerer result metadata resolves Result.ok payload query type ids"
   };
 
   primec::ir_lowerer::ResultExprInfo out;
-  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(okExpr,
-                                                            {},
-                                                            resolveMethodCall,
-                                                            resolveDefinitionCall,
-                                                            lookupReturnInfo,
-                                                            inferExprKind,
-                                                            out,
-                                                            &semanticProgram,
-                                                            &semanticIndex));
+  const HirCallTargetsScope hirScope61(semanticProgram);
+  CHECK(primec::ir_lowerer::resolveResultExprInfoFromLocals(
+      okExpr, {}, resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, inferExprKind, out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);

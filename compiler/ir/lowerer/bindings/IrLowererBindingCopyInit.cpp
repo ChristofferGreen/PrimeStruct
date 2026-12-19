@@ -20,8 +20,8 @@ bool emitStructArgsPackAccessInit(const BindingInitContext &context,
       init.args().size() != 2) {
     return true;
   }
-  const auto targetInfo = resolveArrayVectorAccessTargetInfo(
-      init.args().front(), context.locals, {}, services.semanticProgram, services.semanticIndex);
+  const auto targetInfo =
+      resolveArrayVectorAccessTargetInfo(init.args().front(), context.locals, {});
   const bool isVectorArgsPackAccess =
       targetInfo.isArgsPackTarget && targetInfo.argsPackElementKind == LocalInfo::Kind::Vector;
   const bool isStructArgsPackAccess =
@@ -72,8 +72,6 @@ bool isPackedTryScalarInit(const BindingInitContext &context,
                                          services.lookupReturnInfo,
                                          services.inferExprKind,
                                          tryResultInfo,
-                                         services.semanticProgram,
-                                         services.semanticIndex,
                                          &error) &&
          tryResultInfo.isResult && tryResultInfo.hasValue && tryResultInfo.valueStructType.empty();
 }

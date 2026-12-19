@@ -537,8 +537,7 @@ TEST_CASE("ir lowerer conversions helper sizes memory pointer arithmetic from se
         instructions,
         handled,
         error,
-        [](const primec::Expr &) -> const primec::Definition * { return nullptr; },
-        &semanticTargets);
+        [](const primec::Expr &) -> const primec::Definition * { return nullptr; });
     CHECK(ok);
     CHECK(handled);
     CHECK(error.empty());

@@ -10,7 +10,6 @@
 #include "primec/support/CallbackTypes.h"
 
 namespace primec {
-struct SemanticProgram;
 }
 
 namespace primec::ir_lowerer {
@@ -50,7 +49,6 @@ bool collectStructLayoutFieldBindings(
     const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
     const ExprStringFn &resolveStructLayoutExprPath,
     const std::unordered_map<std::string, const Definition *> &defMap,
-    const SemanticProgram *semanticProgram,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut);
 bool collectStructLayoutFieldBindingsFromProgramContext(
@@ -59,7 +57,6 @@ bool collectStructLayoutFieldBindingsFromProgramContext(
     const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases,
-    const SemanticProgram *semanticProgram,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut);
 bool resolveStructLayoutFieldBinding(

@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "third_party/doctest.h"
 
 #include "test_ir_pipeline_backends_registry_shared.h"
@@ -151,12 +152,12 @@ TEST_CASE("ir lowerer rejects incomplete semantic-product try facts") {
   callableSummary.returnKind = "i32";
   semanticProgram.callableSummaries.push_back(std::move(callableSummary));
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "incomplete semantic-product try fact: try");
   CHECK(diagnosticInfo.message == error);
 }
@@ -211,12 +212,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product try operand resolved path
   callableSummary.returnKind = "i32";
   semanticProgram.callableSummaries.push_back(std::move(callableSummary));
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product try operand "
                  "resolved path id: try");
   CHECK(diagnosticInfo.message == error);
@@ -449,13 +450,13 @@ TEST_CASE("ir lowerer rejects stale semantic-product try context return kind") {
   });
   publishFixtureCallableAndReturnRouting(semanticProgram);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): stale semantic-product try context "
                  "return kind: try");
   CHECK(diagnosticInfo.message == error);
@@ -561,13 +562,13 @@ TEST_CASE("ir lowerer rejects stale semantic-product try on_error facts") {
       .insert_or_assign(8401, 0);
   publishFixtureCallableAndReturnRouting(semanticProgram);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product try "
                  "on_error handler path id: try");
   CHECK(diagnosticInfo.message == error);
@@ -578,7 +579,8 @@ TEST_CASE("ir lowerer rejects stale semantic-product try on_error facts") {
       primec::semanticProgramInternCallTargetString(semanticProgram, "FileError");
   error.clear();
   diagnosticInfo = {};
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(
       error ==
       "internal compiler error (please report it): stale semantic-product try on_error fact: try");
@@ -590,7 +592,8 @@ TEST_CASE("ir lowerer rejects stale semantic-product try on_error facts") {
   semanticProgram.tryFacts.back().onErrorBoundArgCount = 2;
   error.clear();
   diagnosticInfo = {};
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(
       error ==
       "internal compiler error (please report it): stale semantic-product try on_error fact: try");
@@ -688,12 +691,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product on_error handler path id"
   semanticProgram.publishedRoutingLookups.onErrorFactIndicesByDefinitionId
       .insert_or_assign(9201, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product on_error "
                  "handler path id: /main");
   CHECK(diagnosticInfo.message == error);
@@ -769,12 +772,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product on_error facts") {
   semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId
       .insert_or_assign(91, semanticProgram.returnFacts.size() - 1);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(
       error ==
       "internal compiler error (please report it): missing semantic-product on_error fact: /main");
@@ -871,12 +874,12 @@ TEST_CASE("ir lowerer rejects stale semantic-product on_error facts") {
   semanticProgram.publishedRoutingLookups.onErrorFactIndicesByDefinitionId
       .insert_or_assign(95, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error ==
         "internal compiler error (please report it): stale semantic-product on_error fact: /main");
   CHECK(diagnosticInfo.message == error);
@@ -983,7 +986,6 @@ TEST_CASE("ir lowerer rejects stale semantic-product on_error result metadata") 
   semanticProgram.publishedRoutingLookups.onErrorFactIndicesByDefinitionId
       .insert_or_assign(9601, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
@@ -991,7 +993,8 @@ TEST_CASE("ir lowerer rejects stale semantic-product on_error result metadata") 
   semanticProgram.onErrorFacts.back().returnResultValueType = "i64";
   semanticProgram.onErrorFacts.back().returnResultValueTypeId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "i64");
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): stale semantic-product on_error "
                  "result metadata: /main");
   CHECK(diagnosticInfo.message == error);
@@ -1002,7 +1005,8 @@ TEST_CASE("ir lowerer rejects stale semantic-product on_error result metadata") 
   semanticProgram.onErrorFacts.back().returnResultHasValue = false;
   error.clear();
   diagnosticInfo = {};
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): stale semantic-product on_error "
                  "result metadata: /main");
   CHECK(diagnosticInfo.message == error);
@@ -1092,12 +1096,12 @@ TEST_CASE("ir lowerer rejects mismatched semantic-product on_error bound args") 
   semanticProgram.publishedRoutingLookups.onErrorFactIndicesByDefinitionId
       .insert_or_assign(93, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "semantic-product on_error bound arg mismatch on /main");
   CHECK(diagnosticInfo.message == error);
 }

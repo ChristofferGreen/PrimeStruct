@@ -14,7 +14,7 @@
 #include "collections/IrLowererBindingVectorTail.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirBindingTypes.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "core/IrLowererSemanticTypeText.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
@@ -54,8 +54,7 @@ bool resolveBindingTypeExpr(const StatementServices &s,
     return trimTemplateTypeText(explicitTypeName) == "auto";
   };
   bindingTypeExpr = &stmt;
-  if (s.callResolutionAdapters.semanticProgram != nullptr && stmt.semanticNodeId != 0 &&
-      isLocalAutoBindingCandidate(stmt)) {
+  if (hasHirPublishedFacts() && stmt.semanticNodeId != 0 && isLocalAutoBindingCandidate(stmt)) {
     std::string bindingTypeText;
     findHirLocalAutoTypeText(stmt, bindingTypeText);
     if (bindingTypeText.empty()) {
@@ -68,8 +67,7 @@ bool resolveBindingTypeExpr(const StatementServices &s,
     semanticLocalAutoBindingExpr = stmt;
     semanticLocalAutoBindingExpr.markRewritten();
     semanticLocalAutoBindingExpr.mutableTransforms().clear();
-    Transform semanticTypeTransform = makeSemanticTypeTransform(
-        s.callResolutionAdapters.semanticProgram, InvalidTypeId, bindingTypeText);
+    Transform semanticTypeTransform = makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
     semanticLocalAutoBindingExpr.mutableTransforms().push_back(std::move(semanticTypeTransform));
     bindingTypeExpr = &semanticLocalAutoBindingExpr;
   }
@@ -179,9 +177,7 @@ tryLowerBindingStatement(const StatementServices &s, const Expr &stmt, LocalMap 
       s.bindingKind,
       s.bindingValueKind,
       s.inferExprKind,
-      [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
-      s.callResolutionAdapters.semanticProgram,
-      &s.callResolutionAdapters.semanticProductTargets.semanticIndex);
+      [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); });
   LocalInfo::Kind kind = bindingTypeInfo.kind;
   LocalInfo::ValueKind valueKind = bindingTypeInfo.valueKind;
   std::string structTypeName = bindingTypeInfo.structTypeName;

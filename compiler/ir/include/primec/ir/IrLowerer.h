@@ -7,7 +7,6 @@
 #include "primec/support/Diagnostics.h"
 #include "primec/ir/Ir.h"
 #include "primec/ir/IrValidation.h"
-#include "primec/frontend/SemanticProduct.h"
 #include "primec/hir/Hir.h"
 
 namespace primec {
@@ -18,7 +17,9 @@ class IrLowerer {
  public:
    bool lower(
        const Program &program,
-       const SemanticProgram *semanticProgram,
+       // The typed HIR of `program` (see lowerAstToHir): the lowerer reads every published fact from it, not from the semantic
+       // product.
+       const HirModule &hirModule,
        const std::string &entryPath,
        const std::vector<std::string> &defaultEffects,
        const std::vector<std::string> &entryDefaultEffects,
@@ -40,9 +41,6 @@ class IrLowerer {
        // With `libraryRoots`: a root a real call cannot take (a generic function, a shape the address ABI refuses) is
        // left out instead of failing the lowering. The module is for counting instructions, not for linking.
        bool skipUnloweredLibraryRoots = false,
-       // The typed HIR of `program` (CompilePipelineOutput::hirModule). Helpers read a fact of an AST node from it;
-       // null for a program that was not lowered to HIR, which then lowers as it always did.
-       const HirModule *hirModule = nullptr,
        // `--c-layout-structs`: a flat `layout(c)` struct local is built in C layout (docs/spec/vm-design.md). Only for
        // `IrValidationTarget::OptCpp`, whose emitters run the opcodes that read and write it.
        bool cLayoutStructs = false) const;

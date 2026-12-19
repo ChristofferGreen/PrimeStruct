@@ -5,7 +5,9 @@
 #include "primec/ir/IrBackendCapabilities.h"
 #include "primec/ir/IrIndirectCallExpansion.h"
 #include "primec/ir/IrInliner.h"
+#include "primec/hir/HirLowerer.h"
 #include "primec/ir/IrLowerer.h"
+#include "primec/ir/IrSemanticProductValidation.h"
 #include "primec/ir/IrValidation.h"
 
 #include <cstdlib>
@@ -172,9 +174,29 @@ bool prepareIrModule(Program &program,
     return false;
   }
 
+  // The lowerer reads every published fact from the HIR. A caller that has none (a build without a semantic-product
+  // config, a unit test) gets one built from the product here.
+  HirModule ownedHirModule;
+  if (hirModule == nullptr) {
+    if (!lowerAstToHir(program, *semanticProgram, ownedHirModule, error)) {
+      failure.stage = IrPreparationFailureStage::Lowering;
+      failure.message = std::move(error);
+      diagnosticSink.setSummary(failure.message);
+      return false;
+    }
+    hirModule = &ownedHirModule;
+  }
+  if (!validateSemanticProductForLowering(
+          program, *semanticProgram, *hirModule, options.entryPath, error)) {
+    failure.stage = IrPreparationFailureStage::Lowering;
+    failure.message = std::move(error);
+    diagnosticSink.setSummary(failure.message);
+    return false;
+  }
+
   IrLowerer lowerer;
   if (!lowerer.lower(program,
-                     semanticProgram,
+                     *hirModule,
                      options.entryPath,
                      options.defaultEffects,
                      options.entryDefaultEffects,
@@ -187,7 +209,6 @@ bool prepareIrModule(Program &program,
                      nullptr,
                      options.wantsUserSourceColumns(),
                      false,
-                     hirModule,
                      options.cLayoutStructs)) {
     failure.stage = IrPreparationFailureStage::Lowering;
     failure.message = std::move(error);

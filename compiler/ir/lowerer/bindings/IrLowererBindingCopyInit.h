@@ -27,8 +27,6 @@ struct StructCopyServices {
   ResolveMethodCallWithLocalsFn resolveMethodCall;
   ResolveCallDefinitionFn resolveDefinitionCall;
   LookupReturnInfoFn lookupReturnInfo;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
 };
 
 // Lowers a struct binding initialized by copying a value (a call result, a place, an element of an `args<T>` pack)

@@ -199,7 +199,6 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for unresolved
                                                             lookupReturnInfo,
                                                             inferExprKind,
                                                             out,
-                                                            &semanticTargets,
                                                             &error));
   CHECK(error.empty());
   CHECK(out.isResult);
@@ -220,7 +219,6 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for unresolved
                                                                   lookupReturnInfo,
                                                                   inferExprKind,
                                                                   out,
-                                                                  &missingTargets,
                                                                   &error));
   CHECK(error == "missing semantic-product query fact: map");
 
@@ -254,7 +252,6 @@ TEST_CASE("ir lowerer result helpers require semantic query facts for unresolved
                                                                   lookupReturnInfo,
                                                                   inferExprKind,
                                                                   out,
-                                                                  &incompleteTargets,
                                                                   &error));
   CHECK(error == "incomplete semantic-product query fact: map");
 }
@@ -909,8 +906,6 @@ TEST_CASE("ir lowerer result helpers use semantic local Result source facts") {
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(out.isResult);
   CHECK(out.hasValue);
@@ -926,8 +921,6 @@ TEST_CASE("ir lowerer result helpers use semantic local Result source facts") {
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(error.empty());
 
@@ -940,8 +933,6 @@ TEST_CASE("ir lowerer result helpers use semantic local Result source facts") {
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(out.isResult);
   CHECK_FALSE(out.hasValue);
@@ -956,8 +947,6 @@ TEST_CASE("ir lowerer result helpers use semantic local Result source facts") {
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(out.isResult);
   CHECK(out.hasValue);
@@ -973,8 +962,6 @@ TEST_CASE("ir lowerer result helpers use semantic local Result source facts") {
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(out.isResult);
   CHECK(out.hasValue);
@@ -990,8 +977,6 @@ TEST_CASE("ir lowerer result helpers use semantic local Result source facts") {
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(error.empty());
 
@@ -1143,8 +1128,6 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(out.isResult);
   CHECK(out.hasValue);
@@ -1160,8 +1143,6 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(error.empty());
 
@@ -1174,8 +1155,6 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(out.isResult);
   CHECK(out.hasValue);
@@ -1191,8 +1170,6 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndex,
       &error));
   CHECK(error.empty());
 
@@ -1209,8 +1186,6 @@ TEST_CASE("ir lowerer result helpers use semantic indexed args-pack Result facts
       lookupReturnInfo,
       inferExprKind,
       out,
-      &semanticProgram,
-      &semanticIndexWithPointerLikeResult,
       &error));
   CHECK(out.isResult);
   CHECK(out.hasValue);

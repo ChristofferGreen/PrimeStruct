@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "third_party/doctest.h"
 
 #include "test_ir_pipeline_backends_registry_shared.h"
@@ -154,12 +155,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product binding facts") {
   primec::SemanticProgram semanticProgram;
   semanticProgram.entryPath = "/main";
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product binding "
                  "fact: /main -> parameter value");
   CHECK(diagnosticInfo.message == error);
@@ -195,12 +196,12 @@ TEST_CASE("ir lowerer rejects semantic-product binding facts missing resolved pa
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(7, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product binding "
                  "resolved path id: /main -> parameter value");
   CHECK(diagnosticInfo.message == error);
@@ -249,12 +250,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product collection specialization
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(43, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product collection "
                  "specialization: /main -> local values");
   CHECK(diagnosticInfo.message == error);
@@ -303,12 +304,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product array extent facts") {
   });
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(43, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product array "
                  "extent fact: /main -> local values");
   CHECK(diagnosticInfo.message == error);
@@ -531,12 +532,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product local binding facts") {
   });
   semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId
       .insert_or_assign(81, semanticProgram.returnFacts.size() - 1);
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product binding "
                  "fact: /main -> local selected");
   CHECK(diagnosticInfo.message == error);
@@ -561,12 +562,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product type metadata for struct 
   semanticProgram.entryPath = "/main";
   addVoidCallableSummary(semanticProgram, 81);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(
       error ==
       "internal compiler error (please report it): missing semantic-product type metadata: /Point");
@@ -612,12 +613,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product struct field metadata") {
       .provenanceHandle = 0,
   });
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product struct "
                  "field metadata: /Point/x");
   CHECK(diagnosticInfo.message == error);
@@ -650,12 +651,12 @@ TEST_CASE("ir lowerer rejects stale semantic-product struct provenance") {
       .provenanceHandle = 0,
   });
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product struct "
                  "provenance: /Ghost");
   CHECK(diagnosticInfo.message == error);
@@ -701,12 +702,12 @@ TEST_CASE("ir lowerer completeness checks keep deterministic first-failure order
   mainDef.statements.push_back(bindingExpr);
   program.definitions.push_back(mainDef);
 
-  primec::IrLowerer lowerer;
   auto lowerWithSemanticProduct = [&](primec::SemanticProgram &semanticProgram,
                                       std::string &errorOut,
                                       primec::DiagnosticSinkReport &diagnosticOut) {
     primec::IrModule module;
-    return lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, errorOut, &diagnosticOut);
+    return primec::testing::lowerWithProductValidation(
+        program, semanticProgram, "/main", module, errorOut, &diagnosticOut);
   };
 
   primec::SemanticProgram semanticProgram;

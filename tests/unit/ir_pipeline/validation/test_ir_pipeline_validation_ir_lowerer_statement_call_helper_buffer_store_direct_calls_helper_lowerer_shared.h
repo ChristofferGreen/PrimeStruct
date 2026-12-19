@@ -1307,26 +1307,26 @@ inline primec::ir_lowerer::DirectCallStatementEmitResult tryEmitDirectCallStatem
     const primec::Expr &stmt,
     const std::function<const primec::Definition *(const primec::Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const primec::Expr &, const primec::Definition &, const primec::ir_lowerer::LocalMap &, bool)>
-        &emitInlineDefinitionCall,
+    const std::function<bool(const primec::Expr &,
+                             const primec::Definition &,
+                             const primec::ir_lowerer::LocalMap &,
+                             bool)> &emitInlineDefinitionCall,
     std::vector<primec::IrInstruction> &instructions,
-    std::string &error,
-    const primec::SemanticProgram *semanticProgram = nullptr,
-    const primec::ir_lowerer::SemanticProductIndex *semanticIndex = nullptr) {
+    std::string &error) {
   return primec::ir_lowerer::tryEmitDirectCallStatement(
       stmt,
       primec::ir_lowerer::LocalMap{},
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+        return nullptr;
+      },
       resolveDefinitionCall,
       getReturnInfo,
       emitInlineDefinitionCall,
       instructions,
-      error,
-      semanticProgram,
-      semanticIndex);
+      error);
 }
 
 // Return info for the generated map insert builtin: a void helper, nothing else known.

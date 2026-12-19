@@ -11,8 +11,6 @@ namespace primec::ir_lowerer {
 bool lowerCallStatement(const StatementServices &s, const Expr &stmt, const LocalMap &localsIn) {
   const bool lowered = ir_lowerer::runLowerStatementsCallsStep(
       {
-          .semanticProgram = s.semanticProgram,
-          .semanticIndex = &s.callResolutionAdapters.semanticProductTargets.semanticIndex,
           .inferExprKind =
               [&](const Expr &valueExpr, const LocalMap &valueLocals) {
                 return s.inferExprKind(valueExpr, valueLocals);

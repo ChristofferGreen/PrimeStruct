@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/IrLowererHirFacts.h"
 #include <string>
 
 #include "core/IrLowererHirScope.h"

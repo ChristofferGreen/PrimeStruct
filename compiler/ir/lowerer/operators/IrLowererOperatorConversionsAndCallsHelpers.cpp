@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
 
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -36,7 +37,6 @@ bool emitConversionsAndCallsOperatorExpr(
     bool &handled,
     std::string &error,
     const ResolveConversionsAndCallsDefinitionCallFn &resolveDefinitionCall,
-    const SemanticProductTargetAdapter *semanticProductTargets,
     std::string currentScopePath,
     const EmitConversionsAndCallsOwnedStructAssignFn &emitOwnedStructAssign) {
   handled = true;
@@ -291,7 +291,6 @@ bool emitConversionsAndCallsOperatorExpr(
                                              instructions,
                                              error,
                                              resolveDefinitionCall,
-                                             semanticProductTargets,
                                              std::move(currentScopePath),
                                              emitOwnedStructAssign};
 
@@ -333,29 +332,31 @@ bool emitConversionsAndCallsOperatorExpr(
     std::vector<IrInstruction> &instructions,
     bool &handled,
     std::string &error) {
-  return emitConversionsAndCallsOperatorExpr(
-      expr,
-      localsIn,
-      nextLocal,
-      emitExpr,
-      inferExprKind,
-      emitCompareToZero,
-      allocTempLocal,
-      emitPointerIndexOutOfBounds,
-      emitArrayIndexOutOfBounds,
-      resolveStringTableTarget,
-      valueKindFromTypeName,
-      getMathConstantName,
-      inferStructExprPath,
-      resolveStructTypeName,
-      resolveStructSlotCount,
-      resolveStructFieldInfo,
-      [](const std::string &, const std::string &, LayoutFieldBinding &) { return false; },
-      emitStructCopyFromPtrs,
-      instructions,
-      handled,
-      error,
-      {});
+  return withoutHirProduct([&]() {
+    return emitConversionsAndCallsOperatorExpr(
+        expr,
+        localsIn,
+        nextLocal,
+        restoringHirProduct(emitExpr),
+        restoringHirProduct(inferExprKind),
+        restoringHirProduct(emitCompareToZero),
+        restoringHirProduct(allocTempLocal),
+        restoringHirProduct(emitPointerIndexOutOfBounds),
+        restoringHirProduct(emitArrayIndexOutOfBounds),
+        restoringHirProduct(resolveStringTableTarget),
+        restoringHirProduct(valueKindFromTypeName),
+        restoringHirProduct(getMathConstantName),
+        restoringHirProduct(inferStructExprPath),
+        restoringHirProduct(resolveStructTypeName),
+        restoringHirProduct(resolveStructSlotCount),
+        restoringHirProduct(resolveStructFieldInfo),
+        [](const std::string &, const std::string &, LayoutFieldBinding &) { return false; },
+        restoringHirProduct(emitStructCopyFromPtrs),
+        instructions,
+        handled,
+        error,
+        {});
+  });
 }
 
 } // namespace primec::ir_lowerer

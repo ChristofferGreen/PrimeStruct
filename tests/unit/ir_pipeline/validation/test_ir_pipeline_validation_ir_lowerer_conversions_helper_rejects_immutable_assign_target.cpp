@@ -205,8 +205,7 @@ TEST_CASE("ir lowerer conversions helper uses semantic mutation target facts bef
         instructions,
         handled,
         error,
-        [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-        &semanticTargets);
+        [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); });
   };
 
   std::vector<primec::IrInstruction> instructions;
@@ -375,8 +374,7 @@ TEST_CASE("ir lowerer indexed assign consumes semantic collection facts before s
         instructions,
         handled,
         error,
-        [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); },
-        &semanticTargets);
+        [](const primec::Expr &) { return static_cast<const primec::Definition *>(nullptr); });
   };
 
   std::vector<primec::IrInstruction> instructions;
@@ -1609,8 +1607,7 @@ TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer c
         ++resolveCalls;
         CHECK(valueExpr.semanticNodeId == 101);
         return &callee;
-      },
-      &semanticTargets);
+      });
 
   CHECK(ok);
   CHECK(handled);
@@ -1666,8 +1663,7 @@ TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer c
       [&](const primec::Expr &) -> const primec::Definition * {
         ++resolveCalls;
         return &callee;
-      },
-      &missingSemanticTargets);
+      });
 
   CHECK_FALSE(missingOk);
   CHECK(handled);
@@ -1758,8 +1754,7 @@ TEST_CASE("ir lowerer conversions helper locations direct reference calls from s
         ++resolveCalls;
         CHECK(valueExpr.semanticNodeId == 111);
         return &callee;
-      },
-      &semanticTargets);
+      });
 
   CHECK(ok);
   CHECK(handled);
@@ -1815,8 +1810,7 @@ TEST_CASE("ir lowerer conversions helper locations direct reference calls from s
       [&](const primec::Expr &) -> const primec::Definition * {
         ++resolveCalls;
         return &callee;
-      },
-      &missingSemanticTargets);
+      });
 
   CHECK_FALSE(missingOk);
   CHECK(handled);

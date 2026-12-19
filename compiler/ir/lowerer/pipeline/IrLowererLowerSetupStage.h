@@ -28,7 +28,6 @@ class DefinitionPathIndex;
 
 struct LowerSetupStageInput {
   const Program *program = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
   const primec::ExpandedSource *expandedSource = nullptr;
   const std::string *entryPath = nullptr;
   const std::vector<std::string> *defaultEffects = nullptr;

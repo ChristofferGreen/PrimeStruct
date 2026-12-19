@@ -331,8 +331,7 @@ TEST_CASE("ir lowerer arithmetic helper uses semantic pointer operand facts befo
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
       combineKinds,
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      error,
-      &semanticTargets);
+      error);
   CHECK(result == primec::ir_lowerer::OperatorArithmeticEmitResult::Handled);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 4);
@@ -349,8 +348,7 @@ TEST_CASE("ir lowerer arithmetic helper uses semantic pointer operand facts befo
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
       combineKinds,
       [](primec::IrOpcode, uint64_t) {},
-      error,
-      &semanticTargets);
+      error);
   CHECK(result == primec::ir_lowerer::OperatorArithmeticEmitResult::Error);
   CHECK(error == "pointer arithmetic requires pointer on the left");
 
@@ -372,8 +370,7 @@ TEST_CASE("ir lowerer arithmetic helper uses semantic pointer operand facts befo
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return std::string{}; },
       combineKinds,
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      error,
-      &semanticTargets);
+      error);
   CHECK(result == primec::ir_lowerer::OperatorArithmeticEmitResult::Handled);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 3);

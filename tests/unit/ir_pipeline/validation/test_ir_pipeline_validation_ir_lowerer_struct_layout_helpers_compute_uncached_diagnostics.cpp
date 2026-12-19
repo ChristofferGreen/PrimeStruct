@@ -130,8 +130,9 @@ TEST_CASE("ir lowerer struct layout helpers compute from field info diagnostics"
 
   primec::SemanticProgram semanticProgram;
   error.clear();
+  const HirCallTargetsScope hirScope67(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::computeStructLayoutFromFieldInfo(
-      structDef, withFieldInfo, resolveStructTypePath, noDefs, computeStructLayout, &semanticProgram, layout, error));
+      structDef, withFieldInfo, resolveStructTypePath, noDefs, computeStructLayout, layout, error));
   CHECK(error == "missing semantic-product type metadata: /pkg/S");
 }
 

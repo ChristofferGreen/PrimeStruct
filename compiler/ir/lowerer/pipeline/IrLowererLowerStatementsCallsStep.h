@@ -12,11 +12,8 @@
 
 namespace primec::ir_lowerer {
 
-struct SemanticProductIndex;
 
 struct LowerStatementsCallsStepInput {
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
 
   ExprLocalsValueKindFn inferExprKind;
   std::function<std::string(const Expr &, const LocalMap &)> inferStructExprPath;

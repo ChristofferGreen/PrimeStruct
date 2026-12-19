@@ -5,14 +5,12 @@
 #include <utility>
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -35,10 +33,8 @@ public:
       : expr(callExpr), localsIn(locals), statementsExprHelpers(services.keyValue.helpers),
         emitInlineDefinitionCall(services.keyValue.emitInlineDefinitionCall),
         emitExpr(services.keyValue.emitExpr), resolveExprPath(services.keyValue.resolveExprPath),
-        semanticProgram(services.keyValue.semanticProgram),
-        semanticIndex(services.keyValue.semanticIndex), instructions(services.instructions),
-        error(services.error), inferExprKind(services.inferExprKind),
-        inferStructExprPath(services.inferStructExprPath),
+        instructions(services.instructions), error(services.error),
+        inferExprKind(services.inferExprKind), inferStructExprPath(services.inferStructExprPath),
         valueKindFromTypeName(services.valueKindFromTypeName),
         resolveStringTableTarget(services.resolveStringTableTarget),
         resolveMethodCallDefinition(services.resolveMethodCallDefinition),
@@ -73,8 +69,6 @@ private:
       &emitInlineDefinitionCall;
   const std::function<bool(const Expr &, const LocalMap &)> &emitExpr;
   const std::function<std::string(const Expr &)> &resolveExprPath;
-  const SemanticProgram *semanticProgram;
-  const SemanticProductIndex *semanticIndex;
   std::vector<IrInstruction> &instructions;
   std::string &error;
   const ExprLocalsValueKindFn &inferExprKind;
@@ -184,8 +178,7 @@ private:
       const bool isKeyValueAccessTarget =
           (accessName == "at" || accessName == "at_unsafe") && !expr.args().empty() &&
           !isKeyValueAccessReceiverArgsPackOfMap &&
-          ir_lowerer::resolveCollectionPairTypeInfo(
-              expr.args().front(), localsIn, {}, semanticProgram, semanticIndex)
+          ir_lowerer::resolveCollectionPairTypeInfo(expr.args().front(), localsIn, {})
               .isKeyValueTarget;
       // A same-path user definition overriding the canonical
       // /std/collections/vector/at(_unsafe) (or bare at/at_unsafe alias)
@@ -237,9 +230,7 @@ private:
                 [&](size_t instructionIndex, uint64_t imm) {
                   instructions[instructionIndex].imm = imm;
                 },
-                error,
-                semanticProgram,
-                semanticIndex)) {
+                error)) {
           return false;
         }
         return true;
@@ -252,23 +243,22 @@ private:
   // `count` of a string, as a method call the semantic product names or whose receiver it types as a string.
   RuleResult methodStringCountRule() {
     auto semanticQueryExprReturnsString = [&](const Expr &candidate) {
-      if (semanticProgram == nullptr) {
+      if (!hasHirPublishedFacts()) {
         return false;
       }
       const auto *queryFact = ir_lowerer::findHirQueryFact(candidate);
       if (queryFact == nullptr) {
         return false;
       }
-      const std::string queryType = resolveSemanticProductTypeText(
-          semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
-      const std::string bindingType = resolveSemanticProductTypeText(
-          semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      const std::string queryType =
+          resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
+      const std::string bindingType =
+          resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
       return queryType == "string" || queryType == primec::collection_helpers::kRootedString ||
              bindingType == "string" || bindingType == primec::collection_helpers::kRootedString;
     };
     if (expr.isMethodCall && expr.args().size() == 1 &&
-        (findSemanticProductMethodCallTarget(expr) ==
-             primec::collection_helpers::kRootedStringCount ||
+        (findHirMethodCallTarget(expr) == primec::collection_helpers::kRootedStringCount ||
          (isSimpleCallName(expr, "count") &&
           semanticQueryExprReturnsString(expr.args().front())))) {
       if (const Definition *stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
@@ -303,8 +293,7 @@ private:
       // string index when its receiver is not a key/value map.
       const bool stringCountTargetIsKeyValueAccess =
           stringCountTarget.kind() == Expr::Kind::Call && stringCountTarget.args().size() == 2 &&
-          ir_lowerer::resolveCollectionPairTypeInfo(
-              stringCountTarget.args().front(), localsIn, {}, semanticProgram, semanticIndex)
+          ir_lowerer::resolveCollectionPairTypeInfo(stringCountTarget.args().front(), localsIn, {})
               .isKeyValueTarget;
       if (!stringCountTargetIsKeyValueAccess && stringCountTarget.kind() == Expr::Kind::Call &&
           stringCountTarget.args().size() == 2 &&
@@ -322,9 +311,8 @@ private:
         return true;
       }
       auto semanticFactTypeText = [&](SymbolId typeTextId, const std::string &fallback) {
-        if (semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-          const std::string resolvedTypeText =
-              std::string(semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+        if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+          const std::string resolvedTypeText = std::string(hirString(typeTextId));
           if (!resolvedTypeText.empty()) {
             return trimTemplateTypeText(resolvedTypeText);
           }
@@ -332,7 +320,7 @@ private:
         return trimTemplateTypeText(fallback);
       };
       auto semanticQueryReturnsString = [&]() {
-        if (semanticProgram == nullptr) {
+        if (!hasHirPublishedFacts()) {
           return false;
         }
         const auto *queryFact = ir_lowerer::findHirQueryFact(stringCountTarget);
@@ -387,7 +375,7 @@ private:
     Expr countAccessExpr = expr;
     if (!expr.isMethodCall && expr.args().size() == 1) {
       auto resolveSourceQueryPath = [&](const Expr &callExpr) {
-        if (semanticProgram == nullptr) {
+        if (!hasHirPublishedFacts()) {
           return std::string{};
         }
         std::vector<std::pair<int, int>> sourcePositions;
@@ -399,7 +387,7 @@ private:
           sourcePositions.emplace_back(callExpr.args().front().sourceLine,
                                        callExpr.args().front().sourceColumn);
         }
-        for (const auto &queryFact : semanticProgram->queryFacts) {
+        for (const auto &queryFact : hirQueryFacts()) {
           const bool sameSourcePosition = std::any_of(
               sourcePositions.begin(), sourcePositions.end(), [&](const auto &sourcePosition) {
                 return queryFact.sourceLine == sourcePosition.first &&
@@ -408,10 +396,9 @@ private:
           if (!sameSourcePosition) {
             continue;
           }
-          const std::string_view callName =
-              queryFact.callNameId != InvalidSymbolId
-                  ? semanticProgramResolveCallTargetString(*semanticProgram, queryFact.callNameId)
-                  : std::string_view(queryFact.callName);
+          const std::string_view callName = queryFact.callNameId != InvalidSymbolId
+                                                ? hirString(queryFact.callNameId)
+                                                : std::string_view(queryFact.callName);
           if (callName != callExpr.name() &&
               (callExpr.sourceName().empty() || callName != callExpr.sourceName())) {
             continue;
@@ -419,8 +406,7 @@ private:
           if (queryFact.resolvedPathId == InvalidSymbolId) {
             return std::string{};
           }
-          return std::string(
-              semanticProgramResolveCallTargetString(*semanticProgram, queryFact.resolvedPathId));
+          return std::string(hirString(queryFact.resolvedPathId));
         }
         return std::string{};
       };
@@ -492,13 +478,12 @@ private:
         isStringCountCall,
         isEntryArgsName,
         [&](const Expr &targetExpr, const LocalMap &targetLocals) {
-          if (semanticProgram != nullptr) {
+          if (hasHirPublishedFacts()) {
             if (const auto *queryFact = ir_lowerer::findHirQueryFact(targetExpr);
                 queryFact != nullptr) {
               auto resolveFactTypeText = [&](SymbolId typeTextId, const std::string &fallback) {
                 if (typeTextId != InvalidSymbolId) {
-                  const std::string resolvedTypeText = std::string(
-                      semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+                  const std::string resolvedTypeText = std::string(hirString(typeTextId));
                   if (!resolvedTypeText.empty()) {
                     return trimTemplateTypeText(resolvedTypeText);
                   }
@@ -516,14 +501,16 @@ private:
               }
             }
           }
-          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-              targetExpr,
-              targetLocals,
-              [&](const Expr &targetCallExpr,
-                  ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-                return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                    targetCallExpr, targetInfoOut, targetLocals);
-              });
+          const auto targetInfo = withoutHirProduct([&]() {
+            return ir_lowerer::resolveArrayVectorAccessTargetInfo(
+                targetExpr,
+                targetLocals,
+                restoringHirProduct([&](const Expr &targetCallExpr,
+                                        ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                  return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                      targetCallExpr, targetInfoOut, targetLocals);
+                }));
+          });
           const std::string structPath = inferStructExprPath(targetExpr, targetLocals);
           const bool isCollectionVectorTarget =
               statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
@@ -531,8 +518,7 @@ private:
               structPath == keyValueStorageStructRootPath() ||
               statementsExprHelpers.matchesGeneratedSpecializedType(structPath, "map", "Map");
           const bool isSemanticKeyValueTarget =
-              ir_lowerer::resolveCollectionPairTypeInfo(
-                  targetExpr, targetLocals, {}, semanticProgram, semanticIndex)
+              ir_lowerer::resolveCollectionPairTypeInfo(targetExpr, targetLocals, {})
                   .isKeyValueTarget;
           const bool isExperimentalSoaVectorTarget =
               structPath == collection_paths::memberPath(collection_paths::kSoaFolder,
@@ -550,27 +536,31 @@ private:
                  isExperimentalSoaVectorTarget;
         },
         [&](const Expr &targetExpr, const LocalMap &targetLocals) {
-          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-              targetExpr,
-              targetLocals,
-              [&](const Expr &targetCallExpr,
-                  ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-                return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                    targetCallExpr, targetInfoOut, targetLocals);
-              });
+          const auto targetInfo = withoutHirProduct([&]() {
+            return ir_lowerer::resolveArrayVectorAccessTargetInfo(
+                targetExpr,
+                targetLocals,
+                restoringHirProduct([&](const Expr &targetCallExpr,
+                                        ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                  return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                      targetCallExpr, targetInfoOut, targetLocals);
+                }));
+          });
           const std::string structPath = inferStructExprPath(targetExpr, targetLocals);
           return (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
                  statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
         },
         [&](const Expr &targetExpr, const LocalMap &targetLocals) {
-          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
-              targetExpr,
-              targetLocals,
-              [&](const Expr &targetCallExpr,
-                  ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-                return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                    targetCallExpr, targetInfoOut, targetLocals);
-              });
+          const auto targetInfo = withoutHirProduct([&]() {
+            return ir_lowerer::resolveArrayVectorAccessTargetInfo(
+                targetExpr,
+                targetLocals,
+                restoringHirProduct([&](const Expr &targetCallExpr,
+                                        ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                  return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                      targetCallExpr, targetInfoOut, targetLocals);
+                }));
+          });
           const std::string structPath = inferStructExprPath(targetExpr, targetLocals);
           return (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
                  statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
@@ -581,9 +571,7 @@ private:
           return emitExpr(valueExpr, valueLocals);
         },
         [&](IrOpcode opcode, uint64_t imm) { instructions.push_back({opcode, imm}); },
-        error,
-        semanticProgram,
-        semanticIndex);
+        error);
     if (countAccessResult == CountAccessCallEmitResult::Emitted) {
       return true;
     }

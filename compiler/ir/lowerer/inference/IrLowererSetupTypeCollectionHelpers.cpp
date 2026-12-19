@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <optional>
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/StdlibCollectionPaths.h"
@@ -1018,12 +1018,11 @@ std::string inferPublishedKeyValueStorageStructPathFromConstructorPath(std::stri
          leaf.substr(memberPrefix.size());
 }
 
-bool resolvePublishedSemanticStdlibSurfaceMemberName(const SemanticProgram *semanticProgram,
-                                                     const Expr &expr,
+bool resolvePublishedSemanticStdlibSurfaceMemberName(const Expr &expr,
                                                      StdlibSurfaceId surfaceId,
                                                      std::string &memberNameOut) {
   memberNameOut.clear();
-  if (semanticProgram == nullptr || expr.kind() != Expr::Kind::Call) {
+  if (!hasHirPublishedFacts() || expr.kind() != Expr::Kind::Call) {
     return false;
   }
 
@@ -1039,12 +1038,11 @@ bool resolvePublishedSemanticStdlibSurfaceMemberName(const SemanticProgram *sema
                expr, surfaceId, memberNameOut);
   };
 
-  return trySemanticSurface(findSemanticProductBridgePathChoiceStdlibSurfaceId(expr),
-                            findSemanticProductBridgePathChoice(expr)) ||
-         trySemanticSurface(findSemanticProductMethodCallStdlibSurfaceId(expr),
-                            findSemanticProductMethodCallTarget(expr)) ||
-         trySemanticSurface(findSemanticProductDirectCallStdlibSurfaceId(expr),
-                            findSemanticProductDirectCallTarget(expr));
+  return trySemanticSurface(findHirBridgePathChoiceStdlibSurfaceId(expr),
+                            findHirBridgePathChoice(expr)) ||
+         trySemanticSurface(findHirMethodCallStdlibSurfaceId(expr),
+                            findHirMethodCallTarget(expr)) ||
+         trySemanticSurface(findHirDirectCallStdlibSurfaceId(expr), findHirDirectCallTarget(expr));
 }
 
 bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,

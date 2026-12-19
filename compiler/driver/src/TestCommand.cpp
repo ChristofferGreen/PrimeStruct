@@ -3,6 +3,7 @@
 #include "primec/semantics/StructLikeDefinition.h"
 #include "primec/semantics/TestTransform.h"
 #include "primec/frontend/ExpandedSource.h"
+#include "primec/hir/HirLowerer.h"
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrPreparation.h"
 #include "primec/pipeline/LibraryLink.h"
@@ -143,9 +144,17 @@ void sizeUnreachedDefinitions(const Options &options,
   }
   const CompilePipelineOutput &output = success->output;
   IrModule module;
+  HirModule ownedHirModule;
+  const HirModule *hirModule = output.hasHirModule ? &output.hirModule : nullptr;
+  if (hirModule == nullptr) {
+    if (!lowerAstToHir(output.program, output.semanticProgram, ownedHirModule, error)) {
+      return;
+    }
+    hirModule = &ownedHirModule;
+  }
   const IrLowerer lowerer;
   if (!lowerer.lower(output.program,
-                     &output.semanticProgram,
+                     *hirModule,
                      censusOptions.entryPath,
                      censusOptions.defaultEffects,
                      censusOptions.entryDefaultEffects,
@@ -157,8 +166,7 @@ void sizeUnreachedDefinitions(const Options &options,
                      nullptr,
                      &roots,
                      false,
-                     true,
-                     output.hasHirModule ? &output.hirModule : nullptr)) {
+                     true)) {
     return;
   }
   coverage.addUnrunInstructions(module);

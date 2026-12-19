@@ -402,30 +402,14 @@ TEST_CASE("ir lowerer count access helpers resolve string map access emission by
     return primec::ir_lowerer::tryEmitCountAccessCall(
         expr,
         staleStringMapLocals,
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return false;
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return false;
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return false;
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return false;
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return false;
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return false;
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return false;
-        },
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-          return Kind::Unknown;
-        },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Unknown; },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
           return false;
         },
@@ -434,12 +418,8 @@ TEST_CASE("ir lowerer count access helpers resolve string map access emission by
           instructions.push_back({primec::IrOpcode::PushI64, 29});
           return true;
         },
-        [&](primec::IrOpcode op, uint64_t imm) {
-          instructions.push_back({op, imm});
-        },
-        error,
-        &semanticProgram,
-        &semanticIndex);
+        [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
+        error);
   };
 
   // A receiver whose binding fact resolves to a String-valued map (9201)
@@ -602,23 +582,14 @@ TEST_CASE("ir lowerer string literal helper resolves string table targets") {
 
   error = "stale";
   CHECK_FALSE(primec::ir_lowerer::resolveStringTableTarget(
-      nameExpr,
-      locals,
-      stringTable,
-      internString,
-      stringIndex,
-      length,
-      error,
-      &semanticProgram,
-      &semanticIndex));
+      nameExpr, locals, stringTable, internString, stringIndex, length, error));
   CHECK(error == "stale");
 
-  auto semanticResolver = primec::ir_lowerer::makeResolveStringTableTarget(
-      stringTable, internString, error, &semanticProgram);
+  auto semanticResolver =
+      primec::ir_lowerer::makeResolveStringTableTarget(stringTable, internString, error);
   CHECK_FALSE(semanticResolver(nameExpr, locals, stringIndex, length));
 
-  auto semanticHelpers =
-      primec::ir_lowerer::makeStringLiteralHelperContext(stringTable, error, &semanticProgram);
+  auto semanticHelpers = primec::ir_lowerer::makeStringLiteralHelperContext(stringTable, error);
   CHECK_FALSE(semanticHelpers.resolveStringTableTarget(nameExpr, locals, stringIndex, length));
 }
 

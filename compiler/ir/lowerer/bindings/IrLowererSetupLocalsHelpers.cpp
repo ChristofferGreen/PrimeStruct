@@ -17,9 +17,8 @@ void populateSetupLocalsOrchestration(
       entrySetup.entryCountCallOnErrorSetup.countAccessSetup.hasEntryArgs;
   out.entryCountAccessSetup.entryArgsName =
       entrySetup.entryCountCallOnErrorSetup.countAccessSetup.entryArgsName;
-  out.entryCountAccessSetup.classifiers = makeCountAccessClassifiers(
-      out.entryCountAccessSetup.hasEntryArgs,
-      out.entryCountAccessSetup.entryArgsName);
+  out.entryCountAccessSetup.classifiers = makeCountAccessClassifiersWithoutProduct(
+      out.entryCountAccessSetup.hasEntryArgs, out.entryCountAccessSetup.entryArgsName);
   out.entryCallOnErrorSetup = entrySetup.entryCountCallOnErrorSetup.callOnErrorSetup;
 
   const auto &setupMathTypeStructAndUninitializedResolutionSetup =

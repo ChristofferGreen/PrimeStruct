@@ -6,7 +6,6 @@
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -62,8 +61,6 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
                                                   const ResolveMethodCallWithLocalsFn *resolveMethodCall,
                                                   const ResolveCallDefinitionFn *resolveDefinitionCall,
                                                   const LookupReturnInfoFn *lookupReturnInfo,
-                                                  const SemanticProgram *semanticProgram,
-                                                  const SemanticProductIndex *semanticIndex,
                                                   const ExprLocalsValueKindFn *fallbackInferExprKind);
 
 inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
@@ -71,30 +68,23 @@ inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
                                     const ResolveMethodCallWithLocalsFn *resolveMethodCall,
                                     const ResolveCallDefinitionFn *resolveDefinitionCall,
                                     const LookupReturnInfoFn *lookupReturnInfo,
-                                    const SemanticProgram *semanticProgram,
-                                    const SemanticProductIndex *semanticIndex,
                                     const ExprLocalsValueKindFn *fallbackInferExprKind,
                                     ResultExprInfo &out);
 
-inline bool hasSemanticProductResultMethodFactContext(const Expr &expr,
-                                               const SemanticProgram *semanticProgram,
-                                               const SemanticProductIndex *semanticIndex);
+inline bool hasSemanticProductResultMethodFactContext(const Expr &expr);
 
 inline bool inferBaseSetupResultTypeCallKind(const Expr &expr,
                                       const LocalMap &localsIn,
                                       const ResolveMethodCallWithLocalsFn *resolveMethodCall,
                                       const ResolveCallDefinitionFn *resolveDefinitionCall,
                                       const LookupReturnInfoFn *lookupReturnInfo,
-                                      const SemanticProgram *semanticProgram,
-                                      const SemanticProductIndex *semanticIndex,
                                       const ExprLocalsValueKindFn *fallbackInferExprKind,
                                       LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (!isBaseSetupResultTypeMethodCall(expr)) {
     return false;
   }
-  const bool hasSemanticResultContext =
-      hasSemanticProductResultMethodFactContext(expr, semanticProgram, semanticIndex);
+  const bool hasSemanticResultContext = hasSemanticProductResultMethodFactContext(expr);
   if (hasSemanticResultContext && (expr.name() == "error" || expr.name() == "why")) {
     return true;
   }
@@ -118,8 +108,6 @@ inline bool inferBaseSetupResultTypeCallKind(const Expr &expr,
                                      resolveMethodCall,
                                      resolveDefinitionCall,
                                      lookupReturnInfo,
-                                     semanticProgram,
-                                     semanticIndex,
                                      fallbackInferExprKind,
                                      resultInfo) &&
       resultInfo.isResult) {
@@ -142,19 +130,15 @@ inline bool inferBaseSetupResultTypeCallKind(const Expr &expr,
   return false;
 }
 
-inline bool hasSemanticProductBaseSetupSite(const Expr &expr,
-                                     const SemanticProgram *semanticProgram,
-                                     const SemanticProductIndex *semanticIndex) {
-  return semanticProgram != nullptr && semanticIndex != nullptr && expr.semanticNodeId != 0;
+inline bool hasSemanticProductBaseSetupSite(const Expr &expr) {
+  return hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0;
 }
 
-inline bool hasSemanticProductResultMethodFactContext(const Expr &expr,
-                                               const SemanticProgram *semanticProgram,
-                                               const SemanticProductIndex *semanticIndex) {
-  if (hasSemanticProductBaseSetupSite(expr, semanticProgram, semanticIndex)) {
+inline bool hasSemanticProductResultMethodFactContext(const Expr &expr) {
+  if (hasSemanticProductBaseSetupSite(expr)) {
     return true;
   }
-  return semanticProgram != nullptr && semanticIndex != nullptr && expr.name() == "ok" &&
+  return hasHirPublishedFacts() && hasHirPublishedFacts() && expr.name() == "ok" &&
          expr.args().size() > 1 && expr.args()[1].semanticNodeId != 0;
 }
 
@@ -208,28 +192,25 @@ inline bool inferBaseSetupMapKindsFromTypeText(const std::string &typeText,
 
 inline bool inferBaseSetupSemanticMapTryAtReceiverKind(
     const Expr &receiver,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     LocalInfo::ValueKind &kindOut,
     bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticReceiverOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr ||
-      receiver.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || receiver.semanticNodeId == 0) {
     return false;
   }
   if (const auto *collectionFact = findHirCollectionSpecialization(receiver)) {
     hasSemanticReceiverOut = true;
     const std::string familyText = resolveInferenceSemanticFactTypeText(
-        *semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
+        collectionFact->collectionFamily, collectionFact->collectionFamilyId);
     if (!isBaseSetupMapFamilyText(familyText)) {
       return false;
     }
     const LocalInfo::ValueKind keyKind = valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-        *semanticProgram, collectionFact->keyTypeText, collectionFact->keyTypeTextId));
+        collectionFact->keyTypeText, collectionFact->keyTypeTextId));
     const LocalInfo::ValueKind valueKind =
         valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-            *semanticProgram, collectionFact->valueTypeText, collectionFact->valueTypeTextId));
+            collectionFact->valueTypeText, collectionFact->valueTypeTextId));
     if (keyKind == LocalInfo::ValueKind::Unknown ||
         valueKind == LocalInfo::ValueKind::Unknown) {
       return false;
@@ -238,8 +219,7 @@ inline bool inferBaseSetupSemanticMapTryAtReceiverKind(
     return true;
   }
   std::string receiverType;
-  if (!resolveInferenceSemanticReceiverTypeText(
-          receiver, semanticProgram, semanticIndex, receiverType)) {
+  if (!resolveInferenceSemanticReceiverTypeText(receiver, receiverType)) {
     return false;
   }
   hasSemanticReceiverOut = true;
@@ -253,12 +233,9 @@ inline bool inferBaseSetupSemanticMapTryAtReceiverKind(
 }
 
 // True when the semantic type of `receiver` is not a scalar: the receiver is a struct, a pointer or a reference.
-inline bool semanticReceiverNamesStruct(const Expr &receiver,
-                                        const SemanticProgram *semanticProgram,
-                                        const SemanticProductIndex *semanticIndex) {
+inline bool semanticReceiverNamesStruct(const Expr &receiver) {
   std::string receiverType;
-  if (!resolveInferenceSemanticReceiverTypeText(
-          receiver, semanticProgram, semanticIndex, receiverType)) {
+  if (!resolveInferenceSemanticReceiverTypeText(receiver, receiverType)) {
     return false;
   }
   const std::string trimmed = trimTemplateTypeText(receiverType);
@@ -268,15 +245,12 @@ inline bool semanticReceiverNamesStruct(const Expr &receiver,
 inline bool inferBaseSetupSemanticFieldAccessKind(const Expr &receiver,
                                            const std::string &fieldName,
                                            const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-                                           const SemanticProgram *semanticProgram,
-                                           const SemanticProductIndex *semanticIndex,
                                            LocalInfo::ValueKind &kindOut,
                                            bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticReceiverOut = false;
   std::string receiverType;
-  if (!resolveInferenceSemanticReceiverTypeText(
-          receiver, semanticProgram, semanticIndex, receiverType)) {
+  if (!resolveInferenceSemanticReceiverTypeText(receiver, receiverType)) {
     return false;
   }
   hasSemanticReceiverOut = true;
@@ -315,16 +289,13 @@ inline bool inferBaseSetupSemanticFieldAccessKind(const Expr &receiver,
 
 inline bool
 inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &expr,
-                                                     const SemanticProgram *semanticProgram,
-                                                     const SemanticProductIndex *,
                                                      LocalInfo::ValueKind &kindOut,
                                                      bool &hasSemanticQueryOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticQueryOut = false;
   const auto *queryFact = findBaseSetupSemanticQueryFactForExpr(expr);
   if (queryFact == nullptr) {
-    if (std::string bindingTypeText;
-        findInferenceSemanticBindingTypeText(expr, semanticProgram, bindingTypeText)) {
+    if (std::string bindingTypeText; findInferenceSemanticBindingTypeText(expr, bindingTypeText)) {
       hasSemanticQueryOut = true;
       const LocalInfo::ValueKind semanticBindingKind = valueKindFromTypeName(bindingTypeText);
       if (semanticBindingKind != LocalInfo::ValueKind::Unknown) {
@@ -335,21 +306,20 @@ inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &expr,
     return false;
   }
   hasSemanticQueryOut = true;
-  const LocalInfo::ValueKind queryKind = valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-      *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId));
+  const LocalInfo::ValueKind queryKind = valueKindFromTypeName(
+      resolveInferenceSemanticFactTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId));
   if (queryKind != LocalInfo::ValueKind::Unknown) {
     kindOut = queryKind;
     return true;
   }
   const LocalInfo::ValueKind bindingKind =
-      valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-          *semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId));
+      valueKindFromTypeName(resolveInferenceSemanticFactTypeText(queryFact->bindingTypeText,
+                                                                 queryFact->bindingTypeTextId));
   if (bindingKind != LocalInfo::ValueKind::Unknown) {
     kindOut = bindingKind;
     return true;
   }
-  if (std::string bindingTypeText;
-      findInferenceSemanticBindingTypeText(expr, semanticProgram, bindingTypeText)) {
+  if (std::string bindingTypeText; findInferenceSemanticBindingTypeText(expr, bindingTypeText)) {
     const LocalInfo::ValueKind semanticBindingKind = valueKindFromTypeName(bindingTypeText);
     if (semanticBindingKind != LocalInfo::ValueKind::Unknown) {
       kindOut = semanticBindingKind;
@@ -360,22 +330,15 @@ inferBaseSetupSemanticQueryFactValueKindWithPresence(const Expr &expr,
 }
 
 inline bool inferBaseSetupSemanticQueryFactValueKind(const Expr &expr,
-                                              const SemanticProgram *semanticProgram,
-                                              const SemanticProductIndex *semanticIndex,
                                               LocalInfo::ValueKind &kindOut) {
   bool hasSemanticQuery = false;
-  return inferBaseSetupSemanticQueryFactValueKindWithPresence(
-      expr, semanticProgram, semanticIndex, kindOut, hasSemanticQuery);
+  return inferBaseSetupSemanticQueryFactValueKindWithPresence(expr, kindOut, hasSemanticQuery);
 }
 
 inline std::string resolveBaseSetupSemanticTryValueTypeText(
-    const SemanticProgram &semanticProgram,
     const SemanticProgramTryFact &tryFact) {
   if (tryFact.valueTypeId != InvalidSymbolId) {
-    const std::string resolvedTypeText =
-        std::string(semanticProgramResolveCallTargetString(
-            semanticProgram,
-            tryFact.valueTypeId));
+    const std::string resolvedTypeText = std::string(hirString(tryFact.valueTypeId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -384,13 +347,11 @@ inline std::string resolveBaseSetupSemanticTryValueTypeText(
 }
 
 inline bool inferBaseSetupSemanticTryFactValueKind(const Expr &expr,
-                                            const SemanticProgram *semanticProgram,
-                                            const SemanticProductIndex *semanticIndex,
                                             LocalInfo::ValueKind &kindOut,
                                             bool &hasSemanticTrySiteOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticTrySiteOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0 ||
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0 ||
       expr.kind() != Expr::Kind::Call || !isSimpleCallName(expr, "try")) {
     return false;
   }
@@ -399,8 +360,7 @@ inline bool inferBaseSetupSemanticTryFactValueKind(const Expr &expr,
   if (tryFact == nullptr) {
     return false;
   }
-  const std::string valueTypeText =
-      resolveBaseSetupSemanticTryValueTypeText(*semanticProgram, *tryFact);
+  const std::string valueTypeText = resolveBaseSetupSemanticTryValueTypeText(*tryFact);
   kindOut = valueKindFromTypeName(valueTypeText);
   if (kindOut == LocalInfo::ValueKind::Unknown && !valueTypeText.empty()) {
     kindOut = LocalInfo::ValueKind::Int64;
@@ -413,8 +373,6 @@ inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
                                     const ResolveMethodCallWithLocalsFn *resolveMethodCall,
                                     const ResolveCallDefinitionFn *resolveDefinitionCall,
                                     const LookupReturnInfoFn *lookupReturnInfo,
-                                    const SemanticProgram *semanticProgram,
-                                    const SemanticProductIndex *semanticIndex,
                                     const ExprLocalsValueKindFn *fallbackInferExprKind,
                                     ResultExprInfo &out) {
   const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
@@ -433,7 +391,7 @@ inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
       resolveMethodCallFn,
       resolveDefinitionCallFn,
       lookupReturnInfoFn,
-      [resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, semanticProgram, semanticIndex, fallbackInferExprKind](
+      [resolveMethodCall, resolveDefinitionCall, lookupReturnInfo, fallbackInferExprKind](
           const Expr &candidate, const LocalMap &candidateLocals) {
         return inferBaseSetupSimpleExprKind(
             candidate,
@@ -441,13 +399,9 @@ inline bool resolveBaseSetupResultExprInfo(const Expr &expr,
             resolveMethodCall,
             resolveDefinitionCall,
             lookupReturnInfo,
-            semanticProgram,
-            semanticIndex,
             fallbackInferExprKind);
       },
-      out,
-      semanticProgram,
-      semanticIndex);
+      out);
 }
 
 inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
@@ -455,8 +409,6 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
                                                   const ResolveMethodCallWithLocalsFn *resolveMethodCall,
                                                   const ResolveCallDefinitionFn *resolveDefinitionCall,
                                                   const LookupReturnInfoFn *lookupReturnInfo,
-                                                  const SemanticProgram *semanticProgram,
-                                                  const SemanticProductIndex *semanticIndex,
                                                   const ExprLocalsValueKindFn *fallbackInferExprKind) {
   switch (expr.kind()) {
   case Expr::Kind::Literal:
@@ -496,7 +448,7 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
         }
       }
       LocalInfo::ValueKind kindOut = LocalInfo::ValueKind::Unknown;
-      if (inferBaseSetupSemanticQueryFactValueKind(expr, semanticProgram, semanticIndex, kindOut)) {
+      if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
         return kindOut;
       }
       if (inferBaseSetupResultTypeCallKind(expr,
@@ -504,15 +456,12 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
                                            resolveMethodCall,
                                            resolveDefinitionCall,
                                            lookupReturnInfo,
-                                           semanticProgram,
-                                           semanticIndex,
                                            fallbackInferExprKind,
                                            kindOut)) {
         return kindOut;
       }
       bool hasSemanticTrySite = false;
-      if (inferBaseSetupSemanticTryFactValueKind(
-              expr, semanticProgram, semanticIndex, kindOut, hasSemanticTrySite)) {
+      if (inferBaseSetupSemanticTryFactValueKind(expr, kindOut, hasSemanticTrySite)) {
         return kindOut;
       }
       if (hasSemanticTrySite) {
@@ -525,8 +474,6 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
               resolveMethodCall,
               resolveDefinitionCall,
               lookupReturnInfo,
-              semanticProgram,
-              semanticIndex,
               fallbackInferExprKind,
               resultInfo) &&
           resultInfo.isResult &&
@@ -534,7 +481,7 @@ inline LocalInfo::ValueKind inferBaseSetupSimpleExprKind(const Expr &expr,
         return resultInfo.valueKind;
       }
       const bool hasSemanticProductQuerySite =
-          semanticProgram != nullptr && semanticIndex != nullptr && expr.semanticNodeId != 0;
+          hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0;
       if (!hasSemanticProductQuerySite && fallbackInferExprKind != nullptr && *fallbackInferExprKind &&
           !isBaseSetupResultOrTryCall(expr)) {
         kindOut = (*fallbackInferExprKind)(expr, localsIn);

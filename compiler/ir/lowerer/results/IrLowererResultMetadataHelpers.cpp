@@ -9,7 +9,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -49,8 +48,6 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
                                  const ResolveCallDefinitionFn &resolveDefinitionCall,
                                  const LookupReturnInfoFn &lookupReturnInfo,
                                  const ExprLocalsValueKindFn &inferExprKind,
-                                 const SemanticProgram *semanticProgram,
-                                 const SemanticProductIndex *semanticIndex,
                                  std::string *errorOut) {
   if (bindingExpr.name().empty() || bindingExpr.args().empty()) {
     return false;
@@ -98,8 +95,6 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
                                         lookupReturnInfo,
                                         inferExprKind,
                                         tryResultInfo,
-                                        semanticProgram,
-                                        semanticIndex,
                                         errorOut) &&
         tryResultInfo.isResult && tryResultInfo.hasValue && tryResultInfo.valueIsFileHandle) {
       bindingInfo.isFileHandle = true;
@@ -117,8 +112,6 @@ bool populateMetadataBindingInfo(const Expr &bindingExpr,
                                       lookupReturnInfo,
                                       inferExprKind,
                                       bindingResultInfo,
-                                      semanticProgram,
-                                      semanticIndex,
                                       errorOut) &&
       bindingResultInfo.isResult) {
     const std::string declaredErrorType = bindingInfo.resultErrorType;
@@ -336,12 +329,9 @@ bool applySemanticDirectValueTypeText(const std::string &typeText, ResultExprInf
   return true;
 }
 
-std::string resolveSemanticDirectValueTypeText(const SemanticProgram *semanticProgram,
-                                               const std::string &typeText,
-                                               SymbolId typeTextId) {
-  if (semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-    const std::string resolvedTypeText = std::string(
-        semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+std::string resolveSemanticDirectValueTypeText(const std::string &typeText, SymbolId typeTextId) {
+  if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+    const std::string resolvedTypeText = std::string(hirString(typeTextId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -350,10 +340,8 @@ std::string resolveSemanticDirectValueTypeText(const SemanticProgram *semanticPr
 }
 
 bool applySemanticDirectValueMetadataFact(const Expr &valueExpr,
-                                          const SemanticProgram *semanticProgram,
-                                          const SemanticProductIndex *semanticIndex,
                                           ResultExprInfo &out) {
-  if (semanticIndex == nullptr || valueExpr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || valueExpr.semanticNodeId == 0) {
     return false;
   }
   if (std::string bindingTypeText; findHirBindingFactTypeText(valueExpr, bindingTypeText)) {
@@ -362,15 +350,11 @@ bool applySemanticDirectValueMetadataFact(const Expr &valueExpr,
     }
   }
   if (const auto *queryFact = findHirQueryFact(valueExpr); queryFact != nullptr) {
-    std::string bindingTypeText =
-        resolveSemanticDirectValueTypeText(semanticProgram,
-                                           queryFact->bindingTypeText,
-                                           queryFact->bindingTypeTextId);
+    std::string bindingTypeText = resolveSemanticDirectValueTypeText(queryFact->bindingTypeText,
+                                                                     queryFact->bindingTypeTextId);
     if (bindingTypeText.empty()) {
       bindingTypeText =
-          resolveSemanticDirectValueTypeText(semanticProgram,
-                                             queryFact->queryTypeText,
-                                             queryFact->queryTypeTextId);
+          resolveSemanticDirectValueTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     }
     if (!bindingTypeText.empty() && applySemanticDirectValueTypeText(bindingTypeText, out)) {
       return true;
@@ -716,14 +700,11 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
                                     const LocalMap &localsIn,
                                     const ResolveCallDefinitionFn &resolveDefinitionCall,
                                     const ExprLocalsValueKindFn &inferExprKind,
-                                    const SemanticProgram *semanticProgram,
-                                    const SemanticProductIndex *semanticIndex,
                                     ResultExprInfo &out) {
   const bool hasSemanticProductValueFactContext =
-      semanticProgram != nullptr && semanticIndex != nullptr &&
-      valueExpr.semanticNodeId != 0;
+      hasHirPublishedFacts() && hasHirPublishedFacts() && valueExpr.semanticNodeId != 0;
   if (hasSemanticProductValueFactContext) {
-    if (applySemanticDirectValueMetadataFact(valueExpr, semanticProgram, semanticIndex, out)) {
+    if (applySemanticDirectValueMetadataFact(valueExpr, out)) {
       if (valueExpr.kind() == Expr::Kind::Call && out.valueStructType.empty()) {
         std::string semanticCallStructType;
         if (inferDirectResultValueStructType(
@@ -832,8 +813,7 @@ void applyDirectResultValueMetadata(const Expr &valueExpr,
     return;
   }
   if (valueExpr.semanticNodeId != 0) {
-    if (semanticProgram != nullptr && semanticIndex != nullptr &&
-        valueExpr.kind() == Expr::Kind::Call) {
+    if (hasHirPublishedFacts() && hasHirPublishedFacts() && valueExpr.kind() == Expr::Kind::Call) {
       std::string builtinOperator;
       std::string builtinComparison;
       if (!getBuiltinOperatorName(valueExpr, builtinOperator) &&
@@ -860,8 +840,6 @@ bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
                                const LookupReturnInfoFn &lookupReturnInfo,
                                const ExprLocalsValueKindFn &inferExprKind,
                                ResultExprInfo &out,
-                               const SemanticProgram *semanticProgram,
-                               const SemanticProductIndex *semanticIndex,
                                std::string *errorOut) {
   out = ResultExprInfo{};
   LocalMap bodyLocals = localsIn;
@@ -877,8 +855,6 @@ bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
               resolveDefinitionCall,
               lookupReturnInfo,
               inferExprKind,
-              semanticProgram,
-              semanticIndex,
               errorOut)) {
         return false;
       }
@@ -905,8 +881,6 @@ bool resolveBodyResultExprInfo(const std::vector<Expr> &bodyExprs,
         lookupReturnInfo,
         inferExprKind,
         out,
-        semanticProgram,
-        semanticIndex,
         errorOut);
   }
 
@@ -920,8 +894,6 @@ bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
                                              const LookupReturnInfoFn &lookupReturnInfo,
                                              const ExprLocalsValueKindFn &inferExprKind,
                                              const Expr *&valueExprOut,
-                                             const SemanticProgram *semanticProgram,
-                                             const SemanticProductIndex *semanticIndex,
                                              std::string *errorOut) {
   valueExprOut = nullptr;
   if (!lambdaExpr.isLambda ||
@@ -940,8 +912,6 @@ bool resolveResultLambdaValueExprForMetadata(const Expr &lambdaExpr,
               resolveDefinitionCall,
               lookupReturnInfo,
               inferExprKind,
-              semanticProgram,
-              semanticIndex,
               errorOut)) {
         return false;
       }

@@ -16,7 +16,6 @@
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -69,10 +68,8 @@ const LocalInfo *soaRecordAddressLocal(const Expr &target, const LocalMap &local
 }
 
 // Whether the field access `target` reads a `soa<T>` field, by the type the semantic product publishes for it.
-bool isSoaFieldAccess(const Expr &target,
-                      const SemanticProgram *semanticProgram,
-                      const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram == nullptr || semanticIndex == nullptr) {
+bool isSoaFieldAccess(const Expr &target) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return false;
   }
   const SemanticProgramQueryFact *fact = findHirQueryFact(target);
@@ -80,8 +77,7 @@ bool isSoaFieldAccess(const Expr &target,
     return false;
   }
   std::string typeText = fact->queryTypeTextId != InvalidSymbolId
-                             ? std::string(semanticProgramResolveCallTargetString(
-                                   *semanticProgram, fact->queryTypeTextId))
+                             ? std::string(hirString(fact->queryTypeTextId))
                              : fact->queryTypeText;
   std::string base;
   std::string argText;
@@ -102,17 +98,16 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     const std::function<bool(const Expr &, const LocalMap &)> &isDynamicVectorCountTargetFn,
     const std::function<bool(const Expr &, const LocalMap &)> &isDynamicVectorCapacityTargetFn,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)> &resolveStringTableTarget,
+    const std::function<bool(const Expr &, const LocalMap &, int32_t &, size_t &)>
+        &resolveStringTableTarget,
     const std::function<bool(const Expr &, const LocalMap &)> &emitExpr,
     const std::function<void(IrOpcode, uint64_t)> &emitInstruction,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   const std::string scopedCallPath = resolveScopedCallPath(expr);
   const std::string semanticMethodTarget =
-      expr.isMethodCall ? findSemanticProductMethodCallTarget(expr) : std::string{};
+      expr.isMethodCall ? findHirMethodCallTarget(expr) : std::string{};
   const std::string semanticDirectTarget =
-      !expr.isMethodCall ? findSemanticProductDirectCallTarget(expr) : std::string{};
+      !expr.isMethodCall ? findHirDirectCallTarget(expr) : std::string{};
   const bool canonicalSoaColumnCount =
       scopedCallPath == collection_helpers::kCanonicalSoaStorageSoaColumnCount ||
       scopedCallPath.rfind(
@@ -175,8 +170,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         (guardedAccessName == "at" || guardedAccessName == "at_unsafe")) {
       // An element of a builtin `vector<vector<T>>` is an inline vector record:
       // its count is at slot 1.
-      if (isNestedBuiltinVectorElementAccess(
-              guardedCountTarget, localsIn, semanticProgram, semanticIndex)) {
+      if (isNestedBuiltinVectorElementAccess(guardedCountTarget, localsIn)) {
         if (!emitExpr(guardedCountTarget, localsIn)) {
           return CountAccessCallEmitResult::Error;
         }
@@ -185,7 +179,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         emitInstruction(IrOpcode::LoadIndirect, 0);
         return CountAccessCallEmitResult::Emitted;
       }
-      if (classifySemanticStringCountTarget(guardedCountTarget, semanticProgram, semanticIndex) ==
+      if (classifySemanticStringCountTarget(guardedCountTarget) ==
           SemanticStringCountTargetResolution::NonString) {
         error = "count() argument resolves to a non-string value";
         return CountAccessCallEmitResult::Error;
@@ -195,11 +189,9 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   const bool explicitPublishedVectorCountCall =
       isExplicitPublishedVectorMetadataCall(expr, "count");
   const bool explicitPublishedKeyValueCountCall =
-      isExplicitPublishedKeyValueMetadataCall(expr, semanticProgram, "count");
-  const bool semanticVectorCountBridge =
-      isSemanticVectorCountBridgeCall(expr, semanticProgram);
-  const bool semanticArrayCountMethod =
-      isSemanticArrayCountMethodTarget(expr, semanticProgram);
+      isExplicitPublishedKeyValueMetadataCall(expr, "count");
+  const bool semanticVectorCountBridge = isSemanticVectorCountBridgeCall(expr);
+  const bool semanticArrayCountMethod = isSemanticArrayCountMethodTarget(expr);
   const bool explicitPublishedVectorCapacityCall =
       isExplicitPublishedVectorMetadataCall(expr, "capacity");
   const auto resolvedVectorCountMethodHasBuiltinTarget = [&]() {
@@ -215,13 +207,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       return true;
     }
     SemanticCountTargetInfo semanticTargetInfo;
-    if (semanticProgram != nullptr && semanticIndex != nullptr &&
-        target.semanticNodeId != 0 &&
-        classifySemanticCountTarget(target,
-                                    semanticProgram,
-                                    semanticIndex,
-                                    semanticTargetInfo) &&
-        semanticTargetInfo.isVector) {
+    if (hasHirPublishedFacts() && hasHirPublishedFacts() && target.semanticNodeId != 0 &&
+        classifySemanticCountTarget(target, semanticTargetInfo) && semanticTargetInfo.isVector) {
       return true;
     }
     const std::string receiverTypeText = semanticMethodReceiverTypeText(expr);
@@ -399,8 +386,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     // keeps the column's count at slot 2 (after the record header and the column header).
     if ((target.kind() == Expr::Kind::Call && target.isFieldAccess) ||
         isDereferencedVectorRecordTarget(target)) {
-      const bool soaField =
-          target.isFieldAccess && isSoaFieldAccess(target, semanticProgram, semanticIndex);
+      const bool soaField = target.isFieldAccess && isSoaFieldAccess(target);
       emitInstruction(IrOpcode::PushI64, (soaField ? 2ull : 1ull) * IrSlotBytes);
       emitInstruction(IrOpcode::AddI64, 0);
     }
@@ -513,15 +499,14 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     }
     const Expr &target = expr.args().front();
     const SemanticStringCountTargetResolution semanticStringTarget =
-        classifySemanticStringCountTarget(target, semanticProgram, semanticIndex);
+        classifySemanticStringCountTarget(target);
     if (semanticStringTarget == SemanticStringCountTargetResolution::String) {
       return true;
     }
     if (semanticStringTarget == SemanticStringCountTargetResolution::NonString) {
       return false;
     }
-    const auto semanticStringKeyValueAccess =
-        classifySemanticStringKeyValueAccess(target, semanticProgram, semanticIndex);
+    const auto semanticStringKeyValueAccess = classifySemanticStringKeyValueAccess(target);
     if (semanticStringKeyValueAccess ==
         SemanticStringKeyValueAccessResolution::StringKeyValueAccess) {
       return true;
@@ -530,7 +515,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         SemanticStringKeyValueAccessResolution::NonStringKeyValueAccess) {
       return false;
     }
-    if (isSourceMethodStringKeyValueAccessTarget(target, semanticProgram, semanticIndex)) {
+    if (isSourceMethodStringKeyValueAccessTarget(target)) {
       return true;
     }
     if (inferExprKind) {
@@ -566,8 +551,8 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     } else {
       std::string sourceMethodAccessName;
       if (!callsProgramFunctionInHir(rewrittenStringTarget) &&
-          isSourceMethodStringKeyValueAccessTarget(
-              rewrittenStringTarget, semanticProgram, semanticIndex, &sourceMethodAccessName)) {
+          isSourceMethodStringKeyValueAccessTarget(rewrittenStringTarget,
+                                                   &sourceMethodAccessName)) {
         rewrittenStringTarget.setName(sourceMethodAccessName);
         rewrittenStringTarget.mutableNamespacePrefix().clear();
         rewrittenStringTarget.isMethodCall = true;
@@ -589,8 +574,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         !hasExplicitStdKeyValueSourceSpelling(target) &&
         getBuiltinArrayAccessName(target, accessName) &&
         ([&]() {
-          const auto semanticStringKeyValueAccess =
-              classifySemanticStringKeyValueAccess(target, semanticProgram, semanticIndex);
+          const auto semanticStringKeyValueAccess = classifySemanticStringKeyValueAccess(target);
           if (semanticStringKeyValueAccess ==
               SemanticStringKeyValueAccessResolution::StringKeyValueAccess) {
             return true;
@@ -599,10 +583,10 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
               SemanticStringKeyValueAccessResolution::NonStringKeyValueAccess) {
             return false;
           }
-          return isSourceMethodStringKeyValueAccessTarget(target, semanticProgram, semanticIndex);
+          return isSourceMethodStringKeyValueAccessTarget(target);
         }() ||
-         (publishedKeyValueAccessHelperReturnsString(semanticProgram, accessName) &&
-          !target.args().empty() && !isVectorCountTarget(target.args().front(), localsIn)))) {
+         (publishedKeyValueAccessHelperReturnsString(accessName) && !target.args().empty() &&
+          !isVectorCountTarget(target.args().front(), localsIn)))) {
       if (expr.isMethodCall) {
         return CountAccessCallEmitResult::NotHandled;
       }
@@ -612,7 +596,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
   if (isRuntimeStringCountTarget()) {
     if (expr.isMethodCall && expr.args().front().kind() == Expr::Kind::Call) {
       const auto semanticStringKeyValueAccess =
-          classifySemanticStringKeyValueAccess(expr.args().front(), semanticProgram, semanticIndex);
+          classifySemanticStringKeyValueAccess(expr.args().front());
       if (semanticStringKeyValueAccess ==
           SemanticStringKeyValueAccessResolution::StringKeyValueAccess) {
         return CountAccessCallEmitResult::NotHandled;
@@ -731,8 +715,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
         getBuiltinArrayAccessName(target, vectorAccessName) &&
         (vectorAccessName == "at" || vectorAccessName == "at_unsafe")) {
       const SemanticStringCountTargetResolution semanticStringTarget =
-          classifySemanticStringCountTarget(target, semanticProgram,
-                                            semanticIndex);
+          classifySemanticStringCountTarget(target);
       // TODO-5256: an "at"-shaped argument only lowers as a string-character
       // count when the resolved access really yields a string handle. When
       // semantics classified it as anything else (e.g. a user override of
@@ -763,7 +746,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
       (dynamicCollectionCountTarget ||
        (explicitPublishedVectorCountCall && dynamicVectorCountTarget))) {
     const SemanticStringCountTargetResolution semanticStringTarget =
-        classifySemanticStringCountTarget(expr.args().front(), semanticProgram, semanticIndex);
+        classifySemanticStringCountTarget(expr.args().front());
     if (semanticStringTarget == SemanticStringCountTargetResolution::String ||
         (inferExprKind &&
          inferExprKind(expr.args().front(), localsIn) == LocalInfo::ValueKind::String)) {
@@ -808,8 +791,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     std::string accessName;
     const Expr &target = expr.args().front();
     if (getBuiltinArrayAccessName(target, accessName) && target.args().size() == 2) {
-      const auto semanticStringKeyValueAccess =
-          classifySemanticStringKeyValueAccess(target, semanticProgram, semanticIndex);
+      const auto semanticStringKeyValueAccess = classifySemanticStringKeyValueAccess(target);
       if (semanticStringKeyValueAccess ==
           SemanticStringKeyValueAccessResolution::StringKeyValueAccess) {
         if (!emitExpr(target, localsIn)) {
@@ -869,7 +851,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
        explicitPublishedKeyValueCountCall) &&
       expr.args().size() == 1 && inferExprKind) {
     const SemanticStringCountTargetResolution semanticStringTarget =
-        classifySemanticStringCountTarget(expr.args().front(), semanticProgram, semanticIndex);
+        classifySemanticStringCountTarget(expr.args().front());
     if (semanticStringTarget == SemanticStringCountTargetResolution::NonString) {
       return CountAccessCallEmitResult::NotHandled;
     }
@@ -879,8 +861,7 @@ CountAccessCallEmitResult tryEmitCountAccessCall(
     }
     Expr rewrittenStringTarget = expr.args().front();
     std::string accessName;
-    if (isSourceMethodStringKeyValueAccessTarget(
-            rewrittenStringTarget, semanticProgram, semanticIndex, &accessName)) {
+    if (isSourceMethodStringKeyValueAccessTarget(rewrittenStringTarget, &accessName)) {
       rewrittenStringTarget.isMethodCall = false;
       rewrittenStringTarget.isFieldAccess = false;
       rewrittenStringTarget.mutableNamespacePrefix().clear();

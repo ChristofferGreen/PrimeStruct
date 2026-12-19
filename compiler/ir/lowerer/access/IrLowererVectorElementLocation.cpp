@@ -3,7 +3,7 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 
 #include <algorithm>
 
@@ -20,14 +20,8 @@ bool emitVectorElementLocation(const Expr &target,
     return true;
   }
   const Expr &receiver = target.args().front();
-  const SemanticProductTargetAdapter *targets = context.semanticProductTargets;
-  const bool hasSemanticProduct = targets != nullptr && targets->hasSemanticProduct;
   const ArrayVectorAccessTargetInfo targetInfo =
-      resolveArrayVectorAccessTargetInfo(receiver,
-                                         context.localsIn,
-                                         {},
-                                         hasSemanticProduct ? targets->semanticProgram : nullptr,
-                                         hasSemanticProduct ? &targets->semanticIndex : nullptr);
+      resolveArrayVectorAccessTargetInfo(receiver, context.localsIn, {});
   if (!targetInfo.isVectorTarget || targetInfo.isArgsPackTarget || targetInfo.isSoaVector ||
       targetInfo.isKeyValueTarget || targetInfo.isWrappedKeyValueTarget) {
     return true;

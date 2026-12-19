@@ -8,13 +8,12 @@
 #include <vector>
 
 #include "structs/IrLowererStructFieldBindingHelpers.h"
-#include "core/IrLowererSemanticProductCoverage.h"
+#include "core/IrLowererHirFacts.h"
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
 
 namespace primec {
 struct SemanticProgramTypeMetadata;
-struct SemanticProgram;
 }
 
 namespace primec::ir_lowerer {
@@ -50,9 +49,6 @@ bool computeStructLayoutWithCache(
     const std::function<bool(IrStructLayout &, std::string &)> &computeUncachedLayout,
     IrStructLayout &layoutOut,
     std::string &errorOut);
-bool validateSemanticProductStructLayoutCoverage(const Program &program,
-                                                 const SemanticProgram *semanticProgram,
-                                                 std::string &errorOut);
 bool computeStructLayoutUncached(
     const Definition &def,
     const std::vector<LayoutFieldBinding> &fieldBindings,
@@ -66,13 +62,11 @@ bool computeStructLayoutFromFieldInfo(
     const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
     const std::unordered_map<std::string, const Definition *> &defMap,
     const std::function<bool(const Definition &, IrStructLayout &)> &computeStructLayout,
-    const SemanticProgram *semanticProgram,
     IrStructLayout &layoutOut,
     std::string &errorOut);
 bool appendProgramStructLayouts(
     const Program &program,
     const std::unordered_map<std::string, const Definition *> &defMap,
-    const SemanticProgram *semanticProgram,
     const std::function<bool(const Definition &, IrStructLayout &)> &computeStructLayout,
     std::vector<IrStructLayout> &layoutsOut,
     std::string &errorOut);

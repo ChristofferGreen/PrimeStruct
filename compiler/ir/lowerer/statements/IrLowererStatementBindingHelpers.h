@@ -19,8 +19,6 @@
 namespace primec::ir_lowerer {
 
 struct StructSlotLayoutInfo;
-struct SemanticProductIndex;
-struct SemanticProductTargetAdapter;
 struct UninitializedStorageAccessInfo;
 struct PrintBuiltin;
 
@@ -107,23 +105,22 @@ bool resolveSpecializedKeyValueStorageStructPathForBindingType(
     const std::string &typeText,
     std::string &structPathOut);
 
-StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
-                                                       const Expr &init,
-                                                       const LocalMap &localsIn,
-                                                       const BindingKindFn &bindingKind,
-                                                       const BindingValueKindFn &bindingValueKind,
-                                                       const ExprLocalsValueKindFn &inferExprKind,
-                                                       const ResolveDefinitionCallForStatementFn &resolveDefinitionCall = {},
-                                                       const SemanticProgram *semanticProgram = nullptr,
-                                                       const SemanticProductIndex *semanticIndex = nullptr);
-StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
-                                                       const Expr &init,
-                                                       const LocalMap &localsIn,
-                                                       const BindingKindFn &bindingKind,
-                                                       const BindingValueKindFn &bindingValueKind,
-                                                       const ExprLocalsValueKindFn &inferExprKind,
-                                                       const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
-                                                       const SemanticProductTargetAdapter *semanticProductTargets);
+StatementBindingTypeInfo inferStatementBindingTypeInfo(
+    const Expr &stmt,
+    const Expr &init,
+    const LocalMap &localsIn,
+    const BindingKindFn &bindingKind,
+    const BindingValueKindFn &bindingValueKind,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const ResolveDefinitionCallForStatementFn &resolveDefinitionCall = {});
+StatementBindingTypeInfo
+inferStatementBindingTypeInfo(const Expr &stmt,
+                              const Expr &init,
+                              const LocalMap &localsIn,
+                              const BindingKindFn &bindingKind,
+                              const BindingValueKindFn &bindingValueKind,
+                              const ExprLocalsValueKindFn &inferExprKind,
+                              const ResolveDefinitionCallForStatementFn &resolveDefinitionCall);
 bool isPointerMemoryIntrinsicCall(const Expr &expr);
 bool inferPointerMemoryIntrinsicTargetsUninitializedStorage(const Expr &expr, const LocalMap &localsIn);
 
@@ -133,43 +130,42 @@ bool selectUninitializedStorageZeroInstruction(LocalInfo::Kind kind,
                                                IrOpcode &zeroOp,
                                                uint64_t &zeroImm,
                                                std::string &error);
-bool inferCallParameterLocalInfo(const Expr &param,
-                                 const LocalMap &localsForKindInference,
-                                 const ExprPredicateFn &isBindingMutable,
-                                 const BindingKindFn &bindingKind,
-                                 const BindingValueKindFn &bindingValueKind,
-                                 const ExprLocalsValueKindFn &inferExprKind,
-                                 const ExprPredicateFn &isFileErrorBinding,
-                                 const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructValueInfo,
-                                 const ExprPredicateFn &isStringBinding,
-                                 LocalInfo &infoOut,
-                                 std::string &error,
-                                 const std::function<const Definition *(const Expr &, const LocalMap &)>
-                                     &resolveMethodCallDefinition = {},
-                                 const std::function<const Definition *(const Expr &)> &resolveDefinitionCall = {},
-                                 const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo = {},
-                                 const SemanticProgram *semanticProgram = nullptr,
-                                 const SemanticProductIndex *semanticIndex = nullptr);
-bool inferCallParameterLocalInfo(const Expr &param,
-                                 const LocalMap &localsForKindInference,
-                                 const ExprPredicateFn &isBindingMutable,
-                                 const BindingKindFn &bindingKind,
-                                 const BindingValueKindFn &bindingValueKind,
-                                 const ExprLocalsValueKindFn &inferExprKind,
-                                 const ExprPredicateFn &isFileErrorBinding,
-                                 const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructValueInfo,
-                                 const ExprPredicateFn &isStringBinding,
-                                 LocalInfo &infoOut,
-                                 std::string &error,
-                                 const std::function<const Definition *(const Expr &, const LocalMap &)>
-                                     &resolveMethodCallDefinition,
-                                 const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-                                 const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-                                 const SemanticProductTargetAdapter *semanticProductTargets);
+bool inferCallParameterLocalInfo(
+    const Expr &param,
+    const LocalMap &localsForKindInference,
+    const ExprPredicateFn &isBindingMutable,
+    const BindingKindFn &bindingKind,
+    const BindingValueKindFn &bindingValueKind,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const ExprPredicateFn &isFileErrorBinding,
+    const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructValueInfo,
+    const ExprPredicateFn &isStringBinding,
+    LocalInfo &infoOut,
+    std::string &error,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition = {},
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall = {},
+    const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo = {});
+bool inferCallParameterLocalInfo(
+    const Expr &param,
+    const LocalMap &localsForKindInference,
+    const ExprPredicateFn &isBindingMutable,
+    const BindingKindFn &bindingKind,
+    const BindingValueKindFn &bindingValueKind,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const ExprPredicateFn &isFileErrorBinding,
+    const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructValueInfo,
+    const ExprPredicateFn &isStringBinding,
+    LocalInfo &infoOut,
+    std::string &error,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo);
 bool emitStringStatementBindingInitializer(const Expr &stmt,
                                            const Expr &init,
                                            LocalMap &localsIn,

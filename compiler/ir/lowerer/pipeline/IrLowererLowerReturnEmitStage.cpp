@@ -81,7 +81,7 @@
 #include "operators/IrLowererOperatorSaturateRoundingRootsHelpers.h"
 #include "calls/IrLowererReferenceCallAddress.h"
 #include "inference/IrLowererReturnInferenceHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "operators/IrLowererSetupMathHelpers.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -151,7 +151,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   const auto &entryCallOnErrorSetup = setupLocalsOrchestration.entryCallOnErrorSetup;
   const auto &callResolutionAdapters = entryCallOnErrorSetup.callResolutionAdapters;
-  const SemanticProgram *const &semanticProgram = callResolutionAdapters.semanticProgram;
   auto &resolveExprPath = callResolutionAdapters.resolveExprPath;
 
   const auto &setupMathResolvers = setupLocalsOrchestration.setupMathResolvers;
@@ -268,9 +267,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       inferStructExprPath,
       resolveStructFieldSlot,
       resolveMethodCallDefinition,
-      resolveDefinitionCall,
-      semanticProgram,
-      &callResolutionAdapters.semanticProductTargets.semanticIndex};
+      resolveDefinitionCall};
   auto isBuiltinVectorElementHelperCall =
       [&](const Expr &callExpr, const Definition &callee, const LocalMap &locals) {
         return ir_lowerer::isBuiltinVectorElementHelperCall(
@@ -602,16 +599,11 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
 
   ir_lowerer::TailDispatchContext tailDispatchHelpers(
       setupStage, stateOut, callResolutionAdapters, error);
-  const SemanticProductIndex *const tailDispatchSemanticIndexPtr =
-      semanticProgram == nullptr ? nullptr
-                                 : &callResolutionAdapters.semanticProductTargets.semanticIndex;
   const ir_lowerer::EmitTailRuleContext emitTailRuleContext{
       tailDispatchHelpers,
       function,
       error,
       defMap,
-      semanticProgram,
-      tailDispatchSemanticIndexPtr,
       [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
       [&](const Expr &e, const LocalMap &m) { return inferExprKind(e, m); },
       [&]() { return allocTempLocal(); },
@@ -621,8 +613,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveStructSlotLayout};
   ir_lowerer::NativeTailArrayVectorServices nativeTailArrayVectorServices{
       tailDispatchHelpers,
-      semanticProgram,
-      tailDispatchSemanticIndexPtr,
       resolveDefinitionCall,
       resolveStructTypeName,
       resolveStructSlotLayout,
@@ -678,7 +668,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   const ir_lowerer::OperatorExprServices operatorExprServices{
       setupStage,
       error,
-      &callResolutionAdapters.semanticProductTargets,
       structAssignServices,
       [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
       [&](const Expr &e, const LocalMap &m) { return emitScopedValueExpr(e, m); },
@@ -806,7 +795,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   const ir_lowerer::PackedResultPayloadServices packedResultPayloadServices{
       function.name,
       error,
-      callResolutionAdapters.semanticProductTargets,
       resolveExprPath,
       resolveDefinitionCall,
       inferExprKind,
@@ -861,9 +849,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       statementsExprHelpers,
       emitInlineDefinitionCall,
       [&](const Expr &e, const LocalMap &m) { return emitExpr(e, m); },
-      [&](const Expr &e) { return resolveExprPath(e); },
-      semanticProgram,
-      &callResolutionAdapters.semanticProductTargets.semanticIndex};
+      [&](const Expr &e) { return resolveExprPath(e); }};
 
   const ir_lowerer::DirectDefinitionCallServices directDefinitionCallServices{
       keyValueCallServices,
@@ -926,7 +912,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       },
       resultCombinatorServices,
       resultFileCallServices,
-      [&, semanticProgram](const Expr &e, const LocalMap &m) {
+      [&](const Expr &e, const LocalMap &m) {
         return tryLowerEmitExprCollectionHelpers(defMap,
                                                  function,
                                                  nextLocal,
@@ -939,8 +925,6 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                                  inferExprKind,
                                                  inferStructExprPath,
                                                  emitArrayIndexOutOfBounds,
-                                                 callResolutionAdapters,
-                                                 semanticProgram,
                                                  e,
                                                  m,
                                                  error,

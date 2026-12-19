@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
@@ -50,11 +51,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File rec
     return methodExpr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -104,6 +102,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic File rec
       makeFileMethodExpr("flush", 922), staleLocals, kindOut));
   CHECK(kindOut == ValueKind::Unknown);
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   auto syntaxState = makeState(nullptr, nullptr);
   kindOut = ValueKind::Unknown;
   CHECK(syntaxState.inferCallExprBaseKind(
@@ -236,11 +235,8 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query an
     return methodExpr;
   };
 
-  auto makeState = [](const primec::SemanticProgram *semanticProgram,
-                      const primec::ir_lowerer::SemanticProductIndex *semanticIndex) {
+  auto makeState = [](const primec::SemanticProgram *, const void *) {
     primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-    state.semanticProgram = semanticProgram;
-    state.semanticIndex = semanticIndex;
     std::string error;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
         {
@@ -376,6 +372,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic query an
       makeMethodExpr("flush", makeNameExpr("file", 944)), staleLocals, kindOut));
   CHECK(kindOut == ValueKind::Unknown);
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   auto syntaxState = makeState(nullptr, nullptr);
   kindOut = ValueKind::Unknown;
   CHECK_FALSE(syntaxState.inferCallExprBaseKind(
@@ -401,8 +398,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup does not infer missing
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope40(semanticProgram);
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
@@ -470,8 +466,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic try fact
   HirCallTargetsScope hirCallTargets(semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope41(semanticProgram);
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
@@ -512,8 +507,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup does not infer missing
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope42(semanticProgram);
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallBaseSetup(
@@ -677,8 +671,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic map rece
   staleLocals.emplace("values", staleMapInfo);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
+  const HirCallTargetsScope hirScope43(semanticProgram);
   installBaseSetup(state);
 
   ValueKind kindOut = ValueKind::Unknown;
@@ -702,6 +695,7 @@ TEST_CASE("ir lowerer inference expr-kind call-base setup uses semantic map rece
       kindOut));
   CHECK(kindOut == ValueKind::Unknown);
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
   installBaseSetup(syntaxState);
   kindOut = ValueKind::Unknown;
@@ -891,13 +885,13 @@ TEST_CASE("ir lowerer inference base-kind helpers resolve parser-shaped canonica
   const HirCallTargetsScope hirCallTargets(semanticProgram);
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK_FALSE(primec::ir_lowerer::inferMapTryAtResultValueKind(
-      tryAtCall, locals, kindOut, &semanticProgram, &semanticIndex));
+  const HirCallTargetsScope hirScope45(semanticProgram);
+  CHECK_FALSE(primec::ir_lowerer::inferMapTryAtResultValueKind(tryAtCall, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 
   kindOut = primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
-  CHECK_FALSE(primec::ir_lowerer::inferMapContainsResultKind(
-      containsCall, locals, kindOut, &semanticProgram, &semanticIndex));
+  const HirCallTargetsScope hirScope44(semanticProgram);
+  CHECK_FALSE(primec::ir_lowerer::inferMapContainsResultKind(containsCall, locals, kindOut));
   CHECK(kindOut == primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
 }
 

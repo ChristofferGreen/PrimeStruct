@@ -1154,7 +1154,6 @@ TEST_CASE("ir lowerer call helpers gate canonical map helpers with semantic targ
                 return true;
               },
               error,
-              &semanticProgram,
               [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
                 return LocalInfo::ValueKind::Unknown;
               }) == expectedResult);
@@ -1226,7 +1225,6 @@ TEST_CASE("ir lowerer call helpers prefer graph facts for inline map receiver pr
               return true;
             },
             error,
-            nullptr,
             [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &) {
               return candidate.kind() == primec::Expr::Kind::Name && candidate.name() == "key"
                          ? LocalInfo::ValueKind::Int32
@@ -1252,7 +1250,6 @@ TEST_CASE("ir lowerer call helpers prefer graph facts for inline map receiver pr
               return true;
             },
             error,
-            nullptr,
             [](const primec::Expr &candidate, const primec::ir_lowerer::LocalMap &) {
               return candidate.kind() == primec::Expr::Kind::Name && candidate.name() == "key"
                          ? LocalInfo::ValueKind::String
@@ -1276,7 +1273,6 @@ TEST_CASE("ir lowerer call helpers prefer graph facts for inline map receiver pr
               return true;
             },
             error,
-            nullptr,
             [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
               return LocalInfo::ValueKind::Unknown;
             }) == Result::NotHandled);

@@ -9,7 +9,7 @@
 #include "core/IrLowererSharedTypes.h"
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
@@ -40,7 +40,6 @@ bool declareForConditionBinding(const Expr &cond,
   std::string &error = services.error;
   const auto &inferExprKind = services.inferExprKind;
   int32_t &nextLocal = services.nextLocal;
-  const auto &callResolutionAdapters = services.callResolutionAdapters;
   const auto &isBindingMutable = services.isBindingMutable;
   const auto &bindingKind = services.bindingKind;
   const auto &bindingValueKind = services.bindingValueKind;
@@ -58,7 +57,7 @@ bool declareForConditionBinding(const Expr &cond,
   };
   Expr semanticForConditionBindingExpr;
   const Expr *conditionBindingForDeclaration = &cond;
-  if (callResolutionAdapters.semanticProgram != nullptr && cond.semanticNodeId != 0 &&
+  if (hasHirPublishedFacts() && cond.semanticNodeId != 0 &&
       isSemanticForConditionBindingCandidate(cond)) {
     std::string bindingTypeText;
     findHirBindingFactTypeText(cond, bindingTypeText);
@@ -72,8 +71,7 @@ bool declareForConditionBinding(const Expr &cond,
     semanticForConditionBindingExpr = cond;
     semanticForConditionBindingExpr.markRewritten();
     semanticForConditionBindingExpr.mutableTransforms().clear();
-    Transform bindingTypeTransform = makeSemanticTypeTransform(
-        callResolutionAdapters.semanticProgram, InvalidTypeId, bindingTypeText);
+    Transform bindingTypeTransform = makeSemanticTypeTransform(InvalidTypeId, bindingTypeText);
     semanticForConditionBindingExpr.mutableTransforms().push_back(std::move(bindingTypeTransform));
     conditionBindingForDeclaration = &semanticForConditionBindingExpr;
   }

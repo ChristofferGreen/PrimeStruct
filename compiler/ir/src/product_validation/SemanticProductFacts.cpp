@@ -1,5 +1,5 @@
 #include "core/IrLowererHirFacts.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "SemanticProductFacts.h"
 
 #include "core/IrLowererHirScope.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -329,21 +329,10 @@ const SemanticProgramCallableSummary *findSemanticProductCallableSummary(const S
   return nullptr;
 }
 
-const SemanticProgramCallableSummary *findSemanticProductCallableSummary(const SemanticProductTargetAdapter &adapter,
-                                                                        const std::string &fullPath) {
-  return findSemanticProductCallableSummary(adapter.semanticProgram, fullPath);
-}
-
 const SemanticProgramOnErrorFact *findSemanticProductOnErrorFactBySemanticId(
     const SemanticProductIndex &semanticIndex,
     const Definition &definition) {
   return findDefinitionScopedSemanticFact(semanticIndex.onErrorFactsByDefinitionId, definition);
-}
-
-const SemanticProgramOnErrorFact *findSemanticProductOnErrorFactBySemanticId(
-    const SemanticProductTargetAdapter &adapter,
-    const Definition &definition) {
-  return findSemanticProductOnErrorFactBySemanticId(adapter.semanticIndex, definition);
 }
 
 const SemanticProgramOnErrorFact *findSemanticProductOnErrorFact(
@@ -358,11 +347,6 @@ const SemanticProgramOnErrorFact *findSemanticProductOnErrorFact(
     }
   }
   return findSemanticProductOnErrorFactBySemanticId(semanticIndex, definition);
-}
-
-const SemanticProgramOnErrorFact *findSemanticProductOnErrorFact(const SemanticProductTargetAdapter &adapter,
-                                                                const Definition &definition) {
-  return findSemanticProductOnErrorFact(adapter.semanticProgram, adapter.semanticIndex, definition);
 }
 
 const SemanticProgramReturnFact *findSemanticProductReturnFactBySemanticId(
@@ -393,21 +377,10 @@ const SemanticProgramReturnFact *findSemanticProductReturnFact(
   return findSemanticProductReturnFactBySemanticId(semanticIndex, definition);
 }
 
-const SemanticProgramReturnFact *findSemanticProductReturnFact(const SemanticProductTargetAdapter &adapter,
-                                                              const Definition &definition) {
-  return findSemanticProductReturnFact(adapter.semanticProgram, adapter.semanticIndex, definition);
-}
-
 const SemanticProgramLocalAutoFact *findSemanticProductLocalAutoFactBySemanticId(
     const SemanticProductIndex &semanticIndex,
     const Expr &expr) {
   return findExpressionScopedSemanticFact(semanticIndex.localAutoFactsByExpr, expr);
-}
-
-const SemanticProgramLocalAutoFact *findSemanticProductLocalAutoFactBySemanticId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductLocalAutoFactBySemanticId(adapter.semanticIndex, expr);
 }
 
 const SemanticProgramLocalAutoFact *findSemanticProductLocalAutoFact(
@@ -424,21 +397,10 @@ const SemanticProgramLocalAutoFact *findSemanticProductLocalAutoFact(
   return findSemanticProductLocalAutoFactBySemanticId(semanticIndex, expr);
 }
 
-const SemanticProgramLocalAutoFact *findSemanticProductLocalAutoFact(const SemanticProductTargetAdapter &adapter,
-                                                                    const Expr &expr) {
-  return findSemanticProductLocalAutoFact(adapter.semanticProgram, adapter.semanticIndex, expr);
-}
-
 const SemanticProgramQueryFact *findSemanticProductQueryFactBySemanticId(
     const SemanticProductIndex &semanticIndex,
     const Expr &expr) {
   return findExpressionScopedSemanticFact(semanticIndex.queryFactsByExpr, expr);
-}
-
-const SemanticProgramQueryFact *findSemanticProductQueryFactBySemanticId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductQueryFactBySemanticId(adapter.semanticIndex, expr);
 }
 
 const SemanticProgramQueryFact *findSemanticProductQueryFact(
@@ -455,21 +417,10 @@ const SemanticProgramQueryFact *findSemanticProductQueryFact(
   return findSemanticProductQueryFactBySemanticId(semanticIndex, expr);
 }
 
-const SemanticProgramQueryFact *findSemanticProductQueryFact(const SemanticProductTargetAdapter &adapter,
-                                                            const Expr &expr) {
-  return findSemanticProductQueryFact(adapter.semanticProgram, adapter.semanticIndex, expr);
-}
-
 const SemanticProgramTryFact *findSemanticProductTryFactBySemanticId(
     const SemanticProductIndex &semanticIndex,
     const Expr &expr) {
   return findExpressionScopedSemanticFact(semanticIndex.tryFactsByExpr, expr);
-}
-
-const SemanticProgramTryFact *findSemanticProductTryFactBySemanticId(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductTryFactBySemanticId(adapter.semanticIndex, expr);
 }
 
 const SemanticProgramTryFact *findSemanticProductTryFact(
@@ -484,11 +435,6 @@ const SemanticProgramTryFact *findSemanticProductTryFact(
     }
   }
   return findSemanticProductTryFactBySemanticId(semanticIndex, expr);
-}
-
-const SemanticProgramTryFact *findSemanticProductTryFact(const SemanticProductTargetAdapter &adapter,
-                                                        const Expr &expr) {
-  return findSemanticProductTryFact(adapter.semanticProgram, adapter.semanticIndex, expr);
 }
 
 const SemanticProgramBindingFact *findSemanticProductBindingFact(const SemanticProductIndex &semanticIndex,
@@ -544,22 +490,10 @@ const SemanticProgramCollectionSpecialization *findSemanticProductCollectionSpec
   return findExpressionScopedSemanticFact(semanticIndex.collectionSpecializationsByExpr, expr);
 }
 
-const SemanticProgramCollectionSpecialization *findSemanticProductCollectionSpecialization(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductCollectionSpecialization(adapter.semanticIndex, expr);
-}
-
 const SemanticProgramArrayExtentFact *findSemanticProductArrayExtentFact(
     const SemanticProductIndex &semanticIndex,
     const Expr &expr) {
   return findExpressionScopedSemanticFact(semanticIndex.arrayExtentFactsByExpr, expr);
-}
-
-const SemanticProgramArrayExtentFact *findSemanticProductArrayExtentFact(
-    const SemanticProductTargetAdapter &adapter,
-    const Expr &expr) {
-  return findSemanticProductArrayExtentFact(adapter.semanticIndex, expr);
 }
 
 bool semanticKeyValueAccessHelperKeepsBuiltinReturn(
@@ -586,6 +520,74 @@ bool semanticKeyValueAccessHelperKeepsBuiltinReturn(
   }
   return structPath == "map" || structPath == "vector" ||
          structPath == "array";
+}
+
+const SemanticProgramArrayExtentFact *
+findSemanticProductArrayExtentFact(const SemanticProductTargetAdapter &adapter, const Expr &expr) {
+  return findSemanticProductArrayExtentFact(adapter.semanticIndex, expr);
+}
+
+const SemanticProgramCallableSummary *
+findSemanticProductCallableSummary(const SemanticProductTargetAdapter &adapter,
+                                   const std::string &fullPath) {
+  return findSemanticProductCallableSummary(adapter.semanticProgram, fullPath);
+}
+
+const SemanticProgramCollectionSpecialization *
+findSemanticProductCollectionSpecialization(const SemanticProductTargetAdapter &adapter,
+                                            const Expr &expr) {
+  return findSemanticProductCollectionSpecialization(adapter.semanticIndex, expr);
+}
+
+const SemanticProgramLocalAutoFact *
+findSemanticProductLocalAutoFact(const SemanticProductTargetAdapter &adapter, const Expr &expr) {
+  return findSemanticProductLocalAutoFact(adapter.semanticProgram, adapter.semanticIndex, expr);
+}
+
+const SemanticProgramLocalAutoFact *
+findSemanticProductLocalAutoFactBySemanticId(const SemanticProductTargetAdapter &adapter,
+                                             const Expr &expr) {
+  return findSemanticProductLocalAutoFactBySemanticId(adapter.semanticIndex, expr);
+}
+
+const SemanticProgramOnErrorFact *
+findSemanticProductOnErrorFact(const SemanticProductTargetAdapter &adapter,
+                               const Definition &definition) {
+  return findSemanticProductOnErrorFact(adapter.semanticProgram, adapter.semanticIndex, definition);
+}
+
+const SemanticProgramOnErrorFact *
+findSemanticProductOnErrorFactBySemanticId(const SemanticProductTargetAdapter &adapter,
+                                           const Definition &definition) {
+  return findSemanticProductOnErrorFactBySemanticId(adapter.semanticIndex, definition);
+}
+
+const SemanticProgramQueryFact *
+findSemanticProductQueryFact(const SemanticProductTargetAdapter &adapter, const Expr &expr) {
+  return findSemanticProductQueryFact(adapter.semanticProgram, adapter.semanticIndex, expr);
+}
+
+const SemanticProgramQueryFact *
+findSemanticProductQueryFactBySemanticId(const SemanticProductTargetAdapter &adapter,
+                                         const Expr &expr) {
+  return findSemanticProductQueryFactBySemanticId(adapter.semanticIndex, expr);
+}
+
+const SemanticProgramReturnFact *
+findSemanticProductReturnFact(const SemanticProductTargetAdapter &adapter,
+                              const Definition &definition) {
+  return findSemanticProductReturnFact(adapter.semanticProgram, adapter.semanticIndex, definition);
+}
+
+const SemanticProgramTryFact *
+findSemanticProductTryFact(const SemanticProductTargetAdapter &adapter, const Expr &expr) {
+  return findSemanticProductTryFact(adapter.semanticProgram, adapter.semanticIndex, expr);
+}
+
+const SemanticProgramTryFact *
+findSemanticProductTryFactBySemanticId(const SemanticProductTargetAdapter &adapter,
+                                       const Expr &expr) {
+  return findSemanticProductTryFactBySemanticId(adapter.semanticIndex, expr);
 }
 
 } // namespace primec::ir_lowerer

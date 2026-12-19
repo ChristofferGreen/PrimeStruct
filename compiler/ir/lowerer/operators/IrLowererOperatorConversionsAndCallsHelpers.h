@@ -16,7 +16,6 @@
 namespace primec::ir_lowerer {
 
 struct LayoutFieldBinding;
-struct SemanticProductTargetAdapter;
 
 using EmitConversionsAndCallsStatementWithLocalsFn = std::function<bool(const Expr &, LocalMap &)>;
 using InferConversionsAndCallsExprKindWithLocalsFn =
@@ -91,7 +90,6 @@ bool emitConversionsAndCallsOperatorExpr(
     bool &handled,
     std::string &error,
     const ResolveConversionsAndCallsDefinitionCallFn &resolveDefinitionCall = {},
-    const SemanticProductTargetAdapter *semanticProductTargets = nullptr,
     std::string currentScopePath = {},
     const EmitConversionsAndCallsOwnedStructAssignFn &emitOwnedStructAssign = {});
 

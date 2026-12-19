@@ -13,7 +13,7 @@
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererHirBindingTypes.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -93,7 +93,6 @@ bool inferResultFromInitializer(const BindingLocalInfoInput &in,
                                 const BindingLocalInfoServices &services,
                                 LocalInfo &info) {
   std::string &error = services.error;
-  const auto &callResolutionAdapters = services.callResolutionAdapters;
   const auto &resolveMethodCallDefinition = services.resolveMethodCallDefinition;
   const auto &resolveDefinitionCall = services.resolveDefinitionCall;
   const auto &getReturnInfo = services.getReturnInfo;
@@ -119,8 +118,6 @@ bool inferResultFromInitializer(const BindingLocalInfoInput &in,
               return inferExprKind(valueExpr, valueLocals);
             },
             inferredResultInfo,
-            callResolutionAdapters.semanticProgram,
-            &callResolutionAdapters.semanticProductTargets.semanticIndex,
             &error) &&
         inferredResultInfo.isResult) {
       info.isResult = true;
@@ -146,7 +143,6 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
                                     const BindingLocalInfoServices &services,
                                     LocalInfo &info) {
   std::string &error = services.error;
-  const auto &callResolutionAdapters = services.callResolutionAdapters;
   const auto &resolveMethodCallDefinition = services.resolveMethodCallDefinition;
   const auto &resolveDefinitionCall = services.resolveDefinitionCall;
   const auto &getReturnInfo = services.getReturnInfo;
@@ -191,8 +187,6 @@ bool inferFileHandleFromInitializer(const BindingLocalInfoInput &in,
             return inferExprKind(valueExpr, valueLocals);
           },
           inferredTryResultInfo,
-          callResolutionAdapters.semanticProgram,
-          &callResolutionAdapters.semanticProductTargets.semanticIndex,
           &error) ||
       !inferredTryResultInfo.isResult || !inferredTryResultInfo.hasValue ||
       !inferredTryResultInfo.valueIsFileHandle) {
@@ -308,22 +302,17 @@ void assignErrorStructFromTransforms(const BindingLocalInfoInput &in,
 void assignStructFromSemanticBindingFact(const BindingLocalInfoInput &in,
                                          const BindingLocalInfoServices &services,
                                          LocalInfo &info) {
-  const auto &callResolutionAdapters = services.callResolutionAdapters;
   const auto &resolveStructTypeName = services.resolveStructTypeName;
   const auto &valueKindFromTypeName = services.valueKindFromTypeName;
   const Expr &stmt = in.stmt;
   if (info.kind == LocalInfo::Kind::Value && info.structTypeName.empty() &&
-      callResolutionAdapters.semanticProgram != nullptr && stmt.semanticNodeId != 0) {
+      hasHirPublishedFacts() && stmt.semanticNodeId != 0) {
     if (std::string semanticTypeText; findHirBindingFactTypeText(stmt, semanticTypeText)) {
       if (!semanticTypeText.empty() &&
           valueKindFromTypeName(semanticTypeText) == LocalInfo::ValueKind::Unknown) {
         std::string base;
         std::string argText;
-        if (splitSemanticTypeRef(callResolutionAdapters.semanticProgram,
-                                 InvalidTypeId,
-                                 semanticTypeText,
-                                 base,
-                                 argText)) {
+        if (splitSemanticTypeRef(InvalidTypeId, semanticTypeText, base, argText)) {
           const std::string normalizedBase =
               normalizeCollectionBindingTypeName(trimTemplateTypeText(base));
           if (normalizedBase == "Pointer" || normalizedBase == "Reference") {

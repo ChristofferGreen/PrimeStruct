@@ -287,8 +287,7 @@ TEST_CASE("ir lowerer result helpers preserve semantic-id file handle payload me
                                                             resolveDefinitionCall,
                                                             lookupReturnInfo,
                                                             inferExprKind,
-                                                            out,
-                                                            &semanticTargets));
+                                                            out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == ValueKind::Int64);
@@ -304,8 +303,7 @@ TEST_CASE("ir lowerer result helpers preserve semantic-id file handle payload me
                                                             resolveDefinitionCall,
                                                             lookupReturnInfo,
                                                             inferExprKind,
-                                                            out,
-                                                            &semanticTargets));
+                                                            out));
   CHECK(out.isResult);
   CHECK(out.hasValue);
   CHECK(out.valueKind == ValueKind::Int64);

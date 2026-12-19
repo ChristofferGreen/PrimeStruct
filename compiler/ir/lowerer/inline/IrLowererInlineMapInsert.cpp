@@ -136,9 +136,8 @@ public:
   }
 
   std::string resolveSemanticTypeText(SymbolId typeTextId, const std::string &typeText) {
-    if (callResolutionAdapters.semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-      const std::string resolvedText = std::string(semanticProgramResolveCallTargetString(
-          *callResolutionAdapters.semanticProgram, typeTextId));
+    if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+      const std::string resolvedText = std::string(hirString(typeTextId));
       if (!resolvedText.empty()) {
         return trimTemplateTypeText(resolvedText);
       }
@@ -161,8 +160,7 @@ public:
   }
 
   bool tryApplySemanticCollectionSpecialization(const Expr &receiverExpr, LocalInfo &infoOut) {
-    const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-    if (!semanticTargets.hasSemanticProduct || receiverExpr.semanticNodeId == 0) {
+    if (!hasHirPublishedFacts() || receiverExpr.semanticNodeId == 0) {
       return false;
     }
     const auto *collectionFact = findHirCollectionSpecialization(receiverExpr);
@@ -187,9 +185,7 @@ public:
   }
 
   bool tryPopulateMapKindsFromSemanticReceiver(const Expr &receiverExpr, LocalInfo &infoOut) {
-    const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-    if (!semanticTargets.hasSemanticProduct || callResolutionAdapters.semanticProgram == nullptr ||
-        receiverExpr.semanticNodeId == 0) {
+    if (!hasHirPublishedFacts()) {
       return false;
     }
     if (tryApplySemanticCollectionSpecialization(receiverExpr, infoOut)) {

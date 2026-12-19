@@ -16,7 +16,7 @@
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/support/CanonicalReceiverType.h"
 #include "primec/support/CallbackTypes.h"
-#include "compiler/ir/lowerer/core/IrLowererSemanticProductTargetAdapters.h"
+#include "tests/support/ir_lowerer/SemanticProductFacts.h"
 #include "compiler/ir/lowerer/effects/IrLowererGpuEffects.h"
 #include "compiler/ir/lowerer/effects/IrLowererNativeEffects.h"
 #include "compiler/ir/lowerer/effects/IrLowererVmEffects.h"
@@ -30,7 +30,7 @@
 #include "compiler/ir/lowerer/bindings/IrLowererBindingTransformHelpers.h"
 #include "compiler/ir/lowerer/bindings/IrLowererBindingAdapters.h"
 #include "compiler/ir/lowerer/collections/IrLowererCollectionTypeNames.h"
-#include "compiler/ir/lowerer/core/IrLowererSemanticProductCoverage.h"
+#include "tests/support/ir_lowerer/IrLowererSemanticProductCoverage.h"
 #include "compiler/ir/lowerer/calls/IrLowererFileWriteHelpers.h"
 #include "compiler/ir/lowerer/flow/IrLowererFlowHelpers.h"
 #include "compiler/ir/lowerer/core/IrLowererHelpers.h"
@@ -81,24 +81,6 @@
 // header mirrors.
 namespace primec::ir_lowerer {
 
-inline bool runLowerImportsStructsSetup(
-    const Program &program,
-    IrModule &outModule,
-    std::unordered_map<std::string, const Definition *> &defMapOut,
-    std::unordered_set<std::string> &structNamesOut,
-    std::unordered_map<std::string, std::string> &importAliasesOut,
-    std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &structFieldInfoByNameOut,
-    std::string &errorOut) {
-  return runLowerImportsStructsSetup(program,
-                                     nullptr,
-                                     outModule,
-                                     defMapOut,
-                                     structNamesOut,
-                                     importAliasesOut,
-                                     structFieldInfoByNameOut,
-                                     errorOut);
-}
-
 inline UninitializedStorageInitDropEmitResult tryEmitUninitializedStorageInitDropStatement(
     const Expr &stmt,
     LocalMap &localsIn,
@@ -129,14 +111,14 @@ inline DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const std::function<bool(const Expr &, const LocalMap &)> &isArrayCountCall,
     const std::function<bool(const Expr &, const LocalMap &)> &isStringCountCall,
     const std::function<bool(const Expr &, const LocalMap &)> &isVectorCapacityCall,
-    const std::function<const Definition *(const Expr &, const LocalMap &)> &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
     const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)> &emitInlineDefinitionCall,
+    const std::function<bool(const Expr &, const Definition &, const LocalMap &, bool)>
+        &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr,
-    const SemanticProductIndex *semanticIndex = nullptr) {
+    std::string &error) {
   return tryEmitDirectCallStatement(
       stmt,
       localsIn,
@@ -149,45 +131,7 @@ inline DirectCallStatementEmitResult tryEmitDirectCallStatement(
       getReturnInfo,
       emitInlineDefinitionCall,
       instructions,
-      error,
-      semanticProgram,
-      semanticIndex);
-}
-
-inline bool collectStructLayoutFieldBindings(
-    const Program &program,
-    const std::unordered_set<std::string> &structNames,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::function<std::string(const Expr &)> &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
-    std::string &errorOut) {
-  return collectStructLayoutFieldBindings(program,
-                                          structNames,
-                                          resolveStructTypePath,
-                                          resolveStructLayoutExprPath,
-                                          defMap,
-                                          nullptr,
-                                          fieldsByStructOut,
-                                          errorOut);
-}
-
-inline bool collectStructLayoutFieldBindingsFromProgramContext(
-    const Program &program,
-    const std::unordered_set<std::string> &structNames,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
-    std::string &errorOut) {
-  return collectStructLayoutFieldBindingsFromProgramContext(program,
-                                                            structNames,
-                                                            resolveStructTypePath,
-                                                            defMap,
-                                                            importAliases,
-                                                            nullptr,
-                                                            fieldsByStructOut,
-                                                            errorOut);
+      error);
 }
 
 inline bool computeStructLayoutUncached(
@@ -197,27 +141,6 @@ inline bool computeStructLayoutUncached(
     IrStructLayout &layoutOut,
     std::string &errorOut) {
   return computeStructLayoutUncached(def, fieldBindings, resolveFieldTypeLayout, nullptr, layoutOut, errorOut);
-}
-
-inline bool computeStructLayoutFromFieldInfo(
-    const ::primec::Definition &def,
-    const std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &structFieldInfoByName,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::unordered_map<std::string, const ::primec::Definition *> &defMap,
-    const std::function<bool(const ::primec::Definition &, IrStructLayout &)> &computeStructLayout,
-    IrStructLayout &layoutOut,
-    std::string &errorOut) {
-  return computeStructLayoutFromFieldInfo(
-      def, structFieldInfoByName, resolveStructTypePath, defMap, computeStructLayout, nullptr, layoutOut, errorOut);
-}
-
-inline bool appendProgramStructLayouts(
-    const ::primec::Program &program,
-    const std::unordered_map<std::string, const ::primec::Definition *> &defMap,
-    const std::function<bool(const ::primec::Definition &, IrStructLayout &)> &computeStructLayout,
-    std::vector<IrStructLayout> &layoutsOut,
-    std::string &errorOut) {
-  return appendProgramStructLayouts(program, defMap, nullptr, computeStructLayout, layoutsOut, errorOut);
 }
 
 inline bool appendProgramStructLayouts(
@@ -230,7 +153,7 @@ inline bool appendProgramStructLayouts(
   for (const auto &def : program.definitions) {
     defMap.emplace(def.fullPath, &def);
   }
-  return appendProgramStructLayouts(program, defMap, nullptr, computeStructLayout, layoutsOut, errorOut);
+  return appendProgramStructLayouts(program, defMap, computeStructLayout, layoutsOut, errorOut);
 }
 
 } // namespace primec::ir_lowerer

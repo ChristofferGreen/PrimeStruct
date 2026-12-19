@@ -3,7 +3,7 @@
 
 #include "access/IrLowererCountAccessHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "strings/IrLowererStringLiteralHelpers.h"
 #include "primec/ir/Ir.h"
 
@@ -18,7 +18,6 @@ bool emitPrintArgImpl(
     const PrintBuiltin &builtin,
     std::string &error) {
   IrFunction &function = setupStageIn.function;
-  const SemanticProgram *const &semanticProgram = callResolutionAdaptersIn.semanticProgram;
   const ExprStringFn &resolveExprPath = callResolutionAdaptersIn.resolveExprPath;
   const auto &inferExprKind = setupStageIn.inferenceSetupBootstrap.inferExprKind;
   const auto &allocTempLocal = stateOutIn.allocTempLocal;
@@ -38,7 +37,7 @@ bool emitPrintArgImpl(
     if (isEntryArgsName(target, localsIn)) {
       return true;
     }
-    if (!hasEntryArgs || semanticProgram == nullptr || target.kind() != Expr::Kind::Name ||
+    if (!hasEntryArgs || !hasHirPublishedFacts() || target.kind() != Expr::Kind::Name ||
         target.name() != entryArgsName) {
       return false;
     }
@@ -75,14 +74,7 @@ bool emitPrintArgImpl(
       if (isEntryArgsPrintTarget(arg.args().front())) {
         LocalInfo::ValueKind indexKind = LocalInfo::ValueKind::Unknown;
         if (!resolveValidatedAccessIndexKind(
-                arg.args()[1],
-                localsIn,
-                accessName,
-                inferExprKind,
-                indexKind,
-                error,
-                semanticProgram,
-                &callResolutionAdaptersIn.semanticProductTargets.semanticIndex)) {
+                arg.args()[1], localsIn, accessName, inferExprKind, indexKind, error)) {
           return false;
         }
 

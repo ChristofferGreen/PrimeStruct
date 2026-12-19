@@ -74,10 +74,7 @@ enum class FileErrorWhyCallEmitResult {
 };
 
 RuntimeErrorAndStringLiteralSetup makeRuntimeErrorAndStringLiteralSetup(
-    std::vector<std::string> &stringTable,
-    IrFunction &function,
-    std::string &error,
-    const SemanticProgram *semanticProgram = nullptr);
+    std::vector<std::string> &stringTable, IrFunction &function, std::string &error);
 RuntimeErrorEmitters makeRuntimeErrorEmitters(IrFunction &function, const InternRuntimeErrorStringFn &internString);
 ActionFn makeEmitArrayIndexOutOfBounds(IrFunction &function,
                                                  const InternRuntimeErrorStringFn &internString);

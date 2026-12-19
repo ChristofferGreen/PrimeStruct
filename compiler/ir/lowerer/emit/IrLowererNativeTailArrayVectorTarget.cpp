@@ -11,7 +11,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "collections/IrLowererOwnedArrayField.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -27,8 +26,6 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
                                         const NativeTailArrayVectorServices &services,
                                         ArrayVectorAccessTargetInfo &targetInfoOut) {
   TailDispatchContext &tailDispatchHelpers = services.helpers;
-  const SemanticProgram *const semanticProgram = services.semanticProgram;
-  const SemanticProductIndex *const tailDispatchSemanticIndexPtr = services.semanticIndex;
   const auto &resolveDefinitionCall = services.resolveDefinitionCall;
   const auto &resolveStructTypeName = services.resolveStructTypeName;
   const auto &resolveStructSlotLayout = services.resolveStructSlotLayout;
@@ -151,7 +148,7 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
         }
         std::string base;
         std::string argText;
-        if (!ir_lowerer::splitSemanticTypeRef(semanticProgram, typeId, normalized, base, argText)) {
+        if (!ir_lowerer::splitSemanticTypeRef(typeId, normalized, base, argText)) {
           return false;
         }
         const std::string normalizedBase = ir_lowerer::trimTemplateTypeText(base);
@@ -163,7 +160,7 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
           }
           return inferNativeTailArrayVectorTargetFromTypeText(
               wrappedArgs.front(),
-              ir_lowerer::semanticTypeRefArgId(semanticProgram, typeId, normalized, 0),
+              ir_lowerer::semanticTypeRefArgId(typeId, normalized, 0),
               targetInfo);
         }
         const std::string collectionName =
@@ -215,7 +212,7 @@ bool resolveNativeTailArrayVectorTarget(const Expr &targetCallExpr,
             collectionName, elementTypeText, targetInfoOut);
       };
   auto tryPopulateArrayVectorFromSemanticReceiverFacts = [&]() {
-    if (semanticProgram == nullptr || tailDispatchSemanticIndexPtr == nullptr) {
+    if (!hasHirPublishedFacts()) {
       return false;
     }
     if (tryPopulateNativeTailArrayVectorTargetFromSemanticCollection()) {

@@ -1,6 +1,5 @@
 #include "core/IrLowererHirFacts.h"
 #include "statements/IrLowererStatementContext.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 
 #include "flow/IrLowererFlowHelpers.h"
 #include "core/IrLowererHelpers.h"
@@ -9,7 +8,6 @@
 #include "statements/IrLowererReturnShapes.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "statements/IrLowererReturnShapes.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeText.h"
 #include "structs/IrLowererStructReturnPathHelpers.h"
 #include "calls/IrLowererTaskSpawn.h"
@@ -90,15 +88,13 @@ const Definition *declaredSumReturnDefinition(const StatementServices &s) {
     }
     break;
   }
-  const auto &semanticTargets = s.callResolutionAdapters.semanticProductTargets;
-  if (semanticTargets.hasSemanticProduct) {
+  if (hasHirPublishedFacts()) {
     const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(definitionPath);
     if (returnFact != nullptr) {
       auto resolveSemanticReturnSum = [&](const std::string &typeText,
                                           SymbolId typeTextId) -> const Definition * {
         return s.sumHelpers.resolveSumDefinitionForTypeText(
-            resolveSemanticProductTypeText(semanticTargets.semanticProgram, typeText, typeTextId),
-            defIt->second->namespacePrefix);
+            resolveHirTypeText(typeText, typeTextId), defIt->second->namespacePrefix);
       };
       if (const Definition *sumDef =
               resolveSemanticReturnSum(returnFact->structPath, returnFact->structPathId)) {

@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include "test_ir_pipeline_validation_callback_factories.h"
 
@@ -14,7 +15,6 @@ TEST_CASE("ir lowerer entry setup step resolves entry metadata") {
   uint64_t entryCapabilityMask = 0;
   std::string error;
   CHECK(primec::ir_lowerer::runLowerEntrySetup(program,
-                                               nullptr,
                                                "/main",
                                                {"io_out"},
                                                {"io_err"},
@@ -41,7 +41,6 @@ TEST_CASE("ir lowerer entry setup step rejects missing entry") {
   uint64_t entryCapabilityMask = 456;
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     nullptr,
                                                      "/main",
                                                      {"io_out"},
                                                      {"io_err"},
@@ -71,8 +70,8 @@ TEST_CASE("ir lowerer entry setup step rejects published software numeric prefli
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
+  const HirCallTargetsScope hirScope29(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     &semanticProgram,
                                                      "/main",
                                                      {"io_out"},
                                                      {"io_err"},
@@ -98,8 +97,8 @@ TEST_CASE("ir lowerer rejects missing semantic-product lowerer preflight softwar
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
+  const HirCallTargetsScope hirScope30(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     &semanticProgram,
                                                      "/main",
                                                      {"io_out"},
                                                      {"io_err"},
@@ -127,8 +126,8 @@ TEST_CASE("ir lowerer rejects stale semantic-product lowerer preflight software 
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
+  const HirCallTargetsScope hirScope31(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     &semanticProgram,
                                                      "/main",
                                                      {"io_out"},
                                                      {"io_err"},
@@ -137,7 +136,8 @@ TEST_CASE("ir lowerer rejects stale semantic-product lowerer preflight software 
                                                      entryEffectMask,
                                                      entryCapabilityMask,
                                                      error));
-  CHECK(error == "stale semantic-product lowerer preflight software numeric type id");
+  // The HIR copy carries the type by text, so an id the product cannot resolve reads as missing.
+  CHECK(error == "missing semantic-product lowerer preflight software numeric type id");
 }
 
 TEST_CASE("ir lowerer entry setup step rejects published runtime reflection preflight facts") {
@@ -155,8 +155,8 @@ TEST_CASE("ir lowerer entry setup step rejects published runtime reflection pref
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
+  const HirCallTargetsScope hirScope32(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     &semanticProgram,
                                                      "/main",
                                                      {"io_out"},
                                                      {"io_err"},
@@ -206,23 +206,13 @@ TEST_CASE("ir lowerer entry setup step rejects missing routing completeness") {
       primec::semanticProgramInternCallTargetString(semanticProgram, "/main");
   semanticProgram.callableSummaries.push_back(entrySummary);
 
-  const primec::Definition *resolvedEntry = nullptr;
-  uint64_t entryEffectMask = 0;
-  uint64_t entryCapabilityMask = 0;
+  // The routing completeness of the product is checked before the program is lowered (not by the entry setup).
+  const primec::HirModule hir = primec::makeCallTargetsOnlyHirModule(semanticProgram);
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
-                                                     &semanticProgram,
-                                                     "/main",
-                                                     {"io_out"},
-                                                     {"io_err"},
-                                                     primec::IrValidationTarget::Native,
-                                                     resolvedEntry,
-                                                     entryEffectMask,
-                                                     entryCapabilityMask,
-                                                     error));
-  CHECK(error == "missing semantic-product method-call target: /main -> count");
-  REQUIRE(resolvedEntry != nullptr);
-  CHECK(resolvedEntry->fullPath == "/main");
+  CHECK_FALSE(
+      primec::validateSemanticProductForLowering(program, semanticProgram, hir, "/main", error));
+  CHECK(error == "internal compiler error (please report it): missing semantic-product method-call "
+                 "target: /main -> count");
 }
 
 TEST_CASE("ir lowerer imports structs setup step builds maps and layouts") {
@@ -498,13 +488,12 @@ TEST_CASE("ir lowerer inference setup uses semantic pointer facts before stale l
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   std::string error;
+  const HirCallTargetsScope hirScope34(semanticProgram);
   REQUIRE(primec::ir_lowerer::runLowerInferenceSetupBootstrap(
       {
           .defMap = &defMap,
           .importAliases = &importAliases,
           .structNames = &structNames,
-          .semanticProgram = &semanticProgram,
-          .semanticIndex = &semanticIndex,
           .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
           .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
           .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
@@ -883,13 +872,12 @@ TEST_CASE("ir lowerer inference array-kind setup uses semantic collection facts 
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   std::string error;
+  const HirCallTargetsScope hirScope35(semanticProgram);
   REQUIRE(primec::ir_lowerer::runLowerInferenceSetupBootstrap(
       {
           .defMap = &defMap,
           .importAliases = &importAliases,
           .structNames = &structNames,
-          .semanticProgram = &semanticProgram,
-          .semanticIndex = &semanticIndex,
           .isArrayCountCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
           .isVectorCapacityCall = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
           .isEntryArgsName = [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },

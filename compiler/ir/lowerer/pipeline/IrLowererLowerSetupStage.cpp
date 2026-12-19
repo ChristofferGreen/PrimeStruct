@@ -27,14 +27,13 @@ namespace {
 // The definitions without a `return<T>` transform whose published return fact is a struct or a collection
 // (`paths`), and among them those that return a builtin `vector<T>`, with `T` (`vectorResults`).
 void collectInferredNonScalarResults(const Program &program,
-                                     const SemanticProgram *semanticProgram,
                                      std::unordered_set<std::string> &paths,
                                      InferredVectorResults &vectorResults,
                                      std::unordered_set<std::string> &soaResults) {
   paths.clear();
   vectorResults.clear();
   soaResults.clear();
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return;
   }
   const std::string_view arrayKind =
@@ -49,21 +48,18 @@ void collectInferredNonScalarResults(const Program &program,
     if (fact == nullptr) {
       continue;
     }
-    std::string_view kind =
-        semanticProgramResolveCallTargetString(*semanticProgram, fact->returnKindId);
+    std::string_view kind = hirString(fact->returnKindId);
     if (kind.empty()) {
       kind = fact->returnKind;
     }
-    if (kind == arrayKind || !fact->structPath.empty() ||
-        !semanticProgramResolveCallTargetString(*semanticProgram, fact->structPathId).empty()) {
+    if (kind == arrayKind || !fact->structPath.empty() || !hirString(fact->structPathId).empty()) {
       paths.insert(def.fullPath);
     }
     // A collection result (a void one keeps the binding type text of its last statement).
     if (kind != arrayKind) {
       continue;
     }
-    std::string typeText{
-        semanticProgramResolveCallTargetString(*semanticProgram, fact->bindingTypeTextId)};
+    std::string typeText{hirString(fact->bindingTypeTextId)};
     if (typeText.empty()) {
       typeText = fact->bindingTypeText;
     }
@@ -117,7 +113,6 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   stateOut.realCallEligibleOrder.clear();
   stateOut.realCallReservationIndex.clear();
   collectInferredNonScalarResults(*input.program,
-                                  input.semanticProgram,
                                   stateOut.inferredNonScalarResults,
                                   stateOut.inferredVectorResults,
                                   stateOut.inferredSoaResults);
@@ -174,7 +169,6 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   if (!runLowerEntrySetup(*input.program,
-                          input.semanticProgram,
                           *input.entryPath,
                           *input.defaultEffects,
                           *input.entryDefaultEffects,
@@ -187,7 +181,6 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   }
 
   if (!runLowerImportsStructsSetup(*input.program,
-                                   input.semanticProgram,
                                    *input.outModule,
                                    stateOut.defMap,
                                    stateOut.structNames,
@@ -311,7 +304,6 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
   if (!runLowerLocalsSetup(stateOut.stringTable,
                            stateOut.function,
                            *input.program,
-                           input.semanticProgram,
                            *stateOut.entryDef,
                            *input.entryPath,
                            stateOut.defMap,
@@ -345,8 +337,6 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
               .defMap = &stateOut.defMap,
               .importAliases = &stateOut.importAliases,
               .structNames = &stateOut.structNames,
-              .semanticProgram = callResolutionAdapters.semanticProgram,
-              .semanticIndex = &callResolutionAdapters.semanticProductTargets.semanticIndex,
               .isArrayCountCall = countAccessClassifiers.isArrayCountCall,
               .isStringCountCall = countAccessClassifiers.isStringCountCall,
               .isVectorCapacityCall = countAccessClassifiers.isVectorCapacityCall,

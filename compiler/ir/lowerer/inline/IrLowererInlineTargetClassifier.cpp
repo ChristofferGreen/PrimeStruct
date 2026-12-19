@@ -13,7 +13,6 @@
 
 #include "core/IrLowererHelpers.h"
 #include "inline/IrLowererInlineNativeCallDispatchFileLocal.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -167,9 +166,8 @@ bool isSoaVectorTarget(const Expr &expr, const LocalMap &localsIn) {
 
 std::string InlineTargetClassifier::resolveInlineSemanticTypeText(SymbolId typeTextId,
                                                                   const std::string &typeText) {
-  if (semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-    const std::string resolvedText =
-        std::string(semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+  if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+    const std::string resolvedText = std::string(hirString(typeTextId));
     if (!resolvedText.empty()) {
       return trimTemplateTypeText(resolvedText);
     }
@@ -191,12 +189,11 @@ bool InlineTargetClassifier::isInlineVectorTypeText(const std::string &typeText,
   std::string base;
   std::string argText;
   const std::string trimmedText = trimTemplateTypeText(typeText);
-  if (splitSemanticTypeRef(semanticProgram, typeId, trimmedText, base, argText)) {
+  if (splitSemanticTypeRef(typeId, trimmedText, base, argText)) {
     const std::string normalizedBase = trimTemplateTypeText(base);
     if (normalizedBase == "Reference" || normalizedBase == "/Reference" ||
         normalizedBase == "Pointer" || normalizedBase == "/Pointer") {
-      return isInlineVectorTypeText(argText,
-                                    semanticTypeRefArgId(semanticProgram, typeId, trimmedText, 0));
+      return isInlineVectorTypeText(argText, semanticTypeRefArgId(typeId, trimmedText, 0));
     }
     return matchesCollectionTypeText(normalizedBase, "vector") ||
            isInlineExperimentalVectorTypeName(normalizedBase);
@@ -227,7 +224,7 @@ InlineTargetClassifier::combineInlineVectorTargetFacts(InlineVectorTargetFact lh
 
 InlineVectorTargetFact
 InlineTargetClassifier::classifyInlineVectorTargetFromSemanticFacts(const Expr &targetExpr) {
-  if (semanticProgram == nullptr || semanticIndexPtr == nullptr || targetExpr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return InlineVectorTargetFact::Unknown;
   }
   if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
@@ -315,7 +312,7 @@ bool InlineTargetClassifier::isInlineRawBuiltinSoaVectorTypeText(SymbolId typeTe
 }
 
 bool InlineTargetClassifier::isRawBuiltinSoaVectorTarget(const Expr &targetExpr) {
-  if (semanticProgram != nullptr && semanticIndexPtr != nullptr && targetExpr.semanticNodeId != 0) {
+  if (hasHirPublishedFacts() && hasHirPublishedFacts() && targetExpr.semanticNodeId != 0) {
     if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
         collectionFact != nullptr &&
         isInlineRawBuiltinSoaVectorTypeText(collectionFact->collectionFamilyId,
@@ -364,12 +361,12 @@ bool InlineTargetClassifier::isInlineCollectionAccessTypeText(const std::string 
   std::string base;
   std::string argText;
   const std::string trimmedText = trimTemplateTypeText(typeText);
-  if (splitSemanticTypeRef(semanticProgram, typeId, trimmedText, base, argText)) {
+  if (splitSemanticTypeRef(typeId, trimmedText, base, argText)) {
     const std::string normalizedBase = trimTemplateTypeText(base);
     if (normalizedBase == "Reference" || normalizedBase == "/Reference" ||
         normalizedBase == "Pointer" || normalizedBase == "/Pointer") {
-      return isInlineCollectionAccessTypeText(
-          argText, semanticTypeRefArgId(semanticProgram, typeId, trimmedText, 0));
+      return isInlineCollectionAccessTypeText(argText,
+                                              semanticTypeRefArgId(typeId, trimmedText, 0));
     }
     return normalizedBase == "array" ||
            collection_helpers::isCollectionFamilyRoot(
@@ -421,7 +418,7 @@ InlineCollectionAccessTargetFact InlineTargetClassifier::combineInlineCollection
 InlineCollectionAccessTargetFact
 InlineTargetClassifier::classifyInlineCollectionAccessTargetFromSemanticFacts(
     const Expr &targetExpr) {
-  if (semanticProgram == nullptr || semanticIndexPtr == nullptr || targetExpr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return InlineCollectionAccessTargetFact::Unknown;
   }
   if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);

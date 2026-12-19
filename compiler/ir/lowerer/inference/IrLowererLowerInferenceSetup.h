@@ -16,13 +16,11 @@
 #include "structs/IrLowererStructTypeHelpers.h"
 
 namespace primec {
-struct SemanticProgram;
 }
 
 namespace primec::ir_lowerer {
 
 struct UninitializedStorageAccessInfo;
-struct SemanticProductIndex;
 
 struct LowerInferenceSetupBootstrapState {
   std::unordered_map<std::string, ReturnInfo> returnInfoCache;
@@ -46,8 +44,6 @@ struct LowerInferenceSetupBootstrapState {
   std::function<const Definition *(const Expr &, const LocalMap &)> resolveMethodCallDefinition;
   std::function<const Definition *(const Expr &)> resolveDefinitionCall;
   ExprLocalsValueKindFn inferPointerTargetKind;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
   // Internal storage for inference-time errors referenced by nested setup callbacks
   std::string inferenceError;
 };
@@ -56,8 +52,6 @@ struct LowerInferenceSetupBootstrapInput {
   const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
   const std::unordered_map<std::string, std::string> *importAliases = nullptr;
   const std::unordered_set<std::string> *structNames = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
 
   ExprLocalsPredicateFn isArrayCountCall = {};
   ExprLocalsPredicateFn isVectorCapacityCall = {};
@@ -119,16 +113,12 @@ struct LowerInferenceGetReturnInfoStepInput {
   std::unordered_map<std::string, ReturnInfo> *returnInfoCache = nullptr;
   std::unordered_set<std::string> *returnInferenceStack = nullptr;
   const LowerInferenceReturnInfoSetupInput *returnInfoSetupInput = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
 };
 struct LowerInferenceGetReturnInfoCallbackSetupInput {
   const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
   std::unordered_map<std::string, ReturnInfo> *returnInfoCache = nullptr;
   std::unordered_set<std::string> *returnInferenceStack = nullptr;
   const LowerInferenceReturnInfoSetupInput *returnInfoSetupInput = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
   std::string *error = nullptr;
 };
 struct LowerInferenceGetReturnInfoSetupInput {
@@ -136,8 +126,6 @@ struct LowerInferenceGetReturnInfoSetupInput {
   const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
   std::unordered_map<std::string, ReturnInfo> *returnInfoCache = nullptr;
   std::unordered_set<std::string> *returnInferenceStack = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
   ResolveStructTypeNameForReturnFn resolveStructTypeName = {};
   ResolveStructArrayInfoForReturnFn resolveStructArrayInfoFromPath = {};
   ExprPredicateFn isBindingMutable = {};
@@ -159,8 +147,6 @@ struct LowerInferenceSetupInput {
   const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
   const std::unordered_map<std::string, std::string> *importAliases = nullptr;
   const std::unordered_set<std::string> *structNames = nullptr;
-  const SemanticProgram *semanticProgram = nullptr;
-  const SemanticProductIndex *semanticIndex = nullptr;
 
   ExprLocalsPredicateFn isArrayCountCall = {};
   ExprLocalsPredicateFn isStringCountCall = {};

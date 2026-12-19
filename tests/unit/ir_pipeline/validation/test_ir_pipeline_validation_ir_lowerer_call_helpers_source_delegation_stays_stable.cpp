@@ -178,6 +178,7 @@ TEST_CASE("ir lowerer collection dispatch metadata resolves through public contr
       7103, mapMetadata->id);
 
   const HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope4(semanticProgram);
   auto expectSemanticSurfaceMember = [&](uint64_t semanticNodeId,
                                          primec::StdlibSurfaceId surfaceId,
                                          std::string_view expectedMember) {
@@ -186,7 +187,7 @@ TEST_CASE("ir lowerer collection dispatch metadata resolves through public contr
     callExpr.semanticNodeId = semanticNodeId;
     std::string semanticMember;
     CHECK(primec::ir_lowerer::resolvePublishedSemanticStdlibSurfaceMemberName(
-        &semanticProgram, callExpr, surfaceId, semanticMember));
+        callExpr, surfaceId, semanticMember));
     CHECK(semanticMember == expectedMember);
   };
 
@@ -198,15 +199,17 @@ TEST_CASE("ir lowerer collection dispatch metadata resolves through public contr
   wrongSurfaceCall.setKind(primec::Expr::Kind::Call);
   wrongSurfaceCall.semanticNodeId = 7102;
   memberName = "stale";
+  const HirCallTargetsScope hirScope3(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::resolvePublishedSemanticStdlibSurfaceMemberName(
-      &semanticProgram, wrongSurfaceCall, vectorMetadata->id, memberName));
+      wrongSurfaceCall, vectorMetadata->id, memberName));
   CHECK(memberName.empty());
 
   primec::Expr nonCallExpr;
   nonCallExpr.setKind(primec::Expr::Kind::Name);
   nonCallExpr.semanticNodeId = 7101;
+  const HirCallTargetsScope hirScope2(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::resolvePublishedSemanticStdlibSurfaceMemberName(
-      &semanticProgram, nonCallExpr, vectorMetadata->id, memberName));
+      nonCallExpr, vectorMetadata->id, memberName));
 }
 
 namespace {
@@ -661,18 +664,22 @@ TEST_CASE("ir lowerer call helpers keep alias fallback only on raw path") {
       primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   primec::SemanticProgram semanticProgram;
+  const HirCallTargetsScope hirScope5(semanticProgram);
   const auto semanticResolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   primec::Expr namespacedAlias;
   namespacedAlias.setName("bar");
   namespacedAlias.setNamespacePrefix("/pkg");
-  CHECK(rawResolveExprPath(namespacedAlias) == "/import/bar");
+  CHECK(primec::ir_lowerer::withoutHirProduct(
+            [&]() { return rawResolveExprPath(namespacedAlias); }) == "/import/bar");
   CHECK(semanticResolveExprPath(namespacedAlias) == "/pkg/bar");
 
   primec::Expr slashlessCanonicalMapAlias;
   slashlessCanonicalMapAlias.setName("map_count");
-  CHECK(rawResolveExprPath(slashlessCanonicalMapAlias) == "std/collections/map/count");
+  CHECK(primec::ir_lowerer::withoutHirProduct([&]() {
+          return rawResolveExprPath(slashlessCanonicalMapAlias);
+        }) == "std/collections/map/count");
   CHECK(semanticResolveExprPath(slashlessCanonicalMapAlias) == "/map_count");
 }
 
@@ -685,8 +692,9 @@ TEST_CASE("ir lowerer call helpers avoid semantic-product scope/root fallback pr
   const std::unordered_map<std::string, std::string> importAliases = {};
 
   primec::SemanticProgram semanticProgram;
+  const HirCallTargetsScope hirScope6(semanticProgram);
   const auto semanticResolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   primec::Expr namespacedExpr;
   namespacedExpr.setKind(primec::Expr::Kind::Name);
@@ -706,8 +714,9 @@ TEST_CASE("ir lowerer call helpers fail closed when semantic-product direct-call
   };
 
   primec::SemanticProgram semanticProgram;
+  const HirCallTargetsScope hirScope8(semanticProgram);
   const auto semanticResolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
   const auto semanticResolveDefinitionCall =
       primec::ir_lowerer::makeResolveDefinitionCall(defMap, semanticResolveExprPath);
 
@@ -730,8 +739,9 @@ TEST_CASE("ir lowerer call helpers fail closed when semantic-product direct-call
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       17, primec::semanticProgramInternCallTargetString(semanticProgram, "/imported/callee"));
   const HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope7(semanticProgram);
   const auto populatedResolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
   CHECK(populatedResolveExprPath(callExpr) == "/imported/callee");
 }
 
@@ -762,8 +772,9 @@ TEST_CASE("ir lowerer call helpers keep unresolved rooted semantic operator targ
   });
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       71, primec::semanticProgramInternCallTargetString(semanticProgram, "/multiply"));
+  const HirCallTargetsScope hirScope9(semanticProgram);
   const auto resolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
   const auto resolveDefinitionCall =
       primec::ir_lowerer::makeResolveDefinitionCall(defMap, resolveExprPath);
 
@@ -797,8 +808,9 @@ TEST_CASE("ir lowerer call helpers keep semantic-product direct-call targets aut
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       19, primec::semanticProgramInternCallTargetString(semanticProgram, "/semantic/target"));
   const HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope10(semanticProgram);
   const auto resolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   CHECK(resolveExprPath(callExpr) == "/semantic/target");
 }
@@ -812,8 +824,9 @@ TEST_CASE("ir lowerer call helpers keep rooted rewritten expr names when semanti
   rewrittenExpr.setName("/operator/add");
 
   primec::SemanticProgram semanticProgram;
+  const HirCallTargetsScope hirScope11(semanticProgram);
   const auto resolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
 
   CHECK(resolveExprPath(rewrittenExpr) == "/operator/add");
 }
@@ -847,8 +860,8 @@ TEST_CASE("ir lowerer call helpers keep source-shaped method paths when semantic
                                                         "/std/collections/map/contains"),
       .stdlibSurfaceId = primec::findStdlibSurfaceMetadataByBridgeKey("collections.map_helpers")->id,
   });
-  auto resolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+  const HirCallTargetsScope hirScope13(semanticProgram);
+  auto resolveExprPath = primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
   CHECK(resolveExprPath(methodExpr) == "/main/contains");
 
   semanticProgram.methodCallTargets.push_back(primec::SemanticProgramMethodCallTarget{
@@ -870,8 +883,8 @@ TEST_CASE("ir lowerer call helpers keep source-shaped method paths when semantic
       primec::semanticProgramInternCallTargetString(
           semanticProgram, "/std/collections/map/contains"));
   const HirCallTargetsScope hirCallTargets(semanticProgram);
-  resolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+  const HirCallTargetsScope hirScope12(semanticProgram);
+  resolveExprPath = primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
   CHECK(resolveExprPath(methodExpr) == "/std/collections/map/contains");
 }
 
@@ -1371,8 +1384,9 @@ TEST_CASE("ir lowerer call helpers require semantic-product bridge-path choices"
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       18, primec::semanticProgramInternCallTargetString(semanticProgram, "/vector/count"));
   HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope15(semanticProgram);
   auto semanticResolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
   CHECK(semanticResolveExprPath(callExpr) == "/vector/count");
 
   semanticProgram.bridgePathChoices.push_back(primec::SemanticProgramBridgePathChoice{
@@ -1391,8 +1405,8 @@ TEST_CASE("ir lowerer call helpers require semantic-product bridge-path choices"
   semanticProgram.publishedRoutingLookups.bridgePathChoiceIdsByExpr.insert_or_assign(
       18, primec::semanticProgramInternCallTargetString(semanticProgram, "/vector/count"));
   hirCallTargets.refresh(semanticProgram);
-  semanticResolveExprPath =
-      primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases, &semanticProgram);
+  const HirCallTargetsScope hirScope14(semanticProgram);
+  semanticResolveExprPath = primec::ir_lowerer::makeResolveCallPathFromScope(defMap, importAliases);
   CHECK(semanticResolveExprPath(callExpr) == "/vector/count");
 }
 

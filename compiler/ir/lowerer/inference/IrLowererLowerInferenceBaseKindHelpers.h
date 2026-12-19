@@ -14,14 +14,10 @@ bool isMapTryAtCallName(const Expr &expr);
 bool isMapContainsCallName(const Expr &expr);
 bool inferMapTryAtResultValueKind(const Expr &expr,
                                   const LocalMap &localsIn,
-                                  LocalInfo::ValueKind &kindOut,
-                                  const SemanticProgram *semanticProgram = nullptr,
-                                  const SemanticProductIndex *semanticIndex = nullptr);
+                                  LocalInfo::ValueKind &kindOut);
 bool inferMapContainsResultKind(const Expr &expr,
                                 const LocalMap &localsIn,
-                                LocalInfo::ValueKind &kindOut,
-                                const SemanticProgram *semanticProgram = nullptr,
-                                const SemanticProductIndex *semanticIndex = nullptr);
+                                LocalInfo::ValueKind &kindOut);
 
 bool inferLiteralOrNameExprKindImpl(const Expr &expr,
                                     const LocalMap &localsIn,
@@ -38,8 +34,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
                                const ResolveMethodCallWithLocalsFn *resolveMethodCall,
                                const ResolveCallDefinitionFn *resolveDefinitionCall,
                                const LookupReturnInfoFn *lookupReturnInfo,
-                               const SemanticProgram *semanticProgram,
-                               const SemanticProductIndex *semanticIndex,
                                const ExprLocalsValueKindFn *fallbackInferExprKind,
                                LocalInfo::ValueKind &kindOut);
 

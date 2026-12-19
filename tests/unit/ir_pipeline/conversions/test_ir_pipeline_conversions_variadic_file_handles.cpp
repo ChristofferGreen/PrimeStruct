@@ -1,3 +1,4 @@
+#include "tests/support/HirForLowering.h"
 #include <cstring>
 #include <string>
 #include <vector>
@@ -87,7 +88,13 @@ TEST_CASE("ir lowerer materializes variadic File handle packs with indexed file 
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  const bool lowered = lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error);
+  const bool lowered = lowerer.lower(program,
+                                     primec::testing::hirForLowering(program, semanticProgram),
+                                     "/main",
+                                     {},
+                                     {},
+                                     module,
+                                     error);
   INFO(error);
   REQUIRE(lowered);
   CHECK(error.empty());
@@ -158,7 +165,13 @@ TEST_CASE("ir lowerer materializes variadic File handle packs with indexed file 
   CHECK(error.empty());
 
   primec::IrModule wrappedModule;
-  REQUIRE(lowerer.lower(wrappedProgram, &wrappedSemanticProgram, "/main", {}, {}, wrappedModule, error));
+  REQUIRE(lowerer.lower(wrappedProgram,
+                        primec::testing::hirForLowering(wrappedProgram, wrappedSemanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        wrappedModule,
+                        error));
   CHECK(error.empty());
 
   result = 0;
@@ -235,7 +248,14 @@ TEST_CASE("ir lowerer materializes variadic File handle packs with indexed file 
   CHECK(error.empty());
 
   primec::IrModule wrappedReadModule;
-  REQUIRE(lowerer.lower(wrappedReadProgram, &wrappedReadSemanticProgram, "/main", {}, {}, wrappedReadModule, error));
+  REQUIRE(
+      lowerer.lower(wrappedReadProgram,
+                    primec::testing::hirForLowering(wrappedReadProgram, wrappedReadSemanticProgram),
+                    "/main",
+                    {},
+                    {},
+                    wrappedReadModule,
+                    error));
   CHECK(error.empty());
 
   result = 0;
@@ -325,7 +345,13 @@ TEST_CASE("ir lowerer materializes variadic borrowed File handle packs with inde
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   primec::Vm vm;
@@ -394,7 +420,13 @@ TEST_CASE("ir lowerer materializes variadic borrowed File handle packs with inde
   CHECK(error.empty());
 
   primec::IrModule wrappedModule;
-  REQUIRE(lowerer.lower(wrappedProgram, &wrappedSemanticProgram, "/main", {}, {}, wrappedModule, error));
+  REQUIRE(lowerer.lower(wrappedProgram,
+                        primec::testing::hirForLowering(wrappedProgram, wrappedSemanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        wrappedModule,
+                        error));
   CHECK(error.empty());
 
   result = 0;
@@ -471,7 +503,14 @@ TEST_CASE("ir lowerer materializes variadic borrowed File handle packs with inde
   CHECK(error.empty());
 
   primec::IrModule wrappedReadModule;
-  REQUIRE(lowerer.lower(wrappedReadProgram, &wrappedReadSemanticProgram, "/main", {}, {}, wrappedReadModule, error));
+  REQUIRE(
+      lowerer.lower(wrappedReadProgram,
+                    primec::testing::hirForLowering(wrappedReadProgram, wrappedReadSemanticProgram),
+                    "/main",
+                    {},
+                    {},
+                    wrappedReadModule,
+                    error));
   CHECK(error.empty());
 
   result = 0;
@@ -561,7 +600,13 @@ TEST_CASE("ir lowerer materializes variadic pointer File handle packs with index
 
   primec::IrLowerer lowerer;
   primec::IrModule module;
-  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  REQUIRE(lowerer.lower(program,
+                        primec::testing::hirForLowering(program, semanticProgram),
+                        "/main",
+                        {},
+                        {},
+                        module,
+                        error));
   CHECK(error.empty());
 
   primec::Vm vm;

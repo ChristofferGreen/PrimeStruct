@@ -164,8 +164,6 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
   state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };
@@ -236,8 +234,6 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
   state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };
@@ -315,8 +311,6 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access s
 
   int staleMapResolutions = 0;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
   state.getReturnInfo = [](const std::string &path, primec::ir_lowerer::ReturnInfo &out) {
     if (path != "/map/at") {
       return false;
@@ -418,8 +412,6 @@ TEST_CASE("ir lowerer inference call-return setup uses semantic count tail facts
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
 
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  state.semanticProgram = &semanticProgram;
-  state.semanticIndex = &semanticIndex;
   state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };

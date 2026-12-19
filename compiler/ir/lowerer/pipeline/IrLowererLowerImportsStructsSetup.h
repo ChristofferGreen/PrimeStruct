@@ -15,7 +15,6 @@ namespace primec::ir_lowerer {
 
 bool runLowerImportsStructsSetup(
     const Program &program,
-    const SemanticProgram *semanticProgram,
     IrModule &outModule,
     std::unordered_map<std::string, const Definition *> &defMapOut,
     std::unordered_set<std::string> &structNamesOut,

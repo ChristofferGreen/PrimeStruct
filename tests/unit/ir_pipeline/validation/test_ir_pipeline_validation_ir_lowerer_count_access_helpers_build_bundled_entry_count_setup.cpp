@@ -102,7 +102,8 @@ TEST_CASE("ir lowerer count access helpers prefer semantic product entry args fa
 
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
-  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
+  const HirCallTargetsScope hirScope21(semanticProgram);
+  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(setup.hasEntryArgs);
   CHECK(setup.entryArgsName == "argv");
   CHECK(error.empty());
@@ -140,12 +141,14 @@ TEST_CASE("ir lowerer count access helpers require published entry args binding 
 
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
+  const HirCallTargetsScope hirScope23(semanticProgram);
+  CHECK_FALSE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(error == "missing semantic-product entry parameter fact: /main");
 
   semanticProgram.publishedRoutingLookups.bindingFactIndicesByExpr.insert_or_assign(6301, 0);
   error.clear();
-  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
+  const HirCallTargetsScope hirScope22(semanticProgram);
+  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(setup.hasEntryArgs);
   CHECK(setup.entryArgsName == "argv");
   CHECK(error.empty());
@@ -227,7 +230,8 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic direct-name facts
   const HirCallTargetsScope hirCallTargets(semanticProgram);
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
-  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
+  const HirCallTargetsScope hirScope24(semanticProgram);
+  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(error.empty());
 
   primec::ir_lowerer::LocalMap locals;
@@ -341,7 +345,8 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic dereferenced targ
 
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
-  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
+  const HirCallTargetsScope hirScope25(semanticProgram);
+  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(error.empty());
 
   primec::ir_lowerer::LocalMap locals;
@@ -456,7 +461,8 @@ TEST_CASE("ir lowerer count access classifiers prefer semantic indexed target fa
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
   HirCallTargetsScope hirCallTargets(semanticProgram);
-  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
+  const HirCallTargetsScope hirScope26(semanticProgram);
+  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(error.empty());
 
   primec::ir_lowerer::LocalMap locals;
@@ -559,7 +565,8 @@ TEST_CASE("ir lowerer capacity classifiers prefer semantic target facts") {
 
   primec::ir_lowerer::EntryCountAccessSetup setup;
   std::string error;
-  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, &semanticProgram, setup, error));
+  const HirCallTargetsScope hirScope27(semanticProgram);
+  REQUIRE(primec::ir_lowerer::buildEntryCountAccessSetup(entryDef, setup, error));
   CHECK(error.empty());
 
   primec::ir_lowerer::LocalMap locals;
@@ -1104,6 +1111,7 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string facts"
     }
     return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
   };
+  const HirCallTargetsScope hirScope28(semanticProgram);
   auto emitCall = [&](const primec::Expr &callExpr, std::vector<primec::IrInstruction> &instructions) {
     std::string error;
     return primec::ir_lowerer::tryEmitCountAccessCall(
@@ -1112,22 +1120,22 @@ TEST_CASE("ir lowerer count access helpers defer canonical runtime string facts"
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
         [&](const primec::Expr &countExpr, const primec::ir_lowerer::LocalMap &countLocals) {
-          return primec::ir_lowerer::isStringCountCall(countExpr, countLocals, &semanticProgram);
+          return primec::ir_lowerer::isStringCountCall(countExpr, countLocals);
         },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
         [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
         inferLocalKind,
-        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) { return false; },
+        [](const primec::Expr &, const primec::ir_lowerer::LocalMap &, int32_t &, size_t &) {
+          return false;
+        },
         [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
           instructions.push_back({primec::IrOpcode::LoadLocal, 11});
           return true;
         },
         [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-        error,
-        &semanticProgram,
-        &semanticIndex);
+        error);
   };
 
   std::vector<primec::IrInstruction> instructions;

@@ -8,7 +8,7 @@
 #include "bindings/IrLowererBindingValueInit.h"
 #include "collections/IrLowererBindingVectorTail.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeText.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -172,9 +172,7 @@ bool lowerStructBinding(const StatementServices &s,
               [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
               [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
                 return s.getReturnInfo(definitionPath, returnInfo);
-              },
-              s.callResolutionAdapters.semanticProgram,
-              &s.callResolutionAdapters.semanticProductTargets.semanticIndex);
+              });
         },
         [&](int32_t destBase, int32_t srcPtrLocal, int32_t slotCount) {
           return s.emitStructCopySlots(destBase, srcPtrLocal, slotCount);
@@ -221,9 +219,7 @@ bool lowerStructBinding(const StatementServices &s,
       [&](const Expr &callExpr) { return s.resolveDefinitionCall(callExpr); },
       [&](const std::string &definitionPath, ReturnInfo &returnInfo) {
         return s.getReturnInfo(definitionPath, returnInfo);
-      },
-      s.callResolutionAdapters.semanticProgram,
-      &s.callResolutionAdapters.semanticProductTargets.semanticIndex};
+      }};
   return ir_lowerer::lowerStructCopyBindingInit(
       bindingInit, copyServices, layout.totalSlots, baseLocal, s.error);
 }

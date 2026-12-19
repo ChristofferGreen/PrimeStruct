@@ -11,7 +11,7 @@
 #include "flow/IrLowererOnErrorHelpers.h"
 #include "inference/IrLowererReturnInferenceHelpers.h"
 #include "core/IrLowererRuntimeErrorHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "operators/IrLowererSetupMathHelpers.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/ast/Ast.h"
@@ -128,39 +128,10 @@ bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResol
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error);
-bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    std::vector<std::string> &stringTable,
-    IrFunction &function,
-    const Program &program,
-    const SemanticProgram *semanticProgram,
-    const Definition &entryDef,
-    const std::string &entryPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error);
 bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
     const Program &program,
-    const Definition &entryDef,
-    const std::string &entryPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    bool hasMathImport,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    EntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error);
-bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    std::vector<std::string> &stringTable,
-    IrFunction &function,
-    const Program &program,
-    const SemanticProgram *semanticProgram,
     const Definition &entryDef,
     const std::string &entryPath,
     const std::unordered_map<std::string, const Definition *> &defMap,
@@ -185,36 +156,8 @@ bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
     RuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error);
-bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    std::vector<std::string> &stringTable,
-    IrFunction &function,
-    const Program &program,
-    const SemanticProgram *semanticProgram,
-    const Definition &entryDef,
-    bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    bool hasMathImport,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    RuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error);
 bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     const Program &program,
-    const Definition &entryDef,
-    bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases,
-    bool hasMathImport,
-    const std::unordered_set<std::string> &structNames,
-    std::size_t structReserveHint,
-    const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    EntrySetupMathTypeStructAndUninitializedResolutionSetup &out,
-    std::string &error);
-bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
-    const Program &program,
-    const SemanticProgram *semanticProgram,
     const Definition &entryDef,
     bool definitionReturnsVoid,
     const std::unordered_map<std::string, const Definition *> &defMap,

@@ -730,8 +730,7 @@ TEST_CASE("ir lowerer flow helpers use semantic buffer facts before stale locals
             []() { return 0; },
             emitExpr,
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-            error,
-            &semanticTargets) == Result::Error);
+            error) == Result::Error);
   CHECK(error == "buffer_load requires numeric/bool buffer");
   CHECK(instructions.empty());
 
@@ -747,8 +746,7 @@ TEST_CASE("ir lowerer flow helpers use semantic buffer facts before stale locals
             [&]() { return nextTemp++; },
             emitExpr,
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-            error,
-            &semanticTargets) == Result::Emitted);
+            error) == Result::Emitted);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 10);
   CHECK(instructions.back().op == primec::IrOpcode::LoadIndirect);
@@ -769,8 +767,7 @@ TEST_CASE("ir lowerer flow helpers use semantic buffer facts before stale locals
             [&]() { return nextTemp++; },
             emitExpr,
             [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-            error,
-            &semanticTargets) == Result::Emitted);
+            error) == Result::Emitted);
   CHECK(error.empty());
   REQUIRE(instructions.size() == 10);
   CHECK(instructions.back().op == primec::IrOpcode::LoadIndirect);

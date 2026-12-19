@@ -1055,8 +1055,9 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   error.clear();
   hasEntryArgs = false;
   entryArgsName.clear();
-  REQUIRE(primec::ir_lowerer::resolveEntryArgsParameter(
-      entryDef, &semanticProgram, hasEntryArgs, entryArgsName, error));
+  HirCallTargetsScope entryHir(semanticProgram);
+  REQUIRE(
+      primec::ir_lowerer::resolveEntryArgsParameter(entryDef, hasEntryArgs, entryArgsName, error));
   CHECK(hasEntryArgs);
   CHECK(entryArgsName == "semanticArgv");
   CHECK(error.empty());
@@ -1072,8 +1073,9 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   error.clear();
   hasEntryArgs = false;
   entryArgsName.clear();
-  REQUIRE(primec::ir_lowerer::resolveEntryArgsParameter(
-      entryDef, &semanticProgram, hasEntryArgs, entryArgsName, error));
+  entryHir.refresh(semanticProgram);
+  REQUIRE(
+      primec::ir_lowerer::resolveEntryArgsParameter(entryDef, hasEntryArgs, entryArgsName, error));
   CHECK(hasEntryArgs);
   CHECK(entryArgsName == "semanticArgv");
   CHECK(error.empty());
@@ -1082,8 +1084,9 @@ TEST_CASE("ir lowerer count access helpers classify entry args and count calls")
   error.clear();
   hasEntryArgs = false;
   entryArgsName.clear();
-  CHECK_FALSE(primec::ir_lowerer::resolveEntryArgsParameter(
-      entryDef, &incompleteSemanticProgram, hasEntryArgs, entryArgsName, error));
+  entryHir.refresh(incompleteSemanticProgram);
+  CHECK_FALSE(
+      primec::ir_lowerer::resolveEntryArgsParameter(entryDef, hasEntryArgs, entryArgsName, error));
   CHECK(error == "missing semantic-product entry parameter fact: /main");
 
   primec::ir_lowerer::LocalMap locals;

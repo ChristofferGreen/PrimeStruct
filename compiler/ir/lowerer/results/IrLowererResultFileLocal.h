@@ -9,7 +9,6 @@
 #include "calls/IrLowererCallHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -107,10 +106,9 @@ inline bool applySemanticResultValueTypeText(const std::string &valueTypeText, R
   return true;
 }
 
-inline bool applySemanticPublishedResultSumTypeText(const SemanticProgram *semanticProgram,
-                                             const std::string &typeText,
-                                             ResultExprInfo &out) {
-  if (semanticProgram == nullptr) {
+inline bool applySemanticPublishedResultSumTypeText(const std::string &typeText,
+                                                    ResultExprInfo &out) {
+  if (!hasHirPublishedFacts()) {
     return false;
   }
   std::string normalizedType = trimTemplateTypeText(typeText);
@@ -123,7 +121,7 @@ inline bool applySemanticPublishedResultSumTypeText(const SemanticProgram *seman
 
   const SemanticProgramSumVariantMetadata *okVariant = nullptr;
   const SemanticProgramSumVariantMetadata *errorVariant = nullptr;
-  for (const auto &variant : semanticProgram->sumVariantMetadata) {
+  for (const auto &variant : hirSumVariantMetadata()) {
     if (variant.sumPath != normalizedType) {
       continue;
     }
@@ -149,14 +147,13 @@ inline bool applySemanticPublishedResultSumTypeText(const SemanticProgram *seman
 
 inline bool applySemanticResultTypeText(const std::string &typeText,
                                  ResultExprInfo &out,
-                                 const SemanticProgram *semanticProgram = nullptr,
                                  bool allowPointerLikeResultTarget = false) {
   const std::string trimmedType = trimTemplateTypeText(typeText);
   bool resultHasValue = false;
   LocalInfo::ValueKind resultValueKind = LocalInfo::ValueKind::Unknown;
   std::string resultErrorType;
   if (!parseResultTypeName(trimmedType, resultHasValue, resultValueKind, resultErrorType)) {
-    if (applySemanticPublishedResultSumTypeText(semanticProgram, trimmedType, out)) {
+    if (applySemanticPublishedResultSumTypeText(trimmedType, out)) {
       return true;
     }
     if (!allowPointerLikeResultTarget) {
@@ -172,7 +169,7 @@ inline bool applySemanticResultTypeText(const std::string &typeText,
         pointerBase != "Pointer" && pointerBase != "/Pointer") {
       return false;
     }
-    return applySemanticResultTypeText(pointerArgText, out, semanticProgram, false);
+    return applySemanticResultTypeText(pointerArgText, out, false);
   }
   out = ResultExprInfo{};
   out.isResult = true;
@@ -193,12 +190,9 @@ inline bool applySemanticResultTypeText(const std::string &typeText,
   return applySemanticResultValueTypeText(resultArgs.front(), out);
 }
 
-inline std::string resolveSemanticResultFactText(const SemanticProgram &semanticProgram,
-                                          const std::string &text,
-                                          SymbolId textId) {
+inline std::string resolveSemanticResultFactText(const std::string &text, SymbolId textId) {
   if (textId != InvalidSymbolId) {
-    std::string resolvedText = std::string(
-        semanticProgramResolveCallTargetString(semanticProgram, textId));
+    std::string resolvedText = std::string(hirString(textId));
     if (!resolvedText.empty()) {
       return trimTemplateTypeText(resolvedText);
     }
@@ -207,29 +201,16 @@ inline std::string resolveSemanticResultFactText(const SemanticProgram &semantic
 }
 
 inline std::string resolveSemanticQueryResultValueTypeText(
-    const SemanticProgram &semanticProgram,
     const SemanticProgramQueryFact &queryFact) {
   return resolveSemanticResultFactText(
-      semanticProgram,
       queryFact.resultValueType,
       queryFact.resultValueTypeId);
 }
 
-inline std::string resolveSemanticQueryResultErrorTypeText(
-    const SemanticProgram &semanticProgram,
-    const SemanticProgramQueryFact &queryFact) {
-  return resolveSemanticResultFactText(
-      semanticProgram,
-      queryFact.resultErrorType,
-      queryFact.resultErrorTypeId);
-}
-
 inline bool applySemanticQueryFactResultInfo(const Expr &expr,
-                                      const SemanticProgram *semanticProgram,
-                                      const SemanticProductIndex *semanticIndex,
                                       std::string *errorOut,
                                       ResultExprInfo &out) {
-  if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
   const auto *queryFact = findHirQueryFact(expr);
@@ -245,12 +226,11 @@ inline bool applySemanticQueryFactResultInfo(const Expr &expr,
   }
   out.isResult = true;
   out.hasValue = queryFact->resultTypeHasValue;
-  out.errorType = resolveSemanticQueryResultErrorTypeText(*semanticProgram, *queryFact);
+  out.errorType = resolveSemanticQueryResultErrorTypeText(*queryFact);
   if (!out.hasValue) {
     return true;
   }
-  if (!applySemanticResultValueTypeText(
-          resolveSemanticQueryResultValueTypeText(*semanticProgram, *queryFact), out)) {
+  if (!applySemanticResultValueTypeText(resolveSemanticQueryResultValueTypeText(*queryFact), out)) {
     assignSemanticResultError(
         errorOut, "incomplete semantic-product query fact: " + describeSemanticResultCall(expr));
     return false;
@@ -259,14 +239,12 @@ inline bool applySemanticQueryFactResultInfo(const Expr &expr,
 }
 
 inline bool resolveSemanticQueryResultInfoWithPresence(const Expr &expr,
-                                                const SemanticProgram *semanticProgram,
-                                                const SemanticProductIndex *semanticIndex,
                                                 std::string *errorOut,
                                                 ResultExprInfo &out,
                                                 bool &hasSemanticQueryOut,
                                                 bool allowPointerLikeResultTarget = false) {
   hasSemanticQueryOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
   const auto *queryFact = findHirQueryFact(expr);
@@ -279,16 +257,14 @@ inline bool resolveSemanticQueryResultInfoWithPresence(const Expr &expr,
   hasSemanticQueryOut = true;
   if (!queryFact->hasResultType) {
     if (allowPointerLikeResultTarget) {
-      const std::string bindingTypeText = resolveSemanticResultFactText(
-          *semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
-      if (!bindingTypeText.empty() &&
-          applySemanticResultTypeText(bindingTypeText, out, semanticProgram, true)) {
+      const std::string bindingTypeText =
+          resolveSemanticResultFactText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      if (!bindingTypeText.empty() && applySemanticResultTypeText(bindingTypeText, out, true)) {
         return true;
       }
-      const std::string queryTypeText = resolveSemanticResultFactText(
-          *semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
-      if (!queryTypeText.empty() &&
-          applySemanticResultTypeText(queryTypeText, out, semanticProgram, true)) {
+      const std::string queryTypeText =
+          resolveSemanticResultFactText(queryFact->queryTypeText, queryFact->queryTypeTextId);
+      if (!queryTypeText.empty() && applySemanticResultTypeText(queryTypeText, out, true)) {
         return true;
       }
     }
@@ -296,12 +272,11 @@ inline bool resolveSemanticQueryResultInfoWithPresence(const Expr &expr,
   }
   out.isResult = true;
   out.hasValue = queryFact->resultTypeHasValue;
-  out.errorType = resolveSemanticQueryResultErrorTypeText(*semanticProgram, *queryFact);
+  out.errorType = resolveSemanticQueryResultErrorTypeText(*queryFact);
   if (!out.hasValue) {
     return true;
   }
-  if (!applySemanticResultValueTypeText(
-          resolveSemanticQueryResultValueTypeText(*semanticProgram, *queryFact), out)) {
+  if (!applySemanticResultValueTypeText(resolveSemanticQueryResultValueTypeText(*queryFact), out)) {
     assignSemanticResultError(
         errorOut, "incomplete semantic-product query fact: " + describeSemanticResultCall(expr));
     return false;
@@ -310,48 +285,40 @@ inline bool resolveSemanticQueryResultInfoWithPresence(const Expr &expr,
 }
 
 inline bool resolveSemanticBindingResultInfoWithPresence(const Expr &expr,
-                                                  const SemanticProgram *semanticProgram,
-                                                  const SemanticProductIndex *semanticIndex,
                                                   ResultExprInfo &out,
                                                   bool &hasSemanticBindingOut,
                                                   bool allowPointerLikeResultTarget = false) {
   hasSemanticBindingOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || expr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
   if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
                                 findHirLocalAutoTypeText(expr, factTypeText)) {
     hasSemanticBindingOut = true;
-    return applySemanticResultTypeText(
-        factTypeText, out, semanticProgram, allowPointerLikeResultTarget);
+    return applySemanticResultTypeText(factTypeText, out, allowPointerLikeResultTarget);
   }
   return false;
 }
 
 inline bool needsSemanticQueryResultValueMetadata(const Expr &expr,
-                                           const SemanticProgram *semanticProgram,
-                                           const SemanticProductIndex *semanticIndex,
                                            const ResultExprInfo &out) {
-  return semanticProgram != nullptr && semanticIndex != nullptr && expr.semanticNodeId != 0 &&
+  return hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0 &&
          out.valueKind == LocalInfo::ValueKind::Unknown &&
          out.valueCollectionKind == LocalInfo::Kind::Value &&
-         out.valueMapKeyKind == LocalInfo::ValueKind::Unknown &&
-         out.valueStructType.empty() &&
+         out.valueMapKeyKind == LocalInfo::ValueKind::Unknown && out.valueStructType.empty() &&
          !out.valueIsFileHandle;
 }
 
-inline bool validateInternedSemanticTextMetadata(const SemanticProgram &semanticProgram,
-                                          SymbolId textId,
-                                          std::string_view expectedText,
-                                          std::string_view factLabel,
-                                          std::string_view fieldLabel,
-                                          const std::string &displayName,
-                                          std::string &error) {
+inline bool validateInternedSemanticTextMetadata(SymbolId textId,
+                                                 std::string_view expectedText,
+                                                 std::string_view factLabel,
+                                                 std::string_view fieldLabel,
+                                                 const std::string &displayName,
+                                                 std::string &error) {
   if (textId == InvalidSymbolId) {
     return true;
   }
-  const std::string_view resolvedText =
-      semanticProgramResolveCallTargetString(semanticProgram, textId);
+  const std::string_view resolvedText = hirString(textId);
   if (resolvedText.empty()) {
     error = "missing semantic-product " + std::string(factLabel) + " " +
             std::string(fieldLabel) + " id: " + displayName;
@@ -393,29 +360,6 @@ inline bool isInternalSoaStorageQueryTargetMatch(std::string_view queryCallName,
           queryCallName == "set_field_capacity") &&
          queryResolvedPath.rfind(internalSoaStoragePrefix, 0) == 0 &&
          publishedTargetPath.rfind(internalSoaStoragePrefix, 0) == 0;
-}
-
-std::vector<const SemanticProgramReturnFact *>
-publishedReturnFactsByDefinitionMap(const SemanticProgram &semanticProgram) {
-  std::vector<std::size_t> factIndices;
-  factIndices.reserve(
-      semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId.size());
-  for (const auto &[definitionSemanticId, factIndex] :
-       semanticProgram.publishedRoutingLookups.returnFactIndicesByDefinitionId) {
-    (void)definitionSemanticId;
-    if (factIndex < semanticProgram.returnFacts.size()) {
-      factIndices.push_back(factIndex);
-    }
-  }
-  std::sort(factIndices.begin(), factIndices.end());
-  factIndices.erase(std::unique(factIndices.begin(), factIndices.end()), factIndices.end());
-
-  std::vector<const SemanticProgramReturnFact *> facts;
-  facts.reserve(factIndices.size());
-  for (const std::size_t factIndex : factIndices) {
-    facts.push_back(&semanticProgram.returnFacts[factIndex]);
-  }
-  return facts;
 }
 
 } // namespace result_helpers_file_local

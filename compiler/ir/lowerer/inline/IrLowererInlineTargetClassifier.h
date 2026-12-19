@@ -31,11 +31,7 @@ bool isInternalSoaMetadataHelperPath(std::string_view path);
 // specialization, query, binding and local auto facts, in that order), with the lowering locals as the fallback.
 class InlineTargetClassifier {
 public:
-  InlineTargetClassifier(const LocalMap &localsInIn,
-                         const SemanticProgram *semanticProgramIn,
-                         const SemanticProductIndex *semanticIndexPtrIn)
-      : localsIn(localsInIn), semanticProgram(semanticProgramIn),
-        semanticIndexPtr(semanticIndexPtrIn) {
+  InlineTargetClassifier(const LocalMap &localsInIn) : localsIn(localsInIn) {
   }
 
   std::string resolveInlineSemanticTypeText(SymbolId typeTextId, const std::string &typeText);
@@ -62,8 +58,6 @@ public:
 
 private:
   const LocalMap &localsIn;
-  const SemanticProgram *semanticProgram;
-  const SemanticProductIndex *semanticIndexPtr;
 };
 
 } // namespace primec::ir_lowerer

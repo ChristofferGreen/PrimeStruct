@@ -1,6 +1,5 @@
 #include "core/IrLowererHirFacts.h"
 #include "flow/IrLowererTryResultEmitter.h"
-#include "core/IrLowererSemanticProductCoverage.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "access/IrLowererCountAccessClassifiers.h"
@@ -440,15 +439,13 @@ public:
       }
       break;
     }
-    const auto &semanticTargets = callResolutionAdapters.semanticProductTargets;
-    if (semanticTargets.hasSemanticProduct) {
+    if (hasHirPublishedFacts()) {
       const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(definitionPath);
       if (returnFact != nullptr) {
         auto resolveSemanticReturnSum = [&](const std::string &typeText,
                                             SymbolId typeTextId) -> const Definition * {
           return sumHelpers.resolveSumDefinitionForTypeText(
-              resolveSemanticProductTypeText(semanticTargets.semanticProgram, typeText, typeTextId),
-              defIt->second->namespacePrefix);
+              resolveHirTypeText(typeText, typeTextId), defIt->second->namespacePrefix);
         };
         if (const Definition *returnSumDef =
                 resolveSemanticReturnSum(returnFact->structPath, returnFact->structPathId);

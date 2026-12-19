@@ -10,7 +10,6 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -25,10 +24,8 @@ StatementsExprContext::StatementsExprContext(LowerSetupStageState &setupStageIn,
                                              LowerReturnEmitStageState &stateOutIn,
                                              const CallResolutionAdapters &callResolutionAdaptersIn,
                                              std::string &errorIn)
-    : callResolutionAdapters(callResolutionAdaptersIn), error(errorIn),
-      function(setupStageIn.function), semanticProgram(callResolutionAdaptersIn.semanticProgram),
-      defMap(setupStageIn.defMap), emitExpr(stateOutIn.emitExpr),
-      allocTempLocal(stateOutIn.allocTempLocal),
+    : error(errorIn), function(setupStageIn.function), defMap(setupStageIn.defMap),
+      emitExpr(stateOutIn.emitExpr), allocTempLocal(stateOutIn.allocTempLocal),
       inferStructExprPath(setupStageIn.setupLocalsOrchestration.uninitializedResolutionAdapters
                               .inferStructExprPath),
       resolveExprPath(callResolutionAdaptersIn.resolveExprPath),
@@ -272,7 +269,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
 
         bool StatementsExprContext::hasSemanticKeyValueHelperDefinition(std::string_view helperName) {
               const auto *metadata = keyValueHelperMetadata();
-              if (semanticProgram == nullptr || metadata == nullptr) {
+              if (!hasHirPublishedFacts() || metadata == nullptr) {
                 return false;
               }
               const std::string helperPath =
@@ -292,14 +289,11 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
                                                              helperPath);
                     });
               };
-              if (importsHelper(semanticProgram->sourceImports) ||
-                  importsHelper(semanticProgram->imports)) {
+              if (importsHelper(hirImportTexts(true)) || importsHelper(hirImportTexts(false))) {
                 return true;
               }
               return std::any_of(
-                  semanticProgram->definitions.begin(),
-                  semanticProgram->definitions.end(),
-                  [&](const auto &definition) {
+                  hirDefinitions().begin(), hirDefinitions().end(), [&](const auto &definition) {
                     return definition.fullPath == helperPath ||
                            definition.fullPath.rfind(helperPath + "__", 0) == 0;
                   });
@@ -318,9 +312,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
                        ? canonicalPath
                        : canonicalPath.substr(slash + 1);
           };
-          if (semanticProgram == nullptr ||
-              callResolutionAdapters.semanticProductTargets.semanticIndex
-                  .collectionSpecializationsByExpr.empty()) {
+          if (!hasHirPublishedFacts() || hirCollectionSpecializations().empty()) {
             if (receiverExpr.kind() == Expr::Kind::Name) {
               auto localIt = localsIn.find(receiverExpr.name());
               if (localIt != localsIn.end() &&
@@ -333,8 +325,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
           const auto *collectionFact = ir_lowerer::findHirCollectionSpecialization(receiverExpr);
           if (collectionFact == nullptr && receiverExpr.sourceLine != 0 &&
               receiverExpr.sourceColumn != 0) {
-            for (const auto &candidate :
-                 semanticProgram->collectionSpecializations) {
+            for (const auto &candidate : hirCollectionSpecializations()) {
               if (candidate.sourceLine == receiverExpr.sourceLine &&
                   candidate.sourceColumn == receiverExpr.sourceColumn) {
                 collectionFact = &candidate;
@@ -353,9 +344,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
             return std::string{};
           }
           if (collectionFact->collectionFamilyId != InvalidSymbolId) {
-            return trimTemplateTypeText(std::string(
-                semanticProgramResolveCallTargetString(
-                    *semanticProgram, collectionFact->collectionFamilyId)));
+            return trimTemplateTypeText(std::string(hirString(collectionFact->collectionFamilyId)));
           }
           return trimTemplateTypeText(collectionFact->collectionFamily);
         }
@@ -370,9 +359,8 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
             return false;
           }
           auto resolveSemanticText = [&](const std::string &text, SymbolId textId) {
-            if (semanticProgram != nullptr && textId != InvalidSymbolId) {
-              return std::string(
-                  semanticProgramResolveCallTargetString(*semanticProgram, textId));
+            if (hasHirPublishedFacts() && textId != InvalidSymbolId) {
+              return std::string(hirString(textId));
             }
             return text;
           };
@@ -393,11 +381,10 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
 
 
         bool StatementsExprContext::resolveLocalNameKeyValueInfo(const Expr &receiverExpr, CollectionPairTypeInfo &targetInfoOut) {
-          if (semanticProgram == nullptr || receiverExpr.kind() != Expr::Kind::Name) {
+          if (!hasHirPublishedFacts() || receiverExpr.kind() != Expr::Kind::Name) {
             return false;
           }
-          for (const auto &collectionFact :
-               semanticProgram->collectionSpecializations) {
+          for (const auto &collectionFact : hirCollectionSpecializations()) {
             if (collectionFact.name != receiverExpr.name()) {
               continue;
             }
@@ -413,23 +400,21 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
         bool StatementsExprContext::resolveKeyValueInfoFromCallReceiverQuery(const Expr &callExpr,
                 const Expr &receiverExpr,
                 CollectionPairTypeInfo &targetInfoOut) {
-          if (semanticProgram == nullptr || receiverExpr.kind() != Expr::Kind::Name ||
+          if (!hasHirPublishedFacts() || receiverExpr.kind() != Expr::Kind::Name ||
               callExpr.sourceLine == 0 || callExpr.sourceColumn == 0) {
             return false;
           }
           auto semanticQueryText =
               [&](const std::string &fallback, SymbolId textId) {
             if (textId != InvalidSymbolId) {
-              std::string resolvedText = std::string(
-                  semanticProgramResolveCallTargetString(
-                      *semanticProgram, textId));
+              std::string resolvedText = std::string(hirString(textId));
               if (!resolvedText.empty()) {
                 return trimTemplateTypeText(resolvedText);
               }
             }
             return trimTemplateTypeText(fallback);
           };
-          for (const auto &queryFact : semanticProgram->queryFacts) {
+          for (const auto &queryFact : hirQueryFacts()) {
             if (queryFact.sourceLine != callExpr.sourceLine ||
                 queryFact.sourceColumn != callExpr.sourceColumn) {
               continue;
@@ -461,13 +446,7 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
 
 
         ir_lowerer::CollectionPairTypeInfo StatementsExprContext::resolveKeyValueAccessReceiverInfo(const Expr &callExpr, const Expr &receiverExpr, const LocalMap &localsIn) {
-          auto resolvedInfo =
-              ir_lowerer::resolveCollectionPairTypeInfo(
-                  receiverExpr,
-                  localsIn,
-                  {},
-                  semanticProgram,
-                  &callResolutionAdapters.semanticProductTargets.semanticIndex);
+          auto resolvedInfo = ir_lowerer::resolveCollectionPairTypeInfo(receiverExpr, localsIn, {});
           if (!resolvedInfo.isKeyValueTarget) {
             resolveLocalNameKeyValueInfo(receiverExpr, resolvedInfo);
           }
@@ -677,18 +656,16 @@ std::string StatementsExprContext::experimentalCollectionMemberPath(
 
 
         std::string StatementsExprContext::resolveSemanticCallTargetPath(const Expr &callExpr) {
-          if (semanticProgram == nullptr || callExpr.sourceLine == 0 ||
-              callExpr.sourceColumn == 0) {
+          if (!hasHirPublishedFacts() || callExpr.sourceLine == 0 || callExpr.sourceColumn == 0) {
             return std::string{};
           }
-          for (const auto &queryFact : semanticProgram->queryFacts) {
+          for (const auto &queryFact : hirQueryFacts()) {
             if (queryFact.sourceLine != callExpr.sourceLine ||
                 queryFact.sourceColumn != callExpr.sourceColumn ||
                 queryFact.resolvedPathId == InvalidSymbolId) {
               continue;
             }
-            return std::string(semanticProgramResolveCallTargetString(
-                *semanticProgram, queryFact.resolvedPathId));
+            return std::string(hirString(queryFact.resolvedPathId));
           }
           return std::string{};
         }

@@ -8,7 +8,6 @@
 #include "core/IrLowererHelpers.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -61,17 +60,13 @@ inline bool isDispatchSetupResultTypeMethodCall(const Expr &expr) {
          (expr.name() == "ok" || expr.name() == "error" || expr.name() == "why");
 }
 
-inline bool hasSemanticProductDispatchResultMethodFactContext(const Expr &expr,
-                                                       const SemanticProgram *semanticProgram,
-                                                       const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram != nullptr && semanticIndex != nullptr && expr.semanticNodeId != 0) {
+inline bool hasSemanticProductDispatchResultMethodFactContext(const Expr &expr) {
+  if (hasHirPublishedFacts() && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
     return true;
   }
-  return semanticProgram != nullptr && semanticIndex != nullptr && expr.name() == "ok" &&
+  return hasHirPublishedFacts() && hasHirPublishedFacts() && expr.name() == "ok" &&
          expr.args().size() > 1 && expr.args()[1].semanticNodeId != 0;
 }
-
-
 
 inline const StdlibSurfaceMetadata *keyValueHelperSurfaceMetadataForDispatchSetup() {
   return keyValueHelperSurfaceMetadata();
@@ -117,28 +112,25 @@ inline bool inferDispatchSetupKeyValueKindsFromTypeText(const std::string &typeT
 
 inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const Expr &receiver,
                                                     bool containsResult,
-                                                    const SemanticProgram *semanticProgram,
-                                                    const SemanticProductIndex *semanticIndex,
                                                     LocalInfo::ValueKind &kindOut,
                                                     bool &hasSemanticReceiverOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   hasSemanticReceiverOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr ||
-      receiver.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || receiver.semanticNodeId == 0) {
     return false;
   }
   if (const auto *collectionFact = findHirCollectionSpecialization(receiver)) {
     hasSemanticReceiverOut = true;
     const std::string familyText = resolveInferenceSemanticFactTypeText(
-        *semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
+        collectionFact->collectionFamily, collectionFact->collectionFamilyId);
     if (!isDispatchSetupKeyValueFamilyText(familyText)) {
       return false;
     }
     const LocalInfo::ValueKind keyKind = valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-        *semanticProgram, collectionFact->keyTypeText, collectionFact->keyTypeTextId));
+        collectionFact->keyTypeText, collectionFact->keyTypeTextId));
     const LocalInfo::ValueKind valueKind =
         valueKindFromTypeName(resolveInferenceSemanticFactTypeText(
-            *semanticProgram, collectionFact->valueTypeText, collectionFact->valueTypeTextId));
+            collectionFact->valueTypeText, collectionFact->valueTypeTextId));
     if (keyKind == LocalInfo::ValueKind::Unknown ||
         valueKind == LocalInfo::ValueKind::Unknown) {
       return false;
@@ -147,8 +139,7 @@ inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const Expr &receiver,
     return true;
   }
   std::string receiverType;
-  if (!resolveInferenceSemanticReceiverTypeText(
-          receiver, semanticProgram, semanticIndex, receiverType)) {
+  if (!resolveInferenceSemanticReceiverTypeText(receiver, receiverType)) {
     return false;
   }
   hasSemanticReceiverOut = true;
@@ -163,11 +154,10 @@ inline bool inferDispatchSetupSemanticKeyValueReceiverKind(const Expr &receiver,
 
 
 inline bool inferDispatchSetupSemanticBindingFactKind(const Expr &expr,
-                                               const SemanticProgram *semanticProgram,
                                                LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   std::string bindingTypeText;
-  if (!findInferenceSemanticBindingTypeText(expr, semanticProgram, bindingTypeText)) {
+  if (!findInferenceSemanticBindingTypeText(expr, bindingTypeText)) {
     return false;
   }
   kindOut = valueKindFromTypeName(bindingTypeText);
@@ -175,15 +165,13 @@ inline bool inferDispatchSetupSemanticBindingFactKind(const Expr &expr,
 }
 
 inline bool inferDispatchSetupSemanticNameKind(const Expr &expr,
-                                        const SemanticProgram *semanticProgram,
-                                        const SemanticProductIndex *semanticIndex,
                                         LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (expr.kind() != Expr::Kind::Name) {
     return false;
   }
   std::string typeText;
-  if (!resolveInferenceSemanticReceiverTypeText(expr, semanticProgram, semanticIndex, typeText)) {
+  if (!resolveInferenceSemanticReceiverTypeText(expr, typeText)) {
     return false;
   }
   kindOut = inferDispatchSetupNameValueKindFromTypeText(typeText);

@@ -1,3 +1,5 @@
+#include "primec/ir/IrPreparation.h"
+#include "tests/support/HirForLowering.h"
 #include "third_party/doctest.h"
 
 #include "test_ir_pipeline_backends_registry_shared.h"
@@ -377,16 +379,15 @@ main() {
   CHECK(output.semanticProgram.callTargetStringTable.size() == stringCountBefore);
 }
 
-TEST_CASE("ir lowerer requires semantic product before lowering") {
+TEST_CASE("ir preparation requires semantic product") {
   primec::Program program;
-  primec::IrLowerer lowerer;
-  primec::IrModule module;
-  primec::DiagnosticSinkReport diagnosticInfo;
-  std::string error;
+  primec::Options options;
+  primec::IrModule ir;
+  primec::IrPreparationFailure failure;
 
-  CHECK_FALSE(lowerer.lower(program, nullptr, "/main", {}, {}, module, error, &diagnosticInfo));
-  CHECK(error == "semantic product is required for IR lowering");
-  CHECK(diagnosticInfo.message == error);
+  CHECK_FALSE(primec::prepareIrModule(
+      program, nullptr, options, primec::IrValidationTarget::Native, ir, failure));
+  CHECK(failure.message == "semantic product is required for IR preparation");
 }
 
 TEST_CASE("ir lowerer rejects semantic-product contract version mismatch") {
@@ -400,12 +401,12 @@ TEST_CASE("ir lowerer rejects semantic-product contract version mismatch") {
   semanticProgram.contractVersion =
       primec::SemanticProductContractVersionCurrent + 1;
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "semantic-product contract version mismatch: expected 3, got 4");
   CHECK(diagnosticInfo.message == error);
 }
@@ -423,12 +424,12 @@ TEST_CASE("ir lowerer rejects semantic-product module artifact index overflow") 
   moduleArtifacts.directCallTargetIndices.push_back(0);
   semanticProgram.moduleResolvedArtifacts.push_back(std::move(moduleArtifacts));
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error ==
         "semantic-product contract module index out of range: family routing.direct-call, module /main, index 0");
   CHECK(diagnosticInfo.message == error);
@@ -526,12 +527,12 @@ TEST_CASE("ir lowerer production entry rejects missing semantic-product direct-c
   semanticProgram.publishedRoutingLookups.definitionIndicesByPathId.insert_or_assign(
       calleePathId, 0);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product direct-call "
                  "target: /main -> callee");
   CHECK(diagnosticInfo.message == error);
@@ -713,12 +714,12 @@ TEST_CASE("ir lowerer keeps semantic-product direct-call targets authoritative o
   semanticProgram.publishedRoutingLookups.directCallTargetIdsByExpr.insert_or_assign(
       41, semanticProgram.directCallTargets.back().resolvedPathId);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error.find("native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/"
                    "saturate/convert/pointer/assign/increment/decrement calls in expressions") !=
         std::string::npos);
@@ -935,12 +936,12 @@ TEST_CASE("ir lowerer production entry rejects missing semantic-product method-c
   semanticProgram.entryPath = "/main";
   addVoidCallableSummary(semanticProgram, 4200);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product method-call "
                  "target: /main -> count");
   CHECK(diagnosticInfo.message == error);
@@ -981,12 +982,12 @@ TEST_CASE("ir lowerer rejects missing semantic-product bridge-path choices") {
       52, primec::StdlibSurfaceId::CollectionsManifestSurface0);
   const HirCallTargetsScope hirCallTargets(semanticProgram);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error == "internal compiler error (please report it): missing semantic-product bridge-path "
                  "choice: /main -> count");
   CHECK(diagnosticInfo.message == error);
@@ -1115,12 +1116,12 @@ TEST_CASE("ir lowerer production entry reports native diagnostic without bridge-
       5207, semanticProgram.directCallTargets.front().resolvedPathId);
   const HirCallTargetsScope hirCallTargets(semanticProgram);
 
-  primec::IrLowerer lowerer;
   primec::IrModule module;
   primec::DiagnosticSinkReport diagnosticInfo;
   std::string error;
 
-  CHECK_FALSE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error, &diagnosticInfo));
+  CHECK_FALSE(primec::testing::lowerWithProductValidation(
+      program, semanticProgram, "/main", module, error, &diagnosticInfo));
   CHECK(error.find("native backend only supports arithmetic/comparison/clamp/min/max/abs/sign/"
                    "saturate/convert/pointer/assign/increment/decrement calls in expressions") !=
         std::string::npos);

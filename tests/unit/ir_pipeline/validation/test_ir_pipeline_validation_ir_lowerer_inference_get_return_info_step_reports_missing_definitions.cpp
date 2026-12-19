@@ -36,13 +36,12 @@ TEST_CASE("ir lowerer inference get-return-info step treats sums as type returns
   const primec::ir_lowerer::LowerInferenceReturnInfoSetupInput returnInfoSetupInput = primec::validation_test_support::defaultReturnInfoSetupInput(primec::ir_lowerer::LocalInfo::ValueKind::Unknown);
   primec::SemanticProgram semanticProgram;
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirScope51(semanticProgram);
   const primec::ir_lowerer::LowerInferenceGetReturnInfoStepInput input = {
       .defMap = &defMap,
       .returnInfoCache = &returnInfoCache,
       .returnInferenceStack = &returnInferenceStack,
       .returnInfoSetupInput = &returnInfoSetupInput,
-      .semanticProgram = &semanticProgram,
-      .semanticIndex = &semanticIndex,
   };
 
   primec::ir_lowerer::ReturnInfo outInfo;
@@ -80,13 +79,12 @@ TEST_CASE("ir lowerer inference get-return-info step treats semantic-product sum
       .semanticNodeId = sumDefinition.semanticNodeId,
   });
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
+  const HirCallTargetsScope hirScope52(semanticProgram);
   const primec::ir_lowerer::LowerInferenceGetReturnInfoStepInput input = {
       .defMap = &defMap,
       .returnInfoCache = &returnInfoCache,
       .returnInferenceStack = &returnInferenceStack,
       .returnInfoSetupInput = &returnInfoSetupInput,
-      .semanticProgram = &semanticProgram,
-      .semanticIndex = &semanticIndex,
   };
 
   primec::ir_lowerer::ReturnInfo outInfo;
@@ -408,14 +406,13 @@ TEST_CASE("ir lowerer inference get-return-info step uses semantic-product retur
       .insert_or_assign(91, 0);
   const auto semanticIndex = primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
   HirCallTargetsScope hirCallTargets(semanticProgram);
+  const HirCallTargetsScope hirScope53(semanticProgram);
 
   const primec::ir_lowerer::LowerInferenceGetReturnInfoStepInput input = {
       .defMap = &defMap,
       .returnInfoCache = &returnInfoCache,
       .returnInferenceStack = &returnInferenceStack,
       .returnInfoSetupInput = &returnInfoSetupInput,
-      .semanticProgram = &semanticProgram,
-      .semanticIndex = &semanticIndex,
   };
 
   primec::ir_lowerer::ReturnInfo outInfo;
@@ -491,14 +488,13 @@ TEST_CASE("ir lowerer inference get-return-info setup precomputes semantic-produ
   std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> getReturnInfo;
   std::string inferenceError;
   std::string error;
+  const HirCallTargetsScope hirScope54(semanticProgram);
   CHECK(primec::ir_lowerer::runLowerInferenceGetReturnInfoSetup(
       {
           .program = &program,
           .defMap = &defMap,
           .returnInfoCache = &returnInfoCache,
           .returnInferenceStack = &returnInferenceStack,
-          .semanticProgram = &semanticProgram,
-          .semanticIndex = &semanticIndex,
           .resolveStructTypeName = [](const std::string &typeName, const std::string &, std::string &structPathOut) {
             if (typeName == "Pair") {
               structPathOut = "/pkg/Pair";
@@ -584,14 +580,13 @@ TEST_CASE("ir lowerer inference get-return-info setup requires published callabl
   std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> getReturnInfo;
   std::string inferenceError;
   std::string error;
+  const HirCallTargetsScope hirScope55(semanticProgram);
   CHECK_FALSE(primec::ir_lowerer::runLowerInferenceGetReturnInfoSetup(
       {
           .program = &program,
           .defMap = &defMap,
           .returnInfoCache = &returnInfoCache,
           .returnInferenceStack = &returnInferenceStack,
-          .semanticProgram = &semanticProgram,
-          .semanticIndex = &semanticIndex,
           .resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; },
           .resolveStructArrayInfoFromPath =
               [](const std::string &, primec::ir_lowerer::StructArrayTypeInfo &) { return false; },
@@ -619,7 +614,9 @@ TEST_CASE("ir lowerer inference get-return-info setup requires published callabl
       },
       getReturnInfo,
       error));
-  CHECK(error == "missing semantic-product callable summary path id");
+  // The HIR copies carry the summary by path, so the lowerer reports the missing summary of the path; the path id
+  // diagnostic belongs to the product validation (validateSemanticProductForLowering).
+  CHECK(error == "missing semantic-product callable summary: /pkg/current");
   CHECK(returnInfoCache.empty());
   CHECK_FALSE(static_cast<bool>(getReturnInfo));
 }
@@ -675,6 +672,7 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
   const primec::ir_lowerer::BindingTypeAdapters bindingAdapters =
       primec::ir_lowerer::makeBindingTypeAdapters();
 
+  const primec::ir_lowerer::HirProductSuppression noHirProduct;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::runLowerInferenceSetup(
@@ -1239,8 +1237,6 @@ TEST_CASE(
       .returnInfoCache = &returnInfoCache,
       .returnInferenceStack = &returnInferenceStack,
       .returnInfoSetupInput = &returnInfoSetupInput,
-      .semanticProgram = &semanticProgram,
-      .semanticIndex = &semanticIndex,
   };
 
   primec::ir_lowerer::ReturnInfo outInfo;

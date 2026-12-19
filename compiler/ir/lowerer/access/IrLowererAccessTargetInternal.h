@@ -11,7 +11,6 @@
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -137,12 +136,9 @@ inline std::string forwardedEmptyKeyValueConstructorMemberName() {
   return std::string("map") + std::string("New");
 }
 
-inline std::string resolveAccessSemanticTypeText(const SemanticProgram *semanticProgram,
-                                          const std::string &typeText,
-                                          SymbolId typeTextId) {
-  if (semanticProgram != nullptr && typeTextId != InvalidSymbolId) {
-    const std::string resolvedTypeText =
-        std::string(semanticProgramResolveCallTargetString(*semanticProgram, typeTextId));
+inline std::string resolveAccessSemanticTypeText(const std::string &typeText, SymbolId typeTextId) {
+  if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
+    const std::string resolvedTypeText = std::string(hirString(typeTextId));
     if (!resolvedTypeText.empty()) {
       return trimTemplateTypeText(resolvedTypeText);
     }
@@ -217,12 +213,11 @@ inline bool classifySemanticArrayVectorAccessTypeText(const std::string &typeTex
 
 inline bool classifySemanticKeyValueAccessTypeText(const std::string &typeText,
                                                    CollectionPairTypeInfo &targetInfoOut,
-                                                   const SemanticProgram *semanticProgram = nullptr,
                                                    TypeId typeId = InvalidTypeId) {
   std::string base;
   std::string argText;
   const std::string trimmedText = trimTemplateTypeText(typeText);
-  if (!splitSemanticTypeRef(semanticProgram, typeId, trimmedText, base, argText)) {
+  if (!splitSemanticTypeRef(typeId, trimmedText, base, argText)) {
     return false;
   }
   base = normalizeAccessCollectionFamily(base);
@@ -233,11 +228,8 @@ inline bool classifySemanticKeyValueAccessTypeText(const std::string &typeText,
       return false;
     }
     const std::string wrappedText = trimTemplateTypeText(wrappedArgs.front());
-    if (!splitSemanticTypeRef(semanticProgram,
-                              semanticTypeRefArgId(semanticProgram, typeId, trimmedText, 0),
-                              wrappedText,
-                              base,
-                              argText)) {
+    if (!splitSemanticTypeRef(
+            semanticTypeRefArgId(typeId, trimmedText, 0), wrappedText, base, argText)) {
       return false;
     }
     base = normalizeAccessCollectionFamily(base);
@@ -262,18 +254,15 @@ inline bool classifySemanticKeyValueAccessTypeText(const std::string &typeText,
 
 inline bool resolveSemanticArrayVectorAccessTargetInfo(
     const Expr &targetExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     ArrayVectorAccessTargetInfo &targetInfoOut,
     bool &hasSemanticFactOut) {
   hasSemanticFactOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || targetExpr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return false;
   }
 
   auto tryClassifyType = [&](const std::string &typeText, SymbolId typeTextId) {
-    const std::string resolvedTypeText =
-        resolveAccessSemanticTypeText(semanticProgram, typeText, typeTextId);
+    const std::string resolvedTypeText = resolveAccessSemanticTypeText(typeText, typeTextId);
     return classifySemanticArrayVectorAccessTypeText(resolvedTypeText, targetInfoOut);
   };
 
@@ -281,7 +270,6 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(
       collectionFact != nullptr) {
     hasSemanticFactOut = true;
     const std::string rawFamily = resolveAccessSemanticTypeText(
-        semanticProgram,
         collectionFact->collectionFamily,
         collectionFact->collectionFamilyId);
     const std::string family = normalizeAccessCollectionFamily(rawFamily);
@@ -294,7 +282,7 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(
     targetInfoOut.isVectorTarget = (family == "vector");
     targetInfoOut.isSoaVector = (family == "soa");
     const std::string elementTypeText = resolveAccessSemanticTypeText(
-        semanticProgram, collectionFact->elementTypeText, collectionFact->elementTypeTextId);
+        collectionFact->elementTypeText, collectionFact->elementTypeTextId);
     targetInfoOut.elemKind = valueKindFromTypeName(elementTypeText);
     targetInfoOut.elementTypeText = elementTypeText;
     if (targetInfoOut.isSoaVector) {
@@ -330,20 +318,16 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(
 
 inline bool resolveSemanticCollectionPairTypeInfo(
     const Expr &targetExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     CollectionPairTypeInfo &targetInfoOut,
     bool &hasSemanticFactOut) {
   hasSemanticFactOut = false;
-  if (semanticProgram == nullptr || semanticIndex == nullptr || targetExpr.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return false;
   }
 
   auto tryClassifyType = [&](const std::string &typeText, SymbolId typeTextId, TypeId typeId) {
-    const std::string resolvedTypeText =
-        resolveAccessSemanticTypeText(semanticProgram, typeText, typeTextId);
-    return classifySemanticKeyValueAccessTypeText(
-        resolvedTypeText, targetInfoOut, semanticProgram, typeId);
+    const std::string resolvedTypeText = resolveAccessSemanticTypeText(typeText, typeTextId);
+    return classifySemanticKeyValueAccessTypeText(resolvedTypeText, targetInfoOut, typeId);
   };
 
   if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
@@ -351,7 +335,6 @@ inline bool resolveSemanticCollectionPairTypeInfo(
     hasSemanticFactOut = true;
     const std::string family = normalizeAccessCollectionFamily(
         resolveAccessSemanticTypeText(
-            semanticProgram,
             collectionFact->collectionFamily,
             collectionFact->collectionFamilyId));
     if (family != "map") {
@@ -359,13 +342,13 @@ inline bool resolveSemanticCollectionPairTypeInfo(
     }
     targetInfoOut = {};
     targetInfoOut.isKeyValueTarget = true;
-    targetInfoOut.keyValueKeyKind = valueKindFromTypeName(resolveAccessSemanticTypeText(
-        semanticProgram, collectionFact->keyTypeText, collectionFact->keyTypeTextId));
+    targetInfoOut.keyValueKeyKind = valueKindFromTypeName(
+        resolveAccessSemanticTypeText(collectionFact->keyTypeText, collectionFact->keyTypeTextId));
     targetInfoOut.keyValueValueKind = valueKindFromTypeName(resolveAccessSemanticTypeText(
-        semanticProgram, collectionFact->valueTypeText, collectionFact->valueTypeTextId));
+        collectionFact->valueTypeText, collectionFact->valueTypeTextId));
     targetInfoOut.isWrappedKeyValueTarget = collectionFact->isReference || collectionFact->isPointer;
-    targetInfoOut.structTypeName = resolveAccessSemanticTypeText(
-        semanticProgram, collectionFact->structPath, collectionFact->structPathId);
+    targetInfoOut.structTypeName =
+        resolveAccessSemanticTypeText(collectionFact->structPath, collectionFact->structPathId);
     return true;
   }
   if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
@@ -387,21 +370,18 @@ inline bool resolveSemanticCollectionPairTypeInfo(
   return false;
 }
 
-inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(
-    const Expr &indexExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram == nullptr || semanticIndex == nullptr || indexExpr.semanticNodeId == 0) {
+inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(const Expr &indexExpr) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || indexExpr.semanticNodeId == 0) {
     return LocalInfo::ValueKind::Unknown;
   }
   if (const auto *queryFact = findHirQueryFact(indexExpr); queryFact != nullptr) {
-    LocalInfo::ValueKind kind = valueKindFromTypeName(resolveAccessSemanticTypeText(
-        semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId));
+    LocalInfo::ValueKind kind = valueKindFromTypeName(
+        resolveAccessSemanticTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId));
     if (kind != LocalInfo::ValueKind::Unknown) {
       return kind;
     }
-    kind = valueKindFromTypeName(resolveAccessSemanticTypeText(
-        semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId));
+    kind = valueKindFromTypeName(
+        resolveAccessSemanticTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId));
     if (kind != LocalInfo::ValueKind::Unknown) {
       return kind;
     }

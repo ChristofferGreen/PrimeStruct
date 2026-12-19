@@ -22,9 +22,7 @@ bool inferInlineStructFieldLocalInfo(const InlineStructFieldAdapters &adapters,
                                      errorOut,
                                      adapters.resolveMethodCallDefinition,
                                      adapters.resolveDefinitionCall,
-                                     adapters.getReturnInfo,
-                                     adapters.semanticProgram,
-                                     adapters.semanticIndex);
+                                     adapters.getReturnInfo);
 }
 
 } // namespace primec::ir_lowerer

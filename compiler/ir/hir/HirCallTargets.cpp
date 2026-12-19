@@ -1,6 +1,8 @@
 #include "primec/hir/HirCallTargets.h"
 
 #include <optional>
+#include <string>
+#include <unordered_map>
 #include <string_view>
 
 namespace primec {
@@ -155,6 +157,8 @@ void copyFactsByKey(const std::unordered_map<Key, std::size_t> &indices,
 
 } // namespace
 
+void publishProductTables(HirModule &module, const SemanticProgram &semanticProgram);
+
 void publishFactCopies(HirModule &module, const SemanticProgram &semanticProgram) {
   const auto &lookups = semanticProgram.publishedRoutingLookups;
   HirPublishedFacts &out = module.publishedFacts;
@@ -209,6 +213,35 @@ void publishFactCopies(HirModule &module, const SemanticProgram &semanticProgram
       out.structTypeMetadataIndices.push_back(index);
     }
   }
+  publishProductTables(module, semanticProgram);
+}
+
+void publishProductTables(HirModule &module, const SemanticProgram &semanticProgram) {
+  const auto &lookups = semanticProgram.publishedRoutingLookups;
+  HirPublishedFacts &out = module.publishedFacts;
+  out.strings = semanticProgram.callTargetStringTable;
+  out.typeTable = semanticProgram.typeTable;
+  out.definitions = semanticProgram.definitions;
+  for (std::size_t index = 0; index < out.definitions.size(); ++index) {
+    out.definitionIndexByPath.emplace(out.definitions[index].fullPath, index);
+  }
+  out.sumTypeMetadata = semanticProgram.sumTypeMetadata;
+  for (std::size_t index = 0; index < out.sumTypeMetadata.size(); ++index) {
+    out.sumTypeMetadataIndexByPath.emplace(out.sumTypeMetadata[index].fullPath, index);
+  }
+  out.sumVariantMetadata = semanticProgram.sumVariantMetadata;
+  for (std::size_t index = 0; index < out.sumVariantMetadata.size(); ++index) {
+    const SemanticProgramSumVariantMetadata &entry = out.sumVariantMetadata[index];
+    out.sumVariantMetadataIndexByKey.emplace(entry.sumPath + "\n" + entry.variantName, index);
+  }
+  out.collectionSpecializationList = semanticProgram.collectionSpecializations;
+  out.tryFactList = semanticProgram.tryFacts;
+  out.bindingFactList = semanticProgram.bindingFacts;
+  out.bindingFactIndexByExpr = lookups.bindingFactIndicesByExpr;
+  copyFactsByKey(
+      lookups.localAutoFactIndicesByExpr, semanticProgram.localAutoFacts, out.localAutoFactsByExpr);
+  out.structFieldMetadata = semanticProgram.structFieldMetadata;
+  out.queryFactIndicesBySourcePosition = lookups.queryFactIndicesBySourcePosition;
 }
 
 HirModule makeCallTargetsOnlyHirModule(const SemanticProgram &semanticProgram) {
@@ -216,6 +249,54 @@ HirModule makeCallTargetsOnlyHirModule(const SemanticProgram &semanticProgram) {
   publishBindingTypes(module, semanticProgram);
   publishFactCopies(module, semanticProgram);
   keepUnplacedCallTargets(module, semanticProgram, indexMethodCallTargets(semanticProgram), {});
+  if (!semanticProgram.entryPath.empty()) {
+    module.entryPathId = module.symbols.intern(semanticProgram.entryPath);
+  }
+  std::unordered_map<std::string, std::string> importAliases;
+  for (const auto &[nameId, targetId] :
+       semanticProgram.publishedRoutingLookups.importAliasTargetPathIdsByNameId) {
+    const std::string_view name = semanticProgramResolveCallTargetString(semanticProgram, nameId);
+    const std::string_view target =
+        semanticProgramResolveCallTargetString(semanticProgram, targetId);
+    if (!name.empty() && !target.empty()) {
+      importAliases.insert_or_assign(std::string(name), std::string(target));
+    }
+  }
+  for (const std::string &importPath : semanticProgram.imports) {
+    if (importPath.size() >= 2 && importPath.compare(importPath.size() - 2, 2, "/*") == 0) {
+      continue;
+    }
+    const size_t slash = importPath.find_last_of('/');
+    if (slash == std::string::npos || slash + 1 >= importPath.size()) {
+      continue;
+    }
+    importAliases.try_emplace(importPath.substr(slash + 1), importPath);
+  }
+  for (const auto &[aliasName, targetPath] : importAliases) {
+    module.importAliasTargets.insert_or_assign(module.symbols.intern(aliasName),
+                                               module.symbols.intern(targetPath));
+  }
+  const auto &preflight = semanticProgram.publishedLowererPreflightFacts;
+  module.hasSoftwareNumericType =
+      preflight.hasSoftwareNumericType || preflight.firstSoftwareNumericTypeId != InvalidSymbolId;
+  if (preflight.firstSoftwareNumericTypeId != InvalidSymbolId) {
+    const std::string_view text = semanticProgramResolveCallTargetString(
+        semanticProgram, preflight.firstSoftwareNumericTypeId);
+    if (!text.empty()) {
+      module.firstSoftwareNumericTypeId = module.symbols.intern(text);
+    }
+  }
+  module.hasRuntimeReflectionPath = preflight.hasRuntimeReflectionPath ||
+                                    preflight.firstRuntimeReflectionPathId != InvalidSymbolId ||
+                                    preflight.firstRuntimeReflectionPathIsObjectTable;
+  module.runtimeReflectionUsesObjectTable = preflight.firstRuntimeReflectionPathIsObjectTable;
+  if (preflight.firstRuntimeReflectionPathId != InvalidSymbolId) {
+    const std::string_view text = semanticProgramResolveCallTargetString(
+        semanticProgram, preflight.firstRuntimeReflectionPathId);
+    if (!text.empty()) {
+      module.firstRuntimeReflectionPathId = module.symbols.intern(text);
+    }
+  }
   return module;
 }
 

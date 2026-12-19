@@ -9,7 +9,6 @@
 #include "core/IrLowererSharedTypes.h"
 #include "core/IrLowererHelpers.h"
 #include "access/IrLowererIndexKindHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -37,18 +36,13 @@ int32_t vectorElementSlotCountFromTypeText(const std::string &elementTypeText, c
 }
 using namespace access_target_internal;
 
-SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(
-    const Expr &targetExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram == nullptr || semanticIndex == nullptr || targetExpr.semanticNodeId == 0) {
+SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(const Expr &targetExpr) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || targetExpr.semanticNodeId == 0) {
     return SemanticStringAccessTargetKind::Unknown;
   }
 
-  auto classifyTypeText = [&](const std::string &typeText,
-                              SymbolId typeTextId) {
-    const std::string resolvedTypeText =
-        resolveAccessSemanticTypeText(semanticProgram, typeText, typeTextId);
+  auto classifyTypeText = [&](const std::string &typeText, SymbolId typeTextId) {
+    const std::string resolvedTypeText = resolveAccessSemanticTypeText(typeText, typeTextId);
     if (resolvedTypeText.empty()) {
       return SemanticStringAccessTargetKind::Unknown;
     }
@@ -60,7 +54,7 @@ SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(
   if (const auto *collectionFact = findHirCollectionSpecialization(targetExpr);
       collectionFact != nullptr) {
     const std::string collectionFamily = resolveAccessSemanticTypeText(
-        semanticProgram, collectionFact->collectionFamily, collectionFact->collectionFamilyId);
+        collectionFact->collectionFamily, collectionFact->collectionFamilyId);
     if (collectionFamily == "string") {
       return SemanticStringAccessTargetKind::String;
     }
@@ -84,9 +78,7 @@ SemanticStringAccessTargetKind classifyAccessTargetSemanticStringKind(
 CollectionPairTypeInfo resolveCollectionPairTypeInfo(
     const Expr &target,
     const LocalMap &localsIn,
-    const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo) {
   CollectionPairTypeInfo info;
   const auto peelLocationWrappers = [&](const Expr &expr) {
     const Expr *current = &expr;
@@ -202,8 +194,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   }
 
   bool hasSemanticTargetFact = false;
-  if (resolveSemanticCollectionPairTypeInfo(
-          target, semanticProgram, semanticIndex, info, hasSemanticTargetFact)) {
+  if (resolveSemanticCollectionPairTypeInfo(target, info, hasSemanticTargetFact)) {
     return info;
   }
   if (hasSemanticTargetFact) {
@@ -291,16 +282,8 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(
   return info;
 }
 
-CollectionPairTypeInfo resolveCollectionPairTypeInfo(
-    const Expr &target,
-    const LocalMap &localsIn,
-    const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo) {
-  return resolveCollectionPairTypeInfo(
-      target, localsIn, resolveCallCollectionPairTypeInfo, nullptr, nullptr);
-}
-
 CollectionPairTypeInfo resolveCollectionPairTypeInfo(const Expr &target, const LocalMap &localsIn) {
-  return resolveCollectionPairTypeInfo(target, localsIn, {}, nullptr, nullptr);
+  return resolveCollectionPairTypeInfo(target, localsIn, {});
 }
 
 bool inferForwardedCollectionPairTypeInfo(
@@ -328,8 +311,7 @@ bool inferForwardedCollectionPairTypeInfo(
   }
 
   CollectionPairTypeInfo forwardedInfo =
-      resolveCollectionPairTypeInfo(
-          *forwardedArg, localsIn, resolveCallCollectionPairTypeInfo, nullptr, nullptr);
+      resolveCollectionPairTypeInfo(*forwardedArg, localsIn, resolveCallCollectionPairTypeInfo);
   if (!forwardedInfo.isKeyValueTarget) {
     return false;
   }
@@ -356,14 +338,12 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
     const LocalMap &localsIn,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
     const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    std::string &error) {
   if (targetExpr.kind() == Expr::Kind::StringLiteral) {
     return NonLiteralStringAccessTargetResult::Stop;
   }
   const SemanticStringAccessTargetKind semanticTargetKind =
-      classifyAccessTargetSemanticStringKind(targetExpr, semanticProgram, semanticIndex);
+      classifyAccessTargetSemanticStringKind(targetExpr);
   if (semanticTargetKind == SemanticStringAccessTargetKind::NonString) {
     return NonLiteralStringAccessTargetResult::Continue;
   }
@@ -394,26 +374,14 @@ NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
   return NonLiteralStringAccessTargetResult::Continue;
 }
 
-NonLiteralStringAccessTargetResult validateNonLiteralStringAccessTarget(
-    const Expr &targetExpr,
-    const LocalMap &localsIn,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    const std::function<bool(const Expr &, const LocalMap &)> &isEntryArgsName,
-    std::string &error) {
-  return validateNonLiteralStringAccessTarget(
-      targetExpr, localsIn, inferExprKind, isEntryArgsName, error, nullptr, nullptr);
-}
-
 bool resolveValidatedAccessIndexKind(
     const Expr &indexExpr,
     const LocalMap &localsIn,
     const std::string &accessName,
     const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
     LocalInfo::ValueKind &indexKindOut,
-    std::string &error,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  indexKindOut = normalizeIndexKind(resolveAccessIndexSemanticKind(indexExpr, semanticProgram, semanticIndex));
+    std::string &error) {
+  indexKindOut = normalizeIndexKind(resolveAccessIndexSemanticKind(indexExpr));
   if (indexKindOut == LocalInfo::ValueKind::Unknown) {
     indexKindOut = normalizeIndexKind(inferExprKind(indexExpr, localsIn));
   }
@@ -424,29 +392,15 @@ bool resolveValidatedAccessIndexKind(
   return true;
 }
 
-bool resolveValidatedAccessIndexKind(
-    const Expr &indexExpr,
-    const LocalMap &localsIn,
-    const std::string &accessName,
-    const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind,
-    LocalInfo::ValueKind &indexKindOut,
-    std::string &error) {
-  return resolveValidatedAccessIndexKind(
-      indexExpr, localsIn, accessName, inferExprKind, indexKindOut, error, nullptr, nullptr);
-}
-
-bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr,
-                                        const LocalMap &localsIn,
-                                        const SemanticProgram *semanticProgram,
-                                        const SemanticProductIndex *semanticIndex) {
+bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr, const LocalMap &localsIn) {
   std::string accessName;
   if (accessExpr.kind() != Expr::Kind::Call || accessExpr.args().size() != 2 ||
       !getBuiltinArrayAccessName(accessExpr, accessName) ||
       (accessName != "at" && accessName != "at_unsafe")) {
     return false;
   }
-  const ArrayVectorAccessTargetInfo receiverInfo = resolveArrayVectorAccessTargetInfo(
-      accessExpr.args().front(), localsIn, {}, semanticProgram, semanticIndex);
+  const ArrayVectorAccessTargetInfo receiverInfo =
+      resolveArrayVectorAccessTargetInfo(accessExpr.args().front(), localsIn, {});
   std::string elementBase;
   std::string elementArg;
   return receiverInfo.isVectorTarget && !receiverInfo.isSoaVector &&
@@ -459,9 +413,7 @@ bool isNestedBuiltinVectorElementAccess(const Expr &accessExpr,
 ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     const Expr &target,
     const LocalMap &localsIn,
-    const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+    const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo) {
   ArrayVectorAccessTargetInfo info;
   const auto elementSlotCountForLocal = [](const LocalInfo &localInfo) {
     if (localInfo.isArgsPack) {
@@ -583,10 +535,8 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
   }
 
   bool hasSemanticTargetFact = false;
-  if (resolveSemanticArrayVectorAccessTargetInfo(
-          target, semanticProgram, semanticIndex, info, hasSemanticTargetFact) &&
-      (info.elemKind != LocalInfo::ValueKind::Unknown ||
-       !info.structTypeName.empty())) {
+  if (resolveSemanticArrayVectorAccessTargetInfo(target, info, hasSemanticTargetFact) &&
+      (info.elemKind != LocalInfo::ValueKind::Unknown || !info.structTypeName.empty())) {
     if (target.kind() == Expr::Kind::Name && info.isVectorTarget &&
         info.elemKind == LocalInfo::ValueKind::Unknown) {
       if (auto it = localsIn.find(target.name());
@@ -930,16 +880,8 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
 }
 
 ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
-    const Expr &target,
-    const LocalMap &localsIn,
-    const ResolveCallArrayVectorAccessTargetInfoFn &resolveCallArrayVectorAccessTargetInfo) {
-  return resolveArrayVectorAccessTargetInfo(
-      target, localsIn, resolveCallArrayVectorAccessTargetInfo, nullptr, nullptr);
-}
-
-ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
     const Expr &target, const LocalMap &localsIn) {
-  return resolveArrayVectorAccessTargetInfo(target, localsIn, {}, nullptr, nullptr);
+  return resolveArrayVectorAccessTargetInfo(target, localsIn, {});
 }
 
 } // namespace primec::ir_lowerer

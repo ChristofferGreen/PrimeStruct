@@ -541,7 +541,6 @@ TEST_CASE("ir lowerer result helpers try emit Result.error method calls") {
         return allocCounter == 1 ? 13 : 17;
       },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      nullptr,
       error);
   CHECK(emitted == EmitResult::Emitted);
   CHECK(error.empty());
@@ -581,7 +580,6 @@ TEST_CASE("ir lowerer result helpers try emit Result.error method calls") {
       [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return true; },
       [&]() { return 0; },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      nullptr,
       error);
   CHECK(badCall == EmitResult::Error);
   CHECK(error == "Result.error requires exactly one argument");
@@ -671,7 +669,6 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
         return 17;
       },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      &semanticTargets,
       error);
   CHECK(emitted == EmitResult::Emitted);
   CHECK(error.empty());
@@ -720,7 +717,6 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
         return 0;
       },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
-      &staleSemanticTargets,
       error);
   CHECK(staleResult == EmitResult::Error);
   CHECK(error == "stale semantic-product Result.error source query metadata: loadStatus");
@@ -745,7 +741,6 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
       },
       []() { return 0; },
       [](primec::IrOpcode, uint64_t) {},
-      &missingSemanticTargets,
       error);
   CHECK(missingResult == EmitResult::Error);
   CHECK(error == "missing semantic-product Result.error source query fact: loadStatus");

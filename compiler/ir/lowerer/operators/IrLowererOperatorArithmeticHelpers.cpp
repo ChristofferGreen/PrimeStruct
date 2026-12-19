@@ -3,10 +3,8 @@
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorArithmeticHelpers.h"
 
-#include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <functional>
@@ -72,26 +70,21 @@ bool isSemanticPointerOperandTypeText(const std::string &typeText) {
 }
 
 bool classifySemanticPointerOperand(const Expr &expr,
-                                    const SemanticProductTargetAdapter *semanticProductTargets,
                                     bool &isPointerOut) {
   isPointerOut = false;
-  if (expr.kind() != Expr::Kind::Name || semanticProductTargets == nullptr ||
-      !semanticProductTargets->hasSemanticProduct ||
-      semanticProductTargets->semanticProgram == nullptr || expr.semanticNodeId == 0) {
+  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || !hasHirPublishedFacts() ||
+      !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
-  const SemanticProgram *semanticProgram = semanticProductTargets->semanticProgram;
   if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
                                 findHirLocalAutoTypeText(expr, factTypeText)) {
     isPointerOut = isSemanticPointerOperandTypeText(factTypeText);
     return true;
   }
   if (const auto *queryFact = findHirQueryFact(expr)) {
-    std::string typeText = resolveSemanticProductTypeText(
-        semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+    std::string typeText = resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeText.empty()) {
-      typeText = resolveSemanticProductTypeText(
-          semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      typeText = resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
     }
     isPointerOut = isSemanticPointerOperandTypeText(typeText);
     return true;
@@ -357,15 +350,15 @@ OperatorArithmeticEmitResult emitBitwiseOperatorExpr(const std::string &builtin,
 
 } // namespace
 
-OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
-                                                        const LocalMap &localsIn,
-                                                        const ExprLocalsPredicateFn &emitExpr,
-                                                        const ExprLocalsValueKindFn &inferExprKind,
-                                                        const InferStructExprPathWithLocalsFn &inferStructExprPath,
-                                                        const CombineNumericKindsFn &combineNumericKinds,
-                                                        const EmitInstructionFn &emitInstruction,
-                                                        std::string &error,
-                                                        const SemanticProductTargetAdapter *semanticProductTargets) {
+OperatorArithmeticEmitResult
+emitArithmeticOperatorExpr(const Expr &expr,
+                           const LocalMap &localsIn,
+                           const ExprLocalsPredicateFn &emitExpr,
+                           const ExprLocalsValueKindFn &inferExprKind,
+                           const InferStructExprPathWithLocalsFn &inferStructExprPath,
+                           const CombineNumericKindsFn &combineNumericKinds,
+                           const EmitInstructionFn &emitInstruction,
+                           std::string &error) {
   std::string builtin;
   if (!getBuiltinOperatorName(expr, builtin)) {
     return OperatorArithmeticEmitResult::NotHandled;
@@ -423,8 +416,7 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
       return false;
     }
     bool semanticPointer = false;
-    if (classifySemanticPointerOperand(candidate, semanticProductTargets, semanticPointer) &&
-        semanticPointer) {
+    if (classifySemanticPointerOperand(candidate, semanticPointer) && semanticPointer) {
       return false;
     }
     auto it = localsRef.find(candidate.name());
@@ -451,7 +443,7 @@ OperatorArithmeticEmitResult emitArithmeticOperatorExpr(const Expr &expr,
   isPointerOperand = [&](const Expr &candidate, const LocalMap &localsRef) -> bool {
     if (candidate.kind() == Expr::Kind::Name) {
       bool semanticPointer = false;
-      if (classifySemanticPointerOperand(candidate, semanticProductTargets, semanticPointer)) {
+      if (classifySemanticPointerOperand(candidate, semanticPointer)) {
         return semanticPointer;
       }
       auto it = localsRef.find(candidate.name());

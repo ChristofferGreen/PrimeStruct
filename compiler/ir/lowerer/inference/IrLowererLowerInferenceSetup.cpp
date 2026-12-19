@@ -2,12 +2,10 @@
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
-#include "core/IrLowererSemanticProductCoverage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
 #include "core/IrLowererHirBindingTypes.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
@@ -35,12 +33,9 @@ LocalInfo::ValueKind semanticPointerTargetKindFromTypeText(const std::string &ty
 }
 
 bool inferSemanticPointerTargetKindForName(const Expr &expr,
-                                           const SemanticProgram *semanticProgram,
-                                           const SemanticProductIndex *semanticIndex,
                                            LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
-  if (expr.kind() != Expr::Kind::Name || semanticProgram == nullptr || semanticIndex == nullptr ||
-      expr.semanticNodeId == 0) {
+  if (expr.kind() != Expr::Kind::Name || !hasHirPublishedFacts() || expr.semanticNodeId == 0) {
     return false;
   }
   if (std::string factTypeText; findHirBindingFactTypeText(expr, factTypeText) ||
@@ -49,11 +44,9 @@ bool inferSemanticPointerTargetKindForName(const Expr &expr,
     return true;
   }
   if (const SemanticProgramQueryFact *queryFact = findHirQueryFact(expr); queryFact != nullptr) {
-    std::string typeText = resolveSemanticProductTypeText(
-        semanticProgram, queryFact->queryTypeText, queryFact->queryTypeTextId);
+    std::string typeText = resolveHirTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
     if (typeText.empty()) {
-      typeText = resolveSemanticProductTypeText(
-          semanticProgram, queryFact->bindingTypeText, queryFact->bindingTypeTextId);
+      typeText = resolveHirTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
     }
     kindOut = semanticPointerTargetKindFromTypeText(typeText);
     return true;
@@ -102,16 +95,11 @@ bool runLowerInferenceSetupBootstrap(const LowerInferenceSetupBootstrapInput &in
   }
 
   const auto *defMap = input.defMap;
-  const auto *semanticProgram = input.semanticProgram;
-  const auto *semanticIndex = input.semanticIndex;
   const auto isArrayCountCall = input.isArrayCountCall;
   const auto isVectorCapacityCall = input.isVectorCapacityCall;
   const auto isEntryArgsName = input.isEntryArgsName;
   const auto resolveExprPath = input.resolveExprPath;
   const auto getBuiltinOperatorName = input.getBuiltinOperatorName;
-
-  stateOut.semanticProgram = semanticProgram;
-  stateOut.semanticIndex = semanticIndex;
 
   // The definition a method call calls is the one its HIR expression names; the HIR also says when the call is a builtin.
   stateOut.resolveMethodCallDefinition =
@@ -123,12 +111,10 @@ bool runLowerInferenceSetupBootstrap(const LowerInferenceSetupBootstrapInput &in
     return primec::ir_lowerer::resolveDefinitionCall(callExpr, *defMap, resolveExprPath);
   };
 
-  stateOut.inferPointerTargetKind = [getBuiltinOperatorName,
-                                     semanticProgram,
-                                     semanticIndex](const Expr &expr,
-                                                    const LocalMap &localsIn) -> LocalInfo::ValueKind {
+  stateOut.inferPointerTargetKind =
+      [getBuiltinOperatorName](const Expr &expr, const LocalMap &localsIn) -> LocalInfo::ValueKind {
     LocalInfo::ValueKind semanticKind = LocalInfo::ValueKind::Unknown;
-    if (inferSemanticPointerTargetKindForName(expr, semanticProgram, semanticIndex, semanticKind)) {
+    if (inferSemanticPointerTargetKindForName(expr, semanticKind)) {
       return semanticKind;
     }
     return inferPointerTargetValueKind(
@@ -150,8 +136,6 @@ bool runLowerInferenceSetup(const LowerInferenceSetupInput &input,
               .defMap = input.defMap,
               .importAliases = input.importAliases,
               .structNames = input.structNames,
-              .semanticProgram = input.semanticProgram,
-              .semanticIndex = input.semanticIndex,
               .isArrayCountCall = input.isArrayCountCall,
               .isVectorCapacityCall = input.isVectorCapacityCall,
               .isEntryArgsName = input.isEntryArgsName,
@@ -232,8 +216,6 @@ bool runLowerInferenceSetup(const LowerInferenceSetupInput &input,
           .defMap = input.defMap,
           .returnInfoCache = &returnInfoCache,
           .returnInferenceStack = &returnInferenceStack,
-          .semanticProgram = input.semanticProgram,
-          .semanticIndex = input.semanticIndex,
           .resolveStructTypeName = input.resolveStructTypeName,
           .resolveStructArrayInfoFromPath = input.resolveStructArrayInfoFromPath,
           .isBindingMutable = input.isBindingMutable,

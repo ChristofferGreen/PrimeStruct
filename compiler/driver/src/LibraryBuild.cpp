@@ -1,5 +1,6 @@
 #include "primec/pipeline/LibraryBuild.h"
 
+#include "primec/hir/HirLowerer.h"
 #include "primec/ir/IrLowerer.h"
 #include "primec/ir/IrValidation.h"
 #include "CompilePipelineInternal.h"
@@ -158,10 +159,18 @@ bool buildLibraryArchiveContent(CompilePipelineOutput &output,
   roots.erase(std::unique(roots.begin(), roots.end()), roots.end());
 
   // The VM target: the address ABI, which a function of a library needs for struct and `mut` parameters.
+  HirModule ownedHirModule;
+  const HirModule *hirModule = output.hasHirModule ? &output.hirModule : nullptr;
+  if (hirModule == nullptr) {
+    if (!lowerAstToHir(output.program, output.semanticProgram, ownedHirModule, error)) {
+      return false;
+    }
+    hirModule = &ownedHirModule;
+  }
   IrLowerer lowerer;
   IrModule code;
   if (!lowerer.lower(output.program,
-                     &output.semanticProgram,
+                     *hirModule,
                      options.entryPath,
                      options.defaultEffects,
                      options.entryDefaultEffects,
@@ -173,8 +182,7 @@ bool buildLibraryArchiveContent(CompilePipelineOutput &output,
                      nullptr,
                      &roots,
                      false,
-                     false,
-                     output.hasHirModule ? &output.hirModule : nullptr)) {
+                     false)) {
     return false;
   }
   if (!code.functions.empty()) {

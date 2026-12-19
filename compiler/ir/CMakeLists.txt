@@ -23,6 +23,12 @@ set(PRIMESTRUCT_IR_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/optimizer/ssa/SsaPassPeephole.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPrinterHelpers.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPreparation.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/product_validation/SemanticProductCallCoverage.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/product_validation/SemanticProductContract.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/product_validation/SemanticProductCoverage.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/product_validation/SemanticProductFacts.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/product_validation/SemanticProductResultCoverage.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/product_validation/SemanticProductStructLayoutCoverage.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrPrinter.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterLiveness.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/src/IrVirtualRegisterVerifier.cpp

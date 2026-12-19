@@ -1,3 +1,4 @@
+#include "core/IrLowererHirFacts.h"
 #include "operators/IrLowererOperatorConversionsAndCallsHelpers.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 #include "flow/IrLowererFlowHelpers.h"
@@ -227,15 +228,15 @@ bool emitConversionsAndCallsControlExprTail(
       // The binding stands for the value: its type is the HIR type of that expression.
       syntheticBinding.rewrittenFromNodeId = valueExpr->hirNodeId();
       syntheticBinding.mutableArgs().push_back(*valueExpr);
-      return inferStatementBindingTypeInfo(syntheticBinding,
-                                           *valueExpr,
-                                           localsBase,
-                                           bindingKind,
-                                           bindingValueKind,
-                                           inferExprKind,
-                                           resolveDefinitionCall,
-                                           nullptr,
-                                           nullptr);
+      return withoutHirProduct([&]() {
+        return inferStatementBindingTypeInfo(syntheticBinding,
+                                             *valueExpr,
+                                             localsBase,
+                                             restoringHirProduct(bindingKind),
+                                             restoringHirProduct(bindingValueKind),
+                                             restoringHirProduct(inferExprKind),
+                                             restoringHirProduct(resolveDefinitionCall));
+      });
     };
     auto branchTypeInfoCompatible = [&](const StatementBindingTypeInfo &left,
                                         const StatementBindingTypeInfo &right) {

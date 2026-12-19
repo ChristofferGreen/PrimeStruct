@@ -44,9 +44,7 @@ public:
   InlineCallDispatcher(const Expr &exprIn,
                        const LocalMap &localsInIn,
                        const InlineDispatchServices &services,
-                       std::string &errorIn,
-                       const SemanticProgram *semanticProgramIn,
-                       const SemanticProductIndex *semanticIndexPtrIn);
+                       std::string &errorIn);
 
   InlineCallDispatchResult dispatch();
 
@@ -67,8 +65,6 @@ private:
       &emitInlineDefinitionCallFn;
   const std::function<LocalInfo::ValueKind(const Expr &, const LocalMap &)> &inferExprKind;
   std::string &error;
-  const SemanticProgram *semanticProgram;
-  const SemanticProductIndex *semanticIndexPtr;
   InlineTargetClassifier targets;
   // Set by the call form of a vector mutator whose receiver is a call returning a vector.
   bool deferVectorReturningMutatorCall = false;

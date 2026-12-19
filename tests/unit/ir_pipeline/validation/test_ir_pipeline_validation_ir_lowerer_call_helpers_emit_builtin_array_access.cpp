@@ -469,9 +469,7 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
       },
       0,
       {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return Kind::Int32;
-      },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&]() { return nextLocal++; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
@@ -488,9 +486,7 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
       [&]() { return instructions.size(); },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
       [&](size_t instructionIndex, uint64_t imm) { instructions[instructionIndex].imm = imm; },
-      error,
-      &semanticProgram,
-      &semanticIndex));
+      error));
   CHECK(error.empty());
   CHECK(emitExprCalls == 2);
   REQUIRE(!instructions.empty());
@@ -521,9 +517,7 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
       },
       0,
       {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return Kind::Int32;
-      },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&]() { return nextLocal++; },
       [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
@@ -535,9 +529,7 @@ TEST_CASE("ir lowerer builtin array access prefers semantic target facts") {
       [&]() { return instructions.size(); },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
       [&](size_t instructionIndex, uint64_t imm) { instructions[instructionIndex].imm = imm; },
-      error,
-      &semanticProgram,
-      &semanticIndex));
+      error));
   CHECK(error.find("native backend only supports at() on numeric/bool/string arrays or vectors") !=
         std::string::npos);
   CHECK(instructions.empty());
@@ -613,9 +605,7 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
       },
       0,
       {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return Kind::Int32;
-      },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&]() { return nextLocal++; },
       [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
@@ -632,9 +622,7 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
       [&]() { return instructions.size(); },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
       [&](size_t instructionIndex, uint64_t imm) { instructions[instructionIndex].imm = imm; },
-      error,
-      &semanticProgram,
-      &semanticIndex));
+      error));
   CHECK(error.find("native backend only supports at() on numeric/bool/string arrays or vectors") !=
         std::string::npos);
   CHECK(emitExprCalls == 0);
@@ -666,9 +654,7 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
       },
       0,
       {},
-      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
-        return Kind::Int32;
-      },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Int32; },
       [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
       [&]() { return nextLocal++; },
       [&](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
@@ -681,9 +667,7 @@ TEST_CASE("ir lowerer builtin map access prefers semantic target facts") {
       [&]() { return instructions.size(); },
       [&](primec::IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); },
       [&](size_t instructionIndex, uint64_t imm) { instructions[instructionIndex].imm = imm; },
-      error,
-      &semanticProgram,
-      &semanticIndex));
+      error));
   CHECK(error.find("native backend only supports at() on numeric/bool/string arrays or vectors") !=
         std::string::npos);
   CHECK(emitExprCalls == 0);
@@ -757,32 +741,28 @@ TEST_CASE("ir lowerer call helpers validate non literal string access target") {
 
   stringNameTarget.semanticNodeId = scalarFact.semanticNodeId;
   error = "unchanged";
-  CHECK(primec::ir_lowerer::classifyAccessTargetSemanticStringKind(
-            stringNameTarget, &semanticProgram, &semanticIndex) ==
+  CHECK(primec::ir_lowerer::classifyAccessTargetSemanticStringKind(stringNameTarget) ==
         primec::ir_lowerer::SemanticStringAccessTargetKind::NonString);
-  CHECK(primec::ir_lowerer::validateNonLiteralStringAccessTarget(
-            stringNameTarget,
-            locals,
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            error,
-            &semanticProgram,
-            &semanticIndex) == Result::Continue);
+  CHECK(
+      primec::ir_lowerer::validateNonLiteralStringAccessTarget(
+          stringNameTarget,
+          locals,
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Unknown; },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          error) == Result::Continue);
   CHECK(error == "unchanged");
 
   stringNameTarget.semanticNodeId = stringFact.semanticNodeId;
   error.clear();
-  CHECK(primec::ir_lowerer::classifyAccessTargetSemanticStringKind(
-            stringNameTarget, &semanticProgram, &semanticIndex) ==
+  CHECK(primec::ir_lowerer::classifyAccessTargetSemanticStringKind(stringNameTarget) ==
         primec::ir_lowerer::SemanticStringAccessTargetKind::String);
-  CHECK(primec::ir_lowerer::validateNonLiteralStringAccessTarget(
-            stringNameTarget,
-            primec::ir_lowerer::LocalMap{},
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Unknown; },
-            [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
-            error,
-            &semanticProgram,
-            &semanticIndex) == Result::Error);
+  CHECK(
+      primec::ir_lowerer::validateNonLiteralStringAccessTarget(
+          stringNameTarget,
+          primec::ir_lowerer::LocalMap{},
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return Kind::Unknown; },
+          [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+          error) == Result::Error);
   CHECK(error == "native backend only supports indexing into string literals or string bindings");
 
   error.clear();

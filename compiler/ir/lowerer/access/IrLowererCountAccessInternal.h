@@ -19,7 +19,6 @@
 #include "bindings/IrLowererBindingTransformHelpers.h"
 #include "core/IrLowererHelpers.h"
 #include "core/IrLowererHirScope.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -35,8 +34,7 @@ using count_access_detail::isDereferencedCollectionCountTarget;
 using count_access_detail::isExplicitArrayCountName;
 using count_access_detail::isVectorCountTarget;
 
-bool resolvePublishedSemanticStdlibSurfaceMemberName(const SemanticProgram *semanticProgram,
-                                                     const Expr &expr,
+bool resolvePublishedSemanticStdlibSurfaceMemberName(const Expr &expr,
                                                      StdlibSurfaceId surfaceId,
                                                      std::string &memberNameOut);
 bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,
@@ -45,11 +43,9 @@ bool resolvePublishedStdlibSurfaceMemberName(std::string_view path,
 
 namespace count_access_internal {
 
-inline std::string_view resolveSemanticProductText(const SemanticProgram &semanticProgram,
-                                            SymbolId id,
-                                            const std::string &fallback) {
+inline std::string_view resolveSemanticProductText(SymbolId id, const std::string &fallback) {
   if (id != InvalidSymbolId) {
-    const std::string_view resolved = semanticProgramResolveCallTargetString(semanticProgram, id);
+    const std::string_view resolved = hirString(id);
     if (!resolved.empty()) {
       return resolved;
     }
@@ -166,7 +162,7 @@ inline bool isResolvedVectorCountMethodCall(const Expr &expr) {
       stdlibSurfaceCanonicalHelperPath(
           StdlibSurfaceId::CollectionsManifestSurface0, "count");
   return !canonicalVectorCountPath.empty() &&
-         findSemanticProductMethodCallTarget(expr) == canonicalVectorCountPath;
+         findHirMethodCallTarget(expr) == canonicalVectorCountPath;
 }
 
 inline bool isExplicitPublishedVectorMetadataCall(const Expr &expr,
@@ -185,7 +181,6 @@ inline bool isExplicitPublishedVectorMetadataCall(const Expr &expr,
 }
 
 inline bool isExplicitPublishedKeyValueMetadataCall(const Expr &expr,
-                                             const SemanticProgram *semanticProgram,
                                              std::string_view helperName) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
     return false;
@@ -196,8 +191,7 @@ inline bool isExplicitPublishedKeyValueMetadataCall(const Expr &expr,
     return false;
   }
   std::string resolvedHelperName;
-  if (resolvePublishedSemanticStdlibSurfaceMemberName(
-          semanticProgram, expr, metadata->id, resolvedHelperName) ||
+  if (resolvePublishedSemanticStdlibSurfaceMemberName(expr, metadata->id, resolvedHelperName) ||
       resolvePublishedStdlibSurfaceMemberName(
           resolveScopedCallPath(expr), metadata->id, resolvedHelperName)) {
     return resolvedHelperName == helperName;
@@ -205,28 +199,24 @@ inline bool isExplicitPublishedKeyValueMetadataCall(const Expr &expr,
   return false;
 }
 
-inline bool isSemanticVectorCountBridgeCall(const Expr &expr,
-                                     const SemanticProgram *semanticProgram) {
-  if (semanticProgram == nullptr || expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
+inline bool isSemanticVectorCountBridgeCall(const Expr &expr) {
+  if (!hasHirPublishedFacts() || expr.kind() != Expr::Kind::Call || expr.isMethodCall ||
       expr.semanticNodeId == 0) {
     return false;
   }
-  const std::optional<StdlibSurfaceId> surfaceId =
-      findSemanticProductBridgePathChoiceStdlibSurfaceId(expr);
+  const std::optional<StdlibSurfaceId> surfaceId = findHirBridgePathChoiceStdlibSurfaceId(expr);
   if (!surfaceId.has_value() ||
       *surfaceId != StdlibSurfaceId::CollectionsManifestSurface0) {
     return false;
   }
-  const std::string bridgePath =
-      normalizeUnrootedHelperPath(findSemanticProductBridgePathChoice(expr));
+  const std::string bridgePath = normalizeUnrootedHelperPath(findHirBridgePathChoice(expr));
   return bridgePath == canonicalCollectionMemberPrefix("vector") + "count";
 }
 
-inline bool isSemanticArrayCountMethodTarget(const Expr &expr,
-                                      const SemanticProgram *semanticProgram) {
-  return semanticProgram != nullptr && expr.kind() == Expr::Kind::Call && expr.isMethodCall &&
+inline bool isSemanticArrayCountMethodTarget(const Expr &expr) {
+  return hasHirPublishedFacts() && expr.kind() == Expr::Kind::Call && expr.isMethodCall &&
          expr.semanticNodeId != 0 &&
-         findSemanticProductMethodCallTarget(expr) == collection_helpers::kRootedArrayCount;
+         findHirMethodCallTarget(expr) == collection_helpers::kRootedArrayCount;
 }
 
 inline std::string semanticMethodReceiverTypeText(const Expr &expr) {
@@ -431,11 +421,8 @@ enum class SemanticStringCountTargetResolution {
 };
 
 inline bool classifySemanticCountTarget(const Expr &target,
-                                 const SemanticProgram *semanticProgram,
-                                 const SemanticProductIndex *semanticIndex,
                                  SemanticCountTargetInfo &infoOut);
-inline bool hasPublishedSemanticCountTargetFact(const Expr &target,
-                                         const SemanticProductIndex *semanticIndex);
+inline bool hasPublishedSemanticCountTargetFact(const Expr &target);
 
 inline bool classifySemanticCountTargetTypeText(std::string typeText,
                                          SemanticCountTargetInfo &infoOut) {
@@ -500,87 +487,69 @@ inline bool classifySemanticStringKeyValueTargetTypeText(std::string typeText,
   return true;
 }
 
-inline bool classifySemanticStringKeyValueTargetTypeText(const SemanticProgram &semanticProgram,
-                                             const std::string &typeText,
-                                             SymbolId typeTextId,
-                                             bool &isStringKeyValueOut) {
+inline bool classifySemanticStringKeyValueTargetTypeText(const std::string &typeText,
+                                                         SymbolId typeTextId,
+                                                         bool &isStringKeyValueOut) {
   const std::string resolvedTypeText =
-      std::string(resolveSemanticProductText(semanticProgram, typeTextId, typeText));
+      std::string(resolveSemanticProductText(typeTextId, typeText));
   return classifySemanticStringKeyValueTargetTypeText(resolvedTypeText, isStringKeyValueOut);
 }
 
 inline bool classifySemanticStringKeyValueCollectionTarget(
-    const SemanticProgram &semanticProgram,
     const SemanticProgramCollectionSpecialization &collectionFact,
     bool &isStringKeyValueOut) {
   isStringKeyValueOut = false;
-  const std::string collectionFamily = normalizeCollectionBindingTypeName(
-      std::string(resolveSemanticProductText(semanticProgram,
-                                             collectionFact.collectionFamilyId,
-                                             collectionFact.collectionFamily)));
+  const std::string collectionFamily =
+      normalizeCollectionBindingTypeName(std::string(resolveSemanticProductText(
+          collectionFact.collectionFamilyId, collectionFact.collectionFamily)));
   if (collectionFamily != "map") {
     return true;
   }
-  const std::string valueType =
-      std::string(resolveSemanticProductText(semanticProgram,
-                                             collectionFact.valueTypeTextId,
-                                             collectionFact.valueTypeText));
+  const std::string valueType = std::string(
+      resolveSemanticProductText(collectionFact.valueTypeTextId, collectionFact.valueTypeText));
   isStringKeyValueOut =
       valueKindFromTypeName(valueType) == LocalInfo::ValueKind::String;
   return true;
 }
 
 inline bool classifySemanticStringKeyValueTarget(const Expr &target,
-                                     const SemanticProgram *semanticProgram,
-                                     const SemanticProductIndex *semanticIndex,
                                      bool &isStringKeyValueOut) {
   isStringKeyValueOut = false;
-  if (semanticProgram == nullptr ||
-      semanticIndex == nullptr || target.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || target.semanticNodeId == 0) {
     return false;
   }
   if (const auto *collectionFact = findHirCollectionSpecialization(target)) {
-    return classifySemanticStringKeyValueCollectionTarget(
-        *semanticProgram, *collectionFact, isStringKeyValueOut);
+    return classifySemanticStringKeyValueCollectionTarget(*collectionFact, isStringKeyValueOut);
   }
   if (std::string factTypeText; findHirBindingFactTypeText(target, factTypeText) ||
                                 findHirLocalAutoTypeText(target, factTypeText)) {
     return classifySemanticStringKeyValueTargetTypeText(
-        *semanticProgram, factTypeText, InvalidSymbolId, isStringKeyValueOut);
+        factTypeText, InvalidSymbolId, isStringKeyValueOut);
   }
   if (const auto *queryFact = findHirQueryFact(target)) {
-    if (classifySemanticStringKeyValueTargetTypeText(*semanticProgram,
-                                               queryFact->queryTypeText,
-                                               queryFact->queryTypeTextId,
-                                               isStringKeyValueOut)) {
+    if (classifySemanticStringKeyValueTargetTypeText(
+            queryFact->queryTypeText, queryFact->queryTypeTextId, isStringKeyValueOut)) {
       return true;
     }
-    if (classifySemanticStringKeyValueTargetTypeText(*semanticProgram,
-                                               queryFact->bindingTypeText,
-                                               queryFact->bindingTypeTextId,
-                                               isStringKeyValueOut)) {
+    if (classifySemanticStringKeyValueTargetTypeText(
+            queryFact->bindingTypeText, queryFact->bindingTypeTextId, isStringKeyValueOut)) {
       return true;
     }
-    return classifySemanticStringKeyValueTargetTypeText(*semanticProgram,
-                                                  queryFact->receiverBindingTypeText,
-                                                  queryFact->receiverBindingTypeTextId,
-                                                  isStringKeyValueOut);
+    return classifySemanticStringKeyValueTargetTypeText(queryFact->receiverBindingTypeText,
+                                                        queryFact->receiverBindingTypeTextId,
+                                                        isStringKeyValueOut);
   }
   return false;
 }
 
-inline SemanticStringKeyValueAccessResolution classifySemanticStringKeyValueAccess(
-    const Expr &accessExpr,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram == nullptr || semanticIndex == nullptr) {
+inline SemanticStringKeyValueAccessResolution
+classifySemanticStringKeyValueAccess(const Expr &accessExpr) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts()) {
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
-  if (hasPublishedSemanticCountTargetFact(accessExpr, semanticIndex)) {
+  if (hasPublishedSemanticCountTargetFact(accessExpr)) {
     SemanticCountTargetInfo accessInfo;
-    if (classifySemanticCountTarget(
-            accessExpr, semanticProgram, semanticIndex, accessInfo) &&
-        accessInfo.isString) {
+    if (classifySemanticCountTarget(accessExpr, accessInfo) && accessInfo.isString) {
       return SemanticStringKeyValueAccessResolution::StringKeyValueAccess;
     }
     return SemanticStringKeyValueAccessResolution::NonStringKeyValueAccess;
@@ -589,35 +558,32 @@ inline SemanticStringKeyValueAccessResolution classifySemanticStringKeyValueAcce
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
   const Expr &accessTarget = accessExpr.args().front();
-  if (!hasPublishedSemanticCountTargetFact(accessTarget, semanticIndex)) {
+  if (!hasPublishedSemanticCountTargetFact(accessTarget)) {
     return SemanticStringKeyValueAccessResolution::NoFact;
   }
   bool isStringKeyValueTarget = false;
-  if (classifySemanticStringKeyValueTarget(
-          accessTarget, semanticProgram, semanticIndex, isStringKeyValueTarget) &&
+  if (classifySemanticStringKeyValueTarget(accessTarget, isStringKeyValueTarget) &&
       isStringKeyValueTarget) {
     return SemanticStringKeyValueAccessResolution::StringKeyValueAccess;
   }
   return SemanticStringKeyValueAccessResolution::NonStringKeyValueAccess;
 }
 
-inline bool classifySemanticCountTargetTypeText(const SemanticProgram &semanticProgram,
-                                         const std::string &typeText,
-                                         SymbolId typeTextId,
-                                         SemanticCountTargetInfo &infoOut) {
+inline bool classifySemanticCountTargetTypeText(const std::string &typeText,
+                                                SymbolId typeTextId,
+                                                SemanticCountTargetInfo &infoOut) {
   const std::string resolvedTypeText =
-      std::string(resolveSemanticProductText(semanticProgram, typeTextId, typeText));
+      std::string(resolveSemanticProductText(typeTextId, typeText));
   return classifySemanticCountTargetTypeText(resolvedTypeText, infoOut);
 }
 
-inline bool classifySemanticCollectionTarget(const SemanticProgram &semanticProgram,
-                                      const SemanticProgramCollectionSpecialization &collectionFact,
-                                      SemanticCountTargetInfo &infoOut) {
+inline bool
+classifySemanticCollectionTarget(const SemanticProgramCollectionSpecialization &collectionFact,
+                                 SemanticCountTargetInfo &infoOut) {
   infoOut = {};
-  const std::string collectionFamily = normalizeCollectionBindingTypeName(
-      std::string(resolveSemanticProductText(semanticProgram,
-                                             collectionFact.collectionFamilyId,
-                                             collectionFact.collectionFamily)));
+  const std::string collectionFamily =
+      normalizeCollectionBindingTypeName(std::string(resolveSemanticProductText(
+          collectionFact.collectionFamilyId, collectionFact.collectionFamily)));
   if (collectionFamily == "array" ||
       collectionFamily == "vector" ||
       collectionFamily == soa_paths::legacySoaFolder() ||
@@ -630,35 +596,26 @@ inline bool classifySemanticCollectionTarget(const SemanticProgram &semanticProg
 }
 
 inline bool classifySemanticCountTarget(const Expr &target,
-                                 const SemanticProgram *semanticProgram,
-                                 const SemanticProductIndex *semanticIndex,
                                  SemanticCountTargetInfo &infoOut) {
   infoOut = {};
-  if (semanticProgram == nullptr ||
-      semanticIndex == nullptr || target.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || target.semanticNodeId == 0) {
     return false;
   }
   if (const auto *collectionFact = findHirCollectionSpecialization(target)) {
-    return classifySemanticCollectionTarget(*semanticProgram, *collectionFact, infoOut);
+    return classifySemanticCollectionTarget(*collectionFact, infoOut);
   }
   if (std::string factTypeText; findHirBindingFactTypeText(target, factTypeText) ||
                                 findHirLocalAutoTypeText(target, factTypeText)) {
-    classifySemanticCountTargetTypeText(*semanticProgram, factTypeText, InvalidSymbolId, infoOut);
+    classifySemanticCountTargetTypeText(factTypeText, InvalidSymbolId, infoOut);
     return true;
   }
   if (const auto *queryFact = findHirQueryFact(target)) {
-    if (classifySemanticCountTargetTypeText(*semanticProgram,
-                                            queryFact->queryTypeText,
-                                            queryFact->queryTypeTextId,
-                                            infoOut) ||
-        classifySemanticCountTargetTypeText(*semanticProgram,
-                                            queryFact->bindingTypeText,
-                                            queryFact->bindingTypeTextId,
-                                            infoOut) ||
-        classifySemanticCountTargetTypeText(*semanticProgram,
-                                            queryFact->receiverBindingTypeText,
-                                            queryFact->receiverBindingTypeTextId,
-                                            infoOut)) {
+    if (classifySemanticCountTargetTypeText(
+            queryFact->queryTypeText, queryFact->queryTypeTextId, infoOut) ||
+        classifySemanticCountTargetTypeText(
+            queryFact->bindingTypeText, queryFact->bindingTypeTextId, infoOut) ||
+        classifySemanticCountTargetTypeText(
+            queryFact->receiverBindingTypeText, queryFact->receiverBindingTypeTextId, infoOut)) {
       return true;
     }
     return true;
@@ -666,31 +623,26 @@ inline bool classifySemanticCountTarget(const Expr &target,
   return true;
 }
 
-inline bool hasPublishedSemanticCountTargetFact(const Expr &target,
-                                         const SemanticProductIndex *semanticIndex) {
-  if (semanticIndex == nullptr || target.semanticNodeId == 0) {
+inline bool hasPublishedSemanticCountTargetFact(const Expr &target) {
+  if (!hasHirPublishedFacts() || target.semanticNodeId == 0) {
     return false;
   }
   return findHirCollectionSpecialization(target) != nullptr || hasHirBindingFact(target) ||
          hasHirLocalAutoFact(target) || findHirQueryFact(target) != nullptr;
 }
 
-inline SemanticDereferencedCountTargetResolution classifySemanticDereferencedCountTarget(
-    const Expr &target,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+inline SemanticDereferencedCountTargetResolution
+classifySemanticDereferencedCountTarget(const Expr &target) {
   if (!(target.kind() == Expr::Kind::Call && isSimpleCallName(target, "dereference") &&
         target.args().size() == 1)) {
     return SemanticDereferencedCountTargetResolution::NoFact;
   }
   const Expr &derefTarget = target.args().front();
-  if (semanticProgram == nullptr || semanticIndex == nullptr ||
-      derefTarget.semanticNodeId == 0) {
+  if (!hasHirPublishedFacts() || !hasHirPublishedFacts() || derefTarget.semanticNodeId == 0) {
     return SemanticDereferencedCountTargetResolution::NoFact;
   }
   SemanticCountTargetInfo semanticInfo;
-  if (!classifySemanticCountTarget(
-          derefTarget, semanticProgram, semanticIndex, semanticInfo)) {
+  if (!classifySemanticCountTarget(derefTarget, semanticInfo)) {
     return SemanticDereferencedCountTargetResolution::NoFact;
   }
   return semanticInfo.isCollection
@@ -698,13 +650,9 @@ inline SemanticDereferencedCountTargetResolution classifySemanticDereferencedCou
              : SemanticDereferencedCountTargetResolution::NonCollection;
 }
 
-inline SemanticStringCountTargetResolution classifySemanticStringCountTarget(
-    const Expr &target,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
+inline SemanticStringCountTargetResolution classifySemanticStringCountTarget(const Expr &target) {
   SemanticCountTargetInfo semanticInfo;
-  if (!classifySemanticCountTarget(
-          target, semanticProgram, semanticIndex, semanticInfo)) {
+  if (!classifySemanticCountTarget(target, semanticInfo)) {
     return SemanticStringCountTargetResolution::NoFact;
   }
   return semanticInfo.isString
@@ -712,14 +660,11 @@ inline SemanticStringCountTargetResolution classifySemanticStringCountTarget(
              : SemanticStringCountTargetResolution::NonString;
 }
 
-inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(
-    const Expr &target,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex) {
-  if (semanticProgram == nullptr) {
+inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(const Expr &target) {
+  if (!hasHirPublishedFacts()) {
     return nullptr;
   }
-  if (semanticIndex != nullptr) {
+  if (hasHirPublishedFacts()) {
     if (const auto *queryFact = findHirQueryFact(target); queryFact != nullptr) {
       return queryFact;
     }
@@ -733,7 +678,7 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(
     sourcePositions.emplace_back(target.args().front().sourceLine,
                                  target.args().front().sourceColumn);
   }
-  for (const auto &queryFact : semanticProgram->queryFacts) {
+  for (const auto &queryFact : hirQueryFacts()) {
     const bool sameSourcePosition =
         std::any_of(sourcePositions.begin(), sourcePositions.end(),
                     [&](const auto &sourcePosition) {
@@ -744,9 +689,7 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(
       continue;
     }
     const std::string_view callName =
-        resolveSemanticProductText(*semanticProgram,
-                                   queryFact.callNameId,
-                                   queryFact.callName);
+        resolveSemanticProductText(queryFact.callNameId, queryFact.callName);
     if (callName == target.name() ||
         (!target.sourceName().empty() && callName == target.sourceName())) {
       return &queryFact;
@@ -757,8 +700,6 @@ inline const SemanticProgramQueryFact *findSourceMethodAccessQueryFact(
 
 inline bool isSourceMethodStringKeyValueAccessTarget(
     const Expr &target,
-    const SemanticProgram *semanticProgram,
-    const SemanticProductIndex *semanticIndex,
     std::string *accessNameOut = nullptr) {
   std::string accessName;
   if (target.kind() != Expr::Kind::Call || target.args().size() != 2 ||
@@ -766,26 +707,19 @@ inline bool isSourceMethodStringKeyValueAccessTarget(
       (accessName != "at" && accessName != "at_unsafe")) {
     return false;
   }
-  const auto *queryFact =
-      findSourceMethodAccessQueryFact(target, semanticProgram, semanticIndex);
+  const auto *queryFact = findSourceMethodAccessQueryFact(target);
   if (queryFact == nullptr || queryFact->resolvedPathId == InvalidSymbolId) {
     return false;
   }
-  const std::string resolvedPath =
-      std::string(semanticProgramResolveCallTargetString(
-          *semanticProgram, queryFact->resolvedPathId));
+  const std::string resolvedPath = std::string(hirString(queryFact->resolvedPathId));
   if (resolvedPath != "/" + accessName &&
       resolvedPath != canonicalKeyValueHelperPath(accessName)) {
     return false;
   }
-  const std::string queryType =
-      trimTemplateTypeText(std::string(resolveSemanticProductText(
-          *semanticProgram, queryFact->queryTypeTextId,
-          queryFact->queryTypeText)));
-  const std::string bindingType =
-      trimTemplateTypeText(std::string(resolveSemanticProductText(
-          *semanticProgram, queryFact->bindingTypeTextId,
-          queryFact->bindingTypeText)));
+  const std::string queryType = trimTemplateTypeText(std::string(
+      resolveSemanticProductText(queryFact->queryTypeTextId, queryFact->queryTypeText)));
+  const std::string bindingType = trimTemplateTypeText(std::string(
+      resolveSemanticProductText(queryFact->bindingTypeTextId, queryFact->bindingTypeText)));
   if (queryType != "string" && !collection_helpers::isCollectionFamilyRoot(queryType, collection_helpers::CollectionFamily::String) &&
       bindingType != "string" && !collection_helpers::isCollectionFamilyRoot(bindingType, collection_helpers::CollectionFamily::String)) {
     return false;
@@ -796,10 +730,8 @@ inline bool isSourceMethodStringKeyValueAccessTarget(
   return true;
 }
 
-inline bool publishedKeyValueAccessHelperReturnsString(const SemanticProgram *semanticProgram,
-                                           std::string_view accessName) {
-  if (semanticProgram == nullptr ||
-      (accessName != "at" && accessName != "at_unsafe")) {
+inline bool publishedKeyValueAccessHelperReturnsString(std::string_view accessName) {
+  if (!hasHirPublishedFacts() || (accessName != "at" && accessName != "at_unsafe")) {
     return false;
   }
   const std::string helperPath =
@@ -808,13 +740,10 @@ inline bool publishedKeyValueAccessHelperReturnsString(const SemanticProgram *se
   if (returnFact == nullptr) {
     return false;
   }
-  const std::string structPath = trimTemplateTypeText(std::string(
-      resolveSemanticProductText(*semanticProgram, returnFact->structPathId,
-                                 returnFact->structPath)));
+  const std::string structPath = trimTemplateTypeText(
+      std::string(resolveSemanticProductText(returnFact->structPathId, returnFact->structPath)));
   const std::string bindingType = trimTemplateTypeText(std::string(
-      resolveSemanticProductText(*semanticProgram,
-                                 returnFact->bindingTypeTextId,
-                                 returnFact->bindingTypeText)));
+      resolveSemanticProductText(returnFact->bindingTypeTextId, returnFact->bindingTypeText)));
   return collection_helpers::isCollectionFamilyRoot(structPath, collection_helpers::CollectionFamily::String) || structPath == "string" ||
          collection_helpers::isCollectionFamilyRoot(bindingType, collection_helpers::CollectionFamily::String) || bindingType == "string";
 }
@@ -827,25 +756,23 @@ inline bool hasExplicitStdKeyValueSourceSpelling(const Expr &expr) {
 }
 
 inline bool resolveEntryArgsParameterFromSemanticProduct(const Definition &entryDef,
-                                                  const SemanticProgram *semanticProgram,
                                                   bool &hasEntryArgsOut,
                                                   std::string &entryArgsNameOut,
                                                   std::string &error) {
   hasEntryArgsOut = false;
   entryArgsNameOut.clear();
-  if (semanticProgram == nullptr) {
+  if (!hasHirPublishedFacts()) {
     return true;
   }
 
   const SemanticProgramBindingFact *entryParamFact = nullptr;
   std::size_t entryParamCount = 0;
+  const HirPublishedFacts *hirFacts = currentHirPublishedFacts();
   std::vector<std::size_t> publishedBindingFactIndices;
-  publishedBindingFactIndices.reserve(
-      semanticProgram->publishedRoutingLookups.bindingFactIndicesByExpr.size());
-  for (const auto &[semanticNodeId, entryIndex] :
-       semanticProgram->publishedRoutingLookups.bindingFactIndicesByExpr) {
+  publishedBindingFactIndices.reserve(hirFacts->bindingFactIndexByExpr.size());
+  for (const auto &[semanticNodeId, entryIndex] : hirFacts->bindingFactIndexByExpr) {
     (void)semanticNodeId;
-    if (entryIndex < semanticProgram->bindingFacts.size()) {
+    if (entryIndex < hirFacts->bindingFactList.size()) {
       publishedBindingFactIndices.push_back(entryIndex);
     }
   }
@@ -854,11 +781,11 @@ inline bool resolveEntryArgsParameterFromSemanticProduct(const Definition &entry
       std::unique(publishedBindingFactIndices.begin(), publishedBindingFactIndices.end()),
       publishedBindingFactIndices.end());
   for (const std::size_t entryIndex : publishedBindingFactIndices) {
-    const auto *entry = &semanticProgram->bindingFacts[entryIndex];
+    const auto *entry = &hirFacts->bindingFactList[entryIndex];
     const std::string_view scopePath =
-        resolveSemanticProductText(*semanticProgram, entry->scopePathId, entry->scopePath);
+        resolveSemanticProductText(entry->scopePathId, entry->scopePath);
     const std::string_view siteKind =
-        resolveSemanticProductText(*semanticProgram, entry->siteKindId, entry->siteKind);
+        resolveSemanticProductText(entry->siteKindId, entry->siteKind);
     if (scopePath != entryDef.fullPath || siteKind != "parameter") {
       continue;
     }
@@ -880,15 +807,15 @@ inline bool resolveEntryArgsParameterFromSemanticProduct(const Definition &entry
     return false;
   }
   const std::string_view bindingTypeText = resolveSemanticProductText(
-      *semanticProgram, entryParamFact->bindingTypeTextId, entryParamFact->bindingTypeText);
+      entryParamFact->bindingTypeTextId, entryParamFact->bindingTypeText);
   if (bindingTypeText != "array<string>") {
     error = "native backend entry parameter must be array<string>";
     return false;
   }
 
   hasEntryArgsOut = true;
-  entryArgsNameOut = std::string(resolveSemanticProductText(
-      *semanticProgram, entryParamFact->nameId, entryParamFact->name));
+  entryArgsNameOut =
+      std::string(resolveSemanticProductText(entryParamFact->nameId, entryParamFact->name));
   return true;
 }
 

@@ -11,7 +11,7 @@
 #include "bindings/IrLowererBindingAdapters.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 #include "core/IrLowererHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "core/IrLowererSemanticTypeRef.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
@@ -38,15 +38,14 @@ bool resolveSpecializedKeyValueStorageStructPathForBindingType(
   return resolveSpecializedKeyValueStorageStructPathFromTypeText(typeText, structPathOut);
 }
 
-StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
-                                                       const Expr &init,
-                                                       const LocalMap &localsIn,
-                                                       const BindingKindFn &bindingKind,
-                                                       const BindingValueKindFn &bindingValueKind,
-                                                       const ExprLocalsValueKindFn &inferExprKind,
-                                                       const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
-                                                       const SemanticProgram *semanticProgram,
-                                                       const SemanticProductIndex *semanticIndex) {
+StatementBindingTypeInfo
+inferStatementBindingTypeInfo(const Expr &stmt,
+                              const Expr &init,
+                              const LocalMap &localsIn,
+                              const BindingKindFn &bindingKind,
+                              const BindingValueKindFn &bindingValueKind,
+                              const ExprLocalsValueKindFn &inferExprKind,
+                              const ResolveDefinitionCallForStatementFn &resolveDefinitionCall) {
   const ResolveDefinitionCallForStatementFn safeResolveDefinitionCall =
       resolveDefinitionCall ? resolveDefinitionCall
                             : ResolveDefinitionCallForStatementFn([](const Expr &) { return nullptr; });
@@ -68,18 +67,17 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
     info.kind = LocalInfo::Kind::Value;
   }
   StatementBindingTypeInfo semanticInfo;
-  const bool hasSemanticBindingInfo = populateBindingTypeInfoFromSemanticBindingFact(
-      stmt, safeResolveDefinitionCall, semanticProgram, semanticIndex, semanticInfo);
+  const bool hasSemanticBindingInfo =
+      populateBindingTypeInfoFromSemanticBindingFact(stmt, safeResolveDefinitionCall, semanticInfo);
   deferSurfaceStructTypeName(semanticInfo);
   StatementBindingTypeInfo semanticInitInfo;
-  const bool hasSemanticInitBindingInfo = !hasExplicitType &&
-      populateBindingTypeInfoFromSemanticBindingFact(
-          init, safeResolveDefinitionCall, semanticProgram, semanticIndex, semanticInitInfo);
+  const bool hasSemanticInitBindingInfo =
+      !hasExplicitType && populateBindingTypeInfoFromSemanticBindingFact(
+                              init, safeResolveDefinitionCall, semanticInitInfo);
   deferSurfaceStructTypeName(semanticInitInfo);
   StatementBindingTypeInfo semanticTryInitInfo;
-  const bool hasSemanticTryInitInfo =
-      populateBindingTypeInfoFromSemanticTryFact(
-          init, safeResolveDefinitionCall, semanticProgram, semanticIndex, semanticTryInitInfo);
+  const bool hasSemanticTryInitInfo = populateBindingTypeInfoFromSemanticTryFact(
+      init, safeResolveDefinitionCall, semanticTryInitInfo);
   deferSurfaceStructTypeName(semanticTryInitInfo);
   if (!hasExplicitType && hasSemanticBindingInfo) {
     return semanticInfo;
@@ -117,7 +115,7 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
   if (!hasExplicitType) {
     StatementBindingTypeInfo inferredExprInfo;
     if (inferExprBindingTypeInfo(
-            init, localsIn, inferExprKind, safeResolveDefinitionCall, semanticProgram, semanticIndex, inferredExprInfo)) {
+            init, localsIn, inferExprKind, safeResolveDefinitionCall, inferredExprInfo)) {
       deferSurfaceStructTypeName(inferredExprInfo);
       if (info.kind == LocalInfo::Kind::Value) {
         info.kind = inferredExprInfo.kind;
@@ -229,12 +227,16 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
       }
       if (normalizeCollectionBindingTypeName(explicitTypeName) == "soa" &&
           info.structTypeName.empty()) {
-        resolveSpecializedExperimentalSoaVectorStructPath(
-            explicitTypeText, info.structTypeName);
+        withoutHirProduct([&]() {
+          return resolveSpecializedExperimentalSoaVectorStructPath(explicitTypeText,
+                                                                   info.structTypeName);
+        });
       }
       StatementBindingTypeInfo explicitTypeInfo;
-      if (populateBindingTypeInfoFromTypeText(
-              explicitTypeText, safeResolveDefinitionCall, explicitTypeInfo)) {
+      if (withoutHirProduct([&]() {
+            return populateBindingTypeInfoFromTypeText(
+                explicitTypeText, restoringHirProduct(safeResolveDefinitionCall), explicitTypeInfo);
+          })) {
         deferSurfaceStructTypeName(explicitTypeInfo);
         if (info.kind == LocalInfo::Kind::Value ||
             (explicitTypeInfo.kind == LocalInfo::Kind::Value &&
@@ -390,45 +392,24 @@ StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
   return info;
 }
 
-StatementBindingTypeInfo inferStatementBindingTypeInfo(const Expr &stmt,
-                                                       const Expr &init,
-                                                       const LocalMap &localsIn,
-                                                       const BindingKindFn &bindingKind,
-                                                       const BindingValueKindFn &bindingValueKind,
-                                                       const ExprLocalsValueKindFn &inferExprKind,
-                                                       const ResolveDefinitionCallForStatementFn &resolveDefinitionCall,
-                                                       const SemanticProductTargetAdapter *semanticProductTargets) {
-  return inferStatementBindingTypeInfo(
-      stmt,
-      init,
-      localsIn,
-      bindingKind,
-      bindingValueKind,
-      inferExprKind,
-      resolveDefinitionCall,
-      semanticProductTargets == nullptr ? nullptr : semanticProductTargets->semanticProgram,
-      semanticProductTargets == nullptr ? nullptr : &semanticProductTargets->semanticIndex);
-}
-
-bool inferCallParameterLocalInfo(const Expr &param,
-                                 const LocalMap &localsForKindInference,
-                                 const ExprPredicateFn &isBindingMutable,
-                                 const BindingKindFn &bindingKind,
-                                 const BindingValueKindFn &bindingValueKind,
-                                 const ExprLocalsValueKindFn &inferExprKind,
-                                 const ExprPredicateFn &isFileErrorBinding,
-                                 const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructValueInfo,
-                                 const ExprPredicateFn &isStringBinding,
-                                 LocalInfo &infoOut,
-                                 std::string &error,
-                                 const std::function<const Definition *(const Expr &, const LocalMap &)>
-                                     &resolveMethodCallDefinition,
-                                 const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-                                 const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-                                 const SemanticProgram *semanticProgram,
-                                 const SemanticProductIndex *semanticIndex) {
+bool inferCallParameterLocalInfo(
+    const Expr &param,
+    const LocalMap &localsForKindInference,
+    const ExprPredicateFn &isBindingMutable,
+    const BindingKindFn &bindingKind,
+    const BindingValueKindFn &bindingValueKind,
+    const ExprLocalsValueKindFn &inferExprKind,
+    const ExprPredicateFn &isFileErrorBinding,
+    const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructArrayInfo,
+    const ExprLocalInfoVisitorFn &applyStructValueInfo,
+    const ExprPredicateFn &isStringBinding,
+    LocalInfo &infoOut,
+    std::string &error,
+    const std::function<const Definition *(const Expr &, const LocalMap &)>
+        &resolveMethodCallDefinition,
+    const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
+    const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo) {
   const ExprPredicateFn noopIsBindingMutable = [](const Expr &) { return false; };
   const BindingKindFn noopBindingKind = [](const Expr &) { return LocalInfo::Kind::Value; };
   const BindingValueKindFn noopBindingValueKind =
@@ -503,9 +484,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
                                             resolveMethodCallDefinitionFn,
                                             resolveDefinitionCallFn,
                                             getReturnInfoFn,
-                                            inferredResultInfo,
-                                            semanticProgram,
-                                            semanticIndex) &&
+                                            inferredResultInfo) &&
         inferredResultInfo.isResult) {
       infoOut.isResult = true;
       infoOut.resultHasValue = inferredResultInfo.hasValue;
@@ -523,7 +502,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
 
   StatementBindingTypeInfo semanticBindingTypeInfo;
   if (populateBindingTypeInfoFromSemanticBindingFact(
-          param, resolveDefinitionCallFn, semanticProgram, semanticIndex, semanticBindingTypeInfo)) {
+          param, resolveDefinitionCallFn, semanticBindingTypeInfo)) {
     infoOut.kind = semanticBindingTypeInfo.kind;
     infoOut.valueKind = semanticBindingTypeInfo.valueKind;
     infoOut.keyValueKeyKind = semanticBindingTypeInfo.keyValueKeyKind;
@@ -733,7 +712,7 @@ bool inferCallParameterLocalInfo(const Expr &param,
     std::string elementTypeText;
     TypeId elementTypeId = InvalidTypeId;
     bool hasElementTypeText = extractArgsPackElementTypeText(param, elementTypeText);
-    if (!hasElementTypeText && semanticProgram != nullptr && semanticIndex != nullptr &&
+    if (!hasElementTypeText && hasHirPublishedFacts() && hasHirPublishedFacts() &&
         param.semanticNodeId != 0) {
       std::string bindingTypeText;
       const bool hasBindingFact = findHirBindingFactTypeText(param, bindingTypeText);
@@ -743,10 +722,10 @@ bool inferCallParameterLocalInfo(const Expr &param,
         return false;
       }
       hasElementTypeText = extractArgsPackElementTypeTextFromTypeText(
-          bindingTypeText, elementTypeText, semanticProgram, InvalidTypeId);
+          bindingTypeText, elementTypeText, InvalidTypeId);
       if (hasElementTypeText) {
-        elementTypeId = semanticTypeRefArgId(
-            semanticProgram, InvalidTypeId, trimTemplateTypeText(bindingTypeText), 0);
+        elementTypeId =
+            semanticTypeRefArgId(InvalidTypeId, trimTemplateTypeText(bindingTypeText), 0);
       }
       if (!hasElementTypeText) {
         error = "incomplete semantic-product args-pack binding type: " +
@@ -755,13 +734,12 @@ bool inferCallParameterLocalInfo(const Expr &param,
       }
     }
     if (hasElementTypeText) {
-      applyArgsPackElementMetadata(elementTypeText, infoOut, semanticProgram, elementTypeId);
+      applyArgsPackElementMetadata(elementTypeText, infoOut, elementTypeId);
       applyArgsPackElementStructMetadata(param,
                                          elementTypeText,
                                          applyStructArrayInfoFn,
                                          applyStructValueInfoFn,
                                          infoOut,
-                                         semanticProgram,
                                          elementTypeId);
     }
   }
@@ -870,45 +848,6 @@ bool inferCallParameterLocalInfo(const Expr &param,
   infoOut.stringIndex = -1;
   infoOut.argvChecked = true;
   return true;
-}
-
-bool inferCallParameterLocalInfo(const Expr &param,
-                                 const LocalMap &localsForKindInference,
-                                 const ExprPredicateFn &isBindingMutable,
-                                 const BindingKindFn &bindingKind,
-                                 const BindingValueKindFn &bindingValueKind,
-                                 const ExprLocalsValueKindFn &inferExprKind,
-                                 const ExprPredicateFn &isFileErrorBinding,
-                                 const ExprLocalInfoVisitorFn &setReferenceArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructArrayInfo,
-                                 const ExprLocalInfoVisitorFn &applyStructValueInfo,
-                                 const ExprPredicateFn &isStringBinding,
-                                 LocalInfo &infoOut,
-                                 std::string &error,
-                                 const std::function<const Definition *(const Expr &, const LocalMap &)>
-                                     &resolveMethodCallDefinition,
-                                 const std::function<const Definition *(const Expr &)> &resolveDefinitionCall,
-                                 const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-                                 const SemanticProductTargetAdapter *semanticProductTargets) {
-  return inferCallParameterLocalInfo(
-      param,
-      localsForKindInference,
-      isBindingMutable,
-      bindingKind,
-      bindingValueKind,
-      inferExprKind,
-      isFileErrorBinding,
-      setReferenceArrayInfo,
-      applyStructArrayInfo,
-      applyStructValueInfo,
-      isStringBinding,
-      infoOut,
-      error,
-      resolveMethodCallDefinition,
-      resolveDefinitionCall,
-      getReturnInfo,
-      semanticProductTargets == nullptr ? nullptr : semanticProductTargets->semanticProgram,
-      semanticProductTargets == nullptr ? nullptr : &semanticProductTargets->semanticIndex);
 }
 
 bool selectUninitializedStorageZeroInstruction(LocalInfo::Kind kind,

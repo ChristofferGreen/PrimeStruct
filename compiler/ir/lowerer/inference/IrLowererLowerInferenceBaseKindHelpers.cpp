@@ -2,7 +2,7 @@
 
 #include "core/IrLowererHelpers.h"
 #include "results/IrLowererResultHelpers.h"
-#include "core/IrLowererSemanticProductTargetAdapters.h"
+#include "core/IrLowererHirFacts.h"
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
 #include "inference/IrLowererSetupTypeHelpers.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -99,15 +99,12 @@ bool isMapContainsCallName(const Expr &expr) {
 
 bool inferMapTryAtResultValueKind(const Expr &expr,
                                   const LocalMap &localsIn,
-                                  LocalInfo::ValueKind &kindOut,
-                                  const SemanticProgram *semanticProgram,
-                                  const SemanticProductIndex *semanticIndex) {
+                                  LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (expr.kind() != Expr::Kind::Call || expr.args().empty() || !isMapTryAtCallName(expr)) {
     return false;
   }
-  const auto targetInfo = resolveCollectionPairTypeInfo(
-      expr.args().front(), localsIn, {}, semanticProgram, semanticIndex);
+  const auto targetInfo = resolveCollectionPairTypeInfo(expr.args().front(), localsIn, {});
   if (!targetInfo.isKeyValueTarget || targetInfo.keyValueValueKind == LocalInfo::ValueKind::Unknown) {
     return false;
   }
@@ -117,15 +114,12 @@ bool inferMapTryAtResultValueKind(const Expr &expr,
 
 bool inferMapContainsResultKind(const Expr &expr,
                                 const LocalMap &localsIn,
-                                LocalInfo::ValueKind &kindOut,
-                                const SemanticProgram *semanticProgram,
-                                const SemanticProductIndex *semanticIndex) {
+                                LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
   if (expr.kind() != Expr::Kind::Call || expr.args().empty() || !isMapContainsCallName(expr)) {
     return false;
   }
-  const auto targetInfo = resolveCollectionPairTypeInfo(
-      expr.args().front(), localsIn, {}, semanticProgram, semanticIndex);
+  const auto targetInfo = resolveCollectionPairTypeInfo(expr.args().front(), localsIn, {});
   if (!targetInfo.isKeyValueTarget) {
     return false;
   }
@@ -168,10 +162,8 @@ bool runLowerInferenceExprKindCallBaseSetup(const LowerInferenceExprKindCallBase
   const auto inferStructExprPath = input.inferStructExprPath;
   const auto resolveStructFieldSlot = input.resolveStructFieldSlot;
   const auto resolveUninitializedStorage = input.resolveUninitializedStorage;
-  const auto *semanticProgram = stateInOut.semanticProgram;
-  const auto *semanticIndex = stateInOut.semanticIndex;
   stateInOut.inferCallExprBaseKind =
-      [inferStructExprPath, resolveStructFieldSlot, resolveUninitializedStorage, semanticProgram, semanticIndex, &stateInOut](
+      [inferStructExprPath, resolveStructFieldSlot, resolveUninitializedStorage, &stateInOut](
           const Expr &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
         const ResolveMethodCallWithLocalsFn resolveMethodCall =
             [&stateInOut](const Expr &candidate, const LocalMap &candidateLocals) -> const Definition * {
@@ -194,8 +186,6 @@ bool runLowerInferenceExprKindCallBaseSetup(const LowerInferenceExprKindCallBase
             &resolveMethodCall,
             &resolveDefinitionCall,
             &lookupReturnInfo,
-            semanticProgram,
-            semanticIndex,
             &stateInOut.inferExprKind,
             kindOut);
       };
@@ -260,8 +250,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
                                const ResolveMethodCallWithLocalsFn *resolveMethodCall,
                                const ResolveCallDefinitionFn *resolveDefinitionCall,
                                const LookupReturnInfoFn *lookupReturnInfo,
-                               const SemanticProgram *semanticProgram,
-                               const SemanticProductIndex *semanticIndex,
                                const ExprLocalsValueKindFn *fallbackInferExprKind,
                                LocalInfo::ValueKind &kindOut) {
   kindOut = LocalInfo::ValueKind::Unknown;
@@ -272,8 +260,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     if (expr.args().size() != 1) {
       return true;
     }
-    if (inferBaseSetupSemanticQueryFactValueKind(
-            expr, semanticProgram, semanticIndex, kindOut)) {
+    if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
       return true;
     }
     const Expr &receiver = expr.args().front();
@@ -281,8 +268,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     if (inferBaseSetupSemanticFieldAccessKind(receiver,
                                               expr.name(),
                                               resolveStructFieldSlot,
-                                              semanticProgram,
-                                              semanticIndex,
                                               kindOut,
                                               hasSemanticFieldReceiver)) {
       return true;
@@ -290,8 +275,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     // A semantic receiver type that is a scalar has no fields. One that names a struct only by its bare name
     // (`StringView`) matches no layout key, so the receiver expression resolves the struct path instead.
     std::string structPath;
-    if (!hasSemanticFieldReceiver ||
-        semanticReceiverNamesStruct(receiver, semanticProgram, semanticIndex)) {
+    if (!hasSemanticFieldReceiver || semanticReceiverNamesStruct(receiver)) {
       structPath = inferStructExprPath(receiver, localsIn);
     }
     if (structPath.empty()) {
@@ -304,8 +288,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     kindOut = fieldInfo.structPath.empty() ? fieldInfo.valueKind : LocalInfo::ValueKind::Unknown;
     return true;
   }
-  if (inferBaseSetupSemanticQueryFactValueKind(
-          expr, semanticProgram, semanticIndex, kindOut)) {
+  if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
     return true;
   }
   if (!expr.isMethodCall && (isSimpleCallName(expr, "take") || isSimpleCallName(expr, "borrow")) &&
@@ -313,14 +296,11 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     bool hasSemanticTakeBorrowQuery = false;
     if (inferBaseSetupSemanticQueryFactValueKindWithPresence(
             expr,
-            semanticProgram,
-            semanticIndex,
             kindOut,
             hasSemanticTakeBorrowQuery)) {
       return true;
     }
-    if (hasSemanticTakeBorrowQuery ||
-        hasSemanticProductBaseSetupSite(expr, semanticProgram, semanticIndex)) {
+    if (hasSemanticTakeBorrowQuery || hasSemanticProductBaseSetupSite(expr)) {
       return true;
     }
     UninitializedStorageAccessInfo access;
@@ -337,12 +317,11 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     }
     return true;
   }
-  if (inferBaseSetupSemanticQueryFactValueKind(expr, semanticProgram, semanticIndex, kindOut)) {
+  if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
     return true;
   }
   bool hasSemanticTrySite = false;
-  if (inferBaseSetupSemanticTryFactValueKind(
-          expr, semanticProgram, semanticIndex, kindOut, hasSemanticTrySite)) {
+  if (inferBaseSetupSemanticTryFactValueKind(expr, kindOut, hasSemanticTrySite)) {
     return true;
   }
   if (hasSemanticTrySite) {
@@ -353,8 +332,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
                                        resolveMethodCall,
                                        resolveDefinitionCall,
                                        lookupReturnInfo,
-                                       semanticProgram,
-                                       semanticIndex,
                                        fallbackInferExprKind,
                                        kindOut)) {
     return true;
@@ -363,15 +340,12 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     if (!expr.args().empty() && expr.args().front().kind() == Expr::Kind::Name &&
         expr.args().front().name() == "Result") {
       ResultExprInfo resultInfo;
-      if (hasSemanticProductResultMethodFactContext(expr, semanticProgram, semanticIndex) &&
-          expr.name() == "ok" &&
+      if (hasSemanticProductResultMethodFactContext(expr) && expr.name() == "ok" &&
           resolveBaseSetupResultExprInfo(expr,
                                          localsIn,
                                          resolveMethodCall,
                                          resolveDefinitionCall,
                                          lookupReturnInfo,
-                                         semanticProgram,
-                                         semanticIndex,
                                          fallbackInferExprKind,
                                          resultInfo) &&
           resultInfo.isResult) {
@@ -384,10 +358,8 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
         }
         return true;
       }
-      if (hasSemanticProductBaseSetupSite(expr, semanticProgram, semanticIndex) &&
-          isBaseSetupResultTypeMethodCall(expr)) {
-        if (inferBaseSetupSemanticQueryFactValueKind(
-                expr, semanticProgram, semanticIndex, kindOut)) {
+      if (hasSemanticProductBaseSetupSite(expr) && isBaseSetupResultTypeMethodCall(expr)) {
+        if (inferBaseSetupSemanticQueryFactValueKind(expr, kindOut)) {
           return true;
         }
         return true;
@@ -409,8 +381,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     if (!expr.args().empty() && expr.name() == "why") {
       const Expr &receiver = expr.args().front();
       bool hasSemanticReceiver = false;
-      if (inferInferenceSemanticFileErrorWhyKind(
-              receiver, semanticProgram, semanticIndex, kindOut, hasSemanticReceiver)) {
+      if (inferInferenceSemanticFileErrorWhyKind(receiver, kindOut, hasSemanticReceiver)) {
         return true;
       }
       if (hasSemanticReceiver) {
@@ -418,7 +389,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       }
       bool hasSemanticDereferenceTarget = false;
       if (inferInferenceSemanticDereferencedFileErrorWhyKind(
-              receiver, semanticProgram, semanticIndex, kindOut, hasSemanticDereferenceTarget)) {
+              receiver, kindOut, hasSemanticDereferenceTarget)) {
         return true;
       }
       if (hasSemanticDereferenceTarget) {
@@ -446,7 +417,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       // fixes gate on - so require a semantic context to exist before
       // trusting it, matching the un-annotated/no-semantics-at-all unit
       // test cases that must defer here instead of silently resolving.
-      if (receiver.kind() == Expr::Kind::Call && semanticProgram != nullptr) {
+      if (receiver.kind() == Expr::Kind::Call && hasHirPublishedFacts()) {
         std::string accessName;
         if (getBuiltinArrayAccessName(receiver, accessName) && receiver.args().size() == 2 &&
             receiver.args().front().kind() == Expr::Kind::Name) {
@@ -479,8 +450,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       bool hasSemanticFileHandleReceiver = false;
       if (inferInferenceSemanticFileHandleMethodKind(receiver,
                                                      expr.name(),
-                                                     semanticProgram,
-                                                     semanticIndex,
                                                      kindOut,
                                                      hasSemanticFileHandleReceiver)) {
         return true;
@@ -491,8 +460,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       bool hasSemanticFileHandleTarget = false;
       if (inferInferenceSemanticDereferencedFileHandleMethodKind(receiver,
                                                                  expr.name(),
-                                                                 semanticProgram,
-                                                                 semanticIndex,
                                                                  kindOut,
                                                                  hasSemanticFileHandleTarget)) {
         return true;
@@ -514,7 +481,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     // TODO-5302 round 7: same "structural-only, no semantic corroboration"
     // shape as the `FileError`/`why` fallback above - gate on a semantic
     // context existing at all, which every real compiled program has.
-    if (semanticProgram != nullptr) {
+    if (hasHirPublishedFacts()) {
       if (!expr.args().empty() &&
           isIndexedArgsPackFileHandleReceiver(expr.args().front(), localsIn)) {
         if (expr.name() == "write" || expr.name() == "write_line" || expr.name() == "write_byte" ||
@@ -546,8 +513,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     return false;
   }
   bool hasSemanticFileHandleCall = false;
-  if (inferInferenceSemanticFileHandleCallKind(
-          expr, semanticProgram, semanticIndex, kindOut, hasSemanticFileHandleCall)) {
+  if (inferInferenceSemanticFileHandleCallKind(expr, kindOut, hasSemanticFileHandleCall)) {
     return true;
   }
   if (hasSemanticFileHandleCall) {
@@ -561,8 +527,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     const Expr &arg = expr.args().front();
     if (arg.kind() == Expr::Kind::Call) {
       bool hasSemanticFileHandleArg = false;
-      if (inferInferenceSemanticFileHandleCallKind(
-              arg, semanticProgram, semanticIndex, kindOut, hasSemanticFileHandleArg)) {
+      if (inferInferenceSemanticFileHandleCallKind(arg, kindOut, hasSemanticFileHandleArg)) {
         return true;
       }
       if (hasSemanticFileHandleArg) {
@@ -570,8 +535,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       }
     }
     bool hasSemanticResultOperand = false;
-    if (inferInferenceSemanticTryOperandResultKind(
-            arg, semanticProgram, semanticIndex, kindOut, hasSemanticResultOperand)) {
+    if (inferInferenceSemanticTryOperandResultKind(arg, kindOut, hasSemanticResultOperand)) {
       return true;
     }
     if (hasSemanticResultOperand) {
@@ -579,7 +543,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     }
     bool hasSemanticDereferencedResultOperand = false;
     if (inferInferenceSemanticDereferencedTryOperandResultKind(
-            arg, semanticProgram, semanticIndex, kindOut, hasSemanticDereferencedResultOperand)) {
+            arg, kindOut, hasSemanticDereferencedResultOperand)) {
       return true;
     }
     if (hasSemanticDereferencedResultOperand) {
@@ -589,8 +553,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       bool hasSemanticFileHandleReceiver = false;
       if (inferInferenceSemanticFileHandleMethodKind(arg.args().front(),
                                                      arg.name(),
-                                                     semanticProgram,
-                                                     semanticIndex,
                                                      kindOut,
                                                      hasSemanticFileHandleReceiver)) {
         return true;
@@ -607,8 +569,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       }
     }
     if (arg.kind() == Expr::Kind::Call) {
-      if (isBaseSetupResultTypeMethodCall(arg) &&
-          hasSemanticProductResultMethodFactContext(arg, semanticProgram, semanticIndex)) {
+      if (isBaseSetupResultTypeMethodCall(arg) && hasSemanticProductResultMethodFactContext(arg)) {
         ResultExprInfo resultInfo;
         if (arg.name() == "ok" &&
             resolveBaseSetupResultExprInfo(arg,
@@ -616,8 +577,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
                                            resolveMethodCall,
                                            resolveDefinitionCall,
                                            lookupReturnInfo,
-                                           semanticProgram,
-                                           semanticIndex,
                                            fallbackInferExprKind,
                                            resultInfo) &&
             resultInfo.isResult) {
@@ -635,8 +594,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
       if (isMapTryAtCallName(arg) && !arg.args().empty()) {
         bool hasSemanticMapReceiver = false;
         if (inferBaseSetupSemanticMapTryAtReceiverKind(arg.args().front(),
-                                                       semanticProgram,
-                                                       semanticIndex,
                                                        kindOut,
                                                        hasSemanticMapReceiver)) {
           return true;
@@ -645,8 +602,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
           return true;
         }
       }
-      if (inferMapTryAtResultValueKind(
-              arg, localsIn, kindOut, semanticProgram, semanticIndex)) {
+      if (inferMapTryAtResultValueKind(arg, localsIn, kindOut)) {
         return true;
       }
       std::string accessName;
@@ -679,8 +635,6 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
               resolveMethodCall,
               resolveDefinitionCall,
               lookupReturnInfo,
-              semanticProgram,
-              semanticIndex,
               fallbackInferExprKind,
               resultInfo) &&
           resultInfo.isResult) {
@@ -690,8 +644,7 @@ bool inferCallExprBaseKindImpl(const Expr &expr,
     }
     if (arg.kind() == Expr::Kind::Call) {
       bool hasSemanticFileHandleArg = false;
-      if (inferInferenceSemanticFileHandleCallKind(
-              arg, semanticProgram, semanticIndex, kindOut, hasSemanticFileHandleArg)) {
+      if (inferInferenceSemanticFileHandleCallKind(arg, kindOut, hasSemanticFileHandleArg)) {
         return true;
       }
       if (hasSemanticFileHandleArg) {
