@@ -304,9 +304,18 @@ using namespace primec::ui::appkit::detail;
 - (void)textDidChange:(NSNotification *)notification {
   NSTextView *view = notification.object;
   const uint64_t widget = handleOf(view);
+  if (widget == 0 || textView(widget) == nil) {
+    return;
+  }
   PS_TRACE(@"textDidChange view=%llu window=%llu", widget, handleOf(view.window));
   state().modified[widget] = true;
   enqueue(PS_UI_EVENT_TEXT_CHANGED, handleOf(view.window), widget);
+}
+
+- (NSUndoManager *)undoManagerForTextView:(NSTextView *)view {
+  const uint64_t widget = handleOf(view);
+  const auto found = state().undoManagers.find(widget);
+  return found != state().undoManagers.end() ? found->second : view.window.undoManager;
 }
 
 // With the cursor scroll mode the preview follows the caret (and the selection's start).
@@ -318,11 +327,15 @@ using namespace primec::ui::appkit::detail;
     // selection too, and the program's own moves raise none).
     const uint64_t widget = handleOf(view);
     State &s = state();
-    if (s.programSelecting == 0 && s.watchSelection[widget] && !s.selectionPending[widget]) {
+    if (widget != 0 && s.programSelecting == 0 && s.watchSelection[widget] && !s.selectionPending[widget]) {
       s.selectionPending[widget] = true;
       dispatch_async(dispatch_get_main_queue(), ^{
-        state().selectionPending[widget] = false;
-        if (state().watchSelection[widget]) {
+        State &later = state();
+        if (textView(widget) == nil) {
+          return;
+        }
+        later.selectionPending[widget] = false;
+        if (later.watchSelection[widget]) {
           enqueue(PS_UI_EVENT_SELECTION_CHANGED, handleOf(view.window), widget);
         }
       });

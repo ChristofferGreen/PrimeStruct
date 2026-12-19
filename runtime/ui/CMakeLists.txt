@@ -26,6 +26,7 @@ primestructEnableWarnings(primec_ui_highlight_lib)
 add_library(primec_ui_headless_lib ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadless.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessControl.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessControls.cpp
+                                  ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessTabs.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessToolbar.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessScript.cpp
                                   ${CMAKE_CURRENT_SOURCE_DIR}/src/headless/NativeUiHeadlessTree.cpp
@@ -64,6 +65,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitPreview.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitPreviewPage.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitSnapshot.mm
+      ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTabs.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitText.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTextFields.mm
       ${CMAKE_CURRENT_SOURCE_DIR}/src/appkit/NativeUiAppKitTree.mm

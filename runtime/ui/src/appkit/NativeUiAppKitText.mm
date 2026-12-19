@@ -485,9 +485,81 @@ uint64_t ps_ui_text_view_create(void) {
     s.textViews[handle] = view;
     s.baseFonts[handle] = view.font;
     s.scrollViews[handle] = scroll;
+    s.undoManagers[handle] = [[NSUndoManager alloc] init];
     s.modified[handle] = false;
     return handle;
   }
+}
+
+bool ps_ui_text_view_destroy(uint64_t view) {
+  requireOwnerThread("ps_ui_text_view_destroy");
+  State &s = state();
+  NSTextView *v = usable() ? textView(view) : nil;
+  if (v == nil) {
+    return false;
+  }
+  @autoreleasepool {
+    NSScrollView *scroll = s.scrollViews[view];
+    if (auto watchIt = s.watches.find(view); watchIt != s.watches.end()) {
+      if (scroll != nil && watchIt->second.area != nil) {
+        [scroll removeTrackingArea:watchIt->second.area];
+      }
+      s.watches.erase(watchIt);
+    }
+    if (s.pressWidget == view) {
+      s.pressWidget = 0;
+    }
+    if (s.keyProbe == view) {
+      s.keyProbe = 0;
+    }
+    for (auto it = s.keysPassed.begin(); it != s.keysPassed.end();) {
+      if (it->second == view) {
+        it = s.keysPassed.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    if (auto parentIt = s.textViewParents.find(view); parentIt != s.textViewParents.end()) {
+      if (ControlInfo *parentCtrl = controlInfo(parentIt->second);
+          parentCtrl != nullptr && parentCtrl->slotChild == view) {
+        parentCtrl->slotChild = 0;
+      }
+      s.textViewParents.erase(parentIt);
+    }
+    for (auto it = s.windowContent.begin(); it != s.windowContent.end();) {
+      if (it->second == view) {
+        const uint64_t win = it->first;
+        dropPreviewState(win);
+        it = s.windowContent.erase(it);
+      } else {
+        ++it;
+      }
+    }
+    if (v.window != nil && v.window.firstResponder == v) {
+      [v.window makeFirstResponder:nil];
+    }
+    v.delegate = nil;
+    [v.undoManager removeAllActions];
+    if (scroll != nil) {
+      scroll.verticalRulerView = nil;
+      scroll.hasVerticalRuler = NO;
+      [scroll removeFromSuperview];
+    }
+    [v removeFromSuperview];
+    tag(v, 0);
+    s.textViews.erase(view);
+    s.scrollViews.erase(view);
+    s.baseFonts.erase(view);
+    s.fontPoints.erase(view);
+    s.undoManagers.erase(view);
+    s.modified.erase(view);
+    s.gutterMarks.erase(view);
+    s.watchSelection.erase(view);
+    s.selectionPending.erase(view);
+    s.markdownEditingViews.erase(view);
+    s.diskRecords.erase(view);
+  }
+  return true;
 }
 
 const char *ps_ui_text_view_get_text(uint64_t view) {

@@ -106,6 +106,8 @@ bool shouldStretchWidthInVStack(const ControlInfo *child) {
   case ControlInfo::Kind::HStack:
   case ControlInfo::Kind::VStack:
   case ControlInfo::Kind::PaneSplit:
+  case ControlInfo::Kind::Slot:
+  case ControlInfo::Kind::TabBar:
     return true;
   case ControlInfo::Kind::Divider:
     return !child->vertical;
@@ -299,7 +301,8 @@ NSView *windowContentFor(uint64_t handle) {
   if (info->kind == ControlInfo::Kind::Table || info->kind == ControlInfo::Kind::PaneSplit ||
       info->kind == ControlInfo::Kind::Pane || info->kind == ControlInfo::Kind::VStack ||
       info->kind == ControlInfo::Kind::HStack || info->kind == ControlInfo::Kind::ScrollView ||
-      info->kind == ControlInfo::Kind::RichList) {
+      info->kind == ControlInfo::Kind::RichList || info->kind == ControlInfo::Kind::Slot ||
+      info->kind == ControlInfo::Kind::TabBar) {
     return insetView(info->view, 0);
   }
   return paddedView(info->view, PageMargin);
@@ -334,11 +337,13 @@ void attachWidgetToParent(uint64_t handle, uint64_t parent) {
       container != nullptr && (container->kind == ControlInfo::Kind::Form || isLayoutContainer(container))) {
     const bool expandV = child->kind == ControlInfo::Kind::RichList || child->kind == ControlInfo::Kind::Table ||
                          child->kind == ControlInfo::Kind::ScrollView || child->kind == ControlInfo::Kind::PaneSplit ||
-                         child->kind == ControlInfo::Kind::Spacer;
+                         child->kind == ControlInfo::Kind::Spacer || child->kind == ControlInfo::Kind::Slot;
     const bool stretchH = child->kind == ControlInfo::Kind::TextField ||
                           child->kind == ControlInfo::Kind::SearchField ||
-                          child->kind == ControlInfo::Kind::SegmentedBar || child->kind == ControlInfo::Kind::Progress;
-    attachViewToContainer(container, child->view, shouldStretchWidthInVStack(child), expandV, stretchH, false);
+                          child->kind == ControlInfo::Kind::SegmentedBar || child->kind == ControlInfo::Kind::Progress ||
+                          child->kind == ControlInfo::Kind::Slot || child->kind == ControlInfo::Kind::TabBar;
+    const bool expandVH = child->kind == ControlInfo::Kind::Slot;
+    attachViewToContainer(container, child->view, shouldStretchWidthInVStack(child), expandV, stretchH, expandVH);
     if (container->kind == ControlInfo::Kind::HStack && child->kind == ControlInfo::Kind::Divider && child->vertical) {
       [child->view.heightAnchor constraintGreaterThanOrEqualToConstant:16].active = YES;
     }

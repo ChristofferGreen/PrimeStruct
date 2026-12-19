@@ -814,4 +814,216 @@ main() {
   CHECK(result.exitCode == 111);
 }
 
+TEST_CASE("headless tab bar, slot swapping, and text view destruction preserve per-tab editor state") {
+  headless::reset();
+  REQUIRE(ps_ui_init("MultiTabEditor"));
+  const uint64_t win = ps_ui_window_create("PrimeCode", 1200, 800);
+  const uint64_t editorStack = ps_ui_vstack_create(win, 0, 0);
+  const uint64_t tabBar = ps_ui_tab_bar_create(editorStack);
+  const uint64_t slot = ps_ui_slot_create(editorStack);
+  REQUIRE(win != 0);
+  REQUIRE(editorStack != 0);
+  REQUIRE(tabBar != 0);
+  REQUIRE(slot != 0);
+
+  // Configure tabs and context menu.
+  CHECK(ps_ui_tab_bar_set_context_menu(
+      tabBar, "close\tClose\x1F" "close_others\tClose Others\x1F" "copy_path\tCopy Path"));
+  CHECK(ps_ui_tab_bar_add_tab(tabBar, "src/main.prime", "main.prime", "src/main.prime", false));
+  CHECK(ps_ui_tab_bar_add_tab(tabBar, "src/ui.prime", "ui.prime", "src/ui.prime", false));
+  CHECK(headless::tabBarTabCount(tabBar) == 2);
+  CHECK(ps_ui_tab_bar_set_selected_id(tabBar, "src/main.prime"));
+  CHECK(std::string(ps_ui_tab_bar_selected_id(tabBar)) == "src/main.prime");
+  CHECK(headless::tabBarSelectedId(tabBar) == "src/main.prime");
+  CHECK_FALSE(headless::tabBarTabDirty(tabBar, "src/main.prime"));
+
+  // Create two TextViews for the two tabs, plus an empty-state label.
+  const uint64_t tvMain = ps_ui_text_view_create();
+  const uint64_t tvUi = ps_ui_text_view_create();
+  const uint64_t emptyLabel = ps_ui_label_create("Open a file from the sidebar");
+  REQUIRE(tvMain != 0);
+  REQUIRE(tvUi != 0);
+  REQUIRE(emptyLabel != 0);
+
+  CHECK(ps_ui_text_view_set_text(tvMain, "main() {\n  return(0i32)\n}\n"));
+  CHECK(ps_ui_text_view_set_text(tvUi, "render() {\n}\n"));
+  CHECK(ps_ui_text_view_set_first_line(tvMain, 2));
+  CHECK_FALSE(ps_ui_text_view_is_modified(tvMain));
+  CHECK_FALSE(ps_ui_text_view_is_modified(tvUi));
+
+  // Mount tvMain in slot and simulate user editing tvMain.
+  CHECK(ps_ui_slot_set_content(slot, tvMain));
+  CHECK(headless::slotContent(slot) == tvMain);
+  headless::pushTypeText(tvMain, "// edited\n");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tvMain);
+  CHECK(ps_ui_text_view_is_modified(tvMain));
+  CHECK_FALSE(ps_ui_text_view_is_modified(tvUi));
+  CHECK(ps_ui_tab_bar_set_tab_dirty(tabBar, "src/main.prime", true));
+  CHECK(headless::tabBarTabDirty(tabBar, "src/main.prime"));
+
+  // User clicks second tab -> PS_UI_EVENT_TAB_SELECTED; program swaps slot to tvUi.
+  headless::pushTabSelect(tabBar, "src/ui.prime");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TAB_SELECTED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tabBar);
+  CHECK(std::string(ps_ui_event_text()) == "src/ui.prime");
+  CHECK(std::string(ps_ui_tab_bar_selected_id(tabBar)) == "src/ui.prime");
+
+  CHECK(ps_ui_slot_set_content(slot, tvUi));
+  CHECK(headless::slotContent(slot) == tvUi);
+  // Calling set_content again with the same child is a safe no-op.
+  CHECK(ps_ui_slot_set_content(slot, tvUi));
+
+  // Background tvMain preserves its edited text, modified flag, and scroll position!
+  CHECK(std::string(ps_ui_text_view_get_text(tvMain)) == "main() {\n  return(0i32)\n}\n// edited\n");
+  CHECK(ps_ui_text_view_is_modified(tvMain));
+  CHECK(ps_ui_text_view_first_line(tvMain) == 2);
+  CHECK(std::string(ps_ui_text_view_get_text(tvUi)) == "render() {\n}\n");
+  CHECK_FALSE(ps_ui_text_view_is_modified(tvUi));
+
+  const std::vector<std::string> expectedOutline{
+      "vstack spacing=0 padding=0",
+      "  tabbar tabs=2 selected=\"src/ui.prime\"",
+      "  slot",
+      "    textview",
+  };
+  CHECK(headless::controlOutline(editorStack) == expectedOutline);
+
+  // User triggers context menu and close button on tabs.
+  headless::pushTabContextMenu(tabBar, "src/main.prime", "copy_path");
+  headless::pushTabContextMenu(tabBar, "src/main.prime", "unknown_action"); // skipped safely
+  headless::pushTabCloseRequest(tabBar, "src/ui.prime");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TAB_CONTEXT_MENU);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tabBar);
+  CHECK(std::string(ps_ui_event_text()) == "src/main.prime\x1F" "copy_path");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TAB_CLOSE_REQUESTED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tabBar);
+  CHECK(std::string(ps_ui_event_text()) == "src/ui.prime");
+  // Tab close request does NOT automatically remove the tab; program decides and updates bar + slot.
+  CHECK(headless::tabBarTabCount(tabBar) == 2);
+
+  // Program closes ui.prime: swaps slot back to tvMain, destroys tvUi, and rebuilds tab bar.
+  CHECK(ps_ui_slot_set_content(slot, tvMain));
+  CHECK(ps_ui_text_view_destroy(tvUi));
+  CHECK_FALSE(ps_ui_text_view_destroy(tvUi));
+  CHECK(std::string(ps_ui_text_view_get_text(tvUi)).empty());
+
+  CHECK(ps_ui_tab_bar_clear(tabBar));
+  CHECK(headless::tabBarTabCount(tabBar) == 0);
+  CHECK(ps_ui_tab_bar_add_tab(tabBar, "src/main.prime", "main.prime", "src/main.prime", true));
+  CHECK(ps_ui_tab_bar_set_selected_id(tabBar, "src/main.prime"));
+
+  // tvMain is still intact and dirty; clearing modified and detaching slot works cleanly.
+  CHECK(std::string(ps_ui_text_view_get_text(tvMain)) == "main() {\n  return(0i32)\n}\n// edited\n");
+  CHECK(ps_ui_text_view_is_modified(tvMain));
+  CHECK(ps_ui_text_view_clear_modified(tvMain));
+  CHECK_FALSE(ps_ui_text_view_is_modified(tvMain));
+  CHECK(ps_ui_tab_bar_set_tab_dirty(tabBar, "src/main.prime", false));
+  CHECK_FALSE(headless::tabBarTabDirty(tabBar, "src/main.prime"));
+
+  // Detach with 0, mount empty placeholder, then destroy tvMain.
+  CHECK(ps_ui_slot_set_content(slot, 0));
+  CHECK(headless::slotContent(slot) == 0);
+  CHECK(ps_ui_slot_set_content(slot, emptyLabel));
+  CHECK(headless::slotContent(slot) == emptyLabel);
+  CHECK(ps_ui_text_view_destroy(tvMain));
+
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib TabBar, Slot, TextView.destroy, and AppHandlers dispatch multi-tab IDE events") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_tabs_slot_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+IdeState() {
+  [TabBar] bar{TabBar{}}
+  [Slot] slot{Slot{}}
+  [TextView] tvA{TextView{}}
+  [TextView] tvB{TextView{}}
+  [i32 mut] score{0i32}
+
+  [mut effects(heap_alloc)]
+  onSelect([TabEvent] ev) {
+    if(ev.tabId.equalsText("b.prime")) {
+      if(this.bar.setSelectedId(ev.tabId) && this.slot.setContent(this.tvB.widget())) {
+        this.score = this.score + 10i32
+      }
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onCtx([TabContextMenuEvent] ev) {
+    if(ev.tabId.equalsText("a.prime") && ev.actionId.equalsText("save")) {
+      if(this.tvA.clearModified() && this.bar.setTabDirty(stringFrom("a.prime"), false)) {
+        this.score = this.score + 100i32
+      }
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onClose([TabEvent] ev) {
+    if(ev.tabId.equalsText("b.prime")) {
+      if(this.slot.setContent(this.tvA.widget()) && this.tvB.destroy() && this.bar.clear() &&
+         this.bar.addTab(stringFrom("a.prime"), stringFrom("a.prime"), stringFrom("src/a.prime"), false) &&
+         this.bar.setSelectedId(stringFrom("a.prime"))) {
+        this.score = this.score + 1000i32
+      }
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibMultiTab")}
+  [Window] win{app.window("IDE", 960i32, 640i32)}
+  [VStack] root{app.vStack(win.handle, 0i32, 0i32)}
+  [TabBar] bar{app.tabBar(root.handle)}
+  [Slot] slot{app.slot(root.handle)}
+  [TextView] tvA{app.textView()}
+  [TextView] tvB{app.textView()}
+  tvA.setText(stringFrom("alpha"))
+  tvB.setText(stringFrom("beta"))
+
+  bar.setContextMenu(stringFrom("save\tSave Tab"))
+  bar.addTab(stringFrom("a.prime"), stringFrom("a.prime"), stringFrom("src/a.prime"), true)
+  bar.addTab(stringFrom("b.prime"), stringFrom("b.prime"), stringFrom("src/b.prime"), false)
+  bar.setSelectedId(stringFrom("a.prime"))
+  slot.setContent(tvA.widget())
+
+  [i32 mut] initScore{0i32}
+  if(bar.selectedId().equalsText("a.prime")) {
+    initScore = 1i32
+  }
+
+  [AppHandlers<IdeState> mut] handlers{AppHandlers<IdeState>{[state] IdeState{
+    [bar] bar, [slot] slot, [tvA] tvA, [tvB] tvB, [score] initScore}}}
+  handlers.onTabSelect([]([Reference<IdeState>] s, [TabEvent] ev) { s.onSelect(ev) })
+  handlers.onTabContextMenu([]([Reference<IdeState>] s, [TabContextMenuEvent] ev) { s.onCtx(ev) })
+  handlers.onTabCloseRequest([]([Reference<IdeState>] s, [TabEvent] ev) { s.onClose(ev) })
+  app.run(handlers)
+  return(handlers.state.score)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=win, 2=root, 3=bar, 4=slot, 5=tvA, 6=tvB
+  headless::pushTabSelect(3, "b.prime");
+  headless::pushTabContextMenu(3, "a.prime", "save");
+  headless::pushTabCloseRequest(3, "b.prime");
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 1111);
+}
+
 TEST_SUITE_END();

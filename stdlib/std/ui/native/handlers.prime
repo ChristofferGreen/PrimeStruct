@@ -484,6 +484,33 @@ namespace native {
       })
     }
 
+    // Registers the handler of document tab bar selection clicks (`PS_UI_EVENT_TAB_SELECTED`).
+    [mut effects(heap_alloc)]
+    onTabSelect([Function<void, Reference<State>, TabEvent> move] handler) {
+      this.addEvent(28i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [TabEvent] payload{TabEvent{[bar] ps_ui_event_widget(), [tabId] ps_ui_event_text()}}
+        handler(state, payload)
+      })
+    }
+
+    // Registers the handler of document tab bar close button / middle-click requests (`PS_UI_EVENT_TAB_CLOSE_REQUESTED`).
+    [mut effects(heap_alloc)]
+    onTabCloseRequest([Function<void, Reference<State>, TabEvent> move] handler) {
+      this.addEvent(29i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [TabEvent] payload{TabEvent{[bar] ps_ui_event_widget(), [tabId] ps_ui_event_text()}}
+        handler(state, payload)
+      })
+    }
+
+    // Registers the handler of document tab bar right-click context menu actions (`PS_UI_EVENT_TAB_CONTEXT_MENU`).
+    [mut effects(heap_alloc)]
+    onTabContextMenu([Function<void, Reference<State>, TabContextMenuEvent> move] handler) {
+      this.addEvent(30i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [TabContextMenuEvent] payload{tab_context_menu_event()}
+        handler(state, payload)
+      })
+    }
+
     // Adds a handler of the events of kind `kind` that carry a payload (the last one added is called).
     [mut effects(heap_alloc)]
     addEvent([i32] kind, [Function<void, Reference<State>, i32> move] handler) {
@@ -685,7 +712,7 @@ namespace native {
             index = index - 1i32
           }
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 27i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 30i32) {
           quitting = true
         }
 
@@ -763,7 +790,7 @@ namespace native {
     if(kind >= 14i32 && kind <= 18i32) {
       return(true)
     }
-    return(kind == 6i32 || (kind >= 20i32 && kind <= 27i32))
+    return(kind == 6i32 || (kind >= 20i32 && kind <= 30i32))
   }
 
   // The kind that the handler of the event kind `kind` is registered under: the end of a process (17) is the output's (16).
@@ -876,6 +903,29 @@ namespace native {
       }
     }
     return(TableContextMenuEvent{[table] ps_ui_event_widget(), [rowId] rowId, [itemId] itemId})
+  }
+
+  // The tab context menu event the platform reports now (`ps_ui_event_text()` is "<tabId>\x1F<actionId>").
+  [return<TabContextMenuEvent> effects(heap_alloc)]
+  tab_context_menu_event() {
+    [/std/text/String] payload{ps_ui_event_text()}
+    [/std/text/String mut] tabId{stringFrom("")}
+    [/std/text/String mut] actionId{stringFrom("")}
+    [bool mut] inAction{false}
+    [i32] total{payload.count()}
+    for([i32 mut] i{0i32}; i < total; ++i) {
+      [u8] b{payload.byteAt(i)}
+      if(!inAction && b == 31u8) {
+        inAction = true
+      } else {
+        if(inAction) {
+          actionId.pushByte(b)
+        } else {
+          tabId.pushByte(b)
+        }
+      }
+    }
+    return(TabContextMenuEvent{[bar] ps_ui_event_widget(), [tabId] tabId, [actionId] actionId})
   }
 
   // The key event the platform reports now.

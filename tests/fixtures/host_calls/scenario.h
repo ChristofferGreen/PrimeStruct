@@ -236,6 +236,24 @@ inline void applyHeadlessScenario(std::string_view scenario) {
       headless::pushOpenFile(decodeScenarioText(rest));
     } else if (key == "activate") {
       headless::pushActivateWindow(static_cast<uint64_t>(std::atoll(rest.c_str())));
+    } else if (key == "tabsel" || key == "tabclose") {
+      const size_t second = rest.find(':');
+      const auto bar = static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str()));
+      const std::string tabId =
+          second == std::string::npos ? std::string() : decodeScenarioText(rest.substr(second + 1));
+      if (key == "tabsel") {
+        headless::pushTabSelect(bar, tabId);
+      } else {
+        headless::pushTabCloseRequest(bar, tabId);
+      }
+    } else if (key == "tabctx") {
+      const size_t second = rest.find(':');
+      const size_t third = second == std::string::npos ? std::string::npos : rest.find(':', second + 1);
+      if (second != std::string::npos && third != std::string::npos) {
+        headless::pushTabContextMenu(static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
+                                     decodeScenarioText(rest.substr(second + 1, third - second - 1)),
+                                     decodeScenarioText(rest.substr(third + 1)));
+      }
     } else if (key == "quit") {
       headless::pushQuit();
     }

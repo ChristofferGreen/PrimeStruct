@@ -94,12 +94,15 @@ struct ControlInfo {
     RichList,
     SegmentedBar,
     TextArea,
-    DatePicker
+    DatePicker,
+    Slot,
+    TabBar
   } kind = Kind::Label;
   NSView *view = nil;
   id model = nil;
   uint64_t parent = 0;
   uint64_t ownerWindow = 0;
+  uint64_t slotChild = 0;
   bool vertical = false;
   int32_t labelStyle = 0;
 };
@@ -177,6 +180,7 @@ struct State {
   std::unordered_map<uint64_t, NSTextView *> textViews;
   std::unordered_map<uint64_t, NSFont *> baseFonts;
   std::unordered_map<uint64_t, NSScrollView *> scrollViews;
+  std::unordered_map<uint64_t, NSUndoManager *> undoManagers;
   std::unordered_map<uint64_t, uint64_t> textViewParents;
   std::unordered_map<uint64_t, uint64_t> treeParents;
   std::unordered_map<uint64_t, NSScrollView *> embeddedTreeScrolls;

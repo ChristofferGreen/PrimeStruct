@@ -480,6 +480,8 @@ std::string leafOutline(const Control &c) {
     return "textarea " + quote(c.text) + " height=" + std::to_string(c.height);
   case Control::Kind::DatePicker:
     return "datepicker " + quote(c.text) + (c.graphicalCalendar ? " [graphical]" : " [compact]");
+  case Control::Kind::TabBar:
+    return "tabbar tabs=" + std::to_string(c.tabs.size()) + " selected=" + quote(c.selectedRowId);
   default:
     return "";
   }
@@ -544,6 +546,11 @@ void describeControl(uint64_t handle, const std::string &indent, const std::stri
     out.push_back(indent + prefix + "scrollview");
     for (uint64_t child : c->children) {
       describeControl(child, indent + "  ", "", out);
+    }
+  } else if (c->kind == Control::Kind::Slot) {
+    out.push_back(indent + prefix + "slot");
+    if (c->slotContent != 0) {
+      describeControl(c->slotContent, indent + "  ", "", out);
     }
   } else {
     out.push_back(indent + prefix + leafOutline(*c));
@@ -717,6 +724,63 @@ std::string datePickerDate(uint64_t picker) {
 bool datePickerGraphical(uint64_t picker) {
   const Control *c = control(picker);
   return c != nullptr && c->kind == Control::Kind::DatePicker && c->graphicalCalendar;
+}
+
+void pushTabSelect(uint64_t bar, std::string tabId) {
+  recordScenario("tabsel:" + std::to_string(bar) + ":" + encodeScenarioText(tabId));
+  Action a;
+  a.kind = Action::Kind::TabSelect;
+  a.handle = bar;
+  a.text = std::move(tabId);
+  enqueueAction(std::move(a));
+}
+
+void pushTabCloseRequest(uint64_t bar, std::string tabId) {
+  recordScenario("tabclose:" + std::to_string(bar) + ":" + encodeScenarioText(tabId));
+  Action a;
+  a.kind = Action::Kind::TabCloseRequest;
+  a.handle = bar;
+  a.text = std::move(tabId);
+  enqueueAction(std::move(a));
+}
+
+void pushTabContextMenu(uint64_t bar, std::string tabId, std::string actionId) {
+  recordScenario("tabctx:" + std::to_string(bar) + ":" + encodeScenarioText(tabId) + ":" +
+                 encodeScenarioText(actionId));
+  Action a;
+  a.kind = Action::Kind::TabContextMenu;
+  a.handle = bar;
+  a.text = std::move(tabId);
+  a.second = std::move(actionId);
+  enqueueAction(std::move(a));
+}
+
+int32_t tabBarTabCount(uint64_t bar) {
+  const Control *c = control(bar);
+  return c != nullptr && c->kind == Control::Kind::TabBar ? static_cast<int32_t>(c->tabs.size()) : 0;
+}
+
+std::string tabBarSelectedId(uint64_t bar) {
+  const Control *c = control(bar);
+  return c != nullptr && c->kind == Control::Kind::TabBar ? c->selectedRowId : std::string{};
+}
+
+bool tabBarTabDirty(uint64_t bar, const std::string &tabId) {
+  const Control *c = control(bar);
+  if (c == nullptr || c->kind != Control::Kind::TabBar) {
+    return false;
+  }
+  for (const Control::TabItem &tab : c->tabs) {
+    if (tab.id == tabId) {
+      return tab.dirty;
+    }
+  }
+  return false;
+}
+
+uint64_t slotContent(uint64_t slot) {
+  const Control *c = control(slot);
+  return c != nullptr && c->kind == Control::Kind::Slot ? c->slotContent : 0;
 }
 
 } // namespace primec::ui::headless

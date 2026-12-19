@@ -925,6 +925,46 @@ ps_ui_progress_request_cancel([u64] opId) {
 ps_ui_progress_is_cancelled([u64] opId) {
 }
 
+[host return<bool>]
+ps_ui_text_view_destroy([u64] view) {
+}
+
+[host return<u64>]
+ps_ui_slot_create([u64] parent) {
+}
+
+[host return<bool>]
+ps_ui_slot_set_content([u64] slot, [u64] child) {
+}
+
+[host return<u64>]
+ps_ui_tab_bar_create([u64] parent) {
+}
+
+[host return<bool>]
+ps_ui_tab_bar_clear([u64] bar) {
+}
+
+[host return<bool>]
+ps_ui_tab_bar_add_tab([u64] bar, [/std/text/String] tabId, [/std/text/String] title, [/std/text/String] tooltip, [bool] dirty) {
+}
+
+[host return<bool>]
+ps_ui_tab_bar_set_tab_dirty([u64] bar, [/std/text/String] tabId, [bool] dirty) {
+}
+
+[host return<bool>]
+ps_ui_tab_bar_set_selected_id([u64] bar, [/std/text/String] tabId) {
+}
+
+[host return</std/text/String>]
+ps_ui_tab_bar_selected_id([u64] bar) {
+}
+
+[host return<bool>]
+ps_ui_tab_bar_set_context_menu([u64] bar, [/std/text/String] itemsUs) {
+}
+
 namespace std {
 namespace ui {
 namespace native {
@@ -1319,6 +1359,12 @@ TextView() {
   [public return<bool> effects(none)]
   setMarkdownEditing([bool] on) {
     return(ps_ui_text_view_set_markdown_editing(this.handle, on))
+  }
+
+  // Detaches the text view from any window or slot and frees its backend resources immediately.
+  [public return<bool> effects(none)]
+  destroy() {
+    return(ps_ui_text_view_destroy(this.handle))
   }
 }
 
@@ -2063,6 +2109,85 @@ DatePicker() {
   }
 }
 
+// Single-child host container that swaps mounted widgets (such as per-tab TextViews) in O(1).
+[public struct]
+Slot() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setContent([Widget] child) {
+    return(ps_ui_slot_set_content(this.handle, child.handle))
+  }
+
+  [public return<bool> effects(none)]
+  clearContent() {
+    return(ps_ui_slot_set_content(this.handle, 0u64))
+  }
+}
+
+// Scrollable IDE document tab strip emitting TabEvent and TabContextMenuEvent.
+[public struct]
+TabBar() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_tab_bar_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  addTab([/std/text/String] tabId, [/std/text/String] title, [/std/text/String] tooltip, [bool] dirty) {
+    return(ps_ui_tab_bar_add_tab(this.handle, tabId, title, tooltip, dirty))
+  }
+
+  [public return<bool> effects(none)]
+  setTabDirty([/std/text/String] tabId, [bool] dirty) {
+    return(ps_ui_tab_bar_set_tab_dirty(this.handle, tabId, dirty))
+  }
+
+  [public return<bool> effects(none)]
+  setSelectedId([/std/text/String] tabId) {
+    return(ps_ui_tab_bar_set_selected_id(this.handle, tabId))
+  }
+
+  [public return</std/text/String> effects(none)]
+  selectedId() {
+    return(ps_ui_tab_bar_selected_id(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setContextMenu([/std/text/String] itemsUs) {
+    return(ps_ui_tab_bar_set_context_menu(this.handle, itemsUs))
+  }
+}
+
+// Event payload for document tab bar selection and close requests.
+[public struct]
+TabEvent() {
+  [public u64] bar{0u64}
+  [public String] tabId{stringFrom("")}
+}
+
+// Event payload for document tab bar right-click context menu actions.
+[public struct]
+TabContextMenuEvent() {
+  [public u64] bar{0u64}
+  [public String] tabId{stringFrom("")}
+  [public String] actionId{stringFrom("")}
+}
+
 // Event payload for editable text field and search field changes / submissions.
 [public struct]
 TextFieldEvent() {
@@ -2708,6 +2833,18 @@ App() {
   [public return<DatePicker> effects(none)]
   datePicker([u64] parent, [/std/text/String] initialIsoDate, [bool] graphicalCalendar) {
     [DatePicker] created{[handle] ps_ui_date_picker_create(parent, initialIsoDate, graphicalCalendar)}
+    return(created)
+  }
+
+  [public return<Slot> effects(none)]
+  slot([u64] parent) {
+    [Slot] created{[handle] ps_ui_slot_create(parent)}
+    return(created)
+  }
+
+  [public return<TabBar> effects(none)]
+  tabBar([u64] parent) {
+    [TabBar] created{[handle] ps_ui_tab_bar_create(parent)}
     return(created)
   }
 

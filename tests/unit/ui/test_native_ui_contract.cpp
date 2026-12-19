@@ -691,4 +691,101 @@ TEST_CASE("contract: progress bridge and cancellation enforce opId and thread ru
         "ui call off the main thread: ps_ui_event_progress_ok");
 }
 
+// ps_ui_tab_bar_*, ps_ui_slot_*, ps_ui_text_view_destroy
+TEST_CASE("contract: tab bar, slot container, and text view destruction validate handles and state") {
+  ContractApp app;
+  const uint64_t win = ps_ui_window_create("Editor", 800, 600);
+  const uint64_t rootStack = ps_ui_vstack_create(win, 0, 0);
+  REQUIRE(win != 0);
+  REQUIRE(rootStack != 0);
+
+  // TabBar contract
+  CHECK(ps_ui_tab_bar_create(999999) == 0);
+  const uint64_t bar = ps_ui_tab_bar_create(rootStack);
+  REQUIRE(bar != 0);
+  CHECK(std::string(ps_ui_tab_bar_selected_id(bar)).empty());
+  CHECK(std::string(ps_ui_tab_bar_selected_id(0)).empty());
+  CHECK_FALSE(ps_ui_tab_bar_clear(0));
+  CHECK_FALSE(ps_ui_tab_bar_add_tab(0, "t1", "main.prime", "src/main.prime", false));
+  CHECK_FALSE(ps_ui_tab_bar_add_tab(bar, nullptr, "main.prime", "", false));
+  CHECK_FALSE(ps_ui_tab_bar_add_tab(bar, "", "main.prime", "", false));
+  CHECK_FALSE(ps_ui_tab_bar_add_tab(bar, "t1", nullptr, "", false));
+
+  CHECK(ps_ui_tab_bar_add_tab(bar, "t1", "main.prime", "src/main.prime", false));
+  CHECK_FALSE(ps_ui_tab_bar_add_tab(bar, "t1", "dup.prime", "", false)); // duplicate tabId rejected
+  CHECK(ps_ui_tab_bar_add_tab(bar, "t2", "ui.prime", nullptr, true));
+
+  CHECK(ps_ui_tab_bar_set_selected_id(bar, "t1"));
+  CHECK(std::string(ps_ui_tab_bar_selected_id(bar)) == "t1");
+  CHECK_FALSE(ps_ui_tab_bar_set_selected_id(bar, "missing"));
+  CHECK_FALSE(ps_ui_tab_bar_set_selected_id(bar, nullptr));
+  CHECK(std::string(ps_ui_tab_bar_selected_id(bar)) == "t1");
+  CHECK(ps_ui_tab_bar_set_selected_id(bar, ""));
+  CHECK(std::string(ps_ui_tab_bar_selected_id(bar)).empty());
+  CHECK(ps_ui_tab_bar_set_selected_id(bar, "t2"));
+  CHECK(std::string(ps_ui_tab_bar_selected_id(bar)) == "t2");
+
+  CHECK(ps_ui_tab_bar_set_tab_dirty(bar, "t1", true));
+  CHECK(ps_ui_tab_bar_set_tab_dirty(bar, "t2", false));
+  CHECK_FALSE(ps_ui_tab_bar_set_tab_dirty(bar, "missing", true));
+  CHECK_FALSE(ps_ui_tab_bar_set_tab_dirty(bar, "", true));
+  CHECK_FALSE(ps_ui_tab_bar_set_tab_dirty(0, "t1", true));
+
+  CHECK(ps_ui_tab_bar_set_context_menu(bar, "close\tClose\x1F" "close_others\tClose Others"));
+  CHECK(ps_ui_tab_bar_set_context_menu(bar, ""));
+  CHECK_FALSE(ps_ui_tab_bar_set_context_menu(bar, nullptr));
+  CHECK_FALSE(ps_ui_tab_bar_set_context_menu(0, ""));
+
+  CHECK(ps_ui_tab_bar_clear(bar));
+  CHECK(std::string(ps_ui_tab_bar_selected_id(bar)).empty());
+
+  // Slot + TextView swap & destroy contract
+  CHECK(ps_ui_slot_create(999999) == 0);
+  const uint64_t slot = ps_ui_slot_create(rootStack);
+  REQUIRE(slot != 0);
+  CHECK_FALSE(ps_ui_slot_set_content(0, 0));
+  CHECK_FALSE(ps_ui_slot_set_content(slot, slot));
+  CHECK_FALSE(ps_ui_slot_set_content(slot, rootStack)); // ancestor cycle rejected
+  CHECK_FALSE(ps_ui_slot_set_content(slot, bar));       // held by non-slot parent rootStack
+
+  const uint64_t tvA = ps_ui_text_view_create();
+  const uint64_t tvB = ps_ui_text_view_create();
+  const uint64_t emptyPlaceholder = ps_ui_label_create("No open editors");
+  REQUIRE(tvA != 0);
+  REQUIRE(tvB != 0);
+  REQUIRE(emptyPlaceholder != 0);
+
+  CHECK(ps_ui_text_view_set_text(tvA, "alpha"));
+  CHECK(ps_ui_text_view_set_text(tvB, "beta"));
+
+  CHECK(ps_ui_slot_set_content(slot, emptyPlaceholder));
+  CHECK(ps_ui_slot_set_content(slot, emptyPlaceholder)); // no-op with same child
+  CHECK_FALSE(ps_ui_container_add(rootStack, emptyPlaceholder)); // currently mounted in slot
+  CHECK(ps_ui_slot_set_content(slot, tvA));
+  CHECK(ps_ui_slot_set_content(slot, tvA)); // no-op with same TextView
+  CHECK_FALSE(ps_ui_window_set_content(win, tvA)); // currently mounted in slot
+
+  // Swap to tvB, then back to tvA, then detach with 0, then re-mount emptyPlaceholder
+  CHECK(ps_ui_slot_set_content(slot, tvB));
+  CHECK(std::string(ps_ui_text_view_get_text(tvA)) == "alpha");
+  CHECK(std::string(ps_ui_text_view_get_text(tvB)) == "beta");
+  CHECK(ps_ui_slot_set_content(slot, tvA));
+  CHECK(ps_ui_slot_set_content(slot, 0));
+  CHECK(ps_ui_slot_set_content(slot, tvA)); // detached tvA can be re-mounted
+  CHECK(ps_ui_slot_set_content(slot, emptyPlaceholder)); // detached placeholder can be re-mounted
+
+  // Destroy unmounted tvB and mounted tvA
+  CHECK_FALSE(ps_ui_text_view_destroy(0));
+  CHECK_FALSE(ps_ui_text_view_destroy(bar)); // non-text-view handle rejected
+  CHECK(ps_ui_text_view_destroy(tvB));
+  CHECK_FALSE(ps_ui_text_view_destroy(tvB)); // double destroy rejected
+  CHECK(std::string(ps_ui_text_view_get_text(tvB)).empty());
+  CHECK_FALSE(ps_ui_text_view_set_text(tvB, "gone"));
+
+  CHECK(ps_ui_slot_set_content(slot, tvA));
+  CHECK(ps_ui_text_view_destroy(tvA)); // destroying while mounted in slot detaches cleanly
+  CHECK_FALSE(ps_ui_slot_set_content(slot, tvA));
+  CHECK(ps_ui_slot_set_content(slot, emptyPlaceholder));
+}
+
 TEST_SUITE_END();

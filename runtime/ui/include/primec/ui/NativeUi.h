@@ -136,7 +136,16 @@ enum {
   /* The user clicked the line-number gutter of a text view (PS_UI_FEATURE_TEXT_MARKS): ps_ui_event_widget() is the view,
    * ps_ui_event_window() its window and ps_ui_event_command() the line (from 1) that was clicked. The gutter exists
    * while the line numbers are shown (ps_ui_text_view_set_line_numbers). */
-  PS_UI_EVENT_GUTTER_CLICKED = 27
+  PS_UI_EVENT_GUTTER_CLICKED = 27,
+  /* The user clicked a tab body in a document tab bar (ps_ui_tab_bar_create): ps_ui_event_widget() is the tab bar,
+   * ps_ui_event_window() its window, and ps_ui_event_text() the clicked tabId. */
+  PS_UI_EVENT_TAB_SELECTED = 28,
+  /* The user clicked a tab's close button or middle-clicked a tab in a document tab bar: ps_ui_event_widget() is the
+   * tab bar, ps_ui_event_window() its window, and ps_ui_event_text() the tabId. Does not remove the tab automatically. */
+  PS_UI_EVENT_TAB_CLOSE_REQUESTED = 29,
+  /* The user chose a right-click context menu action on a tab in a document tab bar: ps_ui_event_widget() is the tab
+   * bar, ps_ui_event_window() its window, and ps_ui_event_text() is "<tabId>\x1F<actionId>". */
+  PS_UI_EVENT_TAB_CONTEXT_MENU = 30
 };
 
 /* ps_ui_supports() features. */
@@ -673,6 +682,9 @@ bool ps_ui_window_output_visible(uint64_t window);
 /* Text view -------------------------------------------------------------- */
 
 uint64_t ps_ui_text_view_create(void);
+/* Detaches `view` from its superview/slot/window if mounted and frees its backend state and handle.
+ * False for a bad or non-text-view handle. */
+bool ps_ui_text_view_destroy(uint64_t view);
 /* The view's text; "" for a bad handle. See the lifetime note above. */
 const char *ps_ui_text_view_get_text(uint64_t view);
 /* Replaces the text. Programmatic changes do not mark the view modified and do
@@ -1065,6 +1077,28 @@ uint64_t
 ps_ui_date_picker_create(uint64_t parent, const char *initialIsoDate, bool graphicalCalendar);
 const char *ps_ui_date_picker_get_date(uint64_t picker);
 bool ps_ui_date_picker_set_date(uint64_t picker, const char *isoDate);
+
+/* Single-child host slots & IDE document tab bars ------------------------- */
+
+/* Stretchable single-child host container that swaps active child widgets (such as per-tab TextViews)
+ * in O(1) while keeping unmounted widgets and their state alive. `parent` is 0, a layout container,
+ * a form, or a live window. */
+uint64_t ps_ui_slot_create(uint64_t parent);
+/* Mounts `child` pinned to all four edges of `slot`, detaching any previous child without destroying it;
+ * `child == 0` detaches any current child. Calling again with the currently mounted child is a no-op. */
+bool ps_ui_slot_set_content(uint64_t slot, uint64_t child);
+
+/* Scrollable IDE-style document tab strip (fixed 32pt height) with dirty indicator, close button,
+ * middle-click close, hover tooltips, and right-click context menu. Emits PS_UI_EVENT_TAB_SELECTED (28),
+ * PS_UI_EVENT_TAB_CLOSE_REQUESTED (29), and PS_UI_EVENT_TAB_CONTEXT_MENU (30). */
+uint64_t ps_ui_tab_bar_create(uint64_t parent);
+bool ps_ui_tab_bar_clear(uint64_t bar);
+bool ps_ui_tab_bar_add_tab(uint64_t bar, const char *tabId, const char *title, const char *tooltip, bool dirty);
+bool ps_ui_tab_bar_set_tab_dirty(uint64_t bar, const char *tabId, bool dirty);
+bool ps_ui_tab_bar_set_selected_id(uint64_t bar, const char *tabId);
+const char *ps_ui_tab_bar_selected_id(uint64_t bar);
+/* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("" clears). */
+bool ps_ui_tab_bar_set_context_menu(uint64_t bar, const char *itemsUs);
 
 #ifdef __cplusplus
 }

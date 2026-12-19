@@ -78,6 +78,7 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
   add_library(primec_ui_headless_dylib SHARED ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadless.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessControl.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessControls.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessTabs.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessToolbar.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessScript.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessTree.cpp

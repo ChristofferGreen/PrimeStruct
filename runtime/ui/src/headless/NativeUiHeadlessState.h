@@ -70,7 +70,9 @@ struct Control {
     RichList,
     SegmentedBar,
     TextArea,
-    DatePicker
+    DatePicker,
+    Slot,
+    TabBar
   } kind = Kind::Label;
   std::string text;                // a label's text, a check box's title, a text/search field/area's value
   std::string placeholder;         // a text/search field/area's placeholder
@@ -110,6 +112,12 @@ struct Control {
     std::string colorHex;
     std::string tooltip;
   };
+  struct TabItem {
+    std::string id;
+    std::string title;
+    std::string tooltip;
+    bool dirty = false;
+  };
   std::vector<std::string> tableColumns;
   std::vector<TableRow> tableRows;
   std::string selectedRowId;
@@ -129,6 +137,8 @@ struct Control {
   int32_t richListStyle = 0;
   std::vector<RichListItem> richListItems;
   std::vector<Segment> segments;
+  std::vector<TabItem> tabs;
+  uint64_t slotContent = 0;
   int32_t labelStyle = 0;
   std::string labelColor;
   int32_t buttonStyle = 0;
@@ -260,7 +270,10 @@ struct Action {
     TableActivateRow,
     TableContextMenu,
     Progress,
-    DatePickerChange
+    DatePickerChange,
+    TabSelect,
+    TabCloseRequest,
+    TabContextMenu
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -551,6 +564,12 @@ inline const char *eventName(int32_t kind) {
     return "selection_changed";
   case PS_UI_EVENT_GUTTER_CLICKED:
     return "gutter_clicked";
+  case PS_UI_EVENT_TAB_SELECTED:
+    return "tab_selected";
+  case PS_UI_EVENT_TAB_CLOSE_REQUESTED:
+    return "tab_close_requested";
+  case PS_UI_EVENT_TAB_CONTEXT_MENU:
+    return "tab_context_menu";
   default:
     return "none";
   }
@@ -1052,6 +1071,47 @@ inline bool deliverNextEvent() {
         picker->text = action.text;
         setEvent(PS_UI_EVENT_CONTROL_CHANGED, windowOfControl(action.handle), action.handle);
         return true;
+      }
+      break;
+    }
+    case Action::Kind::TabSelect: {
+      Control *bar = control(action.handle);
+      if (bar != nullptr && bar->kind == Control::Kind::TabBar) {
+        const bool exists = std::any_of(bar->tabs.begin(), bar->tabs.end(),
+                                        [&](const Control::TabItem &t) { return t.id == action.text; });
+        if (exists) {
+          bar->selectedRowId = action.text;
+          setEvent(PS_UI_EVENT_TAB_SELECTED, windowOfControl(action.handle), action.handle, 0, action.text);
+          return true;
+        }
+      }
+      break;
+    }
+    case Action::Kind::TabCloseRequest: {
+      const Control *bar = control(action.handle);
+      if (bar != nullptr && bar->kind == Control::Kind::TabBar) {
+        const bool exists = std::any_of(bar->tabs.begin(), bar->tabs.end(),
+                                        [&](const Control::TabItem &t) { return t.id == action.text; });
+        if (exists) {
+          setEvent(PS_UI_EVENT_TAB_CLOSE_REQUESTED, windowOfControl(action.handle), action.handle, 0, action.text);
+          return true;
+        }
+      }
+      break;
+    }
+    case Action::Kind::TabContextMenu: {
+      const Control *bar = control(action.handle);
+      if (bar != nullptr && bar->kind == Control::Kind::TabBar) {
+        const bool tabExists = std::any_of(bar->tabs.begin(), bar->tabs.end(),
+                                           [&](const Control::TabItem &t) { return t.id == action.text; });
+        const bool itemExists = std::any_of(
+            bar->contextMenu.begin(), bar->contextMenu.end(),
+            [&](const Control::ContextMenuItem &item) { return item.id == action.second; });
+        if (tabExists && itemExists) {
+          setEvent(PS_UI_EVENT_TAB_CONTEXT_MENU, windowOfControl(action.handle), action.handle, 0,
+                   action.text + "\x1F" + action.second);
+          return true;
+        }
       }
       break;
     }

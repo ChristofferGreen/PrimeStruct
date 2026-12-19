@@ -293,4 +293,13 @@ void pushDatePickerChange(uint64_t picker, std::string isoDate);
 std::string datePickerDate(uint64_t picker);
 bool datePickerGraphical(uint64_t picker);
 
+// Slots and document tab bars: simulate tab clicks, close requests, and context menu actions, and inspect state.
+void pushTabSelect(uint64_t bar, std::string tabId);
+void pushTabCloseRequest(uint64_t bar, std::string tabId);
+void pushTabContextMenu(uint64_t bar, std::string tabId, std::string actionId);
+int32_t tabBarTabCount(uint64_t bar);
+std::string tabBarSelectedId(uint64_t bar);
+bool tabBarTabDirty(uint64_t bar, const std::string &tabId);
+uint64_t slotContent(uint64_t slot);
+
 } // namespace primec::ui::headless

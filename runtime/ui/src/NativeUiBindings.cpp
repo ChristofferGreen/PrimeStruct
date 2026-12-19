@@ -160,6 +160,7 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   });
 
   bindOne("ps_ui_text_view_create", [] { return ps_ui_text_view_create(); });
+  bindOne("ps_ui_text_view_destroy", [](uint64_t view) { return ps_ui_text_view_destroy(view); });
   bindOne("ps_ui_text_view_get_text",
           [](uint64_t view) { return embed::HostText(ps_ui_text_view_get_text(view)); });
   bindOne("ps_ui_text_view_set_text", [](uint64_t view, embed::HostTextView value) {
@@ -542,6 +543,33 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_progress_reset_cancel", [](uint64_t opId) { return ps_ui_progress_reset_cancel(opId); });
   bindOne("ps_ui_progress_request_cancel", [](uint64_t opId) { return ps_ui_progress_request_cancel(opId); });
   bindOne("ps_ui_progress_is_cancelled", [](uint64_t opId) { return ps_ui_progress_is_cancelled(opId); });
+
+  bindOne("ps_ui_slot_create", [](uint64_t parent) { return ps_ui_slot_create(parent); });
+  bindOne("ps_ui_slot_set_content",
+          [](uint64_t slot, uint64_t child) { return ps_ui_slot_set_content(slot, child); });
+
+  bindOne("ps_ui_tab_bar_create", [](uint64_t parent) { return ps_ui_tab_bar_create(parent); });
+  bindOne("ps_ui_tab_bar_clear", [](uint64_t bar) { return ps_ui_tab_bar_clear(bar); });
+  bindOne("ps_ui_tab_bar_add_tab",
+          [](uint64_t bar,
+             embed::HostTextView tabId,
+             embed::HostTextView title,
+             embed::HostTextView tooltip,
+             bool dirty) {
+            return ps_ui_tab_bar_add_tab(
+                bar, text(tabId).c_str(), text(title).c_str(), text(tooltip).c_str(), dirty);
+          });
+  bindOne("ps_ui_tab_bar_set_tab_dirty", [](uint64_t bar, embed::HostTextView tabId, bool dirty) {
+    return ps_ui_tab_bar_set_tab_dirty(bar, text(tabId).c_str(), dirty);
+  });
+  bindOne("ps_ui_tab_bar_set_selected_id", [](uint64_t bar, embed::HostTextView tabId) {
+    return ps_ui_tab_bar_set_selected_id(bar, text(tabId).c_str());
+  });
+  bindOne("ps_ui_tab_bar_selected_id",
+          [](uint64_t bar) { return embed::HostText(ps_ui_tab_bar_selected_id(bar)); });
+  bindOne("ps_ui_tab_bar_set_context_menu", [](uint64_t bar, embed::HostTextView itemsUs) {
+    return ps_ui_tab_bar_set_context_menu(bar, text(itemsUs).c_str());
+  });
 }
 
 const char *typeName(embed::HostType type) {
