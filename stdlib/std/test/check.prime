@@ -1,0 +1,10 @@
+// Assertion of a property test (docs/spec/integration-and-tooling.md, Property tests): `check(condition)` ends the run
+// of a `[test]` with a failed contract when `condition` is false, which `primec --test` reports as a failure (and, in a
+// property test, shrinks the inputs of). It has no effects, so a condition is checked without side effects.
+namespace std {
+  namespace test {
+  [public return<void> effects(none) require(!ok -> false)]
+  check([bool] ok) {
+  }
+  }
+}

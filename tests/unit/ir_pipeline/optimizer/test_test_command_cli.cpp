@@ -95,9 +95,9 @@ main() {
   CHECK(result.out == "no tests\n");
 }
 
-TEST_CASE("a test with parameters is a diagnostic") {
+TEST_CASE("a test parameter of a type that cannot be generated fails the test") {
   const std::string path = writeSource("tests_params/app.prime", R"([test void]
-needs_input([i32] value) {
+needs_input([f32] value) {
 }
 
 [i32 effects(none)]
@@ -106,8 +106,8 @@ main() {
 }
 )");
   const RunResult result = runTests(path);
-  CHECK(result.exitCode == 2);
-  CHECK(has(result.err, "test definition takes no parameters: /needs_input"));
+  CHECK(result.exitCode == 1);
+  CHECK(has(result.out, "fail /needs_input: property test parameters take integers, bool, enums"));
 }
 
 TEST_CASE("a test is not part of a normal compile or run") {

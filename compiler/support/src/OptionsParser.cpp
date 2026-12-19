@@ -3,6 +3,7 @@
 #include "primec/support/EmitKind.h"
 #include "primec/support/Options.h"
 #include "primec/support/OptionsDumpFlags.h"
+#include "primec/support/OptionsTestFlags.h"
 #include "primec/support/OptionsLoweringFlags.h"
 #include "primec/support/OptionsVmFlags.h"
 #include "primec/support/TransformRegistry.h"
@@ -774,23 +775,21 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.listTransforms = true;
     } else if (isPrimecMode && arg == "-o" && i + 1 < argc) {
       out.outputPath = argv[++i];
-    } else if (isPrimecMode && arg == "--wasm-profile" && i + 1 < argc) {
-      const std::string value = argv[++i];
-      if (!normalizeWasmProfile(value, out.wasmProfile)) {
-        error = "unsupported --wasm-profile value: " + value + " (expected wasi|browser)";
-        return false;
-      }
-    } else if (isPrimecMode && arg == "--wasm-profile") {
-      error = "--wasm-profile requires a value";
-      return false;
-    } else if (isPrimecMode && arg.rfind("--wasm-profile=", 0) == 0) {
-      const std::string value = arg.substr(std::string("--wasm-profile=").size());
+    } else if (isPrimecMode && (arg == "--wasm-profile" || arg.rfind("--wasm-profile=", 0) == 0)) {
+      const bool hasInlineValue = arg.size() > std::string("--wasm-profile").size();
+      const std::string value = hasInlineValue ? arg.substr(std::string("--wasm-profile=").size())
+                                : i + 1 < argc ? std::string(argv[++i])
+                                               : std::string();
       if (value.empty()) {
         error = "--wasm-profile requires a value";
         return false;
       }
       if (!normalizeWasmProfile(value, out.wasmProfile)) {
         error = "unsupported --wasm-profile value: " + value + " (expected wasi|browser)";
+        return false;
+      }
+    } else if (isPrimecMode && (arg == "--test-seed" || arg == "--test-trials") && i + 1 < argc) {
+      if (!parseTestCountFlag(arg, argv[++i], out, error)) {
         return false;
       }
     } else if (arg == "--entry" && i + 1 < argc) {

@@ -63,6 +63,12 @@ void printDiagnosticsSection(std::ostream &err) {
            "--test",
            "Run every [test] definition of the program on the VM and report pass or fail");
   flagLine(err,
+           "--test-seed <n>",
+           "With --test, the seed of the inputs of parameterized tests (default 1)");
+  flagLine(err,
+           "--test-trials <n>",
+           "With --test, the inputs each parameterized test runs on (default 100)");
+  flagLine(err,
            "--coverage <file>",
            "With --emit=outline, merge the coverage document of --test --emit-coverage into the "
            "outline");

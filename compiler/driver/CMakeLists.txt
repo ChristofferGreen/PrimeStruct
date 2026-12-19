@@ -46,6 +46,10 @@ set(PRIMESTRUCT_DRIVER_SOURCES
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/RaiseLint.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/RaiseLintCommand.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/TestCommand.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/TestModule.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/PropertyValue.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/PropertyWrapper.cpp
+  ${CMAKE_SOURCE_DIR}/compiler/driver/src/PropertyTest.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/TestCoverage.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/RaiseLintExemptions.cpp
   ${CMAKE_SOURCE_DIR}/compiler/driver/src/RaiseLintInference.cpp

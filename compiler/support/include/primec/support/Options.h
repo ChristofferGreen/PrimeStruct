@@ -62,6 +62,10 @@ struct Options {
   }
   // `--test`: run the `[test]` definitions of the program on the VM instead of its entry point.
   bool runTests = false;
+  // `--test-seed <n>` and `--test-trials <n>` (with `--test`): the seed of the generator of the parameterized tests (the
+  // same seed gives the same inputs) and the number of inputs each is run on.
+  uint64_t testSeed = 1;
+  int testTrials = 100;
   // `--emit-coverage` (with `--test`): write the per-definition instruction hit counts of the test run.
   bool emitCoverage = false;
   // `--coverage <file>` (with `--emit=outline`): merge the coverage document `--test --emit-coverage` wrote into the outline.

@@ -937,6 +937,48 @@ runs.
 A program without tests prints `no tests` and exits 0. The exit status is 1 when a test failed, 2 when the program does
 not compile (including a malformed `[test]`) and 0 otherwise. The outline merges the coverage document with `--coverage` (Program Outline, Coverage).
 
+**Property tests.** A `[test]` with parameters is a property. `primec --test` runs it on generated inputs and reports
+`pass /name (100 trials, seed 1)` when none fails. The parameters are fixed-width integers, `bool`, enums, structs of
+those, `vector<T>` of those and `array<T>` of those (an `array<T>` only as a parameter of its own, at most two); a test
+returns `void` or `i32`. The assertion is `check(condition)` of `/std/test/check` (`import /std/test/*`), a function
+with no effects whose failure ends the run like a failed `require(...)`; the condition may hold `forall`, `exists` and
+`->` (Bounded quantifiers).
+
+```
+import /std/collections/*
+import /std/test/*
+
+[test require(count(values) > 0) effects(none)]
+finds_max([vector<i32>] values) {
+  [i32] at{index_of_max(values)}
+  check(forall(k in 0..count(values)) { values[at] >= values[k] })
+}
+```
+
+`require(...)` on the test is its precondition: a comparison of a parameter with an integer literal (several, comma-separated)
+also narrows the range the generator draws that parameter from, and an input the precondition still rejects is
+discarded and replaced (up to ten draws per trial; a test no input satisfies fails with a message that says so). The
+generator is deterministic (splitmix64, seeded from `--test-seed <n>`, default 1, the test path and the trial number):
+integers are drawn from the edges of their range (`0`, `1`, `-1`, the minimum and maximum and their neighbours) and from
+small magnitudes, a sequence has up to 6 elements (an array up to 3) and is often empty or a single element. A `u64` is
+drawn up to the largest `i64`. `--test-trials <n>` sets the inputs per test (default 100).
+
+The program is compiled once per property, with a generated entry function appended to the text of the file that builds
+the parameters from `i64` slots and calls the test; each trial patches those slots in the compiled VM module, so a trial
+costs one VM run and not one compile. When an input fails, it is shrunk greedily (at most 4000 runs): integers move
+toward the value of their range closest to 0, an enum toward its first entry, a sequence gets shorter or loses one element
+and its elements shrink, a struct shrinks field by field. The report names the minimal input that still fails:
+
+```
+fail /finds_max: counterexample values = [-1, 0] (seed 1, trial 5, 33 shrinks): a check(...) did not hold
+```
+
+With `--emit-diagnostics` each failing property is also one `PSC3001` diagnostic on the error stream whose message is
+`property test /finds_max failed for values = [-1, 0]` and whose notes hold the seed, the counterexample, the failing trial,
+the shrink count and the reason. A property is not part of `--emit-coverage` (it runs unoptimized and uncounted). The
+generated entry function takes the type names the parameters spell, so a test in a namespace names its types the way the
+namespace sees them.
+
 ### Lowering diagnostics
 
 A lowering error names the target that lowers, in the words of the emit kind: `vm backend`, `native backend`,

@@ -3435,6 +3435,7 @@ are left unarchived.
 | TODO-7717 | Add the nullable `RawPointer<T>` type; dereferencing it in safe code is rejected | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7718 | Convert `RawPointer<T>` to `Maybe<Pointer<T>>` with a non-null checked conversion | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7719 | Add bounded `forall(k in a..b)` and `exists(k in a..b)` executable quantifier expressions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7720 | Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7740 | Decide what `i32` and `i64` overflow means: defined wrapping, a trap, or unspecified | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7752 | Pin `i32` and `i64` wrapping on every backend with one compile-run test | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |
 | TODO-7757 | Read and write through a `RawPointer<T>` in unsafe code | [2026-12.md](todo_archive/2026-12.md) | 2026-12-15 |

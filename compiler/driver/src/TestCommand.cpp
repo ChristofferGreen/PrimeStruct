@@ -8,8 +8,11 @@
 #include "primec/pipeline/LibraryLink.h"
 #include "primec/pipeline/CliDriver.h"
 #include "primec/pipeline/CompilePipeline.h"
+#include "primec/support/Diagnostics.h"
 #include "primec/support/SourceLocationMapper.h"
 #include "TestCoverage.h"
+#include "TestModule.h"
+#include "PropertyTest.h"
 
 #include <algorithm>
 #include <string>
@@ -76,57 +79,6 @@ OwnDefinitions ownDefinitionPaths(const CompilePipelineOutput &output) {
   return own;
 }
 
-// What a test wrote to standard error while it ran: a fault of the VM (a failed `require`, an index out of range)
-// prints its text there and ends the run with status 3.
-class StderrCapture {
-public:
-  StderrCapture() {
-#if defined(__unix__) || defined(__APPLE__)
-    file_ = std::tmpfile();
-    if (file_ != nullptr) {
-      std::fflush(stderr);
-      saved_ = ::dup(2);
-      if (saved_ < 0 || ::dup2(::fileno(file_), 2) < 0) {
-        finish();
-      }
-    }
-#endif
-  }
-  ~StderrCapture() {
-    finish();
-  }
-  // Restores standard error and returns the captured text without its trailing newline.
-  std::string finish() {
-    std::string text;
-#if defined(__unix__) || defined(__APPLE__)
-    if (file_ != nullptr) {
-      std::fflush(stderr);
-      if (saved_ >= 0) {
-        ::dup2(saved_, 2);
-        ::close(saved_);
-        saved_ = -1;
-      }
-      std::rewind(file_);
-      char buffer[512];
-      size_t count = 0;
-      while ((count = std::fread(buffer, 1, sizeof(buffer), file_)) > 0) {
-        text.append(buffer, count);
-      }
-      std::fclose(file_);
-      file_ = nullptr;
-    }
-#endif
-    while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) {
-      text.pop_back();
-    }
-    return text;
-  }
-
-private:
-  std::FILE *file_ = nullptr;
-  int saved_ = -1;
-};
-
 struct TestOutcome {
   bool passed = false;
   std::string reason;
@@ -139,41 +91,10 @@ TestOutcome runOneTest(const Options &options,
                        const TestExecutor &execute,
                        const std::string &path,
                        TestCoverage *coverage) {
-  Options testOptions = options;
-  testOptions.runTests = false;
-  testOptions.emitKind = "vm";
-  testOptions.entryPath = path;
-  testOptions.dumpStage.clear();
-  testOptions.dumpDefinition.clear();
-  testOptions.skipSemanticProductForNonConsumingPath = false;
-  if (coverage != nullptr) {
-    // Optimization folds and inlines definitions away, and what is gone cannot be counted.
-    testOptions.optimization.level = 0;
-    testOptions.optimization.levelSpecified = true;
-  }
   TestOutcome outcome;
-
-  CompilePipelineErrorStage stage = CompilePipelineErrorStage::None;
-  std::string error;
-  CompilePipelineResult compiled = runCompilePipelineResult(testOptions, stage, error);
-  if (const auto *failure = std::get_if<CompilePipelineFailureResult>(&compiled)) {
-    outcome.reason = describeCompilePipelineFailure(*failure).message;
-    return outcome;
-  }
-  CompilePipelineOutput &output = std::get<CompilePipelineSuccessResult>(compiled).output;
   IrModule ir;
-  IrPreparationFailure preparationFailure;
-  if (!prepareIrModule(output.program,
-                       output.hasSemanticProgram ? &output.semanticProgram : nullptr,
-                       testOptions,
-                       vmBackend.validationTarget(testOptions),
-                       ir,
-                       preparationFailure,
-                       &output.expandedSource,
-                       nullptr,
-                       &linkProgramLibraries,
-                       output.hasHirModule ? &output.hirModule : nullptr)) {
-    outcome.reason = describeIrPreparationFailure(preparationFailure, vmBackend).message;
+  if (!compileTestModule(
+          options, vmBackend, path, coverage != nullptr, std::nullopt, ir, outcome.reason)) {
     return outcome;
   }
   StderrCapture capture;
@@ -243,6 +164,58 @@ void sizeUnreachedDefinitions(const Options &options,
   coverage.addUnrunInstructions(module);
 }
 
+const Definition *findTestDefinition(const Program &program, const std::string &path) {
+  for (const Definition &definition : program.definitions) {
+    if (definition.fullPath == path) {
+      return &definition;
+    }
+  }
+  return nullptr;
+}
+
+// Runs a parameterized test and writes its line. With `--emit-diagnostics` a counterexample is also one diagnostic
+// record on the error stream. False when the property failed.
+bool runProperty(const Options &options,
+                 const IrBackend &vmBackend,
+                 const TestExecutor &execute,
+                 const Program &program,
+                 const Definition &definition,
+                 std::ostream &report,
+                 std::ostream &err) {
+  const PropertyReport result = runPropertyTest(options, vmBackend, execute, program, definition);
+  if (result.passed) {
+    report << "pass " << definition.fullPath << " (" << result.trials << " trials, seed "
+           << result.seed << ")\n";
+    return true;
+  }
+  report << "fail " << definition.fullPath << ": ";
+  if (result.counterexample.empty() && result.failingTrial == 0) {
+    report << result.reason << "\n";
+  } else {
+    report << "counterexample " << result.counterexample << " (seed " << result.seed << ", trial "
+           << result.failingTrial << ", " << result.shrinkSteps << " shrinks): " << result.reason
+           << "\n";
+  }
+  if (options.emitDiagnostics) {
+    const std::string message =
+        result.counterexample.empty()
+            ? "property test " + definition.fullPath + " failed: " + result.reason
+            : "property test " + definition.fullPath + " failed for " + result.counterexample;
+    std::vector<std::string> notes;
+    notes.push_back("seed: " + std::to_string(result.seed));
+    if (!result.counterexample.empty()) {
+      notes.push_back("counterexample: " + result.counterexample);
+      notes.push_back("failing trial: " + std::to_string(result.failingTrial));
+      notes.push_back("shrinks: " + std::to_string(result.shrinkSteps));
+    }
+    notes.push_back("reason: " + result.reason);
+    err << encodeDiagnosticsJson({makeDiagnosticRecord(
+               DiagnosticCode::RuntimeError, message, options.inputPath, notes)})
+        << "\n";
+  }
+  return false;
+}
+
 } // namespace
 
 int runTestCommand(const Options &options,
@@ -274,7 +247,17 @@ int runTestCommand(const Options &options,
   }
   TestCoverage coverage(own.functions);
   size_t failed = 0;
+  const Program &program = std::get<CompilePipelineSuccessResult>(base).output.program;
   for (const std::string &path : paths) {
+    const Definition *definition = findTestDefinition(program, path);
+    if (definition != nullptr && !definition->parameters.empty()) {
+      // A parameterized test is a property: it runs on many generated inputs.
+      if (!runProperty(options, vmBackend, execute, program, *definition, report, err)) {
+        ++failed;
+      }
+      report.flush();
+      continue;
+    }
     const TestOutcome outcome =
         runOneTest(options, vmBackend, execute, path, options.emitCoverage ? &coverage : nullptr);
     if (outcome.passed) {

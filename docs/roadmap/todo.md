@@ -178,7 +178,6 @@ of sync with them.
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7958 | Allow quantifier and `->` contract clauses on template definitions | ready | verify-proptest |
-| TODO-7720 | Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | deferred | verify-smt |
@@ -227,7 +226,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - Native arenas (deferred): TODO-6306 (two system calls per string arena end and reuse)
 - Repository architecture:  (promote showcase apps to `apps/`, do not start); deferred TODO-7334 (move `docs/failing_tests.md`, waits for `scripts/compile.sh` to change its path constant)
 - C/C++ FFI (`docs/architecture/FfiPlan.md`): ready Phase 1 ; blocked Phase 1 ; Phase 2 ; Phase 3 ; Phase 4 TODO-7630, TODO-7635
-- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1 TODO-7720 (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
+- Formal verification (`docs/architecture/FormalVerificationPlan.md`, revised 2026-12-15): ready  (bounded `forall`/`exists`); blocked Phase 1  (parameterized `[test]` property runner) and Phase 2 TODO-7721 (Tier 1 SSA interval analysis, facts only); deferred TODO-7741 (`mut` reference exclusivity), Phase 3 TODO-7723..7725, Phase 4 TODO-7726, TODO-7727, Phase 5 TODO-7728, TODO-7729, Phase 6 TODO-7722 (opt-in check erasure, last)
 
 ### Execution Queue
 
@@ -1069,21 +1068,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the repro compiles and the clause is checked for each instance on the VM and optexe
     - the existing non-template clause tests keep passing
   - stop_rule: template clause generation only; no new clause syntax.
-
-- [~] TODO-7720: Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-19
-  - created_at: 2026-12-15
-  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`)
-  - parallel_track: verify-proptest
-  - depends_on: TODO-7719
-  - scope: Extend `[test]` to accept typed parameters (fixed-width integers, `bool`, enums, structs, `vector<T>`, `array<T>`), optional `require(...)` preconditions, and `check(pred)` assertions. Add a deterministic, seeded property-test generator (biased toward edge cases such as `0`, `-1`, `INT_MIN`, `INT_MAX`, empty/singleton vectors, and guided by simple `require(...)` range constraints) plus automatic counterexample shrinking in `primec --test` on the VM, and emit minimal failing inputs in both human output and `--emit-diagnostics`.
-  - acceptance:
-    - `primec --test` runs parameterized `[test require(...)]` cases deterministically from a fixed seed (with `--test-seed` override) and shrinks a deliberately buggy function (e.g. `index_of_max` or `binary_search`) to a minimal counterexample
-    - existing parameterless `[test]` suites remain unchanged and passing
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: parameterized `[test]` property generation, shrinking, and VM runner diagnostics only; outline Trust Ladder integration is `TODO-7727`.
 
 - [ ] TODO-7721: Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule`
   - owner: ai

@@ -39,9 +39,6 @@ std::string testTransformError(const Definition &definition) {
     return "test is only valid on functions (a body of only bindings needs a return type): " +
            definition.fullPath;
   }
-  if (!definition.parameters.empty()) {
-    return "test definition takes no parameters: " + definition.fullPath;
-  }
   if (!definition.templateArgs.empty()) {
     return "test definition cannot be generic: " + definition.fullPath;
   }
