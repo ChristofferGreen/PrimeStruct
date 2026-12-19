@@ -566,20 +566,29 @@ TEST_CASE("an idle connection does not delay other clients over loopback") {
   CHECK(stopServer(server) == 0);
 
   // With both slots (maxConnections 2) held by silent clients, a new client waits in the backlog until the read
-  // timeout (1500 ms here) drops one of them, and is then served. The wait cannot end before that timeout, so only a
-  // lower bound is checked.
+  // timeout (1500 ms here) drops one of them, and is then served. The server counts that timeout from the moment it
+  // accepts a silent client, which is never before the client started to connect; so the GET cannot be answered earlier
+  // than the timeout after `connectStart`, however long the connects and the machine's scheduling took. The check is on
+  // that time (the timeout less 100 ms for timer granularity), not on the GET's own duration, which shrinks as the
+  // connects take longer.
+  constexpr std::chrono::milliseconds ReadTimeout{1500};
+  constexpr std::chrono::milliseconds TimerGranularity{100};
   RunningServer limited = startServer(exe, "READ_TIMEOUT_MS=1500");
   REQUIRE_MESSAGE(limited.port > 0, readFile(limited.errors));
+  const auto connectStart = std::chrono::steady_clock::now();
   const int first = connectWithTimeouts(limited.port);
   const int second = connectWithTimeouts(limited.port);
   REQUIRE(first >= 0);
   REQUIRE(second >= 0);
   usleep(50000);
   std::string queued;
-  const std::chrono::milliseconds waited = timedRoundTrip(limited.port, get, queued);
+  timedRoundTrip(limited.port, get, queued);
+  const auto sinceConnect = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now() - connectStart);
   CHECK_MESSAGE(queued.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, queued);
-  CHECK_MESSAGE(waited >= std::chrono::milliseconds(1000),
-                "a GET with no free slot took " << waited.count() << " ms");
+  CHECK_MESSAGE(sinceConnect >= ReadTimeout - TimerGranularity,
+                "a GET with no free slot was answered "
+                    << sinceConnect.count() << " ms after the silent clients began to connect");
   CHECK(readAll(first).empty());
   CHECK(readAll(second).empty());
   close(first);
