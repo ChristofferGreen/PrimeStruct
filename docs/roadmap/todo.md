@@ -760,9 +760,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` are deleted from `core/IrLowererHirFacts.h` (moved here from TODO-7968, which removed every other region)
   - stop_rule: this one call site.
 
-- [ ] TODO-7985: A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle, so reading the element stops the VM with `invalid indirect address`
+- [~] TODO-7985: A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle, so reading the element stops the VM with `invalid indirect address`
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-20
   - created_at: 2026-12-19
   - phase: found by lang-b while proving TODO-7977, sibling of TODO-7981 (the stdlib `Vector<String>` was fixed there)
   - parallel_track: gemini-audit
