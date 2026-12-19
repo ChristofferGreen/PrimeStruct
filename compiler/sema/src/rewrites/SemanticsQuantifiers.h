@@ -17,4 +17,12 @@ namespace primec::semantics {
 // the quantifier.
 bool rewriteQuantifiers(Program &program, std::string &error, int &errorLine, int &errorColumn);
 
+// Takes the `require`/`ensure` clauses with a quantifier or `->` of each instance of a template (they stay text on the
+// template until its instances exist, with the template arguments substituted by monomorphization) and turns them into
+// check functions, as `rewriteQuantifiers` does for a function that is not a template.
+bool rewriteInstanceContractClauses(Program &program,
+                                    std::string &error,
+                                    int &errorLine,
+                                    int &errorColumn);
+
 } // namespace primec::semantics

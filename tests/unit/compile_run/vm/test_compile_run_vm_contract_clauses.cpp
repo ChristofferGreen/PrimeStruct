@@ -96,6 +96,36 @@ main() {
   }
 }
 
+TEST_CASE("a quantifier clause on a template is checked for each instance") {
+  const std::string source = R"(
+import /std/collections/*
+
+[require(forall(k in 0..count(xs)) { xs[k] > 0 }), effects(heap_alloc), return<int>]
+first_positive<T>([vector<T>] xs) {
+  return(1)
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32> mut] narrow{vector<i32>(1, 2)}
+  [vector<i64> mut] wide{vector<i64>(1i64, 2i64)}
+  PUSH
+  return(first_positive<i32>(narrow) + first_positive<i64>(wide))
+}
+)";
+  for (const std::string &backend : {std::string("vm"), std::string("optexe")}) {
+    std::string holds = source;
+    holds.replace(holds.find("PUSH"), 4, "narrow.push(3)");
+    CHECK(runOn(backend, "template_holds_" + backend, holds).code == 2);
+    std::string fails = source;
+    fails.replace(fails.find("PUSH"), 4, "wide.push(0i64)");
+    const RunOutcome outcome = runOn(backend, "template_fails_" + backend, fails);
+    CHECK(outcome.code == 3);
+    CHECK(outcome.errors.find("requirement contract failed on /first_positive__t") !=
+          std::string::npos);
+  }
+}
+
 TEST_CASE("an implication clause holds when its premise is false") {
   const std::string source = R"(
 [require(n > 0 -> false), return<int>]

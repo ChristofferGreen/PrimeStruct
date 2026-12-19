@@ -348,8 +348,8 @@ for(
   `<definition>__require_clause_N` / `<definition>__ensure_clause_N` that takes those names and has `effects(none)`, so
   a clause that is not `bool` or calls a function with effects is a semantic error reported on that function and the
   position of the clause. A failed clause prints `requirement contract failed on <definition>: <clause>` (or
-  `ensure contract failed ...`) and exits with code 3 on every backend, like a comparison clause. Clauses with
-  quantifiers are not supported on template definitions. Other clause shapes are the comparisons `docs/spec/transforms.md`
+  `ensure contract failed ...`) and exits with code 3 on every backend, like a comparison clause. On a template the clause stays text
+  until monomorphization, and each instance gets its own check function with the template arguments substituted. Other clause shapes are the comparisons `docs/spec/transforms.md`
   lists.
 - **`return(value)`:** explicit return primitive; may appear as a statement inside control-flow blocks. For `void`
   definitions, `return()` is allowed. Implicit `return(void)` fires at end-of-body when omitted. Non-void definitions

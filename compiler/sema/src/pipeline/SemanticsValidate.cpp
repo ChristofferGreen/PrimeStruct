@@ -469,6 +469,13 @@ bool runSemanticValidationManifestPass(
           }
           return false;
         }
+        if (!semantics::rewriteInstanceContractClauses(
+                state.program, state.error, errorLine, errorColumn)) {
+          if (errorLine > 0) {
+            DiagnosticSink(state.diagnosticInfo).capturePrimarySpanIfUnset(errorLine, errorColumn);
+          }
+          return false;
+        }
         return semantics::rewriteReflectionGeneratedHelpersForPackSpecializations(
             state.program, state.error);
       } catch (const std::exception &ex) {

@@ -179,7 +179,6 @@ of sync with them.
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7960 | Accept `&&`, `||` and `!` in `require(...)` clauses | ready | verify-proptest |
 | TODO-7961 | Give property-test diagnostics the source span of the test | ready | verify-proptest |
-| TODO-7958 | Allow quantifier and `->` contract clauses on template definitions | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | deferred | verify-smt |
@@ -1083,19 +1082,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the diagnostic of a failing property has the file, line and column of the `[test]` definition (in the user's file, also for a test in an imported file)
     - a test in the unit test suite checks the span of a failing property
   - stop_rule: the span of the property diagnostic only.
-
-- [~] TODO-7958: Allow quantifier and `->` contract clauses on template definitions
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-19
-  - created_at: 2026-12-19
-  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), follow-up of TODO-7956
-  - parallel_track: verify-proptest
-  - scope: `extractContractClauses` (`compiler/sema/src/rewrites/SemanticsQuantifiers.cpp`) refuses a `require`/`ensure` clause with a quantifier or `->` on a definition with template arguments, because the generated check function would need the same template parameters and a call with them. Repro: `[require(forall(k in 0..n) { k < n }) return<T>] f<T>([i32] n, [T] x) { return(x) }` prints `clause with a quantifier or `->` is not supported on the template`.
-  - acceptance:
-    - the repro compiles and the clause is checked for each instance on the VM and optexe
-    - the existing non-template clause tests keep passing
-  - stop_rule: template clause generation only; no new clause syntax.
 
 - [ ] TODO-7721: Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule`
   - owner: ai

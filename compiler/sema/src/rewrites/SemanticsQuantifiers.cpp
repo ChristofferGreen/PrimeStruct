@@ -264,12 +264,6 @@ bool extractContractClauses(Definition &def,
       clause.sourceColumn = transform.sourceColumn > 0 ? transform.sourceColumn : def.sourceColumn;
       errorLine = clause.sourceLine;
       errorColumn = clause.sourceColumn;
-      if (!def.templateArgs.empty()) {
-        error = std::string(transform.name) +
-                " clause with a quantifier or `->` is not supported on the template " +
-                def.fullPath + ": " + argument;
-        return false;
-      }
       if (clause.postcondition && returnTypeText(def).empty()) {
         error = "ensure clause with a quantifier or `->` needs a return type on " + def.fullPath +
                 ": " + argument;
@@ -302,7 +296,10 @@ bool rewriteQuantifiers(Program &program, std::string &error, int &errorLine, in
   QuantifierRewriter rewriter(error, errorLine, errorColumn);
   std::vector<Definition> generated;
   for (Definition &def : program.definitions) {
-    if (!extractContractClauses(def, rewriter, generated, error, errorLine, errorColumn)) {
+    // A template keeps its clause text: each instance takes it after monomorphization, with the template arguments
+    // substituted (rewriteInstanceContractClauses).
+    if (def.templateArgs.empty() &&
+        !extractContractClauses(def, rewriter, generated, error, errorLine, errorColumn)) {
       return false;
     }
     if (!rewriter.rewriteAll(def.statements)) {
@@ -314,6 +311,24 @@ bool rewriteQuantifiers(Program &program, std::string &error, int &errorLine, in
   }
   for (Execution &exec : program.executions) {
     if (!rewriter.rewriteAll(exec.bodyArguments)) {
+      return false;
+    }
+  }
+  for (Definition &check : generated) {
+    program.definitions.push_back(std::move(check));
+  }
+  return true;
+}
+
+bool rewriteInstanceContractClauses(Program &program,
+                                    std::string &error,
+                                    int &errorLine,
+                                    int &errorColumn) {
+  QuantifierRewriter rewriter(error, errorLine, errorColumn);
+  std::vector<Definition> generated;
+  for (Definition &def : program.definitions) {
+    if (def.templateArgs.empty() && !def.instanceOfTemplate.empty() &&
+        !extractContractClauses(def, rewriter, generated, error, errorLine, errorColumn)) {
       return false;
     }
   }
