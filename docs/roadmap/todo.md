@@ -156,7 +156,7 @@ of sync with them.
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
-| TODO-7388 | Wasm emits from an `SsaModule` | ready | ssa-backends |
+| TODO-7388 | Wasm emits from an `SsaModule` | blocked | ssa-backends |
 | TODO-7391 | x86_64 register allocation plans from an `SsaModule` | blocked | ssa-backends |
 | TODO-7392 | `IrVirtualRegisterLowering` is deleted | blocked | ssa-backends |
 | TODO-7393 | The `SextI32` and `ZextU8` wrap opcodes are replaced by typed SSA operations | blocked | ssa-backends |
@@ -196,7 +196,6 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
-- TODO-7388 (ssa-backends): Wasm emits from an `SsaModule`
 - TODO-7495 (gemini-audit): A shared C-ABI runtime (`libprimestruct_rt`) backs the native heap, text and sync routines
 - TODO-6866 (gemini-audit): Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
 - TODO-6867 (gemini-audit): Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
@@ -205,10 +204,9 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 1. TODO-6861
 2. TODO-6862
-3. TODO-7388
-4. TODO-7495
-5. TODO-6866
-6. TODO-6867
+3. TODO-7495
+4. TODO-6866
+5. TODO-6867
 
 ### Priority Lanes
 
@@ -770,10 +768,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: backend cutover to `SsaModule` and deletion of `IrVirtualRegister` only.
   - notes: split 2026-12-12 into TODO-7386 (the unused `IrVirtualRegister` layers are deleted), TODO-7387 (VM), TODO-7388 (Wasm), TODO-7389 (`optcpp`), TODO-7390 (ARM64 regalloc), TODO-7391 (x86_64 regalloc), TODO-7392 (`IrVirtualRegisterLowering` deleted) and TODO-7393 (wrap opcodes). This leaf finishes when they do.
 
-- [~] TODO-7388: Wasm emits from an `SsaModule`
+- [ ] TODO-7388: Wasm emits from an `SsaModule`
   - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
+  - status: blocked
+  - blocked_on: TODO-7460 (a decision on eight Wasm tests that pin the bytes of the pattern emission)
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
