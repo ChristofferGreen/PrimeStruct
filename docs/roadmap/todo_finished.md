@@ -3530,6 +3530,7 @@ are left unarchived.
 | TODO-7958 | Allow quantifier and `->` contract clauses on template definitions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7959 | Keep the brace body of `forall(...)`/`exists(...)` with the call when it is an operand of an operator | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7960 | Accept `&&`, `\|\|` and `!` in `require(...)` clauses | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7962 | Make the native UI startup guard independent of how long the reference launch runs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7964 | Do not read a `require`/`ensure` left without text arguments as a return type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 
 <!-- INDEX-END -->

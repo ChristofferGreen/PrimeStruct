@@ -182,7 +182,6 @@ of sync with them.
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
-| TODO-7962 | Make the native UI startup guard independent of how long the reference launch runs | ready | verify-proptest |
 | TODO-7963 | Make the HTTP idle-connection loopback test independent of when its two silent clients connect | ready | ffi-cpp |
 | TODO-7961 | Give property-test diagnostics the source span of the test | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
@@ -1139,20 +1138,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `static_assert` catches `sizeof`/`alignof` drift at compile time
     - `./scripts/compile.sh --release` passes
   - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
-
-- [~] TODO-7962: Make the native UI startup guard independent of how long the reference launch runs
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-19
-  - created_at: 2026-12-19
-  - phase: Native UI startup (`docs/architecture/NativeUiPlan.md`), follow-up of TODO-7955
-  - parallel_track: verify-proptest
-  - scope: `PrimeStruct_native_ui_startup_guard_editor` and `_hello` still fail on a loaded machine with `images loaded: 1177, images the reference does not load: 483` (hello 1179/485; load average 84 to 125, `.lang-b/gate10.log`). Cause: `tools/startup_probe/reference_app.m` runs its event loop for a fixed 0.3 s of wall time, and about 480 images (Cocoa, Carbon, AddressBook, ContactsUI, ... the AppKit closure a text view loads on its first event cycles) are loaded in one burst between 0.1 s and 0.15 s of an idle machine. On a starved machine the reference exits before the burst, so its list has 694 images and the app looks 483 images heavy; the TODO-7955 union of two launches cannot help when both exit early. Repro on any machine: build the reference with the loop shortened (`sed 's/0.3\]/0.1]/'`) and run it with `DYLD_PRINT_LIBRARIES=1`: it prints 694 images against 1175 for the 0.3 s one.
-  - acceptance:
-    - the reference does not exit on a wall-clock time: it runs until the image burst has happened (a marker image of it is loaded and the process has run 150 ms of CPU time since the last new image), with a bound on its CPU time and a long wall-clock bound only to end a run on an OS without the burst
-    - the threshold `maxExtraImages` and every timeout are unchanged
-    - under a bounded busy-loop stress (load average above 100) both startup guard tests pass on repeated runs
-  - stop_rule: the reference program and the guard script; not the app's own startup work.
 
 
 - [~] TODO-7963: Make the HTTP idle-connection loopback test independent of when its two silent clients connect
