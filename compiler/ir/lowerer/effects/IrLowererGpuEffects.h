@@ -11,11 +11,9 @@ namespace primec::ir_lowerer {
 bool validateGpuNoSoftwareNumericTypes(std::string &error);
 bool validateGpuNoRuntimeReflectionQueries(std::string &error);
 
-bool validateGpuProgramEffects(const Program &program,
-                               const std::string &entryPath,
+bool validateGpuProgramEffects(const std::string &entryPath,
                                const std::vector<std::string> &defaultEffects,
                                const std::vector<std::string> &entryDefaultEffects,
                                std::string &error);
-
 
 } // namespace primec::ir_lowerer

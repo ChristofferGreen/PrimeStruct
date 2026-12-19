@@ -39,9 +39,9 @@ private:
   bool spanInUserCode_ = false;
 };
 
-// `error` with the generated names of `program`'s template instances spelled the way the program writes them
-// (`Result<i32, Oops>` for `/std/result/Result__arity2__ta77c...`).
-std::string userFacingLoweringError(const std::string &error, const Program &program);
+// `error` with the generated names of the program's template instances (read from the HIR in scope) spelled the way
+// the program writes them (`Result<i32, Oops>` for `/std/result/Result__arity2__ta77c...`).
+std::string userFacingLoweringError(const std::string &error);
 
 // A message that reports a violated compiler invariant (a `missing semantic-product ...` fact the semantic pass should
 // have published) is not a mistake in the user's program: `error` with the prefix

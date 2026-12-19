@@ -1,4 +1,4 @@
-#include "HirAstFacts.h"
+#include "primec/hir/HirAstFacts.h"
 
 #include <optional>
 #include <string>
@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace primec::hir_detail {
+namespace primec {
 namespace {
 
 class AstFactsPublisher {
@@ -15,35 +15,41 @@ public:
   }
 
   void publishDefinition(const Definition &definition) {
-    if (definition.semanticNodeId == 0) {
-      return;
-    }
     HirAstCallable callable;
+    callable.semanticNodeId = definition.semanticNodeId;
+    callable.isNested = definition.isNested;
     callable.nameId = module_.symbols.intern(definition.name);
     callable.fullPathId = module_.symbols.intern(definition.fullPath);
     callable.namespacePrefixId = module_.symbols.intern(definition.namespacePrefix);
+    callable.instanceOfTemplateId = internOrInvalid(definition.instanceOfTemplate);
+    callable.instanceTemplateArgIds = symbolsOf(definition.instanceTemplateArgs);
     callable.transforms = transformsOf(definition.transforms);
     callable.templateArgIds = symbolsOf(definition.templateArgs);
     for (const Expr &parameter : definition.parameters) {
       callable.parameterNodeIds.push_back(publishExpr(parameter));
+      collectEffects(parameter, callable.effectsTransformArguments);
     }
     for (const Expr &statement : definition.statements) {
       callable.statementNodeIds.push_back(publishExpr(statement));
+      collectEffects(statement, callable.effectsTransformArguments);
+      collectCallPaths(statement, callable.statementCallPathIds);
+      callable.usesTry = callable.usesTry || containsTry(statement);
     }
     if (definition.returnExpr.has_value()) {
       callable.returnNodeId = publishExpr(*definition.returnExpr);
+      collectEffects(*definition.returnExpr, callable.effectsTransformArguments);
+      collectCallPaths(*definition.returnExpr, callable.returnCallPathIds);
+      callable.usesTry = callable.usesTry || containsTry(*definition.returnExpr);
     }
     callable.sourceLine = definition.sourceLine;
     callable.sourceColumn = definition.sourceColumn;
-    place(module_.astCallables, definition.semanticNodeId, std::move(callable));
+    place(std::move(callable));
   }
 
   void publishExecution(const Execution &execution) {
-    if (execution.semanticNodeId == 0) {
-      return;
-    }
     HirAstCallable callable;
     callable.isExecution = true;
+    callable.semanticNodeId = execution.semanticNodeId;
     callable.nameId = module_.symbols.intern(execution.name);
     callable.fullPathId = module_.symbols.intern(execution.fullPath);
     callable.namespacePrefixId = module_.symbols.intern(execution.namespacePrefix);
@@ -51,20 +57,82 @@ public:
     callable.templateArgIds = symbolsOf(execution.templateArgs);
     for (const Expr &argument : execution.arguments) {
       callable.parameterNodeIds.push_back(publishExpr(argument));
+      collectEffects(argument, callable.effectsTransformArguments);
     }
     for (const Expr &bodyArgument : execution.bodyArguments) {
       callable.statementNodeIds.push_back(publishExpr(bodyArgument));
+      collectEffects(bodyArgument, callable.effectsTransformArguments);
     }
     callable.argNameIds = labelsOf(execution.argumentNames);
     callable.hasBodyArguments = execution.hasBodyArguments;
     callable.sourceLine = execution.sourceLine;
     callable.sourceColumn = execution.sourceColumn;
-    place(module_.astCallables, execution.semanticNodeId, std::move(callable));
+    place(std::move(callable));
   }
 
 private:
   SymbolId intern(const std::string &text) {
     return module_.symbols.intern(text);
+  }
+
+  // Appends a callable; one that carries a node id another callable already carries differently is a conflict.
+  void place(HirAstCallable &&callable) {
+    const uint64_t id = callable.semanticNodeId;
+    if (id != 0) {
+      const auto [it, inserted] =
+          module_.astCallableIndexByNodeId.try_emplace(id, module_.astCallables.size());
+      if (!inserted && !(module_.astCallables[it->second] == callable)) {
+        module_.astNodeIdConflicts.push_back(id);
+      }
+    }
+    module_.astCallables.push_back(std::move(callable));
+  }
+
+  SymbolId internOrInvalid(const std::string &text) {
+    return text.empty() ? InvalidSymbolId : intern(text);
+  }
+
+  void collectCallPaths(const Expr &expr, std::vector<SymbolId> &out) {
+    if (expr.kind() == Expr::Kind::Call && !expr.resolvedCallPath().empty()) {
+      out.push_back(intern(expr.resolvedCallPath()));
+    }
+    for (const Expr &arg : expr.args()) {
+      collectCallPaths(arg, out);
+    }
+    for (const Expr &bodyArgument : expr.bodyArguments()) {
+      collectCallPaths(bodyArgument, out);
+    }
+  }
+
+  static bool containsTry(const Expr &expr) {
+    if (expr.kind() == Expr::Kind::Call && expr.name() == "try") {
+      return true;
+    }
+    for (const Expr &arg : expr.args()) {
+      if (containsTry(arg)) {
+        return true;
+      }
+    }
+    for (const Expr &bodyArgument : expr.bodyArguments()) {
+      if (containsTry(bodyArgument)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void collectEffects(const Expr &expr, std::vector<std::vector<SymbolId>> &out) {
+    for (const Transform &transform : expr.transforms()) {
+      if (transform.name == "effects") {
+        out.push_back(symbolsOf(transform.arguments));
+      }
+    }
+    for (const Expr &arg : expr.args()) {
+      collectEffects(arg, out);
+    }
+    for (const Expr &bodyArgument : expr.bodyArguments()) {
+      collectEffects(bodyArgument, out);
+    }
   }
 
   // Keeps `fact` under `id`; a second, different fact for the same id is a conflict the verifier reports.
@@ -151,6 +219,7 @@ private:
       break;
     }
     node.nameId = intern(expr.name());
+    node.resolvedCallPathId = internOrInvalid(expr.resolvedCallPath());
     node.namespacePrefixId = intern(expr.namespacePrefix());
     node.intWidth = expr.intWidth;
     node.floatWidth = expr.floatWidth;
@@ -188,4 +257,4 @@ void publishAstNodeFacts(const Program &program, HirModule &module) {
   }
 }
 
-} // namespace primec::hir_detail
+} // namespace primec

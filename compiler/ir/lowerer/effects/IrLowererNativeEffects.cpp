@@ -12,13 +12,11 @@ bool validateNativeNoRuntimeReflectionQueries(std::string &error) {
   return validateNoRuntimeReflectionQueriesForBackendSurface("native backend", error);
 }
 
-bool validateNativeProgramEffects(const Program &program,
-                                  const std::string &entryPath,
+bool validateNativeProgramEffects(const std::string &entryPath,
                                   const std::vector<std::string> &defaultEffects,
                                   const std::vector<std::string> &entryDefaultEffects,
                                   std::string &error) {
   return validateProgramEffectsForBackendSurface(
-      program,
       entryPath,
       defaultEffects,
       entryDefaultEffects,

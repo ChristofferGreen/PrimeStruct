@@ -7,6 +7,7 @@
 #include "primec/frontend/SemanticProduct.h"
 #include "primec/hir/Hir.h"
 #include "primec/hir/HirCallTargets.h"
+#include "primec/hir/HirAstFacts.h"
 #include "tests/support/ir_lowerer/IrLowererHirFacts.h"
 #include "tests/support/ir_lowerer/IrLowererHirScope.h"
 
@@ -73,14 +74,24 @@ private:
 // until the object is destroyed.
 class HirCallTargetsScope {
 public:
-  explicit HirCallTargetsScope(const primec::SemanticProgram &semanticProgram) {
-    refresh(semanticProgram);
+  explicit HirCallTargetsScope(const primec::SemanticProgram &semanticProgram,
+                               const primec::Program *program = nullptr) {
+    refresh(semanticProgram, program);
+  }
+  // With the AST facts of `program` too (the whole-program analyses read them from the same HIR).
+  HirCallTargetsScope(const primec::SemanticProgram &semanticProgram,
+                      const primec::Program &program)
+      : HirCallTargetsScope(semanticProgram, &program) {
   }
 
-  void refresh(const primec::SemanticProgram &semanticProgram) {
+  void refresh(const primec::SemanticProgram &semanticProgram,
+               const primec::Program *program = nullptr) {
     scope_.reset();
     module_ =
         std::make_unique<primec::HirModule>(primec::makeCallTargetsOnlyHirModule(semanticProgram));
+    if (program != nullptr) {
+      primec::publishAstNodeFacts(*program, *module_);
+    }
     scope_ = std::make_unique<primec::ir_lowerer::HirLoweringScope>(module_.get(), true);
   }
 

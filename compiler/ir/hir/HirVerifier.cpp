@@ -433,9 +433,9 @@ bool verifyAstFacts(VerifyContext &ctx) {
       return ctx.fail("an AST node has labels for a different number of arguments");
     }
   }
-  for (const auto &[id, callable] : module.astCallables) {
+  for (const HirAstCallable &callable : module.astCallables) {
     ctx.currentScope = "HirModule::astCallables";
-    if (id == 0 || !checkChildren(callable.parameterNodeIds, "parameter") ||
+    if (!checkChildren(callable.parameterNodeIds, "parameter") ||
         !checkChildren(callable.statementNodeIds, "statement") ||
         (callable.returnNodeId != 0 && module.astNode(callable.returnNodeId) == nullptr) ||
         !checkTransforms(callable.transforms, "HirAstCallable transform name") ||

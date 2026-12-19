@@ -1,4 +1,5 @@
 #include "validation/test_ir_pipeline_validation_helpers.h"
+#include "tests/support/AstFactsScope.h"
 
 #include "tests/support/ir_lowerer/IrLowererRecursionAnalysis.h"
 
@@ -77,7 +78,8 @@ TEST_CASE("recursion analysis finds no cycles in a plain call chain") {
   primec::Definition c = makeDef("/main/c");
   program.definitions = {a, b, c};
 
-  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths(program);
+  primec::testing::AstFactsScope astFacts(program);
+  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths();
   CHECK(recursive.empty());
 }
 
@@ -87,7 +89,8 @@ TEST_CASE("recursion analysis finds direct self recursion") {
   factorial.statements.push_back(makeCall("/main/factorial"));
   program.definitions = {factorial};
 
-  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths(program);
+  primec::testing::AstFactsScope astFacts(program);
+  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths();
   REQUIRE(recursive.size() == 1u);
   CHECK(recursive.count("/main/factorial") == 1u);
 }
@@ -100,7 +103,8 @@ TEST_CASE("recursion analysis finds mutual recursion across a cycle") {
   isOdd.statements.push_back(makeCall("/main/is_even"));
   program.definitions = {isEven, isOdd};
 
-  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths(program);
+  primec::testing::AstFactsScope astFacts(program);
+  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths();
   REQUIRE(recursive.size() == 2u);
   CHECK(recursive.count("/main/is_even") == 1u);
   CHECK(recursive.count("/main/is_odd") == 1u);
@@ -118,7 +122,8 @@ TEST_CASE("recursion analysis only flags definitions actually on the cycle") {
   cycleB.statements.push_back(makeCall("/main/cycleA"));
   program.definitions = {entry, helper, cycleA, cycleB};
 
-  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths(program);
+  primec::testing::AstFactsScope astFacts(program);
+  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths();
   REQUIRE(recursive.size() == 2u);
   CHECK(recursive.count("/main/cycleA") == 1u);
   CHECK(recursive.count("/main/cycleB") == 1u);
@@ -141,7 +146,8 @@ TEST_CASE("recursion analysis walks nested call expressions and body arguments")
   loopy.statements.push_back(whileStmt);
   program.definitions = {loopy};
 
-  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths(program);
+  primec::testing::AstFactsScope astFacts(program);
+  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths();
   REQUIRE(recursive.size() == 1u);
   CHECK(recursive.count("/main/loopy") == 1u);
 }
@@ -152,7 +158,8 @@ TEST_CASE("recursion analysis checks the return expression too") {
   fib.returnExpr = makeCall("/main/fib");
   program.definitions = {fib};
 
-  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths(program);
+  primec::testing::AstFactsScope astFacts(program);
+  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths();
   REQUIRE(recursive.size() == 1u);
   CHECK(recursive.count("/main/fib") == 1u);
 }
@@ -166,7 +173,8 @@ TEST_CASE("recursion analysis ignores unresolved and external call paths") {
   entry.statements.push_back(makeCall("/std/io/print_line"));
   program.definitions = {entry};
 
-  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths(program);
+  primec::testing::AstFactsScope astFacts(program);
+  const auto recursive = primec::ir_lowerer::findRecursiveDefinitionPaths();
   CHECK(recursive.empty());
 }
 
@@ -178,7 +186,8 @@ TEST_CASE("reachability finds only definitions transitively called from entry") 
   primec::Definition unreachable = makeDef("/main/unreachable");
   program.definitions = {entry, helper, unreachable};
 
-  const auto reachable = primec::ir_lowerer::findReachableDefinitionPaths(program, "/main/entry");
+  primec::testing::AstFactsScope astFacts(program);
+  const auto reachable = primec::ir_lowerer::findReachableDefinitionPaths("/main/entry");
   REQUIRE(reachable.size() == 2u);
   CHECK(reachable.count("/main/entry") == 1u);
   CHECK(reachable.count("/main/helper") == 1u);
@@ -195,7 +204,8 @@ TEST_CASE("reachability follows transitive and cyclic call chains") {
   b.statements.push_back(makeCall("/main/a"));
   program.definitions = {entry, a, b};
 
-  const auto reachable = primec::ir_lowerer::findReachableDefinitionPaths(program, "/main/entry");
+  primec::testing::AstFactsScope astFacts(program);
+  const auto reachable = primec::ir_lowerer::findReachableDefinitionPaths("/main/entry");
   REQUIRE(reachable.size() == 3u);
   CHECK(reachable.count("/main/entry") == 1u);
   CHECK(reachable.count("/main/a") == 1u);
@@ -206,7 +216,8 @@ TEST_CASE("reachability returns empty set for an unknown entry path") {
   primec::Program program;
   program.definitions = {makeDef("/main/entry")};
 
-  const auto reachable = primec::ir_lowerer::findReachableDefinitionPaths(program, "/main/missing");
+  primec::testing::AstFactsScope astFacts(program);
+  const auto reachable = primec::ir_lowerer::findReachableDefinitionPaths("/main/missing");
   CHECK(reachable.empty());
 }
 
@@ -220,6 +231,7 @@ TEST_CASE("eligibility accepts a scalar-parameter self-recursive definition") {
   factorial.statements.push_back(makeCall("/main/factorial"));
   program.definitions = {entry, factorial};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   REQUIRE(eligible.size() == 1u);
   CHECK(eligible.count("/main/factorial") == 1u);
@@ -234,6 +246,7 @@ TEST_CASE("eligibility rejects a struct-parameter recursive definition") {
   walk.statements.push_back(makeCall("/main/walk"));
   program.definitions = {entry, walk};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }
@@ -251,6 +264,7 @@ TEST_CASE("eligibility rejects a recursive definition with an on_error handler")
   risky.statements.push_back(makeCall("/main/risky"));
   program.definitions = {entry, risky};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }
@@ -266,6 +280,7 @@ TEST_CASE("eligibility rejects a recursive struct definition") {
   node.statements.push_back(makeCall("/main/Node"));
   program.definitions = {entry, node};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }
@@ -279,6 +294,7 @@ TEST_CASE("eligibility excludes an unreachable recursive definition") {
   factorial.statements.push_back(makeCall("/main/factorial"));
   program.definitions = {entry, factorial};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }
@@ -292,6 +308,7 @@ TEST_CASE("eligibility excludes a non-recursive scalar definition") {
   addReturnTransform(addOne, "i32");
   program.definitions = {entry, addOne};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }
@@ -310,6 +327,7 @@ TEST_CASE("eligibility accepts mutual recursion with void returns") {
   isOdd.statements.push_back(makeCall("/main/is_even"));
   program.definitions = {entry, isEven, isOdd};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   REQUIRE(eligible.size() == 2u);
   CHECK(eligible.count("/main/is_even") == 1u);
@@ -330,6 +348,7 @@ TEST_CASE("eligibility excludes a self-recursive entry definition") {
   entry.statements.push_back(makeCall("/main/entry"));
   program.definitions = {entry};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }
@@ -349,6 +368,7 @@ TEST_CASE("eligibility rejects a recursive definition with a mut out-parameter")
   accumulate.statements.push_back(makeCall("/main/accumulate"));
   program.definitions = {entry, accumulate};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }
@@ -368,6 +388,7 @@ TEST_CASE("eligibility rejects a recursive definition using try") {
   parseStep.statements.push_back(makeCall("/main/parse_step"));
   program.definitions = {entry, parseStep};
 
+  primec::testing::AstFactsScope astFacts(program);
   const auto eligible = primec::ir_lowerer::computeRealCallEligibleDefinitionPaths(program, "/main/entry");
   CHECK(eligible.empty());
 }

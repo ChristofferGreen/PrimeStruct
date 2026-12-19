@@ -1,4 +1,5 @@
 #include "primec/ast/Ast.h"
+#include "tests/support/AstFactsScope.h"
 #include "tests/support/ir_lowerer/IrLowererErrorLocator.h"
 #include "primec/support/DiagnosticNames.h"
 #include "primec/support/Diagnostics.h"
@@ -264,11 +265,12 @@ TEST_CASE("a lowering error spells the template instances of the program as writ
   instance.instanceTemplateArgs = {"i32"};
   program.definitions.push_back(instance);
 
+  primec::testing::AstFactsScope astFacts(program);
   CHECK(primec::ir_lowerer::userFacingLoweringError(
-            "cannot push to /std/collections/vector/Vector__t4f2a", program) ==
+            "cannot push to /std/collections/vector/Vector__t4f2a") ==
         "cannot push to Vector<i32>");
   CHECK(primec::ir_lowerer::userFacingLoweringError(
-            "cannot push to /std/collections/vector/Vector__t77", program) ==
+            "cannot push to /std/collections/vector/Vector__t77") ==
         "cannot push to /std/collections/vector/Vector__t77");
 }
 

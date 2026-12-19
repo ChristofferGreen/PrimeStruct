@@ -12,13 +12,11 @@ bool validateGpuNoRuntimeReflectionQueries(std::string &error) {
   return validateNoRuntimeReflectionQueriesForBackendSurface("gpu backend", error);
 }
 
-bool validateGpuProgramEffects(const Program &program,
-                               const std::string &entryPath,
+bool validateGpuProgramEffects(const std::string &entryPath,
                                const std::vector<std::string> &defaultEffects,
                                const std::vector<std::string> &entryDefaultEffects,
                                std::string &error) {
   return validateProgramEffectsForBackendSurface(
-      program,
       entryPath,
       defaultEffects,
       entryDefaultEffects,

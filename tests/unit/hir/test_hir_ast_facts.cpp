@@ -51,6 +51,32 @@ void checkTransforms(const primec::HirModule &module,
   }
 }
 
+void collectCallPaths(const primec::Expr &expr, std::vector<std::string> &out) {
+  if (expr.kind() == primec::Expr::Kind::Call && !expr.resolvedCallPath().empty()) {
+    out.push_back(expr.resolvedCallPath());
+  }
+  for (const primec::Expr &arg : expr.args()) {
+    collectCallPaths(arg, out);
+  }
+  for (const primec::Expr &bodyArgument : expr.bodyArguments()) {
+    collectCallPaths(bodyArgument, out);
+  }
+}
+
+void collectEffectArguments(const primec::Expr &expr, std::vector<std::vector<std::string>> &out) {
+  for (const primec::Transform &transform : expr.transforms()) {
+    if (transform.name == "effects") {
+      out.push_back(transform.arguments);
+    }
+  }
+  for (const primec::Expr &arg : expr.args()) {
+    collectEffectArguments(arg, out);
+  }
+  for (const primec::Expr &bodyArgument : expr.bodyArguments()) {
+    collectEffectArguments(bodyArgument, out);
+  }
+}
+
 struct Tally {
   size_t nodes = 0;
   size_t withTransforms = 0;
@@ -167,6 +193,28 @@ main() {
     REQUIRE(callable->statementNodeIds.size() == definition.statements.size());
     CHECK((callable->returnNodeId != 0) ==
           (definition.returnExpr.has_value() && definition.returnExpr->semanticNodeId != 0));
+    std::vector<std::string> statementPaths;
+    std::vector<std::string> returnPaths;
+    std::vector<std::vector<std::string>> effectArguments;
+    for (const primec::Expr &parameter : definition.parameters) {
+      collectEffectArguments(parameter, effectArguments);
+    }
+    for (const primec::Expr &statement : definition.statements) {
+      collectCallPaths(statement, statementPaths);
+      collectEffectArguments(statement, effectArguments);
+    }
+    if (definition.returnExpr.has_value()) {
+      collectCallPaths(*definition.returnExpr, returnPaths);
+      collectEffectArguments(*definition.returnExpr, effectArguments);
+    }
+    CHECK(texts(module, callable->statementCallPathIds) == statementPaths);
+    CHECK(texts(module, callable->returnCallPathIds) == returnPaths);
+    REQUIRE(callable->effectsTransformArguments.size() == effectArguments.size());
+    for (size_t i = 0; i < effectArguments.size(); ++i) {
+      CHECK(texts(module, callable->effectsTransformArguments[i]) == effectArguments[i]);
+    }
+    CHECK(callable->isNested == definition.isNested);
+    CHECK(module.resolveSymbol(callable->instanceOfTemplateId) == definition.instanceOfTemplate);
     for (const primec::Expr &parameter : definition.parameters) {
       checkExpr(module, parameter, tally);
     }
@@ -178,6 +226,7 @@ main() {
     }
   }
   CHECK(callables >= 3);
+  CHECK(module.astCallables.size() >= callables);
   CHECK(tally.nodes > 40);
   CHECK(tally.withTransforms > 0);
   CHECK(tally.withTemplateArgs > 0);

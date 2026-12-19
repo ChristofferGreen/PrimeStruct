@@ -1,4 +1,5 @@
 #include "core/IrLowererRecursionAnalysis.h"
+#include "core/IrLowererHirAstFacts.h"
 #include "collections/IrLowererCollectionRecordShapes.h"
 #include "results/IrLowererPackedErrorTypes.h"
 #include "calls/IrLowererRealCallBlockerText.h"
@@ -76,18 +77,6 @@ std::string extractParameterTypeNameStatic(const Expr &paramExpr) {
 
 namespace {
 
-void collectCallEdges(const Expr &expr, std::vector<std::string> &out) {
-  if (expr.kind() == Expr::Kind::Call && !expr.resolvedCallPath().empty()) {
-    out.push_back(expr.resolvedCallPath());
-  }
-  for (const Expr &arg : expr.args()) {
-    collectCallEdges(arg, out);
-  }
-  for (const Expr &bodyArg : expr.bodyArguments()) {
-    collectCallEdges(bodyArg, out);
-  }
-}
-
 // `try(...)` calls (both the explicit form and the `expr?` postfix, which
 // the parser desugars to `try(expr)` at parse time - see ParserExpr.cpp)
 // read the dynamically-scoped currentOnError handler active at the call
@@ -134,16 +123,25 @@ struct DfsFrame {
   size_t edgeIndex = 0;
 };
 
-std::unordered_map<std::string, std::vector<std::string>> buildCallEdgeMap(const Program &program) {
+// The call graph: for each definition path, the resolved paths of the calls its statements and return expression make
+// (the HIR publishes them with the facts, `HirAstCallable`).
+std::unordered_map<std::string, std::vector<std::string>> buildCallEdgeMap() {
   std::unordered_map<std::string, std::vector<std::string>> edges;
-  edges.reserve(program.definitions.size());
-  for (const Definition &def : program.definitions) {
-    std::vector<std::string> &calleeList = edges[def.fullPath];
-    for (const Expr &stmt : def.statements) {
-      collectCallEdges(stmt, calleeList);
+  const std::vector<HirAstCallable> *callables = hirAstCallables();
+  if (callables == nullptr) {
+    return edges;
+  }
+  edges.reserve(callables->size());
+  for (const HirAstCallable &callable : *callables) {
+    if (callable.isExecution) {
+      continue;
     }
-    if (def.returnExpr.has_value()) {
-      collectCallEdges(*def.returnExpr, calleeList);
+    std::vector<std::string> &calleeList = edges[hirAstString(callable.fullPathId)];
+    for (const SymbolId id : callable.statementCallPathIds) {
+      calleeList.push_back(hirAstString(id));
+    }
+    for (const SymbolId id : callable.returnCallPathIds) {
+      calleeList.push_back(hirAstString(id));
     }
   }
   return edges;
@@ -169,15 +167,18 @@ std::unordered_map<std::string, std::vector<std::string>> buildCallEdgeMap(const
 // statement, so this can under-count call sites for those specifically -
 // safe, since under-counting only keeps a definition inlined rather than
 // wrongly switching it to a real call.
-std::unordered_map<std::string, size_t> countCallSitesByDefinitionPath(const Program &program) {
+std::unordered_map<std::string, size_t> countCallSitesByDefinitionPath() {
   std::unordered_map<std::string, size_t> counts;
-  for (const Definition &def : program.definitions) {
-    std::vector<std::string> calleeList;
-    for (const Expr &stmt : def.statements) {
-      collectCallEdges(stmt, calleeList);
+  const std::vector<HirAstCallable> *callables = hirAstCallables();
+  if (callables == nullptr) {
+    return counts;
+  }
+  for (const HirAstCallable &callable : *callables) {
+    if (callable.isExecution) {
+      continue;
     }
-    for (const std::string &callee : calleeList) {
-      ++counts[callee];
+    for (const SymbolId id : callable.statementCallPathIds) {
+      ++counts[hirAstString(id)];
     }
   }
   return counts;
@@ -238,30 +239,36 @@ bool hasScalarOrVoidReturn(const Definition &def) {
 
 } // namespace
 
-std::unordered_set<std::string> findRecursiveDefinitionPaths(const Program &program) {
+std::unordered_set<std::string> findRecursiveDefinitionPaths() {
+  std::vector<std::string> definitionPaths;
   std::unordered_set<std::string> nodePaths;
-  nodePaths.reserve(program.definitions.size());
-  for (const Definition &def : program.definitions) {
-    nodePaths.insert(def.fullPath);
+  if (const std::vector<HirAstCallable> *callables = hirAstCallables()) {
+    for (const HirAstCallable &callable : *callables) {
+      if (!callable.isExecution) {
+        definitionPaths.push_back(hirAstString(callable.fullPathId));
+      }
+    }
   }
+  nodePaths.reserve(definitionPaths.size());
+  nodePaths.insert(definitionPaths.begin(), definitionPaths.end());
 
-  const std::unordered_map<std::string, std::vector<std::string>> edges = buildCallEdgeMap(program);
+  const std::unordered_map<std::string, std::vector<std::string>> edges = buildCallEdgeMap();
 
   std::unordered_set<std::string> recursive;
   std::unordered_map<std::string, VisitState> visitState;
   std::unordered_map<std::string, size_t> stackPosition;
   visitState.reserve(nodePaths.size());
 
-  for (const Definition &startDef : program.definitions) {
-    if (visitState[startDef.fullPath] != VisitState::Unvisited) {
+  for (const std::string &startPath : definitionPaths) {
+    if (visitState[startPath] != VisitState::Unvisited) {
       continue;
     }
 
     std::vector<std::string> pathStack;
     std::vector<DfsFrame> dfsStack;
-    visitState[startDef.fullPath] = VisitState::OnStack;
-    stackPosition[startDef.fullPath] = pathStack.size();
-    pathStack.push_back(startDef.fullPath);
+    visitState[startPath] = VisitState::OnStack;
+    stackPosition[startPath] = pathStack.size();
+    pathStack.push_back(startPath);
     dfsStack.push_back({pathStack.size() - 1, 0});
 
     while (!dfsStack.empty()) {
@@ -301,19 +308,26 @@ std::unordered_set<std::string> findRecursiveDefinitionPaths(const Program &prog
 }
 
 std::unordered_set<std::string>
-findReachableDefinitionPaths(const Program &program,
-                             const std::string &entryPath,
+findReachableDefinitionPaths(const std::string &entryPath,
                              const std::vector<std::string> *extraRoots) {
+  std::vector<const HirAstCallable *> definitions;
+  if (const std::vector<HirAstCallable> *callables = hirAstCallables()) {
+    for (const HirAstCallable &callable : *callables) {
+      if (!callable.isExecution) {
+        definitions.push_back(&callable);
+      }
+    }
+  }
   std::unordered_set<std::string> nodePaths;
-  nodePaths.reserve(program.definitions.size());
-  for (const Definition &def : program.definitions) {
-    nodePaths.insert(def.fullPath);
+  nodePaths.reserve(definitions.size());
+  for (const HirAstCallable *def : definitions) {
+    nodePaths.insert(hirAstString(def->fullPathId));
   }
   if (nodePaths.find(entryPath) == nodePaths.end()) {
     return {};
   }
 
-  const std::unordered_map<std::string, std::vector<std::string>> edges = buildCallEdgeMap(program);
+  const std::unordered_map<std::string, std::vector<std::string>> edges = buildCallEdgeMap();
 
   std::unordered_set<std::string> reachable;
   std::vector<std::string> worklist;
@@ -330,18 +344,18 @@ findReachableDefinitionPaths(const Program &program,
   // a library's interface carries call the library's functions (imported declarations), which must stay calls, so in a
   // program that links a library every lifecycle helper is a root.
   const bool linksLibrary =
-      std::any_of(program.definitions.begin(),
-                  program.definitions.end(),
-                  [](const Definition &def) { return isImportedDefinition(def); });
+      std::any_of(definitions.begin(), definitions.end(), [](const HirAstCallable *def) {
+        return hirAstIsImported(*def);
+      });
   if (linksLibrary) {
-    for (const Definition &def : program.definitions) {
-      const size_t slash = def.fullPath.find_last_of('/');
-      const std::string leaf =
-          slash == std::string::npos ? def.fullPath : def.fullPath.substr(slash + 1);
-      if (def.isNested &&
+    for (const HirAstCallable *def : definitions) {
+      const std::string fullPath = hirAstString(def->fullPathId);
+      const size_t slash = fullPath.find_last_of('/');
+      const std::string leaf = slash == std::string::npos ? fullPath : fullPath.substr(slash + 1);
+      if (def->isNested &&
           (leaf == "Create" || leaf == "Destroy" || leaf == "Copy" || leaf == "Move") &&
-          reachable.insert(def.fullPath).second) {
-        worklist.push_back(def.fullPath);
+          reachable.insert(fullPath).second) {
+        worklist.push_back(fullPath);
       }
     }
   }
@@ -993,15 +1007,14 @@ std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
     bool allowStringParams,
     const std::vector<std::string> *libraryRoots,
     const std::unordered_set<std::string> *inferredNonScalarResults) {
-  const std::unordered_set<std::string> recursive = findRecursiveDefinitionPaths(program);
+  const std::unordered_set<std::string> recursive = findRecursiveDefinitionPaths();
   const std::unordered_set<std::string> reachable =
-      findReachableDefinitionPaths(program, entryPath, libraryRoots);
+      findReachableDefinitionPaths(entryPath, libraryRoots);
   const std::unordered_set<std::string> roots =
       libraryRoots != nullptr
           ? std::unordered_set<std::string>(libraryRoots->begin(), libraryRoots->end())
           : std::unordered_set<std::string>();
-  const std::unordered_map<std::string, size_t> callSiteCounts =
-      countCallSitesByDefinitionPath(program);
+  const std::unordered_map<std::string, size_t> callSiteCounts = countCallSitesByDefinitionPath();
 
   std::unordered_map<std::string, const Definition *> byPath;
   byPath.reserve(program.definitions.size());

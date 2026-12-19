@@ -1,4 +1,5 @@
 #include "tests/support/HirForLowering.h"
+#include "tests/support/AstFactsScope.h"
 #include "test_ir_pipeline_validation_hir_locals_scope.h"
 #include <filesystem>
 #include <fstream>
@@ -975,7 +976,8 @@ TEST_CASE("ir lowerer effects unit validates program effect traversal") {
   program.executions.push_back(execution);
 
   std::string error;
-  CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
+  primec::testing::AstFactsScope astFacts(program);
+  CHECK(primec::ir_lowerer::validateNativeProgramEffects("/main", {}, {}, error));
   CHECK(error.empty());
 }
 
@@ -995,7 +997,8 @@ TEST_CASE("ir lowerer effects unit rejects unsupported nested expression effects
   program.definitions.push_back(entryDef);
 
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
+  primec::testing::AstFactsScope astFacts(program);
+  CHECK_FALSE(primec::ir_lowerer::validateNativeProgramEffects("/main", {}, {}, error));
   CHECK(error == "native backend does not support effect: unsupported_effect on /main");
 }
 
@@ -1015,7 +1018,8 @@ TEST_CASE("ir lowerer vm effects unit reports vm surface diagnostics") {
   program.definitions.push_back(entryDef);
 
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateVmProgramEffects(program, "/main", {}, {}, error));
+  primec::testing::AstFactsScope astFacts(program);
+  CHECK_FALSE(primec::ir_lowerer::validateVmProgramEffects("/main", {}, {}, error));
   CHECK(error == "vm backend does not support effect: unsupported_effect on /main");
 }
 
@@ -1035,7 +1039,8 @@ TEST_CASE("ir lowerer gpu effects unit reports gpu surface diagnostics") {
   program.definitions.push_back(entryDef);
 
   std::string error;
-  CHECK_FALSE(primec::ir_lowerer::validateGpuProgramEffects(program, "/main", {}, {}, error));
+  primec::testing::AstFactsScope astFacts(program);
+  CHECK_FALSE(primec::ir_lowerer::validateGpuProgramEffects("/main", {}, {}, error));
   CHECK(error == "gpu backend does not support effect: unsupported_effect on /main");
 }
 
@@ -1088,8 +1093,8 @@ TEST_CASE("ir lowerer effects unit prefers semantic product callable summaries")
       semanticProgram.callableSummaries.size() - 1;
 
   std::string error;
-  HirCallTargetsScope hirCallTargets(semanticProgram);
-  CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
+  HirCallTargetsScope hirCallTargets(semanticProgram, program);
+  CHECK(primec::ir_lowerer::validateNativeProgramEffects("/main", {}, {}, error));
   CHECK(error.empty());
 }
 
@@ -1140,8 +1145,8 @@ TEST_CASE("ir lowerer effects unit skips semantic callable summaries for sum typ
       semanticProgram.callableSummaries.size() - 1;
 
   std::string error;
-  HirCallTargetsScope hirCallTargets(semanticProgram);
-  CHECK(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
+  HirCallTargetsScope hirCallTargets(semanticProgram, program);
+  CHECK(primec::ir_lowerer::validateNativeProgramEffects("/main", {}, {}, error));
   CHECK(error.empty());
 }
 
@@ -1160,6 +1165,7 @@ TEST_CASE("ir lowerer entry setup uses vm effects surface when requested") {
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
+  primec::testing::AstFactsScope astFacts(program);
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
                                                      "/main",
                                                      {},
@@ -1187,6 +1193,7 @@ TEST_CASE("ir lowerer entry setup uses native effects surface when requested") {
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
+  primec::testing::AstFactsScope astFacts(program);
   CHECK_FALSE(primec::ir_lowerer::runLowerEntrySetup(program,
                                                      "/main",
                                                      {},
@@ -1246,8 +1253,8 @@ TEST_CASE("ir lowerer effects unit keeps nested expression effect checks syntax 
       semanticProgram.callableSummaries.size() - 1;
 
   std::string error;
-  HirCallTargetsScope hirCallTargets(semanticProgram);
-  CHECK_FALSE(primec::ir_lowerer::validateNativeProgramEffects(program, "/main", {}, {}, error));
+  HirCallTargetsScope hirCallTargets(semanticProgram, program);
+  CHECK_FALSE(primec::ir_lowerer::validateNativeProgramEffects("/main", {}, {}, error));
   CHECK(error == "native backend does not support effect: unsupported_effect on /main");
 }
 

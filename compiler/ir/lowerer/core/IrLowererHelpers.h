@@ -31,13 +31,13 @@ std::string specializedCollectionVectorRecordPathForElementType(
 std::string specializedExperimentalSoaVectorStructPathForElementType(
     const std::string &elementTypeText);
 
-// The `soa<T>` specializations of one program, installed for the duration of its lowering (lowerer-scoped, per
+// The `soa<T>` specializations of one program (read from the HIR in scope), installed for the duration of its lowering (lowerer-scoped, per
 // thread): a `soa<Particle>` local, parameter and field then name the record the stdlib helpers take and destroy.
 // The template arguments of a specialization are spelled as semantics resolved them (`Particle` at the root,
 // `/geo/Particle` for a `Particle` named inside `geo`); a bare name the lowerer sees without its namespace matches
 // the one specialization whose element leaf it is.
 struct ScopedSoaVectorSpecializations {
-  explicit ScopedSoaVectorSpecializations(const Program &program);
+  ScopedSoaVectorSpecializations();
   ~ScopedSoaVectorSpecializations();
   ScopedSoaVectorSpecializations(const ScopedSoaVectorSpecializations &) = delete;
   ScopedSoaVectorSpecializations &operator=(const ScopedSoaVectorSpecializations &) = delete;

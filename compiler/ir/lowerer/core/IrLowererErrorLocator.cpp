@@ -1,5 +1,6 @@
 #include "core/IrLowererErrorLocator.h"
 
+#include "core/IrLowererHirAstFacts.h"
 #include "primec/support/DiagnosticNames.h"
 #include "primec/support/InternalError.h"
 #include "primec/support/SourceLocationMapper.h"
@@ -47,14 +48,21 @@ std::optional<DiagnosticSpan> LoweringErrorLocator::spanOf(const std::string &er
   return span_;
 }
 
-std::string userFacingLoweringError(const std::string &error, const Program &program) {
+std::string userFacingLoweringError(const std::string &error) {
   if (error.find("__t") == std::string::npos) {
     return error;
   }
-  std::unordered_map<std::string, const Definition *> instances;
-  for (const Definition &definition : program.definitions) {
-    if (!definition.instanceOfTemplate.empty()) {
-      instances.emplace(definition.fullPath, &definition);
+  std::unordered_map<std::string, TemplateInstanceName> instances;
+  if (const std::vector<HirAstCallable> *callables = hirAstCallables()) {
+    for (const HirAstCallable &callable : *callables) {
+      if (callable.instanceOfTemplateId == InvalidSymbolId) {
+        continue;
+      }
+      TemplateInstanceName name{hirAstString(callable.instanceOfTemplateId), {}};
+      for (const SymbolId id : callable.instanceTemplateArgIds) {
+        name.arguments.push_back(hirAstString(id));
+      }
+      instances.emplace(hirAstString(callable.fullPathId), std::move(name));
     }
   }
   const TemplateInstanceLookup lookup =
@@ -63,8 +71,7 @@ std::string userFacingLoweringError(const std::string &error, const Program &pro
     if (found == instances.end()) {
       return std::nullopt;
     }
-    return TemplateInstanceName{found->second->instanceOfTemplate,
-                                found->second->instanceTemplateArgs};
+    return found->second;
   };
   return userFacingDiagnosticText(error, lookup);
 }

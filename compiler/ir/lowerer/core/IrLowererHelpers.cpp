@@ -2,6 +2,7 @@
 #include "primec/support/CompileContext.h"
 #include "primec/support/Hash.h"
 #include "core/IrLowererHelpers.h"
+#include "core/IrLowererHirAstFacts.h"
 #include "core/IrLowererTemplateTypeParseHelpers.h"
 
 #include <algorithm>
@@ -260,14 +261,18 @@ const std::string *findSoaVectorSpecialization(const std::string &key) {
 
 } // namespace
 
-ScopedSoaVectorSpecializations::ScopedSoaVectorSpecializations(const Program &program)
+ScopedSoaVectorSpecializations::ScopedSoaVectorSpecializations()
     : previous_(std::move(activeSoaVectorSpecializations)) {
   const std::string templatePath = collection_paths::memberPath(
       collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName);
   std::vector<std::pair<std::string, std::string>> entries;
-  for (const Definition &def : program.definitions) {
-    if (def.instanceOfTemplate == templatePath && def.instanceTemplateArgs.size() == 1) {
-      entries.emplace_back(soaElementKey(def.instanceTemplateArgs.front()), def.fullPath);
+  if (const std::vector<HirAstCallable> *callables = hirAstCallables()) {
+    for (const HirAstCallable &def : *callables) {
+      if (!def.isExecution && def.instanceTemplateArgIds.size() == 1 &&
+          hirAstText(def.instanceOfTemplateId) == templatePath) {
+        entries.emplace_back(soaElementKey(hirAstString(def.instanceTemplateArgIds.front())),
+                             hirAstString(def.fullPathId));
+      }
     }
   }
   std::sort(entries.begin(), entries.end());

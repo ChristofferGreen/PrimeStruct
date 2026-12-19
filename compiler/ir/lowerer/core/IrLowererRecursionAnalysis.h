@@ -14,23 +14,22 @@ namespace primec::ir_lowerer {
 // definition's already-resolved `Expr::resolvedCallPath` edges (populated by
 // template monomorphization, before ir_lowerer runs). A definition is in the
 // result set iff it is reachable from itself by following one or more call
-// edges. Edges to paths outside `program.definitions` (unresolved/external)
+// edges. Edges to paths outside the definitions (unresolved/external)
 // are ignored.
 //
 // This is a static call-graph analysis only; it does not consult
 // `resolvedCallPath` for anything ir_lowerer treats as a builtin/intrinsic
 // dispatch (those never populate `resolvedCallPath` to a `program.definitions`
 // entry in the first place, so they never appear as edges here).
-std::unordered_set<std::string> findRecursiveDefinitionPaths(const Program &program);
+std::unordered_set<std::string> findRecursiveDefinitionPaths();
 
 // Returns the fullPaths of every definition transitively reachable from
 // `entryPath` by following the same `resolvedCallPath` call edges, plus
-// `entryPath` itself. Empty if `entryPath` doesn't name a definition in
-// `program`.
+// `entryPath` itself. Empty if `entryPath` doesn't name a definition of the
+// program. The graph is read from the HIR in scope (`HirAstCallable`); with none in scope the answers are empty.
 // `extraRoots` (a library's public functions) are reached too, with what they call.
 std::unordered_set<std::string>
-findReachableDefinitionPaths(const Program &program,
-                             const std::string &entryPath,
+findReachableDefinitionPaths(const std::string &entryPath,
                              const std::vector<std::string> *extraRoots = nullptr);
 
 // Returns the fullPaths of definitions that (a) are reachable from

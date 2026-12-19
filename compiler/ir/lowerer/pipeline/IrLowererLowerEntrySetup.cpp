@@ -21,14 +21,13 @@ namespace {
 
 // Everything this function checks is whole-program scoped (numeric-type,
 // reflection-query, semantic-product completeness, and effect-mask
-// validation over `program`/`semanticProgram` as a whole) - it only takes
+// validation over the HIR in scope as a whole) - it only takes
 // `entryDef`/`entryPath` because one of
 // and the effect-mask checks need them, not because the work itself is
 // entry-specific. It must only ever run once per compile; a future
 // per-function-body lowering loop must not call this (or `runLowerEntrySetup`,
 // which calls it) once per body.
-bool validateWholeProgramForLowering(const Program &program,
-                                     const std::string &entryPath,
+bool validateWholeProgramForLowering(const std::string &entryPath,
                                      const std::vector<std::string> &defaultEffects,
                                      const std::vector<std::string> &entryDefaultEffects,
                                      IrValidationTarget validationTarget,
@@ -48,17 +47,15 @@ bool validateWholeProgramForLowering(const Program &program,
     return false;
   }
   if ((validationTarget == IrValidationTarget::Vm &&
-       !validateVmProgramEffects(program, entryPath, defaultEffects, entryDefaultEffects, error)) ||
+       !validateVmProgramEffects(entryPath, defaultEffects, entryDefaultEffects, error)) ||
       (useNativeEffectSurface &&
-       !validateNativeProgramEffects(
-           program, entryPath, defaultEffects, entryDefaultEffects, error)) ||
+       !validateNativeProgramEffects(entryPath, defaultEffects, entryDefaultEffects, error)) ||
       (useGpuEffectSurface &&
-       !validateGpuProgramEffects(
-           program, entryPath, defaultEffects, entryDefaultEffects, error)) ||
+       !validateGpuProgramEffects(entryPath, defaultEffects, entryDefaultEffects, error)) ||
       (validationTarget != IrValidationTarget::Vm && !useNativeEffectSurface &&
        !useGpuEffectSurface &&
        !validateProgramEffectsForBackendSurface(
-           program, entryPath, defaultEffects, entryDefaultEffects, "native backend", error))) {
+           entryPath, defaultEffects, entryDefaultEffects, "native backend", error))) {
     return false;
   }
   return true;
@@ -112,12 +109,8 @@ bool runLowerEntrySetup(const Program &program,
       return false;
     }
   }
-  if (!validateWholeProgramForLowering(program,
-                                       entryPath,
-                                       defaultEffects,
-                                       entryDefaultEffects,
-                                       validationTarget,
-                                       error)) {
+  if (!validateWholeProgramForLowering(
+          entryPath, defaultEffects, entryDefaultEffects, validationTarget, error)) {
     return false;
   }
   if (!resolveEntryMetadataMasks(*entryDefOut,

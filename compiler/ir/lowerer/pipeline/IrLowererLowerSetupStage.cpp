@@ -230,7 +230,7 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
     }
     if (!importedPaths.empty()) {
       const std::unordered_set<std::string> reachable =
-          findReachableDefinitionPaths(*input.program, *input.entryPath);
+          findReachableDefinitionPaths(*input.entryPath);
       std::sort(importedPaths.begin(), importedPaths.end());
       RealCallShapeContext shapeContext{&stateOut.defMap,
                                         &stateOut.structNames,

@@ -1,3 +1,4 @@
+#include "core/IrLowererHirAstFacts.h"
 #include "core/IrLowererHirFacts.h"
 #include "effects/IrLowererLowerEffects.h"
 
@@ -15,19 +16,26 @@ void expandEffectImplications(std::unordered_set<std::string> &effects) {
   }
 }
 
-bool isDefinitionCallableForEffectMetadata(const Definition &def) {
-  if (definitionHasTransform(def, "sum")) {
+// The product published callable summaries: they answer the active effects of a callable. Without them (a program the
+// lowering is asked about with no semantic product) the transforms written on the callable do.
+bool hirHasCallableSummaries() {
+  const HirPublishedFacts *facts = currentHirPublishedFacts();
+  return facts != nullptr && !facts->callableSummariesByPath.empty();
+}
+
+bool isDefinitionCallableForEffectMetadata(const HirAstCallable &def, const std::string &fullPath) {
+  if (hirAstHasTransform(def, "sum")) {
     return false;
   }
   if (!hasHirPublishedFacts()) {
     return true;
   }
-  if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath);
+  if (const auto *typeMetadata = findHirTypeMetadata(fullPath);
       typeMetadata != nullptr && typeMetadata->category == "sum") {
     return false;
   }
   for (const auto &sumMetadata : hirSumTypeMetadata()) {
-    if (sumMetadata.fullPath == def.fullPath) {
+    if (sumMetadata.fullPath == fullPath) {
       return false;
     }
   }
@@ -254,17 +262,20 @@ bool validateActiveEffectsForBackendSurface(const std::vector<Transform> &transf
   return true;
 }
 
-bool validateProgramEffectsForBackendSurface(const Program &program,
-                                             const std::string &entryPath,
+bool validateProgramEffectsForBackendSurface(const std::string &entryPath,
                                              const std::vector<std::string> &defaultEffects,
                                              const std::vector<std::string> &entryDefaultEffects,
                                              std::string_view backendSurfaceName,
                                              std::string &error) {
+  const std::vector<HirAstCallable> *callables = hirAstCallables();
+  if (callables == nullptr) {
+    return true;
+  }
   const auto validateCallableEffects = [&](const std::string &fullPath,
                                            const std::vector<Transform> &transforms,
                                            bool isEntry,
                                            const std::string &context) -> bool {
-    if (hasHirPublishedFacts()) {
+    if (hirHasCallableSummaries()) {
       if (const auto *callableSummary = findHirCallableSummary(fullPath);
           callableSummary != nullptr) {
         for (const auto &effect : callableSummary->activeEffects) {
@@ -282,59 +293,36 @@ bool validateProgramEffectsForBackendSurface(const Program &program,
         transforms, context, isEntry, defaultEffects, entryDefaultEffects, backendSurfaceName, error);
   };
 
-  const auto validateExprEffects =
-      [&](const auto &self, const Expr &expr, const std::string &context) -> bool {
-    if (!validateEffectsTransformsForBackendSurface(
-            expr.transforms(), context, backendSurfaceName, error)) {
-      return false;
-    }
-    for (const auto &arg : expr.args()) {
-      if (!self(self, arg, context)) {
-        return false;
-      }
-    }
-    for (const auto &bodyArg : expr.bodyArguments()) {
-      if (!self(self, bodyArg, context)) {
-        return false;
+  // The `effects(...)` transforms written inside the body, in the order a walk of the body meets them.
+  const auto validateBodyEffects = [&](const HirAstCallable &callable,
+                                       const std::string &context) -> bool {
+    for (const std::vector<SymbolId> &arguments : callable.effectsTransformArguments) {
+      for (const SymbolId effectId : arguments) {
+        const std::string effect = hirAstString(effectId);
+        if (!isSupportedEffect(effect)) {
+          error = std::string(backendSurfaceName) + " does not support effect: " + effect + " on " +
+                  context;
+          return false;
+        }
       }
     }
     return true;
   };
 
-  for (const auto &def : program.definitions) {
-    if (isDefinitionCallableForEffectMetadata(def) &&
-        !validateCallableEffects(
-            def.fullPath, def.transforms, def.fullPath == entryPath, def.fullPath)) {
+  for (const HirAstCallable &def : *callables) {
+    const std::string fullPath = hirAstString(def.fullPathId);
+    if (!def.isExecution) {
+      if (isDefinitionCallableForEffectMetadata(def, fullPath) &&
+          !validateCallableEffects(
+              fullPath, hirAstTransforms(def.transforms), fullPath == entryPath, fullPath)) {
+        return false;
+      }
+    } else if (!validateCallableEffects(
+                   fullPath, hirAstTransforms(def.transforms), false, fullPath)) {
       return false;
     }
-    for (const auto &param : def.parameters) {
-      if (!validateExprEffects(validateExprEffects, param, def.fullPath)) {
-        return false;
-      }
-    }
-    for (const auto &stmt : def.statements) {
-      if (!validateExprEffects(validateExprEffects, stmt, def.fullPath)) {
-        return false;
-      }
-    }
-    if (def.returnExpr.has_value() && !validateExprEffects(validateExprEffects, *def.returnExpr, def.fullPath)) {
+    if (!validateBodyEffects(def, fullPath)) {
       return false;
-    }
-  }
-
-  for (const auto &exec : program.executions) {
-    if (!validateCallableEffects(exec.fullPath, exec.transforms, false, exec.fullPath)) {
-      return false;
-    }
-    for (const auto &arg : exec.arguments) {
-      if (!validateExprEffects(validateExprEffects, arg, exec.fullPath)) {
-        return false;
-      }
-    }
-    for (const auto &bodyArg : exec.bodyArguments) {
-      if (!validateExprEffects(validateExprEffects, bodyArg, exec.fullPath)) {
-        return false;
-      }
     }
   }
 

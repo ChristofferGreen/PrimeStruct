@@ -51,8 +51,7 @@ bool validateActiveEffectsForBackendSurface(const std::vector<Transform> &transf
                                             std::string_view backendSurfaceName,
                                             std::string &error);
 
-bool validateProgramEffectsForBackendSurface(const Program &program,
-                                             const std::string &entryPath,
+bool validateProgramEffectsForBackendSurface(const std::string &entryPath,
                                              const std::vector<std::string> &defaultEffects,
                                              const std::vector<std::string> &entryDefaultEffects,
                                              std::string_view backendSurfaceName,

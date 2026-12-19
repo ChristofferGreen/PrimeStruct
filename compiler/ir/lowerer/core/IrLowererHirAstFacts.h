@@ -4,8 +4,12 @@
 #include "primec/hir/HirIndex.h"
 #include "core/IrLowererHirScope.h"
 
+#include "primec/ast/Ast.h"
+
 #include <cstdint>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace primec::ir_lowerer {
 
@@ -39,6 +43,44 @@ inline const HirAstTransform *hirAstFindTransform(const std::vector<HirAstTransf
     }
   }
   return nullptr;
+}
+
+// Every definition and then every execution of the program in program order (`HirModule::astCallables`); null when no
+// HIR is in scope.
+inline const std::vector<HirAstCallable> *hirAstCallables() {
+  const HirIndex *index = currentHirIndex();
+  return index == nullptr ? nullptr : &index->module().astCallables;
+}
+
+inline std::string hirAstString(SymbolId id) {
+  return std::string(hirAstText(id));
+}
+
+inline bool hirAstHasTransform(const HirAstCallable &callable, std::string_view name) {
+  return hirAstFindTransform(callable.transforms, name) != nullptr;
+}
+
+// The definition carries the `imported` marker of a declaration in a library interface (`isImportedDefinition`).
+inline bool hirAstIsImported(const HirAstCallable &callable) {
+  return hirAstHasTransform(callable, "imported");
+}
+
+// The transforms as `Transform`s, for the helpers that read them in that form.
+inline std::vector<Transform> hirAstTransforms(const std::vector<HirAstTransform> &transforms) {
+  std::vector<Transform> out;
+  out.reserve(transforms.size());
+  for (const HirAstTransform &fact : transforms) {
+    Transform transform;
+    transform.name = hirAstString(fact.nameId);
+    for (const SymbolId id : fact.templateArgIds) {
+      transform.templateArgs.push_back(hirAstString(id));
+    }
+    for (const SymbolId id : fact.argumentIds) {
+      transform.arguments.push_back(hirAstString(id));
+    }
+    out.push_back(std::move(transform));
+  }
+  return out;
 }
 
 } // namespace primec::ir_lowerer

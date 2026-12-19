@@ -1,4 +1,5 @@
 #include "tests/support/HirForLowering.h"
+#include "tests/support/AstFactsScope.h"
 #include "third_party/doctest.h"
 
 #include "test_ir_pipeline_backends_registry_shared.h"
@@ -342,9 +343,9 @@ TEST_CASE("ir lowerer effect validation skips semantic-product sum definitions")
   publishFixtureCallableAndReturnRouting(semanticProgram);
 
   std::string error;
-  HirCallTargetsScope hirCallTargets(semanticProgram);
+  HirCallTargetsScope hirCallTargets(semanticProgram, program);
   CHECK(primec::ir_lowerer::validateProgramEffectsForBackendSurface(
-      program, "/main", {}, {}, "native backend", error));
+      "/main", {}, {}, "native backend", error));
   CHECK(error.empty());
 }
 

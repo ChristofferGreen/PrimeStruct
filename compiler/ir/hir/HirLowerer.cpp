@@ -1,7 +1,7 @@
 #include "primec/hir/HirLowerer.h"
 
-#include "HirAstFacts.h"
 #include "HirLowererInternal.h"
+#include "primec/hir/HirAstFacts.h"
 #include "primec/hir/HirCallTargets.h"
 #include "primec/hir/HirContractClauses.h"
 #include "primec/semantics/ImportedDefinitions.h"

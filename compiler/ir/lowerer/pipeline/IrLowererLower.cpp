@@ -164,7 +164,7 @@ bool IrLowerer::lower(const Program &program,
   const ir_lowerer::CLayoutStructsScope cLayoutScope(cLayoutStructs || targetHoldsCBytes ||
                                                      declaresForeignFunctions);
   const ir_lowerer::HirLoweringScope hirScope(hirModule);
-  const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations(program);
+  const ir_lowerer::ScopedSoaVectorSpecializations soaSpecializations;
   const ir_lowerer::ScopedVectorElementResolver vectorElementResolver;
   DiagnosticSink diagnosticSink(diagnosticInfo);
   diagnosticSink.reset();
@@ -177,19 +177,17 @@ bool IrLowerer::lower(const Program &program,
     std::string &error;
     bool &loweringSucceeded;
     const ir_lowerer::LoweringErrorLocator &errorLocator;
-    const Program &program;
 
     ~LoweringDiagnosticScope() {
       if (!loweringSucceeded && !error.empty()) {
         if (const std::optional<DiagnosticSpan> span = errorLocator.spanOf(error)) {
           diagnosticSink.capturePrimarySpanIfUnset(*span);
         }
-        error = ir_lowerer::markInternalLoweringError(
-            ir_lowerer::userFacingLoweringError(error, program));
+        error = ir_lowerer::markInternalLoweringError(ir_lowerer::userFacingLoweringError(error));
         diagnosticSink.setSummary(error);
       }
     }
-  } loweringDiagnosticScope{diagnosticSink, error, loweringSucceeded, errorLocator, program};
+  } loweringDiagnosticScope{diagnosticSink, error, loweringSucceeded, errorLocator};
 
   if (!hasHirPublishedFacts()) {
     error = "semantic product is required for IR lowering";

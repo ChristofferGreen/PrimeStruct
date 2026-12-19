@@ -582,6 +582,8 @@ struct HirAstNode {
   SymbolId nameId = InvalidSymbolId;
   SymbolId namespacePrefixId = InvalidSymbolId;
   // The text of a string or float literal; the value of an integer or bool literal is in `literalValue`.
+  // The path a call resolved to (`Expr::resolvedCallPath()`), empty for anything else.
+  SymbolId resolvedCallPathId = InvalidSymbolId;
   SymbolId literalTextId = InvalidSymbolId;
   uint64_t literalValue = 0;
   int32_t intWidth = 32;
@@ -605,12 +607,19 @@ struct HirAstNode {
   bool operator==(const HirAstNode &) const = default;
 };
 
-// A definition or an execution as written: the same facts, keyed by its own `semanticNodeId`.
+// A definition or an execution as written: the same facts, and what the whole-program analyses of the lowerer read of
+// its body, found while the facts were published.
 struct HirAstCallable {
   bool isExecution = false;
+  bool isNested = false;
+  // The node id of the definition or execution (0 for one that carries none).
+  uint64_t semanticNodeId = 0;
   SymbolId nameId = InvalidSymbolId;
   SymbolId fullPathId = InvalidSymbolId;
   SymbolId namespacePrefixId = InvalidSymbolId;
+  // A template instance: the template it instantiates and its resolved template arguments (empty otherwise).
+  SymbolId instanceOfTemplateId = InvalidSymbolId;
+  std::vector<SymbolId> instanceTemplateArgIds;
   std::vector<HirAstTransform> transforms;
   std::vector<SymbolId> templateArgIds;
   // A definition: its parameters and body statements. An execution: its arguments (`parameterNodeIds`) and body
@@ -620,6 +629,16 @@ struct HirAstCallable {
   std::vector<SymbolId> argNameIds;
   uint64_t returnNodeId = 0;
   bool hasBodyArguments = false;
+  // The resolved call paths of the calls in the body statements, in source order, and of those in the return
+  // expression (a `return(...)` statement is also copied into the return expression, so the two overlap).
+  std::vector<SymbolId> statementCallPathIds;
+  std::vector<SymbolId> returnCallPathIds;
+  // A `try(...)` appears in the body.
+  bool usesTry = false;
+  // The arguments of every `effects(...)` transform written on the parameters, statements and return expression of the
+  // body (and on the arguments of an execution), in the order a walk of them meets them: a node's own transforms, then
+  // its arguments, then its body arguments.
+  std::vector<std::vector<SymbolId>> effectsTransformArguments;
   int32_t sourceLine = 0;
   int32_t sourceColumn = 0;
   bool operator==(const HirAstCallable &) const = default;
@@ -664,7 +683,10 @@ struct HirModule {
 
   // What the AST says about each node, by `semanticNodeId` (see `HirAstNode`).
   std::unordered_map<uint64_t, HirAstNode> astNodes;
-  std::unordered_map<uint64_t, HirAstCallable> astCallables;
+  // Every definition and then every execution of the program, in program order, and the index of the ones that carry a
+  // node id.
+  std::vector<HirAstCallable> astCallables;
+  std::unordered_map<uint64_t, size_t> astCallableIndexByNodeId;
   // Node ids that two different AST nodes carried when the facts were published (a copy that is the same node is not
   // one). The verifier rejects a module that has any: an id must name one node.
   std::vector<uint64_t> astNodeIdConflicts;
@@ -674,8 +696,8 @@ struct HirModule {
     return it == astNodes.end() ? nullptr : &it->second;
   }
   const HirAstCallable *astCallable(uint64_t semanticNodeId) const noexcept {
-    const auto it = astCallables.find(semanticNodeId);
-    return it == astCallables.end() ? nullptr : &it->second;
+    const auto it = astCallableIndexByNodeId.find(semanticNodeId);
+    return it == astCallableIndexByNodeId.end() ? nullptr : &astCallables[it->second];
   }
 
   std::vector<HirDefRef> defTable;
