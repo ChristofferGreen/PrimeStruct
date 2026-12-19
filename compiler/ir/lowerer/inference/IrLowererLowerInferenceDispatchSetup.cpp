@@ -380,16 +380,13 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
           };
 
           ResultExprInfo resultInfo;
-          if (withoutHirProduct([&]() {
-                return resolveResultExprInfoFromLocals(
-                    resultExpr,
-                    localsIn,
-                    restoringHirProduct(resolveMethodCallDefinitionNoProbeError),
-                    restoringHirProduct(resolveDefinitionCall),
-                    restoringHirProduct(stateInOut.getReturnInfo),
-                    restoringHirProduct(stateInOut.inferExprKind),
-                    resultInfo);
-              }) &&
+          if (resolveResultExprInfoFromLocals(resultExpr,
+                                              localsIn,
+                                              resolveMethodCallDefinitionNoProbeError,
+                                              resolveDefinitionCall,
+                                              stateInOut.getReturnInfo,
+                                              stateInOut.inferExprKind,
+                                              resultInfo) &&
               resultInfo.isResult) {
             kindOut = resultInfo.hasValue ? resultInfo.valueKind : LocalInfo::ValueKind::Int32;
             return true;

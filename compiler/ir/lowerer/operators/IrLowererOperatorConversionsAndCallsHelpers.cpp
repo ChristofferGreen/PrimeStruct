@@ -332,31 +332,29 @@ bool emitConversionsAndCallsOperatorExpr(
     std::vector<IrInstruction> &instructions,
     bool &handled,
     std::string &error) {
-  return withoutHirProduct([&]() {
-    return emitConversionsAndCallsOperatorExpr(
-        expr,
-        localsIn,
-        nextLocal,
-        restoringHirProduct(emitExpr),
-        restoringHirProduct(inferExprKind),
-        restoringHirProduct(emitCompareToZero),
-        restoringHirProduct(allocTempLocal),
-        restoringHirProduct(emitPointerIndexOutOfBounds),
-        restoringHirProduct(emitArrayIndexOutOfBounds),
-        restoringHirProduct(resolveStringTableTarget),
-        restoringHirProduct(valueKindFromTypeName),
-        restoringHirProduct(getMathConstantName),
-        restoringHirProduct(inferStructExprPath),
-        restoringHirProduct(resolveStructTypeName),
-        restoringHirProduct(resolveStructSlotCount),
-        restoringHirProduct(resolveStructFieldInfo),
-        [](const std::string &, const std::string &, LayoutFieldBinding &) { return false; },
-        restoringHirProduct(emitStructCopyFromPtrs),
-        instructions,
-        handled,
-        error,
-        {});
-  });
+  return emitConversionsAndCallsOperatorExpr(
+      expr,
+      localsIn,
+      nextLocal,
+      emitExpr,
+      inferExprKind,
+      emitCompareToZero,
+      allocTempLocal,
+      emitPointerIndexOutOfBounds,
+      emitArrayIndexOutOfBounds,
+      resolveStringTableTarget,
+      valueKindFromTypeName,
+      getMathConstantName,
+      inferStructExprPath,
+      resolveStructTypeName,
+      resolveStructSlotCount,
+      resolveStructFieldInfo,
+      [](const std::string &, const std::string &, LayoutFieldBinding &) { return false; },
+      emitStructCopyFromPtrs,
+      instructions,
+      handled,
+      error,
+      {});
 }
 
 } // namespace primec::ir_lowerer

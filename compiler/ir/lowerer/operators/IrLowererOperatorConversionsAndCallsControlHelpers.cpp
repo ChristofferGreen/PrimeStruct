@@ -228,15 +228,13 @@ bool emitConversionsAndCallsControlExprTail(
       // The binding stands for the value: its type is the HIR type of that expression.
       syntheticBinding.rewrittenFromNodeId = valueExpr->hirNodeId();
       syntheticBinding.mutableArgs().push_back(*valueExpr);
-      return withoutHirProduct([&]() {
-        return inferStatementBindingTypeInfo(syntheticBinding,
-                                             *valueExpr,
-                                             localsBase,
-                                             restoringHirProduct(bindingKind),
-                                             restoringHirProduct(bindingValueKind),
-                                             restoringHirProduct(inferExprKind),
-                                             restoringHirProduct(resolveDefinitionCall));
-      });
+      return inferStatementBindingTypeInfo(syntheticBinding,
+                                           *valueExpr,
+                                           localsBase,
+                                           bindingKind,
+                                           bindingValueKind,
+                                           inferExprKind,
+                                           resolveDefinitionCall);
     };
     auto branchTypeInfoCompatible = [&](const StatementBindingTypeInfo &left,
                                         const StatementBindingTypeInfo &right) {
