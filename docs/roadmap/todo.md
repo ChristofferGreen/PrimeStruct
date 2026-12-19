@@ -179,6 +179,7 @@ of sync with them.
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7960 | Accept `&&`, `||` and `!` in `require(...)` clauses | ready | verify-proptest |
 | TODO-7962 | Make the native UI startup guard independent of how long the reference launch runs | ready | verify-proptest |
+| TODO-7963 | Make the HTTP idle-connection loopback test independent of when its two silent clients connect | ready | ffi-cpp |
 | TODO-7961 | Give property-test diagnostics the source span of the test | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
@@ -1087,6 +1088,19 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - under a bounded busy-loop stress (load average above 100) both startup guard tests pass on repeated runs
   - stop_rule: the reference program and the guard script; not the app's own startup work.
 
+
+- [ ] TODO-7963: Make the HTTP idle-connection loopback test independent of when its two silent clients connect
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-19
+  - phase: HTTP server tests (`tests/unit/backend_host/test_http.cpp`), found in the TODO-7891 gate
+  - parallel_track: ffi-cpp
+  - scope: `PrimeStruct_http_loopback` (case `an idle connection does not delay other clients over loopback`) failed once in a full release gate under load with `a GET with no free slot took 920 ms` against the lower bound `waited >= 1000 ms` (`test_http.cpp:582`); it passed in other gates. The server drops a silent client after `READ_TIMEOUT_MS=1500`, counted from when that client connected, so the third client's wait is 1500 ms minus the time between the first connect and the start of the timed GET. On a loaded machine that gap (two connects, `usleep(50000)`, scheduling) exceeds 500 ms and the fixed 1000 ms bound fails. Repro: run `PrimeStruct_cpp_host_call_tests --test-suite=primestruct.backend.http --test-case='*over loopback*'` under a busy-loop stress with load average above 100.
+  - acceptance:
+    - the bound is derived from the measured time between connecting the first silent client and starting the timed GET (the wait must be at least the read timeout minus that gap), not a fixed 1000 ms
+    - the test still fails when the third client is served without waiting for a slot
+    - under a bounded busy-loop stress (load average above 100) the case passes on repeated runs
+  - stop_rule: this test's timing check only; not the server.
 
 - [ ] TODO-7961: Give property-test diagnostics the source span of the test
   - owner: ai
