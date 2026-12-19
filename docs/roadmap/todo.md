@@ -159,7 +159,7 @@ of sync with them.
 | TODO-7975 | Lower `lowerer/statements`, `flow`, `access`, `results`, `operators`, `strings` and `emit` from HIR statements and expressions | blocked | gemini-audit |
 | TODO-7978 | Port the real-call shape analysis and the entry lookup off `Program` and `Definition` | blocked | gemini-audit |
 | TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
-| TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | blocked | gemini-audit |
+| TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | ready | gemini-audit |
 | TODO-7985 | A string literal pushed into a builtin `vector<String>` (`v.push("aa")`) is stored as a raw string handle, so reading the element stops the VM with `invalid indirect address` | ready | gemini-audit |
 | TODO-7984 | A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
@@ -720,11 +720,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
 
-- [ ] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
+- [~] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
   - owner: ai
-  - status: blocked
+  - status: ready
+  - claimed_by: lang-b, 2026-12-19
   - decision: 2026-12-19 the user answered "Yes, if it is more correct" to whether the lowerer may change the output of hsk1_tutor and todo_web where the HIR answer is more precise; prove the smaller frame correct with a runtime comparison (VM and optexe, base against new) before keeping it (see TODO-7977)
-  - blocked_on: the owner's answer on whether a smaller `--emit=optcpp` output for `hsk1_tutor` and `todo_web` is accepted (relayed by the coordinator)
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
   - parallel_track: gemini-audit
