@@ -3526,6 +3526,7 @@ are left unarchived.
 | TODO-7955 | Make `PrimeStruct_native_ui_startup_guard_editor` stable: it failed once in a loaded gate and alone, then p... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7956 | Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7957 | A build directory configured without `-DCMAKE_BUILD_TYPE` builds unoptimized, and the gate's memory and tim... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7959 | Keep the brace body of `forall(...)`/`exists(...)` with the call when it is an operand of an operator | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 
 <!-- INDEX-END -->
 

@@ -1070,9 +1070,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the existing non-template clause tests keep passing
   - stop_rule: template clause generation only; no new clause syntax.
 
-- [ ] TODO-7720: Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner
+- [~] TODO-7720: Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-19
   - created_at: 2026-12-15
   - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`)
   - parallel_track: verify-proptest
