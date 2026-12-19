@@ -2131,4 +2131,63 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// A `String` element of a builtin `vector<String>` read twice (as a call argument, then pushed on) is read in place
+// where the callee only borrows it, and the values the program prints stay the same.
+TEST_CASE("String elements of a vector read in place give the copied values") {
+  program_matrix::ProgramCase program;
+  program.name = "vector_string_elements_read_in_place";
+  program.source = R"(import /std/collections/*
+import /std/text/*
+
+[effects(heap_alloc) return<vector<String>>]
+cands() {
+  [vector<String> mut] v{vector<String>()}
+  [String] a{"aa"}
+  [String] b{"bbb"}
+  [String] c{"c"}
+  [String] d{"dddd"}
+  [String] e{"eee"}
+  v.push(a)
+  v.push(b)
+  v.push(c)
+  v.push(d)
+  v.push(e)
+  return(v)
+}
+
+[effects(none) return<bool>]
+variant([String] s) { return(s.count() == 3) }
+
+[effects(heap_alloc io_out) return<int>]
+main() {
+  [vector<String>] candidates{cands()}
+  [vector<String> mut] wrong{vector<String>()}
+  for([i32 mut] n{0}; n < candidates.count() && wrong.count() < 3; ++n) {
+    if(!variant(candidates[n])) {
+      wrong.push(candidates[n])
+    }
+  }
+  print_line(wrong.count())
+  for([i32 mut] n{0}; n < wrong.count(); ++n) {
+    print_line(wrong[n].count())
+  }
+  [vector<String> mut] labels{vector<String>()}
+  [String] r{"right"}
+  labels.push(r)
+  if(wrong.count() >= 2) {
+    for([i32 mut] n{0}; n < wrong.count(); ++n) {
+      labels.push(wrong[n])
+    }
+  }
+  for([i32 mut] n{0}; n < labels.count(); ++n) {
+    print_line(labels[n].count())
+  }
+  return(0i32)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "3\n2\n1\n4\n5\n2\n1\n4\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

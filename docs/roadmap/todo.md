@@ -161,7 +161,6 @@ of sync with them.
 | TODO-7976 | Drop the `Program` parameter of `IrLowerer::lower` | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | blocked | gemini-audit |
 | TODO-7984 | A string literal passed to an explicit generic call (`gen<String>("abc")`) is rejected with `argument type mismatch`, though the same literal converts at a plain call | ready | gemini-audit |
-| TODO-7977 | The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0 | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -723,6 +722,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [ ] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
   - owner: ai
   - status: blocked
+  - decision: 2026-12-19 the user answered "Yes, if it is more correct" to whether the lowerer may change the output of hsk1_tutor and todo_web where the HIR answer is more precise; prove the smaller frame correct with a runtime comparison (VM and optexe, base against new) before keeping it (see TODO-7977)
   - blocked_on: the owner's answer on whether a smaller `--emit=optcpp` output for `hsk1_tutor` and `todo_web` is accepted (relayed by the coordinator)
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
@@ -745,21 +745,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the repro prints 3
     - a program-matrix or semantics case covers the explicit generic call with a literal
   - stop_rule: explicit template arguments only; inferred ones stay as they are.
-
-- [~] TODO-7977: The HIR answers that a call result like `make_vec()` is no vector target in the native tail `count` dispatch, so `vectorCount<Noisy>(make_vec())` prints 0
-  - owner: ai
-  - claimed_by: lang-b, 2026-12-19
-  - status: ready
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
-  - parallel_track: gemini-audit
-  - scope: In `compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp` the four classifiers of the `tryEmitCountAccessCall` call (the key-value check and `isArrayOrVectorTarget` of the first lambda, and the two `isVectorTarget` lambdas; regions 2 to 5 of 16; region 4 is the one that changes the result) run `resolveArrayVectorAccessTargetInfo` inside `withoutHirProduct`. With the HIR answering, the program `temporaries_mut_params_vector_copy` (`tests/unit/program_matrix/test_program_matrix_lifecycle.cpp`, `vectorCount<Noisy>(make_vec())`) prints `0` where it must print `7` then `1`, so the HIR answer is wrong for a call that returns a `Vector<Noisy>`, a changed run-time result and not only a different frame size. Repro: delete the `withoutHirProduct` wrapper of the second lambda (region 4 alone; with 2, 3 and 5 removed too the program is fine, and removing 2, 3 and 5 while 4 stays fails `ir lowerer call helpers dispatch native call tail orchestration`) and run `PrimeStruct_program_matrix_tests --test-case='temporaries passed to mut parameters*'` (tests `PrimeStruct_primestruct_program_matrix_lifecycle_13_13` and `lifecycle_slow_13_15` fail); the other 14 regions removed do not change this.
-  - acceptance:
-    - the HIR answer for a call returning a vector is a vector target, as the AST answer is
-    - the four `withoutHirProduct` wrappers of that call are removed and the six apps are byte-identical
-    - `temporaries_mut_params_vector_copy` passes
-  - progress: 2026-12-19 (lang-b, attempt 1, not landed): root cause found with a debug print comparing the HIR and AST answers per call of `resolveArrayVectorAccessTargetInfo`. The published type of a stdlib `Vector<T>` target is its struct path (`/std/collections/vector/Vector__t<hash>`), which does not spell the element type: `classifySemanticArrayVectorAccessTypeText`/`resolveSemanticArrayVectorAccessTargetInfo` answer `isVectorTarget=1` with `elemKind=Unknown` and no element text, where the AST answer for a `Name` local has `elemKind` from the local (`Int32` for `Vector<i32>`). For the call result `make_vec()` the HIR says vector (AST: not a vector), so the count dispatch reads the record in place and prints 0. Tried and failed: (a) answering `false` for a plain direct call that returns the struct path (fixes `temporaries_mut_params_vector_copy`, keeps `ir lowerer call helpers dispatch native call tail orchestration`, but `hsk1_tutor` and `todo_web` change frame sizes, 5110 to 5074 in `hsk1_tutor`); (b) also taking `elemKind` from the local for a `Name` target (does not fix `borrowed_vector_parameter_writer`, tests `PrimeStruct_primestruct_program_matrix_parameter_modes_10_10` and `_slow_10_11`, which fail with the four wrappers removed: `values.count()` of a borrowed `Vector<i32>` parameter answers 0). So the family needs the element type in the HIR fact (the vector's template argument as a `TypeId`, as `HirQueryFact` already carries `queryTypeId` for other types) instead of the struct-path text; then the reader derives `elemKind` and element slots from it for locals, parameters and call results alike. Next step: publish the element type id with the collection/query fact and read it in `resolveSemanticArrayVectorAccessTargetInfo`.
-  - stop_rule: these four classifiers.
 
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai

@@ -539,6 +539,11 @@ ArrayVectorAccessTargetInfo resolveArrayVectorAccessTargetInfo(
   bool hasSemanticTargetFact = false;
   if (resolveSemanticArrayVectorAccessTargetInfo(target, info, hasSemanticTargetFact) &&
       (info.elemKind != LocalInfo::ValueKind::Unknown || !info.structTypeName.empty())) {
+    // The element type of a named stdlib vector is the one its struct instance's data field spells.
+    if (target.kind() == Expr::Kind::Name && info.isVectorTarget && !info.isSoaVector &&
+        info.elemKind == LocalInfo::ValueKind::Unknown) {
+      info.elemKind = valueKindFromTypeName(hirStdlibVectorElementTypeText(info.structTypeName));
+    }
     if (target.kind() == Expr::Kind::Name && info.isVectorTarget &&
         info.elemKind == LocalInfo::ValueKind::Unknown) {
       if (auto it = localsIn.find(target.name());

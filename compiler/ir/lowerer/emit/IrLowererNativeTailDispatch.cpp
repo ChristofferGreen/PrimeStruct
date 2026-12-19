@@ -634,9 +634,6 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
       return NativeCallTailDispatchResult::NotHandled;
     }
   }
-  // TODO-7977: the HIR answer says a call result such as `make_vec()` is no vector target, so
-  // `vectorCount<Noisy>(make_vec())` prints 0. The three classifiers below answer together (a mix of the HIR and the
-  // AST answer fails `ir lowerer call helpers dispatch native call tail orchestration`), so all keep the AST path.
   const auto countAccessResult = tryEmitCountAccessCall(
       expr,
       localsIn,
@@ -645,36 +642,31 @@ tryEmitNativeCallTailDispatchWithLocals(const HirExprView &expr,
       isStringCountCall,
       isEntryArgsName,
       [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
-        if (withoutHirProduct([&]() {
+        if (([&]() {
               return resolveCollectionPairTypeInfo(
-                  targetExpr, targetLocals, restoringHirProduct(resolveCallCollectionPairTypeInfo));
-            }).isKeyValueTarget) {
+                  targetExpr, targetLocals, resolveCallCollectionPairTypeInfo);
+            })()
+                .isKeyValueTarget) {
           return true;
         }
-        return withoutHirProduct([&]() {
+        return ([&]() {
                  return resolveArrayVectorAccessTargetInfo(
-                     targetExpr,
-                     targetLocals,
-                     restoringHirProduct(resolveCallArrayVectorAccessTargetInfo));
-               })
+                     targetExpr, targetLocals, resolveCallArrayVectorAccessTargetInfo);
+               })()
             .isArrayOrVectorTarget;
       },
       [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
-        const auto targetInfo = withoutHirProduct([&]() {
+        const auto targetInfo = ([&]() {
           return resolveArrayVectorAccessTargetInfo(
-              targetExpr,
-              targetLocals,
-              restoringHirProduct(resolveCallArrayVectorAccessTargetInfo));
-        });
+              targetExpr, targetLocals, resolveCallArrayVectorAccessTargetInfo);
+        })();
         return targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget;
       },
       [&](const HirExprView &targetExpr, const LocalMap &targetLocals) {
-        const auto targetInfo = withoutHirProduct([&]() {
+        const auto targetInfo = ([&]() {
           return resolveArrayVectorAccessTargetInfo(
-              targetExpr,
-              targetLocals,
-              restoringHirProduct(resolveCallArrayVectorAccessTargetInfo));
-        });
+              targetExpr, targetLocals, resolveCallArrayVectorAccessTargetInfo);
+        })();
         return targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget;
       },
       inferExprKind,

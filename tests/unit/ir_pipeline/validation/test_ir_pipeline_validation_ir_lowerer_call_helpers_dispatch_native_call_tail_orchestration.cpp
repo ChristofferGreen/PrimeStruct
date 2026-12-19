@@ -564,19 +564,20 @@ TEST_CASE("ir lowerer native unsupported count diagnostics prefer semantic facts
   };
 
   const primec::Expr semanticScalar = makeSemanticName("scalarTarget", 8101);
-  CHECK(dispatch(makeDirectCall("/std/collections/vector/count", semanticScalar)) ==
-        Result::Emitted);
-  CHECK(error.empty());
+  // The published type is a scalar, so counting it is the unsupported-count diagnostic, whatever the stale local says.
+  CHECK(dispatch(makeDirectCall("/std/collections/vector/count", semanticScalar)) == Result::Error);
+  CHECK(!error.empty());
   CHECK(dispatch(makeDirectCall("/std/collections/vector/capacity", semanticScalar)) ==
-        Result::Emitted);
-  CHECK(error.empty());
+        Result::Error);
+  CHECK(!error.empty());
 
   const primec::Expr semanticVector = makeSemanticName("vectorTarget", 8102);
+  // The published type is a builtin vector, so the native count is emitted, whatever the stale local says.
   CHECK(dispatch(makeDirectCall("/std/collections/vector/count", semanticVector)) ==
-        Result::NotHandled);
+        Result::Emitted);
   CHECK(error.empty());
   CHECK(dispatch(makeDirectCall("/std/collections/vector/capacity", semanticVector)) ==
-        Result::NotHandled);
+        Result::Emitted);
   CHECK(error.empty());
 }
 

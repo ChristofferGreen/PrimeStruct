@@ -155,6 +155,32 @@ inline std::string normalizeAccessCollectionFamily(std::string family) {
   return family;
 }
 
+// The element type text of a stdlib vector instance, read from the published type of
+// its `data` field (`Pointer<uninitialized<T>>`); empty when the instance or the field is not published.
+inline std::string hirStdlibVectorElementTypeText(const std::string &structPath) {
+  for (const SemanticProgramStructFieldMetadata *field : hirStructFieldMetadataView(structPath)) {
+    if (field->fieldName != "data") {
+      continue;
+    }
+    std::string base;
+    std::string arg;
+    std::string text = trimTemplateTypeText(field->bindingTypeText);
+    for (const char *wrapper : {"Pointer", "uninitialized"}) {
+      if (!splitTemplateTypeName(text, base, arg) || base != wrapper) {
+        return {};
+      }
+      text = trimTemplateTypeText(arg);
+    }
+    return text;
+  }
+  return {};
+}
+
+inline bool isPointerBuiltinCall(const Expr &expr) {
+  std::string pointerName;
+  return getBuiltinPointerName(expr, pointerName);
+}
+
 inline bool classifySemanticArrayVectorAccessTypeText(const std::string &typeText,
                                                ArrayVectorAccessTargetInfo &targetInfoOut) {
   std::string normalizedDirectType = trimTemplateTypeText(typeText);
@@ -303,10 +329,20 @@ inline bool resolveSemanticArrayVectorAccessTargetInfo(const HirExprView &target
   }
   if (const auto *queryFact = findHirQueryFact(targetExpr); queryFact != nullptr) {
     hasSemanticFactOut = true;
-    return tryClassifyType(queryFact->queryTypeText, queryFact->queryTypeTextId) ||
-           tryClassifyType(queryFact->bindingTypeText, queryFact->bindingTypeTextId) ||
-           tryClassifyType(queryFact->receiverBindingTypeText,
-                           queryFact->receiverBindingTypeTextId);
+    const bool classified =
+        tryClassifyType(queryFact->queryTypeText, queryFact->queryTypeTextId) ||
+        tryClassifyType(queryFact->bindingTypeText, queryFact->bindingTypeTextId) ||
+        tryClassifyType(queryFact->receiverBindingTypeText, queryFact->receiverBindingTypeTextId);
+    // The value a function call returns (not a place such as `dereference(x)`, a field or a method result) and that
+    // is the stdlib vector struct is a record of its own, not the builtin vector the count dispatch reads in place.
+    if (classified && targetExpr.kind() == Expr::Kind::Call && !targetExpr.isFieldAccess &&
+        !targetExpr.isMethodCall && !isPointerBuiltinCall(targetExpr) &&
+        !findHirDirectCallTarget(targetExpr).empty() && targetInfoOut.isVectorTarget &&
+        isCollectionVectorTypeText(targetInfoOut.structTypeName)) {
+      targetInfoOut = {};
+      return false;
+    }
+    return classified;
   }
   if (std::string factTypeText; findHirBindingFactTypeText(targetExpr, factTypeText) ||
                                 findHirLocalAutoTypeText(targetExpr, factTypeText)) {
