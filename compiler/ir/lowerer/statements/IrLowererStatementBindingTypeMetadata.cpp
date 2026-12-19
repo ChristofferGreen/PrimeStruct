@@ -385,10 +385,7 @@ void applyArgsPackElementMetadata(const std::string &typeText,
       infoOut.pointerToVector = true;
       infoOut.isSoaVector = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(pointerArg));
-      withoutHirProduct([&]() {
-        return resolveSpecializedExperimentalSoaVectorStructPath(pointerTargetType,
-                                                                 infoOut.structTypeName);
-      });
+      resolveSpecializedExperimentalSoaVectorStructPath(pointerTargetType, infoOut.structTypeName);
       return;
     }
     if (pointerTargetIsTemplate && normalizeCollectionBindingTypeName(pointerBase) == "map") {
@@ -543,10 +540,7 @@ void applyArgsPackElementMetadata(const std::string &typeText,
       infoOut.referenceToVector = true;
       infoOut.isSoaVector = true;
       infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(refArg));
-      withoutHirProduct([&]() {
-        return resolveSpecializedExperimentalSoaVectorStructPath(refTargetType,
-                                                                 infoOut.structTypeName);
-      });
+      resolveSpecializedExperimentalSoaVectorStructPath(refTargetType, infoOut.structTypeName);
       return;
     }
     if (refBase == "map") {
@@ -588,9 +582,7 @@ void applyArgsPackElementMetadata(const std::string &typeText,
     infoOut.argsPackElementKind = LocalInfo::Kind::Vector;
     infoOut.isSoaVector = true;
     infoOut.valueKind = valueKindFromTypeName(trimTemplateTypeText(arg));
-    withoutHirProduct([&]() {
-      return resolveSpecializedExperimentalSoaVectorStructPath(typeText, infoOut.structTypeName);
-    });
+    resolveSpecializedExperimentalSoaVectorStructPath(typeText, infoOut.structTypeName);
     return;
   }
   if (base == "map") {
@@ -675,10 +667,8 @@ void applyArgsPackElementStructMetadata(const Expr &param,
   }
 
   std::string specializedExperimentalSoaVectorStruct;
-  if (withoutHirProduct([&]() {
-        return resolveSpecializedExperimentalSoaVectorStructPath(
-            elementTypeText, specializedExperimentalSoaVectorStruct);
-      })) {
+  if (resolveSpecializedExperimentalSoaVectorStructPath(elementTypeText,
+                                                        specializedExperimentalSoaVectorStruct)) {
     infoOut.structTypeName = specializedExperimentalSoaVectorStruct;
   }
 }

@@ -227,16 +227,11 @@ inferStatementBindingTypeInfo(const Expr &stmt,
       }
       if (normalizeCollectionBindingTypeName(explicitTypeName) == "soa" &&
           info.structTypeName.empty()) {
-        withoutHirProduct([&]() {
-          return resolveSpecializedExperimentalSoaVectorStructPath(explicitTypeText,
-                                                                   info.structTypeName);
-        });
+        resolveSpecializedExperimentalSoaVectorStructPath(explicitTypeText, info.structTypeName);
       }
       StatementBindingTypeInfo explicitTypeInfo;
-      if (withoutHirProduct([&]() {
-            return populateBindingTypeInfoFromTypeText(
-                explicitTypeText, restoringHirProduct(safeResolveDefinitionCall), explicitTypeInfo);
-          })) {
+      if (populateBindingTypeInfoFromTypeText(
+              explicitTypeText, safeResolveDefinitionCall, explicitTypeInfo)) {
         deferSurfaceStructTypeName(explicitTypeInfo);
         if (info.kind == LocalInfo::Kind::Value ||
             (explicitTypeInfo.kind == LocalInfo::Kind::Value &&

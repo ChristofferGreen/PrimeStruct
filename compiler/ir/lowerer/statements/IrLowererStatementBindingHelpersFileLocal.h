@@ -791,10 +791,8 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
       const std::string elementType = trimTemplateTypeText(expr.templateArgs().front());
       infoOut.valueKind = valueKindFromTypeName(elementType);
       if (collection == "soa") {
-        withoutHirProduct([&]() {
-          return resolveSpecializedExperimentalSoaVectorStructPath(
-              expr.name() + "<" + elementType + ">", infoOut.structTypeName);
-        });
+        resolveSpecializedExperimentalSoaVectorStructPath(expr.name() + "<" + elementType + ">",
+                                                          infoOut.structTypeName);
       } else {
         infoOut.structTypeName =
             infoOut.valueKind == LocalInfo::ValueKind::Unknown
@@ -821,10 +819,8 @@ inline bool inferExprBindingTypeInfo(const Expr &expr,
             transform.templateArgs.front() == "auto") {
           continue;
         }
-        return withoutHirProduct([&]() {
-          return populateBindingTypeInfoFromTypeText(
-              transform.templateArgs.front(), restoringHirProduct(resolveDefinitionCall), infoOut);
-        });
+        return populateBindingTypeInfoFromTypeText(
+            transform.templateArgs.front(), resolveDefinitionCall, infoOut);
       }
     }
   }
