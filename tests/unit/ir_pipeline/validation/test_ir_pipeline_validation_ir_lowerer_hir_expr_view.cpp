@@ -92,7 +92,7 @@ void checkView(const HirExprView &view, const Expr &expr, ViewTally &tally) {
   REQUIRE(view.args().size() == expr.args().size());
   for (size_t i = 0; i < expr.args().size(); ++i) {
     const std::optional<std::string> &label = expr.argNames().size() > i ? expr.argNames()[i] : std::nullopt;
-    const std::optional<std::string_view> seen = view.argName(i);
+    const std::optional<std::string> seen = view.argName(i);
     CHECK(seen.has_value() == label.has_value());
     if (seen.has_value() && label.has_value()) {
       CHECK(*seen == *label);
