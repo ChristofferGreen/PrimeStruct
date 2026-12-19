@@ -3536,6 +3536,7 @@ are left unarchived.
 | TODO-7963 | Make the HTTP idle-connection loopback test independent of when its two silent clients connect | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7964 | Do not read a `require`/`ensure` left without text arguments as a return type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7966 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
+| TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 
 <!-- INDEX-END -->
 

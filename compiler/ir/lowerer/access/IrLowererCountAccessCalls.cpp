@@ -501,16 +501,14 @@ private:
               }
             }
           }
-          const auto targetInfo = withoutHirProduct([&]() {
-            return ir_lowerer::resolveArrayVectorAccessTargetInfo(
-                targetExpr,
-                targetLocals,
-                restoringHirProduct([&](const Expr &targetCallExpr,
-                                        ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-                  return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                      targetCallExpr, targetInfoOut, targetLocals);
-                }));
-          });
+          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+              targetExpr,
+              targetLocals,
+              [&](const Expr &targetCallExpr,
+                  ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                    targetCallExpr, targetInfoOut, targetLocals);
+              });
           const std::string structPath = inferStructExprPath(targetExpr, targetLocals);
           const bool isCollectionVectorTarget =
               statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
@@ -536,31 +534,27 @@ private:
                  isExperimentalSoaVectorTarget;
         },
         [&](const Expr &targetExpr, const LocalMap &targetLocals) {
-          const auto targetInfo = withoutHirProduct([&]() {
-            return ir_lowerer::resolveArrayVectorAccessTargetInfo(
-                targetExpr,
-                targetLocals,
-                restoringHirProduct([&](const Expr &targetCallExpr,
-                                        ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-                  return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                      targetCallExpr, targetInfoOut, targetLocals);
-                }));
-          });
+          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+              targetExpr,
+              targetLocals,
+              [&](const Expr &targetCallExpr,
+                  ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                    targetCallExpr, targetInfoOut, targetLocals);
+              });
           const std::string structPath = inferStructExprPath(targetExpr, targetLocals);
           return (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
                  statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
         },
         [&](const Expr &targetExpr, const LocalMap &targetLocals) {
-          const auto targetInfo = withoutHirProduct([&]() {
-            return ir_lowerer::resolveArrayVectorAccessTargetInfo(
-                targetExpr,
-                targetLocals,
-                restoringHirProduct([&](const Expr &targetCallExpr,
-                                        ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
-                  return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
-                      targetCallExpr, targetInfoOut, targetLocals);
-                }));
-          });
+          const auto targetInfo = ir_lowerer::resolveArrayVectorAccessTargetInfo(
+              targetExpr,
+              targetLocals,
+              [&](const Expr &targetCallExpr,
+                  ir_lowerer::ArrayVectorAccessTargetInfo &targetInfoOut) {
+                return statementsExprHelpers.resolveHelperReturnedArrayVectorAccessTargetInfo(
+                    targetCallExpr, targetInfoOut, targetLocals);
+              });
           const std::string structPath = inferStructExprPath(targetExpr, targetLocals);
           return (targetInfo.isArrayOrVectorTarget && targetInfo.isVectorTarget) ||
                  statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);

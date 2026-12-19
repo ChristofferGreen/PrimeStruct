@@ -153,7 +153,6 @@ of sync with them.
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
 | TODO-7965 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/` | ready | gemini-audit |
-| TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | ready | gemini-audit |
 | TODO-7968 | Drop the AST fallbacks behind the suppression regions in `operators/`, `inference/` and the suppression facility | ready | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
 | TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | blocked | gemini-audit |
@@ -728,20 +727,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `apps` are byte-identical before and after, or the changed output is explained and accepted by the owner
     - `./scripts/compile.sh --release` green
   - progress: 2026-12-19 (lang-b, bisect): 15 of the 16 regions in `emit/IrLowererNativeTailDispatch.cpp` change nothing when removed (six apps byte-identical); the one in the `at`/`at_unsafe` tail path (`arrayVectorTargetInfo`, the `resolveArrayVectorAccessTargetInfo` call before `resolvePublishedNativeTailVectorHelperName`) changes `hsk1_tutor` and `todo_web`. It stays until TODO-7970 is decided.
-  - stop_rule: the listed directories only.
-
-- [~] TODO-7967: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/`
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-19
-  - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
-  - parallel_track: gemini-audit
-  - scope: `compiler/ir/lowerer/access/` and `compiler/ir/lowerer/results/` still run 7 `withoutHirProduct`/`HirProductSuppression` regions (`rg -n 'withoutHirProduct|HirProductSuppression' <dirs>`): each is a call whose original code ran with no semantic product, so the AST re-inference answered. Make the HIR answer the same facts and delete the region. Repro of the difference: remove the suppression in `currentHirPublishedFacts` (`IrLowererHirFacts.h`) and compare the six apps: `hsk1_tutor` and `todo_web` change (frame 109 vs 70 in `hsk1_tutor.optcpp.cpp`; a `Reference<Writer>` local keeps the text `Reference<Writer>` in its debug name under the AST path and becomes `/std/html/Writer` under the HIR path).
-  - acceptance:
-    - no `withoutHirProduct` or `HirProductSuppression` in the directories above
-    - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `apps` are byte-identical before and after, or the changed output is explained and accepted by the owner
-    - `./scripts/compile.sh --release` green
   - stop_rule: the listed directories only.
 
 - [ ] TODO-7968: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/operators/`, `inference/` and the suppression facility

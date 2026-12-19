@@ -104,18 +104,4 @@ ExprLocalsPredicateFn makeIsStringCountCall() {
       [=](const Expr &expr, const LocalMap &localsIn) { return isStringCountCall(expr, localsIn); };
 }
 
-CountAccessClassifiers makeCountAccessClassifiersWithoutProduct(bool hasEntryArgs,
-                                                                const std::string &entryArgsName) {
-  CountAccessClassifiers classifiers = makeCountAccessClassifiers(hasEntryArgs, entryArgsName);
-  const auto withoutProduct = [](ExprLocalsPredicateFn classify) -> ExprLocalsPredicateFn {
-    return [classify = std::move(classify)](const Expr &expr, const LocalMap &localsIn) {
-      return withoutHirProduct([&]() { return classify(expr, localsIn); });
-    };
-  };
-  classifiers.isArrayCountCall = withoutProduct(std::move(classifiers.isArrayCountCall));
-  classifiers.isVectorCapacityCall = withoutProduct(std::move(classifiers.isVectorCapacityCall));
-  classifiers.isStringCountCall = withoutProduct(std::move(classifiers.isStringCountCall));
-  return classifiers;
-}
-
 } // namespace primec::ir_lowerer

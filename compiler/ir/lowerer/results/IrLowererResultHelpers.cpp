@@ -625,10 +625,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
       preferSemanticTryAtStructValue();
       return true;
     };
-    const auto methodTargetInfo = withoutHirProduct([&]() {
-      return resolveCollectionPairTypeInfo(
-          expr.args().front(), localsIn, restoringHirProduct(inferCallKeyValueTargetInfo));
-    });
+    const auto methodTargetInfo =
+        resolveCollectionPairTypeInfo(expr.args().front(), localsIn, inferCallKeyValueTargetInfo);
     if (methodTargetInfo.isKeyValueTarget && assignTryAtMapResultInfo(methodTargetInfo.keyValueValueKind)) {
       return true;
     }
@@ -654,10 +652,8 @@ bool resolveResultExprInfoFromLocals(const Expr &expr,
     }
   }
   if (expr.kind() == Expr::Kind::Call && !expr.args().empty() && isMapTryAtCallName(expr)) {
-    const auto targetInfo = withoutHirProduct([&]() {
-      return resolveCollectionPairTypeInfo(
-          expr.args().front(), localsIn, restoringHirProduct(inferCallKeyValueTargetInfo));
-    });
+    const auto targetInfo =
+        resolveCollectionPairTypeInfo(expr.args().front(), localsIn, inferCallKeyValueTargetInfo);
     if (targetInfo.isKeyValueTarget && targetInfo.keyValueValueKind != LocalInfo::ValueKind::Unknown) {
       out.isResult = true;
       out.hasValue = true;

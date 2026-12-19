@@ -45,9 +45,6 @@ bool buildEntryCountAccessSetup(const Definition &entryDef,
                                 EntryCountAccessSetup &out,
                                 std::string &error);
 CountAccessClassifiers makeCountAccessClassifiers(bool hasEntryArgs, const std::string &entryArgsName);
-// The classifiers as the setup uses them: they judge a call without the semantic product, whatever HIR is in scope.
-CountAccessClassifiers makeCountAccessClassifiersWithoutProduct(bool hasEntryArgs,
-                                                                const std::string &entryArgsName);
 ExprLocalsPredicateFn makeIsEntryArgsName(bool hasEntryArgs, const std::string &entryArgsName);
 ExprLocalsPredicateFn makeIsArrayCountCall(bool hasEntryArgs, const std::string &entryArgsName);
 ExprLocalsPredicateFn makeIsVectorCapacityCall();
