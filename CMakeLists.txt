@@ -1,6 +1,14 @@
 cmake_minimum_required(VERSION 3.20)
 project(PrimeStruct LANGUAGES CXX)
 
+# A single-configuration build directory configured without -DCMAKE_BUILD_TYPE would build unoptimized (primec 59 MB
+# against 25 MB, a gate three times slower, and the semantic memory budgets fail), so the default is Release. The presets,
+# scripts/compile.sh and an explicit -DCMAKE_BUILD_TYPE=... still win; multi-config generators (Xcode) choose per build.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type (default Release when none is given)" FORCE)
+  message(STATUS "CMAKE_BUILD_TYPE was not set: using Release")
+endif()
+
 option(PRIMESTRUCT_BUILD_TESTS "Build PrimeStruct tests" ON)
 # Embedding-only builds (iOS, or any host that just links the libraries): skip the
 # CLI tools and tests, and exclude process spawning (posix_spawn/waitpid), which

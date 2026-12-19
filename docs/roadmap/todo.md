@@ -178,7 +178,6 @@ of sync with them.
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
 | TODO-7956 | Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts | ready | verify-proptest |
-| TODO-7957 | A build directory configured without `-DCMAKE_BUILD_TYPE` builds unoptimized, and the gate's memory and time checks then fail | ready | build-system |
 | TODO-7720 | Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
@@ -1072,19 +1071,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - a clause that is not `bool` or reads a non-pure call is a semantic error naming the clause
     - the existing comparison clauses keep their messages and tests
   - stop_rule: contract clause parsing, validation and lowering; the `[prove]` transforms are `TODO-7723`.
-
-- [~] TODO-7957: A build directory configured without `-DCMAKE_BUILD_TYPE` builds unoptimized, and the gate's memory and time checks then fail
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-19
-  - phase: Build system
-  - scope: Repro: `cmake -S . -B /path/to/new-dir && cmake --build /path/to/new-dir` leaves `CMAKE_BUILD_TYPE` empty (no `CMakeLists.txt` or `cmake/` file sets a default), so `primec` links unoptimized (59 MB against 25 MB) and `PrimeStruct_semantic_memory_trend` fails with rss 18.0 MB against a 13.4 MB budget; a full ctest took 4828 s instead of 1013 s. A worker whose build dir cache was regenerated with a bare `cmake -S . -B build-release` (the PCH repair in the lang-a log of 2026-12-18) hit it: its gate looked like several unrelated failures. The cause of the empty cache value itself was not found (a bare configure of an existing Release cache keeps Release), so every path that can recreate the cache needs a default. Set `CMAKE_BUILD_TYPE` to `Release` in the top-level `CMakeLists.txt` when it is unset for a single-config generator (`if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)`), print the choice, and keep the presets and `scripts/compile.sh` as they are.
-  - acceptance:
-    - a bare `cmake -S . -B <new dir>` reports and caches `CMAKE_BUILD_TYPE=Release`, and `primec` from it is the same size as one from `scripts/compile.sh --release`
-    - an explicit `-DCMAKE_BUILD_TYPE=Debug` or a preset still wins
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the default build type only.
 
 - [ ] TODO-7720: Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner
   - owner: ai
