@@ -157,6 +157,7 @@ of sync with them.
 | TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | ready | gemini-audit |
 | TODO-7968 | Drop the AST fallbacks behind the suppression regions in `operators/`, `inference/` and the suppression facility | ready | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
+| TODO-7970 | The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it | blocked | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -727,6 +728,7 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - no `withoutHirProduct` or `HirProductSuppression` in the directories above
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `apps` are byte-identical before and after, or the changed output is explained and accepted by the owner
     - `./scripts/compile.sh --release` green
+  - progress: 2026-12-19 (lang-b, bisect): 15 of the 16 regions in `emit/IrLowererNativeTailDispatch.cpp` change nothing when removed (six apps byte-identical); the one in the `at`/`at_unsafe` tail path (`arrayVectorTargetInfo`, the `resolveArrayVectorAccessTargetInfo` call before `resolvePublishedNativeTailVectorHelperName`) changes `hsk1_tutor` and `todo_web`. It stays until TODO-7970 is decided.
   - stop_rule: the listed directories only.
 
 - [~] TODO-7966: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/`
@@ -768,6 +770,19 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `--emit=optcpp`, `--emit=ir` and `--emit=optcpp --dump-stage ir_lowered` (timing lines removed) of the six `apps` are byte-identical before and after, or the changed output is explained and accepted by the owner
     - `./scripts/compile.sh --release` green
   - stop_rule: the listed directories only.
+
+- [ ] TODO-7970: The AST fallback copies the element of a vector field before a method call (`this.ids[index].view()` in `Sessions.peekAt`); decide whether the HIR answer replaces it
+  - owner: ai
+  - status: blocked
+  - blocked_on: the owner's answer on whether a smaller `--emit=optcpp` output for `hsk1_tutor` and `todo_web` is accepted (relayed by the coordinator)
+  - created_at: 2026-12-19
+  - phase: Gemini independent audit, typed HIR boundary, found in TODO-7965
+  - parallel_track: gemini-audit
+  - scope: In `compiler/ir/lowerer/emit/IrLowererNativeTailDispatch.cpp`, `arrayVectorTargetInfo` of the `at`/`at_unsafe` tail path runs inside `withoutHirProduct`. With the HIR answering it, `/std/http/sessions/Sessions<T>/peekAt` (`session_ids_equal(this.ids[index].view(), id)`) has `locals=70` instead of `109` and drops the 16-byte struct copy of `this.ids[index]` (`PS_COPY_FIELDS(frame[46], frame[44], 0u, 0u, 16u, 5u)` in `hsk1_tutor.optcpp.cpp`, `ps_f661`) that the AST answer emits before `.view()`; `todo_web` has the same function. The HIR answer reads the element in place, which is the language's meaning of a method call on an index expression; the AST answer copies it first. Repro: `primec apps/hsk1_tutor/main.prime --emit=optcpp -o /tmp/x.cpp --dump-stage ir_lowered` and look at `function .* /std/http/sessions/Sessions__*/peekAt locals=`; make the call stop using `withoutHirProduct` to see the 70. A hand-written struct with a `vector<String>` field did not reproduce it.
+  - acceptance:
+    - the owner has said whether the smaller output is accepted
+    - if yes: the region is removed and the six apps are regenerated; if no: the HIR answer is made to copy like the AST one (a bug only if the copy is needed)
+  - stop_rule: this one call site.
 
 - [ ] TODO-7969: Lower from the HIR statements and expressions instead of the AST `Program` (`IrLowerer::lower` loses `const Program &`)
   - owner: ai
