@@ -873,6 +873,10 @@ ps_ui_widget_set_visible([u64] widget, [bool] visible) {
 ps_ui_widget_set_enabled([u64] widget, [bool] enabled) {
 }
 
+[host return<bool>]
+ps_ui_widget_focus([u64] widget) {
+}
+
 [host return<u64>]
 ps_ui_text_area_create([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText, [i32] height) {
 }
@@ -963,6 +967,38 @@ ps_ui_tab_bar_selected_id([u64] bar) {
 
 [host return<bool>]
 ps_ui_tab_bar_set_context_menu([u64] bar, [/std/text/String] itemsUs) {
+}
+
+[host return<u64>]
+ps_ui_terminal_create([u64] parent) {
+}
+
+[host return<bool>]
+ps_ui_terminal_destroy([u64] terminal) {
+}
+
+[host return<bool>]
+ps_ui_terminal_start([u64] terminal, [/std/text/String] shellProgram, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+}
+
+[host return<bool>]
+ps_ui_terminal_write([u64] terminal, [/std/text/String] data) {
+}
+
+[host return<bool>]
+ps_ui_terminal_clear([u64] terminal) {
+}
+
+[host return<bool>]
+ps_ui_terminal_stop([u64] terminal) {
+}
+
+[host return<bool>]
+ps_ui_terminal_is_running([u64] terminal) {
+}
+
+[host return</std/text/String>]
+ps_ui_terminal_get_text([u64] terminal) {
 }
 
 namespace std {
@@ -1366,6 +1402,12 @@ TextView() {
   destroy() {
     return(ps_ui_text_view_destroy(this.handle))
   }
+
+  // Moves first-responder keyboard focus to this text view when mounted in a live window.
+  [public return<bool> effects(none)]
+  focus() {
+    return(ps_ui_widget_focus(this.handle))
+  }
 }
 
 // A row of buttons above a window's content; every item is a command, like a menu item.
@@ -1648,6 +1690,11 @@ Widget() {
   [public return<bool> effects(none)]
   setEnabled([bool] enabled) {
     return(ps_ui_widget_set_enabled(this.handle, enabled))
+  }
+
+  [public return<bool> effects(none)]
+  focus() {
+    return(ps_ui_widget_focus(this.handle))
   }
 }
 
@@ -2186,6 +2233,66 @@ TabContextMenuEvent() {
   [public u64] bar{0u64}
   [public String] tabId{stringFrom("")}
   [public String] actionId{stringFrom("")}
+}
+
+// Stretchable interactive PTY + ANSI/VT100 terminal widget.
+[public struct]
+Terminal() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  focus() {
+    return(ps_ui_widget_focus(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  start([/std/text/String] shellProgram, [/std/text/String] workingFolder, [/std/text/String] environmentUs) {
+    return(ps_ui_terminal_start(this.handle, shellProgram, workingFolder, environmentUs))
+  }
+
+  [public return<bool> effects(none)]
+  write([/std/text/String] data) {
+    return(ps_ui_terminal_write(this.handle, data))
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_terminal_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_terminal_stop(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  isRunning() {
+    return(ps_ui_terminal_is_running(this.handle))
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_terminal_get_text(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  destroy() {
+    return(ps_ui_terminal_destroy(this.handle))
+  }
+}
+
+// Event payload for an interactive terminal child process exit (`PS_UI_EVENT_TERMINAL_EXIT`).
+[public struct]
+TerminalExitEvent() {
+  [public u64] terminal{0u64}
+  [public u64] window{0u64}
+  [public i32] status{0i32}
 }
 
 // Event payload for editable text field and search field changes / submissions.
@@ -2845,6 +2952,12 @@ App() {
   [public return<TabBar> effects(none)]
   tabBar([u64] parent) {
     [TabBar] created{[handle] ps_ui_tab_bar_create(parent)}
+    return(created)
+  }
+
+  [public return<Terminal> effects(none)]
+  terminal([u64] parent) {
+    [Terminal] created{[handle] ps_ui_terminal_create(parent)}
     return(created)
   }
 

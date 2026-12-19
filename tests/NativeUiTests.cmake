@@ -23,6 +23,7 @@ add_executable(PrimeStruct_native_ui_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_highlight.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_markdown.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_markdown_edit.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_terminal_screen.cpp
 )
 target_include_directories(PrimeStruct_native_ui_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
@@ -85,6 +86,7 @@ if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
                                 ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessDisplay.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessProcess.cpp
                                               ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessInput.cpp
+                                              ${CMAKE_SOURCE_DIR}/runtime/ui/src/headless/NativeUiHeadlessTerminal.cpp
                                               ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
                                               ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp)
   set_target_properties(primec_ui_headless_dylib PROPERTIES OUTPUT_NAME ps_ui_headless)

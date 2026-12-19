@@ -254,6 +254,16 @@ inline void applyHeadlessScenario(std::string_view scenario) {
                                      decodeScenarioText(rest.substr(second + 1, third - second - 1)),
                                      decodeScenarioText(rest.substr(third + 1)));
       }
+    } else if (key == "termout") {
+      const size_t second = rest.find(':');
+      headless::pushTerminalOutput(
+          static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
+          second == std::string::npos ? std::string() : decodeScenarioText(rest.substr(second + 1)));
+    } else if (key == "termexit") {
+      const size_t second = rest.find(':');
+      headless::pushTerminalExit(
+          static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
+          second == std::string::npos ? 0 : std::atoi(rest.substr(second + 1).c_str()));
     } else if (key == "quit") {
       headless::pushQuit();
     }

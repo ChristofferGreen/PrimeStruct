@@ -55,6 +55,8 @@ NSRect windowBodyRect(uint64_t window, NSWindow *w);
 // Creates an NSScrollView + NSOutlineView for `tree` (reusing the tree's controller, icons, and
 // PS_UI_EVENT_TREE_FILE dispatch) for embedding inside a layout container; nil when `tree` does not exist.
 NSScrollView *createTreeScrollView(uint64_t tree, NSOutlineView *__autoreleasing *outlineOut);
+// Returns an attached sidebar outline view for `tree` if shown in a window sidebar, or nil.
+NSOutlineView *treeSidebarOutlineView(uint64_t tree);
 #endif
 // Forgets the sidebar of a window that closed.
 void forgetWindowSidebar(uint64_t window);

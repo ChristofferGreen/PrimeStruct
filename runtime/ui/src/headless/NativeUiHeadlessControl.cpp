@@ -552,6 +552,10 @@ void describeControl(uint64_t handle, const std::string &indent, const std::stri
     if (c->slotContent != 0) {
       describeControl(c->slotContent, indent + "  ", "", out);
     }
+  } else if (c->kind == Control::Kind::Terminal) {
+    const auto termIt = state().terminals.find(handle);
+    const bool running = termIt != state().terminals.end() && termIt->second.running;
+    out.push_back(indent + prefix + "terminal" + (running ? " [running]" : ""));
   } else {
     out.push_back(indent + prefix + leafOutline(*c));
   }

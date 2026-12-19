@@ -422,6 +422,7 @@ void ps_ui_quit(void) {
   requireOwnerThread("ps_ui_quit");
   if (usable()) {
     state().quitting.store(true, std::memory_order_release);
+    shutdownAllTerminals();
     state().folderWatches.clear();
     // The children that still run end with the app (the host kills them and joins its threads, which does not wait for them).
     state().processes.clear();

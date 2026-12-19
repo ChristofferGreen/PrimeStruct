@@ -593,6 +593,19 @@ void forgetWindowSidebar(uint64_t window) {
   all->sidebars.erase(window);
 }
 
+NSOutlineView *treeSidebarOutlineView(uint64_t tree) {
+  Trees *all = existing();
+  if (all == nullptr) {
+    return nil;
+  }
+  for (const auto &entry : all->sidebars) {
+    if (entry.second.tree == tree && entry.second.outline != nil) {
+      return entry.second.outline;
+    }
+  }
+  return nil;
+}
+
 std::vector<std::string> sidebarRows(uint64_t window) {
   std::vector<std::string> rows;
   const Sidebar *sidebar = sidebarOf(window);

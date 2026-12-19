@@ -511,6 +511,18 @@ namespace native {
       })
     }
 
+    // Registers the handler of an interactive terminal shell/process exit (`PS_UI_EVENT_TERMINAL_EXIT`).
+    [mut effects(heap_alloc)]
+    onTerminalExit([Function<void, Reference<State>, TerminalExitEvent> move] handler) {
+      this.addEvent(31i32, [mut handler]([Reference<State>] state, [i32] kind) {
+        [TerminalExitEvent] payload{TerminalExitEvent{
+          [terminal] ps_ui_event_widget(),
+          [window] ps_ui_event_window(),
+          [status] ps_ui_event_command()}}
+        handler(state, payload)
+      })
+    }
+
     // Adds a handler of the events of kind `kind` that carry a payload (the last one added is called).
     [mut effects(heap_alloc)]
     addEvent([i32] kind, [Function<void, Reference<State>, i32> move] handler) {
@@ -712,7 +724,7 @@ namespace native {
             index = index - 1i32
           }
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 30i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 31i32) {
           quitting = true
         }
 
@@ -790,7 +802,7 @@ namespace native {
     if(kind >= 14i32 && kind <= 18i32) {
       return(true)
     }
-    return(kind == 6i32 || (kind >= 20i32 && kind <= 30i32))
+    return(kind == 6i32 || (kind >= 20i32 && kind <= 31i32))
   }
 
   // The kind that the handler of the event kind `kind` is registered under: the end of a process (17) is the output's (16).

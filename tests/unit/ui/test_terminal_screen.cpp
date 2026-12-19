@@ -1,0 +1,189 @@
+#include "primec/ui/TerminalScreen.h"
+
+#include "third_party/doctest.h"
+
+#include <string>
+#include <string_view>
+
+using primec::ui::kTerminalStyleBold;
+using primec::ui::kTerminalStyleDim;
+using primec::ui::kTerminalStyleInverse;
+using primec::ui::kTerminalStyleItalic;
+using primec::ui::kTerminalStyleNone;
+using primec::ui::kTerminalStyleUnderline;
+using primec::ui::TerminalColor;
+using primec::ui::TerminalScreen;
+
+TEST_SUITE_BEGIN("primestruct.ui.widgets");
+
+TEST_CASE("TerminalScreen decodes UTF-8 across chunk boundaries and handles CR/BS/TAB/deferred wrap") {
+  TerminalScreen screen(6, 16, 100);
+  CHECK(screen.getText().empty());
+
+  // Split 2-byte, 3-byte, and 4-byte UTF-8 sequences byte-by-byte across feed() calls.
+  const std::string utf8 = "caf\xC3\xA9 \xE6\x97\xA5\xE6\x9C\xAC \xF0\x9F\x9A\x80";
+  for (char byte : utf8) {
+    screen.feed(std::string_view(&byte, 1));
+  }
+  CHECK(screen.getText() == utf8);
+  // Wide CJK + emoji cells occupy 2 columns (leading width=2, trailing width=0).
+  CHECK(screen.cellAt(0, 5).width == 2);
+  CHECK(screen.cellAt(0, 6).width == 0);
+
+  // Carriage return overwrite (e.g. ninja/git progress status line + macOS zsh PROMPT_SP).
+  TerminalScreen wideLine(6, 32, 100);
+  wideLine.feed("[1/10] Compiling a.cpp\r[10/10] Linking app   ");
+  CHECK(wideLine.getText() == "[10/10] Linking app");
+
+  // VT100 deferred wrap: macOS zsh prints '%' + (COLS - 1) spaces + '\r' + spaces + '\r' + prompt.
+  TerminalScreen zshScreen(4, 10, 50);
+  zshScreen.feed("%         \r          \rhost % ");
+  CHECK(zshScreen.cursorRow() == 0);
+  CHECK(zshScreen.cursorCol() == 7);
+  CHECK(zshScreen.getText() == "host %");
+
+  // Backspace and 8-column tab stops.
+  zshScreen.clear();
+  zshScreen.feed("abc\bZ\tX");
+  CHECK(zshScreen.getText() == "abZ     X");
+}
+
+TEST_CASE("TerminalScreen handles CSI cursor movement, erase in line/display, and insert/delete") {
+  TerminalScreen screen(5, 12, 50);
+  screen.feed("1234567890\r\nabcdefghij\r\nABCDEFGHIJ");
+  CHECK(screen.getText() == "1234567890\nabcdefghij\nABCDEFGHIJ");
+
+  // Move to row 2, col 4 (1-based) and erase to end of line (CSI K).
+  screen.feed("\x1b[2;4H\x1b[K");
+  CHECK(screen.getText() == "1234567890\nabc\nABCDEFGHIJ");
+
+  // Move down 1, col 6, erase from start of line to cursor inclusive (CSI 1 K).
+  screen.feed("\x1b[1B\x1b[6G\x1b[1K");
+  CHECK(screen.getText() == "1234567890\nabc\n      GHIJ");
+
+  // Insert 2 chars (CSI 2 @) and delete 2 chars (CSI 2 P) on row 1.
+  screen.feed("\x1b[1;3H\x1b[2@XY");
+  CHECK(screen.getText() == "12XY34567890\nabc\n      GHIJ");
+  screen.feed("\x1b[1;3H\x1b[2P");
+  CHECK(screen.getText() == "1234567890\nabc\n      GHIJ");
+
+  // Erase entire display (CSI 2 J) and home cursor.
+  screen.feed("\x1b[2J\x1b[Hclean");
+  CHECK(screen.getText() == "clean");
+}
+
+TEST_CASE("TerminalScreen consumes macOS zsh OSC 7, window title OSC 0/2, and charset escapes without garbage") {
+  TerminalScreen screen(6, 40, 50);
+
+  // OSC 7 terminated by BEL (\x07) and OSC 2 terminated by ST (\x1b\\), plus ESC ( B and ESC ) 0.
+  screen.feed("\x1b(B\x1b)0"
+              "\x1b]7;file://MacBook-Pro.local/Users/dev/project\x07"
+              "\x1b]2;zsh - /Users/dev/project\x1b\\"
+              "\x1b]133;A\x07"
+              "dev@mac project % echo ok\r\nok\r\n");
+
+  CHECK(screen.workingDirectory() == "file://MacBook-Pro.local/Users/dev/project");
+  CHECK(screen.title() == "zsh - /Users/dev/project");
+  CHECK(screen.getText() == "dev@mac project % echo ok\nok");
+
+  // DEC Special Graphics box drawing (ESC ( 0 ... ESC ( B).
+  screen.clear();
+  screen.feed("\x1b(0lqqk\x1b(B");
+  CHECK(screen.getText() == "\xE2\x94\x8C\xE2\x94\x80\xE2\x94\x80\xE2\x94\x90");
+}
+
+TEST_CASE("TerminalScreen parses SGR 16-color, 256-color, 24-bit TrueColor, and text style flags") {
+  TerminalScreen screen(4, 32, 50);
+  screen.feed("\x1b[1;3;4;7;31;44mA"
+              "\x1b[22;23;24;27;2;92;100mB"
+              "\x1b[0;38;5;208;48;5;17mC"
+              "\x1b[38;2;18;52;86;48;2;210;120;30mD"
+              "\x1b[38:2::10:20:30mE"
+              "\x1b[mF");
+
+  CHECK(screen.getText() == "ABCDEF");
+
+  const auto &cA = screen.cellAt(0, 0);
+  CHECK(cA.flags == (kTerminalStyleBold | kTerminalStyleItalic | kTerminalStyleUnderline | kTerminalStyleInverse));
+  CHECK(cA.fg == TerminalColor::indexed(1));
+  CHECK(cA.bg == TerminalColor::indexed(4));
+
+  const auto &cB = screen.cellAt(0, 1);
+  CHECK(cB.flags == kTerminalStyleDim);
+  CHECK(cB.fg == TerminalColor::indexed(10));
+  CHECK(cB.bg == TerminalColor::indexed(8));
+
+  const auto &cC = screen.cellAt(0, 2);
+  CHECK(cC.flags == kTerminalStyleNone);
+  CHECK(cC.fg == TerminalColor::indexed(208));
+  CHECK(cC.bg == TerminalColor::indexed(17));
+
+  const auto &cD = screen.cellAt(0, 3);
+  CHECK(cD.fg == TerminalColor::trueColor(18, 52, 86));
+  CHECK(cD.bg == TerminalColor::trueColor(210, 120, 30));
+
+  const auto &cE = screen.cellAt(0, 4);
+  CHECK(cE.fg == TerminalColor::trueColor(10, 20, 30));
+
+  const auto &cF = screen.cellAt(0, 5);
+  CHECK(cF.flags == kTerminalStyleNone);
+  CHECK(cF.fg == TerminalColor::defaultColor());
+  CHECK(cF.bg == TerminalColor::defaultColor());
+}
+
+TEST_CASE("TerminalScreen supports DEC modes, alternate screen ?1049h/?1049l, scrollback ring, and resize") {
+  TerminalScreen screen(3, 20, 4);
+  CHECK(screen.cursorVisible());
+  CHECK_FALSE(screen.bracketedPaste());
+  CHECK_FALSE(screen.appCursorKeys());
+  CHECK_FALSE(screen.alternateScreen());
+
+  // Push 6 lines into a 3-row screen -> 3 in scrollback + 3 visible; then 2 more lines -> capped at maxScrollback=4.
+  screen.feed("line1\r\nline2\r\nline3\r\nline4\r\nline5\r\nline6");
+  CHECK(screen.scrollbackSize() == 3);
+  CHECK(screen.getText() == "line1\nline2\nline3\nline4\nline5\nline6");
+
+  screen.feed("\r\nline7\r\nprompt> ");
+  CHECK(screen.scrollbackSize() == 4);
+  CHECK(screen.getText() == "line2\nline3\nline4\nline5\nline6\nline7\nprompt>");
+
+  // Enter alternate screen (?1049h) + bracketed paste (?2004h) + DECCKM (?1h) + hide cursor (?25l).
+  screen.feed("\x1b[?1049h\x1b[?2004h\x1b[?1h\x1b[?25lVIM BUFFER");
+  CHECK(screen.alternateScreen());
+  CHECK(screen.bracketedPaste());
+  CHECK(screen.appCursorKeys());
+  CHECK_FALSE(screen.cursorVisible());
+  CHECK(screen.scrollbackSize() == 0);
+  CHECK(screen.getText() == "VIM BUFFER");
+
+  // Leave alternate screen -> primary buffer, scrollback, and cursor position restored!
+  screen.feed("\x1b[?25h\x1b[?1l\x1b[?2004l\x1b[?1049l");
+  CHECK_FALSE(screen.alternateScreen());
+  CHECK_FALSE(screen.bracketedPaste());
+  CHECK_FALSE(screen.appCursorKeys());
+  CHECK(screen.cursorVisible());
+  CHECK(screen.scrollbackSize() == 4);
+  CHECK(screen.getText() == "line2\nline3\nline4\nline5\nline6\nline7\nprompt>");
+
+  // Selection extraction across scrollback + visible lines.
+  CHECK(screen.getSelectionText(5, 0, 6, 6) == "line7\nprompt>");
+
+  // Resize smaller pushes top visible lines to scrollback while keeping prompt line visible.
+  screen.resize(2, 16);
+  CHECK(screen.rows() == 2);
+  CHECK(screen.cols() == 16);
+  CHECK(screen.cursorRow() == 1);
+  CHECK(screen.getText() == "line3\nline4\nline5\nline6\nline7\nprompt>");
+
+  // clear(true) preserves active prompt line at row 0 while clearing scrollback.
+  screen.clear(true);
+  CHECK(screen.scrollbackSize() == 0);
+  CHECK(screen.cursorRow() == 0);
+  CHECK(screen.getText() == "prompt>");
+
+  // clear(false) wipes everything.
+  screen.clear(false);
+  CHECK(screen.getText().empty());
+}
+
+TEST_SUITE_END();

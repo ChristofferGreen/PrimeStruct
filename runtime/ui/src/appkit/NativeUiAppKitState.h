@@ -96,13 +96,18 @@ struct ControlInfo {
     TextArea,
     DatePicker,
     Slot,
-    TabBar
+    TabBar,
+    Terminal
   } kind = Kind::Label;
   NSView *view = nil;
   id model = nil;
+  NSLayoutConstraint *minConstraint = nil;
+  NSLayoutConstraint *idealConstraint = nil;
   uint64_t parent = 0;
   uint64_t ownerWindow = 0;
   uint64_t slotChild = 0;
+  int32_t minSize = 0;
+  int32_t idealSize = 0;
   bool vertical = false;
   int32_t labelStyle = 0;
 };
@@ -362,5 +367,8 @@ void openSnapshotFileOnLoad();
 void advanceSnapshotStep();
 void startMemoryReport();
 void guardSnapshotRun();
+
+// Interactive PTY terminal cleanup (NativeUiAppKitTerminal.mm).
+void shutdownAllTerminals();
 
 } // namespace primec::ui::appkit::detail

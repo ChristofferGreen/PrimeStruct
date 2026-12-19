@@ -511,6 +511,7 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](uint64_t widget, bool visible) { return ps_ui_widget_set_visible(widget, visible); });
   bindOne("ps_ui_widget_set_enabled",
           [](uint64_t widget, bool enabled) { return ps_ui_widget_set_enabled(widget, enabled); });
+  bindOne("ps_ui_widget_focus", [](uint64_t widget) { return ps_ui_widget_focus(widget); });
 
   bindOne("ps_ui_text_area_create",
           [](uint64_t parent, embed::HostTextView placeholder, embed::HostTextView initialText, int32_t height) {
@@ -570,6 +571,27 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_tab_bar_set_context_menu", [](uint64_t bar, embed::HostTextView itemsUs) {
     return ps_ui_tab_bar_set_context_menu(bar, text(itemsUs).c_str());
   });
+
+  bindOne("ps_ui_terminal_create", [](uint64_t parent) { return ps_ui_terminal_create(parent); });
+  bindOne("ps_ui_terminal_destroy", [](uint64_t terminal) { return ps_ui_terminal_destroy(terminal); });
+  bindOne("ps_ui_terminal_start",
+          [](uint64_t terminal,
+             embed::HostTextView shellProgram,
+             embed::HostTextView workingFolder,
+             embed::HostTextView environmentUs) {
+            return ps_ui_terminal_start(terminal,
+                                        text(shellProgram).c_str(),
+                                        text(workingFolder).c_str(),
+                                        text(environmentUs).c_str());
+          });
+  bindOne("ps_ui_terminal_write", [](uint64_t terminal, embed::HostTextView data) {
+    return ps_ui_terminal_write(terminal, text(data).c_str());
+  });
+  bindOne("ps_ui_terminal_clear", [](uint64_t terminal) { return ps_ui_terminal_clear(terminal); });
+  bindOne("ps_ui_terminal_stop", [](uint64_t terminal) { return ps_ui_terminal_stop(terminal); });
+  bindOne("ps_ui_terminal_is_running", [](uint64_t terminal) { return ps_ui_terminal_is_running(terminal); });
+  bindOne("ps_ui_terminal_get_text",
+          [](uint64_t terminal) { return embed::HostText(ps_ui_terminal_get_text(terminal)); });
 }
 
 const char *typeName(embed::HostType type) {

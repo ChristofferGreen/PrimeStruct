@@ -788,4 +788,100 @@ TEST_CASE("contract: tab bar, slot container, and text view destruction validate
   CHECK(ps_ui_slot_set_content(slot, emptyPlaceholder));
 }
 
+// ps_ui_terminal_*, ps_ui_widget_focus, ps_ui_widget_set_visible on PaneSplit panes
+TEST_CASE("contract: interactive terminal, widget focus, and collapsible split panes validate handles and threads") {
+  ContractApp app;
+  const uint64_t win = ps_ui_window_create("IDE", 1024, 720);
+  const uint64_t split = ps_ui_pane_split_create(win, false);
+  const uint64_t editorPane = ps_ui_pane_split_add_pane(split, 200, 480, 240, false);
+  const uint64_t termPane = ps_ui_pane_split_add_pane(split, 120, 220, 260, false);
+  REQUIRE(win != 0);
+  REQUIRE(split != 0);
+  REQUIRE(editorPane != 0);
+  REQUIRE(termPane != 0);
+
+  // Collapsible Pane visibility toggles cleanly.
+  CHECK(ps_ui_widget_set_visible(termPane, false));
+  CHECK(ps_ui_widget_set_visible(termPane, true));
+  CHECK(ps_ui_widget_set_visible(termPane, false));
+  CHECK_FALSE(ps_ui_widget_set_visible(0, false));
+  CHECK_FALSE(ps_ui_widget_set_visible(win, false));
+
+  // Terminal creation & mounting in container or Slot.
+  CHECK(ps_ui_terminal_create(999999) == 0);
+  const uint64_t term = ps_ui_terminal_create(0);
+  REQUIRE(term != 0);
+  const uint64_t editorSlot = ps_ui_slot_create(editorPane);
+  const uint64_t tv = ps_ui_text_view_create();
+  REQUIRE(editorSlot != 0);
+  REQUIRE(tv != 0);
+  CHECK(ps_ui_slot_set_content(editorSlot, tv));
+
+  // Unparented terminal can be mounted in a Slot, detached, and then added to termPane via ps_ui_container_add.
+  const uint64_t termSlot = ps_ui_slot_create(termPane);
+  REQUIRE(termSlot != 0);
+  CHECK(ps_ui_slot_set_content(termSlot, term));
+  CHECK_FALSE(ps_ui_container_add(termPane, term)); // currently mounted in termSlot
+  CHECK(ps_ui_slot_set_content(termSlot, 0));
+
+  const uint64_t termB = ps_ui_terminal_create(0);
+  REQUIRE(termB != 0);
+  CHECK(ps_ui_container_add(termPane, termB));
+  CHECK_FALSE(ps_ui_container_add(editorPane, termB)); // already held
+  CHECK(ps_ui_slot_set_content(termSlot, term));
+
+  // Focus validation across TextView, Slot, Terminal, FolderTree, and invalid handles.
+  CHECK_FALSE(ps_ui_widget_focus(0));
+  CHECK_FALSE(ps_ui_widget_focus(999999));
+  CHECK_FALSE(ps_ui_widget_focus(win));
+  CHECK(ps_ui_widget_focus(tv));
+  CHECK(ps_ui_widget_focus(editorSlot));
+  CHECK(ps_ui_widget_focus(term));
+  const uint64_t tree = ps_ui_tree_create();
+  REQUIRE(tree != 0);
+  CHECK(ps_ui_widget_focus(tree));
+
+  // Terminal lifecycle before/during/after start & stop.
+  CHECK_FALSE(ps_ui_terminal_is_running(0));
+  CHECK_FALSE(ps_ui_terminal_is_running(tv));
+  CHECK_FALSE(ps_ui_terminal_is_running(term));
+  CHECK(std::string(ps_ui_terminal_get_text(0)).empty());
+  CHECK(std::string(ps_ui_terminal_get_text(term)).empty());
+  CHECK_FALSE(ps_ui_terminal_write(term, "echo hi\n")); // not running yet
+  CHECK_FALSE(ps_ui_terminal_stop(term));               // not running yet
+  CHECK(ps_ui_terminal_clear(term));
+  CHECK_FALSE(ps_ui_terminal_clear(0));
+  CHECK_FALSE(ps_ui_terminal_clear(tv));
+
+  CHECK_FALSE(ps_ui_terminal_start(0, "", "", ""));
+  CHECK_FALSE(ps_ui_terminal_start(tv, "", "", ""));
+  CHECK(ps_ui_terminal_start(term, "/bin/sh", "", "FOO=bar\x1F" "BAZ=1"));
+  CHECK(ps_ui_terminal_is_running(term));
+  CHECK_FALSE(ps_ui_terminal_write(term, nullptr));
+  CHECK(ps_ui_terminal_write(term, "echo ready\n"));
+  CHECK(ps_ui_terminal_clear(term));
+  CHECK(ps_ui_terminal_stop(term));
+  CHECK_FALSE(ps_ui_terminal_is_running(term));
+  CHECK_FALSE(ps_ui_terminal_stop(term)); // second stop returns false
+  CHECK_FALSE(ps_ui_terminal_write(term, "after stop\n"));
+
+  // Off-thread calls fault cleanly.
+  CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_widget_focus(term); }) ==
+        "ui call off the main thread: ps_ui_widget_focus");
+  CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_is_running(term); }) ==
+        "ui call off the main thread: ps_ui_terminal_is_running");
+  CHECK(app.backend.callFromSecondThread([term] { (void)ps_ui_terminal_get_text(term); }) ==
+        "ui call off the main thread: ps_ui_terminal_get_text");
+
+  // Destruction detaches from Slot / container and invalidates handle.
+  CHECK_FALSE(ps_ui_terminal_destroy(0));
+  CHECK_FALSE(ps_ui_terminal_destroy(tv));
+  CHECK(ps_ui_terminal_start(term, "", "", ""));
+  CHECK(ps_ui_terminal_destroy(term));
+  CHECK_FALSE(ps_ui_terminal_destroy(term));
+  CHECK_FALSE(ps_ui_terminal_is_running(term));
+  CHECK_FALSE(ps_ui_widget_focus(term));
+  CHECK(ps_ui_terminal_destroy(termB));
+}
+
 TEST_SUITE_END();

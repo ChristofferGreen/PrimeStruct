@@ -302,4 +302,14 @@ std::string tabBarSelectedId(uint64_t bar);
 bool tabBarTabDirty(uint64_t bar, const std::string &tabId);
 uint64_t slotContent(uint64_t slot);
 
+// Focus and interactive terminals: simulate terminal output and child exit, and inspect state.
+uint64_t focusedWidget();
+void feedTerminalOutput(uint64_t terminal, const std::string &bytes);
+void pushTerminalOutput(uint64_t terminal, std::string bytes);
+void pushTerminalExit(uint64_t terminal, int32_t exitStatus);
+std::string terminalInput(uint64_t terminal);
+std::string terminalShell(uint64_t terminal);
+std::string terminalWorkingFolder(uint64_t terminal);
+std::string terminalEnvironment(uint64_t terminal);
+
 } // namespace primec::ui::headless

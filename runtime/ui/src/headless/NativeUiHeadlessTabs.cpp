@@ -156,6 +156,9 @@ bool ps_ui_text_view_destroy(uint64_t view) {
       }
     }
   }
+  if (s.focusedWidget == view) {
+    s.focusedWidget = 0;
+  }
   s.watches.erase(view);
   for (auto kIt = s.keysPassed.begin(); kIt != s.keysPassed.end();) {
     if (kIt->first == view) {

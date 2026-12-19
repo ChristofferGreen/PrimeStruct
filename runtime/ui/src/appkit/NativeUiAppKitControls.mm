@@ -18,6 +18,29 @@
 }
 @end
 
+@interface PSSplitViewDelegate : NSObject <NSSplitViewDelegate>
+@end
+
+@implementation PSSplitViewDelegate
+- (BOOL)splitView:(NSSplitView *)splitView canCollapseSubview:(NSView *)subview {
+  return YES;
+}
+
+- (BOOL)splitView:(NSSplitView *)splitView shouldHideDividerAtIndex:(NSInteger)dividerIndex {
+  NSArray<NSView *> *views = splitView.arrangedSubviews;
+  if (views.count == 0) {
+    views = splitView.subviews;
+  }
+  if (dividerIndex < 0 || static_cast<NSUInteger>(dividerIndex + 1) >= views.count) {
+    return NO;
+  }
+  return (views[static_cast<NSUInteger>(dividerIndex)].isHidden ||
+          views[static_cast<NSUInteger>(dividerIndex + 1)].isHidden)
+             ? YES
+             : NO;
+}
+@end
+
 @interface PSSegmentEntry : NSObject
 @property(nonatomic) double weight;
 @property(nonatomic, strong) NSColor *color;
@@ -108,6 +131,7 @@ bool shouldStretchWidthInVStack(const ControlInfo *child) {
   case ControlInfo::Kind::PaneSplit:
   case ControlInfo::Kind::Slot:
   case ControlInfo::Kind::TabBar:
+  case ControlInfo::Kind::Terminal:
     return true;
   case ControlInfo::Kind::Divider:
     return !child->vertical;
@@ -302,7 +326,7 @@ NSView *windowContentFor(uint64_t handle) {
       info->kind == ControlInfo::Kind::Pane || info->kind == ControlInfo::Kind::VStack ||
       info->kind == ControlInfo::Kind::HStack || info->kind == ControlInfo::Kind::ScrollView ||
       info->kind == ControlInfo::Kind::RichList || info->kind == ControlInfo::Kind::Slot ||
-      info->kind == ControlInfo::Kind::TabBar) {
+      info->kind == ControlInfo::Kind::TabBar || info->kind == ControlInfo::Kind::Terminal) {
     return insetView(info->view, 0);
   }
   return paddedView(info->view, PageMargin);
@@ -337,12 +361,14 @@ void attachWidgetToParent(uint64_t handle, uint64_t parent) {
       container != nullptr && (container->kind == ControlInfo::Kind::Form || isLayoutContainer(container))) {
     const bool expandV = child->kind == ControlInfo::Kind::RichList || child->kind == ControlInfo::Kind::Table ||
                          child->kind == ControlInfo::Kind::ScrollView || child->kind == ControlInfo::Kind::PaneSplit ||
-                         child->kind == ControlInfo::Kind::Spacer || child->kind == ControlInfo::Kind::Slot;
+                         child->kind == ControlInfo::Kind::Spacer || child->kind == ControlInfo::Kind::Slot ||
+                         child->kind == ControlInfo::Kind::Terminal;
     const bool stretchH = child->kind == ControlInfo::Kind::TextField ||
                           child->kind == ControlInfo::Kind::SearchField ||
                           child->kind == ControlInfo::Kind::SegmentedBar || child->kind == ControlInfo::Kind::Progress ||
-                          child->kind == ControlInfo::Kind::Slot || child->kind == ControlInfo::Kind::TabBar;
-    const bool expandVH = child->kind == ControlInfo::Kind::Slot;
+                          child->kind == ControlInfo::Kind::Slot || child->kind == ControlInfo::Kind::TabBar ||
+                          child->kind == ControlInfo::Kind::Terminal;
+    const bool expandVH = child->kind == ControlInfo::Kind::Slot || child->kind == ControlInfo::Kind::Terminal;
     attachViewToContainer(container, child->view, shouldStretchWidthInVStack(child), expandV, stretchH, expandVH);
     if (container->kind == ControlInfo::Kind::HStack && child->kind == ControlInfo::Kind::Divider && child->vertical) {
       [child->view.heightAnchor constraintGreaterThanOrEqualToConstant:16].active = YES;
@@ -641,8 +667,11 @@ uint64_t ps_ui_pane_split_create(uint64_t parent, bool vertical) {
   split.vertical = vertical ? YES : NO;
   split.dividerStyle = NSSplitViewDividerStyleThin;
   split.translatesAutoresizingMaskIntoConstraints = NO;
+  PSSplitViewDelegate *splitDelegate = [[PSSplitViewDelegate alloc] init];
+  split.delegate = splitDelegate;
   const uint64_t handle = createControl(ControlInfo::Kind::PaneSplit, split);
   state().controls[handle].vertical = vertical;
+  state().controls[handle].model = splitDelegate;
   attachWidgetToParent(handle, parent);
   return handle;
 }
@@ -675,28 +704,37 @@ uint64_t ps_ui_pane_split_add_pane(uint64_t split,
       static_cast<NSLayoutPriority>(std::clamp<int32_t>(holdingPriority, 1, 1000));
   [splitView setHoldingPriority:clampedHold forSubviewAtIndex:index];
 
+  NSLayoutConstraint *minConstraint = nil;
+  NSLayoutConstraint *idealConstraint = nil;
   if (splitInfo->vertical) {
     if (minSize > 0) {
-      [pane.widthAnchor constraintGreaterThanOrEqualToConstant:minSize].active = YES;
+      minConstraint = [pane.widthAnchor constraintGreaterThanOrEqualToConstant:minSize];
+      minConstraint.active = YES;
     }
     if (idealSize > 0) {
-      NSLayoutConstraint *ideal = [pane.widthAnchor constraintEqualToConstant:idealSize];
-      ideal.priority = (holdingPriority > 250) ? 245.0f : 220.0f;
-      ideal.active = YES;
+      idealConstraint = [pane.widthAnchor constraintEqualToConstant:idealSize];
+      idealConstraint.priority = (holdingPriority > 250) ? 245.0f : 220.0f;
+      idealConstraint.active = YES;
     }
   } else {
     if (minSize > 0) {
-      [pane.heightAnchor constraintGreaterThanOrEqualToConstant:minSize].active = YES;
+      minConstraint = [pane.heightAnchor constraintGreaterThanOrEqualToConstant:minSize];
+      minConstraint.active = YES;
     }
     if (idealSize > 0) {
-      NSLayoutConstraint *ideal = [pane.heightAnchor constraintEqualToConstant:idealSize];
-      ideal.priority = (holdingPriority > 250) ? 245.0f : 220.0f;
-      ideal.active = YES;
+      idealConstraint = [pane.heightAnchor constraintEqualToConstant:idealSize];
+      idealConstraint.priority = (holdingPriority > 250) ? 245.0f : 220.0f;
+      idealConstraint.active = YES;
     }
   }
 
   const uint64_t handle = createControl(ControlInfo::Kind::Pane, pane);
-  state().controls[handle].parent = split;
+  ControlInfo &paneInfo = state().controls[handle];
+  paneInfo.parent = split;
+  paneInfo.minConstraint = minConstraint;
+  paneInfo.idealConstraint = idealConstraint;
+  paneInfo.minSize = minSize;
+  paneInfo.idealSize = idealSize;
   return handle;
 }
 
@@ -1034,6 +1072,67 @@ bool ps_ui_widget_set_visible(uint64_t widget, bool visible) {
   ControlInfo *info = usable() ? controlInfo(widget) : nullptr;
   if (info == nullptr) {
     return false;
+  }
+  if (info->kind == ControlInfo::Kind::Pane) {
+    ControlInfo *splitInfo = controlOfKind(info->parent, ControlInfo::Kind::PaneSplit);
+    NSSplitView *splitView = splitInfo != nullptr ? (NSSplitView *)splitInfo->view : nil;
+    if (!visible) {
+      if (info->minConstraint != nil) {
+        info->minConstraint.active = NO;
+      }
+      if (info->idealConstraint != nil) {
+        info->idealConstraint.active = NO;
+      }
+      info->view.hidden = YES;
+      if (splitView != nil) {
+        [splitView adjustSubviews];
+        [splitView setNeedsLayout:YES];
+        [splitView setNeedsDisplay:YES];
+      }
+      return true;
+    }
+    const BOOL wasHidden = info->view.isHidden;
+    info->view.hidden = NO;
+    if (info->minConstraint != nil) {
+      info->minConstraint.active = YES;
+    }
+    if (info->idealConstraint != nil) {
+      info->idealConstraint.active = YES;
+    }
+    if (splitView != nil) {
+      [splitView adjustSubviews];
+      const CGFloat totalLen =
+          splitInfo->vertical ? splitView.bounds.size.width : splitView.bounds.size.height;
+      const CGFloat currentDim =
+          splitInfo->vertical ? info->view.frame.size.width : info->view.frame.size.height;
+      const CGFloat target = info->idealSize > 0 ? info->idealSize : info->minSize;
+      if ((wasHidden || currentDim < info->minSize) && target > 0 && totalLen > 0) {
+        NSArray<NSView *> *views = splitView.arrangedSubviews;
+        if (views.count == 0) {
+          views = splitView.subviews;
+        }
+        const NSUInteger idx = [views indexOfObject:info->view];
+        if (idx != NSNotFound && views.count >= 2) {
+          const CGFloat desired = std::min<CGFloat>(
+              totalLen, std::min<CGFloat>(target, std::max<CGFloat>(info->minSize, totalLen * 0.75)));
+          if (idx == 0) {
+            [splitView setPosition:desired ofDividerAtIndex:0];
+          } else if (idx + 1 == views.count) {
+            const CGFloat pos = std::max<CGFloat>(0.0, totalLen - splitView.dividerThickness - desired);
+            [splitView setPosition:pos ofDividerAtIndex:static_cast<NSInteger>(idx - 1)];
+          } else {
+            const NSRect f = info->view.frame;
+            const CGFloat farEdge = splitInfo->vertical ? NSMaxX(f) : NSMaxY(f);
+            [splitView setPosition:std::max<CGFloat>(0.0, farEdge - desired)
+                  ofDividerAtIndex:static_cast<NSInteger>(idx - 1)];
+          }
+        }
+      }
+      [splitView adjustSubviews];
+      [splitView setNeedsLayout:YES];
+      [splitView setNeedsDisplay:YES];
+    }
+    return true;
   }
   info->view.hidden = visible ? NO : YES;
   return true;

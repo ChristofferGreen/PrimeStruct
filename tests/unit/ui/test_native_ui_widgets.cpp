@@ -1026,4 +1026,160 @@ main() {
   CHECK(result.exitCode == 1111);
 }
 
+TEST_CASE("headless integrated terminal, collapsible PaneSplit pane, and ps_ui_widget_focus") {
+  headless::reset();
+  REQUIRE(ps_ui_init("IntegratedTerminal"));
+  const uint64_t win = ps_ui_window_create("PrimeCode", 1200, 800);
+  const uint64_t vsplit = ps_ui_pane_split_create(win, false);
+  const uint64_t editorPane = ps_ui_pane_split_add_pane(vsplit, 240, 560, 240, false);
+  const uint64_t termPane = ps_ui_pane_split_add_pane(vsplit, 140, 220, 260, false);
+  const uint64_t editorSlot = ps_ui_slot_create(editorPane);
+  const uint64_t tv = ps_ui_text_view_create();
+  const uint64_t term = ps_ui_terminal_create(termPane);
+  REQUIRE(win != 0);
+  REQUIRE(editorSlot != 0);
+  REQUIRE(tv != 0);
+  REQUIRE(term != 0);
+  REQUIRE(ps_ui_slot_set_content(editorSlot, tv));
+
+  // Terminal pane starts hidden; editor gets focus.
+  CHECK(ps_ui_widget_set_visible(termPane, false));
+  CHECK_FALSE(headless::widgetVisible(termPane));
+  CHECK(ps_ui_widget_focus(editorSlot));
+  CHECK(headless::focusedWidget() == tv);
+
+  // Toggle terminal visible (Ctrl+`): show pane, start shell, focus terminal.
+  CHECK(ps_ui_widget_set_visible(termPane, true));
+  CHECK(headless::widgetVisible(termPane));
+  CHECK(ps_ui_terminal_start(term, "/bin/zsh", "/workspace/demo", "BUILD_TYPE=Release\x1F" "CC=clang"));
+  CHECK(ps_ui_terminal_is_running(term));
+  CHECK(headless::terminalShell(term) == "/bin/zsh");
+  CHECK(headless::terminalWorkingFolder(term) == "/workspace/demo");
+  CHECK(headless::terminalEnvironment(term) == "BUILD_TYPE=Release\x1F" "CC=clang");
+  CHECK(ps_ui_widget_focus(term));
+  CHECK(headless::focusedWidget() == term);
+
+  const std::vector<std::string> expectedOutline{
+      "panesplit [horizontal]",
+      "  pane min=240 ideal=560",
+      "    slot",
+      "      textview",
+      "  pane min=140 ideal=220",
+      "    terminal [running]",
+  };
+  CHECK(headless::controlOutline(vsplit) == expectedOutline);
+
+  // Feed real zsh OSC 7 + ANSI color build output and verify VT100 parsing through ps_ui_terminal_get_text.
+  headless::feedTerminalOutput(
+      term,
+      "\x1b]7;file://mac/workspace/demo\x07\x1b[1;32mdemo %\x1b[0m ninja\r\n"
+      "[1/2] Building...\r[2/2] \x1b[38;2;56;189;248mLinking primec\x1b[0m\r\ndemo % ");
+  CHECK(std::string(ps_ui_terminal_get_text(term)) == "demo % ninja\n[2/2] Linking primec\ndemo %");
+
+  CHECK(ps_ui_terminal_write(term, "./primec --version\r"));
+  CHECK(headless::terminalInput(term) == "./primec --version\r");
+
+  // Clear while running preserves active prompt line at top of terminal.
+  CHECK(ps_ui_terminal_clear(term));
+  CHECK(std::string(ps_ui_terminal_get_text(term)) == "demo %");
+
+  // Queue async output + exit code 0 -> PS_UI_EVENT_TERMINAL_EXIT (31).
+  headless::pushTerminalOutput(term, "exit\r\nlogout\r\n");
+  headless::pushTerminalExit(term, 0);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TERMINAL_EXIT);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == term);
+  CHECK(ps_ui_event_command() == 0);
+  CHECK_FALSE(ps_ui_terminal_is_running(term));
+  CHECK(std::string(ps_ui_terminal_get_text(term)) == "demo % exit\nlogout");
+
+  // Stopping a restarted terminal suppresses any queued exit event (matching ps_ui_process_stop semantics).
+  CHECK(ps_ui_terminal_start(term, "", "", ""));
+  CHECK(ps_ui_terminal_is_running(term));
+  headless::pushTerminalExit(term, 130);
+  CHECK(ps_ui_terminal_stop(term));
+  CHECK_FALSE(ps_ui_terminal_is_running(term));
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+
+  // Hide terminal pane and move focus back to editor TextView; destroy terminal cleanly.
+  CHECK(ps_ui_widget_set_visible(termPane, false));
+  CHECK(ps_ui_widget_focus(tv));
+  CHECK(headless::focusedWidget() == tv);
+  CHECK(ps_ui_terminal_destroy(term));
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib Terminal, Widget.focus, Pane visibility, and AppHandlers.onTerminalExit") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_terminal_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+TermIdeState() {
+  [Pane] termPane{Pane{}}
+  [TextView] editor{TextView{}}
+  [Terminal] term{Terminal{}}
+  [i32 mut] score{0i32}
+
+  [mut effects(heap_alloc)]
+  onExit([TerminalExitEvent] ev) {
+    if(ev.terminal == this.term.handle && ev.status == 42i32 && !this.term.isRunning()) {
+      if(this.term.text().equalsText("$ make\nDone") &&
+         this.termPane.widget().setVisible(false) &&
+         this.editor.focus() &&
+         this.term.destroy()) {
+        this.score = this.score + 1000i32
+      }
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibTerminal")}
+  [Window] win{app.window("IDE", 1000i32, 700i32)}
+  [PaneSplit] split{app.paneSplit(win.handle, false)}
+  [Pane] topPane{split.addPane(200i32, 480i32, 240i32, false)}
+  [Pane] bottomPane{split.addPane(120i32, 220i32, 260i32, false)}
+  [Slot] slot{app.slot(topPane.handle)}
+  [TextView] tv{app.textView()}
+  slot.setContent(tv.widget())
+  [Terminal] term{app.terminal(bottomPane.handle)}
+
+  [i32 mut] score{0i32}
+  if(bottomPane.widget().setVisible(false) && slot.widget().focus()) {
+    score = score + 1i32
+  }
+  if(bottomPane.widget().setVisible(true) &&
+     term.start(stringFrom(""), stringFrom("/proj"), stringFrom("TERM_TEST=1")) &&
+     term.isRunning() &&
+     term.focus()) {
+    score = score + 10i32
+  }
+  if(term.write(stringFrom("make\r"))) {
+    score = score + 100i32
+  }
+
+  [AppHandlers<TermIdeState> mut] handlers{AppHandlers<TermIdeState>{[state] TermIdeState{
+    [termPane] bottomPane, [editor] tv, [term] term, [score] score}}}
+  handlers.onTerminalExit([]([Reference<TermIdeState>] s, [TerminalExitEvent] ev) { s.onExit(ev) })
+  app.run(handlers)
+  return(handlers.state.score)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=win, 2=split, 3=topPane, 4=bottomPane, 5=slot, 6=tv, 7=term
+  headless::pushTerminalOutput(7, "\x1b]7;file://mac/proj\x07\x1b[32m$ \x1b[0mmake\r\nDone\r\n");
+  headless::pushTerminalExit(7, 42);
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 1111);
+  CHECK(headless::focusedWidget() == 6);
+  CHECK_FALSE(headless::widgetVisible(4));
+}
+
 TEST_SUITE_END();

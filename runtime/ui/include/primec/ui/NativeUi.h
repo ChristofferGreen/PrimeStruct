@@ -145,7 +145,10 @@ enum {
   PS_UI_EVENT_TAB_CLOSE_REQUESTED = 29,
   /* The user chose a right-click context menu action on a tab in a document tab bar: ps_ui_event_widget() is the tab
    * bar, ps_ui_event_window() its window, and ps_ui_event_text() is "<tabId>\x1F<actionId>". */
-  PS_UI_EVENT_TAB_CONTEXT_MENU = 30
+  PS_UI_EVENT_TAB_CONTEXT_MENU = 30,
+  /* The shell or process inside an interactive terminal exited: ps_ui_event_widget() is the terminal,
+   * ps_ui_event_window() its window, and ps_ui_event_command() its exit code (0 or more) or minus the signal number. */
+  PS_UI_EVENT_TERMINAL_EXIT = 31
 };
 
 /* ps_ui_supports() features. */
@@ -1058,6 +1061,8 @@ bool ps_ui_button_set_style(uint64_t button, int32_t style);
 bool ps_ui_widget_set_tooltip(uint64_t widget, const char *tooltip);
 bool ps_ui_widget_set_visible(uint64_t widget, bool visible);
 bool ps_ui_widget_set_enabled(uint64_t widget, bool enabled);
+/* Moves keyboard first-responder focus to `widget` when mounted in a live window; returns true for a valid widget. */
+bool ps_ui_widget_focus(uint64_t widget);
 
 /* Bordered scrollable editable multi-line text area of fixed `height` points; edits emit
  * PS_UI_EVENT_TEXT_FIELD_CHANGED. */
@@ -1099,6 +1104,23 @@ bool ps_ui_tab_bar_set_selected_id(uint64_t bar, const char *tabId);
 const char *ps_ui_tab_bar_selected_id(uint64_t bar);
 /* `itemsUs` is 0x1F-delimited `actionId\tlabel` pairs ("" clears). */
 bool ps_ui_tab_bar_set_context_menu(uint64_t bar, const char *itemsUs);
+
+/* Interactive PTY terminal ------------------------------------------------ */
+
+/* Stretchable interactive PTY + ANSI/VT100 terminal widget (`parent` is 0, a layout container, form, or window). */
+uint64_t ps_ui_terminal_create(uint64_t parent);
+bool ps_ui_terminal_destroy(uint64_t terminal);
+/* Starts an interactive login shell (`shellProgram` "" uses $SHELL or /bin/zsh) in a PTY; `environmentUs` is 0x1F-delimited KEY=VALUE. */
+bool ps_ui_terminal_start(uint64_t terminal,
+                          const char *shellProgram,
+                          const char *workingFolder,
+                          const char *environmentUs);
+bool ps_ui_terminal_write(uint64_t terminal, const char *data);
+bool ps_ui_terminal_clear(uint64_t terminal);
+bool ps_ui_terminal_stop(uint64_t terminal);
+bool ps_ui_terminal_is_running(uint64_t terminal);
+/* Visible + scrollback plain text (newline-joined, trailing blank columns trimmed). See lifetime note above. */
+const char *ps_ui_terminal_get_text(uint64_t terminal);
 
 #ifdef __cplusplus
 }

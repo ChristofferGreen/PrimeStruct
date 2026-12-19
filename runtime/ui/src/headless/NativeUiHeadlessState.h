@@ -10,6 +10,7 @@
 #include "primec/ui/Markdown.h"
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiHeadless.h"
+#include "primec/ui/TerminalScreen.h"
 
 #include <atomic>
 #include <cstdint>
@@ -72,7 +73,8 @@ struct Control {
     TextArea,
     DatePicker,
     Slot,
-    TabBar
+    TabBar,
+    Terminal
   } kind = Kind::Label;
   std::string text;                // a label's text, a check box's title, a text/search field/area's value
   std::string placeholder;         // a text/search field/area's placeholder
@@ -273,7 +275,9 @@ struct Action {
     DatePickerChange,
     TabSelect,
     TabCloseRequest,
-    TabContextMenu
+    TabContextMenu,
+    TerminalOutput,
+    TerminalExit
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -297,6 +301,15 @@ struct ProcessRecord {
   int32_t pid = 0;
   std::string input;
   bool inputClosed = false;
+};
+
+struct HeadlessTerminal {
+  primec::ui::TerminalScreen screen;
+  bool running = false;
+  std::string shellProgram;
+  std::string workingFolder;
+  std::string environmentUs;
+  std::string writtenInput;
 };
 
 struct State {
@@ -323,6 +336,8 @@ struct State {
   std::deque<primec::ui::headless::ProcessAnswer> processAnswers;
   std::map<uint64_t, std::unique_ptr<primec::ui::FolderTree>> trees; // ps_ui_tree_create
   std::map<uint64_t, uint64_t> treeParents;                          // embedded tree -> container
+  std::map<uint64_t, HeadlessTerminal> terminals;                    // ps_ui_terminal_create
+  uint64_t focusedWidget = 0;                                        // ps_ui_widget_focus
   std::map<uint64_t, Display> displays;                              // ps_ui_display_create
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
@@ -570,6 +585,8 @@ inline const char *eventName(int32_t kind) {
     return "tab_close_requested";
   case PS_UI_EVENT_TAB_CONTEXT_MENU:
     return "tab_context_menu";
+  case PS_UI_EVENT_TERMINAL_EXIT:
+    return "terminal_exit";
   default:
     return "none";
   }
@@ -724,6 +741,8 @@ void applyDiskAction(const Action &action);
 bool deliverScriptEvent();
 // A queued pointer or key action: true when it produced an event (the widget watches it), NativeUiHeadlessInput.cpp.
 bool deliverInputAction(const Action &action);
+// A queued terminal output or exit action: true when it produced PS_UI_EVENT_TERMINAL_EXIT, NativeUiHeadlessTerminal.cpp.
+bool deliverTerminalAction(const Action &action);
 
 inline bool activeWindowHasPreview() {
   const Window *w = liveWindow(state().activeWindow);
@@ -1115,6 +1134,12 @@ inline bool deliverNextEvent() {
       }
       break;
     }
+    case Action::Kind::TerminalOutput:
+    case Action::Kind::TerminalExit:
+      if (deliverTerminalAction(action)) {
+        return true;
+      }
+      break;
     }
   }
   return deliverScriptEvent();
