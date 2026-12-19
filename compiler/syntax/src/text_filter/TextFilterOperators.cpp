@@ -474,7 +474,9 @@ private:
       if (first.token.kind != TokenKind::Identifier) {
         return false;
       }
-      pickHead = first.token.text == "pick";
+      // `pick(...) { arms }` and `forall(...) { predicate }` take the brace group that follows the call as part of it.
+      pickHead = first.token.text == "pick" || first.token.text == "forall" ||
+                 first.token.text == "exists";
     } else if (first.isGroup(TokenDelimiterKind::Paren)) {
       if (!rewriteGroupChildrenOnce(pos)) {
         return false;

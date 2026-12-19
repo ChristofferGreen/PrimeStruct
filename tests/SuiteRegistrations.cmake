@@ -292,6 +292,7 @@ set(PrimeStructCompileRunSuites
   primestruct.compile.run.vm.c_struct_layout
   primestruct.compile.run.vm.foreign_call
   primestruct.compile.run.vm.quantifiers
+  primestruct.compile.run.vm.contract_clauses
   primestruct.compile.run.vm.gpu
   primestruct.compile.run.emitters.cpp
   primestruct.compile.run.math_conformance

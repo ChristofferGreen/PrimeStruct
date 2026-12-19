@@ -371,6 +371,7 @@ set(PrimeStructBackendAllTestSources
   tests/unit/compile_run/vm/test_compile_run_vm_c_struct_layout.cpp
   tests/unit/compile_run/vm/test_compile_run_vm_foreign_call.cpp
   tests/unit/compile_run/vm/test_compile_run_vm_quantifiers.cpp
+  tests/unit/compile_run/vm/test_compile_run_vm_contract_clauses.cpp
 )
 
 set(PrimeStructBackendRuntimeTestSources

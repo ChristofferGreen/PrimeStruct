@@ -934,11 +934,25 @@ struct TemplatePackBinding {
   std::vector<std::string> arguments;
 };
 
+// A `require(...)` or `ensure(...)` clause that is a full `bool` expression (it holds `forall`, `exists` or `->`).
+// Semantics moves it into the body of a generated function `checkPath` that takes the parameters of the definition
+// (and `result`, for `ensure`) and has no effects; the lowerer calls it where the clause is checked. Comparison clauses
+// stay text in `Transform::arguments`.
+struct ContractClause {
+  bool postcondition = false;
+  std::string text;
+  std::string checkPath;
+  std::vector<std::string> argumentNames;
+  int sourceLine = 0;
+  int sourceColumn = 0;
+};
+
 struct Definition {
   std::string name;
   std::string fullPath;
   std::string namespacePrefix;
   std::vector<Transform> transforms;
+  std::vector<ContractClause> contractClauses;
   std::vector<std::string> templateArgs;
   std::vector<bool> templateArgIsPack;
   std::vector<TemplatePackBinding> templatePackBindings;

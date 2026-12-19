@@ -1,7 +1,11 @@
 #include "rewrites/SemanticsQuantifiers.h"
 
 #include "helpers/SemanticsAstBuilders.h"
+#include "primec/frontend/Lexer.h"
+#include "primec/frontend/Parser.h"
 
+#include <algorithm>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -157,11 +161,150 @@ private:
   size_t nextId_ = 0;
 };
 
+// True when the expression holds a quantifier or an implication, the two things that make a contract clause an
+// expression and not one comparison.
+bool holdsQuantifierOrImplication(const Expr &expr) {
+  if (expr.kind() != Expr::Kind::Call) {
+    return false;
+  }
+  if (!expr.isMethodCall && !expr.isBinding &&
+      (isQuantifierName(expr.name()) || expr.name() == "__implies")) {
+    return true;
+  }
+  for (const Expr &arg : expr.args()) {
+    if (holdsQuantifierOrImplication(arg)) {
+      return true;
+    }
+  }
+  for (const Expr &arg : expr.bodyArguments()) {
+    if (holdsQuantifierOrImplication(arg)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The type a definition names in `return<T>`, or empty.
+std::string returnTypeText(const Definition &def) {
+  for (const Transform &transform : def.transforms) {
+    if (transform.name == "return" && transform.templateArgs.size() == 1) {
+      return transform.templateArgs.front();
+    }
+  }
+  return {};
+}
+
+// The function a clause becomes: it takes the parameters of `def` (without `copy` and `move`, so the check only
+// borrows them) and `result` for an `ensure`, has no effects and returns the clause as a `bool`.
+Definition
+makeContractCheckDefinition(const Definition &def, const ContractClause &clause, Expr body) {
+  Definition check;
+  check.name = clause.checkPath.substr(clause.checkPath.rfind('/') + 1);
+  check.fullPath = clause.checkPath;
+  check.namespacePrefix = def.namespacePrefix;
+  check.sourceLine = clause.sourceLine;
+  check.sourceColumn = clause.sourceColumn;
+  Transform returnsBool;
+  returnsBool.name = "return";
+  returnsBool.templateArgs = {"bool"};
+  Transform noEffects;
+  noEffects.name = "effects";
+  // `effects(none)` is an `effects` transform with an empty set.
+  check.transforms = {returnsBool, noEffects};
+  for (const Expr &parameter : def.parameters) {
+    Expr copy = parameter;
+    auto &transforms = copy.mutableTransforms();
+    transforms.erase(
+        std::remove_if(transforms.begin(),
+                       transforms.end(),
+                       [](const Transform &t) { return t.name == "copy" || t.name == "move"; }),
+        transforms.end());
+    check.parameters.push_back(std::move(copy));
+  }
+  if (clause.postcondition) {
+    check.parameters.push_back(
+        makeTypeBinding("result", returnTypeText(def), def.namespacePrefix, false));
+  }
+  Expr returned = callAt("return", {body}, body);
+  check.statements.push_back(std::move(returned));
+  check.returnExpr = std::move(body);
+  check.hasReturnStatement = true;
+  return check;
+}
+
+// Moves the `require(...)` and `ensure(...)` arguments that are expressions out of the transforms of a definition:
+// each is parsed, its quantifiers and implications are rewritten, and it becomes a generated check function
+// (`ContractClause`) that every later pass and backend sees as a plain definition. A comparison stays text in the
+// transform. The generated definitions go to `generated`.
+bool extractContractClauses(Definition &def,
+                            QuantifierRewriter &rewriter,
+                            std::vector<Definition> &generated,
+                            std::string &error,
+                            int &errorLine,
+                            int &errorColumn) {
+  for (Transform &transform : def.transforms) {
+    if (transform.name != "require" && transform.name != "ensure") {
+      continue;
+    }
+    std::vector<std::string> kept;
+    for (const std::string &argument : transform.arguments) {
+      Lexer lexer(argument);
+      Parser parser(lexer.tokenize());
+      Expr parsed;
+      std::string parseError;
+      if (!parser.parseExpression(parsed, def.namespacePrefix, parseError) ||
+          !holdsQuantifierOrImplication(parsed)) {
+        kept.push_back(argument);
+        continue;
+      }
+      ContractClause clause;
+      clause.postcondition = transform.name == "ensure";
+      clause.text = argument;
+      clause.sourceLine = transform.sourceLine > 0 ? transform.sourceLine : def.sourceLine;
+      clause.sourceColumn = transform.sourceColumn > 0 ? transform.sourceColumn : def.sourceColumn;
+      errorLine = clause.sourceLine;
+      errorColumn = clause.sourceColumn;
+      if (!def.templateArgs.empty()) {
+        error = std::string(transform.name) +
+                " clause with a quantifier or `->` is not supported on the template " +
+                def.fullPath + ": " + argument;
+        return false;
+      }
+      if (clause.postcondition && returnTypeText(def).empty()) {
+        error = "ensure clause with a quantifier or `->` needs a return type on " + def.fullPath +
+                ": " + argument;
+        return false;
+      }
+      clause.checkPath =
+          def.fullPath + "__" + transform.name + "_clause_" + std::to_string(generated.size());
+      parsed.sourceLine = clause.sourceLine;
+      parsed.sourceColumn = clause.sourceColumn;
+      if (!rewriter.rewrite(parsed)) {
+        return false;
+      }
+      for (const Expr &parameter : def.parameters) {
+        clause.argumentNames.push_back(parameter.name());
+      }
+      if (clause.postcondition) {
+        clause.argumentNames.push_back("result");
+      }
+      generated.push_back(makeContractCheckDefinition(def, clause, std::move(parsed)));
+      def.contractClauses.push_back(std::move(clause));
+    }
+    transform.arguments = std::move(kept);
+  }
+  return true;
+}
+
 } // namespace
 
 bool rewriteQuantifiers(Program &program, std::string &error, int &errorLine, int &errorColumn) {
   QuantifierRewriter rewriter(error, errorLine, errorColumn);
+  std::vector<Definition> generated;
   for (Definition &def : program.definitions) {
+    if (!extractContractClauses(def, rewriter, generated, error, errorLine, errorColumn)) {
+      return false;
+    }
     if (!rewriter.rewriteAll(def.statements)) {
       return false;
     }
@@ -173,6 +316,9 @@ bool rewriteQuantifiers(Program &program, std::string &error, int &errorLine, in
     if (!rewriter.rewriteAll(exec.bodyArguments)) {
       return false;
     }
+  }
+  for (Definition &check : generated) {
+    program.definitions.push_back(std::move(check));
   }
   return true;
 }

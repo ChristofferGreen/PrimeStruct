@@ -441,6 +441,32 @@ bool collectContractChecks(const Definition &definition,
       checksOut.push_back(std::move(check));
     }
   }
+  // Clauses that are expressions (quantifiers, implications) became check functions in semantics: the check is a call.
+  size_t clauseOrdinal = 0;
+  for (const ContractClause &clause : definition.contractClauses) {
+    if (clause.postcondition != postcondition) {
+      continue;
+    }
+    ++clauseOrdinal;
+    ContractCheck check;
+    check.predicate.setKind(Expr::Kind::Call);
+    check.predicate.setName(clause.checkPath);
+    check.predicate.sourceLine = clause.sourceLine;
+    check.predicate.sourceColumn = clause.sourceColumn;
+    for (const std::string &name : clause.argumentNames) {
+      Expr argument;
+      argument.setKind(Expr::Kind::Name);
+      argument.setName(name);
+      check.predicate.mutableArgs().push_back(std::move(argument));
+      check.predicate.mutableArgNames().push_back(std::nullopt);
+    }
+    if (definition.semanticNodeId != 0) {
+      check.predicate.semanticNodeId =
+          contractOperandNodeId(definition.semanticNodeId, transformName, 0, clauseOrdinal, 2);
+    }
+    check.sourceText = trimContractText(clause.text);
+    checksOut.push_back(std::move(check));
+  }
   return true;
 }
 

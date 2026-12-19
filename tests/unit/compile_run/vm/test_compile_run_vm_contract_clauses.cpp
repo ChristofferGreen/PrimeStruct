@@ -1,0 +1,147 @@
+#include "../test_compile_run_helpers.h"
+
+TEST_SUITE_BEGIN("primestruct.compile.run.vm.contract_clauses");
+
+namespace {
+
+// A function whose `require` holds a quantifier and an implication, and whose `ensure` holds a quantifier.
+const char *ContractProgram = R"(
+[require(n > 0 -> forall(k in 0..n) { k < n }), ensure(forall(k in 0..3) { k < result }), return<int>]
+checked([i32] n) {
+  return(n)
+}
+
+[return<int>]
+main() {
+  return(checked(MAIN_ARGUMENT))
+}
+)";
+
+std::string contractProgram(const std::string &argument) {
+  std::string text = ContractProgram;
+  text.replace(text.find("MAIN_ARGUMENT"), 13, argument);
+  return text;
+}
+
+struct RunOutcome {
+  int code = 0;
+  std::string errors;
+};
+
+RunOutcome runOn(const std::string &backend, const std::string &name, const std::string &source) {
+  const std::string srcPath = writeTemp("contract_clause_" + name + ".prime", source);
+  const std::string errPath =
+      (testScratchPath("") / ("contract_clause_" + name + "_" + backend + ".err.txt")).string();
+  RunOutcome outcome;
+  if (backend == "vm") {
+    outcome.code = runCommand("./primec --emit=vm " + quoteShellArg(srcPath) + " 2> " +
+                              quoteShellArg(errPath));
+  } else {
+    const std::string exePath =
+        (testScratchPath("") / ("contract_clause_" + name + "_" + backend)).string();
+    REQUIRE(runCommand("./primec --emit=" + backend + " " + quoteShellArg(srcPath) + " -o " +
+                       quoteShellArg(exePath)) == 0);
+    outcome.code = runCommand(quoteShellArg(exePath) + " 2> " + quoteShellArg(errPath));
+  }
+  outcome.errors = readFile(errPath);
+  return outcome;
+}
+
+void expectContractBehavior(const std::string &backend) {
+  const RunOutcome holds = runOn(backend, "holds", contractProgram("4"));
+  CHECK_MESSAGE(holds.code == 4, holds.errors);
+  // 2 is not above every k below 3: the ensure clause fails; the require clause holds.
+  const RunOutcome ensureFails = runOn(backend, "ensure_fails", contractProgram("2"));
+  CHECK(ensureFails.code == 3);
+  CHECK(ensureFails.errors.find("ensure contract failed on /checked: ") != std::string::npos);
+  CHECK(ensureFails.errors.find("forall") != std::string::npos);
+}
+
+} // namespace
+
+TEST_CASE("quantifier and implication contract clauses are checked on the VM") {
+  expectContractBehavior("vm");
+}
+
+TEST_CASE("quantifier and implication contract clauses are checked on optexe") {
+  expectContractBehavior("optexe");
+}
+
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+TEST_CASE("quantifier and implication contract clauses are checked on arm64 native") {
+  expectContractBehavior("native");
+}
+#endif
+
+TEST_CASE("a failed require clause with a quantifier names the clause and exits with 3") {
+  const std::string source = R"(
+import /std/collections/*
+
+[require(forall(k in 0..count(values)) { values[k] > 0 }), effects(heap_alloc), return<int>]
+first([vector<i32>] values) {
+  return(values[0])
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [vector<i32> mut] values{vector<i32>(1, 2)}
+  values.push(0)
+  return(first(values))
+}
+)";
+  for (const std::string &backend : {std::string("vm"), std::string("optexe")}) {
+    const RunOutcome outcome = runOn(backend, "require_fails_" + backend, source);
+    CHECK(outcome.code == 3);
+    CHECK(outcome.errors.find("requirement contract failed on /first: ") != std::string::npos);
+  }
+}
+
+TEST_CASE("an implication clause holds when its premise is false") {
+  const std::string source = R"(
+[require(n > 0 -> false), return<int>]
+unused_guard([i32] n) {
+  return(n)
+}
+
+[return<int>]
+main() {
+  return(unused_guard(0))
+}
+)";
+  const RunOutcome outcome = runOn("vm", "vacuous", source);
+  CHECK(outcome.code == 0);
+}
+
+TEST_CASE("a contract clause that is not a bool is a semantic error") {
+  const std::string source =
+      "[require(forall(k in 0..n) { k }), return<int>]\nf([i32] n) { return(n) }\n"
+      "[return<int>]\nmain() { return(f(1)) }\n";
+  const RunOutcome outcome = runOn("vm", "not_bool", source);
+  CHECK(outcome.code != 0);
+  CHECK(outcome.errors.find("/f__require_clause_0") != std::string::npos);
+}
+
+TEST_CASE("a contract clause that calls an impure function is a semantic error") {
+  const std::string source = R"(
+[effects(io_out), return<bool>]
+noisy([i32] k) {
+  print_line(k)
+  return(true)
+}
+
+[require(forall(k in 0..n) { noisy(k) }), return<int>]
+f([i32] n) {
+  return(n)
+}
+
+[return<int>]
+main() {
+  return(f(1))
+}
+)";
+  const RunOutcome outcome = runOn("vm", "impure", source);
+  CHECK(outcome.code != 0);
+  CHECK(outcome.errors.find("/f__require_clause_0") != std::string::npos);
+}
+
+TEST_SUITE_END();

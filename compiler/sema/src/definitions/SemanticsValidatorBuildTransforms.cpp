@@ -30,6 +30,16 @@ bool isUnsupportedSumPayloadEnvelope(const Transform &transform) {
          transform.name == "align_kbytes" || isStructTransformName(transform.name);
 }
 
+// True when the definition has a `require` (or `ensure`, `postcondition`) clause that is an expression.
+bool hasContractClause(const Definition &def, bool postcondition) {
+  for (const ContractClause &clause : def.contractClauses) {
+    if (clause.postcondition == postcondition) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Why `ensure(...)` cannot sit on this definition, or empty: it is a postcondition of a function that returns a
 // value, and it names that value `result`, so no parameter may.
 std::string ensureTransformDefinitionError(const Definition &def) {
@@ -395,7 +405,7 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         }
         break;
       }
-      if (transform.arguments.empty()) {
+      if (transform.arguments.empty() && !hasContractClause(def, false)) {
         if (addTransformDiagnostic("require transform requires at least one predicate on " + def.fullPath)) {
           return false;
         }
@@ -417,7 +427,7 @@ bool TypeChecker::validateDefinitionBuildTransforms(
         }
         break;
       }
-      if (transform.arguments.empty()) {
+      if (transform.arguments.empty() && !hasContractClause(def, true)) {
         if (addTransformDiagnostic("ensure transform requires at least one predicate on " +
                                    def.fullPath)) {
           return false;

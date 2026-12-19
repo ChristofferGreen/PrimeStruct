@@ -177,7 +177,7 @@ of sync with them.
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
-| TODO-7956 | Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts | ready | verify-proptest |
+| TODO-7958 | Allow quantifier and `->` contract clauses on template definitions | ready | verify-proptest |
 | TODO-7720 | Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
@@ -1058,19 +1058,17 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` passes
   - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
 
-- [~] TODO-7956: Read `require(...)`/`ensure(...)` clauses as full `bool` expressions so quantifiers and implication work in contracts
+- [ ] TODO-7958: Allow quantifier and `->` contract clauses on template definitions
   - owner: ai
   - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-18
-  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), split from TODO-7719
+  - created_at: 2026-12-19
+  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), follow-up of TODO-7956
   - parallel_track: verify-proptest
-  - scope: A contract clause is a string that `compiler/ir/hir/HirContractClauses.cpp` matches against a fixed grammar (one comparison of integer literals, parameters, `count(parameter)` and `result`); anything else is skipped as a compile-time predicate in `require` and an error in `ensure`. Repro: `[require(forall(k in 0..count(values)) { values[k] > 0 })] first([vector<i32>] values)` is accepted and checks nothing. Parse each clause into an `Expr` in semantics, validate it as a `bool` expression in the scope of the definition (parameters, and `result` in `ensure`), keep it on the `Transform`, rewrite quantifiers and `->` in it, and emit it from the HIR with the lowerer's expression emitter, keeping the exit code 3 message.
+  - scope: `extractContractClauses` (`compiler/sema/src/rewrites/SemanticsQuantifiers.cpp`) refuses a `require`/`ensure` clause with a quantifier or `->` on a definition with template arguments, because the generated check function would need the same template parameters and a call with them. Repro: `[require(forall(k in 0..n) { k < n }) return<T>] f<T>([i32] n, [T] x) { return(x) }` prints `clause with a quantifier or `->` is not supported on the template`.
   - acceptance:
-    - `forall`, `exists` and `->` in `require(...)` and `ensure(...)` produce a run-time check that exits with code 3 and names the clause, identically on the VM, `optexe` and native
-    - a clause that is not `bool` or reads a non-pure call is a semantic error naming the clause
-    - the existing comparison clauses keep their messages and tests
-  - stop_rule: contract clause parsing, validation and lowering; the `[prove]` transforms are `TODO-7723`.
+    - the repro compiles and the clause is checked for each instance on the VM and optexe
+    - the existing non-template clause tests keep passing
+  - stop_rule: template clause generation only; no new clause syntax.
 
 - [ ] TODO-7720: Add parameterized `[test require(...)]` with `check(...)` and a deterministic shrinking VM property runner
   - owner: ai

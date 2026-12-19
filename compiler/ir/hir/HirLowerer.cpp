@@ -429,6 +429,16 @@ void lowerContractOperandsToHir(HirLowerContext &ctx, const Definition &def) {
   (void)collectRequirementContractChecks(def, checks, collectError);
   (void)collectEnsureContractChecks(def, checks, collectError);
   for (const ContractCheck &check : checks) {
+    if (check.predicate.kind() == Expr::Kind::Call && !check.predicate.name().empty() &&
+        check.predicate.name().front() == '/' && check.predicate.semanticNodeId != 0) {
+      // A clause that is an expression: the call of its generated check function.
+      const std::string savedError = ctx.error;
+      HirExprId callId = InvalidHirExprId;
+      if (!lowerExprToHir(ctx, check.predicate, callId)) {
+        ctx.error = savedError;
+      }
+      continue;
+    }
     for (const Expr &operand : check.predicate.args()) {
       if (operand.kind() != Expr::Kind::Call || operand.semanticNodeId == 0) {
         continue;
