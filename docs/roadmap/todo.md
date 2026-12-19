@@ -734,8 +734,9 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's inputs only; if an attempt at the remaining readers fails, file one leaf per directory of `compiler/ir/lowerer/` (Operating Rule 4).
 
-- [ ] TODO-7965: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/`
+- [~] TODO-7965: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/`
   - owner: ai
+  - claimed_by: lang-b (on lang-b-7357, local), 2026-12-19
   - status: blocked
   - blocked_on: TODO-7891 (the HIR-only `lower` signature, branch lang-b-dev)
   - created_at: 2026-12-19
