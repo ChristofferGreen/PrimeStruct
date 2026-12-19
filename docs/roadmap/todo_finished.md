@@ -3476,6 +3476,7 @@ are left unarchived.
 | TODO-7888 | Read collection specialization and array extent from the HIR in `compiler/ir/lowerer/` (TODO-7357d) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7889 | Read return facts and callable summaries from the HIR in `compiler/ir/lowerer/` (TODO-7357e) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
 | TODO-7890 | Read struct and type metadata from the HIR in `compiler/ir/lowerer/` (TODO-7357f) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-18 |
+| TODO-7891 | `IrLowerer::lower` loses `SemanticProgram` and the AST inference inputs; move or delete the semantic-produc... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-19 |
 | TODO-7905 | The HIR carries the resolved call path of every call-shaped expression and the bridge-path choice (TODO-7885a) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-16 |
 | TODO-7906 | The call-target, method-target, bridge-choice and stdlib-surface lookups read the HIR and the product reads... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |
 | TODO-7907 | The method-target receiver type text is read from the HIR, and the remaining product-string readers are ass... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-17 |

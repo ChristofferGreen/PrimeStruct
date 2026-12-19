@@ -152,12 +152,11 @@ of sync with them.
 | TODO-6315 | The expansion of indirect calls is deleted | blocked | lib-shapes-backends |
 | TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-7357 | `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs | blocked | gemini-audit |
-| TODO-7965 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/` | blocked | gemini-audit |
-| TODO-7966 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/` | blocked | gemini-audit |
-| TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | blocked | gemini-audit |
-| TODO-7968 | Drop the AST fallbacks behind the suppression regions in `operators/`, `inference/` and the suppression facility | blocked | gemini-audit |
+| TODO-7965 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/` | ready | gemini-audit |
+| TODO-7966 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/` | ready | gemini-audit |
+| TODO-7967 | Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/` | ready | gemini-audit |
+| TODO-7968 | Drop the AST fallbacks behind the suppression regions in `operators/`, `inference/` and the suppression facility | ready | gemini-audit |
 | TODO-7969 | Lower from the HIR statements and expressions instead of the AST `Program` | blocked | gemini-audit |
-| TODO-7891 | `IrLowerer::lower` loses `SemanticProgram` and the AST inference inputs; move or delete the semantic-product coverage validators (TODO-7357g) | claimed | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | ready | gemini-audit |
 | TODO-7381 | The optimizer takes SSA from the lowerer, so no `buildIrCfg` runs in the optimizer pipeline | blocked | ssa-optimizer |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | ready | gemini-audit |
@@ -700,26 +699,11 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - progress (lang-a, 2026-12-14): dual counter over the full release suite after TODO-7518: the call-target and definition-map chain behind the HIR answer is reached by 169,168 probes, 169,110 of them Names of lowerer-made locals with no node id (`__primec_destroy_slot`, `__primec_move_src`, `__primec_move_dest`, `__temporary_receiver_N`; answered by the lowerer's locals), 16 `dereference` calls with no node id, and 42 hand-built unit-test expressions; no program expression with a node id reaches it. TODO-7642 reduces the chain accordingly.
   - still_open (lang-b, 2026-12-15): children TODO-7515..7518, 7642 and 7643 are finished, but the acceptance is not met: `IrLowererUninitializedBinding.{h,cpp}` (124 lines), `IrLowererUninitializedSetupBuilders.cpp` (462), `IrLowererUninitializedTypeHelpers.{h,cpp}` (858) and `inference/IrLowererUninitializedStructInference.cpp` (123) still exist, and the 169,110 probes of lowerer-made locals with no node id (see the progress line) still reach the call-target chain. Closing this leaf needs a leaf that gives those locals an HIR type (as TODO-7618 did for the binding adapters) and then deletes the files; not filed yet.
 
-- [~] TODO-7891: `IrLowerer::lower` loses `SemanticProgram` and the AST inference inputs; move or delete the semantic-product coverage validators (TODO-7357g)
-  - owner: ai
-  - status: in_progress
-  - claimed_by: lang-b (worktree-agent-a9d4ace7b09d86fc4), 2026-12-18
-  - created_at: 2026-12-16
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-7357
-  - parallel_track: gemini-audit
-  - scope: After the fact leaves, the only readers of the semantic product in `compiler/ir/lowerer/` are the four `validateSemanticProduct*Coverage` validators (`core/IrLowererSemanticProductCoverage.{h,cpp}` and `...Helpers.h`), run by `pipeline/IrLowererLowerEntrySetup.cpp`. Move them to sema (they check the product against the AST, which is a sema contract) or delete them with a test that keeps their diagnostics, drop the `const SemanticProgram *semanticProgram` parameter of `IrLowerer::lower` and the `semanticProgram` plumbing the earlier leaves left, and drop the AST inference inputs of `lower` that nothing reads.
-  - acceptance:
-    - `rg -l 'findSemanticProduct|semanticProgramResolve|SemanticProductIndex' compiler/ir/lowerer` prints nothing
-    - `IrLowerer::lower` takes no `SemanticProgram *` and has no fallback AST type, overload or template re-inference
-    - the six `apps` are byte-identical before and after
-    - `./scripts/compile.sh --release` green
-  - stop_rule: the lowerer's inputs and the coverage validators only.
-
 - [ ] TODO-7357: `IrLowerer::lower` takes only the `HirModule`: drop `Program` and `SemanticProgram` inference inputs
   - owner: ai
   - status: blocked
   - note: attempted 2026-12-19 by lang-b; split into TODO-7965..TODO-7969 (see todo_log.md). This leaf closes when they do, with the `Program` input (TODO-7969).
-  - blocked_on: TODO-7891 (lang-b-dev, not landed), TODO-7965, TODO-7966, TODO-7967, TODO-7968, TODO-7969
+  - blocked_on: TODO-7965, TODO-7966, TODO-7967, TODO-7968, TODO-7969
   - children: TODO-7885..TODO-7891 (one leaf per fact family, then the signature)
   - created_at: 2026-12-11
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06), children of TODO-6859
@@ -736,12 +720,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 - [~] TODO-7965: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/emit/`
   - owner: ai
   - claimed_by: lang-b (on lang-b-7357, local), 2026-12-19
-  - status: blocked
-  - blocked_on: TODO-7891 (the HIR-only `lower` signature, branch lang-b-dev)
+  - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
-  - depends_on: TODO-7891
   - scope: `compiler/ir/lowerer/emit/` (`IrLowererNativeTailDispatch.cpp`) still run 16 `withoutHirProduct`/`HirProductSuppression` regions (`rg -n 'withoutHirProduct|HirProductSuppression' <dirs>`): each is a call whose original code ran with no semantic product, so the AST re-inference answered. Make the HIR answer the same facts and delete the region. The regions guard `resolveCollectionPairTypeInfo` and `resolveArrayVectorAccessTargetInfo`. Repro of the difference: remove the suppression in `currentHirPublishedFacts` (`IrLowererHirFacts.h`) and compare the six apps: `hsk1_tutor` and `todo_web` change (frame 109 vs 70 in `hsk1_tutor.optcpp.cpp`; a `Reference<Writer>` local keeps the text `Reference<Writer>` in its debug name under the AST path and becomes `/std/html/Writer` under the HIR path).
   - acceptance:
     - no `withoutHirProduct` or `HirProductSuppression` in the directories above
@@ -751,12 +733,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7966: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7891 (the HIR-only `lower` signature, branch lang-b-dev)
+  - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
-  - depends_on: TODO-7891
   - scope: `compiler/ir/lowerer/statements/` still run 8 `withoutHirProduct`/`HirProductSuppression` regions (`rg -n 'withoutHirProduct|HirProductSuppression' <dirs>`): each is a call whose original code ran with no semantic product, so the AST re-inference answered. Make the HIR answer the same facts and delete the region. The explicit-type path of `inferStatementBindingTypeInfo` is the one that changes `Reference<T>` locals. Repro of the difference: remove the suppression in `currentHirPublishedFacts` (`IrLowererHirFacts.h`) and compare the six apps: `hsk1_tutor` and `todo_web` change (frame 109 vs 70 in `hsk1_tutor.optcpp.cpp`; a `Reference<Writer>` local keeps the text `Reference<Writer>` in its debug name under the AST path and becomes `/std/html/Writer` under the HIR path).
   - acceptance:
     - no `withoutHirProduct` or `HirProductSuppression` in the directories above
@@ -766,12 +746,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7967: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/access/` and `results/`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7891 (the HIR-only `lower` signature, branch lang-b-dev)
+  - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
-  - depends_on: TODO-7891
   - scope: `compiler/ir/lowerer/access/` and `compiler/ir/lowerer/results/` still run 7 `withoutHirProduct`/`HirProductSuppression` regions (`rg -n 'withoutHirProduct|HirProductSuppression' <dirs>`): each is a call whose original code ran with no semantic product, so the AST re-inference answered. Make the HIR answer the same facts and delete the region. Repro of the difference: remove the suppression in `currentHirPublishedFacts` (`IrLowererHirFacts.h`) and compare the six apps: `hsk1_tutor` and `todo_web` change (frame 109 vs 70 in `hsk1_tutor.optcpp.cpp`; a `Reference<Writer>` local keeps the text `Reference<Writer>` in its debug name under the AST path and becomes `/std/html/Writer` under the HIR path).
   - acceptance:
     - no `withoutHirProduct` or `HirProductSuppression` in the directories above
@@ -781,12 +759,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
 
 - [ ] TODO-7968: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/operators/`, `inference/` and the suppression facility
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-7891 (the HIR-only `lower` signature, branch lang-b-dev)
+  - status: ready
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
-  - depends_on: TODO-7891
   - scope: `compiler/ir/lowerer/operators/` and `compiler/ir/lowerer/inference/` still run 3 `withoutHirProduct`/`HirProductSuppression` regions (`rg -n 'withoutHirProduct|HirProductSuppression' <dirs>`): each is a call whose original code ran with no semantic product, so the AST re-inference answered. Make the HIR answer the same facts and delete the region. Then delete `withoutHirProduct`, `HirProductSuppression`, `HirProductRestore` and `restoringHirProduct` from `core/IrLowererHirFacts.h`. Repro of the difference: remove the suppression in `currentHirPublishedFacts` (`IrLowererHirFacts.h`) and compare the six apps: `hsk1_tutor` and `todo_web` change (frame 109 vs 70 in `hsk1_tutor.optcpp.cpp`; a `Reference<Writer>` local keeps the text `Reference<Writer>` in its debug name under the AST path and becomes `/std/html/Writer` under the HIR path).
   - acceptance:
     - no `withoutHirProduct` or `HirProductSuppression` in the directories above
