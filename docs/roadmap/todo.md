@@ -777,9 +777,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the lowerer's input; one leaf per directory if one attempt fails.
 
-- [ ] TODO-7982: Drop the transitional `Expr` escape hatches of `HirExprView` from the lowerer
+- [~] TODO-7982: Drop the transitional `Expr` escape hatches of `HirExprView` from the lowerer
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7969
   - parallel_track: gemini-audit
