@@ -187,3 +187,44 @@ main() {
   CHECK(runCommand(quoteShellArg(exePath) + " > " + quoteShellArg(exeOut)) == 0);
   CHECK(readFile(exeOut) == expected);
 }
+
+TEST_CASE("checked answers some for a freed address on the VM, optexe and native alike") {
+  // `some` means non-null and nothing more: a freed heap address is still `some` on every backend, so one program
+  // gives one answer (docs/spec/pointers-and-references.md). A foreign address is an opaque number the VM never
+  // reads, so it cannot be told from a stale one by value.
+  const std::string source = R"(
+import /std/ffi/*
+import /std/maybe/*
+
+[unsafe, effects(heap_alloc, io_out), return<int>]
+main() {
+  [Pointer<i32> mut] cell{/std/intrinsics/memory/alloc<i32>(1)}
+  assign(dereference(cell), 42)
+  [RawPointer<i32>] raw{rawFrom<i32>(cell)}
+  /std/intrinsics/memory/free(cell)
+  print_line(checked(raw).isEmpty())
+  return(0)
+}
+)";
+  const std::string expected = "0\n";
+  const std::string srcPath = writeTemp("narrow_integers_raw_stale.prime", source);
+  const std::string vmOut = (testScratchPath("") / "narrow_integers_raw_stale.vm.txt").string();
+  CHECK(runCommand("./primec --emit=vm " + quoteShellArg(srcPath) + " --entry /main > " +
+                   quoteShellArg(vmOut)) == 0);
+  CHECK(readFile(vmOut) == expected);
+  const std::string exePath = (testScratchPath("") / "primec_narrow_integers_raw_stale").string();
+  const std::string exeOut = exePath + ".txt";
+  CHECK(runCommand("./primec --emit=optexe " + quoteShellArg(srcPath) + " -o " +
+                   quoteShellArg(exePath) + " --entry /main") == 0);
+  CHECK(runCommand(quoteShellArg(exePath) + " > " + quoteShellArg(exeOut)) == 0);
+  CHECK(readFile(exeOut) == expected);
+#if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
+  const std::string nativePath =
+      (testScratchPath("") / "primec_narrow_integers_raw_stale_native").string();
+  const std::string nativeOut = nativePath + ".txt";
+  CHECK(runCommand("./primec --emit=native " + quoteShellArg(srcPath) + " -o " +
+                   quoteShellArg(nativePath) + " --entry /main") == 0);
+  CHECK(runCommand(quoteShellArg(nativePath) + " > " + quoteShellArg(nativeOut)) == 0);
+  CHECK(readFile(nativeOut) == expected);
+#endif
+}

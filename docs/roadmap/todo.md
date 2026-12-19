@@ -173,7 +173,6 @@ of sync with them.
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-7334 | Move `docs/failing_tests.md` into `docs/roadmap/` once `scripts/compile.sh` may change its path constant | deferred | repo-architecture |
-| TODO-7758 | Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred) | ready | ffi-core |
 | TODO-7951 | Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members | blocked | ffi-cpp |
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
@@ -196,7 +195,6 @@ of sync with them.
 
 Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are not listed (rule 18). TODO-7406 is `ready` but waits on a user decision (what the dump shows) and TODO-6318 needs an x86_64 machine, so neither is listed here. TODO-6859 is `ready` but closes with its children TODO-7891 and TODO-7357, which the typed-HIR worker takes in order.
 
-- TODO-7758 (ffi-core): Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred)
 - TODO-6861 (gemini-audit): Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
 - TODO-6862 (gemini-audit): Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
 - TODO-7388 (ssa-backends): Wasm emits from an `SsaModule`
@@ -206,13 +204,12 @@ Unclaimed `ready` leaves an AI worker can start; leaves with a `claimed_by` are 
 
 ### Immediate Next 10
 
-1. TODO-7758
-2. TODO-6861
-3. TODO-6862
-4. TODO-7388
-5. TODO-7495
-6. TODO-6866
-7. TODO-6867
+1. TODO-6861
+2. TODO-6862
+3. TODO-7388
+4. TODO-7495
+5. TODO-6866
+6. TODO-6867
 
 ### Priority Lanes
 
@@ -1005,19 +1002,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `scripts/compile.sh --release` still rewrites the managed failing-tests block at the new path, and `PrimeStruct_failing_tests_doc` passes
   - stop_rule: path move only; no change to the compile.sh options or to the failing-test bookkeeping format.
   - repro: `ls docs/*.md` lists `docs/failing_tests.md` next to `docs/PrimeStruct.md`.
-
-- [~] TODO-7758: Make the VM answer `none` for a stale or foreign non-zero address in `checked<T>` (deferred)
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-15
-  - phase: C/C++ FFI — Phase 1 (`docs/architecture/FfiPlan.md`), child of TODO-7718
-  - parallel_track: ffi-core
-  - scope: The VM can test an address with `VmHeapCore::slotAt` or `byteSpan` and answer `none` for a stale or foreign one (a new `IsLiveAddress` operation), but `optexe` and native hold real machine addresses and can only test for non-null, so the same program would give `some` there and `none` on the VM: the answer would depend on the backend. TODO-7718 therefore makes `some` mean non-null everywhere. Revisit this only when TODO-7625 (the C-ABI bridge for `primevm`) decides how a foreign address is held: if foreign addresses become opaque handles, the VM check and an `optexe`/native equivalent (or a documented VM-only difference) can follow.
-  - acceptance:
-    - a decision recorded in `docs/spec/pointers-and-references.md` after TODO-7625, with a test that gives the same answer on the VM, `optexe` and native, or names the difference
-    - `./scripts/compile.sh --release` passes
-  - stop_rule: the liveness answer of `checked<T>`; nothing else.
 
 
 - [ ] TODO-7951: Return borrowed `StringView`/slice views of C++-owned memory from `abi="cpp"` members

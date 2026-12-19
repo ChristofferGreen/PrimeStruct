@@ -135,7 +135,12 @@
   `reinterpret<T>` also takes a `u64` address (the `address` of a `RawPointer<T>`, `/std/ffi`) and `convert<u64>(pointer)` gives
   a pointer's address; the second is accepted only in an unsafe definition, so safe code cannot turn a pointer into a
   number or a number into a pointer. `/std/ffi` `checked<T>(raw)` makes the `Maybe<Pointer<T>>` of a raw address: `none` for
-  0, `some` for any other address on every backend (non-null only; liveness is not tested).
+  0, `some` for any other address on every backend (non-null only; liveness is not tested). This is a decision, not a gap:
+  the VM could test one of its own heap addresses (`VmHeapCore::slotAt`), but `optexe` and native hold real machine addresses
+  and can only compare with null, and a foreign address the VM got from a host function is an opaque number it never reads,
+  so a stale VM address and a foreign one cannot be told apart by value. A liveness answer would make one program give `none`
+  on the VM and `some` elsewhere. A freed address is `some` on the VM, `optexe` and native alike (compile-run test
+  `checked answers some for a freed address on the VM, optexe and native alike`); the VM faults on a read through it by name.
   Safety: `free`, `realloc`, `at_unsafe` and `reinterpret` are unsafe operations, accepted only inside `[unsafe]` or
   `[unsafe_api]` definitions (`free requires an unsafe definition`; the memory-safety rules are under Ownership and
   Mutability in `type-system.md`). The stdlib buffer wrappers around them (`bufferGrow`, `bufferFree`,
