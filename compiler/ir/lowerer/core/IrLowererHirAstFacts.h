@@ -14,12 +14,14 @@ namespace primec::ir_lowerer {
 // published product facts these never stop answering inside a `withoutHirProduct` region: they are the AST.
 inline const HirAstNode *hirAstNode(uint64_t semanticNodeId) {
   const HirIndex *index = currentHirIndex();
-  return index == nullptr || semanticNodeId == 0 ? nullptr : index->module().astNode(semanticNodeId);
+  return index == nullptr || semanticNodeId == 0 ? nullptr
+                                                 : index->module().astNode(semanticNodeId);
 }
 
 inline const HirAstCallable *hirAstCallable(uint64_t semanticNodeId) {
   const HirIndex *index = currentHirIndex();
-  return index == nullptr || semanticNodeId == 0 ? nullptr : index->module().astCallable(semanticNodeId);
+  return index == nullptr || semanticNodeId == 0 ? nullptr
+                                                 : index->module().astCallable(semanticNodeId);
 }
 
 // The text a symbol id of those facts names (empty for `InvalidSymbolId` and with no HIR in scope).

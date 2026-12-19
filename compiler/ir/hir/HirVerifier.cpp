@@ -417,6 +417,11 @@ bool verifyAstFacts(VerifyContext &ctx) {
     }
     return true;
   };
+  if (!module.astNodeIdConflicts.empty()) {
+    ctx.currentScope = "HirModule::astNodes";
+    return ctx.fail("semanticNodeId " + std::to_string(module.astNodeIdConflicts.front()) +
+                    " names two different AST nodes");
+  }
   for (const auto &[id, node] : module.astNodes) {
     ctx.currentScope = "HirModule::astNodes";
     if (id == 0 || !checkChildren(node.argNodeIds, "call argument") ||

@@ -12,7 +12,9 @@
 
 namespace {
 
-bool compileToHir(const std::string &source, primec::CompilePipelineOutput &output, std::string &errorOut) {
+bool compileToHir(const std::string &source,
+                  primec::CompilePipelineOutput &output,
+                  std::string &errorOut) {
   const std::filesystem::path tempPath = makeTempSemanticSourcePath();
   {
     std::ofstream file(tempPath);
@@ -29,7 +31,8 @@ bool compileToHir(const std::string &source, primec::CompilePipelineOutput &outp
   return ok && output.hasHirModule;
 }
 
-std::vector<std::string> texts(const primec::HirModule &module, const std::vector<primec::SymbolId> &ids) {
+std::vector<std::string> texts(const primec::HirModule &module,
+                               const std::vector<primec::SymbolId> &ids) {
   std::vector<std::string> out;
   for (const primec::SymbolId id : ids) {
     out.emplace_back(module.resolveSymbol(id));
@@ -114,7 +117,8 @@ void checkExpr(const primec::HirModule &module, const primec::Expr &expr, Tally 
 
 TEST_SUITE_BEGIN("primestruct.semantics.hir");
 
-TEST_CASE("the HIR keeps the transforms, names, template arguments and children of every AST node") {
+TEST_CASE(
+    "the HIR keeps the transforms, names, template arguments and children of every AST node") {
   const std::string source = R"(
 [i32 effects(none)]
 add([i32] a, [i32] b) {
@@ -161,7 +165,8 @@ main() {
     CHECK(texts(module, callable->templateArgIds) == definition.templateArgs);
     REQUIRE(callable->parameterNodeIds.size() == definition.parameters.size());
     REQUIRE(callable->statementNodeIds.size() == definition.statements.size());
-    CHECK((callable->returnNodeId != 0) == (definition.returnExpr.has_value() && definition.returnExpr->semanticNodeId != 0));
+    CHECK((callable->returnNodeId != 0) ==
+          (definition.returnExpr.has_value() && definition.returnExpr->semanticNodeId != 0));
     for (const primec::Expr &parameter : definition.parameters) {
       checkExpr(module, parameter, tally);
     }
@@ -194,6 +199,18 @@ TEST_CASE("the HIR verifier rejects an AST fact that names a missing child") {
   }
   CHECK_FALSE(primec::verifyHirModule(module, error));
   CHECK(error.find("AST node") != std::string::npos);
+}
+
+TEST_CASE("the HIR verifier rejects a node id that two different AST nodes carried") {
+  primec::CompilePipelineOutput output;
+  std::string error;
+  REQUIRE(compileToHir("[i32]\nmain() {\n  return(1 + 2)\n}\n", output, error));
+  primec::HirModule module = std::move(output.hirModule);
+  REQUIRE(primec::verifyHirModule(module, error));
+  REQUIRE_FALSE(module.astNodes.empty());
+  module.astNodeIdConflicts.push_back(module.astNodes.begin()->first);
+  CHECK_FALSE(primec::verifyHirModule(module, error));
+  CHECK(error.find("two different AST nodes") != std::string::npos);
 }
 
 TEST_SUITE_END();

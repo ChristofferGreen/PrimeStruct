@@ -574,6 +574,7 @@ struct HirAstTransform {
   SymbolId nameId = InvalidSymbolId;
   std::vector<SymbolId> templateArgIds;
   std::vector<SymbolId> argumentIds;
+  bool operator==(const HirAstTransform &) const = default;
 };
 
 struct HirAstNode {
@@ -601,6 +602,7 @@ struct HirAstNode {
   std::vector<SymbolId> argNameIds;
   std::vector<uint64_t> argNodeIds;
   std::vector<uint64_t> bodyArgumentNodeIds;
+  bool operator==(const HirAstNode &) const = default;
 };
 
 // A definition or an execution as written: the same facts, keyed by its own `semanticNodeId`.
@@ -620,6 +622,7 @@ struct HirAstCallable {
   bool hasBodyArguments = false;
   int32_t sourceLine = 0;
   int32_t sourceColumn = 0;
+  bool operator==(const HirAstCallable &) const = default;
 };
 
 struct HirModule {
@@ -662,6 +665,9 @@ struct HirModule {
   // What the AST says about each node, by `semanticNodeId` (see `HirAstNode`).
   std::unordered_map<uint64_t, HirAstNode> astNodes;
   std::unordered_map<uint64_t, HirAstCallable> astCallables;
+  // Node ids that two different AST nodes carried when the facts were published (a copy that is the same node is not
+  // one). The verifier rejects a module that has any: an id must name one node.
+  std::vector<uint64_t> astNodeIdConflicts;
 
   const HirAstNode *astNode(uint64_t semanticNodeId) const noexcept {
     const auto it = astNodes.find(semanticNodeId);

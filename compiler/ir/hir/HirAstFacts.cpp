@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -10,7 +11,8 @@ namespace {
 
 class AstFactsPublisher {
 public:
-  explicit AstFactsPublisher(HirModule &module) : module_(module) {}
+  explicit AstFactsPublisher(HirModule &module) : module_(module) {
+  }
 
   void publishDefinition(const Definition &definition) {
     if (definition.semanticNodeId == 0) {
@@ -33,7 +35,7 @@ public:
     }
     callable.sourceLine = definition.sourceLine;
     callable.sourceColumn = definition.sourceColumn;
-    module_.astCallables.insert_or_assign(definition.semanticNodeId, std::move(callable));
+    place(module_.astCallables, definition.semanticNodeId, std::move(callable));
   }
 
   void publishExecution(const Execution &execution) {
@@ -57,11 +59,22 @@ public:
     callable.hasBodyArguments = execution.hasBodyArguments;
     callable.sourceLine = execution.sourceLine;
     callable.sourceColumn = execution.sourceColumn;
-    module_.astCallables.insert_or_assign(execution.semanticNodeId, std::move(callable));
+    place(module_.astCallables, execution.semanticNodeId, std::move(callable));
   }
 
 private:
-  SymbolId intern(const std::string &text) { return module_.symbols.intern(text); }
+  SymbolId intern(const std::string &text) {
+    return module_.symbols.intern(text);
+  }
+
+  // Keeps `fact` under `id`; a second, different fact for the same id is a conflict the verifier reports.
+  template <typename Fact>
+  void place(std::unordered_map<uint64_t, Fact> &table, uint64_t id, Fact &&fact) {
+    const auto [it, inserted] = table.try_emplace(id, std::move(fact));
+    if (!inserted && !(it->second == fact)) {
+      module_.astNodeIdConflicts.push_back(id);
+    }
+  }
 
   std::vector<SymbolId> symbolsOf(const std::vector<std::string> &texts) {
     std::vector<SymbolId> ids;
@@ -156,7 +169,7 @@ private:
     node.argNameIds = labelsOf(expr.argNames());
     node.argNodeIds = std::move(argIds);
     node.bodyArgumentNodeIds = std::move(bodyIds);
-    module_.astNodes.insert_or_assign(expr.semanticNodeId, std::move(node));
+    place(module_.astNodes, expr.semanticNodeId, std::move(node));
     return expr.semanticNodeId;
   }
 
