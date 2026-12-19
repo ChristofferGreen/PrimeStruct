@@ -181,7 +181,6 @@ of sync with them.
 | TODO-7952 | Let the VM, optexe and arm64 native byte heaps hold a foreign (borrowed) byte region | deferred | ffi-cpp |
 | TODO-7630 | Add opt-in LLVM-IR static effect inference and verification in `primec-bindgen` for source-built C/C++ libs | blocked | ffi-cpp |
 | TODO-7635 | Add inline aligned stack storage (`[struct layout(cpp)]`) for fixed-layout C++ value types on VM and Native | blocked | ffi-cpp |
-| TODO-7961 | Give property-test diagnostics the source span of the test | ready | verify-proptest |
 | TODO-7721 | Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule` | blocked | verify-ssa |
 | TODO-7722 | Add proved runtime check erasure (bounds, divisor, contract checks) on `SsaModule` | deferred | verify-ssa |
 | TODO-7723 | Parse and validate `[prove]`, `[invariant]`, `[decreases]`, `assert`, `[ghost]`, and `assume` transforms | deferred | verify-smt |
@@ -1115,18 +1114,6 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: inline aligned stack storage for `layout(cpp)` value types on VM and Native only.
 
 
-- [~] TODO-7961: Give property-test diagnostics the source span of the test
-  - owner: ai
-  - status: ready
-  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
-  - created_at: 2026-12-19
-  - phase: Formal Verification — Phase 1 (`docs/architecture/FormalVerificationPlan.md`), found in TODO-7720
-  - parallel_track: verify-proptest
-  - scope: `runProperty` in `compiler/driver/src/TestCommand.cpp` builds its `--emit-diagnostics` record with no primary span, so the JSON has `"line":0,"column":0` and an editor cannot jump to the failing test. The test definition has `sourceLine`/`sourceColumn` in the expanded source; `ownDefinitionPaths` already maps them to a file, line and column with `SourceLocationMapper`. Repro: `primec --test --emit-diagnostics` on a failing property prints `"primary_span":{"file":"...","line":0,...}`.
-  - acceptance:
-    - the diagnostic of a failing property has the file, line and column of the `[test]` definition (in the user's file, also for a test in an imported file)
-    - a test in the unit test suite checks the span of a failing property
-  - stop_rule: the span of the property diagnostic only.
 
 - [ ] TODO-7721: Add Tier 1 zero-dependency interval and linear-inequality analysis over `SsaModule`
   - owner: ai

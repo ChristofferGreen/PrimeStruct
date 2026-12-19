@@ -19,6 +19,7 @@
 #include <string>
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <variant>
 #include <vector>
 
@@ -35,6 +36,8 @@ struct OwnDefinitions {
   // The `[test]` definitions and the other functions of the program's own files, each sorted by path.
   std::vector<std::string> tests;
   std::vector<CoverageDefinition> functions;
+  // Where each `[test]` is written, by path, for diagnostics that point at the test.
+  std::map<std::string, DiagnosticSpan> testSpans;
 };
 
 OwnDefinitions ownDefinitionPaths(const CompilePipelineOutput &output) {
@@ -53,6 +56,13 @@ OwnDefinitions ownDefinitionPaths(const CompilePipelineOutput &output) {
     }
     if (semantics::isDeclaredTest(definition)) {
       own.tests.push_back(definition.fullPath);
+      DiagnosticSpan span;
+      span.file = location->file;
+      span.line = location->line;
+      span.column = location->column;
+      span.endLine = location->line;
+      span.endColumn = location->column;
+      own.testSpans[definition.fullPath] = std::move(span);
     } else if (!semantics::isStructLikeDefinition(definition) && definition.templateArgs.empty() &&
                std::none_of(
                    definition.transforms.begin(),
@@ -188,6 +198,7 @@ bool runProperty(const Options &options,
                  const TestExecutor &execute,
                  const Program &program,
                  const Definition &definition,
+                 const DiagnosticSpan *span,
                  std::ostream &report,
                  std::ostream &err) {
   const PropertyReport result = runPropertyTest(options, vmBackend, execute, program, definition);
@@ -218,7 +229,7 @@ bool runProperty(const Options &options,
     }
     notes.push_back("reason: " + result.reason);
     err << encodeDiagnosticsJson({makeDiagnosticRecord(
-               DiagnosticCode::RuntimeError, message, options.inputPath, notes)})
+               DiagnosticCode::RuntimeError, message, options.inputPath, notes, span)})
         << "\n";
   }
   return false;
@@ -260,7 +271,9 @@ int runTestCommand(const Options &options,
     const Definition *definition = findTestDefinition(program, path);
     if (definition != nullptr && !definition->parameters.empty()) {
       // A parameterized test is a property: it runs on many generated inputs.
-      if (!runProperty(options, vmBackend, execute, program, *definition, report, err)) {
+      const auto spanIt = own.testSpans.find(path);
+      const DiagnosticSpan *span = spanIt == own.testSpans.end() ? nullptr : &spanIt->second;
+      if (!runProperty(options, vmBackend, execute, program, *definition, span, report, err)) {
         ++failed;
       }
       report.flush();

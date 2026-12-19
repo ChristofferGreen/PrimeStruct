@@ -93,6 +93,34 @@ TEST_CASE("--emit-diagnostics reports the counterexample as a diagnostic") {
   CHECK(has(result.err, "\"seed: 1\""));
 }
 
+TEST_CASE("the diagnostic of a failing property points at the test") {
+  const std::string path = writeSource("property_span/app.prime", indexOfMax("1"));
+  const RunResult result = runProperty(path, "--emit-diagnostics");
+  CHECK(result.exitCode == 1);
+  CHECK(has(result.err, "\"primary_span\":{\"file\":\"" + path + "\",\"line\":16,\"column\":1,"));
+}
+
+TEST_CASE("the diagnostic of a property in an imported file names that file") {
+  const std::string lib = writeSource("property_span_import/lib/props.prime", R"(import /std/test/*
+
+[test effects(none)]
+prop([i32] a) {
+  check(a < 0)
+}
+)");
+  const std::string app = writeSource("property_span_import/app.prime", R"(import<"lib/props.prime">
+
+[i32 effects(none)]
+main() {
+  return(0)
+}
+)");
+  const std::string root = app.substr(0, app.rfind('/'));
+  const RunResult result = runProperty(app, "--emit-diagnostics --import-path '" + root + "'");
+  CHECK(result.exitCode == 1);
+  CHECK(has(result.err, "\"primary_span\":{\"file\":\"" + lib + "\",\"line\":4,\"column\":1,"));
+}
+
 TEST_CASE("inputs the require of a test excludes are not run") {
   const std::string path = writeSource("property_require/app.prime", R"(import /std/test/*
 

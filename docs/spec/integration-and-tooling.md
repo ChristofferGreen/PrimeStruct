@@ -975,7 +975,8 @@ fail /finds_max: counterexample values = [-1, 0] (seed 1, trial 5, 33 shrinks): 
 
 With `--emit-diagnostics` each failing property is also one `PSC3001` diagnostic on the error stream whose message is
 `property test /finds_max failed for values = [-1, 0]` and whose notes hold the seed, the counterexample, the failing trial,
-the shrink count and the reason. A property is not part of `--emit-coverage` (it runs unoptimized and uncounted). The
+the shrink count and the reason. Its `primary_span` is the position of the test's name in the file that holds it (also an
+imported file). A property is not part of `--emit-coverage` (it runs unoptimized and uncounted). The
 generated entry function takes the type names the parameters spell, so a test in a namespace names its types the way the
 namespace sees them.
 
