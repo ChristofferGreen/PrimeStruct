@@ -770,9 +770,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: backend cutover to `SsaModule` and deletion of `IrVirtualRegister` only.
   - notes: split 2026-12-12 into TODO-7386 (the unused `IrVirtualRegister` layers are deleted), TODO-7387 (VM), TODO-7388 (Wasm), TODO-7389 (`optcpp`), TODO-7390 (ARM64 regalloc), TODO-7391 (x86_64 regalloc), TODO-7392 (`IrVirtualRegisterLowering` deleted) and TODO-7393 (wrap opcodes). This leaf finishes when they do.
 
-- [ ] TODO-7388: Wasm emits from an `SsaModule`
+- [~] TODO-7388: Wasm emits from an `SsaModule`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-12
   - phase: Gemini independent audit — typed SSA IR (2026-12-06)
   - parallel_track: ssa-backends
