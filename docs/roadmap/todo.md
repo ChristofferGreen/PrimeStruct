@@ -1089,9 +1089,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
   - stop_rule: the reference program and the guard script; not the app's own startup work.
 
 
-- [ ] TODO-7963: Make the HTTP idle-connection loopback test independent of when its two silent clients connect
+- [~] TODO-7963: Make the HTTP idle-connection loopback test independent of when its two silent clients connect
   - owner: ai
   - status: ready
+  - claimed_by: lang-b, 2026-12-19
   - created_at: 2026-12-19
   - phase: HTTP server tests (`tests/unit/backend_host/test_http.cpp`), found in the TODO-7891 gate
   - parallel_track: ffi-cpp
