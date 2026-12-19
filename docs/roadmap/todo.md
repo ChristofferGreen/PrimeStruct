@@ -729,9 +729,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - `./scripts/compile.sh --release` green
   - stop_rule: the listed directories only.
 
-- [ ] TODO-7966: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/`
+- [~] TODO-7966: Drop the AST fallbacks behind the suppression regions in `compiler/ir/lowerer/statements/`
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-19
   - phase: Gemini independent audit, typed HIR boundary, child of TODO-7357
   - parallel_track: gemini-audit
