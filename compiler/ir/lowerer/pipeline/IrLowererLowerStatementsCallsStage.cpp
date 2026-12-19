@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "pipeline/IrLowererLowerStatementsCallsStage.h"
 #include "structs/IrLowererCLayoutStruct.h"
@@ -43,7 +44,7 @@ namespace {
 // isVectorCapacityCall) per body, since those close over hasEntryArgs/
 // entryArgsName by value at construction time, not by reference.
 struct CallableBodyToLower {
-  const Definition *def = nullptr;
+  HirDefinitionPtr def = nullptr;
   bool returnsVoid = false;
   bool hasResultInfo = false;
   const ResultReturnInfo *resultInfo = nullptr;
@@ -185,7 +186,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
         errorOut = "internal error: missing definition for real-call target " + path;
         return false;
       }
-      const Definition &def = *defIt->second;
+      const HirDefinitionView &def = *defIt->second;
 
       ReturnInfo returnInfo;
       if (!input.getReturnInfo(path, returnInfo)) {
@@ -287,7 +288,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           }
           parameterLocals.push_back(thisIt->second.index);
         }
-        for (const Expr &param : def.parameters) {
+        for (const HirExprView param : def.parameters) {
           const auto localIt = input.locals->find(param.name());
           if (localIt == input.locals->end()) {
             errorOut =
@@ -340,7 +341,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       } else {
         // The scalar ABI: the eligibility scan already verified every parameter is a scalar - re-derive it here and
         // fail loudly on a mismatch instead of silently miscompiling.
-        for (const Expr &param : def.parameters) {
+        for (const HirExprView param : def.parameters) {
           const std::string typeName = extractParameterTypeNameStatic(param);
           if (typeName.empty() || !isSupportedScalarTypeName(typeName)) {
             errorOut = "internal error: real-call eligibility mismatch on parameter type for " +
@@ -360,7 +361,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
             return false;
           }
         } else {
-          for (const Expr &param : def.parameters) {
+          for (const HirExprView param : def.parameters) {
             const std::string typeName = extractParameterTypeNameStatic(param);
             LocalInfo info;
             info.index = (*input.nextLocal)++;
@@ -412,10 +413,11 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
             recordParameterDebugSlot(*input.function, "this", nullptr, thisIt->second);
           }
         }
-        for (const Expr &param : def.parameters) {
+        for (const HirExprView param : def.parameters) {
           if (const auto localIt = input.locals->find(param.name());
               localIt != input.locals->end()) {
-            recordParameterDebugSlot(*input.function, param.name(), &param, localIt->second);
+            recordParameterDebugSlot(
+                *input.function, param.name(), HirExprPtr(param), localIt->second);
           }
         }
       }
@@ -492,7 +494,7 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
       const ResultReturnInfo bodyResultInfo{true, returnInfo.resultHasValue};
       const bool bodyEmitted = runLowerStatementsEntryExecutionStep(
           {
-              .entryDef = &def,
+              .entryDef = HirDefinitionPtr(def),
               .returnsVoid = returnInfo.returnsVoid,
               .sawReturn = input.sawReturn,
               .onErrorByDef = input.onErrorByDef,

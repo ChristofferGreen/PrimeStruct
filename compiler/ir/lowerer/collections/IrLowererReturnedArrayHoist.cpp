@@ -1,4 +1,5 @@
 #include "collections/IrLowererReturnedArrayHoist.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -13,13 +14,12 @@ namespace primec::ir_lowerer {
 namespace {
 
 // The definition `arg` calls when it returns an array that can own a heap buffer, else null.
-const Definition *returnedArrayCallee(const ReturnedArrayHoistInput &input,
-                                      const HirExprView &arg) {
+HirDefinitionPtr returnedArrayCallee(const ReturnedArrayHoistInput &input, const HirExprView &arg) {
   if (arg.kind() != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.isFieldAccess ||
       arg.isBraceConstructor) {
     return nullptr;
   }
-  const Definition *callee = input.resolveDefinitionCall(arg);
+  HirDefinitionPtr callee = input.resolveDefinitionCall(arg);
   if (callee == nullptr || !definitionResultIsArray(*callee,
                                                     input.resolveDefinitionCall,
                                                     input.setupStage.returnedArrayResult)) {
@@ -34,8 +34,8 @@ const Definition *returnedArrayCallee(const ReturnedArrayHoistInput &input,
 
 // The `array<T>` type `callee` declares for its result when `T` is a struct, which the hidden binding takes so its
 // elements are sized like a declared local's; nothing for a scalar element or an inferred result.
-std::optional<Transform> declaredStructArrayType(const Definition &callee) {
-  for (const Transform &transform : callee.transforms) {
+std::optional<Transform> declaredStructArrayType(const HirDefinitionView &callee) {
+  for (const HirExprTransformView transform : callee.transforms) {
     std::string elementType;
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
       std::string base;
@@ -61,7 +61,7 @@ std::optional<Transform> declaredStructArrayType(const Definition &callee) {
   return std::nullopt;
 }
 
-Expr makeHiddenBinding(const HirExprView &arg, int32_t id, const Definition &callee) {
+Expr makeHiddenBinding(const HirExprView &arg, int32_t id, const HirDefinitionView &callee) {
   Expr hiddenBinding;
   hiddenBinding.setKind(Expr::Kind::Call);
   hiddenBinding.isBinding = true;
@@ -83,7 +83,7 @@ Expr makeHiddenBinding(const HirExprView &arg, int32_t id, const Definition &cal
 bool bindHiddenReturnedArray(const ReturnedArrayHoistInput &input,
                              LocalMap &locals,
                              const HirExprView &arg,
-                             const Definition &callee,
+                             const HirDefinitionView &callee,
                              std::string &hiddenNameOut) {
   LowerSetupStageState &setupStage = input.setupStage;
   auto &fileScopeStack = setupStage.fileScopeStack;
@@ -111,7 +111,7 @@ bool bindDiscardedReturnedArray(const ReturnedArrayHoistInput &input,
   if (input.setupStage.fileScopeStack.empty() || input.setupStage.statementNesting <= 0) {
     return false;
   }
-  const Definition *callee = returnedArrayCallee(input, stmt);
+  HirDefinitionPtr callee = returnedArrayCallee(input, stmt);
   if (callee == nullptr) {
     return false;
   }
@@ -159,7 +159,7 @@ bool hoistReturnedArrayArguments(const ReturnedArrayHoistInput &input,
   result.locals = locals;
   for (size_t i = 0; i < expr.args().size(); ++i) {
     const HirExprView arg = expr.args()[i];
-    const Definition *argCallee = returnedArrayCallee(input, arg);
+    HirDefinitionPtr argCallee = returnedArrayCallee(input, arg);
     if (argCallee == nullptr) {
       continue;
     }

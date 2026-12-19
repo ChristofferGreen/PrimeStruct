@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementTemporaryReads.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <string>
@@ -140,7 +141,7 @@ void declareHiddenVectorType(const StatementTemporaryServices &s,
     if (handleIt != localsIn.end() && !handleIt->second.taskResultVectorElementText.empty()) {
       vectorType.templateArgs.push_back(handleIt->second.taskResultVectorElementText);
     }
-  } else if (const Definition *maker = makeCallOrMethodResolver(
+  } else if (HirDefinitionPtr maker = makeCallOrMethodResolver(
                  s.resolveDefinitionCall, s.resolveMethodCallDefinition, localsIn)(receiver);
              maker != nullptr) {
     hiddenBinding.setNamespacePrefix(maker->namespacePrefix);
@@ -197,8 +198,8 @@ RuleResult tryEmitFreshVectorRead(const StatementTemporaryServices &s,
                                   &s.setupStage.inferredVectorResults)))) {
     return std::nullopt;
   }
-  const Definition *reader = read->isMethodCall ? s.resolveMethodCallDefinition(*read, localsIn)
-                                                : s.resolveDefinitionCall(*read);
+  HirDefinitionPtr reader = read->isMethodCall ? s.resolveMethodCallDefinition(*read, localsIn)
+                                               : s.resolveDefinitionCall(*read);
   const auto resultKind = countRead ? LocalInfo::ValueKind::Int32 : s.inferExprKind(expr, localsIn);
   const bool scalarResult = resultKind != LocalInfo::ValueKind::Unknown &&
                             resultKind != LocalInfo::ValueKind::String &&

@@ -304,7 +304,7 @@ TEST_CASE("ir lowerer statement call helper emits dispatch statements") {
             stmt,
             {},
             [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-            [&](const std::string &path) -> const primec::Definition * {
+            [&](const std::string &path) -> primec::ir_lowerer::HirDefinitionPtr {
               return path == "/main/Kernel" ? &kernelDef : nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
@@ -320,7 +320,7 @@ TEST_CASE("ir lowerer statement call helper emits dispatch statements") {
             },
             [&]() { return nextLocal++; },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &callLocals,
                 bool expectValue) {
               ++inlineCallCount;
@@ -437,7 +437,7 @@ TEST_CASE("ir lowerer dispatch dimensions use semantic facts before expression i
         stmt,
         {},
         [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-        [&](const std::string &path) -> const primec::Definition * {
+        [&](const std::string &path) -> primec::ir_lowerer::HirDefinitionPtr {
           return path == "/main/Kernel" ? &kernelDef : nullptr;
         },
         [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
@@ -449,7 +449,7 @@ TEST_CASE("ir lowerer dispatch dimensions use semantic facts before expression i
         },
         [&]() { return nextLocal++; },
         [](const primec::ir_lowerer::HirExprView &,
-           const primec::Definition &,
+           const primec::ir_lowerer::HirDefinitionView &,
            const primec::ir_lowerer::LocalMap &,
            bool) { return true; },
         instructions,
@@ -511,7 +511,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             stmt,
             {},
             [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-            [&](const std::string &) -> const primec::Definition * { return &kernelDef; },
+            [&](const std::string &) -> primec::ir_lowerer::HirDefinitionPtr { return &kernelDef; },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
@@ -520,7 +520,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             },
             []() { return 0; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -537,7 +537,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             stmt,
             {},
             [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-            [&](const std::string &) -> const primec::Definition * { return &kernelDef; },
+            [&](const std::string &) -> primec::ir_lowerer::HirDefinitionPtr { return &kernelDef; },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
@@ -546,7 +546,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             },
             []() { return 0; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -561,7 +561,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             [](const primec::ir_lowerer::HirExprView &) {
               return std::string("/main/MissingKernel");
             },
-            [](const std::string &) -> const primec::Definition * { return nullptr; },
+            [](const std::string &) -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
@@ -570,7 +570,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             },
             []() { return 0; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -582,7 +582,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             stmt,
             {},
             [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-            [&](const std::string &) -> const primec::Definition * { return &kernelDef; },
+            [&](const std::string &) -> primec::ir_lowerer::HirDefinitionPtr { return &kernelDef; },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
@@ -591,7 +591,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             },
             []() { return 0; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -604,7 +604,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             stmt,
             {},
             [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-            [&](const std::string &) -> const primec::Definition * { return &kernelDef; },
+            [&](const std::string &) -> primec::ir_lowerer::HirDefinitionPtr { return &kernelDef; },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Float32;
             },
@@ -613,7 +613,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             },
             []() { return 0; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -626,7 +626,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             stmt,
             {},
             [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-            [&](const std::string &) -> const primec::Definition * { return &kernelDef; },
+            [&](const std::string &) -> primec::ir_lowerer::HirDefinitionPtr { return &kernelDef; },
             [&](const primec::ir_lowerer::HirExprView &expr, const primec::ir_lowerer::LocalMap &) {
               if (expr.sameNode(stmt.mutableArgs()[1]) || expr.sameNode(stmt.mutableArgs()[2]) ||
                   expr.sameNode(stmt.mutableArgs()[3])) {
@@ -639,7 +639,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             },
             []() { return 0; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -654,7 +654,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             otherStmt,
             {},
             [](const primec::ir_lowerer::HirExprView &) { return std::string("/main/Kernel"); },
-            [&](const std::string &) -> const primec::Definition * { return &kernelDef; },
+            [&](const std::string &) -> primec::ir_lowerer::HirDefinitionPtr { return &kernelDef; },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
               return ValueKind::Int32;
             },
@@ -663,7 +663,7 @@ TEST_CASE("ir lowerer statement call helper validates dispatch diagnostics") {
             },
             []() { return 0; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -785,9 +785,10 @@ TEST_CASE("ir lowerer map insert rewrite uses semantic receiver facts before sta
         [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
           return true;
         },
-        [](const primec::ir_lowerer::HirExprView &,
-           const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; },
-        [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+        [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
+            -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+        [&](const primec::ir_lowerer::HirExprView &callExpr)
+            -> primec::ir_lowerer::HirDefinitionPtr {
           return callExpr.name() == "/std/collections/map/insert" ? &mapInsertDef : nullptr;
         },
         [](const std::string &path, primec::ir_lowerer::ReturnInfo &info) {
@@ -798,7 +799,7 @@ TEST_CASE("ir lowerer map insert rewrite uses semantic receiver facts before sta
           return false;
         },
         [&](const primec::ir_lowerer::HirExprView &callExpr,
-            const primec::Definition &callee,
+            const primec::ir_lowerer::HirDefinitionView &callee,
             const primec::ir_lowerer::LocalMap &,
             bool expectValue) {
           ++inlineCalls;
@@ -982,10 +983,10 @@ TEST_CASE("ir lowerer vector mutator rewrite uses semantic receiver facts before
           return true;
         },
         [&](const primec::ir_lowerer::HirExprView &callExpr,
-            const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+            const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
           return callExpr.isMethodCall && callExpr.name() == "push" ? &fallbackPushDef : nullptr;
         },
-        [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+        [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
           return nullptr;
         },
         [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
@@ -993,7 +994,7 @@ TEST_CASE("ir lowerer vector mutator rewrite uses semantic receiver facts before
           return true;
         },
         [&](const primec::ir_lowerer::HirExprView &callExpr,
-            const primec::Definition &callee,
+            const primec::ir_lowerer::HirDefinitionView &callee,
             const primec::ir_lowerer::LocalMap &,
             bool expectValue) {
           ++inlineCalls;
@@ -1201,11 +1202,11 @@ TEST_CASE("ir lowerer experimental vector setters defer to method definitions") 
           return true;
         },
         [&](const primec::ir_lowerer::HirExprView &callExpr,
-            const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+            const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
           return callExpr.isMethodCall && callExpr.name() == "set_field_count" ? &fallbackSetterDef
                                                                                : nullptr;
         },
-        [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+        [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
           return nullptr;
         },
         [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
@@ -1213,7 +1214,7 @@ TEST_CASE("ir lowerer experimental vector setters defer to method definitions") 
           return true;
         },
         [&](const primec::ir_lowerer::HirExprView &callExpr,
-            const primec::Definition &callee,
+            const primec::ir_lowerer::HirDefinitionView &callee,
             const primec::ir_lowerer::LocalMap &,
             bool expectValue) {
           ++inlineCalls;
@@ -1398,11 +1399,11 @@ TEST_CASE("ir lowerer SoA helper dispatch uses semantic receiver facts before st
           return true;
         },
         [&](const primec::ir_lowerer::HirExprView &callExpr,
-            const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+            const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
           forwardedWasMethod = callExpr.isMethodCall;
           return callExpr.isMethodCall && callExpr.name() == "count" ? &countDef : nullptr;
         },
-        [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+        [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
           return nullptr;
         },
         [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
@@ -1410,7 +1411,7 @@ TEST_CASE("ir lowerer SoA helper dispatch uses semantic receiver facts before st
           return true;
         },
         [&](const primec::ir_lowerer::HirExprView &callExpr,
-            const primec::Definition &callee,
+            const primec::ir_lowerer::HirDefinitionView &callee,
             const primec::ir_lowerer::LocalMap &,
             bool expectValue) {
           ++inlineCalls;

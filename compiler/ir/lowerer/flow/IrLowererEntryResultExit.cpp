@@ -1,4 +1,5 @@
 #include "flow/IrLowererEntryResultExit.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -31,7 +32,7 @@ struct EntryResultShape {
   bool okPayloadIsInteger = false;
 };
 
-const SumVariant *findVariant(const Definition &sumDef, std::string_view name) {
+const SumVariant *findVariant(const HirDefinitionView &sumDef, std::string_view name) {
   for (const auto &variant : sumDef.sumVariants) {
     if (variant.name == name) {
       return &variant;
@@ -46,8 +47,8 @@ bool isIntegerPayloadType(const std::string &typeName) {
 }
 
 std::optional<EntryResultShape>
-classifyEntryResult(const Definition &entryDef,
-                    const std::unordered_map<std::string, const Definition *> &defMap) {
+classifyEntryResult(const HirDefinitionView &entryDef,
+                    const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   for (const auto &transform : entryDef.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
@@ -263,8 +264,8 @@ uint64_t firstFreeLocal(const IrFunction &function) {
 
 } // namespace
 
-void applyEntryResultExitCode(const Definition &entryDef,
-                              const std::unordered_map<std::string, const Definition *> &defMap,
+void applyEntryResultExitCode(const HirDefinitionView &entryDef,
+                              const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                               IrFunction &entryFunction) {
   const std::optional<EntryResultShape> shape = classifyEntryResult(entryDef, defMap);
   if (!shape.has_value()) {
@@ -302,8 +303,8 @@ void applyEntryResultExitCode(const Definition &entryDef,
 }
 
 void applyEntryResultExitCodeStructured(
-    const Definition &entryDef,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const HirDefinitionView &entryDef,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     IrFunction &entryFunction) {
   const std::optional<EntryResultShape> shape = classifyEntryResult(entryDef, defMap);
   if (!shape.has_value() || shape->form == EntryResultForm::StdlibSum) {

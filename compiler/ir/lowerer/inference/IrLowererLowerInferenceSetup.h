@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
@@ -47,16 +48,16 @@ struct LowerInferenceSetupBootstrapState {
   std::function<bool(const HirExprView &, const LocalMap &, LocalInfo::ValueKind &)>
       inferCallExprPointerFallbackKind;
 
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   ExprLocalsValueKindFn inferPointerTargetKind;
   // Internal storage for inference-time errors referenced by nested setup callbacks
   std::string inferenceError;
 };
 
 struct LowerInferenceSetupBootstrapInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
   const std::unordered_map<std::string, std::string> *importAliases = nullptr;
   const std::unordered_set<std::string> *structNames = nullptr;
 
@@ -68,7 +69,7 @@ struct LowerInferenceSetupBootstrapInput {
 };
 
 struct LowerInferenceArrayKindSetupInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
 
   ExprStringFn resolveExprPath = {};
   ResolveStructArrayTypeInfoFn resolveStructArrayInfoFromPath = {};
@@ -88,14 +89,14 @@ struct LowerInferenceExprKindCallBaseSetupInput {
       resolveUninitializedStorage = {};
 };
 struct LowerInferenceExprKindCallReturnSetupInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
 
   ExprStringFn resolveExprPath = {};
   ExprLocalsPredicateFn isArrayCountCall = {};
   ExprLocalsPredicateFn isStringCountCall = {};
 };
 struct LowerInferenceExprKindDispatchSetupInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
   ExprStringFn resolveExprPath = {};
   std::string *error = nullptr;
 };
@@ -117,13 +118,13 @@ struct LowerInferenceReturnInfoSetupInput {
   ExpandMatchToIfFn lowerMatchToIf = {};
 };
 struct LowerInferenceGetReturnInfoStepInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
   std::unordered_map<std::string, ReturnInfo> *returnInfoCache = nullptr;
   std::unordered_set<std::string> *returnInferenceStack = nullptr;
   const LowerInferenceReturnInfoSetupInput *returnInfoSetupInput = nullptr;
 };
 struct LowerInferenceGetReturnInfoCallbackSetupInput {
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
   std::unordered_map<std::string, ReturnInfo> *returnInfoCache = nullptr;
   std::unordered_set<std::string> *returnInferenceStack = nullptr;
   const LowerInferenceReturnInfoSetupInput *returnInfoSetupInput = nullptr;
@@ -131,7 +132,7 @@ struct LowerInferenceGetReturnInfoCallbackSetupInput {
 };
 struct LowerInferenceGetReturnInfoSetupInput {
   const Program *program = nullptr;
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
   std::unordered_map<std::string, ReturnInfo> *returnInfoCache = nullptr;
   std::unordered_set<std::string> *returnInferenceStack = nullptr;
   ResolveStructTypeNameForReturnFn resolveStructTypeName = {};
@@ -152,7 +153,7 @@ struct LowerInferenceGetReturnInfoSetupInput {
 };
 struct LowerInferenceSetupInput {
   const Program *program = nullptr;
-  const std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
   const std::unordered_map<std::string, std::string> *importAliases = nullptr;
   const std::unordered_set<std::string> *structNames = nullptr;
 
@@ -208,7 +209,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
                                             LowerInferenceSetupBootstrapState &stateInOut,
                                             std::string &errorOut);
 bool runLowerInferenceReturnInfoSetup(const LowerInferenceReturnInfoSetupInput &input,
-                                      const Definition &definition,
+                                      const HirDefinitionView &definition,
                                       ReturnInfo &infoInOut,
                                       std::string &errorOut);
 bool runLowerInferenceGetReturnInfoStep(const LowerInferenceGetReturnInfoStepInput &input,

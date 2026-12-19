@@ -1,4 +1,5 @@
 #include "bindings/IrLowererStorageResolution.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
@@ -60,8 +61,8 @@ bool isIndexedArgsPackAccessCall(const HirExprView &expr) {
 
 } // namespace
 
-const Definition *resolveUninitializedReceiverHelperDefinition(
-    const HirExprView &expr, const std::unordered_map<std::string, const Definition *> &defMap) {
+HirDefinitionPtr resolveUninitializedReceiverHelperDefinition(
+    const HirExprView &expr, const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name().empty()) {
     return nullptr;
   }
@@ -91,7 +92,7 @@ const Definition *resolveUninitializedReceiverHelperDefinition(
 bool resolveUninitializedFieldReceiverInfo(
     const HirExprView &receiverExpr,
     const LocalMap &localsIn,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const LocalInfo *&receiverOut,
     std::string &structPathOut) {
   receiverOut = nullptr;
@@ -118,7 +119,7 @@ bool resolveUninitializedFieldReceiverInfo(
         receiverExpr.args().front(), localsIn, defMap, receiverOut, structPathOut);
   }
 
-  const Definition *helperDef = resolveUninitializedReceiverHelperDefinition(receiverExpr, defMap);
+  HirDefinitionPtr helperDef = resolveUninitializedReceiverHelperDefinition(receiverExpr, defMap);
   if (helperDef == nullptr) {
     return false;
   }
@@ -126,11 +127,11 @@ bool resolveUninitializedFieldReceiverInfo(
   HirExprPtr returnedValueExpr = nullptr;
   for (const auto &stmt : helperDef->statements) {
     if (isReturnCall(stmt) && stmt.args().size() == 1) {
-      returnedValueExpr = &stmt.args().front();
+      returnedValueExpr = HirExprPtr(stmt.args().front());
     }
   }
   if (helperDef->returnExpr.has_value()) {
-    returnedValueExpr = &*helperDef->returnExpr;
+    returnedValueExpr = helperDef->returnExpr;
   }
   if (returnedValueExpr == nullptr || returnedValueExpr->kind() != Expr::Kind::Name) {
     return false;
@@ -171,7 +172,7 @@ bool resolveUninitializedFieldStorageCandidateWithDefinitions(
     const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const LocalInfo *&receiverOut,
     std::string &structPathOut,
     std::string &typeTemplateArgOut) {
@@ -197,7 +198,7 @@ bool resolveUninitializedFieldStorageTypeInfoWithDefinitions(
     const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
     const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
     UninitializedFieldStorageTypeInfo &out,
@@ -234,7 +235,7 @@ bool resolveUninitializedFieldStorageAccessWithDefinitions(
     const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
     const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
@@ -282,7 +283,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
     const HirExprView &storage,
     const LocalMap &localsIn,
     const FindUninitializedFieldTemplateArgFn &findFieldTemplateArg,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
     const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
@@ -366,7 +367,7 @@ bool resolveUninitializedStorageAccessWithDefinitions(
         }
       }
 
-      const Definition *helperDef = resolveUninitializedReceiverHelperDefinition(candidate, defMap);
+      HirDefinitionPtr helperDef = resolveUninitializedReceiverHelperDefinition(candidate, defMap);
       if (helperDef == nullptr) {
         return true;
       }
@@ -459,7 +460,7 @@ bool resolveUninitializedStorageAccessWithFieldBindingsAndDefinitions(
     const HirExprView &storage,
     const LocalMap &localsIn,
     const CollectUninitializedFieldBindingsFn &collectFieldBindings,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveDefinitionNamespacePrefixFn &resolveDefinitionNamespacePrefix,
     const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
@@ -490,7 +491,7 @@ bool resolveUninitializedStorageAccessFromDefinitions(
     const HirExprView &storage,
     const LocalMap &localsIn,
     const CollectUninitializedFieldBindingsFn &collectFieldBindings,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
     UninitializedStorageAccessInfo &out,
@@ -515,7 +516,7 @@ bool resolveUninitializedStorageAccessFromDefinitionFieldIndex(
     const HirExprView &storage,
     const LocalMap &localsIn,
     const UninitializedFieldBindingIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
     UninitializedStorageAccessInfo &out,
@@ -538,7 +539,7 @@ bool resolveUninitializedStorageAccessFromDefinitionFieldIndex(
 ResolveUninitializedStorageAccessFromFieldIndexFn
 makeResolveUninitializedStorageAccessFromDefinitionFieldIndex(
     const UninitializedFieldBindingIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveUninitializedFieldTypeInfoFn &resolveUninitializedTypeInfo,
     const ResolveStructFieldSlotFn &resolveStructFieldSlot,
     std::string &error) {

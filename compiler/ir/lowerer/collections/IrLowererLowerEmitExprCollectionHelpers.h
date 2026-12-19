@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -17,7 +18,7 @@
 namespace primec::ir_lowerer {
 
 std::optional<bool> tryLowerEmitExprCollectionHelpers(
-    std::unordered_map<std::string, const Definition *> &defMap,
+    std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     IrFunction &function,
     int32_t &nextLocal,
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,

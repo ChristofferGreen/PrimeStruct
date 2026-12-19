@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineCallContextHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <string_view>
 
@@ -67,10 +68,10 @@ bool isGeneratedStdlibVectorImplementationHelperPath(std::string_view path) {
 } // namespace
 
 bool prepareInlineDefinitionCallContext(
-    const Definition &callee,
+    const HirDefinitionView &callee,
     bool requireValue,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Definition &)> &isStructDefinition,
+    const std::function<bool(const HirDefinitionView &)> &isStructDefinition,
     std::unordered_set<std::string> &inlineStack,
     const OnErrorByDefinition &onErrorByDef,
     InlineDefinitionCallContextSetup &out,

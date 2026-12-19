@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineReport.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 namespace primec::ir_lowerer {
 
@@ -16,7 +17,7 @@ std::vector<IrInlineReportEntry> buildInlineReport(const InlineReportInput &inpu
     entry.instructionsAdded = totals.added;
     entry.instructionsWithCallees = totals.withCallees;
     const auto definitionIt = input.definitionsByPath->find(path);
-    const Definition *definition =
+    HirDefinitionPtr definition =
         definitionIt == input.definitionsByPath->end() ? nullptr : definitionIt->second;
     const bool reserved = input.realCallReservationIndex != nullptr &&
                           input.realCallReservationIndex->count(path) != 0;

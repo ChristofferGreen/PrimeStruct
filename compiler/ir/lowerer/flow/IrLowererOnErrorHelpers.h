@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -51,18 +52,19 @@ bool buildOnErrorByDefinitionFromCallResolutionAdapters(
     OnErrorByDefinition &out,
     std::string &error);
 bool buildEntryCallOnErrorSetup(const Program &program,
-                                const Definition &entryDef,
+                                const HirDefinitionView &entryDef,
                                 bool definitionReturnsVoid,
-                                const std::unordered_map<std::string, const Definition *> &defMap,
+                                const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                                 const std::unordered_map<std::string, std::string> &importAliases,
                                 EntryCallOnErrorSetup &out,
                                 std::string &error);
-bool buildEntryCountCallOnErrorSetup(const Program &program,
-                                     const Definition &entryDef,
-                                     bool definitionReturnsVoid,
-                                     const std::unordered_map<std::string, const Definition *> &defMap,
-                                     const std::unordered_map<std::string, std::string> &importAliases,
-                                     EntryCountCallOnErrorSetup &out,
-                                     std::string &error);
+bool buildEntryCountCallOnErrorSetup(
+    const Program &program,
+    const HirDefinitionView &entryDef,
+    bool definitionReturnsVoid,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::unordered_map<std::string, std::string> &importAliases,
+    EntryCountCallOnErrorSetup &out,
+    std::string &error);
 
 } // namespace primec::ir_lowerer

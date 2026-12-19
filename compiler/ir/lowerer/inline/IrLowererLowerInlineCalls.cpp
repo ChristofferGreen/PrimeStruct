@@ -1,4 +1,5 @@
 #include "inline/IrLowererLowerInlineCalls.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inline/IrLowererInlineBuiltinHelperCalls.h"
 #include "inline/IrLowererInlineCallContext.h"
@@ -52,7 +53,7 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
                                   DiagnosticSinkReport *diagnosticInfo,
                                   OnErrorByDefinition *onErrorByDefPtr,
                                   const HirExprView &callExpr,
-                                  const Definition &callee,
+                                  const HirDefinitionView &callee,
                                   const LocalMap &callerLocals,
                                   bool requireValue,
                                   std::string &error) {
@@ -76,7 +77,7 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
   if (isHostDefinition(callee)) {
     return emitInlineHostCall(callContext);
   }
-  if (semantics::isExternDefinition(callee)) {
+  if (semantics::isExternDefinition(callee.toDefinition())) {
     return emitInlineForeignCall(callContext);
   }
   std::optional<uint64_t> addressAbiCallImm;

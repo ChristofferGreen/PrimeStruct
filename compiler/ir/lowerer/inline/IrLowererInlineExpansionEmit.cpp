@@ -174,7 +174,7 @@ bool InlineExpansion::emitCalleeBody() {
   InlineContext *prevContext = activeInlineContext;
   if (!ir_lowerer::runLowerInlineCallActiveContextStep(
           {
-              .callee = &callee,
+              .callee = HirDefinitionPtr(callee),
               .structDefinition = structDef,
               .definitionReturnsVoid = context.returnsVoid,
               .activateInlineContext =

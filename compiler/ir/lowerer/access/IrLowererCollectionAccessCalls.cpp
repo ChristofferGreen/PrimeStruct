@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCollectionAccessCalls.h"
 
@@ -65,7 +66,7 @@ private:
   const HirExprView expr;
   const LocalMap &localsIn;
   StatementsExprContext &statementsExprHelpers;
-  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       &emitInlineDefinitionCall;
   const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
   const std::function<std::string(const HirExprView &)> &resolveExprPath;
@@ -78,9 +79,9 @@ private:
   const std::function<void()> &emitMapKeyNotFound;
   const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       &resolveStringTableTarget;
-  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinition;
-  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall;
+  const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall;
 
   bool unsupportedCall() {
     error = "native backend only supports "
@@ -124,7 +125,7 @@ private:
           statementsExprHelpers.isCollectionVectorRecordTypePath(structPath);
       if (!isDirectVectorConstructor &&
           (expr.args().front().kind() == Expr::Kind::Call || isSemanticVectorTarget)) {
-        if (const Definition *directVectorMetadataCallee =
+        if (HirDefinitionPtr directVectorMetadataCallee =
                 statementsExprHelpers.resolveDirectHelperDefinition(expr);
             directVectorMetadataCallee != nullptr &&
             !directVectorMetadataCallee->parameters.empty()) {
@@ -161,8 +162,7 @@ private:
           (primec::collection_helpers::isInsertHelperName(resolvedKeyValueInsertHelperName))) ||
          exprPath.rfind(collection_paths::memberPath(collection_paths::kMapFolder, "insert"), 0) ==
              0)) {
-      if (const Definition *directCallee =
-              statementsExprHelpers.resolveDirectHelperDefinition(expr);
+      if (HirDefinitionPtr directCallee = statementsExprHelpers.resolveDirectHelperDefinition(expr);
           directCallee != nullptr) {
         if (!emitInlineDefinitionCall(expr, *directCallee, localsIn, true)) {
           return false;
@@ -183,7 +183,7 @@ private:
             (vectorAccessName = expr.name(), true))) &&
           (vectorAccessName == "at" || vectorAccessName == "at_unsafe")) {
         std::string borrowedAccessName;
-        if (const Definition *directVectorAccessCallee =
+        if (HirDefinitionPtr directVectorAccessCallee =
                 statementsExprHelpers.resolveDirectHelperDefinition(expr);
             directVectorAccessCallee != nullptr &&
             !ir_lowerer::borrowedVectorElementAccessName(directVectorAccessCallee->fullPath,
@@ -297,7 +297,7 @@ private:
         // body, corrupting the IR for any subsequent struct handling. Mirrors the same guard already applied to
         // the method-call form immediately above.
         std::string borrowedAccessName;
-        if (const Definition *directVectorAccessCallee =
+        if (HirDefinitionPtr directVectorAccessCallee =
                 statementsExprHelpers.resolveDirectHelperDefinition(expr);
             directVectorAccessCallee != nullptr &&
             !ir_lowerer::borrowedVectorElementAccessName(directVectorAccessCallee->fullPath,
@@ -445,7 +445,7 @@ private:
           return true;
         }
         const std::string priorError = error;
-        if (const Definition *directCallee =
+        if (HirDefinitionPtr directCallee =
                 statementsExprHelpers.resolveDirectHelperDefinition(accessExpr);
             directCallee != nullptr && !isCanonicalBareKeyValueAccess) {
           error = priorError;
@@ -461,10 +461,10 @@ private:
         methodExpr.mutableNamespacePrefix().clear();
         methodExpr.isMethodCall = true;
         methodExpr.markRewritten();
-        auto emitAccessMethodCall = [&](const Definition &methodCallee) -> bool {
+        auto emitAccessMethodCall = [&](const HirDefinitionView &methodCallee) -> bool {
           if (!receiverStructPath.empty() &&
               methodCallee.parameters.size() + 1 == methodExpr.args().size()) {
-            Definition calleeWithThis = methodCallee;
+            Definition calleeWithThis = methodCallee.toDefinition();
             calleeWithThis.isNested = false;
             calleeWithThis.parameters.insert(
                 calleeWithThis.parameters.begin(),
@@ -474,10 +474,9 @@ private:
           }
           return emitInlineDefinitionCall(methodExpr, methodCallee, localsIn, true);
         };
-        if (const Definition *methodCallee =
-                callsProgramFunctionInHir(accessExpr)
-                    ? nullptr
-                    : resolveMethodCallDefinition(methodExpr, localsIn);
+        if (HirDefinitionPtr methodCallee = callsProgramFunctionInHir(accessExpr)
+                                                ? nullptr
+                                                : resolveMethodCallDefinition(methodExpr, localsIn);
             methodCallee != nullptr) {
           error = priorError;
           return emitAccessMethodCall(*methodCallee);
@@ -486,7 +485,7 @@ private:
           Expr methodLookup;
           methodLookup.setKind(Expr::Kind::Call);
           methodLookup.setName(receiverStructPath + "/" + methodExpr.name());
-          if (const Definition *methodCallee = resolveDefinitionCall(methodLookup);
+          if (HirDefinitionPtr methodCallee = resolveDefinitionCall(methodLookup);
               methodCallee != nullptr) {
             error = priorError;
             return emitAccessMethodCall(*methodCallee);
@@ -510,7 +509,7 @@ private:
             (vectorMetadataHelperName = "count", true)) ||
            (vectorMetadataPath == primec::collection_helpers::kCanonicalVectorCapacity &&
             (vectorMetadataHelperName = "capacity", true)))) {
-        if (const Definition *directVectorMetadataCallee =
+        if (HirDefinitionPtr directVectorMetadataCallee =
                 statementsExprHelpers.resolveDirectHelperDefinition(expr);
             directVectorMetadataCallee != nullptr &&
             !directVectorMetadataCallee->parameters.empty()) {
@@ -554,9 +553,8 @@ private:
                  bindingType == primec::collection_helpers::kRootedString;
         };
         if (metadataTargetReturnsString()) {
-          if (const Definition *stringCountCallee =
-                  statementsExprHelpers.findDirectHelperDefinition(
-                      primec::collection_helpers::kRootedStringCount);
+          if (HirDefinitionPtr stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
+                  primec::collection_helpers::kRootedStringCount);
               stringCountCallee != nullptr) {
             Expr stringCountExpr = expr.toExpr();
             stringCountExpr.setName(primec::collection_helpers::kRootedStringCount);

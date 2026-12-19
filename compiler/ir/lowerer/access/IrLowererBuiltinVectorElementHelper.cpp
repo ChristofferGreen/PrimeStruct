@@ -1,4 +1,5 @@
 #include "access/IrLowererBuiltinVectorElementHelper.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
@@ -10,7 +11,7 @@ namespace primec::ir_lowerer {
 
 bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
                                       const HirExprView &callExpr,
-                                      const Definition &callee,
+                                      const HirDefinitionView &callee,
                                       const LocalMap &locals) {
   if (callExpr.args().size() != 2) {
     return false;
@@ -61,9 +62,9 @@ bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &s,
   // statement destroys, and the element read is a copy.
   if (receiver.kind() == Expr::Kind::Call && !receiver.isFieldAccess && !receiver.isBinding &&
       isCollectionVectorRecordPath(s.inferStructExprPath(receiver, locals))) {
-    const Definition *receiverCallee = receiver.isMethodCall
-                                           ? s.resolveMethodCallDefinition(receiver, locals)
-                                           : s.resolveDefinitionCall(receiver);
+    HirDefinitionPtr receiverCallee = receiver.isMethodCall
+                                          ? s.resolveMethodCallDefinition(receiver, locals)
+                                          : s.resolveDefinitionCall(receiver);
     if (receiverCallee != nullptr && !isStructDefinition(*receiverCallee)) {
       return false;
     }

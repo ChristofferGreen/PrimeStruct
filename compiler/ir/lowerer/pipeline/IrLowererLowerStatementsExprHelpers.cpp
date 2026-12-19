@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "pipeline/IrLowererLowerStatementsExprHelpers.h"
 
@@ -68,18 +69,18 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
                  matchesGeneratedSpecializedType(path, "vector", "Vector");
         }
 
-
-        bool StatementsExprContext::matchesDirectHelperDefinitionFamilyPath(const std::string &candidatePath, const Definition &callee) {
-              return !candidatePath.empty() &&
-                     (callee.fullPath == candidatePath ||
-                      callee.fullPath.rfind(candidatePath + "__", 0) == 0 ||
-                      callee.fullPath.rfind(candidatePath + "<", 0) == 0 ||
-                      normalizeCollectionHelperPath(candidatePath) ==
-                          normalizeCollectionHelperPath(callee.fullPath));
+        bool StatementsExprContext::matchesDirectHelperDefinitionFamilyPath(
+            const std::string &candidatePath, const HirDefinitionView &callee) {
+          return !candidatePath.empty() && (callee.fullPath == candidatePath ||
+                                            callee.fullPath.rfind(candidatePath + "__", 0) == 0 ||
+                                            callee.fullPath.rfind(candidatePath + "<", 0) == 0 ||
+                                            normalizeCollectionHelperPath(candidatePath) ==
+                                                normalizeCollectionHelperPath(callee.fullPath));
         }
 
-        bool StatementsExprContext::isDirectHelperDefinitionFamily(const HirExprView &callExpr,
-                                                                   const Definition &callee) {
+        bool
+        StatementsExprContext::isDirectHelperDefinitionFamily(const HirExprView &callExpr,
+                                                              const HirDefinitionView &callee) {
           const std::string rawPath = resolveDirectHelperPath(callExpr);
           if (matchesDirectHelperDefinitionFamilyPath(rawPath, callee)) {
             return true;
@@ -89,7 +90,8 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
                  matchesDirectHelperDefinitionFamilyPath(resolvedPath, callee);
         }
 
-        const Definition * StatementsExprContext::findDirectHelperDefinition(const std::string &rawPath) {
+        HirDefinitionPtr
+        StatementsExprContext::findDirectHelperDefinition(const std::string &rawPath) {
           auto defIt = defMap.find(rawPath);
           if (defIt != defMap.end()) {
             return defIt->second;
@@ -115,25 +117,24 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
           return nullptr;
         }
 
-
         bool StatementsExprContext::isExplicitExperimentalVectorConstructorHelper(const std::string &path) {
               const std::string slashPath =
                   experimentalCollectionMemberPath("vector", "vector");
               return path == slashPath || path == slashPath.substr(1);
         }
 
-        const Definition *
+        HirDefinitionPtr
         StatementsExprContext::resolveDirectHelperDefinition(const HirExprView &targetExpr) {
           const std::string rawPath = resolveDirectHelperPath(targetExpr);
           if (isExplicitExperimentalVectorConstructorHelper(rawPath)) {
-            if (const Definition *rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
+            if (HirDefinitionPtr rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
               return rawDef;
             }
           }
-          if (const Definition *callee = resolveDefinitionCall(targetExpr); callee != nullptr) {
+          if (HirDefinitionPtr callee = resolveDefinitionCall(targetExpr); callee != nullptr) {
             return callee;
           }
-          if (const Definition *rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
+          if (HirDefinitionPtr rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
             return rawDef;
           }
           const std::string resolvedPath = resolveExprPath(targetExpr);
@@ -565,8 +566,8 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
                  normalizedPath.rfind(collection_paths::memberPath(collection_paths::kExperimentalSoaVectorConversionsFolder, "soaVector"), 0) == 0;
         }
 
-
-        const Definition * StatementsExprContext::findDirectInternalSoaDefinition(const std::string &rawPath) {
+        HirDefinitionPtr
+        StatementsExprContext::findDirectInternalSoaDefinition(const std::string &rawPath) {
           const std::string helperName = extractHelperTail(rawPath);
           if (!isInternalSoaHelperFamilyName(helperName)) {
             return nullptr;
@@ -583,11 +584,10 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
           return nullptr;
         }
 
-        const Definition *StatementsExprContext::findDirectSoaWrapperDefinition(
+        HirDefinitionPtr StatementsExprContext::findDirectSoaWrapperDefinition(
             const HirExprView &callExpr, const std::string &rawPath, const LocalMap &localsIn) {
           const std::string normalizedRawPath = classifierStripGeneratedHelperSuffix(rawPath);
-          if (const Definition *directSoaWrapper =
-                  findDirectHelperDefinition(rawPath)) {
+          if (HirDefinitionPtr directSoaWrapper = findDirectHelperDefinition(rawPath)) {
             return directSoaWrapper;
           }
           auto canonicalSamePathSoaWrapper = [](const std::string &path) {
@@ -635,7 +635,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
             const std::string receiverStruct =
                 inferStructExprPath(callExpr.args().front(), localsIn);
             if (normalizeCollectionBindingTypeName(receiverStruct) == "soa") {
-              if (const Definition *canonicalSoaToAos =
+              if (HirDefinitionPtr canonicalSoaToAos =
                       findDirectHelperDefinition(collection_helpers::kCanonicalSoaToAos)) {
                 return canonicalSoaToAos;
               }
@@ -660,7 +660,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
           return std::string{};
         }
 
-        const Definition *StatementsExprContext::findDirectEntryKeyValueConstructorDefinition(
+        HirDefinitionPtr StatementsExprContext::findDirectEntryKeyValueConstructorDefinition(
             const HirExprView &callExpr) {
           const std::string rawPath = resolveDirectHelperPath(callExpr);
           const std::string normalizedRawPath =
@@ -681,13 +681,13 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
           return nullptr;
         }
 
-        const Definition *
+        HirDefinitionPtr
         StatementsExprContext::findDirectStructDefinition(const HirExprView &callExpr) {
           if (!ir_lowerer::isStructConstructorCallShape(callExpr)) {
             return nullptr;
           }
           const std::string rawPath = resolveDirectHelperPath(callExpr);
-          if (const Definition *rawDef = findDirectHelperDefinition(rawPath);
+          if (HirDefinitionPtr rawDef = findDirectHelperDefinition(rawPath);
               rawDef != nullptr && ir_lowerer::isStructDefinition(*rawDef)) {
             return rawDef;
           }
@@ -696,7 +696,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
                   callExpr.name(), callExpr.namespacePrefix(), directStructPath)) {
             return nullptr;
           }
-          if (const Definition *structDef = findDirectHelperDefinition(directStructPath);
+          if (HirDefinitionPtr structDef = findDirectHelperDefinition(directStructPath);
               structDef != nullptr && ir_lowerer::isStructDefinition(*structDef)) {
             return structDef;
           }
@@ -744,7 +744,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
                 Expr syntheticExpr;
                 syntheticExpr.setKind(Expr::Kind::Call);
                 syntheticExpr.setName(normalized);
-                const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+                HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
                 if (structDef == nullptr || !ir_lowerer::isStructDefinition(*structDef)) {
                   return false;
                 }
@@ -792,7 +792,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
             targetInfoOut.structTypeName = inferredReceiverStruct;
             return true;
           }
-          const Definition *callee = resolveDirectHelperDefinition(targetCallExpr);
+          HirDefinitionPtr callee = resolveDirectHelperDefinition(targetCallExpr);
           if (callee == nullptr) {
             return false;
           }
@@ -835,7 +835,8 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
             Expr &countAccessExpr,
             const LocalMap &localsIn,
             const std::function<
-                bool(const HirExprView &, const Definition &, const LocalMap &, bool)> &emitInline,
+                bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
+                &emitInline,
             bool &handledOut) {
           handledOut = false;
           std::string helperName;
@@ -859,7 +860,7 @@ std::string StatementsExprContext::resolveDirectHelperPath(const HirExprView &ca
           if (expr.args().front().kind() == Expr::Kind::Call) {
             return true;
           }
-          const Definition *canonicalCountDef = findDirectHelperDefinition(canonicalCountPath);
+          HirDefinitionPtr canonicalCountDef = findDirectHelperDefinition(canonicalCountPath);
           if (canonicalCountDef == nullptr) {
             return true;
           }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
@@ -16,13 +17,13 @@ namespace primec::ir_lowerer {
 // The queries and emitters the builtin-vector tail of a binding statement needs, so it does not capture the
 // statement lowerer.
 struct BuiltinVectorBindingServices {
-  const std::unordered_map<std::string, const Definition *> &defMap;
+  const std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   std::function<bool(const std::string &, const std::string &, std::string &)>
       resolveStructTypeName;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopySlots;
   std::function<int32_t()> allocTempLocal;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
   // Whether `expr` is a struct temporary whose value may be taken over instead of copied.
   std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructCopySource;

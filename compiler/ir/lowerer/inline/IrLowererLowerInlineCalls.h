@@ -1,6 +1,7 @@
 #pragma once
 
 #include "statements/IrLowererReturnShapes.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
@@ -17,7 +18,7 @@ bool emitInlineDefinitionCallImpl(LowerSetupStageState &setupStage,
                                   DiagnosticSinkReport *diagnosticInfo,
                                   OnErrorByDefinition *onErrorByDefPtr,
                                   const HirExprView &callExpr,
-                                  const Definition &callee,
+                                  const HirDefinitionView &callee,
                                   const LocalMap &callerLocals,
                                   bool requireValue,
                                   std::string &error);

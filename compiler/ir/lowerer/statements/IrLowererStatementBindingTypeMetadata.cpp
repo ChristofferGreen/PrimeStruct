@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementBindingInternal.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -255,18 +256,18 @@ bool inferCallParameterDefaultResultInfo(
     const HirExprView &expr,
     const LocalMap &localsForKindInference,
     const ExprLocalsValueKindFn &inferExprKind,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
     ResultExprInfo &infoOut) {
   const auto resolveMethodCall =
       resolveMethodCallDefinition
           ? resolveMethodCallDefinition
-          : [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
+          : [](const HirExprView &, const LocalMap &) -> HirDefinitionPtr { return nullptr; };
   const auto resolveDefinition =
       resolveDefinitionCall ? resolveDefinitionCall
-                            : [](const HirExprView &) -> const Definition * { return nullptr; };
+                            : [](const HirExprView &) -> HirDefinitionPtr { return nullptr; };
   const auto lookupReturnInfo = getReturnInfo ? getReturnInfo : [](const std::string &, ReturnInfo &) { return false; };
   return resolveResultExprInfoFromLocals(
       expr,

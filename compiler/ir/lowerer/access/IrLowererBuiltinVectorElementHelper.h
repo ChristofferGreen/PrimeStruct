@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -18,7 +19,7 @@ struct BuiltinVectorElementServices {
   std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   std::function<bool(const std::string &, const std::string &, StructSlotFieldInfo &)>
       resolveStructFieldSlot;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
   const ResolveDefinitionCallFn &resolveDefinitionCall;
 };
@@ -28,7 +29,7 @@ struct BuiltinVectorElementServices {
 // the vector keeps owning, not a temporary a read destroys. Whether the call `callExpr` to `callee` is such a read.
 bool isBuiltinVectorElementHelperCall(const BuiltinVectorElementServices &services,
                                       const HirExprView &callExpr,
-                                      const Definition &callee,
+                                      const HirDefinitionView &callee,
                                       const LocalMap &locals);
 
 } // namespace primec::ir_lowerer

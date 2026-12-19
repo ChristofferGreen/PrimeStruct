@@ -211,7 +211,7 @@ TEST_CASE("ir lowerer conversions helper uses semantic mutation target facts bef
         handled,
         error,
         [](const primec::ir_lowerer::HirExprView &) {
-          return static_cast<const primec::Definition *>(nullptr);
+          return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
         });
   };
 
@@ -386,7 +386,7 @@ TEST_CASE("ir lowerer indexed assign consumes semantic collection facts before s
         handled,
         error,
         [](const primec::ir_lowerer::HirExprView &) {
-          return static_cast<const primec::Definition *>(nullptr);
+          return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
         });
   };
 
@@ -680,7 +680,7 @@ TEST_CASE("ir lowerer conversions control-tail helper lowers if blocks") {
         return false;
       },
       [](const primec::ir_lowerer::HirExprView &) {
-        return static_cast<const primec::Definition *>(nullptr);
+        return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
       },
       [](const primec::ir_lowerer::HirExprView &callExpr) {
         return std::string("/") + callExpr.name();
@@ -804,7 +804,7 @@ TEST_CASE("ir lowerer conversions control-tail helper treats builtin comparisons
         return false;
       },
       [](const primec::ir_lowerer::HirExprView &) {
-        return static_cast<const primec::Definition *>(nullptr);
+        return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
       },
       [](const primec::ir_lowerer::HirExprView &callExpr) {
         return std::string("/") + callExpr.name();
@@ -930,7 +930,7 @@ TEST_CASE("ir lowerer conversions control-tail helper infers comparison branch v
         return false;
       },
       [](const primec::ir_lowerer::HirExprView &) {
-        return static_cast<const primec::Definition *>(nullptr);
+        return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
       },
       [](const primec::ir_lowerer::HirExprView &callExpr) {
         return std::string("/") + callExpr.name();
@@ -1027,7 +1027,7 @@ TEST_CASE("ir lowerer conversions control-tail helper rejects incompatible if br
       },
       [](const primec::ir_lowerer::HirExprLabels &) { return false; },
       [](const primec::ir_lowerer::HirExprView &) {
-        return static_cast<const primec::Definition *>(nullptr);
+        return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
       },
       [](const primec::ir_lowerer::HirExprView &) { return std::string("/if"); },
       [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &) { return false; },
@@ -1086,7 +1086,7 @@ TEST_CASE("ir lowerer conversions control-tail helper ignores unrelated calls") 
       },
       [](const primec::ir_lowerer::HirExprLabels &) { return false; },
       [](const primec::ir_lowerer::HirExprView &) {
-        return static_cast<const primec::Definition *>(nullptr);
+        return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
       },
       [](const primec::ir_lowerer::HirExprView &) { return std::string("/pow"); },
       [](const primec::ir_lowerer::HirExprView &, primec::Expr &, std::string &) { return false; },
@@ -1624,7 +1624,8 @@ TEST_CASE("ir lowerer result helpers resolve Result.ok method") {
   callExpr.mutableArgs() = {resultName, valueExpr};
 
   auto lookupLocal = [](const std::string &) { return primec::ir_lowerer::LocalResultInfo{}; };
-  auto resolveNone = [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+  auto resolveNone =
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
     return nullptr;
   };
   auto lookupDefinition = [](const std::string &, primec::ir_lowerer::ResultExprInfo &) { return false; };
@@ -1722,7 +1723,8 @@ TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer c
       instructions,
       handled,
       error,
-      [&](const primec::ir_lowerer::HirExprView &valueExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &valueExpr)
+          -> primec::ir_lowerer::HirDefinitionPtr {
         ++resolveCalls;
         CHECK(valueExpr.semanticNodeId == 101);
         return &callee;
@@ -1782,7 +1784,7 @@ TEST_CASE("ir lowerer conversions helper dereferences direct aggregate pointer c
       instructions,
       handled,
       error,
-      [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
         ++resolveCalls;
         return &callee;
       });
@@ -1875,7 +1877,8 @@ TEST_CASE("ir lowerer conversions helper locations direct reference calls from s
       instructions,
       handled,
       error,
-      [&](const primec::ir_lowerer::HirExprView &valueExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &valueExpr)
+          -> primec::ir_lowerer::HirDefinitionPtr {
         ++resolveCalls;
         CHECK(valueExpr.semanticNodeId == 111);
         return &callee;
@@ -1935,7 +1938,7 @@ TEST_CASE("ir lowerer conversions helper locations direct reference calls from s
       instructions,
       handled,
       error,
-      [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
         ++resolveCalls;
         return &callee;
       });

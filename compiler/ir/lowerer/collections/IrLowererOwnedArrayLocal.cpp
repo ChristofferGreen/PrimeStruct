@@ -1,4 +1,5 @@
 #include "collections/IrLowererOwnedArrayLocal.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "flow/IrLowererFlowHelpers.h"
@@ -286,20 +287,21 @@ bool emitOwnedArrayLocalRelease(std::vector<IrInstruction> &instructions,
 
 OwnedArrayElementHelpers makeOwnedArrayElementHelpers(
     const std::string &elementPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &locals,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
-  const std::function<const Definition *(const std::string &)> findCopyHelper =
-      [&defMap](const std::string &path) -> const Definition * {
+  const std::function<HirDefinitionPtr(const std::string &)> findCopyHelper =
+      [&defMap](const std::string &path) -> HirDefinitionPtr {
     const auto helperIt = defMap.find(path + "/Copy");
     return helperIt == defMap.end() ? nullptr : helperIt->second;
   };
-  const std::function<const Definition *(const std::string &)> findDestroyHelper =
+  const std::function<HirDefinitionPtr(const std::string &)> findDestroyHelper =
       [&defMap](const std::string &path) { return findStackDestroyHelper(defMap, path); };
   return OwnedArrayElementHelpers{
       [=, &instructions, &locals, &error](int32_t destElementPtrLocal, int32_t srcElementPtrLocal) {
@@ -348,11 +350,11 @@ void bindOwnedArrayLocal(
     const HirExprView &init,
     const LocalMap &locals,
     bool isTemporarySource,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage) {
-  const Definition *initCallee =
+  HirDefinitionPtr initCallee =
       init.kind() == Expr::Kind::Call && !init.isMethodCall ? resolveDefinitionCall(init) : nullptr;
   const int32_t callResultFlagLocal =
       returnedArrayOwnedFlag(setupStage.returnedArrayResult, initCallee);
@@ -461,7 +463,7 @@ void bindArrayCopyParameter(
     const HirExprView &arg,
     const LocalMap &callerLocals,
     bool isTemporaryArgument,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage) {

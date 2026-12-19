@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inline/IrLowererInlineCallDispatcher.h"
 
@@ -27,7 +28,7 @@ using namespace inline_native_call_dispatch_file_local;
 bool InlineCallDispatcher::inferCallKeyValueTargetInfo(const HirExprView &targetExpr,
                                                        CollectionPairTypeInfo &targetInfoOut) {
   targetInfoOut = {};
-  const Definition *callee = resolveDefinitionCallFn(targetExpr);
+  HirDefinitionPtr callee = resolveDefinitionCallFn(targetExpr);
   if (callee == nullptr) {
     return false;
   }
@@ -131,7 +132,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleBarePreferredK
   if (expr.isMethodCall) {
     return std::nullopt;
   }
-  if (const Definition *directCallee = resolveDefinitionCallFn(expr);
+  if (HirDefinitionPtr directCallee = resolveDefinitionCallFn(expr);
       directCallee != nullptr &&
       isSemanticBarePreferredKeyValueHelperDefinitionCall(expr, *directCallee)) {
     return emitCanonicalInlineDefinitionCall(expr, *directCallee)
@@ -166,7 +167,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleCanonicalKeyVa
       if (directHelperName == "count" && expr.args().front().kind() == Expr::Kind::Call) {
         return InlineCallDispatchResult::NotHandled;
       }
-      if (const Definition *callee = resolveDefinitionCallFn(expr); callee != nullptr) {
+      if (HirDefinitionPtr callee = resolveDefinitionCallFn(expr); callee != nullptr) {
         return emitCanonicalInlineDefinitionCall(expr, *callee) ? InlineCallDispatchResult::Emitted
                                                                 : InlineCallDispatchResult::Error;
       }
@@ -185,7 +186,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleCanonicalKeyVa
             keyKind != alternateTargetInfo.keyValueKeyKind) {
           return InlineCallDispatchResult::NotHandled;
         }
-        if (const Definition *callee = resolveDefinitionCallFn(expr); callee != nullptr) {
+        if (HirDefinitionPtr callee = resolveDefinitionCallFn(expr); callee != nullptr) {
           return emitCanonicalInlineDefinitionCall(expr, *callee)
                      ? InlineCallDispatchResult::Emitted
                      : InlineCallDispatchResult::Error;
@@ -217,7 +218,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleKeyValueAccess
       canonicalKeyValueHelperExpr.isFieldAccess = false;
       canonicalKeyValueHelperExpr.mutableNamespacePrefix().clear();
       canonicalKeyValueHelperExpr.setName(canonicalKeyValueHelperPath(keyValueHelperName));
-      if (const Definition *callee = resolveDefinitionCallFn(canonicalKeyValueHelperExpr);
+      if (HirDefinitionPtr callee = resolveDefinitionCallFn(canonicalKeyValueHelperExpr);
           callee != nullptr &&
           !keepsBuiltinInlineReturnForPublishedKeyValueHelper(keyValueHelperName, *callee)) {
         return emitCanonicalInlineDefinitionCall(canonicalKeyValueHelperExpr, *callee)

@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererInlineNativeCallDispatch*.cpp units (split out of
 // IrLowererInlineNativeCallDispatch.cpp without changes).
 #include "calls/IrLowererCallHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <algorithm>
 #include <cctype>
@@ -128,7 +129,7 @@ inline bool isSemanticBarePublishedKeyValueHelperCall(const HirExprView &expr,
 }
 
 inline bool resolveExplicitSamePathKeyValueCountLikeDefinitionCall(const HirExprView &expr,
-                                                                   const Definition &callee,
+                                                                   const HirDefinitionView &callee,
                                                                    std::string &helperNameOut) {
   helperNameOut.clear();
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall) {
@@ -198,7 +199,7 @@ inline bool isExplicitRemovedKeyValueAccessHelperCall(const HirExprView &expr) {
 }
 
 inline bool isSemanticBarePreferredKeyValueHelperDefinitionCall(const HirExprView &expr,
-                                                                const Definition &callee) {
+                                                                const HirDefinitionView &callee) {
   std::string helperName;
   if (!resolvePublishedInlineKeyValueHelperName(callee.fullPath, helperName)) {
     return false;
@@ -218,7 +219,7 @@ inline bool isBareDirectWrapperKeyValueAccessDefinitionCall(const HirExprView &e
 
 inline bool prefersBuiltinCountFallbackOverRemovedShadow(
     const HirExprView &expr,
-    const Definition &callee,
+    const HirDefinitionView &callee,
     const std::function<bool(const HirExprView &)> &isArrayCountCall,
     const std::function<bool(const HirExprView &)> &isStringCountCall) {
   if (expr.kind() != Expr::Kind::Call || expr.isMethodCall || expr.name() != "count" ||
@@ -235,7 +236,7 @@ inline bool prefersBuiltinCountFallbackOverRemovedShadow(
 }
 
 inline bool keepsBuiltinInlineReturnForPublishedKeyValueHelper(std::string_view helperName,
-                                                   const Definition &callee) {
+                                                               const HirDefinitionView &callee) {
   std::string declaredReturnType;
   if (!inferReceiverTypeFromDeclaredReturn(callee, declaredReturnType)) {
     return true;
@@ -264,7 +265,7 @@ inline bool keepsBuiltinInlineReturnForPublishedKeyValueHelper(std::string_view 
 }
 
 inline bool isTypeNamespaceMethodCallForInlineEmit(const HirExprView &callExpr,
-                                                   const Definition &callee,
+                                                   const HirDefinitionView &callee,
                                                    const LocalMap &callerLocals) {
   if (!callExpr.isMethodCall || callExpr.args().empty()) {
     return false;
@@ -285,7 +286,7 @@ inline bool isTypeNamespaceMethodCallForInlineEmit(const HirExprView &callExpr,
 }
 
 inline Expr makeInlineEmitDirectTypeNamespaceCall(const HirExprView &callExpr,
-                                                  const Definition &callee) {
+                                                  const HirDefinitionView &callee) {
   Expr directCallExpr = callExpr.toExpr();
   directCallExpr.setName(callee.fullPath);
   directCallExpr.mutableNamespacePrefix().clear();

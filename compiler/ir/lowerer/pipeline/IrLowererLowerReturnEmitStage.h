@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
@@ -52,7 +53,7 @@ using LowerReturnEmitCompareToZeroFn = std::function<bool(LocalInfo::ValueKind, 
 using LowerReturnEmitStringValueForCallFn = std::function<bool(
     const HirExprView &, const LocalMap &, LocalInfo::StringSource &, int32_t &, bool &)>;
 using LowerReturnEmitInlineDefinitionCallFn =
-    std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>;
+    std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>;
 using LowerReturnEmitAppendInstructionSourceRangeFn =
     std::function<void(const std::string &, const HirExprView &, size_t, size_t)>;
 

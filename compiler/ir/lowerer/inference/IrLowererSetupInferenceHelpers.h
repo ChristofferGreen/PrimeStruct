@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -15,8 +16,7 @@ namespace primec::ir_lowerer {
 
 using GetSetupInferenceBuiltinOperatorNameFn =
     std::function<bool(const HirExprView &, std::string &)>;
-using ResolveSetupInferenceDefinitionCallFn =
-    std::function<const Definition *(const HirExprView &)>;
+using ResolveSetupInferenceDefinitionCallFn = std::function<HirDefinitionPtr(const HirExprView &)>;
 using ResolveSetupInferenceArrayElementKindByPathFn =
     std::function<bool(const std::string &, LocalInfo::ValueKind &)>;
 using ResolveSetupInferenceArrayReturnKindFn =

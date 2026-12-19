@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererSumBinding.h"
@@ -43,7 +44,7 @@ void applyWrappedStdlibResultSumBindingInfo(const StatementServices &s,
       continue;
     }
     const std::string targetType = trimTemplateTypeText(transform.templateArgs.front());
-    if (const Definition *sumDef =
+    if (HirDefinitionPtr sumDef =
             s.sumHelpers.resolveSumDefinitionForTypeText(targetType, stmt.namespacePrefix());
         sumDef != nullptr && s.sumHelpers.isStdlibResultSumDefinition(*sumDef)) {
       s.sumHelpers.applyStdlibResultSumInfoToLocal(*sumDef, info);
@@ -52,20 +53,20 @@ void applyWrappedStdlibResultSumBindingInfo(const StatementServices &s,
   }
 }
 
-const Definition *resolveBindingSumDefinition(const StatementServices &s,
-                                              const HirExprView &stmt,
-                                              const HirExprView &init,
-                                              const HirExprView &bindingTypeExprRef,
-                                              const LocalInfo &info) {
+HirDefinitionPtr resolveBindingSumDefinition(const StatementServices &s,
+                                             const HirExprView &stmt,
+                                             const HirExprView &init,
+                                             const HirExprView &bindingTypeExprRef,
+                                             const LocalInfo &info) {
   if (info.kind != LocalInfo::Kind::Value) {
     return nullptr;
   }
-  if (const Definition *sumDef = s.sumHelpers.resolveSumDefinitionForTypeText(
+  if (HirDefinitionPtr sumDef = s.sumHelpers.resolveSumDefinitionForTypeText(
           info.structTypeName, stmt.namespacePrefix())) {
     return sumDef;
   }
   auto resolveSemanticSumTypeText = [&](const std::string &typeText,
-                                        SymbolId typeTextId) -> const Definition * {
+                                        SymbolId typeTextId) -> HirDefinitionPtr {
     return s.sumHelpers.resolveSumDefinitionForTypeText(resolveHirTypeText(typeText, typeTextId),
                                                         stmt.namespacePrefix());
   };
@@ -78,7 +79,7 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
     if (!transform.templateArgs.empty()) {
       typeText += "<" + joinTemplateArgsText(transform.templateArgs) + ">";
     }
-    if (const Definition *sumDef =
+    if (HirDefinitionPtr sumDef =
             s.sumHelpers.resolveSumDefinitionForTypeText(typeText, stmt.namespacePrefix())) {
       return sumDef;
     }
@@ -87,23 +88,23 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
   if (hasHirPublishedFacts()) {
     if (std::string factTypeText;
         stmt.semanticNodeId != 0 && findHirBindingFactTypeText(stmt, factTypeText)) {
-      if (const Definition *sumDef = resolveSemanticSumTypeText(factTypeText, InvalidSymbolId)) {
+      if (HirDefinitionPtr sumDef = resolveSemanticSumTypeText(factTypeText, InvalidSymbolId)) {
         return sumDef;
       }
     }
     if (std::string initTypeText; findHirBindingFactTypeText(init, initTypeText)) {
-      if (const Definition *sumDef = resolveSemanticSumTypeText(initTypeText, InvalidSymbolId)) {
+      if (HirDefinitionPtr sumDef = resolveSemanticSumTypeText(initTypeText, InvalidSymbolId)) {
         return sumDef;
       }
     }
     if (const SemanticProgramQueryFact *initQueryFact = findHirQueryFact(init);
         initQueryFact != nullptr) {
-      if (const Definition *sumDef = resolveSemanticSumTypeText(initQueryFact->bindingTypeText,
-                                                                initQueryFact->bindingTypeTextId)) {
+      if (HirDefinitionPtr sumDef = resolveSemanticSumTypeText(initQueryFact->bindingTypeText,
+                                                               initQueryFact->bindingTypeTextId)) {
         return sumDef;
       }
-      if (const Definition *sumDef = resolveSemanticSumTypeText(initQueryFact->queryTypeText,
-                                                                initQueryFact->queryTypeTextId)) {
+      if (HirDefinitionPtr sumDef = resolveSemanticSumTypeText(initQueryFact->queryTypeText,
+                                                               initQueryFact->queryTypeTextId)) {
         return sumDef;
       }
     }
@@ -114,10 +115,10 @@ const Definition *resolveBindingSumDefinition(const StatementServices &s,
 bool lowerSumBinding(const StatementServices &s,
                      const HirExprView &stmt,
                      const HirExprView &init,
-                     const Definition &sumDefRef,
+                     const HirDefinitionView &sumDefRef,
                      LocalInfo &info,
                      LocalMap &localsIn) {
-  const Definition *sumDef = &sumDefRef;
+  HirDefinitionPtr sumDef = HirDefinitionPtr(sumDefRef);
   int32_t totalSlots = 0;
   if (!s.sumHelpers.loweredSumSlotCount(*sumDef, totalSlots)) {
     if (!s.error.empty()) {

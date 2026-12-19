@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
@@ -21,8 +22,8 @@ using CombineNumericKindsFn =
     std::function<LocalInfo::ValueKind(LocalInfo::ValueKind, LocalInfo::ValueKind)>;
 using GetReturnInfoForPathFn = std::function<bool(const std::string &, ReturnInfo &)>;
 using ResolveMethodCallDefinitionFn =
-    std::function<const Definition *(const HirExprView &, const LocalMap &)>;
-using ResolveDefinitionCallFn = std::function<const Definition *(const HirExprView &)>;
+    std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>;
+using ResolveDefinitionCallFn = std::function<HirDefinitionPtr(const HirExprView &)>;
 
 struct SetupTypeAdapters {
   ValueKindFromTypeNameFn valueKindFromTypeName;
@@ -38,10 +39,11 @@ LocalInfo::ValueKind combineNumericKinds(LocalInfo::ValueKind left, LocalInfo::V
 LocalInfo::ValueKind comparisonKind(LocalInfo::ValueKind left, LocalInfo::ValueKind right);
 std::string typeNameForValueKind(LocalInfo::ValueKind kind);
 std::string normalizeDeclaredCollectionTypeBase(const std::string &base);
-bool inferDeclaredReturnCollection(const Definition &definition,
+bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
                                    std::string &collectionNameOut,
                                    std::vector<std::string> &collectionArgsOut);
-bool inferReceiverTypeFromDeclaredReturn(const Definition &definition, std::string &typeNameOut);
+bool inferReceiverTypeFromDeclaredReturn(const HirDefinitionView &definition,
+                                         std::string &typeNameOut);
 std::string resolveMethodReceiverStructTypePathFromCallExpr(
     const HirExprView &receiverCallExpr,
     const std::string &resolvedReceiverPath,

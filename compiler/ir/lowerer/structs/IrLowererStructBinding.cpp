@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructBinding.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingCopyInit.h"
@@ -39,7 +40,7 @@ void inferBindingStructType(const StatementServices &s,
   if (info.kind == LocalInfo::Kind::Value && info.valueKind == LocalInfo::ValueKind::Unknown &&
       info.structTypeName.empty()) {
     if (init.kind() == Expr::Kind::Call) {
-      if (const Definition *initCallee = s.resolveDefinitionCall(init);
+      if (HirDefinitionPtr initCallee = s.resolveDefinitionCall(init);
           initCallee != nullptr && ir_lowerer::isStructDefinition(*initCallee)) {
         info.structTypeName = initCallee->fullPath;
         info.valueKind = LocalInfo::ValueKind::Int64;
@@ -80,7 +81,7 @@ bool lowerStructBinding(const StatementServices &s,
                         LocalInfo &info,
                         LocalMap &localsIn) {
   std::string initStruct = s.inferStructExprPath(init, localsIn);
-  const Definition *initCallee = nullptr;
+  HirDefinitionPtr initCallee = nullptr;
   if (init.kind() == Expr::Kind::Call) {
     initCallee = s.resolveDefinitionCall(init);
   }
@@ -179,7 +180,7 @@ bool lowerStructBinding(const StatementServices &s,
           return s.emitStructCopySlots(destBase, srcPtrLocal, slotCount);
         },
         [&]() { return s.allocTempLocal(); },
-        [&](const std::string &path) -> const Definition * {
+        [&](const std::string &path) -> HirDefinitionPtr {
           auto copyIt = s.defMap.find(path + "/Copy");
           return copyIt == s.defMap.end() ? nullptr : copyIt->second;
         },
@@ -206,7 +207,7 @@ bool lowerStructBinding(const StatementServices &s,
         return s.emitStructCopySlots(destBase, srcPtrLocal, slotCount);
       },
       [&]() { s.emitArrayIndexOutOfBounds(); },
-      [&](const std::string &path) -> const Definition * {
+      [&](const std::string &path) -> HirDefinitionPtr {
         auto copyIt = s.defMap.find(path + "/Copy");
         return copyIt == s.defMap.end() ? nullptr : copyIt->second;
       },

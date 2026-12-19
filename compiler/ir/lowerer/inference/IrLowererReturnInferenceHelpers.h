@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -42,18 +43,19 @@ using InferStructExprPathFromLocalsFn =
 using ResolveStructTypeNameForReturnFn = std::function<bool(const std::string &, const std::string &, std::string &)>;
 using ResolveStructArrayInfoForReturnFn = std::function<bool(const std::string &, StructArrayTypeInfo &)>;
 
-bool analyzeEntryReturnTransforms(const Definition &entryDef,
+bool analyzeEntryReturnTransforms(const HirDefinitionView &entryDef,
                                   const std::string &entryPath,
                                   EntryReturnConfig &out,
                                   std::string &error);
-void analyzeDeclaredReturnTransforms(const Definition &def,
-                                     const ResolveStructTypeNameForReturnFn &resolveStructTypeName,
-                                     const ResolveStructArrayInfoForReturnFn &resolveStructArrayInfoFromPath,
-                                     ReturnInfo &info,
-                                     bool &hasReturnTransform,
-                                     bool &hasReturnAuto);
+void analyzeDeclaredReturnTransforms(
+    const HirDefinitionView &def,
+    const ResolveStructTypeNameForReturnFn &resolveStructTypeName,
+    const ResolveStructArrayInfoForReturnFn &resolveStructArrayInfoFromPath,
+    ReturnInfo &info,
+    bool &hasReturnTransform,
+    bool &hasReturnAuto);
 
-bool inferDefinitionReturnType(const Definition &def,
+bool inferDefinitionReturnType(const HirDefinitionView &def,
                                LocalMap localsForInference,
                                const InferBindingIntoLocalsFn &inferBindingIntoLocals,
                                const ExprLocalsValueKindFn &inferExprKindFromLocals,
@@ -64,7 +66,7 @@ bool inferDefinitionReturnType(const Definition &def,
                                ReturnInfo &outInfo,
                                std::string &error,
                                bool *sawUnresolvedDependencyOut = nullptr);
-bool inferDefinitionReturnType(const Definition &def,
+bool inferDefinitionReturnType(const HirDefinitionView &def,
                                LocalMap localsForInference,
                                const InferBindingIntoLocalsFn &inferBindingIntoLocals,
                                const ExprLocalsValueKindFn &inferExprKindFromLocals,

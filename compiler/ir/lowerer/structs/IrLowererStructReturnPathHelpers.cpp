@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructReturnPathHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererRecursionAnalysis.h"
@@ -232,8 +233,9 @@ std::vector<std::string> collectionMethodPathCandidates(const std::string &recei
   return {receiverStruct + "/" + methodName};
 }
 
-std::string preferCollectionHelperPath(const std::string &path,
-                                       const std::unordered_map<std::string, const Definition *> &defMap) {
+std::string
+preferCollectionHelperPath(const std::string &path,
+                           const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   std::string preferred = path;
   if (collection_helpers::isRootedArrayPath(preferred) && defMap.count(preferred) == 0) {
     const std::string suffix = preferred.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
@@ -254,7 +256,7 @@ std::string inferStructReturnPathFromExprInternal(
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,
     const ExprStringFn &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     std::unordered_set<std::string> &visitedDefs);
 
 std::string inferStructReturnPathFromDefinitionInternal(
@@ -262,7 +264,7 @@ std::string inferStructReturnPathFromDefinitionInternal(
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,
     const ExprStringFn &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     std::unordered_set<std::string> &visitedDefs) {
   if (defPath.empty()) {
     return "";
@@ -282,7 +284,7 @@ std::string inferStructReturnPathFromDefinitionInternal(
     return "";
   }
 
-  const Definition &def = *defIt->second;
+  const HirDefinitionView &def = *defIt->second;
   for (const auto &transform : def.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
@@ -361,7 +363,7 @@ std::string inferStructReturnPathFromDefinitionInternal(
       }
       continue;
     }
-    lastValueStmt = &stmt;
+    lastValueStmt = HirExprPtr(stmt);
     if (!isReturnCall(stmt) || stmt.args().size() != 1) {
       continue;
     }
@@ -391,7 +393,7 @@ std::string inferStructReturnPathFromExprInternal(
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,
     const ExprStringFn &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     std::unordered_set<std::string> &visitedDefs) {
   if (expr.kind() == Expr::Kind::Name) {
     auto fieldIt = knownFields.find(expr.name());
@@ -587,7 +589,7 @@ std::string inferStructReturnPathFromDefinition(
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,
     const ExprStringFn &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap) {
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   std::unordered_set<std::string> visitedDefs;
   return inferStructReturnPathFromDefinitionInternal(
       defPath, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
@@ -599,7 +601,7 @@ std::string inferStructReturnPathFromExpr(
     const std::unordered_set<std::string> &structNames,
     const ResolveStructTypePathFn &resolveStructTypePath,
     const ExprStringFn &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap) {
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   std::unordered_set<std::string> visitedDefs;
   return inferStructReturnPathFromExprInternal(
       expr, knownFields, structNames, resolveStructTypePath, resolveStructLayoutExprPath, defMap, visitedDefs);
@@ -608,8 +610,8 @@ std::string inferStructReturnPathFromExpr(
 namespace {
 
 // The type text of the `return<T>` transform of `def`, trimmed, or empty.
-std::string declaredReturnTypeText(const Definition &def) {
-  for (const Transform &transform : def.transforms) {
+std::string declaredReturnTypeText(const HirDefinitionView &def) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
       return trimTemplateTypeText(transform.templateArgs.front());
     }
@@ -619,7 +621,7 @@ std::string declaredReturnTypeText(const Definition &def) {
 
 } // namespace
 
-std::string declaredReturnTypeBase(const Definition &def) {
+std::string declaredReturnTypeBase(const HirDefinitionView &def) {
   std::string base;
   std::string arg;
   if (!splitTemplateTypeName(declaredReturnTypeText(def), base, arg)) {
@@ -629,7 +631,7 @@ std::string declaredReturnTypeBase(const Definition &def) {
 }
 
 std::string declaredReturnStructPath(
-    const Definition &def,
+    const HirDefinitionView &def,
     const std::function<bool(const std::string &, const std::string &, std::string &)>
         &resolveStructTypeName) {
   const std::string typeName = declaredReturnTypeText(def);
@@ -646,8 +648,8 @@ std::string declaredReturnStructPath(
 }
 
 std::string
-declaredReturnMapStoragePath(const Definition &def,
-                             const std::unordered_map<std::string, const Definition *> &defMap) {
+declaredReturnMapStoragePath(const HirDefinitionView &def,
+                             const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   std::string base;
   std::string argText;
   std::vector<std::string> args;

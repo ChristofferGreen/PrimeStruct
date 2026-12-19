@@ -50,11 +50,11 @@ bool runLowerInlineCallActiveContextStep(const LowerInlineCallActiveContextStepI
     if (success && hasTopLevelReturn) {
       implicitReturnExpr = nullptr;
     } else if (success && input.callee->returnExpr.has_value()) {
-      implicitReturnExpr = &*input.callee->returnExpr;
+      implicitReturnExpr = input.callee->returnExpr;
     } else if (success && !input.definitionReturnsVoid && !input.callee->hasReturnStatement) {
       for (const auto &stmt : input.callee->statements) {
         if (!stmt.isBinding) {
-          implicitReturnExpr = &stmt;
+          implicitReturnExpr = HirExprPtr(stmt);
         }
       }
     }

@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererUnsupportedScalarScan.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <cctype>

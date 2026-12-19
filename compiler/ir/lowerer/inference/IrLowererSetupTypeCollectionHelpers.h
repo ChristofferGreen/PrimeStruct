@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string_view>
 #include <unordered_map>
@@ -15,20 +16,18 @@ namespace primec {
 
 namespace primec::ir_lowerer {
 
-
-std::string preferredFileErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap);
-std::string preferredImageErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap);
+std::string
+preferredFileErrorHelperTarget(std::string_view helperName,
+                               const std::unordered_map<std::string, HirDefinitionPtr> &defMap);
+std::string
+preferredImageErrorHelperTarget(std::string_view helperName,
+                                const std::unordered_map<std::string, HirDefinitionPtr> &defMap);
 std::string preferredContainerErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap);
-std::string preferredGfxErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::string &resolvedTypePath = "");
+    std::string_view helperName, const std::unordered_map<std::string, HirDefinitionPtr> &defMap);
+std::string
+preferredGfxErrorHelperTarget(std::string_view helperName,
+                              const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                              const std::string &resolvedTypePath = "");
 
 const StdlibSurfaceMetadata *vectorHelperSurfaceMetadata();
 const StdlibSurfaceMetadata *keyValueHelperSurfaceMetadata();

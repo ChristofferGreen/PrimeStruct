@@ -1,4 +1,5 @@
 #include "collections/IrLowererBindingVectorTail.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -75,7 +76,7 @@ bool lowerBuiltinVectorBindingTail(const HirExprView &stmt,
             recordPtrLocal,
             info.index,
             vectorElementStructPath,
-            [&](const std::string &path) -> const Definition * {
+            [&](const std::string &path) -> HirDefinitionPtr {
               auto copyIt = services.defMap.find(path + "/Copy");
               return copyIt == services.defMap.end() ? nullptr : copyIt->second;
             },

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererLowerEmitExprTailDispatchHelpers.h"
@@ -43,7 +44,7 @@ std::string TailDispatchContext::resolveTailDispatchDirectHelperPath(const HirEx
   return candidate.name();
 };
 
-const Definition *
+HirDefinitionPtr
 TailDispatchContext::resolveTailDispatchDirectHelperDefinition(const HirExprView &candidate) {
   auto stripGeneratedLeafSuffix = [](std::string helperPath) {
     const size_t leafStart = helperPath.find_last_of('/');
@@ -54,15 +55,15 @@ TailDispatchContext::resolveTailDispatchDirectHelperDefinition(const HirExprView
     }
     return helperPath;
   };
-  auto findDirectHelperDefinition = [&](const std::string &path) -> const Definition * {
-    auto findByPath = [&](const std::string &lookupPath) -> const Definition * {
+  auto findDirectHelperDefinition = [&](const std::string &path) -> HirDefinitionPtr {
+    auto findByPath = [&](const std::string &lookupPath) -> HirDefinitionPtr {
       auto defIt = defMap.find(lookupPath);
       if (defIt != defMap.end()) {
         return defIt->second;
       }
       return definitionPathIndexOf(setupStage).findGeneratedLeafDefinition(lookupPath);
     };
-    if (const Definition *direct = findByPath(path); direct != nullptr) {
+    if (HirDefinitionPtr direct = findByPath(path); direct != nullptr) {
       return direct;
     }
     const std::string canonicalPath = stripGeneratedLeafSuffix(path);
@@ -79,12 +80,12 @@ TailDispatchContext::resolveTailDispatchDirectHelperDefinition(const HirExprView
   if (!candidate.isMethodCall) {
     const std::string semanticTarget = findHirDirectCallTarget(candidate);
     if (isSamePathSoaHelperPath(semanticTarget)) {
-      if (const Definition *semanticDef = findDirectHelperDefinition(semanticTarget)) {
+      if (HirDefinitionPtr semanticDef = findDirectHelperDefinition(semanticTarget)) {
         return semanticDef;
       }
     }
   }
-  if (const Definition *callee = resolveDefinitionCall(candidate); callee != nullptr) {
+  if (HirDefinitionPtr callee = resolveDefinitionCall(candidate); callee != nullptr) {
     return callee;
   }
   // A method call is the call of the definition the semantic product names for it, never one found by
@@ -97,12 +98,12 @@ TailDispatchContext::resolveTailDispatchDirectHelperDefinition(const HirExprView
     }
   }
   const std::string rawPath = resolveTailDispatchDirectHelperPath(candidate);
-  if (const Definition *rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
+  if (HirDefinitionPtr rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
     return rawDef;
   }
   const std::string resolvedPath = resolveExprPath(candidate);
   if (resolvedPath != rawPath) {
-    if (const Definition *resolvedDef = findDirectHelperDefinition(resolvedPath);
+    if (HirDefinitionPtr resolvedDef = findDirectHelperDefinition(resolvedPath);
         resolvedDef != nullptr) {
       return resolvedDef;
     }
@@ -206,7 +207,7 @@ bool TailDispatchContext::inferCallKeyValueTargetInfo(const HirExprView &targetE
                                                       ir_lowerer::CollectionPairTypeInfo &out,
                                                       const LocalMap &localsIn) {
   out = {};
-  const Definition *callee = resolveTailDispatchDirectHelperDefinition(targetExpr);
+  HirDefinitionPtr callee = resolveTailDispatchDirectHelperDefinition(targetExpr);
   if (callee == nullptr) {
     return false;
   }
@@ -418,9 +419,9 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperForExperimentalReceiverE
   methodExpr.isMethodCall = true;
   methodExpr.setName(helperName);
   methodExpr.mutableNamespacePrefix().clear();
-  const Definition *callee = callsProgramFunctionInHir(callExpr)
-                                 ? nullptr
-                                 : resolveMethodCallDefinition(methodExpr, localsIn);
+  HirDefinitionPtr callee = callsProgramFunctionInHir(callExpr)
+                                ? nullptr
+                                : resolveMethodCallDefinition(methodExpr, localsIn);
   if (callee == nullptr) {
     return false;
   }
@@ -721,7 +722,7 @@ bool TailDispatchContext::rewriteCanonicalKeyValueHelperDefinitionExpr(const Hir
   candidate.setName(ir_lowerer::canonicalKeyValueHelperPath(helperName));
   candidate.markRewritten();
   candidate.mutableTemplateArgs().clear();
-  const Definition *callee = resolveTailDispatchDirectHelperDefinition(candidate);
+  HirDefinitionPtr callee = resolveTailDispatchDirectHelperDefinition(candidate);
   if (callee == nullptr) {
     return false;
   }

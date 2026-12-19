@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "operators/IrLowererNarrowIntegerCut.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -634,11 +635,11 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(const HirExprView &expr,
         // `*element(values, i) = value` where the call returns `Reference<T>` (the place of an element of a stdlib
         // `Vector`): the call yields the address of the element, which the value replaces.
         std::string referentType;
-        const Definition *referenceCallee = pointerExpr.kind() == Expr::Kind::Call &&
-                                                    !pointerExpr.isMethodCall &&
-                                                    context.resolveDefinitionCall
-                                                ? context.resolveDefinitionCall(pointerExpr)
-                                                : nullptr;
+        HirDefinitionPtr referenceCallee = pointerExpr.kind() == Expr::Kind::Call &&
+                                                   !pointerExpr.isMethodCall &&
+                                                   context.resolveDefinitionCall
+                                               ? context.resolveDefinitionCall(pointerExpr)
+                                               : nullptr;
         const bool referenceReturn = referenceCallee != nullptr &&
                                      definitionReturnsReference(*referenceCallee, referentType);
         {

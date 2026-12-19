@@ -1,4 +1,5 @@
 #include "calls/IrLowererRealCallBlockerText.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererTemplateTypeParseHelpers.h"
@@ -10,8 +11,8 @@ namespace primec::ir_lowerer {
 namespace {
 
 // The text of the `return<T>` transform, or empty when the definition has none.
-std::string returnTypeText(const Definition &def) {
-  for (const Transform &transform : def.transforms) {
+std::string returnTypeText(const HirDefinitionView &def) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
       return trimTemplateTypeText(transform.templateArgs.front());
     }
@@ -52,10 +53,10 @@ void collectVectorReturnForms(const HirExprView &expr,
 
 } // namespace
 
-bool vectorResultReturnsOwnedLocals(const Definition &def) {
+bool vectorResultReturnsOwnedLocals(const HirDefinitionView &def) {
   std::unordered_set<std::string> ownedVectors;
   bool allReturnsOwned = true;
-  for (const Expr &stmt : def.statements) {
+  for (const HirExprView stmt : def.statements) {
     collectVectorReturnForms(stmt, ownedVectors, allReturnsOwned);
   }
   return allReturnsOwned;
@@ -105,7 +106,7 @@ const char *addressAbiBlockerCode(AddressAbiBlocker blocker) {
   return "";
 }
 
-std::string describeAddressAbiBlocker(AddressAbiBlocker blocker, const Definition &def) {
+std::string describeAddressAbiBlocker(AddressAbiBlocker blocker, const HirDefinitionView &def) {
   switch (blocker) {
   case AddressAbiBlocker::None:
     return {};

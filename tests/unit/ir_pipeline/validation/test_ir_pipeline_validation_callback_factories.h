@@ -48,8 +48,9 @@ inline primec::ir_lowerer::LowerInferenceExprKindCallBaseSetupInput defaultCallB
 // kind alive while it asks the inference. The scope is the thread's scope until the object is destroyed.
 class DefMapHirScope {
 public:
-  DefMapHirScope(const std::unordered_map<std::string, const primec::Definition *> &defMap,
-                 const primec::ir_lowerer::GetReturnInfoForPathFn &getReturnInfo) {
+  DefMapHirScope(
+      const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> &defMap,
+      const primec::ir_lowerer::GetReturnInfoForPathFn &getReturnInfo) {
     std::vector<std::string> paths;
     for (const auto &entry : defMap) {
       paths.push_back(entry.first);
@@ -113,7 +114,7 @@ private:
 // Call-return setup input over `defMap`: resolves paths to the expression name
 // and reports no array or string count calls.
 inline primec::ir_lowerer::LowerInferenceExprKindCallReturnSetupInput defaultCallReturnSetupInput(
-    const std::unordered_map<std::string, const primec::Definition *> &defMap) {
+    const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> &defMap) {
   return {
       .defMap = &defMap,
       .resolveExprPath = [](const primec::ir_lowerer::HirExprView &expr) { return expr.name(); },
@@ -168,7 +169,8 @@ inline primec::ir_lowerer::LowerInferenceReturnInfoSetupInput defaultReturnInfoS
 // Dispatch setup input that resolves expression paths to "/<name>" and reports
 // inference errors through `error`.
 inline primec::ir_lowerer::LowerInferenceExprKindDispatchSetupInput defaultDispatchSetupInput(
-    const std::unordered_map<std::string, const primec::Definition *> &defMap, std::string &error) {
+    const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> &defMap,
+    std::string &error) {
   return {
       .defMap = &defMap,
       .resolveExprPath =
@@ -364,11 +366,12 @@ inline bool emitInlineParamsInert(
 
 // Resolvers that find nothing, for result/call resolution setups that only
 // exercise local and semantic-fact paths.
-inline const primec::Definition *noMethodDefinition(const primec::ir_lowerer::HirExprView &,
-                                                    const primec::ir_lowerer::LocalMap &) {
+inline primec::ir_lowerer::HirDefinitionPtr
+noMethodDefinition(const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
   return nullptr;
 }
-inline const primec::Definition *noDefinitionCall(const primec::ir_lowerer::HirExprView &) {
+inline primec::ir_lowerer::HirDefinitionPtr
+noDefinitionCall(const primec::ir_lowerer::HirExprView &) {
   return nullptr;
 }
 inline bool noReturnInfo(const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; }

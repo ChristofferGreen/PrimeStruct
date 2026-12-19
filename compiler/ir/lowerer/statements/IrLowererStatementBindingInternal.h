@@ -1,6 +1,7 @@
 #pragma once
 
 #include "statements/IrLowererStatementBindingHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "primec/frontend/TypeTable.h"
 
@@ -24,9 +25,9 @@ bool inferCallParameterDefaultResultInfo(
     const HirExprView &expr,
     const LocalMap &localsForKindInference,
     const ExprLocalsValueKindFn &inferExprKind,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
     ResultExprInfo &infoOut);
 void applyArgsPackElementMetadata(const std::string &typeText,

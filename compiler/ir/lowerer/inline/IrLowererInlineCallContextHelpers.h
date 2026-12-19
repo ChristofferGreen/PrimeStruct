@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -22,19 +23,19 @@ struct InlineDefinitionCallContextSetup {
 };
 
 bool prepareInlineDefinitionCallContext(
-    const Definition &callee,
+    const HirDefinitionView &callee,
     bool requireValue,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Definition &)> &isStructDefinition,
+    const std::function<bool(const HirDefinitionView &)> &isStructDefinition,
     std::unordered_set<std::string> &inlineStack,
     const OnErrorByDefinition &onErrorByDef,
     InlineDefinitionCallContextSetup &out,
     std::string &error);
 bool prepareInlineDefinitionCallContext(
-    const Definition &callee,
+    const HirDefinitionView &callee,
     bool requireValue,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const Definition &)> &isStructDefinition,
+    const std::function<bool(const HirDefinitionView &)> &isStructDefinition,
     std::unordered_set<std::string> &inlineStack,
     const std::unordered_map<std::string, std::optional<OnErrorHandler>> &onErrorByDef,
     InlineDefinitionCallContextSetup &out,

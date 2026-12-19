@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -20,11 +21,11 @@ namespace primec::ir_lowerer {
 
 struct LowerStatementsCallsStageInput {
   const Program *program = nullptr;
-  const Definition *entryDef = nullptr;
+  HirDefinitionPtr entryDef = nullptr;
   const std::vector<std::string> *defaultEffects = nullptr;
   const std::vector<std::string> *entryDefaultEffects = nullptr;
 
-  std::unordered_map<std::string, const Definition *> *defMap = nullptr;
+  std::unordered_map<std::string, HirDefinitionPtr> *defMap = nullptr;
   const std::unordered_set<std::string> *structNames = nullptr;
   OnErrorByDefinition *onErrorByDef = nullptr;
   std::vector<std::string> *stringTable = nullptr;
@@ -63,19 +64,19 @@ struct LowerStatementsCallsStageInput {
   ActionFn popFileScope;
 
   ExprStringFn resolveExprPath;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
 
   ExprPredicateFn isTailCallCandidate;
-  std::function<bool(const Definition &)> isStructDefinition;
+  std::function<bool(const HirDefinitionView &)> isStructDefinition;
   ExprLocalsPredicateFn isArrayCountCall;
   ExprLocalsPredicateFn isStringCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;
-  std::function<bool(const Definition &, int32_t &, LocalMap &, Expr &, std::string &)>
+  std::function<bool(const HirDefinitionView &, int32_t &, LocalMap &, Expr &, std::string &)>
       buildDefinitionCallContext;
   ActionFn resetDefinitionLoweringState;
 
@@ -94,10 +95,10 @@ struct LowerStatementsCallsStageInput {
   bool realCallAddressAbi = false;
   // The address ABI: gives the `copy` and `move` parameters of a real-call body (`locals`) their drop flags in the
   // body's scope, just pushed, as an inlined call does at its call site; the body destroys them unless it moves them on.
-  std::function<bool(const Definition &, LocalMap &, std::string &)> registerOwnedParameters;
+  std::function<bool(const HirDefinitionView &, LocalMap &, std::string &)> registerOwnedParameters;
   // The slots of the payload block of a `Result<V, E>` with a struct value that a real call of the definition returns
   // through a block of its caller (realCallPackedResultSlots), or 0; null: none.
-  std::function<int32_t(const Definition &)> realCallPackedResultSlots;
+  std::function<int32_t(const HirDefinitionView &)> realCallPackedResultSlots;
   // A runtime error in a real-call body ends the program with `Trap 3` (targets that run `Trap`: the VM, the optimizing
   // C++ emitters and native) instead of returning 3 to the caller.
   bool runtimeErrorsTrap = false;

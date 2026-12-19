@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 
@@ -50,6 +51,6 @@ const HirModule *currentHirModule();
 
 // Whether the definition spells a builtin `map<K, V>` as its return type, from its function in the HIR in scope; false when
 // no HIR is in scope or it has no function for the definition.
-bool definitionReturnsBuiltinMap(const Definition &callee);
+bool definitionReturnsBuiltinMap(const HirDefinitionView &callee);
 
 } // namespace primec::ir_lowerer

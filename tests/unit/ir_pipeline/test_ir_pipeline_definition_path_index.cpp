@@ -12,7 +12,7 @@ namespace {
 
 struct IndexedDefinitions {
   std::vector<primec::Definition> definitions;
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
 
   explicit IndexedDefinitions(const std::vector<std::string> &paths, const std::vector<std::string> &sumPaths = {}) {
     definitions.reserve(paths.size());
@@ -36,8 +36,9 @@ struct IndexedDefinitions {
 
 // What a scan of the map returns: the first definition, in the map's iteration order, whose path is `lookupPath`
 // followed by a generated-leaf marker and no further `/`.
-const primec::Definition *scanForGeneratedLeaf(
-    const std::unordered_map<std::string, const primec::Definition *> &defMap, const std::string &lookupPath) {
+primec::ir_lowerer::HirDefinitionPtr scanForGeneratedLeaf(
+    const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> &defMap,
+    const std::string &lookupPath) {
   auto matches = [&](const std::string &path, const char *marker, size_t markerSize) {
     return path.rfind(lookupPath, 0) == 0 && path.compare(lookupPath.size(), markerSize, marker) == 0 &&
            path.find('/', lookupPath.size() + markerSize) == std::string::npos;

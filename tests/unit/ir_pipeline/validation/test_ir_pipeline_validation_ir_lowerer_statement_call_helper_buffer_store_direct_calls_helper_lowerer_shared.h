@@ -1305,11 +1305,11 @@ inline DirectCallStatementFixtures loadDirectCallStatementFixtures() {
 // direct-call cases share; TODO-5390). Remaining arguments are the case's own.
 inline primec::ir_lowerer::DirectCallStatementEmitResult tryEmitDirectCallStatementNoCounts(
     const primec::ir_lowerer::HirExprView &stmt,
-    const std::function<const primec::Definition *(const primec::ir_lowerer::HirExprView &)>
-        &resolveDefinitionCall,
+    const std::function<primec::ir_lowerer::HirDefinitionPtr(
+        const primec::ir_lowerer::HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, primec::ir_lowerer::ReturnInfo &)> &getReturnInfo,
     const std::function<bool(const primec::ir_lowerer::HirExprView &,
-                             const primec::Definition &,
+                             const primec::ir_lowerer::HirDefinitionView &,
                              const primec::ir_lowerer::LocalMap &,
                              bool)> &emitInlineDefinitionCall,
     std::vector<primec::IrInstruction> &instructions,
@@ -1326,8 +1326,8 @@ inline primec::ir_lowerer::DirectCallStatementEmitResult tryEmitDirectCallStatem
       [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         return false;
       },
-      [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; },
+      [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
+          -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
       resolveDefinitionCall,
       getReturnInfo,
       emitInlineDefinitionCall,
@@ -1348,7 +1348,7 @@ inline bool insertBuiltinReturnInfo(const std::string &path, primec::ir_lowerer:
 // receives: the call name, whether it is a method call, the callee path and the
 // template arguments. Statement context only (a value is never expected).
 inline std::function<bool(const primec::ir_lowerer::HirExprView &,
-                          const primec::Definition &,
+                          const primec::ir_lowerer::HirDefinitionView &,
                           const primec::ir_lowerer::LocalMap &,
                           bool)>
 makeInlineCallChecker(int &inlineCalls,
@@ -1362,7 +1362,7 @@ makeInlineCallChecker(int &inlineCalls,
           expectedCalleePath = std::move(expectedCalleePath),
           expectedTemplateArgs =
               std::move(expectedTemplateArgs)](const primec::ir_lowerer::HirExprView &callExpr,
-                                               const primec::Definition &callee,
+                                               const primec::ir_lowerer::HirDefinitionView &callee,
                                                const primec::ir_lowerer::LocalMap &,
                                                bool expectValue) {
     ++inlineCalls;

@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerStatementsCallsStep.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -881,7 +882,7 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
       },
       [&]() { return input.allocTempLocal(); },
       [&](const HirExprView &callExpr,
-          const Definition &callee,
+          const HirDefinitionView &callee,
           const LocalMap &callLocals,
           bool expectValue) {
         return input.emitInlineDefinitionCall(callExpr, callee, callLocals, expectValue);
@@ -927,7 +928,7 @@ bool runLowerStatementsCallsStep(const LowerStatementsCallsStepInput &input,
         return input.getReturnInfo(definitionPath, returnInfo);
       },
       [&](const HirExprView &callExpr,
-          const Definition &callee,
+          const HirDefinitionView &callee,
           const LocalMap &callLocals,
           bool expectValue) {
         return input.emitInlineDefinitionCall(callExpr, callee, callLocals, expectValue);

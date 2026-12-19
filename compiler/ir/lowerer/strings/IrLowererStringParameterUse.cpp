@@ -1,4 +1,5 @@
 #include "strings/IrLowererStringParameterUse.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <string_view>
@@ -66,8 +67,8 @@ bool stringParameterUseIsIndexRead(const HirExprView &expr,
 
 } // namespace
 
-bool stringParameterUsedOnlyAsIndexReads(const Definition &def, const std::string &name) {
-  for (const Expr &stmt : def.statements) {
+bool stringParameterUsedOnlyAsIndexReads(const HirDefinitionView &def, const std::string &name) {
+  for (const HirExprView stmt : def.statements) {
     if (!stringParameterUseIsIndexRead(stmt, name, nullptr)) {
       return false;
     }

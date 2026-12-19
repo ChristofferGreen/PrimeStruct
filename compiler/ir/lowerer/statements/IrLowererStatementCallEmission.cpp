@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementCallHelpers.h"
@@ -419,11 +420,12 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
     const HirExprView &stmt,
     const LocalMap &localsIn,
     const std::function<std::string(const HirExprView &)> &resolveExprPath,
-    const std::function<const Definition *(const std::string &)> &findDefinitionByPath,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDefinitionByPath,
     const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind,
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
@@ -441,7 +443,7 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
 
   const HirExprView kernelExpr = stmt.args().front();
   const std::string kernelPath = resolveExprPath(kernelExpr);
-  const Definition *kernelDef = findDefinitionByPath(kernelPath);
+  HirDefinitionPtr kernelDef = findDefinitionByPath(kernelPath);
   if (!kernelDef) {
     error = "dispatch requires known kernel: " + kernelPath;
     return DispatchStatementEmitResult::Error;
@@ -599,11 +601,12 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCall,
     const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCall,
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     const std::function<void()> &emitArrayIndexOutOfBounds,
     std::vector<IrInstruction> &instructions,
@@ -613,7 +616,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   }
   // An inlined callee leaves its result on the stack even when no value is required (a real call
   // already pops it); a statement discards it so every path keeps the same stack depth.
-  auto dropInlinedStatementResult = [&](const Definition &callee) {
+  auto dropInlinedStatementResult = [&](const HirDefinitionView &callee) {
     ReturnInfo calleeReturn;
     if (getReturnInfo(callee.fullPath, calleeReturn)) {
       ir_lowerer::dropInlinedStatementResult(instructions, calleeReturn.returnsVoid);
@@ -622,7 +625,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   };
 
   auto resolveDefinitionPathAsDirectCall = [&](const HirExprView &callExpr,
-                                               const std::string &path) -> const Definition * {
+                                               const std::string &path) -> HirDefinitionPtr {
     if (path.empty()) {
       return nullptr;
     }
@@ -644,9 +647,8 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
                std::string::npos;
   };
   auto resolveGeneratedDefinitionPath = [&](const HirExprView &callExpr,
-                                            const std::string &basePath) -> const Definition * {
-    if (const Definition *callee =
-            resolveDefinitionPathAsDirectCall(callExpr, basePath);
+                                            const std::string &basePath) -> HirDefinitionPtr {
+    if (HirDefinitionPtr callee = resolveDefinitionPathAsDirectCall(callExpr, basePath);
         callee != nullptr) {
       return callee;
     }
@@ -658,8 +660,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
       if (matchesGeneratedLeafDefinition(candidatePath, basePath, "__t", 3) ||
           matchesGeneratedLeafDefinition(candidatePath, basePath, "__ov", 4) ||
           matchesGeneratedLeafDefinition(candidatePath, basePath, "<", 1)) {
-        if (const Definition *callee =
-                resolveDefinitionPathAsDirectCall(callExpr, candidatePath);
+        if (HirDefinitionPtr callee = resolveDefinitionPathAsDirectCall(callExpr, candidatePath);
             callee != nullptr) {
           return callee;
         }
@@ -669,22 +670,22 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   };
 
   auto resolveDirectStatementDefinition = [&](const HirExprView &callExpr,
-                                              std::optional<const Definition *> precomputedCallee =
-                                                  std::nullopt) -> const Definition * {
-    if (const Definition *callee =
+                                              std::optional<HirDefinitionPtr> precomputedCallee =
+                                                  std::nullopt) -> HirDefinitionPtr {
+    if (HirDefinitionPtr callee =
             precomputedCallee.has_value() ? *precomputedCallee : resolveDefinitionCall(callExpr);
         callee != nullptr) {
       return callee;
     }
     const std::string rawPath =
         resolveStatementCallPathWithoutFallbackProbes(callExpr);
-    if (const Definition *callee = resolveGeneratedDefinitionPath(callExpr, rawPath);
+    if (HirDefinitionPtr callee = resolveGeneratedDefinitionPath(callExpr, rawPath);
         callee != nullptr) {
       return callee;
     }
     const std::string resolvedTarget = findHirDirectCallTarget(callExpr);
     if (!resolvedTarget.empty()) {
-      if (const Definition *callee = resolveGeneratedDefinitionPath(callExpr, resolvedTarget);
+      if (HirDefinitionPtr callee = resolveGeneratedDefinitionPath(callExpr, resolvedTarget);
           callee != nullptr) {
         return callee;
       }
@@ -699,7 +700,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
               rawPath, StdlibSurfaceId::CollectionsManifestSurface0, memberName)) {
         const std::string implPath = resolveVectorSurfaceImplementationPath(memberName);
         if (!implPath.empty()) {
-          if (const Definition *callee = resolveGeneratedDefinitionPath(callExpr, implPath);
+          if (HirDefinitionPtr callee = resolveGeneratedDefinitionPath(callExpr, implPath);
               callee != nullptr) {
             return callee;
           }
@@ -708,8 +709,8 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     }
     return nullptr;
   };
-  auto resolveMethodStatementDefinition = [&](const HirExprView &callExpr) -> const Definition * {
-    if (const Definition *callee = resolveMethodCallDefinition(callExpr, localsIn);
+  auto resolveMethodStatementDefinition = [&](const HirExprView &callExpr) -> HirDefinitionPtr {
+    if (HirDefinitionPtr callee = resolveMethodCallDefinition(callExpr, localsIn);
         callee != nullptr) {
       return callee;
     }
@@ -753,16 +754,16 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     emitArrayIndexOutOfBounds();
     instructions[okJump].imm = instructions.size();
   };
-  auto isInternalSoaMetadataSetterCallee = [](const Definition &callee) {
+  auto isInternalSoaMetadataSetterCallee = [](const HirDefinitionView &callee) {
     return callee.fullPath.rfind(
                collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName), 0) == 0 ||
            callee.fullPath.rfind(
                collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "SoaFieldView"), 0) == 0;
   };
-  auto isInternalVectorMetadataSetterCallee = [](const Definition &callee) {
+  auto isInternalVectorMetadataSetterCallee = [](const HirDefinitionView &callee) {
     return isCollectionVectorRecordTypePath(callee.fullPath);
   };
-  auto isStructDefinitionCallee = [](const Definition &definition) {
+  auto isStructDefinitionCallee = [](const HirDefinitionView &definition) {
     for (const auto &transform : definition.transforms) {
       if (transform.name == "struct") {
         return true;
@@ -770,7 +771,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     }
     return false;
   };
-  auto isNonEntryKeyValueConstructorCallee = [](const Definition &callee) {
+  auto isNonEntryKeyValueConstructorCallee = [](const HirDefinitionView &callee) {
     const auto *metadata =
         keyValueConstructorSurfaceMetadata();
     if (metadata == nullptr) {
@@ -783,30 +784,26 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
                constructorName) &&
            constructorName != "entry";
   };
-  auto metadataCountSlotOffset = [&](const Definition & /*callee*/) {
-    return 1;
-  };
-  auto metadataCapacitySlotOffset = [&](const Definition & /*callee*/) {
-    return 2;
-  };
+  auto metadataCountSlotOffset = [&](const HirDefinitionView & /*callee*/) { return 1; };
+  auto metadataCapacitySlotOffset = [&](const HirDefinitionView & /*callee*/) { return 2; };
   Expr directStmt = stmt.toExpr();
 
-  std::optional<const Definition *> bareTwoArgCalleeProbe;
+  std::optional<HirDefinitionPtr> bareTwoArgCalleeProbe;
   if (!directStmt.isMethodCall && directStmt.args().size() == 2) {
     bareTwoArgCalleeProbe = resolveDefinitionCall(directStmt);
-	if (const Definition *callee = *bareTwoArgCalleeProbe;
+    if (HirDefinitionPtr callee = *bareTwoArgCalleeProbe;
         callee != nullptr &&
         (isSimpleCallName(directStmt, "set_field_count") ||
          isSimpleCallName(directStmt, "set_field_capacity")) &&
         (isInternalSoaMetadataSetterCallee(*callee) ||
          isInternalVectorMetadataSetterCallee(*callee))) {
-          const Expr &receiver = directStmt.args().front();
-          const Expr &value = directStmt.args()[1];
-          const int32_t countSlotOffset = metadataCountSlotOffset(*callee);
-          const int32_t capacitySlotOffset = metadataCapacitySlotOffset(*callee);
-          if (!emitExpr(value, localsIn)) {
-            return DirectCallStatementEmitResult::Error;
-          }
+      const Expr &receiver = directStmt.args().front();
+      const Expr &value = directStmt.args()[1];
+      const int32_t countSlotOffset = metadataCountSlotOffset(*callee);
+      const int32_t capacitySlotOffset = metadataCapacitySlotOffset(*callee);
+      if (!emitExpr(value, localsIn)) {
+        return DirectCallStatementEmitResult::Error;
+      }
       instructions.push_back({IrOpcode::PushI32, 0});
       instructions.push_back({IrOpcode::CmpLtI32, 0});
       emitBoundsTrapIfStackTrue();
@@ -852,7 +849,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     Expr methodStmt = directStmt;
     methodStmt.isMethodCall = true;
     const std::string priorError = error;
-    if (const Definition *callee = resolveMethodCallDefinition(methodStmt, localsIn)) {
+    if (HirDefinitionPtr callee = resolveMethodCallDefinition(methodStmt, localsIn)) {
       if (methodStmt.hasBodyArguments || !methodStmt.bodyArguments().empty()) {
         error = "native backend does not support block arguments on calls";
         return DirectCallStatementEmitResult::Error;
@@ -874,7 +871,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
         directStmt.args().size() == 2 && (isSimpleCallName(directStmt, "set_field_count") ||
                                           isSimpleCallName(directStmt, "set_field_capacity"));
     const std::string priorError = error;
-    const Definition *callee = resolveMethodStatementDefinition(directStmt);
+    HirDefinitionPtr callee = resolveMethodStatementDefinition(directStmt);
     if (callee != nullptr && isVectorMetadataSetterMethod &&
         isStructDefinitionCallee(*callee) &&
         !isInternalVectorMetadataSetterCallee(*callee) &&
@@ -963,8 +960,7 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
   }
 
   const std::string priorError = error;
-  const Definition *callee =
-      resolveDirectStatementDefinition(directStmt, bareTwoArgCalleeProbe);
+  HirDefinitionPtr callee = resolveDirectStatementDefinition(directStmt, bareTwoArgCalleeProbe);
   if (!callee) {
     return DirectCallStatementEmitResult::NotMatched;
   }
@@ -1002,11 +998,12 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCall,
     const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCall,
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error) {

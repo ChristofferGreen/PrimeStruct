@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "inline/IrLowererInlineMapInsert.h"
@@ -363,7 +364,7 @@ private:
 
 } // namespace
 
-bool isGeneratedMapInsertHelper(const Definition &callee) {
+bool isGeneratedMapInsertHelper(const HirDefinitionView &callee) {
   return callee.fullPath ==
              collection_paths::memberPath(collection_paths::kMapFolder, "insertImpl") ||
          callee.fullPath.rfind(

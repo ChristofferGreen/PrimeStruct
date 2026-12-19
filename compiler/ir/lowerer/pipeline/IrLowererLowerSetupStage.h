@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include <functional>
 #include <memory>
 #include <optional>
@@ -49,14 +50,14 @@ struct ReturnedArrayResult {
   std::string defPath;
   int32_t ownedFlagLocal = -1;
   // Whether the result of a definition is an `array<T>` (`definitionResultIsArray`), computed once per definition.
-  std::unordered_map<const Definition *, bool> arrayResultCache;
+  std::unordered_map<HirDefinitionPtr, bool> arrayResultCache;
 };
 
 struct LowerSetupStageState {
   // Lowering for the VM target: string accesses may use LoadStringByteDynamic.
   bool allowDynamicStrings = false;
-  const Definition *entryDef = nullptr;
-  std::unordered_map<std::string, const Definition *> defMap;
+  HirDefinitionPtr entryDef = nullptr;
+  std::unordered_map<std::string, HirDefinitionPtr> defMap;
   // Lookups over `defMap` that avoid scanning it; built on first use (definitionPathIndexOf).
   std::shared_ptr<const DefinitionPathIndex> definitionPathIndex;
   std::unordered_set<std::string> structNames;
@@ -100,7 +101,7 @@ struct LowerSetupStageState {
     // OwnedArrayLocalFlag::Buffer only.
     std::string ownedArrayElementPath{};
     // Set for a sum local: its active variant's payload is destroyed.
-    const Definition *sumDef = nullptr;
+    HirDefinitionPtr sumDef = nullptr;
   };
   std::vector<DropEntry> dropEntries;
   // Adds `entry` to `dropEntries` and to the innermost scope, which runs it when it ends.
@@ -192,14 +193,14 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
 // set here, and a drop entry in the innermost file scope (the body's, just pushed), so the body destroys it on every
 // exit unless it moves the value on. The call site only binds them.
 bool registerRealCallOwnedParameters(
-    const Definition &def,
+    const HirDefinitionView &def,
     LocalMap &bodyLocals,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     // The sum definition of a struct path whose payloads need destroying, or null: an owned sum parameter (a spawned
     // call's) is destroyed by the body.
-    const std::function<const Definition *(const std::string &)> &findOwnedSumDefinition,
+    const std::function<HirDefinitionPtr(const std::string &)> &findOwnedSumDefinition,
     const std::function<int32_t()> &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     std::vector<LowerSetupStageState::DropEntry> &dropEntries,

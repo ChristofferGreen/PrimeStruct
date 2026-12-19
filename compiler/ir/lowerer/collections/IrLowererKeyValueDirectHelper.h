@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -14,7 +15,7 @@ namespace primec::ir_lowerer {
 // What the key-value paths of a call to a directly resolved definition need from the expression lowerer.
 struct KeyValueCallServices {
   StatementsExprContext &helpers;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
   std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
   std::function<std::string(const HirExprView &)> resolveExprPath;
@@ -33,7 +34,7 @@ enum class KeyValueCallResult { NotThisKind, Emitted, Failed };
 // `resolvedExprPath` its resolved path. NotThisKind when the call has none of these shapes.
 KeyValueCallResult tryLowerKeyValueDirectCall(const HirExprView &expr,
                                               const LocalMap &locals,
-                                              const Definition &directCallee,
+                                              const HirDefinitionView &directCallee,
                                               const std::string &rawPath,
                                               const std::string &resolvedExprPath,
                                               const KeyValueCallServices &services,

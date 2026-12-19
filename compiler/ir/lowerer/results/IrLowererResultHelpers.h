@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -45,10 +46,10 @@ struct LocalResultInfo {
 };
 
 using LookupLocalResultInfoFn = std::function<LocalResultInfo(const std::string &)>;
-using ResolveCallDefinitionFn = std::function<const Definition *(const HirExprView &)>;
+using ResolveCallDefinitionFn = std::function<HirDefinitionPtr(const HirExprView &)>;
 using LookupDefinitionResultInfoFn = std::function<bool(const std::string &, ResultExprInfo &)>;
 using ResolveMethodCallWithLocalsFn =
-    std::function<const Definition *(const HirExprView &, const LocalMap &)>;
+    std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>;
 using LookupReturnInfoFn = std::function<bool(const std::string &, ReturnInfo &)>;
 using ResolveResultExprInfoWithLocalsFn =
     std::function<bool(const HirExprView &, const LocalMap &, ResultExprInfo &)>;
@@ -137,7 +138,7 @@ bool inferPackedResultStructType(
 ResultErrorMethodCallEmitResult
 tryEmitResultErrorCall(const HirExprView &expr,
                        const LocalMap &localsIn,
-                       const std::unordered_map<std::string, const Definition *> &defMap,
+                       const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                        const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
                        const ResolveCallDefinitionFn &resolveDefinitionCall,
                        const ExprLocalsPredicateFn &emitExpr,
@@ -154,7 +155,7 @@ bool emitResultWhyLocalsFromValueExpr(const HirExprView &valueExpr,
 ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     int32_t &onErrorTempCounter,
     const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
@@ -168,7 +169,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
     const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
         &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     std::vector<IrInstruction> *instructionsOut,
@@ -176,7 +177,7 @@ ResultWhyMethodCallEmitResult tryEmitResultWhyCall(
 ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
     const HirExprView &expr,
     const LocalMap &localsIn,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     int32_t &onErrorTempCounter,
     const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
     const ResolveCallDefinitionFn &resolveDefinitionCall,
@@ -190,7 +191,7 @@ ResultWhyDispatchEmitResult tryEmitResultWhyDispatchCall(
     const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
         &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     std::vector<IrInstruction> *instructionsOut,
@@ -211,7 +212,7 @@ ResultWhyCallOps makeResultWhyCallOps(
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
     const std::function<Expr(LocalMap &, LocalInfo::ValueKind)> &makeErrorValueExpr,
     const std::function<Expr(LocalMap &)> &makeBoolErrorExpr,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
         &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     const std::function<bool()> &emitEmptyString);
@@ -220,7 +221,7 @@ bool emitResultWhyCallWithComposedOps(
     const ResultExprInfo &resultInfo,
     const LocalMap &localsIn,
     int32_t errorLocal,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResultWhyExprOps &exprOps,
     const std::function<bool(const std::string &, const std::string &, std::string &)>
         &resolveStructTypeName,
@@ -228,7 +229,7 @@ bool emitResultWhyCallWithComposedOps(
     const std::function<LocalInfo::Kind(const HirExprView &)> &bindingKind,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+    const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
         &emitInlineDefinitionCall,
     const std::function<bool(int32_t)> &emitFileErrorWhy,
     std::string &error);
@@ -306,7 +307,7 @@ struct ResultWhyCallOps {
   std::function<LocalInfo::ValueKind(const std::string &)> valueKindFromTypeName;
   std::function<Expr(LocalMap &, LocalInfo::ValueKind)> makeErrorValueExpr;
   std::function<Expr(LocalMap &)> makeBoolErrorExpr;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
       emitInlineDefinitionCall;
   std::function<bool(int32_t)> emitFileErrorWhy;
   std::function<bool()> emitEmptyString;
@@ -316,7 +317,7 @@ emitResolvedResultWhyCall(const HirExprView &expr,
                           const ResultExprInfo &resultInfo,
                           const LocalMap &localsIn,
                           int32_t errorLocal,
-                          const std::unordered_map<std::string, const Definition *> &defMap,
+                          const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                           const ResultWhyCallOps &ops,
                           std::string &error);
 

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererTryResultInfo.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -198,7 +199,7 @@ public:
       return scopedPath;
     };
     std::string valueStructType;
-    const Definition *valueDef = resolveDefinitionCall(*candidateValueExpr);
+    HirDefinitionPtr valueDef = resolveDefinitionCall(*candidateValueExpr);
     const std::string candidateValuePath = resolveScopedCallPath(*candidateValueExpr);
     if (valueDef != nullptr && isStructDefinition(*valueDef)) {
       valueStructType = valueDef->fullPath;
@@ -347,7 +348,7 @@ public:
       Expr syntheticExpr;
       syntheticExpr.setKind(Expr::Kind::Call);
       syntheticExpr.setName(normalized);
-      const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+      HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
       if (structDef == nullptr || !isStructDefinition(*structDef)) {
         return false;
       }
@@ -389,7 +390,7 @@ public:
       Expr syntheticExpr;
       syntheticExpr.setKind(Expr::Kind::Call);
       syntheticExpr.setName(normalized);
-      const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+      HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
       if (structDef == nullptr || !isStructDefinition(*structDef)) {
         return false;
       }

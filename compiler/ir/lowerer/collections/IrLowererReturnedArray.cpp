@@ -1,4 +1,5 @@
 #include "collections/IrLowererReturnedArray.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -128,7 +129,7 @@ void publishReturnedArrayResult(std::vector<IrInstruction> &instructions,
   }
 }
 
-int32_t returnedArrayOwnedFlag(const ReturnedArrayResult &published, const Definition *callee) {
+int32_t returnedArrayOwnedFlag(const ReturnedArrayResult &published, HirDefinitionPtr callee) {
   if (callee == nullptr || published.defPath != callee->fullPath) {
     return -1;
   }
@@ -138,7 +139,7 @@ int32_t returnedArrayOwnedFlag(const ReturnedArrayResult &published, const Defin
 int32_t returnedArrayOwnedFlagOfCall(
     const ReturnedArrayResult &published,
     const HirExprView &arg,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall) {
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall) {
   if (published.ownedFlagLocal < 0 || arg.kind() != Expr::Kind::Call || arg.isBinding ||
       arg.isMethodCall || arg.isFieldAccess || arg.isBraceConstructor || !resolveDefinitionCall) {
     return -1;
@@ -151,7 +152,7 @@ bool emitReturnedArrayFieldInit(
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
     const HirExprView &arg,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
     int32_t elementSlots,
@@ -208,7 +209,7 @@ ReturnedArrayFieldInitFn makeReturnedArrayFieldInit(
     std::vector<IrInstruction> &instructions,
     Int32ProviderFn allocTempLocal,
     const ReturnedArrayResult &published,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall) {
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall) {
   return [&instructions,
           allocTempLocal = std::move(allocTempLocal),
           &published,
@@ -234,7 +235,7 @@ bool emitOwnedArrayFieldAssign(
     const Int32ProviderFn &allocTempLocal,
     const ReturnedArrayResult &published,
     const HirExprView &rhs,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     int32_t destFieldPtrLocal,
     int32_t srcArrayLocal,
     int32_t elementSlots,
@@ -349,7 +350,7 @@ bool emitReturnedArrayMutCopy(std::vector<IrInstruction> &instructions,
 bool callReadsReturnedArrays(
     const HirExprView &expr,
     const LocalMap &locals,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath) {
   if (isSimpleCallName(expr, "assign") && expr.args().size() == 2 &&
@@ -365,7 +366,7 @@ bool callReadsReturnedArrays(
   if (expr.isMethodCall) {
     return false;
   }
-  const Definition *callee = resolveDefinitionCall(expr);
+  HirDefinitionPtr callee = resolveDefinitionCall(expr);
   ReturnInfo calleeReturn;
   if (callee == nullptr || !getReturnInfo || !getReturnInfo(callee->fullPath, calleeReturn) ||
       calleeReturn.returnsVoid || calleeReturn.returnsArray ||
@@ -380,7 +381,7 @@ bool callReadsReturnedArrays(
 
 namespace {
 
-bool isArrayTypeTransform(const Transform &transform) {
+bool isArrayTypeTransform(const HirExprTransformView &transform) {
   return transform.name == "array" && transform.templateArgs.size() == 1;
 }
 
@@ -394,8 +395,8 @@ bool hasArrayTypeTransform(const HirExprTransforms &transforms) {
 }
 
 // The type a definition declares for its result: 1 an `array<T>`, -1 another type, 0 none (inferred).
-int declaredResultKind(const Definition &callee) {
-  for (const Transform &transform : callee.transforms) {
+int declaredResultKind(const HirDefinitionView &callee) {
+  for (const HirExprTransformView transform : callee.transforms) {
     std::string base = transform.name;
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
       std::string arg;
@@ -435,12 +436,12 @@ void collectArrayBindingsAndReturns(const HirExprView &expr,
 } // namespace
 
 std::string returnedArrayLifecycleElement(
-    const Definition &callee,
+    const HirDefinitionView &callee,
     const std::function<bool(const std::string &, const std::string &, std::string &)>
         &resolveStructTypeName,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const std::function<bool(const std::string &)> &hasDefinition) {
-  for (const Transform &transform : callee.transforms) {
+  for (const HirExprTransformView transform : callee.transforms) {
     std::string elementType;
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
       std::string base;
@@ -471,9 +472,9 @@ bool returnsOwnableArray(const ReturnInfo &info) {
 }
 
 bool mayReturnOwnedArray(
-    const Definition &callee,
+    const HirDefinitionView &callee,
     const ReturnInfo &info,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published) {
   return returnsOwnableArray(info) &&
          definitionResultIsArray(callee, resolveDefinitionCall, published);
@@ -483,8 +484,8 @@ namespace {
 
 // Whether the result of `callee` is an array, decided from its declaration or, when it declares none, its body.
 bool decideResultIsArray(
-    const Definition &callee,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const HirDefinitionView &callee,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published) {
   const int declared = declaredResultKind(callee);
   if (declared != 0) {
@@ -494,16 +495,16 @@ bool decideResultIsArray(
   // literal, or the result of a call to such a definition.
   std::set<std::string> arrayNames;
   std::vector<HirExprPtr> returned;
-  for (const Expr &parameter : callee.parameters) {
+  for (const HirExprView parameter : callee.parameters) {
     if (hasArrayTypeTransform(parameter.transforms())) {
       arrayNames.insert(parameter.name());
     }
   }
-  for (const Expr &statement : callee.statements) {
+  for (const HirExprView statement : callee.statements) {
     collectArrayBindingsAndReturns(statement, arrayNames, returned);
   }
   if (callee.returnExpr.has_value()) {
-    returned.push_back(&*callee.returnExpr);
+    returned.push_back(callee.returnExpr);
   }
   if (returned.empty()) {
     return false;
@@ -516,10 +517,10 @@ bool decideResultIsArray(
         value->name() == "array" && !value->templateArgs().empty()) {
       continue;
     }
-    const Definition *inner = value->kind() == Expr::Kind::Call && !value->isBinding &&
-                                      !value->isMethodCall && resolveDefinitionCall
-                                  ? resolveDefinitionCall(*value)
-                                  : nullptr;
+    HirDefinitionPtr inner = value->kind() == Expr::Kind::Call && !value->isBinding &&
+                                     !value->isMethodCall && resolveDefinitionCall
+                                 ? resolveDefinitionCall(*value)
+                                 : nullptr;
     if (inner == nullptr || !definitionResultIsArray(*inner, resolveDefinitionCall, published)) {
       return false;
     }
@@ -530,17 +531,17 @@ bool decideResultIsArray(
 } // namespace
 
 bool definitionResultIsArray(
-    const Definition &callee,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const HirDefinitionView &callee,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     ReturnedArrayResult &published) {
-  const auto known = published.arrayResultCache.find(&callee);
+  const auto known = published.arrayResultCache.find(HirDefinitionPtr(callee));
   if (known != published.arrayResultCache.end()) {
     return known->second;
   }
   // A definition being decided counts as no array while its body is read, which ends a cycle of definitions.
-  published.arrayResultCache[&callee] = false;
+  published.arrayResultCache[HirDefinitionPtr(callee)] = false;
   const bool isArray = decideResultIsArray(callee, resolveDefinitionCall, published);
-  published.arrayResultCache[&callee] = isArray;
+  published.arrayResultCache[HirDefinitionPtr(callee)] = isArray;
   return isArray;
 }
 

@@ -77,16 +77,18 @@ TEST_CASE("ir lowerer count fallback probe keeps the node id of the call it rewr
         [](const primec::ir_lowerer::HirExprView &) { return false; },
         [](const primec::ir_lowerer::HirExprView &) { return false; },
         [](const primec::ir_lowerer::HirExprView &) { return false; },
-        [&](const primec::ir_lowerer::HirExprView &methodExpr) -> const primec::Definition * {
+        [&](const primec::ir_lowerer::HirExprView &methodExpr)
+            -> primec::ir_lowerer::HirDefinitionPtr {
           ++probes;
           CHECK(methodExpr.isMethodCall);
           CHECK(keepsHirNodeId(methodExpr.toExpr()));
           return &callee;
         },
-        [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+        [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
           return nullptr;
         },
-        [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) { return true; },
+        [&](const primec::ir_lowerer::HirExprView &,
+            const primec::ir_lowerer::HirDefinitionView &) { return true; },
         error);
     CHECK(probes >= 1);
   }
@@ -102,7 +104,9 @@ TEST_CASE("ir lowerer key-value constructor rewrite keeps the node id of the cal
       constructor,
       primec::ir_lowerer::LocalInfo::ValueKind::Int32,
       primec::ir_lowerer::LocalInfo::ValueKind::Int32,
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; },
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+        return nullptr;
+      },
       rewritten,
       options));
   CHECK_FALSE(rewritten.isMethodCall);

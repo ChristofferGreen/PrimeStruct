@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
@@ -65,7 +66,7 @@ using EmitConversionsAndCallsOwnedStructAssignFn = std::function<bool(int32_t de
                                                                       int32_t destDropFlagLocal)>;
 using HasConversionsAndCallsNamedArgumentsFn = std::function<bool(const HirExprLabels &)>;
 using ResolveConversionsAndCallsDefinitionCallFn =
-    std::function<const Definition *(const HirExprView &)>;
+    std::function<HirDefinitionPtr(const HirExprView &)>;
 using LowerConversionsAndCallsMatchToIfFn =
     std::function<bool(const HirExprView &, Expr &, std::string &)>;
 using ConversionsAndCallsBindingKindFn = std::function<LocalInfo::Kind(const HirExprView &)>;

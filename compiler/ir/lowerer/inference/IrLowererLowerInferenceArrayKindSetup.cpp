@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
@@ -129,7 +130,7 @@ bool runLowerInferenceArrayKindSetup(const LowerInferenceArrayKindSetupInput &in
   const auto resolveStructArrayInfoFromPath = input.resolveStructArrayInfoFromPath;
   const auto isArrayCountCall = input.isArrayCountCall;
   const auto isStringCountCall = input.isStringCountCall;
-  auto isZeroFieldStructDef = [](const Definition &def) -> bool {
+  auto isZeroFieldStructDef = [](const HirDefinitionView &def) -> bool {
     if (!isStructDefinition(def)) {
       return false;
     }

@@ -16,7 +16,7 @@ TEST_CASE("ir lowerer uninitialized type helpers build storage resolver from def
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
@@ -81,7 +81,7 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
@@ -174,7 +174,7 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled uninitialized res
 }
 
 TEST_CASE("ir lowerer bundled uninitialized adapters specialize vector local struct paths from element metadata") {
-  const std::unordered_map<std::string, const primec::Definition *> defMap;
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
   auto resolveSlot = [](const std::string &,
                         const std::string &,

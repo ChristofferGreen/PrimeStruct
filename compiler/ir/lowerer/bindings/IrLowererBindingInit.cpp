@@ -1,4 +1,5 @@
 #include "bindings/IrLowererBindingInit.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -11,7 +12,7 @@ namespace primec::ir_lowerer {
 
 namespace {
 
-bool returnsMapLikeValue(const Definition *callee) {
+bool returnsMapLikeValue(HirDefinitionPtr callee) {
   return callee != nullptr && definitionReturnsBuiltinMap(*callee);
 }
 
@@ -19,7 +20,7 @@ bool returnsMapLikeValue(const Definition *callee) {
 
 BindingInitOutcome lowerMapLikeBindingInit(const BindingInitContext &context) {
   const HirExprView init = context.init;
-  const Definition *initCallee = context.initCallee;
+  HirDefinitionPtr initCallee = context.initCallee;
   if (!hasKeyValueKinds(context.info) || init.kind() != Expr::Kind::Call || init.isMethodCall ||
       !(initCallee == nullptr || returnsMapLikeValue(initCallee) ||
         !isStructDefinition(*initCallee)) ||
@@ -55,7 +56,7 @@ bool lowerBraceConstructorBindingInit(const BindingInitContext &context,
                                       const BraceConstructorServices &services,
                                       int32_t baseLocal,
                                       std::string &error) {
-  const Definition &callee = *context.initCallee;
+  const HirDefinitionView &callee = *context.initCallee;
   std::vector<Expr> callParams;
   std::vector<HirExprPtr> orderedArgs;
   std::vector<HirExprPtr> packedArgs;

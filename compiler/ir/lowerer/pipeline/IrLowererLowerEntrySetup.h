@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include <string>
 #include <vector>
 
@@ -15,7 +16,7 @@ bool runLowerEntrySetup(const Program &program,
                         const std::vector<std::string> &defaultEffects,
                         const std::vector<std::string> &entryDefaultEffects,
                         IrValidationTarget validationTarget,
-                        const Definition *&entryDefOut,
+                        HirDefinitionPtr &entryDefOut,
                         uint64_t &entryEffectMaskOut,
                         uint64_t &entryCapabilityMaskOut,
                         std::string &error);

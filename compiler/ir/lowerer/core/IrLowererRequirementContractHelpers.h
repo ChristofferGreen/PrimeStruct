@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
@@ -21,7 +22,7 @@ using primec::collectRequirementContractChecks;
 // definition. On contract failure the lowered code prints a deterministic
 // message naming the definition and predicate, then fails with exit code 3.
 bool emitRequirementContractChecks(
-    const Definition &definition,
+    const HirDefinitionView &definition,
     IrFunction &function,
     const std::function<bool(const HirExprView &)> &emitPredicateExpr,
     const InternRuntimeErrorStringFn &internString,
@@ -30,7 +31,7 @@ bool emitRequirementContractChecks(
 // Emits the postcondition checks of a definition after its body, with the returned value in the local named
 // `result` of the caller's locals. A failed check prints `ensure contract failed on <definition>: <predicate>` to
 // stderr and fails with exit code 3, as a failed require(...) does.
-bool emitEnsureContractChecks(const Definition &definition,
+bool emitEnsureContractChecks(const HirDefinitionView &definition,
                               IrFunction &function,
                               const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                               const InternRuntimeErrorStringFn &internString,
@@ -39,7 +40,7 @@ bool emitEnsureContractChecks(const Definition &definition,
 // The postcondition checks of an inlined call, after its body: the returned value (`returnLocal`, -1 for a void
 // result, of kind `returnKind`) is bound to the name `result` in `calleeLocals` while the predicates run. A definition
 // without ensure(...) costs nothing. A result that is not an integer or a bool is an error.
-bool lowerEnsureContracts(const Definition &callee,
+bool lowerEnsureContracts(const HirDefinitionView &callee,
                           LocalMap &calleeLocals,
                           int32_t returnLocal,
                           LocalInfo::ValueKind returnKind,
@@ -52,7 +53,7 @@ bool lowerEnsureContracts(const Definition &callee,
 // emitted from `bodyStart` on: every return of the body (a scalar or bool value on the stack) jumps to one epilogue
 // that stores the value in `resultLocal`, runs the checks with that value bound to `result`, and returns it. A
 // definition without ensure(...) costs nothing; a result that is not an integer or a bool is an error.
-bool lowerRealCallEnsureContracts(const Definition &callee,
+bool lowerRealCallEnsureContracts(const HirDefinitionView &callee,
                                   LocalMap &calleeLocals,
                                   size_t bodyStart,
                                   int32_t resultLocal,

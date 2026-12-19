@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -27,14 +28,14 @@ bool isBuiltinFilePackedResultCall(const HirExprView &expr, const LocalMap &loca
 bool isPackedResultReturnValue(
     const HirExprView &valueExpr,
     const LocalMap &locals,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<bool(const Definition &)> &returnsStdlibResultSum,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirDefinitionView &)> &returnsStdlibResultSum,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructPath,
     const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferKind);
 
 // The struct a definition's `Result<V, E>` return carries as its value (outside the collections), or empty. Such a
 // result is the address of the payload block, or the error code in the high half.
-std::string packedResultStructValuePath(const Definition &def,
+std::string packedResultStructValuePath(const HirDefinitionView &def,
                                         const std::unordered_set<std::string> &structNames);
 // A real call returns a packed `Result` with a struct value: with the value on the stack, leaves the value to return
 // in its place. The readers call a value an error when its low 32 bits are zero (the code is in the high half), and
@@ -69,7 +70,7 @@ void materializePackedSingleSlotPayload(
 // `Result<V, E>` whose value `V` is a struct of several slots (a struct of one packed slot is the scalar itself and
 // needs no block), or 0. The call site and the callee both read it, so they agree on the extra parameter.
 int32_t
-realCallPackedResultSlots(const Definition &def,
+realCallPackedResultSlots(const HirDefinitionView &def,
                           const std::unordered_set<std::string> &structNames,
                           const std::function<bool(const std::string &, StructSlotLayoutInfo &)>
                               &resolveStructSlotLayout);
@@ -79,8 +80,8 @@ realCallPackedResultSlots(const Definition &def,
 bool isTaskVectorWait(const HirExprView &expr, const LocalMap &locals);
 
 // Whether the definition at `path` is declared `return<vector<T>>` of a builtin vector.
-bool definitionReturnsBuiltinVector(
-    const std::unordered_map<std::string, const Definition *> &defMap, const std::string &path);
+bool definitionReturnsBuiltinVector(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                                    const std::string &path);
 
 // The return of a builtin vector from a real call (a spawned call's body): the vector is a pointer to a 5-slot record of
 // the frame that made it, and that frame goes away, so the record of the returned local is copied into the caller's

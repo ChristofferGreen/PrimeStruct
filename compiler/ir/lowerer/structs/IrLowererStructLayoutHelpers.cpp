@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererStructLayoutHelpers.h"
 
@@ -220,9 +221,11 @@ bool classifyBindingTypeLayout(const LayoutFieldBinding &binding,
 bool resolveBindingTypeLayout(
     const LayoutFieldBinding &binding,
     const std::string &namespacePrefix,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::function<bool(const Definition &, IrStructLayout &, std::string &)> &computeStructLayout,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::function<bool(const HirDefinitionView &, IrStructLayout &, std::string &)>
+        &computeStructLayout,
     BindingTypeLayout &layoutOut,
     std::string &errorOut) {
   BindingTypeLayout classifiedLayout;
@@ -242,10 +245,8 @@ bool resolveBindingTypeLayout(
     return false;
   }
 
-  const Definition &fieldDef = *defIt->second;
-  if (std::any_of(fieldDef.transforms.begin(),
-                  fieldDef.transforms.end(),
-                  [](const Transform &transform) { return transform.name == "sum"; })) {
+  const HirDefinitionView &fieldDef = *defIt->second;
+  if (fieldDef.transforms.anyNamed("sum")) {
     // A sum is a tag slot, a size slot and the widest payload in eight-byte slots.
     uint32_t payloadBytes = 8;
     for (const SumVariant &variant : fieldDef.sumVariants) {
@@ -310,9 +311,10 @@ bool computeStructLayoutWithCache(
 }
 
 bool computeStructLayoutUncached(
-    const Definition &def,
+    const HirDefinitionView &def,
     const std::vector<LayoutFieldBinding> &fieldBindings,
-    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)> &resolveFieldTypeLayout,
+    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)>
+        &resolveFieldTypeLayout,
     const SemanticProgramTypeMetadata *typeMetadata,
     IrStructLayout &layoutOut,
     std::string &errorOut) {
@@ -363,11 +365,12 @@ bool computeStructLayoutUncached(
 }
 
 bool computeStructLayoutFromFieldInfo(
-    const Definition &def,
+    const HirDefinitionView &def,
     const std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &structFieldInfoByName,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::function<bool(const Definition &, IrStructLayout &)> &computeStructLayout,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::function<bool(const HirDefinitionView &, IrStructLayout &)> &computeStructLayout,
     IrStructLayout &layoutOut,
     std::string &errorOut) {
   auto fieldInfoIt = structFieldInfoByName.find(def.fullPath);
@@ -376,7 +379,7 @@ bool computeStructLayoutFromFieldInfo(
     return false;
   }
 
-  auto computeNestedStructLayout = [&](const Definition &nestedDef,
+  auto computeNestedStructLayout = [&](const HirDefinitionView &nestedDef,
                                        IrStructLayout &nestedLayout,
                                        std::string &nestedError) -> bool {
     (void)nestedError;
@@ -405,8 +408,8 @@ bool computeStructLayoutFromFieldInfo(
 
 bool appendProgramStructLayouts(
     const Program &program,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::function<bool(const Definition &, IrStructLayout &)> &computeStructLayout,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::function<bool(const HirDefinitionView &, IrStructLayout &)> &computeStructLayout,
     std::vector<IrStructLayout> &layoutsOut,
     std::string &errorOut) {
   if (hasHirPublishedFacts()) {

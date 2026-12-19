@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <string>
 
@@ -36,11 +37,11 @@ const char *addressAbiBlockerCode(AddressAbiBlocker blocker);
 
 // Text that names what `def` does that a real call cannot take, for a diagnostic (`public function /f cannot be
 // compiled into a library: <text>`). Empty for `None`.
-std::string describeAddressAbiBlocker(AddressAbiBlocker blocker, const Definition &def);
+std::string describeAddressAbiBlocker(AddressAbiBlocker blocker, const HirDefinitionView &def);
 
 // The mutable `vector<T>` bindings of a body and whether every `return` hands back one of them: a task returns the
 // record of a vector it built, so the waiter takes that vector over. A parameter, a field or another expression would
 // need a copy the return does not make.
-bool vectorResultReturnsOwnedLocals(const Definition &def);
+bool vectorResultReturnsOwnedLocals(const HirDefinitionView &def);
 
 } // namespace primec::ir_lowerer

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -20,8 +21,8 @@ struct StructCopyServices {
   // Emits the array index out of bounds exit of an indexed access.
   ActionFn emitArrayIndexOutOfBounds;
   // The `Copy` helper definition of a struct path, or null.
-  std::function<const Definition *(const std::string &)> findCopyHelper;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  std::function<HirDefinitionPtr(const std::string &)> findCopyHelper;
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
   // Whether an expression is a temporary struct the copy takes over rather than a place it copies.
   std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryCopySource;

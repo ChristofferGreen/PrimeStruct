@@ -1,4 +1,5 @@
 #include "statements/IrLowererExprStatements.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -81,7 +82,7 @@ tryCallWithBody(const ExprStatementServices &s, const HirExprView &stmt, LocalMa
   Expr callExpr = stmt.toExpr();
   callExpr.mutableBodyArguments().clear();
   callExpr.hasBodyArguments = false;
-  const Definition *callee = nullptr;
+  HirDefinitionPtr callee = nullptr;
   if (callExpr.isMethodCall && !s.isArrayCountCall(callExpr, localsIn) &&
       !s.isStringCountCall(callExpr, localsIn) && !s.isVectorCapacityCall(callExpr, localsIn)) {
     callee = s.resolveMethodCallDefinition(callExpr, localsIn);
@@ -113,7 +114,7 @@ tryVectorBackingCall(const ExprStatementServices &s, const HirExprView &stmt, Lo
       stmt.name().rfind(vectorBackingMemberRoot(), 0) != 0) {
     return std::nullopt;
   }
-  const Definition *callee = s.resolveDefinitionCall(stmt);
+  HirDefinitionPtr callee = s.resolveDefinitionCall(stmt);
   if (callee == nullptr) {
     return std::nullopt;
   }
@@ -179,7 +180,7 @@ tryDiscardedSum(const ExprStatementServices &s, const HirExprView &stmt, LocalMa
   if (discardedSum.empty()) {
     return std::nullopt;
   }
-  const Definition *sumDef = s.sumHelpers.resolveSumDefinitionByPath(discardedSum);
+  HirDefinitionPtr sumDef = s.sumHelpers.resolveSumDefinitionByPath(discardedSum);
   if (sumDef == nullptr || !s.emitExpr(stmt, localsIn)) {
     return false;
   }
@@ -193,8 +194,8 @@ tryDiscardedSum(const ExprStatementServices &s, const HirExprView &stmt, LocalMa
 void discardedVectorElement(
     const ExprStatementServices &s,
     const HirExprView &stmt,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
-    const Definition *vectorMethod,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee,
+    HirDefinitionPtr vectorMethod,
     std::string &elementTextOut,
     std::string &elementNamespaceOut) {
   elementNamespaceOut = stmt.namespacePrefix();
@@ -206,7 +207,7 @@ void discardedVectorElement(
     }
     return;
   }
-  const Definition *callee = vectorMethod != nullptr ? vectorMethod : s.resolveDefinitionCall(stmt);
+  HirDefinitionPtr callee = vectorMethod != nullptr ? vectorMethod : s.resolveDefinitionCall(stmt);
   if (callee == nullptr) {
     return;
   }
@@ -270,7 +271,7 @@ tryDiscardedVector(const ExprStatementServices &s, const HirExprView &stmt, Loca
   }
   const auto resolveDiscardedCallee =
       makeCallOrMethodResolver(s.resolveDefinitionCall, s.resolveMethodCallDefinition, localsIn);
-  const Definition *discardedVectorMethod = nullptr;
+  HirDefinitionPtr discardedVectorMethod = nullptr;
   if (stmt.isMethodCall &&
       isFreshBuiltinVectorExpr(stmt, resolveDiscardedCallee, &s.setupStage.inferredVectorResults)) {
     discardedVectorMethod = resolveDiscardedCallee(stmt);

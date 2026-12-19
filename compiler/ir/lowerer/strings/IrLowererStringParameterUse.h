@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <string>
@@ -16,6 +17,6 @@ bool isFileOpenWithPath(const HirExprView &call);
 // has a dynamic form that takes the index from the stack, or the `/File/open...` helpers that forward to it). Any
 // other use (indexing, a comparison, a print, forwarding it) keeps the definition inline, where the string is a table
 // index the lowering knows statically.
-bool stringParameterUsedOnlyAsIndexReads(const Definition &def, const std::string &name);
+bool stringParameterUsedOnlyAsIndexReads(const HirDefinitionView &def, const std::string &name);
 
 } // namespace primec::ir_lowerer

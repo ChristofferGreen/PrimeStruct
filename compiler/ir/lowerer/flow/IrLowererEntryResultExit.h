@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirDefinitionView.h"
 #include <unordered_map>
 
 #include "primec/ast/Ast.h"
@@ -16,8 +17,8 @@ namespace primec::ir_lowerer {
 // every return hands over the sum's address) or the builtin packed `Result` (the error code in the high 32 bits, the
 // ok payload in the low 32 bits). Rewrites every return of `entryFunction` into a jump to an appended block that
 // decodes the value the entry would have returned. Does nothing when the entry does not return a `Result`.
-void applyEntryResultExitCode(const Definition &entryDef,
-                              const std::unordered_map<std::string, const Definition *> &defMap,
+void applyEntryResultExitCode(const HirDefinitionView &entryDef,
+                              const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                               IrFunction &entryFunction);
 
 // The same exit codes for a target that takes structured control flow only (Wasm), which cannot jump to an appended
@@ -25,8 +26,8 @@ void applyEntryResultExitCode(const Definition &entryDef,
 // every branch in its own return, and the jumps of the entry are renumbered. Handles the builtin packed `Result`;
 // a stdlib `Result` sum is read through its address, which such a target does not support, so it is left alone.
 void applyEntryResultExitCodeStructured(
-    const Definition &entryDef,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const HirDefinitionView &entryDef,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     IrFunction &entryFunction);
 
 } // namespace primec::ir_lowerer

@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineForeignCall.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
@@ -106,7 +107,7 @@ bool isCFunctionInstance(const InlineCallContext &context, const std::string &ty
 bool callbackSignature(const InlineCallContext &context,
                        const std::string &typeName,
                        std::string &signature) {
-  const Definition &instance = *context.setupStage.defMap.find(typeName)->second;
+  const HirDefinitionView &instance = *context.setupStage.defMap.find(typeName)->second;
   signature.clear();
   for (size_t i = 0; i < instance.instanceTemplateArgs.size(); ++i) {
     const std::string argument = spelledType(context, instance.instanceTemplateArgs[i]);
@@ -272,9 +273,9 @@ bool isOpaqueHandle(const InlineCallContext &context,
 bool describeForeignCall(const InlineCallContext &context,
                          IrForeignImport &import,
                          std::string &resultType) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   auto &error = context.error;
-  const semantics::ExternMetadata metadata = semantics::externMetadata(callee);
+  const semantics::ExternMetadata metadata = semantics::externMetadata(callee.toDefinition());
   if (metadata.abi != "c" && metadata.abi != "cpp") {
     error = "foreign call of abi " + metadata.abi + " is not supported yet: " + callee.fullPath;
     return false;
@@ -293,7 +294,7 @@ bool describeForeignCall(const InlineCallContext &context,
   } else if (metadata.mainThreadOnly) {
     import.threading = IrForeignThreading::MainThreadOnly;
   }
-  for (const Expr &param : callee.parameters) {
+  for (const HirExprView param : callee.parameters) {
     std::string typeName = extractParameterTypeNameStatic(param);
     for (const auto &transform : param.transforms()) {
       if (transform.name == "RawPointer" && transform.templateArgs.size() == 1) {
@@ -461,7 +462,7 @@ bool emitForeignArguments(const InlineCallContext &context,
                           int32_t &resultBase) {
   resultBase = -1;
   const size_t parameterCount = context.callee.parameters.size();
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   auto &error = context.error;
   std::vector<Expr> params;
   std::vector<HirExprPtr> orderedArgs;

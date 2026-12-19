@@ -1,4 +1,5 @@
 #include "collections/IrLowererKeyValueHelperCanonicalization.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -26,8 +27,8 @@ std::string resolveDirectKeyValueHelperPath(const HirExprView &exprIn) {
 }
 
 // The definition at `rawPath`, or a specialization or overload of it.
-const Definition *findDirectKeyValueHelperDefinition(const StatementServices &s,
-                                                     const std::string &rawPath) {
+HirDefinitionPtr findDirectKeyValueHelperDefinition(const StatementServices &s,
+                                                    const std::string &rawPath) {
   auto defIt = s.defMap.find(rawPath);
   if (defIt != s.defMap.end()) {
     return defIt->second;

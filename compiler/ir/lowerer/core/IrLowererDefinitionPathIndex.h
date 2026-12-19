@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirDefinitionView.h"
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -17,12 +18,12 @@ struct LowerSetupStageState;
 // the whole program.
 class DefinitionPathIndex {
 public:
-  explicit DefinitionPathIndex(const std::unordered_map<std::string, const Definition *> &defMap);
+  explicit DefinitionPathIndex(const std::unordered_map<std::string, HirDefinitionPtr> &defMap);
 
   // The definition whose path is `lookupPath` followed by a generated-leaf marker (`__t...`, `__ov...` or `<...`) and
   // no further `/`: a monomorphized or overloaded form of the helper at `lookupPath`. When several match, the one the
   // definition map iterates first, which is what a scan of the map returns. Null when none matches.
-  const Definition *findGeneratedLeafDefinition(const std::string &lookupPath) const;
+  HirDefinitionPtr findGeneratedLeafDefinition(const std::string &lookupPath) const;
 
   // The paths of definitions with the `sum` transform, sorted.
   const std::vector<std::string> &sumDefinitionPaths() const { return sumPaths_; }
@@ -31,7 +32,7 @@ private:
   struct Entry {
     std::string path;
     size_t mapOrder = 0;
-    const Definition *def = nullptr;
+    HirDefinitionPtr def = nullptr;
   };
   std::vector<Entry> entriesByPath_;
   std::vector<std::string> sumPaths_;

@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererOperatorCollectionMutationHelpers*.cpp units (split out of
 // IrLowererOperatorCollectionMutationHelpers.cpp without changes).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -278,7 +279,7 @@ inline bool resolveSoaRefWriteTarget(ConversionsAndCallsOperatorContext &context
     return false;
   }
   if (!candidate.isMethodCall) {
-    const Definition *callee = context.resolveDefinitionCall(candidate);
+    HirDefinitionPtr callee = context.resolveDefinitionCall(candidate);
     if (callee == nullptr) {
       return false;
     }

@@ -39,7 +39,7 @@ TEST_CASE(
   entryDef.parameters.push_back(entryParam);
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/callee", &program.definitions[1]},
       {"/pkg/Container", &program.definitions[2]},
@@ -84,7 +84,7 @@ TEST_CASE(
 
   primec::Program noMathProgram = program;
   noMathProgram.imports.clear();
-  const std::unordered_map<std::string, const primec::Definition *> noMathDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> noMathDefMap = {
       {"/handler", &noMathProgram.definitions[0]},
       {"/callee", &noMathProgram.definitions[1]},
       {"/pkg/Container", &noMathProgram.definitions[2]},
@@ -118,7 +118,7 @@ TEST_CASE(
   badReturn.name = "return";
   badReturn.templateArgs = {"array<string>"};
   badProgram.definitions[4].transforms.push_back(badReturn);
-  const std::unordered_map<std::string, const primec::Definition *> badDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badDefMap = {
       {"/handler", &badProgram.definitions[0]},
       {"/callee", &badProgram.definitions[1]},
       {"/pkg/Container", &badProgram.definitions[2]},
@@ -181,7 +181,7 @@ TEST_CASE("ir lowerer setup locals helper unpacks orchestration adapters") {
   entryDef.parameters.push_back(entryParam);
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/callee", &program.definitions[1]},
       {"/pkg/Container", &program.definitions[2]},

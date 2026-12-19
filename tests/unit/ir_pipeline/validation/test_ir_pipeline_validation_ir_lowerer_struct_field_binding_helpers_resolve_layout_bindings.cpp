@@ -36,7 +36,7 @@ TEST_CASE("ir lowerer struct field binding helpers resolve layout bindings") {
   returnA.templateArgs = {"A"};
   makeA.transforms.push_back(returnA);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {makeA.fullPath, &makeA},
   };
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields = {
@@ -203,7 +203,7 @@ TEST_CASE("ir lowerer struct field binding helpers collect struct layout binding
 
   program.definitions = {structA, makeA, structS};
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   for (const auto &def : program.definitions) {
     defMap.emplace(def.fullPath, &def);
   }
@@ -260,7 +260,7 @@ TEST_CASE("ir lowerer struct field binding helpers collect struct layout binding
   badStruct.statements = {badField};
   badProgram.definitions = {badStruct};
 
-  std::unordered_map<std::string, const primec::Definition *> badDefMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badDefMap = {
       {badStruct.fullPath, &badProgram.definitions[0]},
   };
   const std::unordered_set<std::string> badStructNames = {
@@ -317,7 +317,7 @@ TEST_CASE("ir lowerer struct field binding helpers collect layout bindings from 
   structS.statements = {typedField, childField};
   program.definitions = {structA, structS};
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   primec::ir_lowerer::buildDefinitionMapAndStructNames(program.definitions, defMap, structNames);
   const std::unordered_map<std::string, std::string> importAliases;
@@ -348,7 +348,7 @@ TEST_CASE("ir lowerer struct field binding helpers collect layout bindings from 
   badStruct.statements = {badField};
   badProgram.definitions = {badStruct};
 
-  std::unordered_map<std::string, const primec::Definition *> badDefMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badDefMap;
   std::unordered_set<std::string> badStructNames;
   primec::ir_lowerer::buildDefinitionMapAndStructNames(badProgram.definitions, badDefMap, badStructNames);
   const auto badResolveStructTypePath = [&](const std::string &typeName, const std::string &namespacePrefix) {
@@ -435,7 +435,7 @@ TEST_CASE("ir lowerer struct return path helpers infer from definitions") {
   retB.mutableArgs() = {callB};
   mixed.statements = {retA, retB};
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {makeA.fullPath, &makeA},
       {makeB.fullPath, &makeB},
       {mixed.fullPath, &mixed},
@@ -508,7 +508,7 @@ TEST_CASE("ir lowerer struct return path helpers infer from expressions") {
   receiverMethod.namespacePrefix = "/pkg/Receiver";
   receiverMethod.transforms.push_back(returnA);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {makeA.fullPath, &makeA},
       {makeB.fullPath, &makeB},
       {receiverMethod.fullPath, &receiverMethod},
@@ -603,7 +603,7 @@ TEST_CASE("ir lowerer struct return helpers reject vector alias canonical forwar
   returnTagged.templateArgs = {"Tagged"};
   entryTag.transforms.push_back(returnTagged);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalAt.fullPath, &canonicalAt},
       {entryTag.fullPath, &entryTag},
   };

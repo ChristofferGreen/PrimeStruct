@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -22,19 +23,19 @@ struct LowerStatementsCallsStepInput {
   Int32ProviderFn allocTempLocal;
 
   ExprStringFn resolveExprPath;
-  std::function<const Definition *(const std::string &)> findDefinitionByPath;
-  std::function<const Definition *(const std::string &)> resolveDestroyHelperForStruct;
-  std::function<const Definition *(const std::string &)> resolveMoveHelperForStruct;
+  std::function<HirDefinitionPtr(const std::string &)> findDefinitionByPath;
+  std::function<HirDefinitionPtr(const std::string &)> resolveDestroyHelperForStruct;
+  std::function<HirDefinitionPtr(const std::string &)> resolveMoveHelperForStruct;
 
   ExprLocalsPredicateFn isArrayCountCall;
   ExprLocalsPredicateFn isStringCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;
   ResolveStructSlotLayoutFn resolveStructSlotLayout;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
   ActionFn emitArrayIndexOutOfBounds;
   ActionFn emitVectorCapacityExceeded;

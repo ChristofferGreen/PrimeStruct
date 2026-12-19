@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererCountAccessHelpers*.cpp units (split out of
 // IrLowererCountAccessHelpers.cpp without changes, ticket).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "access/IrLowererCountAccessHelpers.h"
@@ -755,10 +756,10 @@ inline bool hasExplicitStdKeyValueSourceSpelling(const HirExprView &expr) {
   return hasStdMapPrefix(expr.name()) || hasStdMapPrefix(expr.namespacePrefix());
 }
 
-inline bool resolveEntryArgsParameterFromSemanticProduct(const Definition &entryDef,
-                                                  bool &hasEntryArgsOut,
-                                                  std::string &entryArgsNameOut,
-                                                  std::string &error) {
+inline bool resolveEntryArgsParameterFromSemanticProduct(const HirDefinitionView &entryDef,
+                                                         bool &hasEntryArgsOut,
+                                                         std::string &entryArgsNameOut,
+                                                         std::string &error) {
   hasEntryArgsOut = false;
   entryArgsNameOut.clear();
   if (!hasHirPublishedFacts()) {

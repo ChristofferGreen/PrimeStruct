@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererAccessTargetResolution*.cpp units (split out of
 // IrLowererAccessTargetResolution.cpp without changes, ticket).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
@@ -436,25 +437,25 @@ inline LocalInfo::ValueKind resolveAccessIndexSemanticKind(const HirExprView &in
   return LocalInfo::ValueKind::Unknown;
 }
 
-inline HirExprPtr findForwardedReturnValueExpr(const Definition &definition) {
+inline HirExprPtr findForwardedReturnValueExpr(const HirDefinitionView &definition) {
   if (definition.returnExpr.has_value()) {
-    return &*definition.returnExpr;
+    return definition.returnExpr;
   }
   HirExprPtr valueExpr = nullptr;
   for (const auto &stmt : definition.statements) {
     if (stmt.isBinding) {
       continue;
     }
-    valueExpr = &stmt;
+    valueExpr = HirExprPtr(stmt);
     if (isReturnCall(stmt) && stmt.args().size() == 1) {
-      return &stmt.args().front();
+      return HirExprPtr(stmt.args().front());
     }
   }
   return valueExpr;
 }
 
-inline bool resolveForwardedReturnParameterName(const Definition &definition,
-                                         std::string &parameterNameOut) {
+inline bool resolveForwardedReturnParameterName(const HirDefinitionView &definition,
+                                                std::string &parameterNameOut) {
   parameterNameOut.clear();
   HirExprPtr valueExpr = findForwardedReturnValueExpr(definition);
   if (valueExpr == nullptr) {
@@ -476,7 +477,7 @@ inline bool resolveForwardedReturnParameterName(const Definition &definition,
 }
 
 inline HirExprPtr resolveCallArgumentForParameter(const HirExprView &target,
-                                                  const Definition &callee,
+                                                  const HirDefinitionView &callee,
                                                   const std::string &parameterName) {
   for (size_t index = 0; index < target.args().size(); ++index) {
     if (index < target.argNames().size() && target.argNames()[index].has_value() &&

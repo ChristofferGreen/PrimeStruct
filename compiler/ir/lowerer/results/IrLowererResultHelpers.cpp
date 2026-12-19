@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "results/IrLowererResultInternal.h"
 
@@ -30,7 +31,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
   out = ResultExprInfo{};
   const LookupLocalResultInfoFn noopLookupLocal =
       [](const std::string &) { return LocalResultInfo{}; };
-  const ResolveCallDefinitionFn noopResolveCall = [](const HirExprView &) -> const Definition * {
+  const ResolveCallDefinitionFn noopResolveCall = [](const HirExprView &) -> HirDefinitionPtr {
     return nullptr;
   };
   const LookupDefinitionResultInfoFn noopLookupDefinitionResult =
@@ -43,7 +44,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
       resolveDefinitionCall ? resolveDefinitionCall : noopResolveCall;
   const LookupDefinitionResultInfoFn &lookupDefinitionResultFn =
       lookupDefinitionResult ? lookupDefinitionResult : noopLookupDefinitionResult;
-  auto applyDeclaredResultFromDefinition = [&](const Definition &definition) {
+  auto applyDeclaredResultFromDefinition = [&](const HirDefinitionView &definition) {
     for (const auto &transform : definition.transforms) {
       if (transform.name != "return" || transform.templateArgs.size() != 1) {
         continue;
@@ -120,7 +121,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
         out.isResult = true;
         out.hasValue = (expr.args().size() > 1);
         if (out.hasValue && expr.args().size() == 2) {
-          const Definition *valueDef =
+          HirDefinitionPtr valueDef =
               resolveDefinitionCall ? resolveDefinitionCall(expr.args()[1]) : nullptr;
           if (valueDef != nullptr && isStructDefinition(*valueDef)) {
             out.valueStructType = valueDef->fullPath;
@@ -145,7 +146,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
         }
       }
     }
-    const Definition *callee = resolveMethodCallFn(expr);
+    HirDefinitionPtr callee = resolveMethodCallFn(expr);
     if (callee) {
       ResultExprInfo calleeInfo;
       if (lookupDefinitionResultFn(callee->fullPath, calleeInfo) && calleeInfo.isResult) {
@@ -159,7 +160,7 @@ bool resolveResultExprInfo(const HirExprView &expr,
     return false;
   }
 
-  const Definition *callee = resolveDefinitionCallFn(expr);
+  HirDefinitionPtr callee = resolveDefinitionCallFn(expr);
   if (!callee) {
     return false;
   }
@@ -182,9 +183,9 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
                                      std::string *errorOut) {
   out = ResultExprInfo{};
   const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
-      [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
+      [](const HirExprView &, const LocalMap &) -> HirDefinitionPtr { return nullptr; };
   const ResolveCallDefinitionFn noopResolveDefinitionCall =
-      [](const HirExprView &) -> const Definition * { return nullptr; };
+      [](const HirExprView &) -> HirDefinitionPtr { return nullptr; };
   const LookupReturnInfoFn noopLookupReturnInfo =
       [](const std::string &, ReturnInfo &) { return false; };
   const ExprLocalsValueKindFn noopInferExprKind = [](const HirExprView &, const LocalMap &) {
@@ -229,7 +230,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     local.isFileHandle = it->second.isFileHandle;
     return local;
   };
-  auto resolveMethod = [&](const HirExprView &callExpr) -> const Definition * {
+  auto resolveMethod = [&](const HirExprView &callExpr) -> HirDefinitionPtr {
     return resolveMethodCallFn(callExpr, localsIn);
   };
   auto lookupDefinitionResult = [&](const std::string &path, ResultExprInfo &resultOut) -> bool {
@@ -264,7 +265,7 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
   auto inferCallKeyValueTargetInfo = [&](const HirExprView &targetExpr,
                                          CollectionPairTypeInfo &targetInfoOut) {
     targetInfoOut = {};
-    const Definition *callee = resolveDefinitionCallFn(targetExpr);
+    HirDefinitionPtr callee = resolveDefinitionCallFn(targetExpr);
     if (callee == nullptr) {
       return false;
     }
@@ -636,8 +637,9 @@ bool resolveResultExprInfoFromLocals(const HirExprView &expr,
     }
     if (expr.args().front().kind() == Expr::Kind::Call) {
       const HirExprView receiverExpr = expr.args().front();
-      const Definition *receiverDef = receiverExpr.isMethodCall ? resolveMethod(receiverExpr)
-                                                                : resolveDefinitionCallFn(receiverExpr);
+      HirDefinitionPtr receiverDef = receiverExpr.isMethodCall
+                                         ? resolveMethod(receiverExpr)
+                                         : resolveDefinitionCallFn(receiverExpr);
       if (receiverDef != nullptr) {
         std::string collectionName;
         std::vector<std::string> collectionArgs;

@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructInitializerCallee.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <array>
@@ -45,7 +46,7 @@ bool isCollectionVectorConstructorPath(std::string path) {
   return false;
 }
 
-bool isCollectionVectorConstructorCallee(const Definition *callee) {
+bool isCollectionVectorConstructorCallee(HirDefinitionPtr callee) {
   return callee != nullptr && isCollectionVectorConstructorPath(callee->fullPath);
 }
 
@@ -65,10 +66,10 @@ bool resolveStructInitializerSurface(const HirExprView &stmt,
                                      const HirExprView &init,
                                      std::string initStruct,
                                      const StructInitializerServices &services,
-                                     const Definition *&initCallee,
+                                     HirDefinitionPtr &initCallee,
                                      LocalInfo &info,
                                      std::string &error) {
-  const auto adoptCallee = [&](const Definition &callee) {
+  const auto adoptCallee = [&](const HirDefinitionView &callee) {
     initStruct = callee.fullPath;
     info.structTypeName = structTypeNameAfterInitializer(info.structTypeName, callee.fullPath);
   };
@@ -116,7 +117,7 @@ bool resolveStructInitializerSurface(const HirExprView &stmt,
 
 void registerOwnedStructLocal(
     LowerSetupStageState &setupStage,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<int32_t()> &allocTempLocal,
     LocalInfo &ownedInfo) {

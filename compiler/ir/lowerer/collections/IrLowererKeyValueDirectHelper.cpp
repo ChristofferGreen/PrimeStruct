@@ -1,4 +1,5 @@
 #include "collections/IrLowererKeyValueDirectHelper.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "access/IrLowererCountAccessClassifiers.h"
@@ -13,7 +14,7 @@ namespace primec::ir_lowerer {
 namespace {
 
 KeyValueCallResult inlineCall(const HirExprView &expr,
-                              const Definition &callee,
+                              const HirDefinitionView &callee,
                               const LocalMap &locals,
                               const KeyValueCallServices &services) {
   return services.emitInlineDefinitionCall(expr, callee, locals, true) ? KeyValueCallResult::Emitted
@@ -38,7 +39,7 @@ std::string helperLeafOf(const std::string &rawPath) {
 // A `map(key, value, ...)` of entry constructors, or the key-value constructor, called through the direct helper.
 KeyValueCallResult tryInlineKeyValueConstructor(const HirExprView &expr,
                                                 const LocalMap &locals,
-                                                const Definition &directCallee,
+                                                const HirDefinitionView &directCallee,
                                                 const std::string &rawPath,
                                                 const std::string &resolvedExprPath,
                                                 const KeyValueCallServices &services) {
@@ -65,7 +66,7 @@ KeyValueCallResult tryInlineKeyValueConstructor(const HirExprView &expr,
 // `at` result is diagnosed, and `count` of a key-value receiver is left to the builtin emitter.
 KeyValueCallResult tryInlineKeyValueFamilyHelper(const HirExprView &expr,
                                                  const LocalMap &locals,
-                                                 const Definition &directCallee,
+                                                 const HirDefinitionView &directCallee,
                                                  const std::string &rawPath,
                                                  const KeyValueCallServices &services,
                                                  std::string &error) {
@@ -121,7 +122,7 @@ KeyValueCallResult tryInlineKeyValueFamilyHelper(const HirExprView &expr,
 // access, of anything else the native backend rejects it.
 KeyValueCallResult tryLowerExplicitCanonicalKeyValueAccess(const HirExprView &expr,
                                                            const LocalMap &locals,
-                                                           const Definition &directCallee,
+                                                           const HirDefinitionView &directCallee,
                                                            const std::string &rawPath,
                                                            const KeyValueCallServices &services,
                                                            std::string &error) {
@@ -206,7 +207,7 @@ bool isWrapperReturnedKeyValueAccessCall(const HirExprView &candidate,
 
 KeyValueCallResult tryLowerKeyValueDirectCall(const HirExprView &expr,
                                               const LocalMap &locals,
-                                              const Definition &directCallee,
+                                              const HirDefinitionView &directCallee,
                                               const std::string &rawPath,
                                               const std::string &resolvedExprPath,
                                               const KeyValueCallServices &services,

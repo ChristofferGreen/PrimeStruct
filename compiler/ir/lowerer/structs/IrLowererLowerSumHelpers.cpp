@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
@@ -41,24 +42,24 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       emitInlineDefinitionCall(stateOutIn.emitInlineDefinitionCall) {
 }
 
-    bool SumHelpersContext::isLowerableSumDefinition(const Definition &def) {
-      return ir_lowerer::definitionHasTransform(def, "sum");
-    }
+bool SumHelpersContext::isLowerableSumDefinition(const HirDefinitionView &def) {
+  return ir_lowerer::definitionHasTransform(def, "sum");
+}
 
-    const SumVariant * SumHelpersContext::findSumVariantByName(const Definition &sumDef,
-                                   const std::string &variantName) {
-      for (const auto &variant : sumDef.sumVariants) {
-        if (variant.name == variantName) {
-          return &variant;
-        }
-      }
-      return nullptr;
+const SumVariant *SumHelpersContext::findSumVariantByName(const HirDefinitionView &sumDef,
+                                                          const std::string &variantName) {
+  for (const auto &variant : sumDef.sumVariants) {
+    if (variant.name == variantName) {
+      return &variant;
     }
+  }
+  return nullptr;
+}
 
-    bool SumHelpersContext::isStdlibResultSumDefinition(const Definition &sumDef) {
-      return sumDef.fullPath == "/std/result/Result" ||
-             sumDef.fullPath.rfind("/std/result/Result__", 0) == 0;
-    }
+bool SumHelpersContext::isStdlibResultSumDefinition(const HirDefinitionView &sumDef) {
+  return sumDef.fullPath == "/std/result/Result" ||
+         sumDef.fullPath.rfind("/std/result/Result__", 0) == 0;
+}
 
     bool SumHelpersContext::isLegacyResultOkCall(const HirExprView &expr) {
       return expr.kind() == Expr::Kind::Call && expr.isMethodCall && !expr.isFieldAccess &&
@@ -138,7 +139,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           queryFact != nullptr && semanticResolvedPathMatches(queryFact->resolvedPathId)) {
         return true;
       }
-      const Definition *callee = resolveDefinitionCall(expr);
+      HirDefinitionPtr callee = resolveDefinitionCall(expr);
       if (callee == nullptr) {
         return false;
       }
@@ -228,12 +229,13 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
 
     // A definition whose declared return type is the stdlib Result sum returns a pointer to
     // its sum storage, whatever the payload types.
-    const Definition *SumHelpersContext::declaredStdlibResultSumReturn(const Definition &def) {
+    HirDefinitionPtr
+    SumHelpersContext::declaredStdlibResultSumReturn(const HirDefinitionView &def) {
       for (const auto &transform : def.transforms) {
         if (transform.name != "return" || transform.templateArgs.size() != 1) {
           continue;
         }
-        const Definition *returnSumDef = resolveSumDefinitionForTypeText(
+        HirDefinitionPtr returnSumDef = resolveSumDefinitionForTypeText(
             trimTemplateTypeText(transform.templateArgs.front()), def.namespacePrefix);
         if (returnSumDef != nullptr && isStdlibResultSumDefinition(*returnSumDef)) {
           return returnSumDef;
@@ -245,7 +247,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
 
     static bool resolveVectorPayloadStructPath(const std::string &typeText, std::string &pathOut);
 
-    void SumHelpersContext::applyStdlibResultSumInfoToLocal(const Definition &sumDef, LocalInfo &info) {
+    void SumHelpersContext::applyStdlibResultSumInfoToLocal(const HirDefinitionView &sumDef,
+                                                            LocalInfo &info) {
       if (!isStdlibResultSumDefinition(sumDef)) {
         return;
       }
@@ -281,9 +284,9 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return resolveVectorPayloadRecordPath(typeText, pathOut);
     }
 
-    bool SumHelpersContext::resolveSumPayloadStorageInfo(const Definition &sumDef,
-            const SumVariant &variant,
-            LoweredSumPayloadStorageInfo &infoOut) {
+    bool SumHelpersContext::resolveSumPayloadStorageInfo(const HirDefinitionView &sumDef,
+                                                         const SumVariant &variant,
+                                                         LoweredSumPayloadStorageInfo &infoOut) {
       infoOut = {};
       if (!variant.hasPayload) {
         infoOut.slotCount = 0;
@@ -330,9 +333,10 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return true;
     }
 
-    bool SumHelpersContext::resolvePublishedSumPayloadStorageInfo(const Definition &sumDef,
-            const SemanticProgramSumVariantMetadata &publishedVariant,
-            LoweredSumPayloadStorageInfo &infoOut) {
+    bool SumHelpersContext::resolvePublishedSumPayloadStorageInfo(
+        const HirDefinitionView &sumDef,
+        const SemanticProgramSumVariantMetadata &publishedVariant,
+        LoweredSumPayloadStorageInfo &infoOut) {
       infoOut = {};
       if (!publishedVariant.hasPayload) {
         infoOut.slotCount = 0;
@@ -380,7 +384,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return true;
     }
 
-    const Definition * SumHelpersContext::resolveSumDefinitionByPath(const std::string &path) {
+    HirDefinitionPtr SumHelpersContext::resolveSumDefinitionByPath(const std::string &path) {
       if (path.empty()) {
         return nullptr;
       }
@@ -392,7 +396,9 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return defIt->second;
     }
 
-    const Definition * SumHelpersContext::resolveSumDefinitionForTypeText(const std::string &typeText, const std::string &namespacePrefix) {
+    HirDefinitionPtr
+    SumHelpersContext::resolveSumDefinitionForTypeText(const std::string &typeText,
+                                                       const std::string &namespacePrefix) {
       std::string normalized = trimTemplateTypeText(typeText);
       std::string_view base;
       std::string_view argList;
@@ -426,7 +432,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       std::sort(candidatePaths.begin(), candidatePaths.end());
       candidatePaths.erase(std::unique(candidatePaths.begin(), candidatePaths.end()), candidatePaths.end());
       for (const std::string &candidate : candidatePaths) {
-        if (const Definition *sumDef = resolveSumDefinitionByPath(candidate)) {
+        if (HirDefinitionPtr sumDef = resolveSumDefinitionByPath(candidate)) {
           return sumDef;
         }
       }
@@ -444,19 +450,21 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return suffixMatches.size() == 1 ? resolveSumDefinitionByPath(suffixMatches.front()) : nullptr;
     }
 
-    const Definition * SumHelpersContext::resolveSumDefinitionForLocalInfo(const LocalInfo &info) {
+    HirDefinitionPtr SumHelpersContext::resolveSumDefinitionForLocalInfo(const LocalInfo &info) {
       return resolveSumDefinitionForTypeText(info.structTypeName, function.name);
     }
 
-    std::string SumHelpersContext::unsupportedSumPayloadError(const Definition &sumDef, const SumVariant &variant) {
+    std::string SumHelpersContext::unsupportedSumPayloadError(const HirDefinitionView &sumDef,
+                                                              const SumVariant &variant) {
       return "native backend does not support sum payload type: " +
              sumDef.fullPath + "/" + variant.name + " (" + sumPayloadTypeText(variant) + ")";
     }
 
-    bool SumHelpersContext::resolveSemanticProductSumVariantMetadata(const Definition &sumDef,
-            const SumVariant &variant,
-            std::string_view operationLabel,
-            const SemanticProgramSumVariantMetadata *&publishedVariantOut) {
+    bool SumHelpersContext::resolveSemanticProductSumVariantMetadata(
+        const HirDefinitionView &sumDef,
+        const SumVariant &variant,
+        std::string_view operationLabel,
+        const SemanticProgramSumVariantMetadata *&publishedVariantOut) {
       publishedVariantOut = nullptr;
       if (!hasHirPublishedFacts()) {
         return true;
@@ -484,10 +492,10 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return true;
     }
 
-    bool SumHelpersContext::resolveSemanticProductSumVariantTag(const Definition &sumDef,
-            const SumVariant &variant,
-            std::string_view operationLabel,
-            int32_t &tagValueOut) {
+    bool SumHelpersContext::resolveSemanticProductSumVariantTag(const HirDefinitionView &sumDef,
+                                                                const SumVariant &variant,
+                                                                std::string_view operationLabel,
+                                                                int32_t &tagValueOut) {
       tagValueOut = static_cast<int32_t>(variant.variantIndex);
       const SemanticProgramSumVariantMetadata *publishedVariant = nullptr;
       if (!resolveSemanticProductSumVariantMetadata(
@@ -500,10 +508,11 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return true;
     }
 
-    bool SumHelpersContext::resolveSemanticProductSumPayloadStorageInfo(const Definition &sumDef,
-            const SumVariant &variant,
-            std::string_view operationLabel,
-            LoweredSumPayloadStorageInfo &infoOut) {
+    bool SumHelpersContext::resolveSemanticProductSumPayloadStorageInfo(
+        const HirDefinitionView &sumDef,
+        const SumVariant &variant,
+        std::string_view operationLabel,
+        LoweredSumPayloadStorageInfo &infoOut) {
       const SemanticProgramSumVariantMetadata *publishedVariant = nullptr;
       if (!resolveSemanticProductSumVariantMetadata(
               sumDef, variant, operationLabel, publishedVariant)) {
@@ -515,7 +524,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return resolvePublishedSumPayloadStorageInfo(sumDef, *publishedVariant, infoOut);
     }
 
-    bool SumHelpersContext::loweredSumSlotCount(const Definition &sumDef, int32_t &totalSlotsOut) {
+    bool SumHelpersContext::loweredSumSlotCount(const HirDefinitionView &sumDef,
+                                                int32_t &totalSlotsOut) {
       int32_t maxPayloadSlots = 0;
       for (const auto &variant : sumDef.sumVariants) {
         LoweredSumPayloadStorageInfo payloadInfo;
@@ -530,14 +540,14 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return true;
     }
 
-    const SumVariant * SumHelpersContext::defaultUnitVariant(const Definition &sumDef) {
+    const SumVariant *SumHelpersContext::defaultUnitVariant(const HirDefinitionView &sumDef) {
       if (sumDef.sumVariants.empty() || sumDef.sumVariants.front().hasPayload) {
         return nullptr;
       }
       return &sumDef.sumVariants.front();
     }
 
-    const SumVariant *SumHelpersContext::unitVariantForNameExpr(const Definition &sumDef,
+    const SumVariant *SumHelpersContext::unitVariantForNameExpr(const HirDefinitionView &sumDef,
                                                                 const HirExprView &expr) {
       if (expr.kind() != Expr::Kind::Name) {
         return nullptr;
@@ -546,8 +556,9 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return variant != nullptr && !variant->hasPayload ? variant : nullptr;
     }
 
-    const SumVariant *SumHelpersContext::unitVariantForConstructorArg(const Definition &sumDef,
-                                                                      const HirExprView &arg) {
+    const SumVariant *
+    SumHelpersContext::unitVariantForConstructorArg(const HirDefinitionView &sumDef,
+                                                    const HirExprView &arg) {
       if (const SumVariant *variant = unitVariantForNameExpr(sumDef, arg)) {
         return variant;
       }
@@ -558,8 +569,9 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return unitVariantForNameExpr(sumDef, arg.bodyArguments().front());
     }
 
-    const SumVariant *SumHelpersContext::payloadVariantForConstructorArg(const Definition &sumDef,
-                                                                         const HirExprView &arg) {
+    const SumVariant *
+    SumHelpersContext::payloadVariantForConstructorArg(const HirDefinitionView &sumDef,
+                                                       const HirExprView &arg) {
       const SumVariant *matchedVariant = nullptr;
       for (const auto &transform : arg.transforms()) {
         if (!transform.arguments.empty()) {
@@ -577,7 +589,8 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return matchedVariant;
     }
 
-    const SumVariant * SumHelpersContext::firstUnsupportedSumPayloadVariant(const Definition &sumDef) {
+    const SumVariant *
+    SumHelpersContext::firstUnsupportedSumPayloadVariant(const HirDefinitionView &sumDef) {
       for (const auto &variant : sumDef.sumVariants) {
         LoweredSumPayloadStorageInfo payloadInfo;
         if (!resolveSumPayloadStorageInfo(sumDef, variant, payloadInfo)) {
@@ -589,7 +602,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
 
     bool SumHelpersContext::selectExplicitSumVariantForConstructor(
         const HirExprView &initializer,
-        const Definition &targetSum,
+        const HirDefinitionView &targetSum,
         LoweredSumVariantSelection &selectionOut) {
       selectionOut = {};
       if (initializer.kind() != Expr::Kind::Call || initializer.isMethodCall ||
@@ -613,7 +626,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
                (!targetPath.empty() && targetPath.front() == '/' &&
                 initializer.name() == targetPath.substr(1));
       };
-      const Definition *constructorSum =
+      HirDefinitionPtr constructorSum =
           resolveSumDefinitionForTypeText(initializer.name(), initializer.namespacePrefix());
       if ((constructorSum == nullptr || constructorSum->fullPath != targetSum.fullPath) &&
           !constructorNameMatchesTargetSum()) {
@@ -654,7 +667,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
               targetSum, *variant, "sum constructor selection", payloadInfo)) {
         return false;
       }
-      selectionOut.sumDef = &targetSum;
+      selectionOut.sumDef = HirDefinitionPtr(targetSum);
       selectionOut.variant = variant;
       selectionOut.payloadExpr =
           variant->hasPayload ? HirExprPtr(constructorArgs.front()) : nullptr;
@@ -668,7 +681,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
 
     bool
     SumHelpersContext::selectSumVariantForInitializer(const HirExprView &initializer,
-                                                      const Definition &targetSum,
+                                                      const HirDefinitionView &targetSum,
                                                       const LocalMap &valueLocals,
                                                       LoweredSumVariantSelection &selectionOut) {
       if (isStdlibResultSumDefinition(targetSum)) {
@@ -690,7 +703,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
                   targetSum, *variant, "Result helper selection", payloadInfo)) {
             return false;
           }
-          selectionOut.sumDef = &targetSum;
+          selectionOut.sumDef = HirDefinitionPtr(targetSum);
           selectionOut.variant = variant;
           selectionOut.payloadExpr =
               variant->hasPayload ? HirExprPtr(initializer.args()[payloadIndex]) : nullptr;
@@ -718,7 +731,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
                 targetSum, *variant, "Result.ok selection", payloadInfo)) {
           return false;
         }
-        selectionOut.sumDef = &targetSum;
+        selectionOut.sumDef = HirDefinitionPtr(targetSum);
         selectionOut.variant = variant;
         selectionOut.payloadExpr =
             variant->hasPayload ? HirExprPtr(initializer.args()[1]) : nullptr;
@@ -736,7 +749,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         return false;
       }
       if (const SumVariant *variant = unitVariantForNameExpr(targetSum, initializer)) {
-        selectionOut.sumDef = &targetSum;
+        selectionOut.sumDef = HirDefinitionPtr(targetSum);
         selectionOut.variant = variant;
         return true;
       }
@@ -744,7 +757,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           initializer.hasBodyArguments && initializer.bodyArguments().empty() &&
           initializer.args().empty()) {
         if (const SumVariant *variant = defaultUnitVariant(targetSum)) {
-          selectionOut.sumDef = &targetSum;
+          selectionOut.sumDef = HirDefinitionPtr(targetSum);
           selectionOut.variant = variant;
           return true;
         }
@@ -801,7 +814,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           syntheticTypeExpr.setKind(Expr::Kind::Call);
           syntheticTypeExpr.setName(normalizedTypeText);
           syntheticTypeExpr.setNamespacePrefix(initializer.namespacePrefix());
-          if (const Definition *typeDef = resolveDefinitionCall(syntheticTypeExpr);
+          if (HirDefinitionPtr typeDef = resolveDefinitionCall(syntheticTypeExpr);
               typeDef != nullptr && ir_lowerer::isStructDefinition(*typeDef)) {
             initializerStructPathOut = typeDef->fullPath;
             return true;
@@ -810,7 +823,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
               !normalizedTypeText.empty() && normalizedTypeText.front() != '/') {
             syntheticTypeExpr.setName(normalizedTypeText);
             syntheticTypeExpr.setNamespacePrefix(targetSum.namespacePrefix);
-            if (const Definition *typeDef = resolveDefinitionCall(syntheticTypeExpr);
+            if (HirDefinitionPtr typeDef = resolveDefinitionCall(syntheticTypeExpr);
                 typeDef != nullptr && ir_lowerer::isStructDefinition(*typeDef)) {
               initializerStructPathOut = typeDef->fullPath;
               return true;
@@ -819,7 +832,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
           if (!normalizedTypeText.empty() && normalizedTypeText.front() != '/') {
             syntheticTypeExpr.setName("/" + normalizedTypeText);
             syntheticTypeExpr.mutableNamespacePrefix().clear();
-            if (const Definition *typeDef = resolveDefinitionCall(syntheticTypeExpr);
+            if (HirDefinitionPtr typeDef = resolveDefinitionCall(syntheticTypeExpr);
                 typeDef != nullptr && ir_lowerer::isStructDefinition(*typeDef)) {
               initializerStructPathOut = typeDef->fullPath;
               return true;
@@ -847,7 +860,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
         initializerKind = inferExprKind(initializer, valueLocals);
         initializerStructPath = inferStructExprPath(initializer, valueLocals);
         if (initializerStructPath.empty() && initializer.kind() == Expr::Kind::Call) {
-          if (const Definition *initCallee = resolveDefinitionCall(initializer);
+          if (HirDefinitionPtr initCallee = resolveDefinitionCall(initializer);
               initCallee != nullptr && ir_lowerer::isStructDefinition(*initCallee)) {
             initializerStructPath = initCallee->fullPath;
           }
@@ -882,7 +895,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       if (matchedVariant == nullptr) {
         return false;
       }
-      selectionOut.sumDef = &targetSum;
+      selectionOut.sumDef = HirDefinitionPtr(targetSum);
       selectionOut.variant = matchedVariant;
       selectionOut.payloadExpr = HirExprPtr(initializer);
       selectionOut.payloadKind = matchedPayloadInfo.valueKind;
@@ -903,8 +916,10 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
     // or the whole value for a status-only Result; zero means ok) into the stdlib Result sum at
     // baseLocal. nullopt, with nothing emitted, when
     // either payload is an aggregate.
-    std::optional<bool> SumHelpersContext::emitPackedResultIntoSum(
-        const Definition &sumDef, int32_t baseLocal, const std::function<bool()> &emitPackedValue) {
+    std::optional<bool>
+    SumHelpersContext::emitPackedResultIntoSum(const HirDefinitionView &sumDef,
+                                               int32_t baseLocal,
+                                               const std::function<bool()> &emitPackedValue) {
       const SumVariant *okVariant = findSumVariantByName(sumDef, "ok");
       const SumVariant *errorVariant = findSumVariantByName(sumDef, "error");
       if (okVariant == nullptr || errorVariant == nullptr) {
@@ -986,11 +1001,11 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       return true;
     }
 
-    bool SumHelpersContext::emitActiveSumPayloadCopyFromSumPtrs(const Definition &sumDef,
+    bool SumHelpersContext::emitActiveSumPayloadCopyFromSumPtrs(const HirDefinitionView &sumDef,
                                                                 int32_t destSumPtrLocal,
                                                                 int32_t sourceSumPtrLocal,
                                                                 const LocalMap &valueLocals) {
-      const auto findCopyHelper = [&](const std::string &path) -> const Definition * {
+      const auto findCopyHelper = [&](const std::string &path) -> HirDefinitionPtr {
         auto copyIt = defMap.find(path + "/Copy");
         return copyIt == defMap.end() ? nullptr : copyIt->second;
       };
@@ -1058,7 +1073,7 @@ SumHelpersContext::SumHelpersContext(LowerSetupStageState &setupStageIn,
       if (!isLegacyResultOkCall(arg)) {
         return std::nullopt;
       }
-      const Definition *sumDef = resolveSumDefinitionByPath(targetPath);
+      HirDefinitionPtr sumDef = resolveSumDefinitionByPath(targetPath);
       if (sumDef == nullptr || !isStdlibResultSumDefinition(*sumDef)) {
         return std::nullopt;
       }

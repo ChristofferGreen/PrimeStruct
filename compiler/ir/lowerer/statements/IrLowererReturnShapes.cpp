@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnShapes.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
@@ -15,9 +16,9 @@
 
 namespace primec::ir_lowerer {
 
-std::string packedResultStructValuePath(const Definition &def,
+std::string packedResultStructValuePath(const HirDefinitionView &def,
                                         const std::unordered_set<std::string> &structNames) {
-  for (const Transform &transform : def.transforms) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -136,7 +137,7 @@ ActionFn makePackedResultBlockReturnAdjust(
 }
 
 int32_t
-realCallPackedResultSlots(const Definition &def,
+realCallPackedResultSlots(const HirDefinitionView &def,
                           const std::unordered_set<std::string> &structNames,
                           const std::function<bool(const std::string &, StructSlotLayoutInfo &)>
                               &resolveStructSlotLayout) {
@@ -172,8 +173,8 @@ bool isBuiltinFilePackedResultCall(const HirExprView &expr, const LocalMap &loca
 bool isPackedResultReturnValue(
     const HirExprView &valueExpr,
     const LocalMap &locals,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<bool(const Definition &)> &returnsStdlibResultSum,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirDefinitionView &)> &returnsStdlibResultSum,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructPath,
     const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferKind) {
   if (valueExpr.kind() == Expr::Kind::Name) {
@@ -189,7 +190,7 @@ bool isPackedResultReturnValue(
     if (isBuiltinFilePackedResultCall(valueExpr, locals)) {
       return true;
     }
-    if (const Definition *callee = resolveDefinitionCall(valueExpr);
+    if (HirDefinitionPtr callee = resolveDefinitionCall(valueExpr);
         callee != nullptr && returnsStdlibResultSum(*callee)) {
       return false;
     }
@@ -213,8 +214,8 @@ bool isTaskVectorWait(const HirExprView &expr, const LocalMap &locals) {
   return handleIt != locals.end() && !handleIt->second.taskResultVectorElementText.empty();
 }
 
-bool definitionReturnsBuiltinVector(
-    const std::unordered_map<std::string, const Definition *> &defMap, const std::string &path) {
+bool definitionReturnsBuiltinVector(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                                    const std::string &path) {
   const auto it = defMap.find(path);
   return it != defMap.end() && it->second != nullptr &&
          !declaredBuiltinVectorReturnElementText(*it->second).empty();

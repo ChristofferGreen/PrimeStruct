@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineExpansion.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -161,7 +162,7 @@ bool InlineExpansion::bindParameters() {
                     destPtrLocal,
                     srcPtrLocal,
                     structPath,
-                    [&](const std::string &path) -> const Definition * {
+                    [&](const std::string &path) -> HirDefinitionPtr {
                       auto copyIt = setupStage.defMap.find(path + "/Copy");
                       return copyIt == setupStage.defMap.end() ? nullptr : copyIt->second;
                     },
@@ -333,7 +334,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerBuiltinVectorParame
                 recordPtrLocal,
                 vectorInfo.index,
                 elementStructPath,
-                [&](const std::string &path) -> const Definition * {
+                [&](const std::string &path) -> HirDefinitionPtr {
                   auto copyIt = setupStage.defMap.find(path + "/Copy");
                   return copyIt == setupStage.defMap.end() ? nullptr : copyIt->second;
                 },
@@ -442,7 +443,7 @@ InlineExpansion::ParameterOwnership InlineExpansion::registerOwnedValueParameter
   if ((temporaryArg || ir_lowerer::parameterHasTransform(param, "move")) &&
       ownedIt != calleeLocals.end() && ownedIt->second.kind == LocalInfo::Kind::Value) {
     SumHelpersContext sumHelpers(setupStage, stateOut, callResolutionAdapters, error);
-    if (const Definition *sumDef =
+    if (HirDefinitionPtr sumDef =
             sumHelpers.resolveSumDefinitionByPath(ownedIt->second.structTypeName);
         sumDef != nullptr && sumHelpers.sumPayloadsNeedDestroy(*sumDef)) {
       LocalInfo &sumInfo = ownedIt->second;

@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -156,7 +157,7 @@ namespace {
 
 // Whether `callee` declares a `Reference` or `Pointer` result: the value it yields is a place that another binding
 // owns (a session's data, a container's element), never a temporary to take over.
-bool returnsPlace(const Definition &callee) {
+bool returnsPlace(const HirDefinitionView &callee) {
   for (const auto &transform : callee.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
@@ -176,8 +177,8 @@ bool returnsPlace(const Definition &callee) {
 
 bool isTemporaryStructCopySourceExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee) {
-  const Definition *callee = nullptr;
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee) {
+  HirDefinitionPtr callee = nullptr;
   if (isElementAccessCopySourceExpr(expr)) {
     callee = resolveCallee ? resolveCallee(expr) : nullptr;
     return callee != nullptr && !returnsPlace(*callee);
@@ -210,7 +211,7 @@ bool shouldDisarmStructCopySourceExpr(
 
 bool isOwnedTemporaryArgumentExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const HirExprView &)> &isElementPlace) {
   if (isElementPlace && isElementPlace(expr)) {
     return false;
@@ -252,19 +253,19 @@ bool isOwnedTemporaryArgumentExpr(
                                   collectionName == "vector") {
     return true;
   }
-  const Definition *callee = resolveDefinitionCall ? resolveDefinitionCall(expr) : nullptr;
+  HirDefinitionPtr callee = resolveDefinitionCall ? resolveDefinitionCall(expr) : nullptr;
   if (callee == nullptr) {
     return false;
   }
   return !returnsPlace(*callee);
 }
 
-std::function<const Definition *(const HirExprView &)> makeCallOrMethodResolver(
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+std::function<HirDefinitionPtr(const HirExprView &)> makeCallOrMethodResolver(
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
     const LocalMap &locals) {
-  return [&](const HirExprView &candidate) -> const Definition * {
+  return [&](const HirExprView &candidate) -> HirDefinitionPtr {
     if (candidate.isMethodCall) {
       return resolveMethodCallDefinition ? resolveMethodCallDefinition(candidate, locals) : nullptr;
     }

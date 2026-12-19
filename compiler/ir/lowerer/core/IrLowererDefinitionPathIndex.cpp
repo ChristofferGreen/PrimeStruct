@@ -1,4 +1,5 @@
 #include "core/IrLowererDefinitionPathIndex.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <algorithm>
 #include <string_view>
@@ -20,7 +21,8 @@ bool hasGeneratedLeafMarker(const std::string &candidatePath,
 
 } // namespace
 
-DefinitionPathIndex::DefinitionPathIndex(const std::unordered_map<std::string, const Definition *> &defMap) {
+DefinitionPathIndex::DefinitionPathIndex(
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   entriesByPath_.reserve(defMap.size());
   size_t mapOrder = 0;
   for (const auto &[path, def] : defMap) {
@@ -38,7 +40,8 @@ DefinitionPathIndex::DefinitionPathIndex(const std::unordered_map<std::string, c
   std::sort(sumPaths_.begin(), sumPaths_.end());
 }
 
-const Definition *DefinitionPathIndex::findGeneratedLeafDefinition(const std::string &lookupPath) const {
+HirDefinitionPtr
+DefinitionPathIndex::findGeneratedLeafDefinition(const std::string &lookupPath) const {
   const auto first = std::lower_bound(entriesByPath_.begin(),
                                       entriesByPath_.end(),
                                       lookupPath,

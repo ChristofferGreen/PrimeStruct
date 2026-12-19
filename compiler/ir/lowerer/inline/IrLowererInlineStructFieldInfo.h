@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -19,9 +20,9 @@ struct InlineStructFieldAdapters {
   ExprLocalInfoVisitorFn applyStructArrayInfo;
   ExprLocalInfoVisitorFn applyStructValueInfo;
   ExprPredicateFn isStringBinding;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;
 };
 

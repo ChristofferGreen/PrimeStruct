@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererStructFieldBindingHelpers.h"
 #include "primec/ast/AstFieldModifiers.h"
@@ -173,14 +174,14 @@ bool inferPrimitiveFieldBinding(
 }
 
 bool resolveLayoutFieldBinding(
-    const Definition &def,
+    const HirDefinitionView &def,
     const HirExprView &expr,
     const std::unordered_map<std::string, LayoutFieldBinding> &knownFields,
     const std::unordered_set<std::string> &structNames,
     const std::function<std::string(const std::string &, const std::string &)>
         &resolveStructTypePath,
     const std::function<std::string(const HirExprView &)> &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     LayoutFieldBinding &bindingOut,
     std::string &errorOut) {
   if (extractExplicitLayoutFieldBinding(expr, bindingOut)) {
@@ -220,7 +221,7 @@ bool collectStructLayoutFieldBindings(
     const std::function<std::string(const std::string &, const std::string &)>
         &resolveStructTypePath,
     const std::function<std::string(const HirExprView &)> &resolveStructLayoutExprPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut) {
   fieldsByStructOut.clear();
@@ -277,8 +278,9 @@ bool collectStructLayoutFieldBindings(
 bool collectStructLayoutFieldBindingsFromProgramContext(
     const Program &program,
     const std::unordered_set<std::string> &structNames,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStructOut,
     std::string &errorOut) {
@@ -298,7 +300,7 @@ bool resolveStructLayoutFieldBinding(
     const std::string &structPath,
     const std::string &fieldName,
     const std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &fieldsByStruct,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     LayoutFieldBinding &bindingOut) {
   bindingOut = LayoutFieldBinding{};
 
@@ -308,7 +310,7 @@ bool resolveStructLayoutFieldBinding(
     return false;
   }
 
-  const Definition &def = *defIt->second;
+  const HirDefinitionView &def = *defIt->second;
   const auto &fieldBindings = fieldInfoIt->second;
 
   for (const auto &binding : fieldBindings) {

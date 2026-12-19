@@ -239,6 +239,8 @@ public:
     return (*this)[0];
   }
   std::vector<Transform> toVector() const;
+  // A transform of this name is written.
+  bool anyNamed(const std::string &name) const;
   class Iterator {
   public:
     HirExprTransformView operator*() const {
@@ -365,6 +367,7 @@ public:
     }
     return which_ == HirExprChildren::Args ? parent_->arg(index) : parent_->bodyArgument(index);
   }
+  std::vector<Expr> toVector() const;
   HirExprView front() const {
     return (*this)[0];
   }
@@ -406,6 +409,9 @@ public:
     }
   }
   explicit operator bool() const noexcept {
+    return view_.has_value();
+  }
+  bool has_value() const noexcept {
     return view_.has_value();
   }
   const HirExprView *operator->() const noexcept {

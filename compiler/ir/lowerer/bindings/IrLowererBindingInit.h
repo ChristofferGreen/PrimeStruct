@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_set>
@@ -20,7 +21,7 @@ struct BindingInitContext {
   const HirExprView stmt;
   const HirExprView init;
   // The definition the initializer calls, or null when it names none.
-  const Definition *initCallee = nullptr;
+  HirDefinitionPtr initCallee = nullptr;
   // The binding's local; `index` is set here, the drop flag by `registerOwned`.
   LocalInfo &info;
   // The locals in scope; the binding is added here once it is lowered.
@@ -62,8 +63,8 @@ struct BraceConstructorServices {
   EmitInlineStructCopySlotsFn emitStructCopySlots;
   Int32ProviderFn allocTempLocal;
   // The `Copy` helper definition of a struct path, or null.
-  std::function<const Definition *(const std::string &)> findCopyHelper;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  std::function<HirDefinitionPtr(const std::string &)> findCopyHelper;
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
   std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryCopySource;
   ReturnedArrayFieldInitFn emitReturnedArrayFieldInit;

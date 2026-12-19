@@ -1,4 +1,5 @@
 #include "results/IrLowererResultFileCalls.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <vector>
@@ -115,7 +116,9 @@ tryResultWhy(const ResultFileCallServices &s, const HirExprView &expr, const Loc
       [&](const HirExprView &bindingExpr) { return s.bindingKind(bindingExpr); },
       layoutResolver(s),
       [&](const std::string &typeName) { return s.queries.valueKindFromTypeName(typeName); },
-      [&](const HirExprView &callExpr, const Definition &callee, const LocalMap &callLocals) {
+      [&](const HirExprView &callExpr,
+          const HirDefinitionView &callee,
+          const LocalMap &callLocals) {
         return s.emitInlineDefinitionCall(callExpr, callee, callLocals, true);
       },
       s.emitFileErrorWhy,
@@ -232,7 +235,7 @@ bool isFileHandleMethodCall(const ResultFileCallServices &s,
       callExpr.args().front().name() == "self" && localMap.find("self") != localMap.end()) {
     return false;
   }
-  const Definition *callee = s.resolveMethodCallDefinition(callExpr, localMap);
+  HirDefinitionPtr callee = s.resolveMethodCallDefinition(callExpr, localMap);
   if (callee == nullptr) {
     return false;
   }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -20,7 +21,7 @@ struct EmitTailRuleContext {
   TailDispatchContext &helpers;
   IrFunction &function;
   std::string &error;
-  const std::unordered_map<std::string, const Definition *> &defMap;
+  const std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
   std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> inferExprKind;
   std::function<int32_t()> allocTempLocal;

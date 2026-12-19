@@ -12,7 +12,7 @@ TEST_CASE("ir lowerer call-helper contracts replace source delegation locks") {
   directDef.fullPath = "/main/direct";
   primec::Definition importedDef;
   importedDef.fullPath = "/pkg/imported";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {directDef.fullPath, &directDef},
       {importedDef.fullPath, &importedDef},
   };
@@ -57,9 +57,11 @@ TEST_CASE("ir lowerer call-helper contracts replace source delegation locks") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             importedCall,
             &importedDef,
-            [&](const primec::ir_lowerer::HirExprView &expr, const primec::Definition &definition) {
+            [&](const primec::ir_lowerer::HirExprView &expr,
+                const primec::ir_lowerer::HirDefinitionView &definition) {
               CHECK(expr.name() == "importedAlias");
-              CHECK(&definition == &importedDef);
+              CHECK(primec::ir_lowerer::HirDefinitionPtr(definition) ==
+                    primec::ir_lowerer::HirDefinitionPtr(importedDef));
               ++emittedInlineCalls;
               return true;
             },
@@ -70,12 +72,12 @@ TEST_CASE("ir lowerer call-helper contracts replace source delegation locks") {
   primec::Expr blockCall = importedCall;
   blockCall.hasBodyArguments = true;
   error.clear();
-  CHECK(
-      primec::ir_lowerer::emitResolvedInlineDefinitionCall(
-          blockCall,
-          &importedDef,
-          [](const primec::ir_lowerer::HirExprView &, const primec::Definition &) { return true; },
-          error) == ResolvedInlineResult::Error);
+  CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
+            blockCall,
+            &importedDef,
+            [](const primec::ir_lowerer::HirExprView &,
+               const primec::ir_lowerer::HirDefinitionView &) { return true; },
+            error) == ResolvedInlineResult::Error);
   CHECK(error == "native backend does not support block arguments on calls");
 
   emittedInlineCalls = 0;
@@ -85,16 +87,18 @@ TEST_CASE("ir lowerer call-helper contracts replace source delegation locks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &expr) {
               return primec::ir_lowerer::resolveDefinitionCall(
                   expr, defMap, adapters.resolveExprPath);
             },
-            [&](const primec::ir_lowerer::HirExprView &expr, const primec::Definition &definition) {
+            [&](const primec::ir_lowerer::HirExprView &expr,
+                const primec::ir_lowerer::HirDefinitionView &definition) {
               CHECK(expr.name() == "importedAlias");
-              CHECK(&definition == &importedDef);
+              CHECK(primec::ir_lowerer::HirDefinitionPtr(definition) ==
+                    primec::ir_lowerer::HirDefinitionPtr(importedDef));
               ++emittedInlineCalls;
               return true;
             },
@@ -218,10 +222,11 @@ TEST_CASE("ir lowerer collection dispatch metadata resolves through public contr
 namespace {
 
 primec::Definition *findLowererDefinitionByPathMutable(primec::Program &program, std::string_view fullPath) {
-  const auto it =
-      std::find_if(program.definitions.begin(),
-                   program.definitions.end(),
-                   [fullPath](const primec::Definition &definition) { return definition.fullPath == fullPath; });
+  const auto it = std::find_if(program.definitions.begin(),
+                               program.definitions.end(),
+                               [fullPath](const primec::ir_lowerer::HirDefinitionView &definition) {
+                                 return definition.fullPath == fullPath;
+                               });
   return it == program.definitions.end() ? nullptr : &*it;
 }
 
@@ -486,7 +491,8 @@ TEST_CASE("ir lowerer effects unit rejects duplicate entry capabilities transfor
 TEST_CASE("ir lowerer call helpers resolve direct definition calls only") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/callee", &callee}};
   auto resolver = [](const primec::ir_lowerer::HirExprView &) { return std::string("/callee"); };
 
   primec::Expr directCall;
@@ -508,7 +514,7 @@ TEST_CASE("ir lowerer call helpers prefer explicit experimental vector helpers o
   vectorHelper.fullPath = "/std/collections/experimental_vector/vector__t25a78a513414c3bf";
   primec::Definition vectorStruct;
   vectorStruct.fullPath = "/std/collections/vector/Vector__t25a78a513414c3bf";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {vectorHelper.fullPath, &vectorHelper},
       {vectorStruct.fullPath, &vectorStruct},
   };
@@ -528,7 +534,8 @@ TEST_CASE("ir lowerer call helpers prefer explicit experimental vector helpers o
 TEST_CASE("ir lowerer call helpers reject missing definition path resolver") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/callee", &callee}};
 
   primec::Expr directCall;
   directCall.setKind(primec::Expr::Kind::Call);
@@ -541,7 +548,8 @@ TEST_CASE("ir lowerer call helpers reject missing definition path resolver") {
 TEST_CASE("ir lowerer call helpers build definition call resolver") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/callee", &callee}};
   const auto resolveExprPath = [](const primec::ir_lowerer::HirExprView &) {
     return std::string("/callee");
   };
@@ -565,7 +573,7 @@ TEST_CASE("ir lowerer call helpers build definition call resolver") {
 TEST_CASE("ir lowerer call helpers resolve definition paths") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &callee},
       {"/null", nullptr},
   };
@@ -578,7 +586,8 @@ TEST_CASE("ir lowerer call helpers resolve definition paths") {
 TEST_CASE("ir lowerer call helpers resolve scoped call paths") {
   primec::Definition scopedDef;
   scopedDef.fullPath = "/pkg/foo";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/pkg/foo", &scopedDef}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/pkg/foo", &scopedDef}};
   const std::unordered_map<std::string, std::string> importAliases = {
       {"foo", "/import/foo"},
       {"bar", "/import/bar"},
@@ -628,7 +637,8 @@ TEST_CASE("ir lowerer call helpers resolve scoped call paths") {
 TEST_CASE("ir lowerer call helpers build scoped call path resolver") {
   primec::Definition scopedDef;
   scopedDef.fullPath = "/pkg/foo";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/pkg/foo", &scopedDef}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/pkg/foo", &scopedDef}};
   const std::unordered_map<std::string, std::string> importAliases = {
       {"foo", "/import/foo"},
       {"bar", "/import/bar"},
@@ -659,7 +669,8 @@ TEST_CASE("ir lowerer call helpers build scoped call path resolver") {
 TEST_CASE("ir lowerer call helpers keep alias fallback only on raw path") {
   primec::Definition scopedDef;
   scopedDef.fullPath = "/pkg/foo";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/pkg/foo", &scopedDef}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/pkg/foo", &scopedDef}};
   const std::unordered_map<std::string, std::string> importAliases = {
       {"bar", "/import/bar"},
       {"map_count", "std/collections/map/count"},
@@ -691,7 +702,7 @@ TEST_CASE("ir lowerer call helpers keep alias fallback only on raw path") {
 TEST_CASE("ir lowerer call helpers avoid semantic-product scope/root fallback probes") {
   primec::Definition rootDef;
   rootDef.fullPath = "/foo";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/foo", &rootDef},
   };
   const std::unordered_map<std::string, std::string> importAliases = {};
@@ -711,7 +722,7 @@ TEST_CASE("ir lowerer call helpers avoid semantic-product scope/root fallback pr
 TEST_CASE("ir lowerer call helpers fail closed when semantic-product direct-call targets are missing") {
   primec::Definition callee;
   callee.fullPath = "/imported/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/imported/callee", &callee},
   };
   const std::unordered_map<std::string, std::string> importAliases = {
@@ -753,7 +764,7 @@ TEST_CASE("ir lowerer call helpers fail closed when semantic-product direct-call
 TEST_CASE("ir lowerer call helpers keep unresolved rooted semantic operator targets authoritative") {
   primec::Definition importedMultiply;
   importedMultiply.fullPath = "/std/math/multiply";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/math/multiply", &importedMultiply},
   };
   const std::unordered_map<std::string, std::string> importAliases = {
@@ -790,7 +801,7 @@ TEST_CASE("ir lowerer call helpers keep unresolved rooted semantic operator targ
 TEST_CASE("ir lowerer call helpers keep semantic-product direct-call targets authoritative over rooted rewritten expr names") {
   primec::Definition legacyRootedCall;
   legacyRootedCall.fullPath = "/legacy";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/legacy", &legacyRootedCall},
   };
   const std::unordered_map<std::string, std::string> importAliases = {};
@@ -821,7 +832,7 @@ TEST_CASE("ir lowerer call helpers keep semantic-product direct-call targets aut
 }
 
 TEST_CASE("ir lowerer call helpers keep rooted rewritten expr names when semantic-product direct-call targets are missing") {
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {};
   const std::unordered_map<std::string, std::string> importAliases = {};
 
   primec::Expr rewrittenExpr;
@@ -837,7 +848,7 @@ TEST_CASE("ir lowerer call helpers keep rooted rewritten expr names when semanti
 }
 
 TEST_CASE("ir lowerer call helpers keep source-shaped method paths when semantic-product targets are missing") {
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {};
   const std::unordered_map<std::string, std::string> importAliases = {
       {"contains", "/std/collections/map/contains"},
   };
@@ -1368,7 +1379,7 @@ TEST_CASE("ir lowerer callable summary helper ignores raw summaries without publ
 }
 
 TEST_CASE("ir lowerer call helpers require semantic-product bridge-path choices") {
-  const std::unordered_map<std::string, const primec::Definition *> defMap;
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   const std::unordered_map<std::string, std::string> importAliases;
 
   primec::Expr callExpr;

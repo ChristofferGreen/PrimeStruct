@@ -19,7 +19,7 @@ TEST_CASE("ir lowerer statement binding helper validates print statement builtin
             [](const primec::ir_lowerer::HirExprView &,
                const primec::ir_lowerer::LocalMap &,
                const primec::ir_lowerer::PrintBuiltin &) { return true; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
@@ -37,7 +37,7 @@ TEST_CASE("ir lowerer statement binding helper validates print statement builtin
             [](const primec::ir_lowerer::HirExprView &,
                const primec::ir_lowerer::LocalMap &,
                const primec::ir_lowerer::PrintBuiltin &) { return true; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
@@ -73,7 +73,7 @@ TEST_CASE("ir lowerer statement binding helper emits pathspace statement builtin
             [](const primec::ir_lowerer::HirExprView &,
                const primec::ir_lowerer::LocalMap &,
                const primec::ir_lowerer::PrintBuiltin &) { return true; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
@@ -98,7 +98,7 @@ TEST_CASE("ir lowerer statement binding helper emits pathspace statement builtin
             [](const primec::ir_lowerer::HirExprView &,
                const primec::ir_lowerer::LocalMap &,
                const primec::ir_lowerer::PrintBuiltin &) { return true; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &def;
             },
             [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {

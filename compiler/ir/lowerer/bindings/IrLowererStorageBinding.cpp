@@ -1,4 +1,5 @@
 #include "bindings/IrLowererStorageBinding.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingCopyInit.h"
@@ -42,7 +43,7 @@ std::optional<bool> tryLowerUninitializedBinding(const StatementServices &s,
     uninitializedType = trimTemplateTypeText(init.templateArgs().front());
   }
   if (!uninitializedType.empty()) {
-    if (const Definition *sumDef = s.sumHelpers.resolveSumDefinitionForTypeText(
+    if (HirDefinitionPtr sumDef = s.sumHelpers.resolveSumDefinitionForTypeText(
             uninitializedType, stmt.namespacePrefix())) {
       int32_t totalSlots = 0;
       if (!s.sumHelpers.loweredSumSlotCount(*sumDef, totalSlots)) {

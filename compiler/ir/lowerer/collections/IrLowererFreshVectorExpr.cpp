@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -18,8 +19,8 @@ namespace primec::ir_lowerer {
 
 bool isUserShadowedCollectionCall(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee) {
-  const Definition *callee = resolveCallee ? resolveCallee(expr) : nullptr;
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee) {
+  HirDefinitionPtr callee = resolveCallee ? resolveCallee(expr) : nullptr;
   return callee != nullptr && callee->fullPath.rfind("/std/", 0) != 0;
 }
 
@@ -50,7 +51,7 @@ bool isStdlibVectorValueReaderPath(const std::string &path, size_t argCount) {
 
 bool isFreshBuiltinVectorExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee,
     const InferredVectorResults *inferredVectorResults) {
   if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
     return false;
@@ -67,7 +68,7 @@ bool isFreshBuiltinVectorExpr(
       return true;
     }
   }
-  const Definition *callee = resolveCallee ? resolveCallee(expr) : nullptr;
+  HirDefinitionPtr callee = resolveCallee ? resolveCallee(expr) : nullptr;
   if (callee == nullptr) {
     return false;
   }
@@ -96,10 +97,9 @@ bool isFreshBuiltinVectorExpr(
          inferredVectorResults->count(callee->fullPath) != 0;
 }
 
-bool isFreshSoaVectorExpr(
-    const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
-    const std::unordered_set<std::string> *inferredSoaResults) {
+bool isFreshSoaVectorExpr(const HirExprView &expr,
+                          const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee,
+                          const std::unordered_set<std::string> *inferredSoaResults) {
   if (expr.kind() != Expr::Kind::Call || expr.isFieldAccess) {
     return false;
   }
@@ -112,7 +112,7 @@ bool isFreshSoaVectorExpr(
                                   !isUserShadowedCollectionCall(expr, resolveCallee)) {
     return collectionName == "soa";
   }
-  const Definition *callee = resolveCallee ? resolveCallee(expr) : nullptr;
+  HirDefinitionPtr callee = resolveCallee ? resolveCallee(expr) : nullptr;
   if (callee == nullptr) {
     return false;
   }

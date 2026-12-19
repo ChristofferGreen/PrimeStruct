@@ -170,7 +170,7 @@ main() {
     if (definition.semanticNodeId == 0) {
       continue;
     }
-    for (const Expr &parameter : definition.parameters) {
+    for (const primec::Expr &parameter : definition.parameters) {
       checkView(HirExprView::of(parameter), parameter, tally);
     }
     for (const Expr &statement : definition.statements) {
@@ -259,7 +259,7 @@ TEST_CASE(
   REQUIRE(ok);
 
   primec::testing::AstFactsScope facts(output.program);
-  const primec::Definition *main = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr main = nullptr;
   for (const primec::Definition &definition : output.program.definitions) {
     if (definition.fullPath == "/main") {
       main = &definition;
@@ -267,7 +267,7 @@ TEST_CASE(
   }
   REQUIRE(main != nullptr);
   REQUIRE(main->returnExpr.has_value());
-  Expr rewritten = *main->returnExpr;
+  Expr rewritten = main->returnExpr->toExpr();
   const uint64_t originalId = rewritten.semanticNodeId;
   REQUIRE(originalId != 0);
   rewritten.markRewritten();
@@ -281,7 +281,7 @@ TEST_CASE(
   // A view of an expression answers from the expression, however it was rewritten.
   CHECK(tally.fromHir == 0);
   // The program's own node still answers from the HIR, under the id the copy kept.
-  const HirExprView original = HirExprView::of(*main->returnExpr);
+  const HirExprView original = HirExprView::of(main->returnExpr->toExpr());
   CHECK(original.fromHir());
   CHECK(original.hirNodeId() == view.hirNodeId());
 }

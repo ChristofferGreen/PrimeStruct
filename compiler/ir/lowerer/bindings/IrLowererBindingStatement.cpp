@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "bindings/IrLowererBindingStatement.h"
 
@@ -193,7 +194,7 @@ tryLowerBindingStatement(const StatementServices &s, const HirExprView &stmt, Lo
   valueKind = info.valueKind;
   const HirExprView bindingTypeExprRef = *bindingTypeExpr;
   applyWrappedStdlibResultSumBindingInfo(s, stmt, bindingTypeExprRef, info);
-  if (const Definition *sumDef =
+  if (HirDefinitionPtr sumDef =
           resolveBindingSumDefinition(s, stmt, init, bindingTypeExprRef, info)) {
     return lowerSumBinding(s, stmt, init, *sumDef, info, localsIn);
   }

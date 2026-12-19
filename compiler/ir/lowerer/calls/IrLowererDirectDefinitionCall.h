@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -19,10 +20,10 @@ namespace primec::ir_lowerer {
 // the expression lowerer.
 struct DirectDefinitionCallServices {
   const KeyValueCallServices &keyValue;
-  const std::unordered_map<std::string, const Definition *> &defMap;
+  const std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   std::vector<IrInstruction> &instructions;
   std::string &error;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   std::function<bool(const std::string &, const std::string &, std::string &)>
       resolveStructTypeName;
@@ -32,7 +33,7 @@ struct DirectDefinitionCallServices {
 bool definitionFirstParameterIsStruct(
     const std::function<bool(const std::string &, const std::string &, std::string &)>
         &resolveStructTypeName,
-    const Definition &callee);
+    const HirDefinitionView &callee);
 
 // Lowers a call that is not a method call when it resolves to a definition the helper families know: the
 // experimental vector constructor spellings, the vector metadata setters, the internal soa field count and capacity

@@ -1,4 +1,5 @@
 #include "collections/IrLowererCollectionRecordShapes.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "results/IrLowererPackedErrorTypes.h"
@@ -85,16 +86,16 @@ bool isCollectionRecordType(const std::string &name,
 
 } // namespace
 
-bool takesOrReturnsCollectionRecord(const Definition &def,
+bool takesOrReturnsCollectionRecord(const HirDefinitionView &def,
                                     const std::unordered_set<std::string> &structNames) {
-  for (const Expr &param : def.parameters) {
+  for (const HirExprView param : def.parameters) {
     const std::optional<Transform> type = taskParameterTypeTransform(param);
     if (type &&
         isCollectionRecordType(type->name, type->templateArgs, def.namespacePrefix, structNames)) {
       return true;
     }
   }
-  for (const Transform &transform : def.transforms) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -110,7 +111,7 @@ bool takesOrReturnsCollectionRecord(const Definition &def,
   return false;
 }
 
-std::string_view vectorFieldAccessorField(const Definition &callee) {
+std::string_view vectorFieldAccessorField(const HirDefinitionView &callee) {
   if (!callee.parameters.empty()) {
     return {};
   }

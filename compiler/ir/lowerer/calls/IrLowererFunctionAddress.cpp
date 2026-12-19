@@ -1,8 +1,9 @@
 #include "calls/IrLowererFunctionAddress.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 namespace primec::ir_lowerer {
 
-bool lowerFunctionAddressCall(const Definition &getter,
+bool lowerFunctionAddressCall(const HirDefinitionView &getter,
                               LowerSetupStageState &setupStage,
                               std::vector<IrInstruction> &instructions,
                               bool requireValue,
@@ -13,11 +14,11 @@ bool lowerFunctionAddressCall(const Definition &getter,
     error = "function_address of " + getter.fullPath + " names no definition: " + targetPath;
     return false;
   }
-  const Definition &target = *targetIt->second;
+  const HirDefinitionView &target = *targetIt->second;
   auto reservation = setupStage.realCallReservationIndex.find(target.fullPath);
   if (reservation == setupStage.realCallReservationIndex.end()) {
     // The address of a function needs the function, so the definition must be one the target lowers as a real call.
-    if (&target == setupStage.entryDef) {
+    if (HirDefinitionPtr(target) == setupStage.entryDef) {
       error = "function_address of " + getter.fullPath + " names the entry definition " + target.fullPath +
               ", which is not a function a program can call through an address";
       return false;
@@ -43,7 +44,7 @@ bool lowerFunctionAddressCall(const Definition &getter,
 }
 
 RealCallShapeContext callSiteRealCallContext(const LowerSetupStageState &setupStage,
-                                             const Definition &callee,
+                                             const HirDefinitionView &callee,
                                              bool lifecycleReentry) {
   RealCallShapeContext context{&setupStage.defMap,
                                &setupStage.structNames,

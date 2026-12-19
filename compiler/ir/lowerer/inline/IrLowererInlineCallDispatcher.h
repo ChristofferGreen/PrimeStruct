@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -18,9 +19,10 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacksImpl(
     const std::function<bool(const HirExprView &)> &isVectorCapacityCall,
     const std::function<bool(const HirExprView &)> &isSoaVectorReceiverExpr,
     const std::function<bool(const HirExprView &)> &isCollectionAccessReceiverExpr,
-    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const HirDefinitionView &)>
+        &emitInlineDefinitionCall,
     std::string &error);
 
 // The queries and emitters an inline call dispatch calls back into.
@@ -28,10 +30,10 @@ struct InlineDispatchServices {
   const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn;
   const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn;
   const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn;
-  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinitionFn;
-  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCallFnIn;
-  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCallFnIn;
+  const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
       &emitInlineDefinitionCallFn;
   const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind;
 };
@@ -59,10 +61,10 @@ private:
   const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCallFn;
   const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCallFn;
   const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCallFn;
-  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinitionFn;
-  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCallFnIn;
-  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCallFnIn;
+  const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
       &emitInlineDefinitionCallFn;
   const std::function<LocalInfo::ValueKind(const HirExprView &, const LocalMap &)> &inferExprKind;
   std::string &error;
@@ -72,10 +74,11 @@ private:
 
   // Helpers.
   bool isStringReceiverBareAccessCall(const HirExprView &callExpr);
-  const Definition *resolveDefinitionCallFn(const HirExprView &callExpr);
-  bool emitCanonicalInlineDefinitionCall(const HirExprView &callExpr, const Definition &callee);
+  HirDefinitionPtr resolveDefinitionCallFn(const HirExprView &callExpr);
+  bool emitCanonicalInlineDefinitionCall(const HirExprView &callExpr,
+                                         const HirDefinitionView &callee);
   bool isCollectionAccessReceiverExpr(const HirExprView &receiverExpr);
-  const Definition *resolveInlineMethodCallee(const HirExprView &callExpr);
+  HirDefinitionPtr resolveInlineMethodCallee(const HirExprView &callExpr);
   InlineCallDispatchResult emitWithCountFallbacks();
   InlineCallDispatchResult requireLoweredMethodTarget(InlineCallDispatchResult inlineResult);
   bool inferCallKeyValueTargetInfo(const HirExprView &targetExpr,

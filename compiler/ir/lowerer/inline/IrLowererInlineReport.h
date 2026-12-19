@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/IrLowererRecursionAnalysis.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "primec/ir/Ir.h"
 #include "inline/IrLowererInlineExpansionCounter.h"
 
@@ -16,10 +17,10 @@ namespace primec::ir_lowerer {
 // What the report needs of the lowering that ran.
 struct InlineReportInput {
   const InlineExpansionCounter *counter = nullptr;
-  const std::unordered_map<std::string, const Definition *> *definitionsByPath = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *definitionsByPath = nullptr;
   const std::unordered_set<std::string> *structNames = nullptr;
   const std::unordered_map<std::string, uint64_t> *realCallReservationIndex = nullptr;
-  const Definition *entryDefinition = nullptr;
+  HirDefinitionPtr entryDefinition = nullptr;
   const std::unordered_set<std::string> *inferredNonScalarResults = nullptr;
   bool allowStructs = false;
   bool allowStrings = false;

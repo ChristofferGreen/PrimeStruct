@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineBuiltinHelperCalls.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -73,7 +74,7 @@ std::string extractCollectionParameterTypeName(const HirExprView &paramExpr) {
   return std::string{};
 }
 
-std::string extractCollectionReturnElementTypeName(const Definition &definition,
+std::string extractCollectionReturnElementTypeName(const HirDefinitionView &definition,
                                                    const std::string &constructorCollectionName) {
   for (const auto &transform : definition.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
@@ -96,7 +97,7 @@ std::string extractCollectionReturnElementTypeName(const Definition &definition,
 }
 
 std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   const auto &callExpr = context.callExpr;
   const auto &callerLocals = context.callerLocals;
   auto &error = context.error;
@@ -228,7 +229,7 @@ std::optional<bool> tryEmitCollectionVectorConstructorCall(const InlineCallConte
 }
 
 std::optional<bool> tryEmitVectorFieldAccessorCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   const auto &callExpr = context.callExpr;
   const auto &callerLocals = context.callerLocals;
   const bool requireValue = context.requireValue;
@@ -272,7 +273,7 @@ std::optional<bool> tryEmitVectorFieldAccessorCall(const InlineCallContext &cont
 }
 
 std::optional<bool> tryEmitSoaMetadataReadCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   const auto &callExpr = context.callExpr;
   const auto &callerLocals = context.callerLocals;
   auto &function = context.function;
@@ -311,7 +312,7 @@ std::optional<bool> tryEmitSoaMetadataReadCall(const InlineCallContext &context)
 }
 
 std::optional<bool> tryEmitSoaMetadataWriteCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   const auto &callExpr = context.callExpr;
   const auto &callerLocals = context.callerLocals;
   const bool requireValue = context.requireValue;

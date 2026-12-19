@@ -1,4 +1,5 @@
 #include "strings/IrLowererStringResultUse.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererRecursionAnalysis.h"
@@ -28,7 +29,7 @@ bool isPrintCall(const HirExprView &call) {
 // Whether the argument at `index` of `call` is a `string` parameter that the real call of its callee reads only as a
 // runtime index.
 bool callTakesStringIndex(
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
     const HirExprView &call,
     size_t index) {
   if (call.isMethodCall || call.resolvedCallPath().empty()) {
@@ -39,12 +40,12 @@ bool callTakesStringIndex(
       index >= calleeIt->second->parameters.size()) {
     return false;
   }
-  const Expr &param = calleeIt->second->parameters[index];
+  const HirExprView param = calleeIt->second->parameters[index];
   return !paramHasMutTransform(param) &&
          stringParameterUsedOnlyAsIndexReads(*calleeIt->second, param.name());
 }
 
-bool isIndexRead(const std::unordered_map<std::string, const Definition *> &definitionsByPath,
+bool isIndexRead(const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
                  const HirExprView &call,
                  HirExprPtr parent) {
   if (parent == nullptr || parent->kind() != Expr::Kind::Call) {
@@ -65,7 +66,7 @@ bool isIndexRead(const std::unordered_map<std::string, const Definition *> &defi
 }
 
 struct StringResultSites {
-  const std::unordered_map<std::string, const Definition *> &definitionsByPath;
+  const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath;
   const std::string &path;
   std::string_view leaf;
 };
@@ -96,8 +97,8 @@ bool sitesAreIndexReads(const StringResultSites &sites,
 
 } // namespace
 
-bool hasStringResult(const Definition &def) {
-  for (const Transform &transform : def.transforms) {
+bool hasStringResult(const HirDefinitionView &def) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1) {
       return trimTemplateTypeText(transform.templateArgs.front()) == "string";
     }
@@ -106,17 +107,17 @@ bool hasStringResult(const Definition &def) {
 }
 
 bool stringResultUsedOnlyAsIndexReads(
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
     const std::unordered_set<std::string> &reachable,
-    const Definition &def) {
+    const HirDefinitionView &def) {
   const StringResultSites sites{definitionsByPath, def.fullPath, callLeaf(def.fullPath)};
   for (const std::string &path : reachable) {
     const auto callerIt = definitionsByPath.find(path);
     if (callerIt == definitionsByPath.end() || callerIt->second == nullptr) {
       continue;
     }
-    const Definition &caller = *callerIt->second;
-    for (const Expr &stmt : caller.statements) {
+    const HirDefinitionView &caller = *callerIt->second;
+    for (const HirExprView stmt : caller.statements) {
       if (!sitesAreIndexReads(sites, stmt, nullptr)) {
         return false;
       }

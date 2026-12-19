@@ -1,4 +1,5 @@
 #include "structs/IrLowererLowerSumHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
@@ -17,7 +18,7 @@ LoweredSumPickEmitResult SumHelpersContext::tryEmitPickStatement(const HirExprVi
     error = "native backend requires pick(value) with variant arms";
     return LoweredSumPickEmitResult::Error;
   }
-  const Definition *sumDef = resolvePickTargetSumDefinition(stmt.args().front(), localsIn);
+  HirDefinitionPtr sumDef = resolvePickTargetSumDefinition(stmt.args().front(), localsIn);
   if (sumDef == nullptr) {
     if (error.empty()) {
       error = "native backend pick target requires sum value";

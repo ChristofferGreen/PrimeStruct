@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "calls/IrLowererCallHelpers.h"
@@ -290,7 +291,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(const HirExprView &target,
 
 bool inferForwardedCollectionPairTypeInfo(
     const HirExprView &target,
-    const Definition &callee,
+    const HirDefinitionView &callee,
     const LocalMap &localsIn,
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
     CollectionPairTypeInfo &targetInfoOut) {

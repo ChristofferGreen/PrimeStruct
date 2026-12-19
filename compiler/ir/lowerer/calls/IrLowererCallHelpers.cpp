@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "calls/IrLowererCallHelpers.h"
 #include "primec/support/CallNames.h"
@@ -187,8 +188,9 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     const HirExprView &expr,
     const std::function<bool(const HirExprView &)> &isArrayCountCall,
     const std::function<bool(const HirExprView &)> &isStringCountCall,
-    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
-    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<bool(const HirExprView &, const HirDefinitionView &)>
+        &emitInlineDefinitionCall,
     std::string &error,
     std::function<bool(const HirExprView &)> isCollectionAccessReceiverExpr) {
   auto resolveDirectHelperPath = [&]() {
@@ -383,7 +385,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
       });
 
   const std::string priorError = error;
-  auto prefersBuiltinCountFallbackOverShadow = [&](const Definition &callee) {
+  auto prefersBuiltinCountFallbackOverShadow = [&](const HirDefinitionView &callee) {
     if (expr.name() != "count" || !expr.namespacePrefix().empty() || expr.args().size() != 1) {
       return false;
     }
@@ -397,7 +399,7 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
   };
   for (size_t receiverIndex : receiverIndices) {
     Expr methodExpr = buildMethodExprForReceiverIndex(receiverIndex);
-    const Definition *callee = resolveMethodCallDefinition(methodExpr);
+    HirDefinitionPtr callee = resolveMethodCallDefinition(methodExpr);
     if (hasAlternativeCollectionReceiver && receiverIndex == 0 && callee != nullptr) {
       continue;
     }
@@ -570,7 +572,7 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
   return true;
 }
 
-bool definitionHasTransform(const Definition &def, const std::string &transformName) {
+bool definitionHasTransform(const HirDefinitionView &def, const std::string &transformName) {
   for (const auto &transform : def.transforms) {
     if (transform.name == transformName) {
       return true;
@@ -588,7 +590,7 @@ bool isStructTransformName(const std::string &name) {
          name == "platform_independent_padding";
 }
 
-bool isStructDefinitionWithProduct(const Definition &def) {
+bool isStructDefinitionWithProduct(const HirDefinitionView &def) {
   if (hasHirPublishedFacts()) {
     if (const auto *typeMetadata = findHirTypeMetadata(def.fullPath); typeMetadata != nullptr) {
       return typeMetadata->category == "struct" || typeMetadata->category == "pod" ||
@@ -598,7 +600,7 @@ bool isStructDefinitionWithProduct(const Definition &def) {
   return isStructDefinition(def);
 }
 
-bool isStructDefinition(const Definition &def) {
+bool isStructDefinition(const HirDefinitionView &def) {
   if (isGeneratedStdlibCollectionStructPath(def.fullPath)) {
     return true;
   }
@@ -644,7 +646,7 @@ bool isStructDefinition(const Definition &def) {
   return true;
 }
 
-bool isStructHelperDefinition(const Definition &def,
+bool isStructHelperDefinition(const HirDefinitionView &def,
                               const std::unordered_set<std::string> &structNames,
                               std::string &parentStructPathOut) {
   parentStructPathOut.clear();
@@ -701,7 +703,7 @@ bool isStaticFieldBinding(const HirExprView &expr) {
   return false;
 }
 
-bool collectInstanceStructFieldParams(const Definition &structDef,
+bool collectInstanceStructFieldParams(const HirDefinitionView &structDef,
                                       std::vector<Expr> &paramsOut,
                                       std::string &error) {
   paramsOut.clear();
@@ -714,12 +716,12 @@ bool collectInstanceStructFieldParams(const Definition &structDef,
     if (isStaticFieldBinding(param)) {
       continue;
     }
-    paramsOut.push_back(param);
+    paramsOut.push_back(param.toExpr());
   }
   return true;
 }
 
-bool buildInlineCallParameterList(const Definition &callee,
+bool buildInlineCallParameterList(const HirDefinitionView &callee,
                                   const std::unordered_set<std::string> &structNames,
                                   std::vector<Expr> &paramsOut,
                                   std::string &error) {
@@ -731,7 +733,7 @@ bool buildInlineCallParameterList(const Definition &callee,
   std::string helperParent;
   if (!isStructHelperDefinition(callee, structNames, helperParent) ||
       definitionHasTransform(callee, "static")) {
-    paramsOut = callee.parameters;
+    paramsOut = callee.parameters.toVector();
     return true;
   }
 
@@ -740,13 +742,13 @@ bool buildInlineCallParameterList(const Definition &callee,
       helperParent,
       definitionHasTransform(callee, "mut")));
   for (const auto &param : callee.parameters) {
-    paramsOut.push_back(param);
+    paramsOut.push_back(param.toExpr());
   }
   return true;
 }
 
 bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
-                                     const Definition &callee,
+                                     const HirDefinitionView &callee,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,
                                      std::vector<Expr> &paramsOut,
@@ -783,19 +785,19 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
       callExpr, paramsOut, orderedArgsOut, packedArgsOut, packedParamIndexOut, error);
 }
 
-std::string resolveDefinitionNamespacePrefix(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::string &definitionPath) {
-  const Definition *definition = resolveDefinitionByPath(defMap, definitionPath);
+std::string
+resolveDefinitionNamespacePrefix(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                                 const std::string &definitionPath) {
+  HirDefinitionPtr definition = resolveDefinitionByPath(defMap, definitionPath);
   if (definition == nullptr) {
     return "";
   }
   return definition->namespacePrefix;
 }
 
-const Definition *resolveDefinitionByPath(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::string &definitionPath) {
+HirDefinitionPtr
+resolveDefinitionByPath(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                        const std::string &definitionPath) {
   auto defIt = defMap.find(definitionPath);
   if (defIt == defMap.end()) {
     return nullptr;

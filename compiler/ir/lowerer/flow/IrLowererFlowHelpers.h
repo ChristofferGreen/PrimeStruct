@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -59,26 +60,28 @@ void emitAllFileScopeCleanup(std::vector<IrInstruction> &instructions,
 bool emitDestroyHelperFromPtr(
     int32_t valuePtrLocal,
     const std::string &structPath,
-    const Definition *destroyHelper,
+    HirDefinitionPtr destroyHelper,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error);
 bool emitMoveHelperFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &structPath,
-    const Definition *moveHelper,
+    HirDefinitionPtr moveHelper,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error);
 struct StructSlotLayoutInfo;
 struct StructSlotFieldInfo;
 // The helper that destroys a `structPath` value on the stack (`DestroyStack`, else `Destroy`), or
 // null when there is none or its body is empty (nothing to run).
-const Definition *
-findStackDestroyHelper(const std::unordered_map<std::string, const Definition *> &defMap,
+HirDefinitionPtr
+findStackDestroyHelper(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                        const std::string &structPath);
 // Whether a parameter declaration carries the transform `name` (for example `copy` or `move`).
 bool parameterHasTransform(const HirExprView &param, std::string_view name);
@@ -91,7 +94,7 @@ void emitReleaseDropFlag(const LocalMap &locals,
 // of its fields (recursively) does or is a builtin `vector<T>` with a known element type.
 bool structNeedsDestroyHelpers(
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findDestroyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDestroyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)>
         &resolveStructSlotLayout);
 // Destroys the struct value at `valuePtrLocal`: runs its destroy helper when it has one, then
@@ -100,12 +103,13 @@ bool structNeedsDestroyHelpers(
 bool emitStructDestroyHelpersFromPtr(
     int32_t valuePtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findDestroyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDestroyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error);
 // Finishes copying a struct value whose slots were already copied from `srcPtrLocal` to
@@ -116,12 +120,13 @@ bool emitStructCopyHelpersFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error);
@@ -131,12 +136,13 @@ bool emitStructFieldCopyHelpersFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const StructSlotFieldInfo &field,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error);
@@ -146,19 +152,20 @@ bool emitBuiltinVectorCopyFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &elementStructPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error);
 // Whether copying a `structPath` value runs any code beyond the slot copy: a copy helper, or a
 // field (recursively) with one or a builtin `vector<T>` field.
 bool structNeedsCopyHelpersOrVectorCopies(
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)>
         &resolveStructSlotLayout);
 // A struct of at least StructCopyLoopMinSlots slots is copied by a loop over StructCopyLoopUnrollSlots slots at a
@@ -182,25 +189,26 @@ bool emitVectorDestroySlot(
     int32_t indexLocal,
     LocalInfo::ValueKind indexKind,
     const std::string &structPath,
-    const Definition *destroyHelper,
+    HirDefinitionPtr destroyHelper,
     const LocalMap &localsIn,
     const Int32ProviderFn &allocTempLocal,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error);
-bool emitVectorMoveSlot(
-    std::vector<IrInstruction> &instructions,
-    int32_t dataPtrLocal,
-    int32_t destIndexLocal,
-    int32_t srcIndexLocal,
-    LocalInfo::ValueKind indexKind,
-    const std::string &structPath,
-    const Definition *moveHelper,
-    const LocalMap &localsIn,
-    const Int32ProviderFn &allocTempLocal,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
-        &emitInlineDefinitionCall,
-    std::string &error);
+bool emitVectorMoveSlot(std::vector<IrInstruction> &instructions,
+                        int32_t dataPtrLocal,
+                        int32_t destIndexLocal,
+                        int32_t srcIndexLocal,
+                        LocalInfo::ValueKind indexKind,
+                        const std::string &structPath,
+                        HirDefinitionPtr moveHelper,
+                        const LocalMap &localsIn,
+                        const Int32ProviderFn &allocTempLocal,
+                        const std::function<bool(
+                            const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
+                            &emitInlineDefinitionCall,
+                        std::string &error);
 // Clears the ownership flags of a collection value whose slots were copied elsewhere; returns
 // false (emitting nothing) for types without known ownership flags.
 bool emitDisarmTemporaryStructAfterCopy(const EmitInstructionFn &emitInstruction,
@@ -221,12 +229,12 @@ bool isElementAccessCopySourceExpr(const HirExprView &expr);
 // temporary when it resolves to a definition (a user `at`): only the builtin access is a place.
 bool isTemporaryStructCopySourceExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee);
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee);
 // `resolveDefinitionCall` resolves a method call too (see makeCallOrMethodResolver): a method returning a value by
 // value gives a temporary, as a function does; a call shaped like an element access is one only when it resolves.
 bool isOwnedTemporaryArgumentExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const HirExprView &)> &isElementPlace = {});
 // An argument written `block() { ... }` that yields a place its outer scope keeps owning (`block() { seed }`, the
 // shape `Type{seed}` parses to): not a temporary and not a local the block declared. A `move` parameter given such an
@@ -234,13 +242,13 @@ bool isOwnedTemporaryArgumentExpr(
 // (docs/spec/value-lifecycle.md, Block expressions).
 bool isBlockPlaceArgumentExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const HirExprView &)> &isElementPlace = {});
 // True when a user definition (not the stdlib's) resolves for a call spelled like a builtin
 // collection constructor (`vector`, `map`, `array`): the user's function wins, so it is an ordinary call.
 bool isUserShadowedCollectionCall(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee);
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee);
 // `rows[i]` of a `Reference<vector<T>>` is the stdlib's borrowed helper `vectorAtRef<T>` (or
 // `vectorAtUnsafeRef<T>`, with a generated `__t` suffix). When `path` is one of them, sets `accessName` to
 // `at` / `at_unsafe` and returns true: the lowerer reads that element in place like a builtin vector's.
@@ -256,19 +264,18 @@ bool isStdlibVectorValueReaderPath(const std::string &path, size_t argCount);
 // result type out returns a fresh vector when `inferredVectorResults` names it.
 bool isFreshBuiltinVectorExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee,
     const InferredVectorResults *inferredVectorResults = nullptr);
 // Whether `expr` makes a fresh `soa<T>` nobody else owns: the soa constructor, `take` of a slot or a definition
 // returning a soa, declared or inferred (`inferredSoaResults` names those that leave the result type out).
-bool isFreshSoaVectorExpr(
-    const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveCallee,
-    const std::unordered_set<std::string> *inferredSoaResults = nullptr);
+bool isFreshSoaVectorExpr(const HirExprView &expr,
+                          const std::function<HirDefinitionPtr(const HirExprView &)> &resolveCallee,
+                          const std::unordered_set<std::string> *inferredSoaResults = nullptr);
 // A callee resolver for calls and method calls: a method call resolves through the type of its
 // receiver in `locals`, any other call by name. The arguments must outlive the returned function.
-std::function<const Definition *(const HirExprView &)> makeCallOrMethodResolver(
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+std::function<HirDefinitionPtr(const HirExprView &)> makeCallOrMethodResolver(
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
     const LocalMap &locals);
 bool emitCompareToZero(std::vector<IrInstruction> &instructions,

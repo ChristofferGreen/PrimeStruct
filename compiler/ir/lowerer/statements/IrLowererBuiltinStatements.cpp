@@ -1,4 +1,5 @@
 #include "statements/IrLowererBuiltinStatements.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -29,13 +30,13 @@ std::optional<bool> tryLowerPrintPathSpaceStatement(const StatementServices &s,
           const ir_lowerer::PrintBuiltin &builtin) {
         return s.emitPrintArg(argExpr, valueLocals, builtin);
       },
-      [&](const HirExprView &callExpr) -> const Definition * {
+      [&](const HirExprView &callExpr) -> HirDefinitionPtr {
         if (callExpr.isMethodCall) {
           // A user struct method sharing a path-space builtin name
           // (`values.insert(key, value)`) is a definition call, not the
           // builtin; probe without leaking a resolution error.
           const std::string priorError = s.error;
-          const Definition *methodDefinition = s.resolveMethodCallDefinition(callExpr, localsIn);
+          HirDefinitionPtr methodDefinition = s.resolveMethodCallDefinition(callExpr, localsIn);
           s.error = priorError;
           return methodDefinition;
         }

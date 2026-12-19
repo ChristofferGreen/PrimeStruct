@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <string>
 #include <unordered_map>
@@ -10,7 +11,7 @@ namespace primec::ir_lowerer {
 
 // Whether `def` has a `string` result: a one-slot table index that a real call returns and its caller reads as it reads
 // the result of an inlined call.
-bool hasStringResult(const Definition &def);
+bool hasStringResult(const HirDefinitionView &def);
 
 // Whether every call site of `def` in the definitions of `reachable` uses its result only as a runtime string index:
 // an argument of `print`, `print_line`, `print_error` or `print_line_error`, the operand of `count()`, the path of a
@@ -20,8 +21,8 @@ bool hasStringResult(const Definition &def);
 // call whose resolved path is `def`, and, to cover the calls the lowering writes itself (`Result.why` calls the `why`
 // of the error type), any call whose name ends in the leaf of `def`.
 bool stringResultUsedOnlyAsIndexReads(
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
     const std::unordered_set<std::string> &reachable,
-    const Definition &def);
+    const HirDefinitionView &def);
 
 } // namespace primec::ir_lowerer

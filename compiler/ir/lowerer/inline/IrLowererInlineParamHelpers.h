@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -25,8 +26,7 @@ using InferInlineParameterExprKindFn =
     ExprLocalsValueKindFn;
 using InferInlineParameterExprLocalInfoFn =
     std::function<bool(const HirExprView &, const LocalMap &, LocalInfo &, std::string &)>;
-using ResolveInlineParameterDefinitionCallFn =
-    std::function<const Definition *(const HirExprView &)>;
+using ResolveInlineParameterDefinitionCallFn = std::function<HirDefinitionPtr(const HirExprView &)>;
 using ResolveInlineParameterStructSlotLayoutFn = std::function<bool(const std::string &, StructSlotLayoutInfo &)>;
 using EmitInlineParameterStructCopySlotsFn = std::function<bool(int32_t, int32_t, int32_t)>;
 using TrackInlineParameterFileHandleFn = std::function<void(int32_t)>;
@@ -42,7 +42,7 @@ using EmitInlineParameterResultOkArgumentFn = std::function<std::optional<bool>(
     const HirExprView &arg, const std::string &structPath, const LocalMap &callerLocals)>;
 
 // Whether `callee` is declared `return<Reference<T>>`; `referentTypeOut` is the text of T.
-bool definitionReturnsReference(const Definition &callee, std::string &referentTypeOut);
+bool definitionReturnsReference(const HirDefinitionView &callee, std::string &referentTypeOut);
 
 // Whether `call` (a plain call or a method call) calls a definition declared `return<Reference<T>>`, so that it
 // yields the address of its referent. A failed resolution leaves `error` as it was.
@@ -70,7 +70,7 @@ struct InlineDefinitionCallParameters {
   InferInlineParameterExprKindFn inferExprKind;
   ResolveInlineParameterDefinitionCallFn resolveDefinitionCall = {};
   // Resolves a method call through the type of its receiver in the caller's locals (see makeCallOrMethodResolver).
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition = {};
   // Whether an argument reads an element of a builtin vector in place: a place, not a temporary to take over.
   ExprPredicateFn isBuiltinVectorElementPlace = {};

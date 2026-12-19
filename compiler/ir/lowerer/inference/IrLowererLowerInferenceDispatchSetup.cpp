@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 
@@ -144,7 +145,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       }
     }
     auto resolveDefinitionCallForResultInfo =
-        [&](const HirExprView &candidate) -> const Definition * {
+        [&](const HirExprView &candidate) -> HirDefinitionPtr {
       if (candidate.isMethodCall || defMap == nullptr || !resolveExprPath) {
         return nullptr;
       }
@@ -162,7 +163,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
       return defIt != defMap->end() ? defIt->second : nullptr;
     };
     auto resolveMethodCallDefinitionForResultInfo =
-        [&](const HirExprView &candidate, const LocalMap &candidateLocals) -> const Definition * {
+        [&](const HirExprView &candidate, const LocalMap &candidateLocals) -> HirDefinitionPtr {
       if (!stateInOut.resolveMethodCallDefinition) {
         return nullptr;
       }
@@ -359,13 +360,13 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         if (stateInOut.getReturnInfo && stateInOut.inferExprKind) {
           auto resolveMethodCallDefinitionNoProbeError =
               [&](const HirExprView &candidate,
-                  const LocalMap &candidateLocals) -> const Definition * {
+                  const LocalMap &candidateLocals) -> HirDefinitionPtr {
             if (!stateInOut.resolveMethodCallDefinition) {
               return nullptr;
             }
             return stateInOut.resolveMethodCallDefinition(candidate, candidateLocals);
           };
-          auto resolveDefinitionCall = [&](const HirExprView &candidate) -> const Definition * {
+          auto resolveDefinitionCall = [&](const HirExprView &candidate) -> HirDefinitionPtr {
             if (candidate.isMethodCall || defMap == nullptr || !resolveExprPath) {
               return nullptr;
             }
@@ -555,7 +556,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
         }
       }
 
-      const Definition *callee = nullptr;
+      HirDefinitionPtr callee = nullptr;
       if (resultExpr.isMethodCall) {
         callee = stateInOut.resolveMethodCallDefinition(resultExpr, localsIn);
       } else {

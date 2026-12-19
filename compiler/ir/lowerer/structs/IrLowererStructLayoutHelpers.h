@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
@@ -38,9 +39,11 @@ bool classifyBindingTypeLayout(const LayoutFieldBinding &binding,
 bool resolveBindingTypeLayout(
     const LayoutFieldBinding &binding,
     const std::string &namespacePrefix,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::function<bool(const Definition &, IrStructLayout &, std::string &)> &computeStructLayout,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::function<bool(const HirDefinitionView &, IrStructLayout &, std::string &)>
+        &computeStructLayout,
     BindingTypeLayout &layoutOut,
     std::string &errorOut);
 bool computeStructLayoutWithCache(
@@ -51,24 +54,26 @@ bool computeStructLayoutWithCache(
     IrStructLayout &layoutOut,
     std::string &errorOut);
 bool computeStructLayoutUncached(
-    const Definition &def,
+    const HirDefinitionView &def,
     const std::vector<LayoutFieldBinding> &fieldBindings,
-    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)> &resolveFieldTypeLayout,
+    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)>
+        &resolveFieldTypeLayout,
     const SemanticProgramTypeMetadata *typeMetadata,
     IrStructLayout &layoutOut,
     std::string &errorOut);
 bool computeStructLayoutFromFieldInfo(
-    const Definition &def,
+    const HirDefinitionView &def,
     const std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &structFieldInfoByName,
-    const std::function<std::string(const std::string &, const std::string &)> &resolveStructTypePath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::function<bool(const Definition &, IrStructLayout &)> &computeStructLayout,
+    const std::function<std::string(const std::string &, const std::string &)>
+        &resolveStructTypePath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::function<bool(const HirDefinitionView &, IrStructLayout &)> &computeStructLayout,
     IrStructLayout &layoutOut,
     std::string &errorOut);
 bool appendProgramStructLayouts(
     const Program &program,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::function<bool(const Definition &, IrStructLayout &)> &computeStructLayout,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::function<bool(const HirDefinitionView &, IrStructLayout &)> &computeStructLayout,
     std::vector<IrStructLayout> &layoutsOut,
     std::string &errorOut);
 bool appendStructLayoutField(

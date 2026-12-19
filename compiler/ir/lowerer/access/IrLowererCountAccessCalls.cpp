@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCountAccessCalls.h"
 
@@ -66,7 +67,7 @@ private:
   const HirExprView expr;
   const LocalMap &localsIn;
   StatementsExprContext &statementsExprHelpers;
-  const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       &emitInlineDefinitionCall;
   const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
   const std::function<std::string(const HirExprView &)> &resolveExprPath;
@@ -77,7 +78,7 @@ private:
   const std::function<LocalInfo::ValueKind(const std::string &)> &valueKindFromTypeName;
   const std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       &resolveStringTableTarget;
-  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinition;
   const ExprLocalsPredicateFn &isArrayCountCall;
   const ExprLocalsPredicateFn &isVectorCapacityCall;
@@ -187,7 +188,7 @@ private:
       // otherwise a struct-returning override's call sites get the
       // builtin scalar-element access pattern instead of the user's own
       // body, corrupting the IR for any subsequent struct handling.
-      const Definition *directBuiltinAccessOverrideCallee =
+      HirDefinitionPtr directBuiltinAccessOverrideCallee =
           (accessName == "at" || accessName == "at_unsafe")
               ? statementsExprHelpers.resolveDirectHelperDefinition(expr)
               : nullptr;
@@ -262,7 +263,7 @@ private:
         (findHirMethodCallTarget(expr) == primec::collection_helpers::kRootedStringCount ||
          (isSimpleCallName(expr, "count") &&
           semanticQueryExprReturnsString(expr.args().front())))) {
-      if (const Definition *stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
+      if (HirDefinitionPtr stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
               primec::collection_helpers::kRootedStringCount);
           stringCountCallee != nullptr) {
         Expr directStringCountExpr = expr.toExpr();
@@ -342,7 +343,7 @@ private:
            inferExprKind(stringCountTarget, localsIn) == LocalInfo::ValueKind::String) ||
           semanticQueryReturnsString();
       if (hasDirectStringCountTarget) {
-        const Definition *stringCountCallee = resolveMethodCallDefinition(expr, localsIn);
+        HirDefinitionPtr stringCountCallee = resolveMethodCallDefinition(expr, localsIn);
         if (stringCountCallee == nullptr) {
           stringCountCallee = statementsExprHelpers.findDirectHelperDefinition(
               primec::collection_helpers::kRootedStringCount);
@@ -419,7 +420,7 @@ private:
             resolvePublishedStdlibSurfaceMemberName(
                 semanticResolvedPath, metadata->id, semanticHelperName) &&
             semanticHelperName == "count") {
-          if (const Definition *semanticCountDef =
+          if (HirDefinitionPtr semanticCountDef =
                   statementsExprHelpers.findDirectHelperDefinition(semanticResolvedPath);
               semanticCountDef != nullptr) {
             Expr directCountExpr = expr.toExpr();
@@ -451,7 +452,7 @@ private:
            (vectorMetadataHelperName = "count", true)) ||
           (vectorMetadataPath == primec::collection_helpers::kCanonicalVectorCapacity &&
            (vectorMetadataHelperName = "capacity", true))) {
-        if (const Definition *directVectorMetadataCallee =
+        if (HirDefinitionPtr directVectorMetadataCallee =
                 statementsExprHelpers.resolveDirectHelperDefinition(countAccessExpr);
             directVectorMetadataCallee != nullptr &&
             !directVectorMetadataCallee->parameters.empty()) {
@@ -580,7 +581,7 @@ private:
         [&](const HirExprView &callExpr) {
           return resolveMethodCallDefinition(callExpr, localsIn);
         },
-        [&](const HirExprView &callExpr, const Definition &callee) {
+        [&](const HirExprView &callExpr, const HirDefinitionView &callee) {
           return emitInlineDefinitionCall(callExpr, callee, localsIn, true);
         },
         error);

@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineHostCall.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "operators/IrLowererNarrowIntegerCut.h"
@@ -74,17 +75,17 @@ std::optional<IrHostValueKind> hostValueKind(std::string_view typeName) {
 }
 
 bool describeHostCall(const InlineCallContext &context, HostCallSignature &signature) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   auto &error = context.error;
   auto &getReturnInfo = context.getReturnInfo;
   signature.hostImport.name = callee.fullPath.size() > 1 && callee.fullPath.front() == '/'
                                   ? callee.fullPath.substr(1)
                                   : callee.fullPath;
-  for (const Expr &param : callee.parameters) {
+  for (const HirExprView param : callee.parameters) {
     signature.textStructParam.push_back(
         isHostStringTypeText(extractParameterTypeNameStatic(param)));
     bool bytePointerParam = false;
-    for (const Transform &transform : param.transforms()) {
+    for (const HirExprTransformView transform : param.transforms()) {
       bytePointerParam =
           bytePointerParam || (transform.name == "Pointer" && transform.templateArgs.size() == 1 &&
                                transform.templateArgs.front() == "u8");
@@ -123,7 +124,7 @@ bool describeHostCall(const InlineCallContext &context, HostCallSignature &signa
 }
 
 bool emitHostCallArguments(const InlineCallContext &context, const HostCallSignature &signature) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   const auto &callExpr = context.callExpr;
   const auto &callerLocals = context.callerLocals;
   auto &error = context.error;
@@ -187,7 +188,7 @@ bool emitHostCallArguments(const InlineCallContext &context, const HostCallSigna
 }
 
 bool emitHostTextResult(const InlineCallContext &context, std::vector<IrHostImport> &imports) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   const bool requireValue = context.requireValue;
   auto &error = context.error;
   auto &function = context.function;
@@ -272,7 +273,7 @@ bool emitHostTextResult(const InlineCallContext &context, std::vector<IrHostImpo
 } // namespace
 
 bool emitInlineHostCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   auto &function = context.function;
   if (context.setupStage.outModule == nullptr) {
     context.error = "internal error: host call lowering has no module for " + callee.fullPath;

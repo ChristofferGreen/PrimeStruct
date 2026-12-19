@@ -30,13 +30,13 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return &methodDef; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return &methodDef; },
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -58,13 +58,13 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
               return false;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return nullptr; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -95,13 +95,13 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
               return false;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return nullptr; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &def;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -124,13 +124,13 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
               return false;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return nullptr; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -167,17 +167,17 @@ TEST_CASE("ir lowerer statement call helper validates direct-call diagnostics") 
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++methodResolutionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++definitionResolutionCalls;
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &,
                bool) { return true; },
             instructions,
@@ -220,8 +220,9 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
               return false;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return nullptr; },
-            [&](const primec::ir_lowerer::HirExprView &candidate) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+            [&](const primec::ir_lowerer::HirExprView &candidate)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               return candidate.name() == def.fullPath ? &def : nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
@@ -229,7 +230,7 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
               return true;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &callee,
+                const primec::ir_lowerer::HirDefinitionView &callee,
                 const primec::ir_lowerer::LocalMap &,
                 bool expectValue) {
               emittedInlineCall = callee.fullPath == def.fullPath;
@@ -272,8 +273,9 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
               return false;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return nullptr; },
-            [&](const primec::ir_lowerer::HirExprView &candidate) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+            [&](const primec::ir_lowerer::HirExprView &candidate)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               return candidate.name() == def.fullPath ? &def : nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
@@ -281,7 +283,7 @@ TEST_CASE("ir lowerer statement call helper emits semantic direct void helpers a
               return true;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &callee,
+                const primec::ir_lowerer::HirDefinitionView &callee,
                 const primec::ir_lowerer::LocalMap &,
                 bool expectValue) {
               emittedInlineCall = callee.fullPath == def.fullPath;
@@ -324,8 +326,9 @@ TEST_CASE("ir lowerer statement call helper does not pop direct struct statement
               return false;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return nullptr; },
-            [&](const primec::ir_lowerer::HirExprView &candidate) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+            [&](const primec::ir_lowerer::HirExprView &candidate)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               return candidate.name() == def.fullPath ? &def : nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &info) {
@@ -333,7 +336,7 @@ TEST_CASE("ir lowerer statement call helper does not pop direct struct statement
               return true;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &callee,
+                const primec::ir_lowerer::HirDefinitionView &callee,
                 const primec::ir_lowerer::LocalMap &,
                 bool expectValue) {
               emittedInlineCall = callee.fullPath == def.fullPath;
@@ -403,13 +406,13 @@ TEST_CASE("ir lowerer statement call helper updates referenced soa metadata rece
               return true;
             },
             [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                -> const primec::Definition * { return &callee; },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+                -> primec::ir_lowerer::HirDefinitionPtr { return &callee; },
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &,
                 bool) { return true; },
             instructions,

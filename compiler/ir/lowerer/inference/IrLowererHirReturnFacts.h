@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -98,9 +99,9 @@ bool resolveResultValueKindFromHir(const HirExprView &callExpr, LocalInfo::Value
 // method call is the function its HIR expression calls (`HirCallExpr::calleeDefId`). nullptr for a method call the HIR has
 // no expression for, one it lowered to a builtin (`HirBuiltinCallExpr`, which has no definition), or a callee outside
 // `defMap`; nullptr too when no HIR is in scope.
-const Definition *
+HirDefinitionPtr
 resolveCallDefinitionFromHir(const HirExprView &callExpr,
-                             const std::unordered_map<std::string, const Definition *> &defMap,
+                             const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                              const ExprStringFn &resolveExprPath);
 
 // Whether the HIR says `callExpr` calls a function of the program as a free call: its HIR expression is a call that is not

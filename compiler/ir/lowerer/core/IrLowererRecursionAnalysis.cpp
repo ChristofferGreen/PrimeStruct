@@ -1,4 +1,5 @@
 #include "core/IrLowererRecursionAnalysis.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirAstFacts.h"
 #include "collections/IrLowererCollectionRecordShapes.h"
@@ -105,8 +106,8 @@ bool containsTryUsage(const HirExprView &expr) {
   return false;
 }
 
-bool definitionUsesTry(const Definition &def) {
-  for (const Expr &stmt : def.statements) {
+bool definitionUsesTry(const HirDefinitionView &def) {
+  for (const HirExprView stmt : def.statements) {
     if (containsTryUsage(stmt)) {
       return true;
     }
@@ -193,8 +194,8 @@ std::unordered_map<std::string, size_t> countCallSitesByDefinitionPath() {
 // motivating problem (see docs/roadmap/todo.md's TODO-4747 entry).
 constexpr size_t kMinCallSitesForRealCall = 2;
 
-bool hasOnlyScalarParameters(const Definition &def) {
-  for (const Expr &param : def.parameters) {
+bool hasOnlyScalarParameters(const HirDefinitionView &def) {
+  for (const HirExprView param : def.parameters) {
     if (isArgsPackBinding(param)) {
       return false;
     }
@@ -215,7 +216,7 @@ bool hasOnlyScalarParameters(const Definition &def) {
   return true;
 }
 
-bool hasScalarOrVoidReturn(const Definition &def) {
+bool hasScalarOrVoidReturn(const HirDefinitionView &def) {
   for (const auto &transform : def.transforms) {
     if (transform.name != "return") {
       continue;
@@ -379,9 +380,9 @@ findReachableDefinitionPaths(const std::string &entryPath,
   return reachable;
 }
 
-std::string builtinMapStoragePath(
-    const std::vector<std::string> &templateArgs,
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath) {
+std::string
+builtinMapStoragePath(const std::vector<std::string> &templateArgs,
+                      const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath) {
   if (templateArgs.size() != 2) {
     return {};
   }
@@ -403,12 +404,12 @@ std::string builtinMapStoragePath(
   return found;
 }
 
-std::string realCallStructReturnPath(
-    const Definition &def,
-    const std::unordered_set<std::string> &structNames,
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath,
-    bool includeErrorStructs) {
-  for (const Transform &transform : def.transforms) {
+std::string
+realCallStructReturnPath(const HirDefinitionView &def,
+                         const std::unordered_set<std::string> &structNames,
+                         const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
+                         bool includeErrorStructs) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name != "return") {
       continue;
     }
@@ -471,7 +472,7 @@ bool isAddressAbiStruct(const std::string &path,
 // spawned call binds its arguments itself, in hidden locals, so it takes them.
 bool isSumDefinitionPath(
     const std::string &path,
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath) {
+    const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath) {
   const auto defIt = definitionsByPath.find(path);
   return defIt != definitionsByPath.end() && defIt->second != nullptr &&
          definitionHasTransform(*defIt->second, "sum");
@@ -482,10 +483,10 @@ bool isSumDefinitionPath(
 // is taken too: the call site binds it (copying or moving the argument) in its own frame and passes the value or the
 // copy's address, and the body owns and destroys it.
 bool isAddressAbiParameter(
-    const Definition &def,
+    const HirDefinitionView &def,
     const HirExprView &param,
     const std::unordered_set<std::string> &structNames,
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath,
+    const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
     bool allowStringParams,
     bool allowCollections,
     bool allowSliceParams) {
@@ -578,8 +579,8 @@ bool isAddressAbiParameter(
 
 // The shape rules of the address ABI (the VM and the optimizing C++ emitters, where a local address names the same
 // slot in every frame): the receiver and every struct, `mut` or Reference argument are passed as an address.
-bool hasTransformReturnType(const Definition &def, const char *typeName) {
-  for (const Transform &transform : def.transforms) {
+bool hasTransformReturnType(const HirDefinitionView &def, const char *typeName) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name == "return" && transform.templateArgs.size() == 1 &&
         trimTemplateTypeText(transform.templateArgs.front()) == typeName) {
       return true;
@@ -589,9 +590,9 @@ bool hasTransformReturnType(const Definition &def, const char *typeName) {
 }
 
 // The `return<vector<T>>` transform of `def` when it names a builtin vector the lowerer can copy, else null.
-const Transform *builtinVectorReturnType(const Definition &def,
-                                         const std::unordered_set<std::string> &structNames) {
-  for (const Transform &transform : def.transforms) {
+bool builtinVectorReturnType(const HirDefinitionView &def,
+                             const std::unordered_set<std::string> &structNames) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -599,21 +600,21 @@ const Transform *builtinVectorReturnType(const Definition &def,
     std::string argText;
     if (!splitTemplateTypeName(
             trimTemplateTypeText(transform.templateArgs.front()), base, argText)) {
-      return nullptr;
+      return false;
     }
     Transform inner;
     inner.name = trimTemplateTypeText(base);
     inner.templateArgs.push_back(trimTemplateTypeText(argText));
-    return isBuiltinVectorType(inner, def.namespacePrefix, structNames) ? &transform : nullptr;
+    return isBuiltinVectorType(inner, def.namespacePrefix, structNames);
   }
-  return nullptr;
+  return false;
 }
 
 // Whether the parameter names a sum, plain or through a `Reference` or `Pointer`.
-bool isSumParameter(const Definition &def,
+bool isSumParameter(const HirDefinitionView &def,
                     const HirExprView &param,
                     const std::unordered_set<std::string> &structNames,
-                    const std::unordered_map<std::string, const Definition *> &definitionsByPath) {
+                    const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath) {
   const std::optional<Transform> type = taskParameterTypeTransform(param);
   if (!type) {
     return false;
@@ -628,12 +629,12 @@ bool isSumParameter(const Definition &def,
 
 // A result type left out of the signature and inferred as a struct or a collection: the shape rules read the
 // declared type, so such a definition stays inline.
-bool hasInferredNonScalarResult(const Definition &def, const RealCallShapeContext &context) {
+bool hasInferredNonScalarResult(const HirDefinitionView &def, const RealCallShapeContext &context) {
   return context.inferredNonScalarResults != nullptr &&
          context.inferredNonScalarResults->count(def.fullPath) != 0;
 }
 
-AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
+AddressAbiBlocker addressAbiShapeBlocker(const HirDefinitionView &def,
                                          const RealCallShapeContext &context) {
   const auto &byPath = *context.definitionsByPath;
   const auto &structNames = *context.structNames;
@@ -679,8 +680,8 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
     if (parentStructPath.find("__lambda") != std::string::npos) {
       const auto structIt = byPath.find(parentStructPath);
       if (structIt != byPath.end() && structIt->second != nullptr) {
-        for (const Expr &field : structIt->second->statements) {
-          for (const Transform &transform : field.transforms()) {
+        for (const HirExprView field : structIt->second->statements) {
+          for (const HirExprTransformView transform : field.transforms()) {
             if (field.isBinding && (transform.name == "Reference" || transform.name == "Pointer")) {
               return AddressAbiBlocker::ClosureReferenceCapture;
             }
@@ -689,7 +690,7 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
       }
     }
   }
-  for (const Expr &param : def.parameters) {
+  for (const HirExprView param : def.parameters) {
     if (!isAddressAbiParameter(def,
                                param,
                                structNames,
@@ -714,8 +715,7 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
     return AddressAbiBlocker::CollectionResult;
   }
   if (context.allowVectorResults && structResultPath.empty() &&
-      builtinVectorReturnType(def, structNames) != nullptr &&
-      !vectorResultReturnsOwnedLocals(def)) {
+      builtinVectorReturnType(def, structNames) && !vectorResultReturnsOwnedLocals(def)) {
     return AddressAbiBlocker::VectorResultNotOwned;
   }
   if (!hasScalarOrVoidReturn(def) && !hasTransformReturnType(def, "never") &&
@@ -723,8 +723,8 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
       !(context.allowReferenceResults && hasReferenceResultReturn(def)) &&
       !(context.allowStringResult && hasStringResult(def)) && !hasPackedResultReturn(def) &&
       packedResultStructValuePath(def, structNames).empty() && structResultPath.empty() &&
-      !(context.allowVectorResults && builtinVectorReturnType(def, structNames) != nullptr) &&
-      !(context.allowCollections && builtinVectorReturnType(def, structNames) != nullptr)) {
+      !(context.allowVectorResults && builtinVectorReturnType(def, structNames)) &&
+      !(context.allowCollections && builtinVectorReturnType(def, structNames))) {
     return AddressAbiBlocker::UnsupportedResult;
   }
   // A `?` of a body with an `on_error` handler runs the handler and returns the error in the callee's own result
@@ -741,7 +741,7 @@ AddressAbiBlocker addressAbiShapeBlocker(const Definition &def,
   return AddressAbiBlocker::None;
 }
 
-bool isAddressAbiRealCallShape(const Definition &def, const RealCallShapeContext &context) {
+bool isAddressAbiRealCallShape(const HirDefinitionView &def, const RealCallShapeContext &context) {
   return addressAbiShapeBlocker(def, context) == AddressAbiBlocker::None;
 }
 
@@ -762,14 +762,14 @@ std::optional<Transform> taskParameterTypeTransform(const HirExprView &param) {
   return std::nullopt;
 }
 
-bool resolveTaskSpawnShape(const Definition &def,
+bool resolveTaskSpawnShape(const HirDefinitionView &def,
                            const RealCallShapeContext &context,
                            TaskSpawnShape &shapeOut,
                            std::string &reasonOut) {
   shapeOut = {};
   reasonOut.clear();
   const auto &structNames = *context.structNames;
-  for (const Expr &param : def.parameters) {
+  for (const HirExprView param : def.parameters) {
     const std::string subject = "parameter `" + param.name() + "` ";
     if (isArgsPackBinding(param) || param.args().size() > 1) {
       reasonOut = subject + "is an argument pack";
@@ -847,7 +847,7 @@ bool resolveTaskSpawnShape(const Definition &def,
   if (!scalarOrVoidResult) {
     shapeOut.resultStructPath =
         realCallStructReturnPath(def, structNames, *context.definitionsByPath);
-    if (shapeOut.resultStructPath.empty() && builtinVectorReturnType(def, structNames) != nullptr) {
+    if (shapeOut.resultStructPath.empty() && builtinVectorReturnType(def, structNames)) {
       shapeOut.resultIsVector = true;
       if (!vectorResultReturnsOwnedLocals(def)) {
         reasonOut = "its vector result is not always a `mut` vector local the task built";
@@ -880,7 +880,7 @@ bool resolveTaskSpawnShape(const Definition &def,
   return true;
 }
 
-bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &context) {
+bool isRealCallShapeEligible(const HirDefinitionView &def, const RealCallShapeContext &context) {
   if (context.allowStructs) {
     return isAddressAbiRealCallShape(def, context);
   }
@@ -921,8 +921,8 @@ bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &
     if (parentStructPath.find("__lambda") != std::string::npos) {
       const auto structIt = byPath.find(parentStructPath);
       if (structIt != byPath.end() && structIt->second != nullptr) {
-        for (const Expr &field : structIt->second->statements) {
-          for (const Transform &transform : field.transforms()) {
+        for (const HirExprView field : structIt->second->statements) {
+          for (const HirExprTransformView transform : field.transforms()) {
             if (field.isBinding && (transform.name == "Reference" || transform.name == "Pointer")) {
               return false;
             }
@@ -974,12 +974,12 @@ bool isLifecycleHelperPath(const std::string &path) {
   return leaf == "Create" || leaf == "Destroy" || leaf == "Copy" || leaf == "Move";
 }
 
-bool isTinyInlineLeaf(const Definition &def) {
+bool isTinyInlineLeaf(const HirDefinitionView &def) {
   if (def.statements.size() > 2) {
     return false;
   }
   size_t nodes = 0;
-  for (const Expr &stmt : def.statements) {
+  for (const HirExprView stmt : def.statements) {
     nodes += countExprNodes(stmt, TinyInlineLeafMaxNodes + 1);
     if (nodes > TinyInlineLeafMaxNodes) {
       return false;
@@ -1005,7 +1005,7 @@ std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
           : std::unordered_set<std::string>();
   const std::unordered_map<std::string, size_t> callSiteCounts = countCallSitesByDefinitionPath();
 
-  std::unordered_map<std::string, const Definition *> byPath;
+  std::unordered_map<std::string, HirDefinitionPtr> byPath;
   byPath.reserve(program.definitions.size());
   std::unordered_set<std::string> structNames;
   // The names a function of a library resolves: the structs and the sums, which the lowering knows as struct names
@@ -1078,11 +1078,12 @@ std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
   return eligible;
 }
 
-std::string realCallBlockerReason(const Definition &def, const RealCallShapeContext &context) {
+std::string realCallBlockerReason(const HirDefinitionView &def,
+                                  const RealCallShapeContext &context) {
   return realCallBlocker(def, context).text;
 }
 
-RealCallBlocker realCallBlocker(const Definition &def, const RealCallShapeContext &context) {
+RealCallBlocker realCallBlocker(const HirDefinitionView &def, const RealCallShapeContext &context) {
   if (context.definitionsByPath == nullptr || context.structNames == nullptr) {
     return {};
   }
@@ -1095,7 +1096,7 @@ RealCallBlocker realCallBlocker(const Definition &def, const RealCallShapeContex
   }
   const auto &byPath = *context.definitionsByPath;
   const auto &structNames = *context.structNames;
-  for (const Expr &param : def.parameters) {
+  for (const HirExprView param : def.parameters) {
     const std::string subject = "parameter `" + param.name() + "` ";
     if (isAddressAbiParameter(def,
                               param,

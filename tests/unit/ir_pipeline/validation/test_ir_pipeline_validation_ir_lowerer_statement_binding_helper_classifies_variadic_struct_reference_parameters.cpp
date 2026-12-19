@@ -12,8 +12,8 @@ constexpr const char *kExperimentalSoaVectorStructTypePrefix =
 const std::string kSpecializedExperimentalSoaVectorStructType =
     std::string(kExperimentalSoaVectorStructTypePrefix) + "specialized";
 
-const primec::Definition *findDefinitionByPath(const primec::Program &program,
-                                               std::string_view fullPath) {
+primec::ir_lowerer::HirDefinitionPtr findDefinitionByPath(const primec::Program &program,
+                                                          std::string_view fullPath) {
   for (const auto &definition : program.definitions) {
     if (definition.fullPath == fullPath) {
       return &definition;
@@ -22,11 +22,12 @@ const primec::Definition *findDefinitionByPath(const primec::Program &program,
   return nullptr;
 }
 
-const primec::Expr *findBindingStatementByName(const primec::Definition &definition,
-                                               std::string_view name) {
+primec::ir_lowerer::HirExprPtr
+findBindingStatementByName(const primec::ir_lowerer::HirDefinitionView &definition,
+                           std::string_view name) {
   for (const auto &statement : definition.statements) {
     if (statement.isBinding && statement.name() == name) {
-      return &statement;
+      return primec::ir_lowerer::HirExprPtr(statement);
     }
   }
   return nullptr;
@@ -440,7 +441,7 @@ main() {
   const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
-  const primec::Definition *scoreRefs = findDefinitionByPath(program, "/score_refs");
+  primec::ir_lowerer::HirDefinitionPtr scoreRefs = findDefinitionByPath(program, "/score_refs");
   REQUIRE(scoreRefs != nullptr);
   REQUIRE(scoreRefs->parameters.size() == 1);
 
@@ -448,7 +449,7 @@ main() {
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   const auto *bindingFact = primec::ir_lowerer::findSemanticProductBindingFact(
-      semanticProductTargets, scoreRefs->parameters.front());
+      semanticProductTargets, scoreRefs->parameters.front().toExpr());
   REQUIRE(bindingFact != nullptr);
   const bool hasSoaVectorText =
       bindingFact->bindingTypeText.find("SoaVector") != std::string::npos ||
@@ -712,7 +713,7 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed soa r
           [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+          [&](const primec::ir_lowerer::HirExprView &expr) -> primec::ir_lowerer::HirDefinitionPtr {
             return expr.name() == "slice_ref" ? &callee : nullptr;
           });
 
@@ -759,7 +760,7 @@ TEST_CASE("ir lowerer statement binding helper preserves inferred borrowed map r
           [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
             return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
           },
-          [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+          [&](const primec::ir_lowerer::HirExprView &expr) -> primec::ir_lowerer::HirDefinitionPtr {
             return expr.name() == "pick_map" ? &callee : nullptr;
           });
 
@@ -992,9 +993,9 @@ main() {
   const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
-  const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
+  primec::ir_lowerer::HirDefinitionPtr mainDef = findDefinitionByPath(program, "/main");
   REQUIRE(mainDef != nullptr);
-  const primec::Expr *binding = findBindingStatementByName(*mainDef, "r0");
+  const primec::ir_lowerer::HirExprPtr binding = findBindingStatementByName(*mainDef, "r0");
   REQUIRE(binding != nullptr);
   REQUIRE(binding->args().size() == 1);
 
@@ -1058,13 +1059,14 @@ main([array<string>] args) {
   const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
-  const primec::Definition *useLayoutDef = findDefinitionByPath(program, "/use_layout");
+  primec::ir_lowerer::HirDefinitionPtr useLayoutDef = findDefinitionByPath(program, "/use_layout");
   REQUIRE(useLayoutDef != nullptr);
   REQUIRE(useLayoutDef->parameters.size() == 1);
-  const primec::Definition *layoutTreeDef = findDefinitionByPath(program, "/shapes/NodeTree");
+  primec::ir_lowerer::HirDefinitionPtr layoutTreeDef =
+      findDefinitionByPath(program, "/shapes/NodeTree");
   REQUIRE(layoutTreeDef != nullptr);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   primec::ir_lowerer::buildDefinitionMapAndStructNames(program.definitions, defMap, structNames);
   const auto importAliases = primec::ir_lowerer::buildImportAliasesFromProgram(
@@ -1130,7 +1132,7 @@ main([array<string>] args) {
   const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
-  const primec::Definition *dumpWordsDef = findDefinitionByPath(program, "/dump_words");
+  primec::ir_lowerer::HirDefinitionPtr dumpWordsDef = findDefinitionByPath(program, "/dump_words");
   REQUIRE(dumpWordsDef != nullptr);
   REQUIRE(dumpWordsDef->parameters.size() == 1);
 
@@ -1157,7 +1159,7 @@ main([array<string>] args) {
       info,
       error,
       {},
-      [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &expr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (!expr.name().empty() && expr.name().rfind("/std/collections/vector/Vector__", 0) == 0) {
           return findDefinitionByPath(program, expr.name());
         }
@@ -1193,13 +1195,13 @@ main() {
   const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
-  const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
+  primec::ir_lowerer::HirDefinitionPtr mainDef = findDefinitionByPath(program, "/main");
   REQUIRE(mainDef != nullptr);
-  const primec::Expr *binding = findBindingStatementByName(*mainDef, "values");
+  const primec::ir_lowerer::HirExprPtr binding = findBindingStatementByName(*mainDef, "values");
   REQUIRE(binding != nullptr);
   REQUIRE(binding->args().size() == 1);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   primec::ir_lowerer::buildDefinitionMapAndStructNames(program.definitions, defMap, structNames);
   const auto importAliases = primec::ir_lowerer::buildImportAliasesFromProgram(
@@ -1296,9 +1298,9 @@ main() {
   const primec::ir_lowerer::HirLoweringScope hirScope(hirScopeModule);
   CHECK(error.empty());
 
-  const primec::Definition *mainDef = findDefinitionByPath(program, "/main");
+  primec::ir_lowerer::HirDefinitionPtr mainDef = findDefinitionByPath(program, "/main");
   REQUIRE(mainDef != nullptr);
-  const primec::Expr *binding = findBindingStatementByName(*mainDef, "holder");
+  const primec::ir_lowerer::HirExprPtr binding = findBindingStatementByName(*mainDef, "holder");
   REQUIRE(binding != nullptr);
   REQUIRE(binding->args().size() == 1);
 
@@ -1467,7 +1469,7 @@ TEST_CASE(
                                                                                     kind);
           },
           inferValueKindFromLocals,
-          [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+          [&](const primec::ir_lowerer::HirExprView &expr) -> primec::ir_lowerer::HirDefinitionPtr {
             return expr.name() == "Pair" || expr.name() == "/pkg/Pair" ? &pairDef : nullptr;
           });
 
@@ -1524,7 +1526,7 @@ TEST_CASE(
                                                                                     kind);
           },
           inferValueKindFromLocals,
-          [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+          [&](const primec::ir_lowerer::HirExprView &expr) -> primec::ir_lowerer::HirDefinitionPtr {
             return expr.name() == "Pair" || expr.name() == "/pkg/Pair" ? &pairDef : nullptr;
           });
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -10,7 +11,7 @@
 namespace primec::ir_lowerer {
 
 struct LowerInlineCallActiveContextStepInput {
-  const Definition *callee = nullptr;
+  HirDefinitionPtr callee = nullptr;
   bool structDefinition = false;
   bool definitionReturnsVoid = false;
   ActionFn activateInlineContext;

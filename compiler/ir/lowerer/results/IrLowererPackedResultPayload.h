@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -18,7 +19,7 @@ struct PackedResultPayloadServices {
   const std::string &functionName;
   std::string &error;
   ExprStringFn resolveExprPath;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   ExprLocalsValueKindFn inferExprKind;
   std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;
   std::function<LocalInfo::ValueKind(const std::string &)> valueKindFromTypeName;

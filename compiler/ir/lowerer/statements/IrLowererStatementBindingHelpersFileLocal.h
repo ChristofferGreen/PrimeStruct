@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererStatementBindingHelpers*.cpp units (split out of
 // IrLowererStatementBindingHelpers.cpp without changes).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
@@ -90,7 +91,7 @@ inline bool isSpecializedExperimentalSoaVectorStructPathText(const std::string &
 
 inline bool resolveSpecializedExperimentalVectorElementKind(
     const std::string &typeText,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     LocalInfo::ValueKind &elemKindOut) {
   elemKindOut = LocalInfo::ValueKind::Unknown;
   if (!isSpecializedExperimentalVectorTypeText(typeText) || !resolveDefinitionCall) {
@@ -102,7 +103,7 @@ inline bool resolveSpecializedExperimentalVectorElementKind(
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
-  const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+  HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
     return false;
   }
@@ -128,7 +129,7 @@ inline bool resolveSpecializedExperimentalVectorElementKind(
 
 inline bool resolveSpecializedExperimentalMapTypeKinds(
     const std::string &typeText,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     LocalInfo::ValueKind &keyKindOut,
     LocalInfo::ValueKind &valueKindOut) {
   keyKindOut = LocalInfo::ValueKind::Unknown;
@@ -142,7 +143,7 @@ inline bool resolveSpecializedExperimentalMapTypeKinds(
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
-  const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+  HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
     return false;
   }
@@ -286,7 +287,7 @@ inline bool tryResolveCanonicalStructTypePath(
     return false;
   }
 
-  const Definition *definition = resolveDefinitionCall(syntheticExpr);
+  HirDefinitionPtr definition = resolveDefinitionCall(syntheticExpr);
   if (definition == nullptr || !isStructDefinition(*definition)) {
     return false;
   }
@@ -815,7 +816,7 @@ inferExprBindingTypeInfo(const HirExprView &expr,
   }
 
   if (resolveDefinitionCall) {
-    if (const Definition *callee = resolveDefinitionCall(expr); callee != nullptr) {
+    if (HirDefinitionPtr callee = resolveDefinitionCall(expr); callee != nullptr) {
       for (const auto &transform : callee->transforms) {
         if (transform.name != "return" || transform.templateArgs.size() != 1 ||
             transform.templateArgs.front() == "auto") {
@@ -828,7 +829,7 @@ inferExprBindingTypeInfo(const HirExprView &expr,
   }
 
   const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
-      [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
+      [](const HirExprView &, const LocalMap &) -> HirDefinitionPtr { return nullptr; };
   const LookupReturnInfoFn noopLookupReturnInfo =
       [](const std::string &, ReturnInfo &) { return false; };
   ResultExprInfo resultInfo;

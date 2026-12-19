@@ -18,7 +18,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
       EmitResult::Error,
       0,
       f.mapInsertLocationFieldAccessInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/std/collections/map/insert") {
           return &f.mapInsertMethodDef;
         }
@@ -50,14 +50,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/std/collections/map/insert_builtin") {
                 return &f.mapInsertBuiltinDef;
               }
@@ -78,7 +79,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
       EmitResult::NotMatched,
       0,
       f.mapInsertNestedLocationDerefHelperStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/main/makeValuesRef") {
           return &f.mapValuesRefFactoryDef;
         }
@@ -110,14 +111,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/main/makeValuesRef") {
                 return &f.mapValuesRefFactoryDef;
               }
@@ -141,7 +143,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
       EmitResult::NotMatched,
       0,
       f.mapInsertDerefHelperStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/main/makeValuesRef") {
           return &f.mapValuesRefFactoryDef;
         }
@@ -173,14 +175,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/main/makeValuesRef") {
                 return &f.mapValuesRefFactoryDef;
               }
@@ -204,7 +207,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
       EmitResult::Error,
       0,
       f.mapInsertNestedLocationDerefFieldAccessStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/std/collections/map/insert") {
           return &f.mapInsertMethodDef;
         }
@@ -236,14 +239,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/std/collections/map/insert_builtin") {
                 return &f.mapInsertBuiltinDef;
               }
@@ -264,7 +268,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
       EmitResult::Error,
       0,
       f.mapInsertDerefFieldAccessInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/std/collections/map/insert") {
           return &f.mapInsertMethodDef;
         }
@@ -296,14 +300,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/std/collections/map/insert_builtin") {
                 return &f.mapInsertBuiltinDef;
               }
@@ -357,19 +362,19 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++methodResolutionCalls;
               CHECK(callExpr.isMethodCall);
               CHECK(callExpr.name() == "x");
               return &soaFieldDef;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++definitionResolutionCalls;
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &callee,
+                const primec::ir_lowerer::HirDefinitionView &callee,
                 const primec::ir_lowerer::LocalMap &localsIn,
                 bool expectValue) {
               ++inlineCalls;
@@ -434,18 +439,18 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
                 return false;
               },
               [&](const primec::ir_lowerer::HirExprView &callExpr,
-                  const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                  const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
                 ++aliasMethodResolutionCalls;
                 CHECK(callExpr.isMethodCall);
                 return nullptr;
               },
-              [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
                 ++aliasDefinitionResolutionCalls;
                 return nullptr;
               },
               [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
               [&](const primec::ir_lowerer::HirExprView &,
-                  const primec::Definition &,
+                  const primec::ir_lowerer::HirDefinitionView &,
                   const primec::ir_lowerer::LocalMap &,
                   bool) {
                 ++aliasInlineCalls;
@@ -546,12 +551,13 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
                   return false;
                 },
                 [&](const primec::ir_lowerer::HirExprView &callExpr,
-                    const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                    const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
                   ++helperMethodResolutionCalls;
                   CHECK(callExpr.isMethodCall);
                   return nullptr;
                 },
-                [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+                [&](const primec::ir_lowerer::HirExprView &callExpr)
+                    -> primec::ir_lowerer::HirDefinitionPtr {
                   ++helperDefinitionResolutionCalls;
                   CHECK(callExpr.name() == helperName);
                   CHECK_FALSE(callExpr.isMethodCall);
@@ -563,7 +569,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
                   return true;
                 },
                 [&](const primec::ir_lowerer::HirExprView &callExpr,
-                    const primec::Definition &callee,
+                    const primec::ir_lowerer::HirDefinitionView &callee,
                     const primec::ir_lowerer::LocalMap &localsIn,
                     bool expectValue) {
                   ++helperInlineCalls;
@@ -625,17 +631,17 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return true;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++wrapperBuiltinVectorMethodResolutionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++wrapperBuiltinVectorDefinitionResolutionCalls;
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &,
                 bool) { return true; },
             instructions,
@@ -691,17 +697,17 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: builtin vector a
               return true;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++builtinVectorMethodResolutionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++builtinVectorDefinitionResolutionCalls;
               return nullptr;
             },
             [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return true; },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &,
                 bool) { return true; },
             instructions,

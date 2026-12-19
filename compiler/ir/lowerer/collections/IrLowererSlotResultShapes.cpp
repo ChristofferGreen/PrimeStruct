@@ -1,4 +1,5 @@
 #include "collections/IrLowererSlotResultShapes.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include "results/IrLowererPackedErrorTypes.h"
 #include "core/IrLowererRecursionAnalysis.h"
@@ -14,8 +15,8 @@ namespace primec::ir_lowerer {
 // A `string` result is an index into the module's string table and a `Pointer<T>` result an address, each one slot
 // like a scalar: the callee returns it and the caller reads it as it reads the result of an inlined call (for the
 // functions of a library; a `Reference<T>` result has its own rule below).
-bool hasSlotResultReturn(const Definition &def) {
-  for (const Transform &transform : def.transforms) {
+bool hasSlotResultReturn(const HirDefinitionView &def) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -33,8 +34,8 @@ bool hasSlotResultReturn(const Definition &def) {
 
 // A `Reference<T>` result: the address of a place of the caller's (semantic validation rejects a reference to a local
 // of the callee), one slot that the callee returns and the caller reads as it reads the result of an inlined call.
-bool hasReferenceResultReturn(const Definition &def) {
-  for (const Transform &transform : def.transforms) {
+bool hasReferenceResultReturn(const HirDefinitionView &def) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -49,8 +50,8 @@ bool hasReferenceResultReturn(const Definition &def) {
 // A `Result<E>`, or a `Result<T, E>` whose value is a scalar or a `File`, is one packed slot (the value, or the error
 // code in the high half), which the callee returns and the caller reads as it reads the result of an inlined call. A
 // value that is a struct, a collection or a string stays inline: it does not fit the slot.
-bool hasPackedResultReturn(const Definition &def) {
-  for (const Transform &transform : def.transforms) {
+bool hasPackedResultReturn(const HirDefinitionView &def) {
+  for (const HirExprTransformView transform : def.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }

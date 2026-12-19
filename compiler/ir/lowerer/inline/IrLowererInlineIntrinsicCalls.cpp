@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineIntrinsicCalls.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererFunctionAddress.h"
@@ -56,7 +57,7 @@ bool orderIntrinsicArguments(const InlineCallContext &context,
 }
 
 std::optional<bool> tryEmitAtomicIntrinsicCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   if (!isHostDefinition(callee) || !isAtomicIntrinsicHostPath(callee.fullPath)) {
     return std::nullopt;
   }
@@ -127,7 +128,7 @@ std::optional<bool> tryEmitAtomicIntrinsicCall(const InlineCallContext &context)
 }
 
 std::optional<bool> tryEmitMutexIntrinsicCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   if (!isHostDefinition(callee) || !isMutexIntrinsicHostPath(callee.fullPath)) {
     return std::nullopt;
   }
@@ -167,7 +168,7 @@ std::optional<bool> tryEmitMutexIntrinsicCall(const InlineCallContext &context) 
 }
 
 std::optional<bool> tryEmitChannelIntrinsicCall(const InlineCallContext &context) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   if (!isHostDefinition(callee) || !isChannelIntrinsicHostPath(callee.fullPath)) {
     return std::nullopt;
   }

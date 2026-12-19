@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
@@ -29,7 +30,7 @@ void bindOwnedArrayLocal(
     const HirExprView &init,
     const LocalMap &locals,
     bool isTemporarySource,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage);
@@ -53,7 +54,7 @@ void bindArrayCopyParameter(
     const HirExprView &arg,
     const LocalMap &callerLocals,
     bool isTemporaryArgument,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     std::vector<IrInstruction> &instructions,
     const Int32ProviderFn &allocTempLocal,
     LowerSetupStageState &setupStage);
@@ -109,12 +110,13 @@ bool emitOwnedArrayLocalRelease(std::vector<IrInstruction> &instructions,
 // `instructions`. The helpers refer to `defMap`, `instructions`, `locals` and `error`, which must outlive them.
 OwnedArrayElementHelpers makeOwnedArrayElementHelpers(
     const std::string &elementPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &locals,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error);
 

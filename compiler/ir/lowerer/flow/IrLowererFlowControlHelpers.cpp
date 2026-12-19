@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererOwnedArrayField.h"
 
@@ -56,9 +57,10 @@ void emitAllFileScopeCleanup(std::vector<IrInstruction> &instructions,
 bool emitDestroyHelperFromPtr(
     int32_t valuePtrLocal,
     const std::string &structPath,
-    const Definition *destroyHelper,
+    HirDefinitionPtr destroyHelper,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
   if (destroyHelper == nullptr) {
@@ -103,9 +105,10 @@ bool emitMoveHelperFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &structPath,
-    const Definition *moveHelper,
+    HirDefinitionPtr moveHelper,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
   if (moveHelper == nullptr) {
@@ -181,7 +184,7 @@ const std::string &lifecyclePath(const StructSlotFieldInfo &field) {
 // buffer and a destroy frees.
 bool structNeedsCopyHelpers(
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     int depth,
     bool withBuiltinVectors) {
@@ -272,12 +275,13 @@ bool emitStructCopyHelpersAtDepth(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -289,12 +293,13 @@ bool emitOwnedArrayFieldCopyAtDepth(
     int32_t destFieldPtrLocal,
     int32_t srcFieldPtrLocal,
     const StructSlotFieldInfo &field,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -336,12 +341,13 @@ bool emitBuiltinVectorCopyAtDepth(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &elementStructPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -475,12 +481,13 @@ bool emitStructCopyHelpersAtDepth(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error,
@@ -504,7 +511,7 @@ bool emitStructCopyHelpersAtDepth(
   // `dest` starts as a slot copy of `src`. Copy the fields that have helpers of their own first,
   // so a user `Copy` helper starts from a `this` that owns its fields instead of aliasing the
   // source's storage (docs/spec/value-lifecycle.md).
-  const Definition *copyHelper = findCopyHelper(structPath);
+  HirDefinitionPtr copyHelper = findCopyHelper(structPath);
   StructSlotLayoutInfo layout;
   if (depth > 16 || !resolveStructSlotLayout(structPath, layout)) {
     layout.fields.clear();
@@ -620,12 +627,13 @@ bool emitStructCopyHelpersAtDepth(
 bool emitStructDestroyHelpersAtDepth(
     int32_t valuePtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findDestroyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDestroyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error,
     int depth);
@@ -637,12 +645,13 @@ bool emitStructDestroyHelpersAtDepth(
 bool emitBuiltinVectorDestroyAtDepth(
     int32_t recordPtrLocal,
     const std::string &elementStructPath,
-    const std::function<const Definition *(const std::string &)> &findDestroyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDestroyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error,
     int depth) {
@@ -737,12 +746,13 @@ bool emitBuiltinVectorDestroyAtDepth(
 bool emitStructDestroyHelpersAtDepth(
     int32_t valuePtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findDestroyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDestroyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error,
     int depth) {
@@ -762,7 +772,7 @@ bool emitStructDestroyHelpersAtDepth(
   }
   // A user `Destroy` helper runs first; the fields it leaves are destroyed after it, last
   // declared first (docs/spec/value-lifecycle.md).
-  if (const Definition *destroyHelper = findDestroyHelper(structPath);
+  if (HirDefinitionPtr destroyHelper = findDestroyHelper(structPath);
       destroyHelper != nullptr &&
       !emitDestroyHelperFromPtr(
           valuePtrLocal, structPath, destroyHelper, localsIn, emitInlineDefinitionCall, error)) {
@@ -863,16 +873,17 @@ bool emitStructDestroyHelpersAtDepth(
 
 } // namespace
 
-const Definition *
-findStackDestroyHelper(const std::unordered_map<std::string, const Definition *> &defMap,
+HirDefinitionPtr
+findStackDestroyHelper(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                        const std::string &structPath) {
   for (const char *helperName : {"/DestroyStack", "/Destroy"}) {
     auto helperIt = defMap.find(structPath + helperName);
     if (helperIt == defMap.end() || helperIt->second == nullptr) {
       continue;
     }
-    const Definition &helper = *helperIt->second;
-    return helper.statements.empty() && !helper.returnExpr.has_value() ? nullptr : &helper;
+    const HirDefinitionView &helper = *helperIt->second;
+    return helper.statements.empty() && !helper.returnExpr.has_value() ? nullptr
+                                                                       : HirDefinitionPtr(helper);
   }
   return nullptr;
 }
@@ -898,7 +909,7 @@ void emitReleaseDropFlag(const LocalMap &locals,
 
 bool structNeedsDestroyHelpers(
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findDestroyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDestroyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)>
         &resolveStructSlotLayout) {
   return structNeedsCopyHelpers(structPath, findDestroyHelper, resolveStructSlotLayout, 0, true);
@@ -907,12 +918,13 @@ bool structNeedsDestroyHelpers(
 bool emitStructDestroyHelpersFromPtr(
     int32_t valuePtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findDestroyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDestroyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
   return emitStructDestroyHelpersAtDepth(valuePtrLocal,
@@ -931,12 +943,13 @@ bool emitStructCopyHelpersFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error) {
@@ -959,12 +972,13 @@ bool emitStructFieldCopyHelpersFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const StructSlotFieldInfo &field,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error) {
@@ -1015,12 +1029,13 @@ bool emitBuiltinVectorCopyFromPtrs(
     int32_t destPtrLocal,
     int32_t srcPtrLocal,
     const std::string &elementStructPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const Int32ProviderFn &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     const LocalMap &localsIn,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
   bool ranHelper = false;
@@ -1040,7 +1055,7 @@ bool emitBuiltinVectorCopyFromPtrs(
 
 bool structNeedsCopyHelpersOrVectorCopies(
     const std::string &structPath,
-    const std::function<const Definition *(const std::string &)> &findCopyHelper,
+    const std::function<HirDefinitionPtr(const std::string &)> &findCopyHelper,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)>
         &resolveStructSlotLayout) {
   return structNeedsCopyHelpers(structPath, findCopyHelper, resolveStructSlotLayout, 0, true);

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
@@ -18,10 +19,10 @@ namespace primec::ir_lowerer {
 
 bool SumHelpersContext::tryEmitLoweredSumConstructorExpr(const HirExprView &expr,
                                                          const LocalMap &valueLocals) {
-  const Definition *sumDef = resolveSumDefinitionForTypeText(expr.name(), expr.namespacePrefix());
+  HirDefinitionPtr sumDef = resolveSumDefinitionForTypeText(expr.name(), expr.namespacePrefix());
   if (sumDef == nullptr && hasHirPublishedFacts() && expr.semanticNodeId != 0) {
     auto resolveSemanticTypeText = [&](const std::string &typeText,
-                                       SymbolId typeTextId) -> const Definition * {
+                                       SymbolId typeTextId) -> HirDefinitionPtr {
       std::string resolvedTypeText;
       if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
         resolvedTypeText = std::string(hirString(typeTextId));
@@ -89,21 +90,21 @@ std::string SumHelpersContext::describePickTargetName(const HirExprView &targetE
   return function.name + " -> <expr>";
 }
 
-const Definition *
+HirDefinitionPtr
 SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprView &targetExpr,
                                                                  const LocalMap &valueLocals) {
   if (!hasHirPublishedFacts()) {
     return nullptr;
   }
 
-  auto requirePublishedSumMetadata = [&](const Definition &sumDef,
-                                         const HirExprView &sourceExpr) -> const Definition * {
+  auto requirePublishedSumMetadata = [&](const HirDefinitionView &sumDef,
+                                         const HirExprView &sourceExpr) -> HirDefinitionPtr {
     if (findHirSumTypeMetadata(sumDef.fullPath) == nullptr) {
       error = "missing semantic-product sum metadata for pick target: " +
               describePickTargetName(sourceExpr);
       return nullptr;
     }
-    return &sumDef;
+    return HirDefinitionPtr(sumDef);
   };
 
   auto resolveHirTypeText = [&](const std::string &typeText, auto typeTextId) {
@@ -127,7 +128,7 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
       }
       return nullptr;
     }
-    const Definition *semanticSumDef =
+    HirDefinitionPtr semanticSumDef =
         resolveSumDefinitionForTypeText(bindingTypeText, function.name);
     if (semanticSumDef == nullptr) {
       error = "semantic-product pick target binding type is not a sum: " +
@@ -136,7 +137,7 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
     }
     auto localIt = valueLocals.find(targetExpr.name());
     if (localIt != valueLocals.end()) {
-      const Definition *localSumDef = resolveSumDefinitionForLocalInfo(localIt->second);
+      HirDefinitionPtr localSumDef = resolveSumDefinitionForLocalInfo(localIt->second);
       if (localSumDef != nullptr && localSumDef->fullPath != semanticSumDef->fullPath) {
         error = "stale semantic-product pick target binding type: " +
                 describePickTargetName(targetExpr);
@@ -148,7 +149,7 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
 
   if (targetExpr.kind() == Expr::Kind::Call) {
     if (!targetExpr.isMethodCall) {
-      if (const Definition *constructorSum =
+      if (HirDefinitionPtr constructorSum =
               resolveSumDefinitionForTypeText(targetExpr.name(), targetExpr.namespacePrefix());
           constructorSum != nullptr) {
         return requirePublishedSumMetadata(*constructorSum, targetExpr);
@@ -171,7 +172,7 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
                 describePickTargetName(targetExpr);
         return nullptr;
       }
-      const Definition *querySumDef = resolveSumDefinitionForTypeText(queryTypeText, function.name);
+      HirDefinitionPtr querySumDef = resolveSumDefinitionForTypeText(queryTypeText, function.name);
       if (querySumDef == nullptr) {
         error = "semantic-product pick target query type is not a sum: " +
                 describePickTargetName(targetExpr);
@@ -185,7 +186,7 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
                 ? resolveHirTypeText(returnFact->bindingTypeText, returnFact->bindingTypeTextId)
                 : std::string{};
         if (!returnTypeText.empty()) {
-          const Definition *returnSumDef =
+          HirDefinitionPtr returnSumDef =
               resolveSumDefinitionForTypeText(returnTypeText, function.name);
           if (returnSumDef != nullptr && returnSumDef->fullPath != querySumDef->fullPath) {
             error = "stale semantic-product pick target query type: " +
@@ -201,9 +202,9 @@ SumHelpersContext::resolveSemanticProductPickTargetSumDefinition(const HirExprVi
   return nullptr;
 }
 
-const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExprView &targetExpr,
-                                                                    const LocalMap &valueLocals) {
-  if (const Definition *semanticSumDef =
+HirDefinitionPtr SumHelpersContext::resolvePickTargetSumDefinition(const HirExprView &targetExpr,
+                                                                   const LocalMap &valueLocals) {
+  if (HirDefinitionPtr semanticSumDef =
           resolveSemanticProductPickTargetSumDefinition(targetExpr, valueLocals);
       semanticSumDef != nullptr || !error.empty()) {
     return semanticSumDef;
@@ -235,7 +236,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       function.instructions.push_back({IrOpcode::CmpEqI32, 0});
     }
 
-    const Definition * SumHelpersContext::findSumPayloadMoveHelper(const std::string &structPath) {
+    HirDefinitionPtr SumHelpersContext::findSumPayloadMoveHelper(const std::string &structPath) {
       auto moveIt = defMap.find(structPath + "/Move");
       if (moveIt != defMap.end()) {
         return moveIt->second;
@@ -247,7 +248,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       return nullptr;
     }
 
-    const Definition * SumHelpersContext::findSumPayloadDestroyHelper(const std::string &structPath) {
+    HirDefinitionPtr SumHelpersContext::findSumPayloadDestroyHelper(const std::string &structPath) {
       auto destroyIt = defMap.find(structPath + "/DestroyStack");
       if (destroyIt != defMap.end()) {
         return destroyIt->second;
@@ -260,7 +261,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
     }
 
     // Whether some variant's payload has destroy helpers to run when the sum is destroyed.
-    bool SumHelpersContext::sumPayloadsNeedDestroy(const Definition &sumDef) {
+    bool SumHelpersContext::sumPayloadsNeedDestroy(const HirDefinitionView &sumDef) {
       for (const auto &variant : sumDef.sumVariants) {
         LoweredSumPayloadStorageInfo payloadInfo;
         if (resolveSumPayloadStorageInfo(sumDef, variant, payloadInfo) && payloadInfo.isAggregate &&
@@ -277,7 +278,9 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       return false;
     }
 
-    bool SumHelpersContext::emitActiveSumPayloadDestroyFromSumPtr(const Definition &sumDef, int32_t sourceSumPtrLocal, const LocalMap &valueLocals) {
+    bool SumHelpersContext::emitActiveSumPayloadDestroyFromSumPtr(const HirDefinitionView &sumDef,
+                                                                  int32_t sourceSumPtrLocal,
+                                                                  const LocalMap &valueLocals) {
       std::vector<size_t> endJumps;
       for (const auto &variant : sumDef.sumVariants) {
         LoweredSumPayloadStorageInfo payloadInfo;
@@ -334,9 +337,9 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
     }
 
     bool SumHelpersContext::emitActiveSumPayloadMoveFromSumPtr(int32_t destBaseLocal,
-            const Definition &sumDef,
-            int32_t sourceSumPtrLocal,
-            const LocalMap &valueLocals) {
+                                                               const HirDefinitionView &sumDef,
+                                                               int32_t sourceSumPtrLocal,
+                                                               const LocalMap &valueLocals) {
       std::vector<size_t> endJumps;
       for (const auto &variant : sumDef.sumVariants) {
         LoweredSumPayloadStorageInfo payloadInfo;
@@ -371,7 +374,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
           function.instructions.push_back({IrOpcode::PushI64, static_cast<uint64_t>(2) * IrSlotBytes});
           function.instructions.push_back({IrOpcode::AddI64, 0});
           function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
-          if (const Definition *moveHelper = findSumPayloadMoveHelper(payloadInfo.structPath)) {
+          if (HirDefinitionPtr moveHelper = findSumPayloadMoveHelper(payloadInfo.structPath)) {
             if (!ir_lowerer::emitMoveHelperFromPtrs(
                     destPtrLocal,
                     srcPtrLocal,
@@ -379,7 +382,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
                     moveHelper,
                     valueLocals,
                     [&](const HirExprView &callExpr,
-                        const Definition &callee,
+                        const HirDefinitionView &callee,
                         const LocalMap &callLocals,
                         bool requireValue) {
                       return emitInlineDefinitionCall(callExpr, callee, callLocals, requireValue);
@@ -405,7 +408,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
     }
 
     bool SumHelpersContext::tryEmitLoweredSumMoveIntoLocal(int32_t baseLocal,
-                                                           const Definition &sumDef,
+                                                           const HirDefinitionView &sumDef,
                                                            const HirExprView &initializer,
                                                            const LocalMap &valueLocals,
                                                            bool &emittedOut) {
@@ -423,7 +426,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
             "native backend sum move requires a local source: " + initializer.args().front().name();
         return false;
       }
-      const Definition *sourceSumDef = resolveSumDefinitionForLocalInfo(sourceIt->second);
+      HirDefinitionPtr sourceSumDef = resolveSumDefinitionForLocalInfo(sourceIt->second);
       if (sourceSumDef == nullptr || sourceSumDef->fullPath != sumDef.fullPath) {
         error = "native backend sum move source type mismatch on " + sumDef.fullPath;
         return false;
@@ -449,9 +452,9 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       return it != localsIn.end() && it->second.isMutable;
     }
 
-    bool SumHelpersContext::makePickPayloadLocalInfo(const Definition &sumDef,
-            const SumVariant &variant,
-            LocalInfo &payloadInfoOut) {
+    bool SumHelpersContext::makePickPayloadLocalInfo(const HirDefinitionView &sumDef,
+                                                     const SumVariant &variant,
+                                                     LocalInfo &payloadInfoOut) {
       LoweredSumPayloadStorageInfo payloadStorage;
       if (!resolveSemanticProductSumPayloadStorageInfo(
               sumDef, variant, "pick payload local", payloadStorage)) {
@@ -500,7 +503,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       return true;
     }
 
-    bool SumHelpersContext::bindPickPayload(const Definition &sumDef,
+    bool SumHelpersContext::bindPickPayload(const HirDefinitionView &sumDef,
                                             const SumVariant &variant,
                                             const HirExprView &binderExpr,
                                             int32_t sumPtrLocal,
@@ -545,7 +548,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       }
       const auto &resolveMethodCallDefinition =
           setupStage.inferenceSetupBootstrap.resolveMethodCallDefinition;
-      const Definition *callee = nullptr;
+      HirDefinitionPtr callee = nullptr;
       if (subject.isMethodCall) {
         callee = resolveMethodCallDefinition ? resolveMethodCallDefinition(subject, valueLocals)
                                              : nullptr;
@@ -584,7 +587,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
     // active payload is destroyed when the `pick` ends or a `return` in an arm leaves the function, unless the arm
     // moved the payload out (docs/spec/value-lifecycle.md). Returns whether a scope was opened.
     bool SumHelpersContext::beginOwnedPickSubjectScope(const HirExprView &subject,
-                                                       const Definition &sumDef,
+                                                       const HirDefinitionView &sumDef,
                                                        int32_t sumPtrLocal,
                                                        const LocalMap &valueLocals,
                                                        int32_t &dropFlagLocalOut) {
@@ -599,7 +602,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       function.instructions.push_back(
           {IrOpcode::StoreLocal, static_cast<uint64_t>(dropFlagLocalOut)});
       LowerSetupStageState::DropEntry entry{sumPtrLocal, dropFlagLocalOut, sumDef.fullPath};
-      entry.sumDef = &sumDef;
+      entry.sumDef = HirDefinitionPtr(sumDef);
       setupStage.dropEntries.push_back(std::move(entry));
       setupStage.fileScopeStack.back().push_back(
           -static_cast<int32_t>(setupStage.dropEntries.size()));
@@ -699,7 +702,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
       return valueExpr;
     }
 
-    const SumVariant *SumHelpersContext::resolvePickArmVariant(const Definition &sumDef,
+    const SumVariant *SumHelpersContext::resolvePickArmVariant(const HirDefinitionView &sumDef,
                                                                const HirExprView &arm) {
       const SumVariant *variant = findSumVariantByName(sumDef, arm.name());
       if (variant == nullptr) {
@@ -730,7 +733,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
 
     std::optional<bool> SumHelpersContext::resolveSemanticProductPickAggregateResultStructPath(
         const HirExprView &valueExpr,
-        const Definition &sumDef,
+        const HirDefinitionView &sumDef,
         const SumVariant &variant,
         std::string &structPathOut,
         std::string &vectorLifecyclePathOut) {
@@ -816,7 +819,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
     }
 
     bool SumHelpersContext::inferPickAggregateResult(const HirExprView &expr,
-                                                     const Definition &sumDef,
+                                                     const HirDefinitionView &sumDef,
                                                      const LocalMap &valueLocals,
                                                      std::string &structPathOut,
                                                      StructSlotLayout &layoutOut,
@@ -912,7 +915,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
         error = "native backend requires pick(value) with variant arms";
         return LoweredSumPickEmitResult::Error;
       }
-      const Definition *sumDef = resolvePickTargetSumDefinition(expr.args().front(), valueLocals);
+      HirDefinitionPtr sumDef = resolvePickTargetSumDefinition(expr.args().front(), valueLocals);
       if (sumDef == nullptr) {
         if (error.empty()) {
           error = "native backend pick target requires sum value";
@@ -1045,7 +1048,7 @@ const Definition *SumHelpersContext::resolvePickTargetSumDefinition(const HirExp
                     srcPtrLocal,
                     vectorResultLifecyclePath.empty() ? aggregateResultStructPath
                                                       : vectorResultLifecyclePath,
-                    [&](const std::string &path) -> const Definition * {
+                    [&](const std::string &path) -> HirDefinitionPtr {
                       auto copyIt = defMap.find(path + "/Copy");
                       return copyIt == defMap.end() ? nullptr : copyIt->second;
                     },

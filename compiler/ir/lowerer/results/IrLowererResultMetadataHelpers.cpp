@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
@@ -399,7 +400,7 @@ bool inferDirectResultValueStructType(const HirExprView &expr,
     return false;
   }
 
-  const Definition *callee = resolveDefinitionCall ? resolveDefinitionCall(expr) : nullptr;
+  HirDefinitionPtr callee = resolveDefinitionCall ? resolveDefinitionCall(expr) : nullptr;
   if (callee != nullptr && isStructDefinition(*callee)) {
     structTypeOut = callee->fullPath;
     return true;
@@ -597,7 +598,7 @@ bool inferDirectResultValueCollectionInfo(const HirExprView &expr,
     return false;
   }
 
-  const Definition *callee = resolveDefinitionCall ? resolveDefinitionCall(expr) : nullptr;
+  HirDefinitionPtr callee = resolveDefinitionCall ? resolveDefinitionCall(expr) : nullptr;
   if (callee == nullptr) {
     return false;
   }

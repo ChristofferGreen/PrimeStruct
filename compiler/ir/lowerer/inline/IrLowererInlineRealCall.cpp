@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineRealCall.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererFunctionAddress.h"
@@ -37,7 +38,7 @@
 namespace primec::ir_lowerer {
 
 bool prepareRealCall(const InlineCallContext &context, std::optional<uint64_t> &addressAbiCallImm) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   auto &setupStage = context.setupStage;
   auto &error = context.error;
   auto &inlineStack = context.inlineStack;
@@ -47,7 +48,7 @@ bool prepareRealCall(const InlineCallContext &context, std::optional<uint64_t> &
   const bool lifecycleHelper = ir_lowerer::isLifecycleHelperPath(callee.fullPath);
   const bool lifecycleReentry = inlineStack.count(callee.fullPath) != 0 && lifecycleHelper;
   if (setupStage.realCallAllowStructs && realCallReservationIndex.count(callee.fullPath) == 0 &&
-      &callee != setupStage.entryDef &&
+      HirDefinitionPtr(callee) != setupStage.entryDef &&
       (lifecycleReentry || !ir_lowerer::isTinyInlineLeaf(callee) || isImportedDefinition(callee) ||
        isIndirectCallDefinition(callee)) &&
       ir_lowerer::isRealCallShapeEligible(
@@ -79,7 +80,7 @@ bool prepareRealCall(const InlineCallContext &context, std::optional<uint64_t> &
 
 std::optional<bool> tryEmitScalarAbiRealCall(const InlineCallContext &context,
                                              const std::optional<uint64_t> &addressAbiCallImm) {
-  const Definition &callee = context.callee;
+  const HirDefinitionView &callee = context.callee;
   auto &setupStage = context.setupStage;
   const auto &callExpr = context.callExpr;
   const auto &callerLocals = context.callerLocals;

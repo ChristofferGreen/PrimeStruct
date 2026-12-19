@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererReturnInferenceHelpers.h"
 
@@ -51,7 +52,7 @@ std::string resolveSemanticProductReturnText(const std::string &text, SymbolId t
 
 } // namespace
 
-bool analyzeEntryReturnTransforms(const Definition &entryDef,
+bool analyzeEntryReturnTransforms(const HirDefinitionView &entryDef,
                                   const std::string &entryPath,
                                   EntryReturnConfig &out,
                                   std::string &error) {
@@ -127,12 +128,13 @@ bool analyzeEntryReturnTransforms(const Definition &entryDef,
   return true;
 }
 
-void analyzeDeclaredReturnTransforms(const Definition &def,
-                                     const ResolveStructTypeNameForReturnFn &resolveStructTypeName,
-                                     const ResolveStructArrayInfoForReturnFn &resolveStructArrayInfoFromPath,
-                                     ReturnInfo &info,
-                                     bool &hasReturnTransform,
-                                     bool &hasReturnAuto) {
+void analyzeDeclaredReturnTransforms(
+    const HirDefinitionView &def,
+    const ResolveStructTypeNameForReturnFn &resolveStructTypeName,
+    const ResolveStructArrayInfoForReturnFn &resolveStructArrayInfoFromPath,
+    ReturnInfo &info,
+    bool &hasReturnTransform,
+    bool &hasReturnAuto) {
   hasReturnTransform = false;
   hasReturnAuto = false;
   auto applyWrappedCollectionReturnInfo = [&](const std::string &typeName) -> bool {
@@ -468,7 +470,7 @@ bool inferReturnInferenceBindingIntoLocals(
   return true;
 }
 
-bool inferDefinitionReturnType(const Definition &def,
+bool inferDefinitionReturnType(const HirDefinitionView &def,
                                LocalMap localsForInference,
                                const InferBindingIntoLocalsFn &inferBindingIntoLocals,
                                const ExprLocalsValueKindFn &inferExprKindFromLocals,
@@ -648,7 +650,7 @@ bool inferDefinitionReturnType(const Definition &def,
   LocalMap localsAtLastValue = locals;
   for (const auto &stmt : def.statements) {
     if (!stmt.isBinding) {
-      lastValueStmt = &stmt;
+      lastValueStmt = HirExprPtr(stmt);
       localsAtLastValue = locals;
     }
     if (!inferStatement(stmt, locals)) {
@@ -714,7 +716,7 @@ bool inferDefinitionReturnType(const Definition &def,
   return true;
 }
 
-bool inferDefinitionReturnType(const Definition &def,
+bool inferDefinitionReturnType(const HirDefinitionView &def,
                                LocalMap localsForInference,
                                const InferBindingIntoLocalsFn &inferBindingIntoLocals,
                                const ExprLocalsValueKindFn &inferExprKindFromLocals,

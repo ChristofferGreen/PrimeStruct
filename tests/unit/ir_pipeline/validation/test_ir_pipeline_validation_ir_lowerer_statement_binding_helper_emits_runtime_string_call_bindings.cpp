@@ -893,7 +893,7 @@ TEST_CASE("ir lowerer statement binding helper emits print statement builtins") 
               CHECK(builtin.target == primec::ir_lowerer::PrintTarget::Out);
               return true;
             },
-            [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
             [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {

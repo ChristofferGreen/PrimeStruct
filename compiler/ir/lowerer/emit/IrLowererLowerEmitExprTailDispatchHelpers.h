@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -29,7 +30,7 @@ public:
                       std::string &error);
 
   std::string resolveTailDispatchDirectHelperPath(const HirExprView &candidate);
-  const Definition *resolveTailDispatchDirectHelperDefinition(const HirExprView &candidate);
+  HirDefinitionPtr resolveTailDispatchDirectHelperDefinition(const HirExprView &candidate);
   const StdlibSurfaceMetadata * tailDispatchKeyValueHelperMetadata();
   std::optional<primec::StdlibSurfaceId> tailDispatchKeyValueHelperSurfaceId();
   bool isTailDispatchKeyValueHelperSurface(std::optional<primec::StdlibSurfaceId> surfaceId);
@@ -78,7 +79,7 @@ private:
   [[maybe_unused]] LowerSetupStageState &setupStage;
   [[maybe_unused]] LowerReturnEmitStageState &stateOut;
   [[maybe_unused]] std::string &error;
-  std::unordered_map<std::string, const Definition *> &defMap;
+  std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   const ExprStringFn &resolveExprPath;
   const ResolveDefinitionCallFn &resolveDefinitionCall;
   const GetSetupMathBuiltinNameFn &getMathBuiltinName;

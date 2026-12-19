@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <type_traits>
 
@@ -16,7 +17,7 @@ struct InlineCallContext {
                     const CallResolutionAdapters &callResolutionAdapters,
                     OnErrorByDefinition *onErrorByDefPtr,
                     const HirExprView &callExpr,
-                    const Definition &callee,
+                    const HirDefinitionView &callee,
                     const LocalMap &callerLocals,
                     bool requireValue,
                     std::string &error);
@@ -25,7 +26,7 @@ struct InlineCallContext {
   LowerReturnEmitStageState &stateOut;
   const CallResolutionAdapters &callResolutionAdapters;
   const HirExprView callExpr;
-  const Definition &callee;
+  const HirDefinitionView &callee;
   const LocalMap &callerLocals;
   const bool requireValue;
   std::string &error;

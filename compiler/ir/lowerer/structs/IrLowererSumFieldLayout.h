@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirDefinitionView.h"
 #include <unordered_map>
 #include <unordered_set>
 
@@ -12,7 +13,7 @@ namespace primec::ir_lowerer {
 // the field layout resolver finds them in `layoutCache`.
 bool layoutSumFieldsOf(const std::string &structPath,
                        const StructLayoutFieldIndex &fieldIndex,
-                       const std::unordered_map<std::string, const Definition *> &defMap,
+                       const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                        const ResolveStructTypeNameFn &resolveStructTypeName,
                        const ValueKindFromTypeNameFn &valueKindFromTypeName,
                        StructSlotLayoutCache &layoutCache,

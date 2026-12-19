@@ -9,7 +9,7 @@ namespace {
 std::string inferStructExprPathViaInferer(
     const primec::Expr &expr,
     const primec::ir_lowerer::LocalMap &locals,
-    const std::unordered_map<std::string, const primec::Definition *> & /*defMap*/,
+    const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> & /*defMap*/,
     const primec::ir_lowerer::ResolveStructTypeNameFn &resolveStructTypeName,
     const primec::ir_lowerer::ExprStringFn & /*resolveExprPath*/,
     const primec::ir_lowerer::UninitializedFieldBindingIndex & /*fieldIndex*/,
@@ -52,7 +52,7 @@ TEST_CASE("ir lowerer uninitialized type helpers unwrap HIR pointer-like struct 
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers infer dereference expression struct paths") {
-  const std::unordered_map<std::string, const primec::Definition *> defMap;
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   const primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;
 
   auto resolveStructTypeName = [](const std::string &, const std::string &, std::string &) { return false; };
@@ -110,7 +110,7 @@ TEST_CASE("ir lowerer uninitialized type helpers only infer namespaced internal 
   ctorDef.fullPath = "/pkg/Ctor";
   ctorDef.namespacePrefix = "/pkg";
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {soaVectorDef.fullPath, &soaVectorDef},
       {soaColumnDef.fullPath, &soaColumnDef},
       {ctorDef.fullPath, &ctorDef},
@@ -206,7 +206,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage candidate
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   auto collectFields =
@@ -303,7 +303,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage type info
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   auto collectUnsupportedField =
@@ -342,7 +342,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage type info
 }
 
 TEST_CASE("ir lowerer uninitialized type helpers use HIR try value types") {
-  const std::unordered_map<std::string, const primec::Definition *> defMap;
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   auto resolveStructTypeName = [](const std::string &typeName,
                                   const std::string &,
                                   std::string &resolvedPath) {
@@ -434,7 +434,7 @@ TEST_CASE("ir lowerer uninitialized type helpers use HIR source types") {
   staleReturnTransform.templateArgs.push_back("StalePair");
   makePairDef.transforms.push_back(staleReturnTransform);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {makePairDef.fullPath, &makePairDef},
   };
   auto resolveStructTypeName = [](const std::string &typeName,

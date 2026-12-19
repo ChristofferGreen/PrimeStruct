@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <unordered_map>
@@ -28,7 +29,7 @@ struct BindingLocalInfoInput {
 struct BindingLocalInfoServices {
   const CallResolutionAdapters &callResolutionAdapters;
   std::string &error;
-  const std::unordered_map<std::string, const Definition *> &defMap;
+  const std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   ExprPredicateFn isBindingMutable;
   ResolveMethodCallDefinitionFn resolveMethodCallDefinition;
   ResolveDefinitionCallFn resolveDefinitionCall;

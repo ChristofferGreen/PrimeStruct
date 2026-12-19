@@ -396,7 +396,7 @@ TEST_CASE("ir lowerer uninitialized type helpers build bundled struct and uninit
   primec::Definition myStructDef;
   myStructDef.fullPath = "/pkg/MyStruct";
   myStructDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
       {"/pkg/MyStruct", &myStructDef},
   };
@@ -499,7 +499,7 @@ TEST_CASE(
   primec::Definition myStructDef;
   myStructDef.fullPath = "/pkg/MyStruct";
   myStructDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
       {"/pkg/MyStruct", &myStructDef},
   };
@@ -551,7 +551,7 @@ TEST_CASE(
   primec::Definition myStructDef;
   myStructDef.fullPath = "/pkg/MyStruct";
   myStructDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
       {"/pkg/MyStruct", &myStructDef},
   };

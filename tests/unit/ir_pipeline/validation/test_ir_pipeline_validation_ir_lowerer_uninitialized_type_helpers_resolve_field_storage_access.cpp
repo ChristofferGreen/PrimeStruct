@@ -33,7 +33,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve field storage access") 
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   auto resolveTypeInfo = [](const std::string &typeText,
@@ -131,7 +131,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage access"
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   auto resolveTypeInfo = [](const std::string &typeText,
@@ -257,7 +257,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indirect storage access
                           std::vector<primec::ir_lowerer::UninitializedFieldBindingInfo> &) {
     return false;
   };
-  const std::unordered_map<std::string, const primec::Definition *> defMap;
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   auto resolveTypeInfo = [](const std::string &,
                             const std::string &,
                             primec::ir_lowerer::UninitializedTypeInfo &) { return false; };
@@ -363,7 +363,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve indexed args-pack point
                           std::vector<primec::ir_lowerer::UninitializedFieldBindingInfo> &) {
     return false;
   };
-  const std::unordered_map<std::string, const primec::Definition *> defMap;
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   auto resolveTypeInfo = [](const std::string &,
                             const std::string &,
                             primec::ir_lowerer::UninitializedTypeInfo &) { return false; };
@@ -475,7 +475,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve pointer helper storage 
   derefOffset.setName("dereference");
   derefOffset.mutableArgs() = {bufferOffset};
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   primec::ir_lowerer::UninitializedStorageAccessInfo out;
   bool resolved = false;
   std::string error;
@@ -544,7 +544,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage with fi
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   auto resolveTypeInfo = [](const std::string &typeText,
@@ -641,7 +641,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage from de
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
 
@@ -737,7 +737,7 @@ TEST_CASE("ir lowerer uninitialized type helpers resolve unified storage from de
   primec::Definition containerDef;
   containerDef.fullPath = "/pkg/Container";
   containerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Container", &containerDef},
   };
   primec::ir_lowerer::UninitializedFieldBindingIndex fieldIndex;

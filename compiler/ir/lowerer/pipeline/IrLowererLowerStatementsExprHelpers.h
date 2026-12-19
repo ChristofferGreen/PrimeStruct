@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
@@ -29,11 +30,12 @@ public:
   std::string resolveDirectHelperPath(const HirExprView &callExpr);
   bool matchesGeneratedSpecializedType(std::string_view path, std::string_view collectionName, std::string_view typeName);
   bool isCollectionVectorRecordTypePath(std::string_view path);
-  bool matchesDirectHelperDefinitionFamilyPath(const std::string &candidatePath, const Definition &callee);
-  bool isDirectHelperDefinitionFamily(const HirExprView &callExpr, const Definition &callee);
-  const Definition * findDirectHelperDefinition(const std::string &rawPath);
+  bool matchesDirectHelperDefinitionFamilyPath(const std::string &candidatePath,
+                                               const HirDefinitionView &callee);
+  bool isDirectHelperDefinitionFamily(const HirExprView &callExpr, const HirDefinitionView &callee);
+  HirDefinitionPtr findDirectHelperDefinition(const std::string &rawPath);
   bool isExplicitExperimentalVectorConstructorHelper(const std::string &path);
-  const Definition *resolveDirectHelperDefinition(const HirExprView &targetExpr);
+  HirDefinitionPtr resolveDirectHelperDefinition(const HirExprView &targetExpr);
   std::string extractHelperTail(std::string helperPath);
   const StdlibSurfaceMetadata * keyValueHelperMetadata();
   const StdlibSurfaceMetadata * keyValueConstructorMetadata();
@@ -66,13 +68,13 @@ public:
   bool isInternalSoaHelperFamilyPath(const std::string &path);
   bool isSamePathSoaHelperPath(const std::string &path);
   bool isSoaWrapperHelperFamilyPath(const std::string &path);
-  const Definition * findDirectInternalSoaDefinition(const std::string &rawPath);
-  const Definition *findDirectSoaWrapperDefinition(const HirExprView &callExpr,
-                                                   const std::string &rawPath,
-                                                   const LocalMap &localsIn);
+  HirDefinitionPtr findDirectInternalSoaDefinition(const std::string &rawPath);
+  HirDefinitionPtr findDirectSoaWrapperDefinition(const HirExprView &callExpr,
+                                                  const std::string &rawPath,
+                                                  const LocalMap &localsIn);
   std::string resolveSemanticCallTargetPath(const HirExprView &callExpr);
-  const Definition *findDirectEntryKeyValueConstructorDefinition(const HirExprView &callExpr);
-  const Definition *findDirectStructDefinition(const HirExprView &callExpr);
+  HirDefinitionPtr findDirectEntryKeyValueConstructorDefinition(const HirExprView &callExpr);
+  HirDefinitionPtr findDirectStructDefinition(const HirExprView &callExpr);
   bool resolveBuiltinAccessName(const HirExprView &callExpr, std::string &accessNameOut);
   bool resolveHelperReturnedArrayVectorAccessTargetInfo(
       const HirExprView &targetCallExpr,
@@ -86,8 +88,8 @@ public:
       const HirExprView &expr,
       Expr &countAccessExpr,
       const LocalMap &localsIn,
-      const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
-          &emitInline,
+      const std::function<
+          bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)> &emitInline,
       bool &handledOut);
   bool tryEmitBuiltinKeyValueConstructor(const HirExprView &callExpr,
                                          const std::string &resolvedCallPath,
@@ -98,7 +100,7 @@ public:
 private:
   std::string &error;
   IrFunction &function;
-  std::unordered_map<std::string, const Definition *> &defMap;
+  std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr;
   const std::function<int32_t()> &allocTempLocal;
   const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath;

@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnStatement.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "statements/IrLowererStatementContext.h"
@@ -41,7 +42,7 @@ public:
         (declaredReturnBase == "map" && !returnsStructInRealCallBlock(s));
     returnInlineContext = makeReturnInlineContext();
     // Stdlib Result sums are returned as sum storage pointers and never packed.
-    const Definition *returnSumDef = declaredSumReturnDefinition(s);
+    HirDefinitionPtr returnSumDef = declaredSumReturnDefinition(s);
     returnsStdlibResultSum =
         returnSumDef != nullptr && s.sumHelpers.isStdlibResultSumDefinition(*returnSumDef);
     packedResultBlockSlots = declaredReturnDef != nullptr && s.realCallStructReturnLocal >= 0 &&
@@ -87,7 +88,7 @@ private:
   const StatementServices &s;
   const HirExprView stmt;
   LocalMap &localsIn;
-  const Definition *declaredReturnDef = nullptr;
+  HirDefinitionPtr declaredReturnDef = nullptr;
   bool declaredReturnIsReferenceHandle = false;
   bool declaredReturnIsPointerLikeHandle = false;
   std::optional<ReturnStatementInlineContext> returnInlineContext;
@@ -178,7 +179,7 @@ private:
         valueExpr,
         localsIn,
         [&](const HirExprView &e) { return s.resolveDefinitionCall(e); },
-        [&](const Definition &d) {
+        [&](const HirDefinitionView &d) {
           return s.sumHelpers.declaredStdlibResultSumReturn(d) != nullptr;
         },
         s.inferStructExprPath,
@@ -189,7 +190,7 @@ private:
   // returns.
   std::optional<bool> emitSumOrAggregateReturn() {
     if (isReturnCall(stmt) && stmt.args().size() == 1) {
-      const Definition *returnSumDef = declaredSumReturnDefinition(s);
+      HirDefinitionPtr returnSumDef = declaredSumReturnDefinition(s);
       const ir_lowerer::SumReturnResult sumReturn = ir_lowerer::tryEmitResultSumReturn(
           emittedReturnStmt->args().front(),
           localsIn,
@@ -245,7 +246,7 @@ private:
           std::optional<ir_lowerer::ReferenceCallAddressScope> addressScope;
           if (declaredReturnIsReferenceHandle && valueExpr.kind() == Expr::Kind::Call &&
               !valueExpr.isMethodCall && !valueExpr.isBinding) {
-            const Definition *returnedCallee = s.resolveDefinitionCall(valueExpr);
+            HirDefinitionPtr returnedCallee = s.resolveDefinitionCall(valueExpr);
             std::string referentType;
             if (returnedCallee != nullptr &&
                 ir_lowerer::definitionReturnsReference(*returnedCallee, referentType)) {

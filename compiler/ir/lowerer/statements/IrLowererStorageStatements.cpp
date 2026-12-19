@@ -1,4 +1,5 @@
 #include "statements/IrLowererStorageStatements.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererSharedTypes.h"
@@ -43,7 +44,7 @@ std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServic
         return s.emitExpr(valueExpr, valueLocals);
       },
       [&](const std::string &structPath, ir_lowerer::StructSlotLayoutInfo &layoutOut) {
-        if (const Definition *sumDef = s.sumHelpers.resolveSumDefinitionByPath(structPath)) {
+        if (HirDefinitionPtr sumDef = s.sumHelpers.resolveSumDefinitionByPath(structPath)) {
           int32_t totalSlots = 0;
           if (!s.sumHelpers.loweredSumSlotCount(*sumDef, totalSlots)) {
             return false;
@@ -65,7 +66,7 @@ std::optional<bool> tryLowerUninitializedInitDropStatement(const StatementServic
           int32_t valuePtrLocal,
           bool &handledOut) {
         handledOut = false;
-        const Definition *sumDef =
+        HirDefinitionPtr sumDef =
             s.sumHelpers.resolveSumDefinitionByPath(access.typeInfo.structPath);
         if (sumDef == nullptr) {
           // A struct value dropped from storage (a container slot) runs its destroy helpers.

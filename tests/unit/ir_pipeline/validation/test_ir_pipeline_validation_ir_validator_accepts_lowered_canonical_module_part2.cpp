@@ -1161,7 +1161,7 @@ TEST_CASE("ir lowerer entry setup uses vm effects surface when requested") {
   entryDef.transforms.push_back(badEffects);
   program.definitions.push_back(entryDef);
 
-  const primec::Definition *entryDefOut = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr entryDefOut = nullptr;
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
@@ -1189,7 +1189,7 @@ TEST_CASE("ir lowerer entry setup uses native effects surface when requested") {
   entryDef.transforms.push_back(badEffects);
   program.definitions.push_back(entryDef);
 
-  const primec::Definition *entryDefOut = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr entryDefOut = nullptr;
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;

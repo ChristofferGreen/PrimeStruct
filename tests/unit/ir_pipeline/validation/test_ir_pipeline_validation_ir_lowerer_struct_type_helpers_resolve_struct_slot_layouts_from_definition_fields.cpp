@@ -284,7 +284,7 @@ TEST_CASE("ir lowerer struct type helpers resolve struct slots from definition f
   primec::Definition outerDef;
   outerDef.fullPath = "/pkg/Outer";
   outerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Inner", &innerDef},
       {"/pkg/Outer", &outerDef},
       {"/pkg/Null", nullptr},
@@ -431,7 +431,7 @@ TEST_CASE("ir lowerer struct type helpers build struct-slot resolvers from defin
   primec::Definition outerDef;
   outerDef.fullPath = "/pkg/Outer";
   outerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Inner", &innerDef},
       {"/pkg/Outer", &outerDef},
   };
@@ -497,7 +497,7 @@ TEST_CASE("ir lowerer struct type helpers build bundled struct-slot resolution a
   primec::Definition outerDef;
   outerDef.fullPath = "/pkg/Outer";
   outerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Inner", &innerDef},
       {"/pkg/Outer", &outerDef},
   };
@@ -560,7 +560,7 @@ TEST_CASE("ir lowerer struct type helpers build bundled struct-slot adapters wit
   primec::Definition outerDef;
   outerDef.fullPath = "/pkg/Outer";
   outerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Inner", &innerDef},
       {"/pkg/Outer", &outerDef},
   };
@@ -621,7 +621,7 @@ TEST_CASE("ir lowerer struct type helpers build bundled struct layout adapters")
   primec::Definition outerDef;
   outerDef.fullPath = "/pkg/Outer";
   outerDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Inner", &innerDef},
       {"/pkg/Outer", &outerDef},
   };

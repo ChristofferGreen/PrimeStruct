@@ -111,11 +111,13 @@ inline DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const std::function<bool(const HirExprView &, const LocalMap &)> &isArrayCountCall,
     const std::function<bool(const HirExprView &, const LocalMap &)> &isStringCountCall,
     const std::function<bool(const HirExprView &, const LocalMap &)> &isVectorCapacityCall,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<primec::ir_lowerer::HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<primec::ir_lowerer::HirDefinitionPtr(const HirExprView &)>
+        &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<bool(
+        const HirExprView &, const primec::ir_lowerer::HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error) {
@@ -135,9 +137,10 @@ inline DirectCallStatementEmitResult tryEmitDirectCallStatement(
 }
 
 inline bool computeStructLayoutUncached(
-    const ::primec::Definition &def,
+    const primec::ir_lowerer::HirDefinitionView &def,
     const std::vector<LayoutFieldBinding> &fieldBindings,
-    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)> &resolveFieldTypeLayout,
+    const std::function<bool(const LayoutFieldBinding &, BindingTypeLayout &, std::string &)>
+        &resolveFieldTypeLayout,
     IrStructLayout &layoutOut,
     std::string &errorOut) {
   return computeStructLayoutUncached(def, fieldBindings, resolveFieldTypeLayout, nullptr, layoutOut, errorOut);
@@ -145,10 +148,11 @@ inline bool computeStructLayoutUncached(
 
 inline bool appendProgramStructLayouts(
     const ::primec::Program &program,
-    const std::function<bool(const ::primec::Definition &, IrStructLayout &)> &computeStructLayout,
+    const std::function<bool(const primec::ir_lowerer::HirDefinitionView &, IrStructLayout &)>
+        &computeStructLayout,
     std::vector<IrStructLayout> &layoutsOut,
     std::string &errorOut) {
-  std::unordered_map<std::string, const ::primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   defMap.reserve(program.definitions.size());
   for (const auto &def : program.definitions) {
     defMap.emplace(def.fullPath, &def);

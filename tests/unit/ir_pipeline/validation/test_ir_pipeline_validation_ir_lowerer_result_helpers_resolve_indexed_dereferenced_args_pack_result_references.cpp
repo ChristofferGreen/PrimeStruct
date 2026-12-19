@@ -31,12 +31,15 @@ TEST_CASE("ir lowerer result helpers resolve indexed dereferenced args-pack Resu
   dereferenceExpr.setName("dereference");
   dereferenceExpr.mutableArgs() = {accessExpr};
 
-  auto resolveMethodCall = [](const primec::ir_lowerer::HirExprView &,
-                              const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+  auto resolveMethodCall =
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     return nullptr;
   };
   auto resolveDefinitionCall =
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; };
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
   auto lookupReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };
@@ -79,12 +82,15 @@ TEST_CASE("ir lowerer result helpers resolve indexed dereferenced args-pack Resu
   dereferenceExpr.setName("dereference");
   dereferenceExpr.mutableArgs() = {accessExpr};
 
-  auto resolveMethodCall = [](const primec::ir_lowerer::HirExprView &,
-                              const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+  auto resolveMethodCall =
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     return nullptr;
   };
   auto resolveDefinitionCall =
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; };
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
   auto lookupReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };
@@ -100,12 +106,15 @@ TEST_CASE("ir lowerer result helpers resolve indexed dereferenced args-pack Resu
 }
 
 TEST_CASE("ir lowerer result helpers resolve direct File constructor Results") {
-  auto resolveMethodCall = [](const primec::ir_lowerer::HirExprView &,
-                              const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+  auto resolveMethodCall =
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     return nullptr;
   };
   auto resolveDefinitionCall =
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; };
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
   auto lookupReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };
@@ -523,7 +532,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.error method calls") {
       };
 
   std::vector<primec::IrInstruction> instructions;
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   int allocCounter = 0;
   int emitCalls = 0;
   std::string error;
@@ -532,7 +541,9 @@ TEST_CASE("ir lowerer result helpers try emit Result.error method calls") {
       locals,
       defMap,
       resolveResultExprInfo,
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; },
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+        return nullptr;
+      },
       [&](const primec::ir_lowerer::HirExprView &valueExpr,
           const primec::ir_lowerer::LocalMap &valueLocals) {
         ++emitCalls;
@@ -582,7 +593,9 @@ TEST_CASE("ir lowerer result helpers try emit Result.error method calls") {
       locals,
       defMap,
       resolveResultExprInfo,
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; },
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+        return nullptr;
+      },
       [&](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         return true;
       },
@@ -614,7 +627,7 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
 
   primec::Definition stdlibResultDef;
   stdlibResultDef.fullPath = "/std/result/Result";
-  const std::unordered_map<std::string, const primec::Definition *> defMap{
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap{
       {"/std/result/Result", &stdlibResultDef},
   };
 
@@ -662,7 +675,7 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
       {},
       defMap,
       resolveResultExprInfo,
-      [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
         ++resolverCalls;
         return nullptr;
       },
@@ -712,7 +725,7 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
       {},
       defMap,
       resolveResultExprInfo,
-      [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
         ++resolverCalls;
         return nullptr;
       },
@@ -743,7 +756,9 @@ TEST_CASE("ir lowerer Result.error direct calls prefer semantic-product query fa
       {},
       defMap,
       resolveResultExprInfo,
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; },
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+        return nullptr;
+      },
       [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
         return true;
       },

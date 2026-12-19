@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererPackedResultPayload.h"
@@ -159,7 +160,7 @@ PackedPayloadResolver::collectionOfBufferCall(const std::string &normalized,
 // A call of a definition that declares a collection return type: the collection's element (or value) type.
 bool PackedPayloadResolver::collectionOfDeclaredReturn(LocalInfo::Kind &kindOut,
                                                        LocalInfo::ValueKind &valueKindOut) const {
-  const Definition *callee = s_.resolveDefinitionCall(valueExpr_);
+  HirDefinitionPtr callee = s_.resolveDefinitionCall(valueExpr_);
   if (callee == nullptr) {
     return false;
   }

@@ -355,13 +355,13 @@ bool validateSemanticProductForLowering(const Program &program,
                                         const std::string &entryPath,
                                         std::string &error) {
   const ir_lowerer::HirLoweringScope hirScope(&hirModule);
-  const Definition *entryDef = nullptr;
+  ir_lowerer::HirDefinitionPtr entryDef = nullptr;
   std::string entryError;
   if (!ir_lowerer::findEntryDefinition(program, entryPath, entryDef, entryError)) {
     entryDef = nullptr;
   }
   if (!ir_lowerer::validateSemanticProductCompletenessMatrix(
-          program, entryDef, &semanticProgram, error)) {
+          program, entryDef ? &entryDef->toDefinition() : nullptr, &semanticProgram, error)) {
     error = markInternalCompilerError(error);
     return false;
   }

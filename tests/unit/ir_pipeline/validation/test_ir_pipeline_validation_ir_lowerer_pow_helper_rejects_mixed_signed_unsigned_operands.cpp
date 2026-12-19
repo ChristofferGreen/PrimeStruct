@@ -561,7 +561,7 @@ TEST_CASE("ir lowerer conversions helper sizes memory pointer arithmetic from se
         instructions,
         handled,
         error,
-        [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+        [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
           return nullptr;
         });
     CHECK(ok);

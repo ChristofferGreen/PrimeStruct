@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererTryResultEmitter.h"
 
@@ -69,7 +70,7 @@ public:
     }
     return resultInfo.valueStructType.empty() && payload.valueKind == resultInfo.valueKind;
   }
-  bool stdlibResultSumMatchesTryInfo(const Definition &candidateDef) {
+  bool stdlibResultSumMatchesTryInfo(const HirDefinitionView &candidateDef) {
     if (!sumHelpers.isStdlibResultSumDefinition(candidateDef)) {
       return false;
     }
@@ -106,9 +107,9 @@ public:
            payloadMatchesError(candidateErrorPayload);
   }
   bool hasSingleStdlibResultSumForTryInfo() {
-    std::vector<const Definition *> candidates;
+    std::vector<HirDefinitionPtr> candidates;
     for (const auto &entry : defMap) {
-      const Definition *candidateDef = entry.second;
+      HirDefinitionPtr candidateDef = entry.second;
       if (candidateDef == nullptr || !stdlibResultSumMatchesTryInfo(*candidateDef)) {
         if (!error.empty()) {
           return false;
@@ -118,7 +119,7 @@ public:
       candidates.push_back(candidateDef);
     }
     std::sort(
-        candidates.begin(), candidates.end(), [](const Definition *left, const Definition *right) {
+        candidates.begin(), candidates.end(), [](HirDefinitionPtr left, HirDefinitionPtr right) {
           return left->fullPath < right->fullPath;
         });
     candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
@@ -284,7 +285,7 @@ public:
            payload.valueKind == errorKind;
   }
 
-  bool stdlibResultSumMatchesResultInfo(const Definition &candidateDef) {
+  bool stdlibResultSumMatchesResultInfo(const HirDefinitionView &candidateDef) {
     if (!sumHelpers.isStdlibResultSumDefinition(candidateDef)) {
       return false;
     }
@@ -314,7 +315,7 @@ public:
            resultErrorMatchesPayload(candidateErrorPayload);
   }
 
-  const Definition *resolveStdlibResultSumDefinitionForOperand(const HirExprView &operandExpr) {
+  HirDefinitionPtr resolveStdlibResultSumDefinitionForOperand(const HirExprView &operandExpr) {
     auto returnInfoUsesPackedScalarResult = [&](const ReturnInfo &returnInfo) {
       if (!returnInfo.isResult || returnInfo.returnsArray) {
         return false;
@@ -335,7 +336,7 @@ public:
     if (operandExpr.kind() == Expr::Kind::Name) {
       auto operandIt = localsIn.find(operandExpr.name());
       if (operandIt != localsIn.end()) {
-        const Definition *localSumDef =
+        HirDefinitionPtr localSumDef =
             sumHelpers.resolveSumDefinitionForLocalInfo(operandIt->second);
         if (localSumDef != nullptr && stdlibResultSumMatchesResultInfo(*localSumDef)) {
           return localSumDef;
@@ -348,9 +349,9 @@ public:
     }
 
     if (operandExpr.kind() == Expr::Kind::Call) {
-      if (const Definition *calleeDef = resolveDefinitionCall(operandExpr); calleeDef != nullptr) {
+      if (HirDefinitionPtr calleeDef = resolveDefinitionCall(operandExpr); calleeDef != nullptr) {
         // A definition declared to return the stdlib Result sum returns its storage.
-        if (const Definition *returnSumDef = sumHelpers.declaredStdlibResultSumReturn(*calleeDef);
+        if (HirDefinitionPtr returnSumDef = sumHelpers.declaredStdlibResultSumReturn(*calleeDef);
             returnSumDef != nullptr && stdlibResultSumMatchesResultInfo(*returnSumDef)) {
           return returnSumDef;
         }
@@ -367,7 +368,7 @@ public:
 
     std::string operandStructPath = inferStructExprPath(operandExpr, localsIn);
     if (!operandStructPath.empty()) {
-      const Definition *operandSumDef = sumHelpers.resolveSumDefinitionForTypeText(
+      HirDefinitionPtr operandSumDef = sumHelpers.resolveSumDefinitionForTypeText(
           operandStructPath, operandExpr.namespacePrefix());
       if (operandSumDef != nullptr && stdlibResultSumMatchesResultInfo(*operandSumDef)) {
         return operandSumDef;
@@ -380,12 +381,12 @@ public:
       return nullptr;
     }
 
-    if (const Definition *calleeDef = resolveDefinitionCall(operandExpr); calleeDef != nullptr) {
+    if (HirDefinitionPtr calleeDef = resolveDefinitionCall(operandExpr); calleeDef != nullptr) {
       for (const auto &transform : calleeDef->transforms) {
         if (transform.name != "return" || transform.templateArgs.size() != 1) {
           continue;
         }
-        const Definition *returnSumDef = sumHelpers.resolveSumDefinitionForTypeText(
+        HirDefinitionPtr returnSumDef = sumHelpers.resolveSumDefinitionForTypeText(
             trimTemplateTypeText(transform.templateArgs.front()), calleeDef->namespacePrefix);
         if (returnSumDef != nullptr && stdlibResultSumMatchesResultInfo(*returnSumDef)) {
           return returnSumDef;
@@ -396,9 +397,9 @@ public:
       }
     }
 
-    std::vector<const Definition *> candidates;
+    std::vector<HirDefinitionPtr> candidates;
     for (const auto &entry : defMap) {
-      const Definition *candidateDef = entry.second;
+      HirDefinitionPtr candidateDef = entry.second;
       if (candidateDef == nullptr || !stdlibResultSumMatchesResultInfo(*candidateDef)) {
         if (!error.empty()) {
           return nullptr;
@@ -408,7 +409,7 @@ public:
       candidates.push_back(candidateDef);
     }
     std::sort(
-        candidates.begin(), candidates.end(), [](const Definition *left, const Definition *right) {
+        candidates.begin(), candidates.end(), [](HirDefinitionPtr left, HirDefinitionPtr right) {
           return left->fullPath < right->fullPath;
         });
     candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
@@ -419,7 +420,7 @@ public:
     return candidates.empty() ? nullptr : candidates.front();
   }
 
-  const Definition *resolveCurrentStdlibResultReturnSumDefinition() {
+  HirDefinitionPtr resolveCurrentStdlibResultReturnSumDefinition() {
     if (!currentReturnResult.has_value()) {
       return nullptr;
     }
@@ -433,7 +434,7 @@ public:
       if (transform.name != "return" || transform.templateArgs.size() != 1) {
         continue;
       }
-      const Definition *returnSumDef = sumHelpers.resolveSumDefinitionForTypeText(
+      HirDefinitionPtr returnSumDef = sumHelpers.resolveSumDefinitionForTypeText(
           trimTemplateTypeText(transform.templateArgs.front()), defIt->second->namespacePrefix);
       if (returnSumDef != nullptr && sumHelpers.isStdlibResultSumDefinition(*returnSumDef)) {
         return returnSumDef;
@@ -444,17 +445,17 @@ public:
       const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(definitionPath);
       if (returnFact != nullptr) {
         auto resolveSemanticReturnSum = [&](const std::string &typeText,
-                                            SymbolId typeTextId) -> const Definition * {
+                                            SymbolId typeTextId) -> HirDefinitionPtr {
           return sumHelpers.resolveSumDefinitionForTypeText(
               resolveHirTypeText(typeText, typeTextId), defIt->second->namespacePrefix);
         };
-        if (const Definition *returnSumDef =
+        if (HirDefinitionPtr returnSumDef =
                 resolveSemanticReturnSum(returnFact->structPath, returnFact->structPathId);
             returnSumDef != nullptr && sumHelpers.isStdlibResultSumDefinition(*returnSumDef)) {
           return returnSumDef;
         }
-        if (const Definition *returnSumDef = resolveSemanticReturnSum(
-                returnFact->bindingTypeText, returnFact->bindingTypeTextId);
+        if (HirDefinitionPtr returnSumDef = resolveSemanticReturnSum(returnFact->bindingTypeText,
+                                                                     returnFact->bindingTypeTextId);
             returnSumDef != nullptr && sumHelpers.isStdlibResultSumDefinition(*returnSumDef)) {
           return returnSumDef;
         }
@@ -503,9 +504,9 @@ public:
     return true;
   }
 
-  bool emitCopyTryResultErrorPayload(const Definition &sourceSumDef,
+  bool emitCopyTryResultErrorPayload(const HirDefinitionView &sourceSumDef,
                                      const SumVariant &sourceErrorVariant,
-                                     const Definition &targetSumDef,
+                                     const HirDefinitionView &targetSumDef,
                                      const SumVariant &targetErrorVariant,
                                      int32_t sourceSumPtrLocal,
                                      int32_t targetBaseLocal) {
@@ -552,9 +553,9 @@ public:
   }
 
   bool emitReturnStdlibResultErrorPayload(int32_t sourceSumPtrLocal,
-                                          const Definition &sourceSumDef,
+                                          const HirDefinitionView &sourceSumDef,
                                           const SumVariant &sourceErrorVariant,
-                                          const Definition &targetSumDef) {
+                                          const HirDefinitionView &targetSumDef) {
     const SumVariant *targetErrorVariant = sumHelpers.findSumVariantByName(targetSumDef, "error");
     if (targetErrorVariant == nullptr || !targetErrorVariant->hasPayload) {
       error = "native backend requires stdlib Result error payload variant";
@@ -658,7 +659,7 @@ public:
       }
       return false;
     }
-    const Definition *returnSumDef = resolveCurrentStdlibResultReturnSumDefinition();
+    HirDefinitionPtr returnSumDef = resolveCurrentStdlibResultReturnSumDefinition();
 
     const int32_t sumPtrLocal = resultLocal;
     int32_t sourceOkTag = 0;
@@ -699,7 +700,7 @@ public:
 
 private:
   const ResultExprInfo &resultInfo;
-  const Definition *sumDef = nullptr;
+  HirDefinitionPtr sumDef = nullptr;
   const SumVariant *okVariant = nullptr;
   const SumVariant *errorVariant = nullptr;
   LoweredSumPayloadStorageInfo okPayload;

@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructTypeHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <algorithm>
 
@@ -13,7 +14,7 @@ namespace primec::ir_lowerer {
 // laid out first.
 bool layoutSumFieldsOf(const std::string &structPath,
                        const StructLayoutFieldIndex &fieldIndex,
-                       const std::unordered_map<std::string, const Definition *> &defMap,
+                       const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                        const ResolveStructTypeNameFn &resolveStructTypeName,
                        const ValueKindFromTypeNameFn &valueKindFromTypeName,
                        StructSlotLayoutCache &layoutCache,
@@ -43,10 +44,7 @@ bool layoutSumFieldsOf(const std::string &structPath,
     if (fieldDefIt == defMap.end() || fieldDefIt->second == nullptr) {
       continue;
     }
-    const bool isSum =
-        std::any_of(fieldDefIt->second->transforms.begin(),
-                    fieldDefIt->second->transforms.end(),
-                    [](const Transform &transform) { return transform.name == "sum"; });
+    const bool isSum = fieldDefIt->second->transforms.anyNamed("sum");
     if (isSum) {
       StructSlotLayoutInfo sumLayout;
       if (layoutCache.count(fieldPath) == 0 &&

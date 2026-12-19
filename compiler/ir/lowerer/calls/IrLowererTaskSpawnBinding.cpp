@@ -1,4 +1,5 @@
 #include "calls/IrLowererTaskSpawnBinding.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -228,11 +229,11 @@ bool taskSpawnNeedsBlock(const TaskSpawnShape &taskShape) {
 // A spawn whose arguments and result are scalars: the arguments are the task's, and the binding holds the handle.
 bool emitScalarTaskSpawn(const HirExprView &stmt,
                          LocalMap &localsIn,
-                         const Definition &calleeDef,
+                         const HirDefinitionView &calleeDef,
                          const std::vector<HirExprPtr> &taskArgs,
                          const std::string &taskResultType,
                          const TaskSpawnBindingServices &services) {
-  const Definition *spawnedCallee = &calleeDef;
+  HirDefinitionPtr spawnedCallee = HirDefinitionPtr(calleeDef);
   LowerSetupStageState &setupStage = services.setupStage;
   IrFunction &function = setupStage.function;
   int32_t &nextLocal = setupStage.nextLocal;
@@ -262,12 +263,12 @@ bool emitScalarTaskSpawn(const HirExprView &stmt,
 // value), whose slots the block then aliases for the task to read.
 bool emitTaskBlockSpawn(const HirExprView &stmt,
                         LocalMap &localsIn,
-                        const Definition &calleeDef,
+                        const HirDefinitionView &calleeDef,
                         const TaskSpawnShape &taskShape,
                         const std::vector<HirExprPtr> &taskArgs,
                         const std::string &taskResultType,
                         const TaskSpawnBindingServices &services) {
-  const Definition *spawnedCallee = &calleeDef;
+  HirDefinitionPtr spawnedCallee = HirDefinitionPtr(calleeDef);
   LowerSetupStageState &setupStage = services.setupStage;
   IrFunction &function = setupStage.function;
   int32_t &nextLocal = setupStage.nextLocal;
@@ -322,7 +323,7 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
       // The record's address is the argument: a vector of this scope that owns a copy of the spawner's
       // (or the moved or fresh one), which the task reads while the spawner's flag is off, or, an owned
       // parameter, destroys.
-      HirExprPtr typeParam = &spawnedCallee->parameters[argIndex];
+      HirExprPtr typeParam = HirExprPtr(spawnedCallee->parameters[argIndex]);
       const std::optional<Transform> vectorType =
           ir_lowerer::taskParameterTypeTransform(*typeParam);
       if (!vectorType) {
@@ -406,7 +407,7 @@ bool emitTaskBlockSpawn(const HirExprView &stmt,
       // A sum bound from a place shares the place's payload after the slot copy; the hidden local gets
       // one of its own (a struct's `Copy` helpers ran in the binding).
       const auto sourceIt = localsIn.find(taskArgs[argIndex]->name());
-      if (const Definition *argumentSum =
+      if (HirDefinitionPtr argumentSum =
               sumHelpers.resolveSumDefinitionByPath(parameter.structPath);
           argumentSum != nullptr && sourceIt != localsIn.end() &&
           sumHelpers.sumPayloadsNeedDestroy(*argumentSum)) {
@@ -552,7 +553,7 @@ std::optional<bool> tryLowerTaskSpawnBinding(const HirExprView &stmt,
   if (setupStage.tasksRunOnScheduler) {
     // The runtime runs the spawned call as a task when a real call takes its shape: the arguments are evaluated
     // here and become the task's, and the binding holds the handle (docs/spec/vm-design.md, Tasks).
-    const Definition *spawnedCallee = resolveDefinitionCall(spawnedTaskCall);
+    HirDefinitionPtr spawnedCallee = resolveDefinitionCall(spawnedTaskCall);
     std::string inlineReason = "it is not a definition";
     ir_lowerer::TaskSpawnShape taskShape;
     std::vector<Expr> taskParams;

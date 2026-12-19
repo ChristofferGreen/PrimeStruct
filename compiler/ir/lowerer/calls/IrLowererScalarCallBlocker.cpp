@@ -1,4 +1,5 @@
 #include "calls/IrLowererScalarCallBlocker.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include "calls/IrLowererRealCallBlockerText.h"
 #include "core/IrLowererRecursionAnalysis.h"
@@ -8,8 +9,8 @@
 
 namespace primec::ir_lowerer {
 
-std::string scalarOnlyParameterBlocker(const Definition &def) {
-  for (const Expr &param : def.parameters) {
+std::string scalarOnlyParameterBlocker(const HirDefinitionView &def) {
+  for (const HirExprView param : def.parameters) {
     const std::string subject = "parameter `" + param.name() + "` ";
     if (isArgsPackBinding(param)) {
       return subject + "is an argument pack";
@@ -36,7 +37,7 @@ std::string scalarOnlyParameterBlocker(const Definition &def) {
   return {};
 }
 
-RealCallBlocker scalarDefinitionShapeBlocker(const Definition &def) {
+RealCallBlocker scalarDefinitionShapeBlocker(const HirDefinitionView &def) {
   static constexpr std::pair<const char *, AddressAbiBlocker> Shapes[] = {
       {"host", AddressAbiBlocker::HostDefinition},
       {"extern", AddressAbiBlocker::ForeignDeclaration},

@@ -1,4 +1,5 @@
 #include "calls/IrLowererMethodDefinitionCall.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <string_view>
@@ -106,7 +107,7 @@ bool isMetadataMethodName(const HirExprView &expr) {
 bool emitResolvedMethod(const MethodDefinitionCallServices &services,
                         const HirExprView &expr,
                         const LocalMap &localsIn,
-                        const Definition &methodCallee,
+                        const HirDefinitionView &methodCallee,
                         const std::string &priorError) {
   const DirectDefinitionCallServices &s = services.direct;
   if (expr.args().size() == 1 &&
@@ -137,7 +138,7 @@ std::optional<bool> tryLowerMethodDefinitionCall(const MethodDefinitionCallServi
     return emitInternalSoaMetadataRead(s, expr, localsIn);
   }
   const std::string priorError = s.error;
-  const Definition *methodCallee = services.resolveMethodCallDefinition(expr, localsIn);
+  HirDefinitionPtr methodCallee = services.resolveMethodCallDefinition(expr, localsIn);
   if (methodCallee == nullptr) {
     methodCallee = s.keyValue.helpers.findDirectHelperDefinition(s.keyValue.resolveExprPath(expr));
   }

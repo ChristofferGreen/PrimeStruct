@@ -295,7 +295,7 @@ TEST_CASE("ir lowerer inline call context helper prepares scoped setup") {
         infoOut = returnInfo;
         return true;
       },
-      [](const primec::Definition &) { return false; },
+      [](const primec::ir_lowerer::HirDefinitionView &) { return false; },
       inlineStack,
       onErrorByDef,
       out,
@@ -332,7 +332,7 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
         infoOut.returnsVoid = true;
         return true;
       },
-      [](const primec::Definition &) { return false; },
+      [](const primec::ir_lowerer::HirDefinitionView &) { return false; },
       inlineStack,
       onErrorByDef,
       out,
@@ -350,7 +350,7 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
         infoOut.returnsVoid = false;
         return true;
       },
-      [](const primec::Definition &) { return false; },
+      [](const primec::ir_lowerer::HirDefinitionView &) { return false; },
       inlineStack,
       onErrorByDef,
       out,
@@ -370,7 +370,7 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
         infoOut.returnsVoid = false;
         return true;
       },
-      [](const primec::Definition &) { return true; },
+      [](const primec::ir_lowerer::HirDefinitionView &) { return true; },
       inlineStack,
       onErrorByDef,
       out,
@@ -393,7 +393,7 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
         infoOut.returnsVoid = false;
         return true;
       },
-      [](const primec::Definition &) { return false; },
+      [](const primec::ir_lowerer::HirDefinitionView &) { return false; },
       inlineStack,
       onErrorByDef,
       out,
@@ -420,7 +420,7 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
           infoOut.returnsVoid = false;
           return true;
         },
-        [](const primec::Definition &) { return false; },
+        [](const primec::ir_lowerer::HirDefinitionView &) { return false; },
         inlineStack,
         onErrorByDef,
         out,
@@ -444,7 +444,7 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
         infoOut.returnsVoid = false;
         return true;
       },
-      [](const primec::Definition &) { return false; },
+      [](const primec::ir_lowerer::HirDefinitionView &) { return false; },
       inlineStack,
       onErrorByDef,
       out,
@@ -457,7 +457,7 @@ TEST_CASE("ir lowerer inline call context helper reports setup diagnostics") {
       callee,
       false,
       [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; },
-      [](const primec::Definition &) { return false; },
+      [](const primec::ir_lowerer::HirDefinitionView &) { return false; },
       inlineStack,
       onErrorByDef,
       out,

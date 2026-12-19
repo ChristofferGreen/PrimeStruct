@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "emit/IrLowererNativeTailArrayVectorTarget.h"
@@ -47,7 +48,7 @@ bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
     Expr syntheticExpr;
     syntheticExpr.setKind(Expr::Kind::Call);
     syntheticExpr.setName(normalized);
-    const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+    HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
     if (structDef == nullptr || !ir_lowerer::isStructDefinition(*structDef)) {
       return false;
     }
@@ -323,7 +324,7 @@ bool resolveNativeTailArrayVectorTarget(const HirExprView &targetCallExpr,
     targetInfoOut.structTypeName = inferredReceiverStruct;
     return true;
   }
-  const Definition *callee =
+  HirDefinitionPtr callee =
       tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(targetCallExpr);
   if (callee == nullptr) {
     return false;

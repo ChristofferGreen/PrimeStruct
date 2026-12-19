@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
@@ -16,8 +17,8 @@ namespace primec::ir_lowerer {
 // lowerer.
 struct ValueBindingServices {
   std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
   std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructCopySource;
   std::function<int32_t()> allocTempLocal;

@@ -1,4 +1,5 @@
 #include "inference/IrLowererSetupTypeCollectionHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -209,9 +210,9 @@ const StdlibSurfaceMetadata *keyValueConstructorSurfaceMetadata() {
              : findCollectionConstructorSurfaceMetadataForHelper(*helperMetadata);
 }
 
-std::string preferredFileErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap) {
+std::string
+preferredFileErrorHelperTarget(std::string_view helperName,
+                               const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   auto hasPath = [&](std::string_view path) { return defMap.find(std::string(path)) != defMap.end(); };
   if (helperName == "why") {
     if (hasPath("/std/file/FileError/why")) {
@@ -267,9 +268,9 @@ std::string preferredFileErrorHelperTarget(
   return "";
 }
 
-std::string preferredImageErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap) {
+std::string
+preferredImageErrorHelperTarget(std::string_view helperName,
+                                const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   auto hasPath = [&](std::string_view path) { return defMap.find(std::string(path)) != defMap.end(); };
   if (helperName == "why") {
     if (hasPath("/std/image/ImageError/why")) {
@@ -308,8 +309,7 @@ std::string preferredImageErrorHelperTarget(
 }
 
 std::string preferredContainerErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap) {
+    std::string_view helperName, const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
   auto hasPath = [&](std::string_view path) { return defMap.find(std::string(path)) != defMap.end(); };
   if (helperName == "why") {
     if (hasPath(collection_helpers::kCanonicalContainerErrorTypeWhy)) {
@@ -347,10 +347,10 @@ std::string preferredContainerErrorHelperTarget(
   return "";
 }
 
-std::string preferredGfxErrorHelperTarget(
-    std::string_view helperName,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::string &resolvedTypePath) {
+std::string
+preferredGfxErrorHelperTarget(std::string_view helperName,
+                              const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                              const std::string &resolvedTypePath) {
   auto helperForBasePath = [&](std::string_view basePath) -> std::string {
     const std::string helperPath = std::string(basePath) + "/" + std::string(helperName);
     return defMap.find(helperPath) != defMap.end() ? helperPath : "";

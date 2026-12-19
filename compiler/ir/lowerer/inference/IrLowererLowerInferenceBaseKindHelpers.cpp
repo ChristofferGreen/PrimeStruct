@@ -1,4 +1,5 @@
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
@@ -172,13 +173,13 @@ bool runLowerInferenceExprKindCallBaseSetup(const LowerInferenceExprKindCallBase
           const HirExprView &expr, const LocalMap &localsIn, LocalInfo::ValueKind &kindOut) {
         const ResolveMethodCallWithLocalsFn resolveMethodCall =
             [&stateInOut](const HirExprView &candidate,
-                          const LocalMap &candidateLocals) -> const Definition * {
+                          const LocalMap &candidateLocals) -> HirDefinitionPtr {
           return stateInOut.resolveMethodCallDefinition != nullptr
                      ? stateInOut.resolveMethodCallDefinition(candidate, candidateLocals)
                      : nullptr;
         };
         const ResolveCallDefinitionFn resolveDefinitionCall =
-            [&stateInOut](const HirExprView &candidate) -> const Definition * {
+            [&stateInOut](const HirExprView &candidate) -> HirDefinitionPtr {
           return stateInOut.resolveDefinitionCall != nullptr ? stateInOut.resolveDefinitionCall(candidate) : nullptr;
         };
         const LookupReturnInfoFn lookupReturnInfo = [&stateInOut](const std::string &path, ReturnInfo &returnInfoOut) {

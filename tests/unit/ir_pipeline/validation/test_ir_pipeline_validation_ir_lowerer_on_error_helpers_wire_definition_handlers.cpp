@@ -78,7 +78,7 @@ TEST_CASE("ir lowerer on_error helpers wire definition handlers from call adapte
   mainDef.transforms.push_back(onError);
   program.definitions.push_back(mainDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/main", &program.definitions[1]},
   };
@@ -534,7 +534,7 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry call and on_error set
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/callee", &program.definitions[1]},
       {"/main", &program.definitions[2]},
@@ -558,7 +558,7 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry call and on_error set
 
   primec::Program badProgram = program;
   badProgram.definitions[2].transforms.front().templateArgs[1] = "missing";
-  const std::unordered_map<std::string, const primec::Definition *> badDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badDefMap = {
       {"/handler", &badProgram.definitions[0]},
       {"/callee", &badProgram.definitions[1]},
       {"/main", &badProgram.definitions[2]},
@@ -588,7 +588,7 @@ TEST_CASE("ir lowerer on_error entry setup validates semantic bound arg counts")
   entryDef.transforms.push_back(onError);
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/main", &program.definitions[1]},
   };
@@ -655,7 +655,7 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry count and call/on_err
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/callee", &program.definitions[1]},
       {"/main", &program.definitions[2]},
@@ -678,7 +678,7 @@ TEST_CASE("ir lowerer on_error helpers build bundled entry count and call/on_err
   primec::Expr extraEntryParam = entryParam;
   extraEntryParam.setName("extra");
   badEntryProgram.definitions[2].parameters.push_back(extraEntryParam);
-  const std::unordered_map<std::string, const primec::Definition *> badEntryDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badEntryDefMap = {
       {"/handler", &badEntryProgram.definitions[0]},
       {"/callee", &badEntryProgram.definitions[1]},
       {"/main", &badEntryProgram.definitions[2]},
@@ -734,7 +734,7 @@ TEST_CASE(
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/callee", &program.definitions[1]},
       {"/pkg/Container", &program.definitions[2]},
@@ -792,7 +792,7 @@ TEST_CASE(
   primec::Expr extraEntryParam = entryParam;
   extraEntryParam.setName("extra");
   badEntryProgram.definitions[4].parameters.push_back(extraEntryParam);
-  const std::unordered_map<std::string, const primec::Definition *> badEntryDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badEntryDefMap = {
       {"/handler", &badEntryProgram.definitions[0]},
       {"/callee", &badEntryProgram.definitions[1]},
       {"/pkg/Container", &badEntryProgram.definitions[2]},
@@ -863,7 +863,7 @@ TEST_CASE(
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/callee", &program.definitions[1]},
       {"/pkg/Container", &program.definitions[2]},
@@ -918,7 +918,7 @@ TEST_CASE(
   primec::Expr extraEntryParam = entryParam;
   extraEntryParam.setName("extra");
   badEntryProgram.definitions[4].parameters.push_back(extraEntryParam);
-  const std::unordered_map<std::string, const primec::Definition *> badEntryDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badEntryDefMap = {
       {"/handler", &badEntryProgram.definitions[0]},
       {"/callee", &badEntryProgram.definitions[1]},
       {"/pkg/Container", &badEntryProgram.definitions[2]},
@@ -998,7 +998,7 @@ TEST_CASE(
   entryDef.statements = {tailCall};
   program.definitions.push_back(entryDef);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/handler", &program.definitions[0]},
       {"/callee", &program.definitions[1]},
       {"/pkg/Container", &program.definitions[2]},
@@ -1057,7 +1057,7 @@ TEST_CASE(
   badReturn.name = "return";
   badReturn.templateArgs = {"array<string>"};
   badProgram.definitions[4].transforms.push_back(badReturn);
-  const std::unordered_map<std::string, const primec::Definition *> badDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> badDefMap = {
       {"/handler", &badProgram.definitions[0]},
       {"/callee", &badProgram.definitions[1]},
       {"/pkg/Container", &badProgram.definitions[2]},

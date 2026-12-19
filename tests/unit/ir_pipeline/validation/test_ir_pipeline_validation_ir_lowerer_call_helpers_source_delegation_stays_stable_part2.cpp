@@ -1024,7 +1024,7 @@ TEST_CASE("ir lowerer semantic-product index does not expose try operand-path fa
 TEST_CASE("ir lowerer call helpers keep slashless map import aliases raw") {
   primec::Definition canonicalMapCountDef;
   canonicalMapCountDef.fullPath = "/std/collections/map/count";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/collections/map/count", &canonicalMapCountDef},
   };
   const std::unordered_map<std::string, std::string> importAliases = {
@@ -1043,7 +1043,7 @@ TEST_CASE("ir lowerer call helpers keep explicit canonical map contains and tryA
   canonicalMapContainsDef.fullPath = "/std/collections/map/contains";
   primec::Definition canonicalMapTryAtDef;
   canonicalMapTryAtDef.fullPath = "/std/collections/map/tryAt";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalMapContainsDef.fullPath, &canonicalMapContainsDef},
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
   };
@@ -1089,7 +1089,7 @@ TEST_CASE("ir lowerer call helpers keep explicit map helper same-path defs") {
   aliasMapAtDef.fullPath = "/map/at";
   primec::Definition aliasMapAtUnsafeDef;
   aliasMapAtUnsafeDef.fullPath = "/map/at_unsafe";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalMapCountDef.fullPath, &canonicalMapCountDef},
       {canonicalMapAtDef.fullPath, &canonicalMapAtDef},
       {canonicalMapAtUnsafeDef.fullPath, &canonicalMapAtUnsafeDef},
@@ -1184,7 +1184,7 @@ TEST_CASE("ir lowerer call helpers keep bare semantic map sugar on canonical def
   canonicalMapAtDef.fullPath = "/std/collections/map/at";
   primec::Definition canonicalMapAtUnsafeDef;
   canonicalMapAtUnsafeDef.fullPath = "/std/collections/map/at_unsafe";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalMapCountDef.fullPath, &canonicalMapCountDef},
       {canonicalMapContainsDef.fullPath, &canonicalMapContainsDef},
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
@@ -1261,7 +1261,7 @@ TEST_CASE("ir lowerer call helpers resolve bare non-semantic contains and tryAt 
   canonicalMapContainsDef.fullPath = "/std/collections/map/contains";
   primec::Definition canonicalMapTryAtDef;
   canonicalMapTryAtDef.fullPath = "/std/collections/map/tryAt";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalMapContainsDef.fullPath, &canonicalMapContainsDef},
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
   };
@@ -1310,7 +1310,7 @@ TEST_CASE("ir lowerer call helpers prefer canonical remaps over rooted map alias
   aliasMapContainsDef.fullPath = "/map/contains";
   primec::Definition aliasMapTryAtDef;
   aliasMapTryAtDef.fullPath = "/map/tryAt";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalMapCountDef.fullPath, &canonicalMapCountDef},
       {canonicalMapContainsDef.fullPath, &canonicalMapContainsDef},
       {canonicalMapTryAtDef.fullPath, &canonicalMapTryAtDef},
@@ -1367,7 +1367,7 @@ TEST_CASE("ir lowerer call helpers reject rooted map alias def families") {
   aliasMapContainsDef.fullPath = "/map/contains__tmono";
   primec::Definition aliasMapTryAtDef;
   aliasMapTryAtDef.fullPath = "/map/tryAt__ov1";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {aliasMapCountDef.fullPath, &aliasMapCountDef},
       {aliasMapContainsDef.fullPath, &aliasMapContainsDef},
       {aliasMapTryAtDef.fullPath, &aliasMapTryAtDef},
@@ -1408,7 +1408,7 @@ TEST_CASE("ir lowerer call helpers reject rooted map alias def families") {
 TEST_CASE("ir lowerer call helpers keep lowered collection helper paths reachable via published surface ids") {
   primec::Definition loweredMapContainsDef;
   loweredMapContainsDef.fullPath = "/std/collections/map/contains";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/collections/map/contains", &loweredMapContainsDef},
   };
   const std::unordered_map<std::string, std::string> importAliases = {};
@@ -1446,7 +1446,7 @@ TEST_CASE("ir lowerer call helpers keep lowered collection helper paths reachabl
 TEST_CASE("ir lowerer call helpers classify lowered map helper overloads through semantic surface ids") {
   primec::Definition loweredMapContainsOverloadDef;
   loweredMapContainsOverloadDef.fullPath = "/std/collections/map/contains__ov1";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {loweredMapContainsOverloadDef.fullPath, &loweredMapContainsOverloadDef},
   };
 
@@ -1493,7 +1493,7 @@ TEST_CASE("ir lowerer call helpers leave experimental map helper calls ordinary"
   experimentalMapCountDef.fullPath = "/std/collections/experimental_map/mapCount";
   primec::Definition specializedMapMethodDef;
   specializedMapMethodDef.fullPath = "/std/collections/experimental_map/Map__t1234/count";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {experimentalMapCountDef.fullPath, &experimentalMapCountDef},
       {specializedMapMethodDef.fullPath, &specializedMapMethodDef},
   };
@@ -1521,7 +1521,7 @@ TEST_CASE("ir lowerer call helpers leave experimental map helper calls ordinary"
 
   primec::Definition specializedHelperDef;
   specializedHelperDef.fullPath = "/std/collections/experimental_map/mapCount__t1234";
-  const std::unordered_map<std::string, const primec::Definition *> specializedDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> specializedDefMap = {
       {specializedHelperDef.fullPath, &specializedHelperDef},
   };
   const auto specializedResolveExprPath = [&](const primec::ir_lowerer::HirExprView &) {
@@ -1548,7 +1548,7 @@ TEST_CASE("ir lowerer call helpers leave experimental map helper calls ordinary"
 
   primec::Definition competingRawHelperDef;
   competingRawHelperDef.fullPath = "/std/collections/experimental_map/mapCount";
-  const std::unordered_map<std::string, const primec::Definition *> competingDefMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> competingDefMap = {
       {competingRawHelperDef.fullPath, &competingRawHelperDef},
       {specializedHelperDef.fullPath, &specializedHelperDef},
       {specializedMapMethodDef.fullPath, &specializedMapMethodDef},
@@ -1563,7 +1563,7 @@ TEST_CASE("ir lowerer call helpers prefer specialized rooted raw defs when seman
   primec::Definition specializedHelperDef;
   specializedHelperDef.fullPath =
       "/std/collections/buffer_checked/bufferAlloc__t1234";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {specializedHelperDef.fullPath, &specializedHelperDef},
   };
 
@@ -1674,7 +1674,7 @@ TEST_CASE("ir lowerer direct-call coverage uses published definition and import-
 TEST_CASE("ir lowerer call helpers keep semantic direct-call targets authoritative over rooted rewritten helper paths") {
   primec::Definition quatMultiplyDef;
   quatMultiplyDef.fullPath = "/std/math/quat_multiply_internal";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/math/quat_multiply_internal", &quatMultiplyDef},
   };
   const std::unordered_map<std::string, std::string> importAliases = {};
@@ -1710,7 +1710,7 @@ TEST_CASE("ir lowerer call helpers resolve definition namespace prefixes") {
   primec::Definition namespacedDef;
   namespacedDef.fullPath = "/pkg/foo";
   namespacedDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/foo", &namespacedDef},
       {"/pkg/null", nullptr},
   };
@@ -1723,7 +1723,8 @@ TEST_CASE("ir lowerer call helpers resolve definition namespace prefixes") {
 TEST_CASE("ir lowerer call helpers classify tail call candidates") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/callee", &callee}};
   const std::unordered_map<std::string, std::string> importAliases = {};
   auto resolveExprPath = [&](const primec::ir_lowerer::HirExprView &expr) {
     return primec::ir_lowerer::resolveCallPathFromScope(expr, defMap, importAliases);
@@ -1751,7 +1752,8 @@ TEST_CASE("ir lowerer call helpers classify tail call candidates") {
 TEST_CASE("ir lowerer call helpers reject missing tail-call resolver") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {{"/callee", &callee}};
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
+      {"/callee", &callee}};
 
   primec::Expr callExpr;
   callExpr.setKind(primec::Expr::Kind::Call);
@@ -1764,7 +1766,7 @@ TEST_CASE("ir lowerer call helpers reject missing tail-call resolver") {
 TEST_CASE("ir lowerer call helpers build tail-call and definition-exists adapters") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &callee},
       {"/null", nullptr},
   };
@@ -1791,7 +1793,7 @@ TEST_CASE("ir lowerer call helpers build tail-call and definition-exists adapter
 TEST_CASE("ir lowerer call helpers build bundled call-resolution adapters") {
   primec::Definition callee;
   callee.fullPath = "/callee";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &callee},
       {"/null", nullptr},
   };

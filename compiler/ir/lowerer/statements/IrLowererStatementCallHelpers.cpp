@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementCallHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererCallHelpers.h"
@@ -17,7 +18,7 @@
 namespace primec::ir_lowerer {
 
 bool buildCallableDefinitionCallContext(
-    const Definition &def,
+    const HirDefinitionView &def,
     const std::unordered_set<std::string> &structNames,
     int32_t &nextLocal,
     LocalMap &definitionLocals,
@@ -192,7 +193,7 @@ size_t countReturnStatements(const HirExprViewRange &statements) {
 } // namespace
 
 EntryCallableExecutionResult
-emitEntryCallableExecutionWithCleanup(const Definition &entryDef,
+emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
                                       bool definitionReturnsVoid,
                                       bool &sawReturn,
                                       std::optional<OnErrorHandler> &currentOnError,
@@ -226,7 +227,7 @@ emitEntryCallableExecutionWithCleanup(const Definition &entryDef,
     returnStmt.setNamespacePrefix(entryDef.namespacePrefix);
     returnStmt.sourceLine = entryDef.returnExpr->sourceLine;
     returnStmt.sourceColumn = entryDef.returnExpr->sourceColumn;
-    returnStmt.mutableArgs().push_back(*entryDef.returnExpr);
+    returnStmt.mutableArgs().push_back(entryDef.returnExpr->toExpr());
     returnStmt.mutableArgNames().push_back(std::nullopt);
     if (!emitStatement(returnStmt)) {
       return EntryCallableExecutionResult::Error;
@@ -239,7 +240,7 @@ emitEntryCallableExecutionWithCleanup(const Definition &entryDef,
     if (entryDef.statements.empty()) {
       return false;
     }
-    const Expr &last = entryDef.statements.back();
+    const HirExprView last = entryDef.statements.back();
     if (last.kind() != Expr::Kind::Call || last.isBinding || last.name() != "return" ||
         instructions.empty()) {
       return false;

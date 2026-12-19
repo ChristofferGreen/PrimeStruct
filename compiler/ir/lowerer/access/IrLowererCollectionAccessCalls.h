@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <vector>
@@ -26,9 +27,9 @@ struct CollectionAccessServices {
   std::function<void()> emitMapKeyNotFound;
   std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       resolveStringTableTarget;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
 };
 
 // Lowers a call that no earlier rule of `emitExpr` handled: the collection access rules in order (the variadic entry

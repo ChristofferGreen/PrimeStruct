@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "statements/IrLowererStatementContext.h"
 
@@ -47,7 +48,7 @@ bool initializerMakesFreshSoa(const StatementServices &s,
              &s.setupStage.inferredSoaResults);
 }
 
-const Definition *declaredReturnDefinition(const StatementServices &s) {
+HirDefinitionPtr declaredReturnDefinition(const StatementServices &s) {
   const auto defIt = s.defMap.find(s.activeInlineContext != nullptr ? s.activeInlineContext->defPath
                                                                     : s.function.name);
   return defIt == s.defMap.end() ? nullptr : defIt->second;
@@ -58,7 +59,7 @@ bool returnsStructInRealCallBlock(const StatementServices &s) {
 }
 
 std::string declaredStructReturnPath(const StatementServices &s) {
-  const Definition *returnDef = declaredReturnDefinition(s);
+  HirDefinitionPtr returnDef = declaredReturnDefinition(s);
   if (returnDef == nullptr) {
     return std::string{};
   }
@@ -72,7 +73,7 @@ std::string declaredStructReturnPath(const StatementServices &s) {
   return ir_lowerer::declaredReturnStructPath(*returnDef, s.resolveStructTypeName);
 }
 
-const Definition *declaredSumReturnDefinition(const StatementServices &s) {
+HirDefinitionPtr declaredSumReturnDefinition(const StatementServices &s) {
   const std::string &definitionPath =
       s.activeInlineContext != nullptr ? s.activeInlineContext->defPath : s.function.name;
   auto defIt = s.defMap.find(definitionPath);
@@ -83,7 +84,7 @@ const Definition *declaredSumReturnDefinition(const StatementServices &s) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
-    if (const Definition *sumDef = s.sumHelpers.resolveSumDefinitionForTypeText(
+    if (HirDefinitionPtr sumDef = s.sumHelpers.resolveSumDefinitionForTypeText(
             trimTemplateTypeText(transform.templateArgs.front()), defIt->second->namespacePrefix)) {
       return sumDef;
     }
@@ -93,16 +94,16 @@ const Definition *declaredSumReturnDefinition(const StatementServices &s) {
     const SemanticProgramReturnFact *returnFact = findHirReturnFactByPath(definitionPath);
     if (returnFact != nullptr) {
       auto resolveSemanticReturnSum = [&](const std::string &typeText,
-                                          SymbolId typeTextId) -> const Definition * {
+                                          SymbolId typeTextId) -> HirDefinitionPtr {
         return s.sumHelpers.resolveSumDefinitionForTypeText(
             resolveHirTypeText(typeText, typeTextId), defIt->second->namespacePrefix);
       };
-      if (const Definition *sumDef =
+      if (HirDefinitionPtr sumDef =
               resolveSemanticReturnSum(returnFact->structPath, returnFact->structPathId)) {
         return sumDef;
       }
-      if (const Definition *sumDef = resolveSemanticReturnSum(returnFact->bindingTypeText,
-                                                              returnFact->bindingTypeTextId)) {
+      if (HirDefinitionPtr sumDef = resolveSemanticReturnSum(returnFact->bindingTypeText,
+                                                             returnFact->bindingTypeTextId)) {
         return sumDef;
       }
     }

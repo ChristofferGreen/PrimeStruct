@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "primec/semantics/ExternDefinitions.h"
@@ -229,7 +230,7 @@ bool IrLowerer::lower(const Program &program,
   }
 
   setupStage.loweringNotes = loweringNotes;
-  const Definition *entryDef = setupStage.entryDef;
+  HirDefinitionPtr entryDef = setupStage.entryDef;
   auto &defMap = setupStage.defMap;
   auto &structNames = setupStage.structNames;
   IrFunction &function = setupStage.function;
@@ -442,7 +443,7 @@ bool IrLowerer::lower(const Program &program,
                                 },
                             .emitInlineDefinitionCall =
                                 [&](const HirExprView &callExpr,
-                                    const Definition &def,
+                                    const HirDefinitionView &def,
                                     const LocalMap &definitionLocals,
                                     bool expectValue) {
                                   return emitInlineDefinitionCall(
@@ -451,7 +452,9 @@ bool IrLowerer::lower(const Program &program,
                             .isTailCallCandidate =
                                 [&](const HirExprView &expr) { return isTailCallCandidate(expr); },
                             .isStructDefinition =
-                                [&](const Definition &def) { return isStructDefinition(def); },
+                                [&](const HirDefinitionView &def) {
+                                  return isStructDefinition(def);
+                                },
                             .isArrayCountCall =
                                 [&](const HirExprView &callExpr, const LocalMap &callLocals) {
                                   return isArrayCountCall(callExpr, callLocals);
@@ -465,7 +468,7 @@ bool IrLowerer::lower(const Program &program,
                                   return isVectorCapacityCall(callExpr, callLocals);
                                 },
                             .buildDefinitionCallContext =
-                                [&](const Definition &def,
+                                [&](const HirDefinitionView &def,
                                     int32_t &definitionNextLocal,
                                     LocalMap &definitionLocals,
                                     Expr &callExpr,
@@ -519,7 +522,7 @@ bool IrLowerer::lower(const Program &program,
                             .libraryRoots = libraryRoots,
                             .realCallAddressAbi = setupStage.realCallAllowStructs,
                             .registerOwnedParameters =
-                                [&](const Definition &def,
+                                [&](const HirDefinitionView &def,
                                     LocalMap &bodyLocals,
                                     std::string &ownError) {
                                   return ir_lowerer::registerRealCallOwnedParameters(
@@ -537,13 +540,13 @@ bool IrLowerer::lower(const Program &program,
                                             .structTypeResolutionAdapters.resolveStructTypeName(
                                                 typeName, namespacePrefix, pathOut);
                                       },
-                                      [&](const std::string &structPath) -> const Definition * {
+                                      [&](const std::string &structPath) -> HirDefinitionPtr {
                                         ir_lowerer::SumHelpersContext sumHelpers(
                                             setupStage,
                                             returnEmitStage,
                                             callResolutionAdapters,
                                             ownError);
-                                        const Definition *sumDef =
+                                        HirDefinitionPtr sumDef =
                                             sumHelpers.resolveSumDefinitionByPath(structPath);
                                         return sumDef != nullptr &&
                                                        sumHelpers.sumPayloadsNeedDestroy(*sumDef)
@@ -557,7 +560,7 @@ bool IrLowerer::lower(const Program &program,
                                       ownError);
                                 },
                             .realCallPackedResultSlots =
-                                [&](const Definition &def) {
+                                [&](const HirDefinitionView &def) {
                                   return ir_lowerer::realCallPackedResultSlots(
                                       def,
                                       structNames,

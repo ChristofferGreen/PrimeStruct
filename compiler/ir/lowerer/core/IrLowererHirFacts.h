@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <type_traits>
@@ -127,7 +128,7 @@ inline const SemanticProgramArrayExtentFact *findHirArrayExtentFact(const HirExp
                           : findHirFactByKey(facts->arrayExtentFactsByExpr, expr.semanticNodeId);
 }
 
-inline const SemanticProgramOnErrorFact *findHirOnErrorFact(const Definition &definition) {
+inline const SemanticProgramOnErrorFact *findHirOnErrorFact(const HirDefinitionView &definition) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   return facts == nullptr
              ? nullptr
@@ -141,7 +142,7 @@ inline const SemanticProgramOnErrorFact *findHirOnErrorFactById(uint64_t definit
              : findHirFactByKey(facts->onErrorFactsByDefinitionId, definitionSemanticNodeId);
 }
 
-inline const SemanticProgramReturnFact *findHirReturnFact(const Definition &definition) {
+inline const SemanticProgramReturnFact *findHirReturnFact(const HirDefinitionView &definition) {
   const HirPublishedFacts *facts = currentHirPublishedFacts();
   return facts == nullptr
              ? nullptr

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <cstdint>
 #include <functional>
@@ -38,11 +39,11 @@ enum class CountAccessCallEmitResult {
   Error,
 };
 
-bool resolveEntryArgsParameter(const Definition &entryDef,
+bool resolveEntryArgsParameter(const HirDefinitionView &entryDef,
                                bool &hasEntryArgsOut,
                                std::string &entryArgsNameOut,
                                std::string &error);
-bool buildEntryCountAccessSetup(const Definition &entryDef,
+bool buildEntryCountAccessSetup(const HirDefinitionView &entryDef,
                                 EntryCountAccessSetup &out,
                                 std::string &error);
 CountAccessClassifiers makeCountAccessClassifiers(bool hasEntryArgs, const std::string &entryArgsName);

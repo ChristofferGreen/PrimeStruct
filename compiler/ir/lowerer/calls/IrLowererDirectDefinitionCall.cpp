@@ -1,4 +1,5 @@
 #include "calls/IrLowererDirectDefinitionCall.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "bindings/IrLowererBindingTransformHelpers.h"
@@ -19,7 +20,7 @@ using RuleResult = std::optional<bool>;
 
 bool emitInline(const DirectDefinitionCallServices &s,
                 const HirExprView &expr,
-                const Definition &callee,
+                const HirDefinitionView &callee,
                 const LocalMap &localsIn) {
   return s.keyValue.emitInlineDefinitionCall(expr, callee, localsIn, true);
 }
@@ -42,7 +43,7 @@ RuleResult tryEmitExperimentalVectorConstructor(const DirectDefinitionCallServic
   rewrittenVectorCtor.setName(helpers.experimentalCollectionMemberPath("vector", "vector"));
   rewrittenVectorCtor.mutableNamespacePrefix().clear();
   rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
-  if (const Definition *vectorCtor = helpers.resolveDirectHelperDefinition(rewrittenVectorCtor)) {
+  if (HirDefinitionPtr vectorCtor = helpers.resolveDirectHelperDefinition(rewrittenVectorCtor)) {
     return emitInline(s, rewrittenVectorCtor, *vectorCtor, localsIn);
   }
   return std::nullopt;
@@ -56,20 +57,20 @@ RuleResult resolveDirectCallee(const DirectDefinitionCallServices &s,
                                const LocalMap &localsIn,
                                const std::string &rawPath,
                                std::string &resolvedExprPath,
-                               const Definition *&directCallee) {
+                               HirDefinitionPtr &directCallee) {
   StatementsExprContext &helpers = s.keyValue.helpers;
   directCallee = s.resolveDefinitionCall(expr);
   if (const std::string semanticResolvedPath = helpers.resolveSemanticCallTargetPath(expr);
       !semanticResolvedPath.empty() && helpers.isSamePathSoaHelperPath(semanticResolvedPath) &&
       (directCallee == nullptr || !helpers.isSamePathSoaHelperPath(directCallee->fullPath))) {
-    if (const Definition *semanticSoaHelper =
+    if (HirDefinitionPtr semanticSoaHelper =
             helpers.findDirectHelperDefinition(semanticResolvedPath)) {
       directCallee = semanticSoaHelper;
     }
   }
   if (directCallee != nullptr && helpers.isSoaWrapperHelperFamilyPath(rawPath) &&
       !helpers.isSamePathSoaHelperPath(directCallee->fullPath)) {
-    if (const Definition *preferredSoaWrapper =
+    if (HirDefinitionPtr preferredSoaWrapper =
             helpers.findDirectSoaWrapperDefinition(expr, rawPath, localsIn)) {
       directCallee = preferredSoaWrapper;
     }
@@ -112,9 +113,9 @@ RuleResult resolveDirectCallee(const DirectDefinitionCallServices &s,
 }
 
 // The vector backing definition of `set_field_count` / `set_field_capacity` called on a local, or null.
-const Definition *findVectorMetadataMethodDefinition(const DirectDefinitionCallServices &s,
-                                                     const HirExprView &expr,
-                                                     const LocalMap &localsIn) {
+HirDefinitionPtr findVectorMetadataMethodDefinition(const DirectDefinitionCallServices &s,
+                                                    const HirExprView &expr,
+                                                    const LocalMap &localsIn) {
   if (expr.args().empty() || (!isSimpleCallName(expr, "set_field_count") &&
                               !isSimpleCallName(expr, "set_field_capacity"))) {
     return nullptr;
@@ -179,7 +180,7 @@ bool isInternalSoaMetadataReceiver(const DirectDefinitionCallServices &s,
   return structPath == "SoaColumn" || structPath == "SoaFieldView";
 }
 
-bool isInternalSoaStorageDefinition(const Definition &definition) {
+bool isInternalSoaStorageDefinition(const HirDefinitionView &definition) {
   return definition.fullPath.rfind(
              collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder,
                                           collection_paths::kSoaColumnTypeName),
@@ -190,7 +191,7 @@ bool isInternalSoaStorageDefinition(const Definition &definition) {
 }
 
 // `field_count` or `field_capacity` when `definition` is that helper of the internal soa storage, else empty.
-std::string internalSoaMetadataHelperLeaf(const Definition &definition) {
+std::string internalSoaMetadataHelperLeaf(const HirDefinitionView &definition) {
   if (!isInternalSoaStorageDefinition(definition)) {
     return {};
   }
@@ -216,7 +217,7 @@ bool isInternalSoaMetadataMethodCall(const HirExprView &expr) {
 RuleResult tryEmitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
                                           const HirExprView &expr,
                                           const LocalMap &localsIn,
-                                          const Definition *directCallee) {
+                                          HirDefinitionPtr directCallee) {
   if (directCallee != nullptr && expr.args().size() == 1) {
     const std::string metadataLeaf = internalSoaMetadataHelperLeaf(*directCallee);
     if (!metadataLeaf.empty() && isInternalSoaMetadataReceiver(s, expr.args().front(), localsIn)) {
@@ -247,7 +248,7 @@ RuleResult tryEmitInternalSoaMetadataRead(const DirectDefinitionCallServices &s,
   return std::nullopt;
 }
 
-std::string firstParameterCollectionName(const Definition &callee) {
+std::string firstParameterCollectionName(const HirDefinitionView &callee) {
   if (callee.parameters.empty()) {
     return std::string{};
   }
@@ -264,7 +265,7 @@ std::string firstParameterCollectionName(const Definition &callee) {
 RuleResult tryEmitVectorFamilyHelper(const DirectDefinitionCallServices &s,
                                      const HirExprView &expr,
                                      const LocalMap &localsIn,
-                                     const Definition &callee) {
+                                     const HirDefinitionView &callee) {
   StatementsExprContext &helpers = s.keyValue.helpers;
   std::string vectorHelperName;
   const bool isMaterializableVectorMetadataReceiver =
@@ -293,7 +294,7 @@ RuleResult tryEmitVectorFamilyHelper(const DirectDefinitionCallServices &s,
 RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
                                  const HirExprView &expr,
                                  const LocalMap &localsIn,
-                                 const Definition &callee,
+                                 const HirDefinitionView &callee,
                                  const std::string &rawPath,
                                  const std::string &resolvedExprPath) {
   StatementsExprContext &helpers = s.keyValue.helpers;
@@ -350,7 +351,7 @@ RuleResult tryEmitResolvedCallee(const DirectDefinitionCallServices &s,
 bool definitionFirstParameterIsStruct(
     const std::function<bool(const std::string &, const std::string &, std::string &)>
         &resolveStructTypeName,
-    const Definition &callee) {
+    const HirDefinitionView &callee) {
   if (callee.parameters.empty()) {
     return false;
   }
@@ -375,14 +376,14 @@ std::optional<bool> tryLowerDirectDefinitionCall(const DirectDefinitionCallServi
       ctorResult.has_value()) {
     return ctorResult;
   }
-  const Definition *directCallee = nullptr;
+  HirDefinitionPtr directCallee = nullptr;
   std::string resolvedExprPath;
   if (const RuleResult calleeResult =
           resolveDirectCallee(services, expr, localsIn, rawPath, resolvedExprPath, directCallee);
       calleeResult.has_value()) {
     return calleeResult;
   }
-  if (const Definition *vectorMetadataMethod =
+  if (HirDefinitionPtr vectorMetadataMethod =
           findVectorMetadataMethodDefinition(services, expr, localsIn)) {
     return emitInline(services, expr, *vectorMetadataMethod, localsIn);
   }

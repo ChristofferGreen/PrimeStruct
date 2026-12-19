@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include <string>
 
 #include "core/IrLowererRecursionAnalysis.h"
@@ -13,7 +14,7 @@ namespace primec::ir_lowerer {
 // emitter, docs/spec/vm-design.md, Tasks): f becomes a real call that TaskSpawn starts when a real call takes its
 // parameters and result and none of them names a place of the spawner; `shapeOut` says how each crosses to the task.
 // Otherwise `reasonOut` says why the spawned call runs inline, which is a legal schedule.
-bool taskSpawnRunsOnScheduler(const Definition &callee,
+bool taskSpawnRunsOnScheduler(const HirDefinitionView &callee,
                               const LowerSetupStageState &setupStage,
                               TaskSpawnShape &shapeOut,
                               std::string &reasonOut);
@@ -21,6 +22,6 @@ bool taskSpawnRunsOnScheduler(const Definition &callee,
 // The reservation index of `callee` as a real call, reserving it first if no call site has: TaskSpawn needs the
 // function even when every plain call of it is inlined. TaskSpawn takes `(1 << 32) | index` until the function table
 // is final.
-uint64_t reserveTaskSpawnTarget(LowerSetupStageState &setupStage, const Definition &callee);
+uint64_t reserveTaskSpawnTarget(LowerSetupStageState &setupStage, const HirDefinitionView &callee);
 
 } // namespace primec::ir_lowerer

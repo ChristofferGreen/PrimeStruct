@@ -1,4 +1,5 @@
 #include "bindings/IrLowererHirBindingFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <string>
@@ -303,7 +304,7 @@ const HirLocalDecl *hirLocalOfBinding(const HirExprView &binding) {
   return index->findLocal(binding.semanticNodeId);
 }
 
-bool definitionReturnsBuiltinMap(const Definition &callee) {
+bool definitionReturnsBuiltinMap(const HirDefinitionView &callee) {
   const HirIndex *index = currentHirIndex();
   if (index == nullptr) {
     return false;

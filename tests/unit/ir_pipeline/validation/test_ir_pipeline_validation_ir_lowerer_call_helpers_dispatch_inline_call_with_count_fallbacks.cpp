@@ -27,15 +27,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++firstResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++firstResolveDefinitionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++firstEmitCalls;
               return true;
             },
@@ -54,14 +55,15 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               CHECK(false);
               return false;
             },
@@ -78,15 +80,14 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return true; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
-              return false;
-            },
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) { return false; },
             error) == Result::NotHandled);
   CHECK(error.empty());
 
@@ -105,15 +106,14 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
-              return false;
-            },
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) { return false; },
             error) == Result::Error);
   CHECK(error == "stale");
 
@@ -127,14 +127,15 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++directEmitCalls;
               return true;
             },
@@ -152,17 +153,19 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++canonicalMapCountResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               ++canonicalMapCountResolveDefinitionCalls;
               CHECK(callExpr.name() == "/std/collections/map/count");
               CHECK_FALSE(callExpr.isMethodCall);
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &callExpr,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++canonicalMapCountEmitCalls;
               CHECK(callExpr.name() == "/std/collections/map/count");
               CHECK_FALSE(callExpr.isMethodCall);
@@ -184,15 +187,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++explicitVectorCountResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++explicitVectorCountResolveDefinitionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++explicitVectorCountEmitCalls;
               return true;
             },
@@ -216,18 +220,19 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++explicitVectorAtResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               ++explicitVectorAtResolveDefinitionCalls;
               CHECK(callExpr.name() == "/std/collections/vector/at");
               CHECK_FALSE(callExpr.isMethodCall);
               return &vectorAccessDef;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &resolvedCallee) {
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
               ++explicitVectorAtEmitCalls;
               CHECK(callExpr.name() == "/std/collections/vector/at");
               CHECK_FALSE(callExpr.isMethodCall);
@@ -251,15 +256,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return true; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++arrayCountResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++arrayCountResolveDefinitionCalls;
               return &arrayCountDef;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++arrayCountEmitCalls;
               return true;
             },
@@ -278,15 +284,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return true; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++arrayCountFallbackResolveMethodCalls;
               return &arrayCountDef;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++arrayCountFallbackResolveDefinitionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++arrayCountFallbackEmitCalls;
               return true;
             },
@@ -307,15 +314,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return true; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++stringCountResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++stringCountResolveDefinitionCalls;
               return &stringCountDef;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++stringCountEmitCalls;
               return true;
             },
@@ -334,15 +342,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return true; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++stringCountFallbackResolveMethodCalls;
               return &stringCountDef;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++stringCountFallbackResolveDefinitionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++stringCountFallbackEmitCalls;
               return true;
             },
@@ -364,15 +373,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++canonicalPushResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++canonicalPushResolveDefinitionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++canonicalPushEmitCalls;
               return true;
             },
@@ -393,18 +403,19 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++canonicalPushDirectResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               ++canonicalPushDirectResolveDefinitionCalls;
               CHECK(callExpr.name() == "/std/collections/vector/push");
               CHECK_FALSE(callExpr.isMethodCall);
               return &vectorPushDef;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &resolvedCallee) {
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
               ++canonicalPushDirectEmitCalls;
               CHECK(callExpr.name() == "/std/collections/vector/push");
               CHECK_FALSE(callExpr.isMethodCall);
@@ -428,15 +439,16 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++experimentalMapCountResolveMethodCalls;
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++experimentalMapCountResolveDefinitionCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++experimentalMapCountEmitCalls;
               return true;
             },
@@ -448,21 +460,21 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
 
   int secondResolveMethodCalls = 0;
   error.clear();
-  CHECK(
-      primec::ir_lowerer::tryEmitInlineCallWithCountFallbacks(
-          countCall,
-          [](const primec::ir_lowerer::HirExprView &) { return false; },
-          [](const primec::ir_lowerer::HirExprView &) { return false; },
-          [](const primec::ir_lowerer::HirExprView &) { return false; },
-          [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
-            ++secondResolveMethodCalls;
-            return secondResolveMethodCalls == 1 ? nullptr : &callee;
-          },
-          [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
-            return nullptr;
-          },
-          [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) { return true; },
-          error) == Result::Emitted);
+  CHECK(primec::ir_lowerer::tryEmitInlineCallWithCountFallbacks(
+            countCall,
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [](const primec::ir_lowerer::HirExprView &) { return false; },
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+              ++secondResolveMethodCalls;
+              return secondResolveMethodCalls == 1 ? nullptr : &callee;
+            },
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+              return nullptr;
+            },
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) { return true; },
+            error) == Result::Emitted);
   CHECK(secondResolveMethodCalls == 2);
 
   error.clear();
@@ -471,14 +483,15 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &callee;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               error = "emit failed";
               return false;
             },
@@ -494,14 +507,15 @@ TEST_CASE("ir lowerer call helpers dispatch inline call with count fallbacks") {
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               CHECK(false);
               return false;
             },
@@ -557,16 +571,16 @@ TEST_CASE("ir lowerer call helpers preserve canonical map helper method return c
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++markerContainsResolveCalls;
               return &markerContains;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &resolvedCallee) {
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
               ++markerContainsEmitCalls;
               CHECK(callExpr.name() == "contains");
               CHECK(callExpr.isMethodCall);
@@ -588,14 +602,15 @@ TEST_CASE("ir lowerer call helpers preserve canonical map helper method return c
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &builtinContains;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++builtinContainsEmitCalls;
               return true;
             },
@@ -620,16 +635,16 @@ TEST_CASE("ir lowerer call helpers preserve canonical map helper method return c
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++markerTryAtResolveCalls;
               return &markerTryAt;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &resolvedCallee) {
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
               ++markerTryAtEmitCalls;
               CHECK(callExpr.name() == "tryAt");
               CHECK(callExpr.isMethodCall);
@@ -651,14 +666,15 @@ TEST_CASE("ir lowerer call helpers preserve canonical map helper method return c
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &builtinTryAt;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++builtinTryAtEmitCalls;
               return true;
             },
@@ -715,7 +731,8 @@ TEST_CASE("ir lowerer call helpers split legacy and canonical map count defs") {
   primec::Definition canonicalTryAt;
   canonicalTryAt.fullPath = "/std/collections/map/tryAt";
 
-  auto expectDirectDefWins = [&](primec::Expr callExpr, const primec::Definition &expectedCallee) {
+  auto expectDirectDefWins = [&](primec::Expr callExpr,
+                                 const primec::ir_lowerer::HirDefinitionView &expectedCallee) {
     int resolveMethodCalls = 0;
     int resolveDefinitionCalls = 0;
     int emitCalls = 0;
@@ -725,19 +742,20 @@ TEST_CASE("ir lowerer call helpers split legacy and canonical map count defs") {
               [](const primec::ir_lowerer::HirExprView &) { return false; },
               [](const primec::ir_lowerer::HirExprView &) { return false; },
               [](const primec::ir_lowerer::HirExprView &) { return false; },
-              [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
                 ++resolveMethodCalls;
-                return &expectedCallee;
+                return primec::ir_lowerer::HirDefinitionPtr(expectedCallee);
               },
-              [&](const primec::ir_lowerer::HirExprView &candidate) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &candidate)
+                  -> primec::ir_lowerer::HirDefinitionPtr {
                 ++resolveDefinitionCalls;
                 CHECK(candidate.name() == callExpr.mutableName());
                 CHECK(candidate.namespacePrefix() == callExpr.mutableNamespacePrefix());
                 CHECK_FALSE(candidate.isMethodCall);
-                return &expectedCallee;
+                return primec::ir_lowerer::HirDefinitionPtr(expectedCallee);
               },
               [&](const primec::ir_lowerer::HirExprView &emittedExpr,
-                  const primec::Definition &resolvedCallee) {
+                  const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
                 ++emitCalls;
                 CHECK(emittedExpr.name() == callExpr.mutableName());
                 CHECK(emittedExpr.namespacePrefix() == callExpr.mutableNamespacePrefix());
@@ -753,7 +771,7 @@ TEST_CASE("ir lowerer call helpers split legacy and canonical map count defs") {
   };
 
   auto expectDirectDefDefers = [&](primec::Expr callExpr,
-                                   const primec::Definition &expectedCallee) {
+                                   const primec::ir_lowerer::HirDefinitionView &expectedCallee) {
     int resolveMethodCalls = 0;
     int resolveDefinitionCalls = 0;
     int emitCalls = 0;
@@ -763,18 +781,20 @@ TEST_CASE("ir lowerer call helpers split legacy and canonical map count defs") {
               [](const primec::ir_lowerer::HirExprView &) { return false; },
               [](const primec::ir_lowerer::HirExprView &) { return false; },
               [](const primec::ir_lowerer::HirExprView &) { return false; },
-              [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
                 ++resolveMethodCalls;
-                return &expectedCallee;
+                return primec::ir_lowerer::HirDefinitionPtr(expectedCallee);
               },
-              [&](const primec::ir_lowerer::HirExprView &candidate) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &candidate)
+                  -> primec::ir_lowerer::HirDefinitionPtr {
                 ++resolveDefinitionCalls;
                 CHECK(candidate.name() == callExpr.mutableName());
                 CHECK(candidate.namespacePrefix() == callExpr.mutableNamespacePrefix());
                 CHECK_FALSE(candidate.isMethodCall);
-                return &expectedCallee;
+                return primec::ir_lowerer::HirDefinitionPtr(expectedCallee);
               },
-              [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+              [&](const primec::ir_lowerer::HirExprView &,
+                  const primec::ir_lowerer::HirDefinitionView &) {
                 ++emitCalls;
                 return true;
               },
@@ -832,27 +852,27 @@ TEST_CASE("ir lowerer call helpers split legacy and canonical map access defs") 
     int resolveDefinitionCalls = 0;
     int emitCalls = 0;
     std::string error = "stale";
-    CHECK(
-        primec::ir_lowerer::tryEmitInlineCallWithCountFallbacks(
-            callExpr,
-            [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [](const primec::ir_lowerer::HirExprView &) { return false; },
-            [](const primec::ir_lowerer::HirExprView &) { return false; },
-            isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
-              ++resolveMethodCalls;
-              return &callee;
-            },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
-              ++resolveDefinitionCalls;
-              return &callee;
-            },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &resolvedCallee) {
-              ++emitCalls;
-              CHECK(resolvedCallee.fullPath == callee.fullPath);
-              return true;
-            },
-            error) == expectedResult);
+    CHECK(primec::ir_lowerer::tryEmitInlineCallWithCountFallbacks(
+              callExpr,
+              [](const primec::ir_lowerer::HirExprView &) { return false; },
+              [](const primec::ir_lowerer::HirExprView &) { return false; },
+              [](const primec::ir_lowerer::HirExprView &) { return false; },
+              isMapReceiver,
+              [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+                ++resolveMethodCalls;
+                return &callee;
+              },
+              [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+                ++resolveDefinitionCalls;
+                return &callee;
+              },
+              [&](const primec::ir_lowerer::HirExprView &,
+                  const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
+                ++emitCalls;
+                CHECK(resolvedCallee.fullPath == callee.fullPath);
+                return true;
+              },
+              error) == expectedResult);
     CHECK(error == "stale");
     CHECK(resolveMethodCalls == 0);
     CHECK(resolveDefinitionCalls == 1);
@@ -902,15 +922,15 @@ TEST_CASE("ir lowerer call helpers keep map count and local access same-path def
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &canonicalCount;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &resolvedCallee) {
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
               ++countEmitCalls;
               CHECK(callExpr.name() == "count");
               CHECK(callExpr.isMethodCall);
@@ -939,15 +959,15 @@ TEST_CASE("ir lowerer call helpers keep map count and local access same-path def
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &canonicalAt;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::Definition &resolvedCallee) {
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
               ++atEmitCalls;
               CHECK(callExpr.name() == "at");
               CHECK(callExpr.isMethodCall);
@@ -973,14 +993,15 @@ TEST_CASE("ir lowerer call helpers keep map count and local access same-path def
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             [](const primec::ir_lowerer::HirExprView &) { return false; },
             isMapReceiver,
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               return &canonicalAt;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               CHECK(false);
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               ++wrapperAtEmitCalls;
               return true;
             },
@@ -1020,7 +1041,8 @@ TEST_CASE("ir lowerer call helpers dispatch bare semantic map sugar inline") {
   keyLiteral.intWidth = 32;
   keyLiteral.setLiteralValue(1);
 
-  auto expectEmitted = [&](primec::Expr callExpr, const primec::Definition &expectedCallee) {
+  auto expectEmitted = [&](primec::Expr callExpr,
+                           const primec::ir_lowerer::HirDefinitionView &expectedCallee) {
     int methodProbeCalls = 0;
     int emitCalls = 0;
     std::string error = "stale";
@@ -1037,11 +1059,12 @@ TEST_CASE("ir lowerer call helpers dispatch bare semantic map sugar inline") {
                 return false;
               },
               [&](const primec::ir_lowerer::HirExprView &,
-                  const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                  const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
                 ++methodProbeCalls;
                 return nullptr;
               },
-              [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &expr)
+                  -> primec::ir_lowerer::HirDefinitionPtr {
                 if (expr.name() == "count") {
                   return &canonicalCount;
                 }
@@ -1060,7 +1083,7 @@ TEST_CASE("ir lowerer call helpers dispatch bare semantic map sugar inline") {
                 return nullptr;
               },
               [&](const primec::ir_lowerer::HirExprView &emittedExpr,
-                  const primec::Definition &resolvedCallee,
+                  const primec::ir_lowerer::HirDefinitionView &resolvedCallee,
                   const primec::ir_lowerer::LocalMap &) {
                 ++emitCalls;
                 CHECK(emittedExpr.name() == callExpr.mutableName());
@@ -1195,12 +1218,13 @@ TEST_CASE("ir lowerer call helpers gate canonical map helpers with semantic targ
                 return false;
               },
               [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &)
-                  -> const primec::Definition * { return nullptr; },
-              [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+                  -> primec::ir_lowerer::HirDefinitionPtr { return nullptr; },
+              [&](const primec::ir_lowerer::HirExprView &expr)
+                  -> primec::ir_lowerer::HirDefinitionPtr {
                 return expr.name() == "/std/collections/map/count" ? &canonicalCount : nullptr;
               },
               [&](const primec::ir_lowerer::HirExprView &,
-                  const primec::Definition &resolvedCallee,
+                  const primec::ir_lowerer::HirDefinitionView &resolvedCallee,
                   const primec::ir_lowerer::LocalMap &) {
                 ++emitCalls;
                 CHECK(resolvedCallee.fullPath == canonicalCount.fullPath);
@@ -1248,13 +1272,14 @@ TEST_CASE("ir lowerer call helpers prefer graph facts for inline map receiver pr
   atCall.setName("/std/collections/map/at");
   atCall.mutableArgs() = {keyName, valuesName};
 
-  auto resolveMethodCall = [](const primec::ir_lowerer::HirExprView &,
-                              const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+  auto resolveMethodCall =
+      [](const primec::ir_lowerer::HirExprView &,
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     CHECK(false);
     return nullptr;
   };
   auto resolveDefinitionCall =
-      [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &expr) -> primec::ir_lowerer::HirDefinitionPtr {
     return expr.name() == "/std/collections/map/at" ? &canonicalAt : nullptr;
   };
   const auto noCountClassifier = [](const primec::ir_lowerer::HirExprView &,
@@ -1271,7 +1296,7 @@ TEST_CASE("ir lowerer call helpers prefer graph facts for inline map receiver pr
             resolveMethodCall,
             resolveDefinitionCall,
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &resolvedCallee,
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee,
                 const primec::ir_lowerer::LocalMap &) {
               ++emitCalls;
               CHECK(resolvedCallee.fullPath == canonicalAt.fullPath);
@@ -1298,7 +1323,7 @@ TEST_CASE("ir lowerer call helpers prefer graph facts for inline map receiver pr
             resolveMethodCall,
             resolveDefinitionCall,
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &) {
               ++emitCalls;
               return true;
@@ -1324,7 +1349,7 @@ TEST_CASE("ir lowerer call helpers prefer graph facts for inline map receiver pr
             resolveMethodCall,
             resolveDefinitionCall,
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &) {
               ++emitCalls;
               return true;
@@ -1379,16 +1404,16 @@ TEST_CASE("ir lowerer call helpers keep vector at methods on builtin path") {
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++resolveMethodCalls;
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               ++resolveDefinitionCalls;
               return nullptr;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &) {
               ++emitCalls;
               return true;
@@ -1425,7 +1450,8 @@ TEST_CASE("ir lowerer call helpers preserve direct wrapper map access defs") {
   keyLiteral.intWidth = 32;
   keyLiteral.setLiteralValue(1);
 
-  auto expectEmitted = [&](primec::Expr callExpr, const primec::Definition &expectedCallee) {
+  auto expectEmitted = [&](primec::Expr callExpr,
+                           const primec::ir_lowerer::HirDefinitionView &expectedCallee) {
     int emitCalls = 0;
     std::string error = "stale";
     CHECK(primec::ir_lowerer::tryEmitInlineCallWithCountFallbacks(
@@ -1434,11 +1460,12 @@ TEST_CASE("ir lowerer call helpers preserve direct wrapper map access defs") {
               [](const primec::ir_lowerer::HirExprView &) { return false; },
               [](const primec::ir_lowerer::HirExprView &) { return false; },
               isMapReceiver,
-              [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
                 CHECK(false);
                 return nullptr;
               },
-              [&](const primec::ir_lowerer::HirExprView &expr) -> const primec::Definition * {
+              [&](const primec::ir_lowerer::HirExprView &expr)
+                  -> primec::ir_lowerer::HirDefinitionPtr {
                 if (expr.name() == "at") {
                   return &canonicalAt;
                 }
@@ -1448,7 +1475,7 @@ TEST_CASE("ir lowerer call helpers preserve direct wrapper map access defs") {
                 return nullptr;
               },
               [&](const primec::ir_lowerer::HirExprView &emittedExpr,
-                  const primec::Definition &resolvedCallee) {
+                  const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
                 ++emitCalls;
                 CHECK(emittedExpr.name() == callExpr.mutableName());
                 CHECK_FALSE(emittedExpr.isMethodCall);

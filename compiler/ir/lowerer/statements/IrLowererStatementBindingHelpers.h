@@ -1,6 +1,7 @@
 #pragma once
 
 #include "flow/IrLowererSharedReturnExits.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <cstddef>
@@ -37,7 +38,7 @@ using EmitUninitializedStorageDropFromPtrForStatementFn =
     std::function<bool(const UninitializedStorageAccessInfo &, int32_t, bool &)>;
 using EmitPrintArgForStatementFn =
     std::function<bool(const HirExprView &, const LocalMap &, const PrintBuiltin &)>;
-using ResolveDefinitionCallForStatementFn = std::function<const Definition *(const HirExprView &)>;
+using ResolveDefinitionCallForStatementFn = std::function<HirDefinitionPtr(const HirExprView &)>;
 
 // Runs after the five-slot record of a builtin `vector<T>` value was slot-copied into uninitialized
 // storage: a moved owner or temporary hands its buffer over, a place gets a copy of its elements.
@@ -148,9 +149,9 @@ bool inferCallParameterLocalInfo(
     const ExprPredicateFn &isStringBinding,
     LocalInfo &infoOut,
     std::string &error,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition = {},
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall = {},
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall = {},
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo = {});
 bool inferCallParameterLocalInfo(
     const HirExprView &param,
@@ -166,9 +167,9 @@ bool inferCallParameterLocalInfo(
     const ExprPredicateFn &isStringBinding,
     LocalInfo &infoOut,
     std::string &error,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo);
 bool emitStringStatementBindingInitializer(
     const HirExprView &stmt,

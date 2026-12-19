@@ -1,4 +1,5 @@
 #include "collections/IrLowererKeyValueConstructorRewrite.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "core/IrLowererHelpers.h"
@@ -58,7 +59,7 @@ bool rewritePublishedKeyValueConstructorExpr(const HirExprView &callExpr,
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
-  const Definition *callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;
+  HirDefinitionPtr callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;
   const auto *keyValueConstructorMetadata = keyValueConstructorSurfaceMetadata();
   const bool isResolvedPublishedConstructor =
       callee != nullptr && keyValueConstructorMetadata != nullptr &&

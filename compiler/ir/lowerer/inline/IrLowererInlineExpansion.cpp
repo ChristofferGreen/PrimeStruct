@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineExpansion.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "calls/IrLowererFunctionAddress.h"
@@ -93,7 +94,7 @@ bool InlineExpansion::prepareCallSetup() {
           [&](const std::string &path, ReturnInfo &infoOut) {
             return getReturnInfo(path, infoOut);
           },
-          [&](const Definition &candidate) { return isStructDefinition(candidate); },
+          [&](const HirDefinitionView &candidate) { return isStructDefinition(candidate); },
           inlineStack,
           onErrorByDef,
           callSetup,
@@ -218,7 +219,7 @@ bool InlineExpansion::emitStructDefinitionArguments() {
                 destPtrLocal,
                 srcPtrLocal,
                 field,
-                [&](const std::string &path) -> const Definition * {
+                [&](const std::string &path) -> HirDefinitionPtr {
                   auto copyIt = setupStage.defMap.find(path + "/Copy");
                   return copyIt == setupStage.defMap.end() ? nullptr : copyIt->second;
                 },

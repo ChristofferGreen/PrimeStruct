@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -13,7 +14,7 @@
 namespace primec::ir_lowerer {
 
 struct LowerStatementsEntryExecutionStepInput {
-  const Definition *entryDef = nullptr;
+  HirDefinitionPtr entryDef = nullptr;
   bool returnsVoid = false;
   bool *sawReturn = nullptr;
 

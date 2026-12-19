@@ -1,17 +1,18 @@
 #include "calls/IrLowererTaskSpawn.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include "core/IrLowererRecursionAnalysis.h"
 #include "calls/IrLowererCallHelpers.h"
 
 namespace primec::ir_lowerer {
 
-bool taskSpawnRunsOnScheduler(const Definition &callee,
+bool taskSpawnRunsOnScheduler(const HirDefinitionView &callee,
                               const LowerSetupStageState &setupStage,
                               TaskSpawnShape &shapeOut,
                               std::string &reasonOut) {
   shapeOut = {};
   reasonOut.clear();
-  if (&callee == setupStage.entryDef) {
+  if (HirDefinitionPtr(callee) == setupStage.entryDef) {
     reasonOut = "it is the entry definition";
     return false;
   }
@@ -46,7 +47,7 @@ bool taskSpawnRunsOnScheduler(const Definition &callee,
   return true;
 }
 
-uint64_t reserveTaskSpawnTarget(LowerSetupStageState &setupStage, const Definition &callee) {
+uint64_t reserveTaskSpawnTarget(LowerSetupStageState &setupStage, const HirDefinitionView &callee) {
   const auto it = setupStage.realCallReservationIndex.find(callee.fullPath);
   if (it != setupStage.realCallReservationIndex.end()) {
     return it->second;

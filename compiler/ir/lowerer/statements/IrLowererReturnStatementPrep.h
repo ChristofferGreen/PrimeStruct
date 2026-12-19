@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -21,14 +22,14 @@ namespace primec::ir_lowerer {
 // lowerer.
 struct ReturnPrepServices {
   SumHelpersContext &sumHelpers;
-  const std::unordered_map<std::string, const Definition *> &defMap;
+  const std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   std::function<bool(const std::string &, const std::string &, std::string &)>
       resolveStructTypeName;
   std::function<bool(const std::string &, StructSlotLayoutInfo &)> resolveStructSlotLayout;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopySlots;
   std::function<bool(int32_t, int32_t, int32_t)> emitStructCopyFromPtrs;
   std::function<int32_t()> allocTempLocal;
-  std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+  std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
       emitInlineDefinitionCall;
   std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
   std::function<bool(const HirExprView &, const LocalMap &)> isTemporaryStructCopySource;
@@ -70,7 +71,7 @@ enum class SumReturnResult { NotThisKind, Emitted, Failed };
 SumReturnResult
 tryEmitResultSumReturn(const HirExprView &returnValueExpr,
                        const LocalMap &locals,
-                       const Definition *returnSumDef,
+                       HirDefinitionPtr returnSumDef,
                        bool returnsStdlibResultSum,
                        const std::function<bool(const HirExprView &)> &returnValueIsPackedResult,
                        const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,

@@ -4,7 +4,7 @@
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.validation");
 
 TEST_CASE("ir lowerer inference get-return-info step reports missing definitions") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
   std::unordered_set<std::string> returnInferenceStack;
   const primec::ir_lowerer::LowerInferenceReturnInfoSetupInput returnInfoSetupInput = primec::validation_test_support::defaultReturnInfoSetupInput(primec::ir_lowerer::LocalInfo::ValueKind::Int32);
@@ -28,7 +28,7 @@ TEST_CASE("ir lowerer inference get-return-info step treats sums as type returns
   sumTransform.name = "sum";
   sumDefinition.transforms.push_back(sumTransform);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/Choice", &sumDefinition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -58,7 +58,7 @@ TEST_CASE("ir lowerer inference get-return-info step treats semantic-product sum
   sumDefinition.fullPath = "/std/result/Result__arity2__tabc";
   sumDefinition.semanticNodeId = 37;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {sumDefinition.fullPath, &sumDefinition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -100,7 +100,7 @@ TEST_CASE("ir lowerer inference get-return-info step treats semantic-product sum
 TEST_CASE("ir lowerer inference get-return-info step rejects recursive lookup") {
   primec::Definition definition;
   definition.fullPath = "/callee";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -137,7 +137,7 @@ TEST_CASE("ir lowerer inference get-return-info callback setup wires callback") 
   returnTransform.templateArgs = {"i64"};
   definition.transforms.push_back(returnTransform);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -175,7 +175,7 @@ TEST_CASE("ir lowerer inference get-return-info keeps file handles scalar") {
   returnTransform.templateArgs = {"File<Read>"};
   definition.transforms.push_back(returnTransform);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/open_read", &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -261,7 +261,7 @@ TEST_CASE("ir lowerer inference get-return-info setup wires callback") {
   returnTransform.templateArgs = {"i64"};
   definition.transforms.push_back(returnTransform);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -343,7 +343,7 @@ TEST_CASE("ir lowerer inference get-return-info step uses semantic-product retur
   definition.namespacePrefix = "/pkg";
   definition.semanticNodeId = 91;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/current", &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -466,7 +466,7 @@ TEST_CASE("ir lowerer inference get-return-info setup precomputes semantic-produ
   definition.namespacePrefix = "/pkg";
   definition.semanticNodeId = 97;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/current", &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -590,7 +590,7 @@ TEST_CASE("ir lowerer inference get-return-info setup requires published callabl
   definition.namespacePrefix = "/pkg";
   definition.semanticNodeId = 98;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/current", &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;
@@ -713,7 +713,7 @@ TEST_CASE("ir lowerer inference rejects canonical count auto wrappers without se
   countCall.mutableArgs() = {refName};
   projectDef.returnExpr = countCall;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalCountDef.fullPath, &canonicalCountDef},
       {projectDef.fullPath, &projectDef},
   };
@@ -886,7 +886,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch setup wires callback") {
 
   primec::Definition resultDefinition;
   resultDefinition.fullPath = "/statusResult";
-  const std::unordered_map<std::string, const primec::Definition *> defMap{
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap{
       {"/statusResult", &resultDefinition},
   };
 
@@ -1044,7 +1044,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch prefers builtin comparison fa
     return false;
   };
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::string inferenceError;
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1104,7 +1104,9 @@ TEST_CASE("ir lowerer inference expr-kind dispatch infers try from namespaced Fi
       };
   state.resolveMethodCallDefinition =
       [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
   state.inferCallExprOperatorFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                const primec::ir_lowerer::LocalMap &,
                                                primec::ir_lowerer::LocalInfo::ValueKind &kindOut) {
@@ -1126,7 +1128,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch infers try from namespaced Fi
     return false;
   };
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::string inferenceError;
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1189,7 +1191,9 @@ TEST_CASE("ir lowerer inference expr-kind dispatch rejects stale indexed pointer
       };
   state.resolveMethodCallDefinition =
       [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
   state.inferCallExprOperatorFallbackKind = [](const primec::ir_lowerer::HirExprView &,
                                                const primec::ir_lowerer::LocalMap &,
                                                primec::ir_lowerer::LocalInfo::ValueKind &kindOut) {
@@ -1211,7 +1215,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch rejects stale indexed pointer
     return false;
   };
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::string inferenceError;
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
@@ -1271,7 +1275,7 @@ TEST_CASE(
   definition.fullPath = "/remember_first__t0123";
   definition.semanticNodeId = 51;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {definition.fullPath, &definition},
   };
   std::unordered_map<std::string, primec::ir_lowerer::ReturnInfo> returnInfoCache;

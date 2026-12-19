@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "emit/IrLowererEmitHelpers.h"
 
@@ -74,7 +75,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
         function.instructions,
         locals,
         [&](const HirExprView &callExpr,
-            const Definition &callee,
+            const HirDefinitionView &callee,
             const LocalMap &callLocals,
             bool requireValue) {
           return emitInlineDefinitionCall(callExpr, callee, callLocals, requireValue);
@@ -165,7 +166,7 @@ void installEmitHelpers(const EmitHelperServices &services) {
 
   resolveDefinitionCall = ir_lowerer::makeResolveDefinitionCall(defMap, resolveExprPath);
   resolveResultExprInfo = ir_lowerer::makeResolveResultExprInfoFromLocals(
-      [&](const HirExprView &callExpr, const LocalMap &localsForCall) -> const Definition * {
+      [&](const HirExprView &callExpr, const LocalMap &localsForCall) -> HirDefinitionPtr {
         return resolveMethodCallDefinition(callExpr, localsForCall);
       },
       resolveDefinitionCall,

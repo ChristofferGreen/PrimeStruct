@@ -1,4 +1,5 @@
 #include "collections/IrLowererLowerEmitExprCollectionHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
@@ -26,7 +27,7 @@ std::string experimentalCollectionMemberPath(std::string_view collectionName,
 } // namespace
 
 std::optional<bool> tryLowerEmitExprCollectionHelpers(
-    std::unordered_map<std::string, const Definition *> &defMap,
+    std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     IrFunction &function,
     int32_t &nextLocal,
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
@@ -56,8 +57,8 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     return candidate.name();
   };
   auto resolveCollectionExprDirectDefinition =
-      [&](const HirExprView &candidate) -> const Definition * {
-    auto findDirectHelperDefinition = [&](const std::string &path) -> const Definition * {
+      [&](const HirExprView &candidate) -> HirDefinitionPtr {
+    auto findDirectHelperDefinition = [&](const std::string &path) -> HirDefinitionPtr {
       auto defIt = defMap.find(path);
       if (defIt != defMap.end()) {
         return defIt->second;
@@ -85,7 +86,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     };
     const std::string rawPath = resolveCollectionExprDirectPath(candidate);
     if (isExplicitExperimentalVectorConstructorHelper(rawPath)) {
-      if (const Definition *rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
+      if (HirDefinitionPtr rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
         return rawDef;
       }
     }
@@ -96,15 +97,15 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       rewrittenVectorCtor.setName(experimentalCollectionMemberPath("vector", "vector"));
       rewrittenVectorCtor.mutableNamespacePrefix().clear();
       rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
-      if (const Definition *vectorCtor =
+      if (HirDefinitionPtr vectorCtor =
               findDirectHelperDefinition(resolveCollectionExprDirectPath(rewrittenVectorCtor))) {
         return vectorCtor;
       }
     }
-    if (const Definition *callee = resolveDefinitionCall(candidate); callee != nullptr) {
+    if (HirDefinitionPtr callee = resolveDefinitionCall(candidate); callee != nullptr) {
       return callee;
     }
-    if (const Definition *rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
+    if (HirDefinitionPtr rawDef = findDirectHelperDefinition(rawPath); rawDef != nullptr) {
       return rawDef;
     }
     const std::string resolvedPath = resolveExprPath(candidate);
@@ -305,7 +306,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       }
     }
 
-    const Definition *receiverDef = resolveCollectionExprDirectDefinition(*receiverExpr);
+    HirDefinitionPtr receiverDef = resolveCollectionExprDirectDefinition(*receiverExpr);
     if (receiverDef == nullptr) {
       return false;
     }
@@ -435,7 +436,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     std::string collectionName;
     std::vector<std::string> collectionArgs;
     std::string collectionStructPath;
-    const Definition *receiverDef = resolveCollectionExprDirectDefinition(*receiverExpr);
+    HirDefinitionPtr receiverDef = resolveCollectionExprDirectDefinition(*receiverExpr);
     const bool resolvedCollectionFromDef =
         receiverDef != nullptr &&
         ir_lowerer::inferDeclaredReturnCollection(*receiverDef, collectionName, collectionArgs);
@@ -465,7 +466,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       const auto inferCallKeyValueTargetInfo = [&](const HirExprView &targetExpr,
                                                    ir_lowerer::CollectionPairTypeInfo &out) {
         out = {};
-        const Definition *callee = resolveCollectionExprDirectDefinition(targetExpr);
+        HirDefinitionPtr callee = resolveCollectionExprDirectDefinition(targetExpr);
         if (callee == nullptr) {
           return false;
         }
@@ -724,7 +725,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
     if (accessName != "at" && accessName != "at_unsafe") {
       return false;
     }
-    if (const Definition *callee = resolveDefinitionCall(callExpr); callee != nullptr) {
+    if (HirDefinitionPtr callee = resolveDefinitionCall(callExpr); callee != nullptr) {
       const auto *metadata = keyValueHelperSurfaceMetadataForLowerEmitExpr();
       if (metadata == nullptr || !ir_lowerer::isCanonicalPublishedStdlibSurfaceHelperPath(
                                      callee->fullPath, metadata->id)) {
@@ -742,7 +743,7 @@ std::optional<bool> tryLowerEmitExprCollectionHelpers(
       return true;
     }
     ir_lowerer::CollectionPairTypeInfo targetInfoOut;
-    const Definition *callee = resolveCollectionExprDirectDefinition(callExpr.args().front());
+    HirDefinitionPtr callee = resolveCollectionExprDirectDefinition(callExpr.args().front());
     if (callee == nullptr) {
       return false;
     }

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererStructTypeHelpers.h"
 #include "primec/support/Hash.h"
@@ -151,7 +152,7 @@ std::string templateSpecializationSuffixForStructType(const std::string &templat
   return out.str();
 }
 
-std::string declaredBuiltinVectorReturnElementText(const Definition &definition) {
+std::string declaredBuiltinVectorReturnElementText(const HirDefinitionView &definition) {
   for (const auto &transform : definition.transforms) {
     std::string base;
     std::string arg;
@@ -164,7 +165,7 @@ std::string declaredBuiltinVectorReturnElementText(const Definition &definition)
   return {};
 }
 
-std::string builtinVectorResultElementText(const Definition &definition,
+std::string builtinVectorResultElementText(const HirDefinitionView &definition,
                                            const InferredVectorResults *inferred) {
   std::string declared = declaredBuiltinVectorReturnElementText(definition);
   if (!declared.empty() || inferred == nullptr || inferred->empty()) {
@@ -301,10 +302,9 @@ bool isWildcardImportPath(const std::string &path, std::string &prefixOut) {
   return primec::isSyntaxWildcardImportPath(path, prefixOut);
 }
 
-void buildDefinitionMapAndStructNames(
-    const std::vector<Definition> &definitions,
-    std::unordered_map<std::string, const Definition *> &defMapOut,
-    std::unordered_set<std::string> &structNamesOut) {
+void buildDefinitionMapAndStructNames(const std::vector<Definition> &definitions,
+                                      std::unordered_map<std::string, HirDefinitionPtr> &defMapOut,
+                                      std::unordered_set<std::string> &structNamesOut) {
   defMapOut.clear();
   structNamesOut.clear();
   defMapOut.reserve(definitions.size());
@@ -339,7 +339,7 @@ void buildDefinitionMapAndStructNames(
 
 void appendStructLayoutFieldsFromFieldBindings(
     const std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &structFieldInfoByName,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const AppendStructLayoutFieldFn &appendStructLayoutField) {
   if (!appendStructLayoutField) {
     return;
@@ -360,7 +360,7 @@ void appendStructLayoutFieldsFromFieldBindings(
       continue;
     }
 
-    const Definition &structDef = *defIt->second;
+    const HirDefinitionView &structDef = *defIt->second;
     std::size_t fieldIndex = 0;
     for (const auto &fieldStmt : structDef.statements) {
       if (!fieldStmt.isBinding || fieldIndex >= entry.second.size()) {
@@ -388,11 +388,11 @@ void appendStructLayoutFieldsFromFieldBindings(
   }
 }
 
-std::unordered_map<std::string, std::string> buildImportAliasesFromProgram(
-    const std::vector<std::string> &imports,
-    const std::vector<Definition> &definitions,
-    const std::unordered_map<std::string, const Definition *> &defMap) {
-  return primec::buildSyntaxImportAliases(imports, definitions, defMap);
+std::unordered_map<std::string, std::string>
+buildImportAliasesFromProgram(const std::vector<std::string> &imports,
+                              const std::vector<Definition> &definitions,
+                              const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
+  return primec::buildSyntaxImportAliases(imports, definitions, toDefinitionPointerMap(defMap));
 }
 
 bool resolveStructTypePathFromScope(
@@ -511,7 +511,7 @@ std::string resolveStructTypePathCandidateFromScope(
 
 std::string resolveStructLayoutExprPathFromScope(
     const HirExprView &expr,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases) {
   if (expr.name().empty()) {
     return "";
@@ -560,7 +560,7 @@ std::string resolveStructLayoutExprPathFromScope(
 }
 
 bool resolveDefinitionNamespacePrefixFromMap(
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::string &defPath,
     std::string &namespacePrefixOut) {
   auto defIt = defMap.find(defPath);

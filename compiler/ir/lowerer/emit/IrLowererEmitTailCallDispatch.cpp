@@ -1,4 +1,5 @@
 #include "emit/IrLowererEmitTailCallDispatch.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -68,7 +69,7 @@ std::optional<bool> tryEmitVectorMetadataHelperRule(const HirExprView &inlineDis
          (vectorMetadataHelperName = "count", true)) ||
         (vectorMetadataPath == primec::collection_helpers::kCanonicalVectorCapacity &&
          (vectorMetadataHelperName = "capacity", true))) {
-      const Definition *directVectorMetadataCallee =
+      HirDefinitionPtr directVectorMetadataCallee =
           tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(inlineDispatchExpr);
       if (directVectorMetadataCallee == nullptr) {
         auto directDefIt = defMap.find(vectorMetadataPath);
@@ -139,7 +140,7 @@ std::optional<bool> tryEmitInlineCallDispatchRule(const HirExprView &inlineDispa
         return tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(callExpr);
       },
       [&](const HirExprView &callExpr,
-          const Definition &callee,
+          const HirDefinitionView &callee,
           const ir_lowerer::LocalMap &localMap) {
         return emitInlineDefinitionCall(callExpr, callee, localMap, true);
       },

@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "flow/IrLowererOnErrorHelpers.h"
 
@@ -46,7 +47,7 @@ bool validateSemanticProductCallableSummaryPathIds(std::string &error) {
   return true;
 }
 
-bool definitionCanCarryOnErrorHandler(const Definition &def) {
+bool definitionCanCarryOnErrorHandler(const HirDefinitionView &def) {
   if (definitionHasTransform(def, "sum")) {
     return false;
   }
@@ -65,7 +66,7 @@ bool definitionCanCarryOnErrorHandler(const Definition &def) {
   return true;
 }
 
-bool buildOnErrorHandlerFromSemanticFact(const Definition &def,
+bool buildOnErrorHandlerFromSemanticFact(const HirDefinitionView &def,
                                          const SemanticProgramOnErrorFact &fact,
                                          std::optional<OnErrorHandler> &out,
                                          std::string &error) {
@@ -245,9 +246,9 @@ bool buildOnErrorByDefinitionFromCallResolutionAdapters(
 }
 
 bool buildEntryCallOnErrorSetup(const Program &program,
-                                const Definition &entryDef,
+                                const HirDefinitionView &entryDef,
                                 bool definitionReturnsVoid,
-                                const std::unordered_map<std::string, const Definition *> &defMap,
+                                const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                                 const std::unordered_map<std::string, std::string> &importAliases,
                                 EntryCallOnErrorSetup &out,
                                 std::string &error) {
@@ -262,13 +263,14 @@ bool buildEntryCallOnErrorSetup(const Program &program,
   return true;
 }
 
-bool buildEntryCountCallOnErrorSetup(const Program &program,
-                                     const Definition &entryDef,
-                                     bool definitionReturnsVoid,
-                                     const std::unordered_map<std::string, const Definition *> &defMap,
-                                     const std::unordered_map<std::string, std::string> &importAliases,
-                                     EntryCountCallOnErrorSetup &out,
-                                     std::string &error) {
+bool buildEntryCountCallOnErrorSetup(
+    const Program &program,
+    const HirDefinitionView &entryDef,
+    bool definitionReturnsVoid,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+    const std::unordered_map<std::string, std::string> &importAliases,
+    EntryCountCallOnErrorSetup &out,
+    std::string &error) {
   // buildEntryCountAccessSetup resolves argc/argv-style entry-argument
   // binding (hasEntryArgs/entryArgsName) - meaningless for a callee, which
   // has no command-line arguments of its own. This is the entry-only seam

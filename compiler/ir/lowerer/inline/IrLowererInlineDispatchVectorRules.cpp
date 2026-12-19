@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineCallDispatcher.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -42,7 +43,7 @@ bool InlineCallDispatcher::isVectorReturningCallTarget(const HirExprView &receiv
   if (semanticFact == InlineVectorTargetFact::NonVector) {
     return false;
   }
-  const Definition *receiverDef = resolveDefinitionCallFn(receiverExpr);
+  HirDefinitionPtr receiverDef = resolveDefinitionCallFn(receiverExpr);
   if (receiverDef == nullptr) {
     return false;
   }
@@ -147,7 +148,7 @@ InlineCallDispatchResult InlineCallDispatcher::tryEmitVectorMutatorCallFormExpr(
       return InlineCallDispatchResult::NotHandled;
     }
     const std::string priorError = error;
-    const Definition *callee = resolveMethodCallDefinitionFn(methodExpr, localsIn);
+    HirDefinitionPtr callee = resolveMethodCallDefinitionFn(methodExpr, localsIn);
     if (callee == nullptr) {
       error = priorError;
       if (hasHirPublishedFacts()) {
@@ -217,7 +218,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorCountCap
         rawLeaf == collectionWrapperAlias("vector", "Capacity")) {
       return InlineCallDispatchResult::NotHandled;
     }
-    if (const Definition *callee = resolveDefinitionCallFn(expr); callee != nullptr) {
+    if (HirDefinitionPtr callee = resolveDefinitionCallFn(expr); callee != nullptr) {
       const size_t leafStart = callee->fullPath.find_last_of('/');
       std::string leaf = leafStart == std::string::npos ? callee->fullPath
                                                         : callee->fullPath.substr(leafStart + 1);
@@ -247,7 +248,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorElementA
     // the callee once up front and use that identity - not just the
     // call's textual "at"/"at_unsafe" shape - to decide whether to
     // defer to the native path.
-    const Definition *atCallee = resolveDefinitionCallFn(expr);
+    HirDefinitionPtr atCallee = resolveDefinitionCallFn(expr);
     const bool isConcreteAtOverride =
         atCallee != nullptr &&
         stripGeneratedInlineHelperSuffix(std::string(atCallee->fullPath)) == atCallee->fullPath;
@@ -269,7 +270,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorElementA
         rawLeaf == "at_unsafe") {
       return InlineCallDispatchResult::NotHandled;
     }
-    if (const Definition *callee = atCallee; callee != nullptr) {
+    if (HirDefinitionPtr callee = atCallee; callee != nullptr) {
       const size_t leafStart = callee->fullPath.find_last_of('/');
       std::string leaf = leafStart == std::string::npos ? callee->fullPath
                                                         : callee->fullPath.substr(leafStart + 1);
@@ -294,7 +295,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleExperimentalVe
     rewrittenVectorCtor.setName(experimentalCollectionMemberPath("vector", "vector"));
     rewrittenVectorCtor.mutableNamespacePrefix().clear();
     rewrittenVectorCtor.mutableTemplateArgs() = {experimentalVectorElementType};
-    const Definition *vectorCtor = resolveDefinitionCallFn(rewrittenVectorCtor);
+    HirDefinitionPtr vectorCtor = resolveDefinitionCallFn(rewrittenVectorCtor);
     if (vectorCtor != nullptr) {
       return emitCanonicalInlineDefinitionCall(rewrittenVectorCtor, *vectorCtor)
                  ? InlineCallDispatchResult::Emitted
@@ -357,7 +358,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorMethodAc
     if (getBuiltinArrayAccessName(expr, accessName) &&
         (accessName == "at" || accessName == "at_unsafe") &&
         targets.isSemanticOrLegacyVectorTarget(expr.args().front())) {
-      if (const Definition *overrideCallee = resolveMethodCallDefinitionFn(expr, localsIn);
+      if (HirDefinitionPtr overrideCallee = resolveMethodCallDefinitionFn(expr, localsIn);
           overrideCallee != nullptr && !overrideCallee->statements.empty()) {
         return emitCanonicalInlineDefinitionCall(expr, *overrideCallee)
                    ? InlineCallDispatchResult::Emitted
@@ -403,7 +404,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleVectorMethodCo
       (isSimpleCallName(expr, "count") || isSimpleCallName(expr, "capacity")) &&
       (targets.isSemanticOrLegacyVectorTarget(expr.args().front()) ||
        isVectorReturningCallTarget(expr.args().front()))) {
-    const Definition *callee = resolveMethodCallDefinitionFn(expr, localsIn);
+    HirDefinitionPtr callee = resolveMethodCallDefinitionFn(expr, localsIn);
     if (callee != nullptr && callee->fullPath == rootCollectionMemberPath("vector", "count")) {
       return InlineCallDispatchResult::NotHandled;
     }

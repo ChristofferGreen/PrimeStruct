@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "emit/IrLowererEmitTailRules.h"
 
@@ -377,7 +378,7 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const HirExprView &inlineDisp
   }
   if (inlineDispatchExpr.isMethodCall) {
     const std::string methodResolvedPath = findHirMethodCallTarget(inlineDispatchExpr);
-    const Definition *methodCallee =
+    HirDefinitionPtr methodCallee =
         tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(inlineDispatchExpr);
     if (!methodResolvedPath.empty() && methodCallee != nullptr &&
         (!methodCallee->statements.empty() || methodCallee->hasReturnStatement ||
@@ -398,7 +399,7 @@ std::optional<bool> tryEmitVectorIndexedAccessRule(const HirExprView &inlineDisp
     // body, corrupting the IR for any subsequent struct handling
     // (see TODO-4804).
     std::string borrowedAccessName;
-    const Definition *directCallee =
+    HirDefinitionPtr directCallee =
         tailDispatchHelpers.resolveTailDispatchDirectHelperDefinition(inlineDispatchExpr);
     // The stdlib's borrowed accessor has a body too, but reads the element like a builtin vector.
     if (directCallee != nullptr &&

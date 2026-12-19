@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "pipeline/IrLowererLowerEntrySetup.h"
 
 #include <array>
@@ -73,7 +74,7 @@ bool runLowerEntrySetup(const Program &program,
                         const std::vector<std::string> &defaultEffects,
                         const std::vector<std::string> &entryDefaultEffects,
                         IrValidationTarget validationTarget,
-                        const Definition *&entryDefOut,
+                        HirDefinitionPtr &entryDefOut,
                         uint64_t &entryEffectMaskOut,
                         uint64_t &entryCapabilityMaskOut,
                         std::string &error) {
@@ -102,7 +103,7 @@ bool runLowerEntrySetup(const Program &program,
             entryDefOut->fullPath + ": " + entryContractChecks.front().sourceText;
     return false;
   }
-  for (const Transform &transform : entryDefOut->transforms) {
+  for (const HirExprTransformView transform : entryDefOut->transforms) {
     if (transform.name == "ensure") {
       error = "ensure(...) contracts are not supported on the program entry definition: " +
               entryDefOut->fullPath;

@@ -54,8 +54,8 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
   };
 
   auto installDispatchSetup = [](primec::ir_lowerer::LowerInferenceSetupBootstrapState &state,
-                                 std::unordered_map<std::string, const primec::Definition *>
-                                     &defMap,
+                                 std::unordered_map<std::string,
+                                                    primec::ir_lowerer::HirDefinitionPtr> &defMap,
                                  std::string &inferenceError) {
     state.inferLiteralOrNameExprKind = [](const primec::ir_lowerer::HirExprView &,
                                           const primec::ir_lowerer::LocalMap &,
@@ -102,7 +102,9 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
     };
     state.resolveMethodCallDefinition =
         [](const primec::ir_lowerer::HirExprView &,
-           const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+           const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+      return nullptr;
+    };
     std::string setupError;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
         primec::validation_test_support::defaultDispatchSetupInput(defMap, inferenceError),
@@ -119,7 +121,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
       primec::ir_lowerer::buildSemanticProductIndex(&semanticProgram);
   HirCallTargetsScope hirCallTargets(semanticProgram);
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   installDispatchSetup(state, defMap, inferenceError);
@@ -130,7 +132,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic File call facts
                             primec::ir_lowerer::LocalMap{}) == Kind::Unknown);
   CHECK(inferenceError.empty());
 
-  std::unordered_map<std::string, const primec::Definition *> syntaxDefMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
   installDispatchSetup(syntaxState, syntaxDefMap, syntaxInferenceError);
@@ -190,8 +192,8 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
   };
 
   auto installDispatchSetup = [](primec::ir_lowerer::LowerInferenceSetupBootstrapState &state,
-                                 std::unordered_map<std::string, const primec::Definition *>
-                                     &defMap,
+                                 std::unordered_map<std::string,
+                                                    primec::ir_lowerer::HirDefinitionPtr> &defMap,
                                  std::string &inferenceError) {
     state.inferLiteralOrNameExprKind = [](const primec::ir_lowerer::HirExprView &expr,
                                           const primec::ir_lowerer::LocalMap &locals,
@@ -246,7 +248,9 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
     };
     state.resolveMethodCallDefinition =
         [](const primec::ir_lowerer::HirExprView &,
-           const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+           const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+      return nullptr;
+    };
     std::string setupError;
     CHECK(primec::ir_lowerer::runLowerInferenceExprKindDispatchSetup(
         primec::validation_test_support::defaultDispatchSetupInput(defMap, inferenceError),
@@ -307,7 +311,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
   stalePayload.valueKind = Kind::Int64;
   const primec::ir_lowerer::LocalMap staleLocals{{"payload", stalePayload}};
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::string inferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   installDispatchSetup(state, defMap, inferenceError);
@@ -327,7 +331,7 @@ TEST_CASE("ir lowerer inference expr-kind dispatch uses semantic Result method f
         Kind::Unknown);
   CHECK(inferenceError.empty());
 
-  std::unordered_map<std::string, const primec::Definition *> syntaxDefMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> syntaxDefMap;
   std::string syntaxInferenceError;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState syntaxState;
   installDispatchSetup(syntaxState, syntaxDefMap, syntaxInferenceError);
@@ -442,11 +446,17 @@ TEST_CASE("ir lowerer statements/calls step emits assign-or-expr fallback") {
           .allocTempLocal = [&]() { return allocTempCalls++; },
           .resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
           .findDefinitionByPath =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .resolveDestroyHelperForStruct =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .resolveMoveHelperForStruct =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
           .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
@@ -456,16 +466,16 @@ TEST_CASE("ir lowerer statements/calls step emits assign-or-expr fallback") {
           .resolveStructSlotLayout = {},
           .resolveMethodCallDefinition =
               [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
-                return static_cast<const primec::Definition *>(nullptr);
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
               },
           .resolveDefinitionCall =
               [](const primec::ir_lowerer::HirExprView &) {
-                return static_cast<const primec::Definition *>(nullptr);
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
               },
           .getReturnInfo = [](const std::string &,
                               primec::ir_lowerer::ReturnInfo &) { return false; },
           .emitInlineDefinitionCall = [](const primec::ir_lowerer::HirExprView &,
-                                         const primec::Definition &,
+                                         const primec::ir_lowerer::HirDefinitionView &,
                                          const primec::ir_lowerer::LocalMap &,
                                          bool) { return false; },
           .emitArrayIndexOutOfBounds = []() {},

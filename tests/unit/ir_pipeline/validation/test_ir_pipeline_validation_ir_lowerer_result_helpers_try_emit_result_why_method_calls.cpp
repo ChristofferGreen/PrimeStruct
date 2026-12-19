@@ -2,7 +2,7 @@
 #include "test_ir_pipeline_validation_helpers.h"
 
 namespace {
-const primec::Definition *noResolveDefinition(const primec::ir_lowerer::HirExprView &) {
+primec::ir_lowerer::HirDefinitionPtr noResolveDefinition(const primec::ir_lowerer::HirExprView &) {
   return nullptr;
 }
 } // namespace
@@ -29,7 +29,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
   primec::Definition i32WhyDef;
   i32WhyDef.fullPath = "/i32/why";
   i32WhyDef.parameters.resize(1);
-  std::unordered_map<std::string, const primec::Definition *> defMap{
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap{
       {"/i32/why", &i32WhyDef},
   };
 
@@ -85,7 +85,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
               return ValueKind::Unknown;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &callee,
+                const primec::ir_lowerer::HirDefinitionView &callee,
                 const primec::ir_lowerer::LocalMap &) {
               inlineCalled = true;
               CHECK(callee.fullPath == "/i32/why");
@@ -125,7 +125,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &) { return ValueKind::Unknown; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &) { return false; },
             [&](int32_t) { return false; },
             nullptr,
@@ -157,7 +157,7 @@ TEST_CASE("ir lowerer result helpers try emit Result.why method calls") {
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &) { return ValueKind::Unknown; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &) { return false; },
             [&](int32_t) { return false; },
             nullptr,
@@ -186,7 +186,7 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
 
   primec::Definition stdResultDef;
   stdResultDef.fullPath = "/std/result/Result";
-  std::unordered_map<std::string, const primec::Definition *> defMap{
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap{
       {"/std/result/Result", &stdResultDef},
   };
 
@@ -253,7 +253,7 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
               out.errorType = "FileError";
               return true;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               resolveDefinitionCalled = true;
               return nullptr;
             },
@@ -282,7 +282,7 @@ TEST_CASE("ir lowerer Result.why source queries prefer interned error ids") {
               return ValueKind::Unknown;
             },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &) { return false; },
             [&](int32_t) {
               fileErrorCalled = true;
@@ -341,7 +341,7 @@ TEST_CASE("ir lowerer Result.error source queries prefer interned error ids") {
 
   primec::Definition stdResultDef;
   stdResultDef.fullPath = "/std/result/Result";
-  std::unordered_map<std::string, const primec::Definition *> defMap{
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap{
       {"/std/result/Result", &stdResultDef},
   };
 
@@ -404,7 +404,7 @@ TEST_CASE("ir lowerer Result.error source queries prefer interned error ids") {
               out.errorType = "FileError";
               return true;
             },
-            [&](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
               resolveDefinitionCalled = true;
               return nullptr;
             },
@@ -466,7 +466,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
   primec::Definition i32WhyDef;
   i32WhyDef.fullPath = "/i32/why";
   i32WhyDef.parameters.resize(1);
-  std::unordered_map<std::string, const primec::Definition *> defMap{
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap{
       {"/i32/why", &i32WhyDef},
   };
 
@@ -522,7 +522,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               return ValueKind::Unknown;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &) {
               inlineCalled = true;
               return true;
@@ -539,7 +539,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
   primec::Definition fileErrorWhyDef;
   fileErrorWhyDef.fullPath = "/std/file/FileError/why";
   fileErrorWhyDef.parameters.resize(1);
-  std::unordered_map<std::string, const primec::Definition *> fileErrorDefMap{
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> fileErrorDefMap{
       {"/std/file/FileError/why", &fileErrorWhyDef},
   };
 
@@ -587,7 +587,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
               return ValueKind::Unknown;
             },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &callee,
+                const primec::ir_lowerer::HirDefinitionView &callee,
                 const primec::ir_lowerer::LocalMap &) {
               inlineCalled = true;
               CHECK(callee.fullPath == "/std/file/FileError/why");
@@ -634,7 +634,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &) { return ValueKind::Unknown; },
             [&](const primec::ir_lowerer::HirExprView &,
-                const primec::Definition &,
+                const primec::ir_lowerer::HirDefinitionView &,
                 const primec::ir_lowerer::LocalMap &) {
               inlineCalled = true;
               return true;
@@ -687,7 +687,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &) { return ValueKind::Unknown; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &) { return false; },
             [&](int32_t errorLocal) {
               emittedFileErrorLocal = errorLocal;
@@ -726,7 +726,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &) { return ValueKind::Unknown; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &) { return false; },
             [](int32_t) { return false; },
             nullptr,
@@ -758,7 +758,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &) { return ValueKind::Unknown; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &) { return false; },
             [](int32_t) { return false; },
             nullptr,
@@ -797,7 +797,7 @@ TEST_CASE("ir lowerer result helpers dispatch Result.why and FileError.why") {
             [](const std::string &, primec::ir_lowerer::StructSlotLayoutInfo &) { return false; },
             [](const std::string &) { return ValueKind::Unknown; },
             [](const primec::ir_lowerer::HirExprView &,
-               const primec::Definition &,
+               const primec::ir_lowerer::HirDefinitionView &,
                const primec::ir_lowerer::LocalMap &) { return false; },
             [](int32_t) { return false; },
             nullptr,
@@ -941,7 +941,7 @@ TEST_CASE("ir lowerer result helpers compose Result.why call ops") {
         return valueExpr;
       },
       [&](const primec::ir_lowerer::HirExprView &callExpr,
-          const primec::Definition &callee,
+          const primec::ir_lowerer::HirDefinitionView &callee,
           const primec::ir_lowerer::LocalMap &) {
         emitInlineCalled = true;
         CHECK(callExpr.kind() == primec::Expr::Kind::Call);

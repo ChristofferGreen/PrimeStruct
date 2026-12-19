@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerReturnEmitStage.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "bindings/IrLowererHirBindingFacts.h"
 #include "collections/IrLowererOwnedArrayField.h"
@@ -270,7 +271,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
       resolveMethodCallDefinition,
       resolveDefinitionCall};
   auto isBuiltinVectorElementHelperCall =
-      [&](const HirExprView &callExpr, const Definition &callee, const LocalMap &locals) {
+      [&](const HirExprView &callExpr, const HirDefinitionView &callee, const LocalMap &locals) {
         return ir_lowerer::isBuiltinVectorElementHelperCall(
             builtinVectorElementServices, callExpr, callee, locals);
       };
@@ -286,8 +287,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         isReturnCall(callExpr)) {
       return std::string{};
     }
-    const Definition *callee = callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
-                                                     : resolveDefinitionCall(callExpr);
+    HirDefinitionPtr callee = callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
+                                                    : resolveDefinitionCall(callExpr);
     if (callee == nullptr || ir_lowerer::isStructDefinition(*callee) ||
         isBuiltinVectorElementHelperCall(callExpr, *callee, locals)) {
       return std::string{};
@@ -311,7 +312,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     }
     std::string structPath = inferStructExprPath(callExpr, locals);
     if (!structPath.empty() && allowSum) {
-      const Definition *sumDef = sumHelpers.resolveSumDefinitionByPath(structPath);
+      HirDefinitionPtr sumDef = sumHelpers.resolveSumDefinitionByPath(structPath);
       if (sumDef == nullptr || !sumHelpers.sumPayloadsNeedDestroy(*sumDef)) {
         return std::string{};
       }
@@ -341,9 +342,9 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     }
     // A definition returning a builtin `map<K, V>` by value: the discarded map owns two buffers.
     if (stmtExpr.kind() == Expr::Kind::Call && !stmtExpr.isBinding && !stmtExpr.isFieldAccess) {
-      const Definition *mapCallee = stmtExpr.isMethodCall
-                                        ? resolveMethodCallDefinition(stmtExpr, locals)
-                                        : resolveDefinitionCall(stmtExpr);
+      HirDefinitionPtr mapCallee = stmtExpr.isMethodCall
+                                       ? resolveMethodCallDefinition(stmtExpr, locals)
+                                       : resolveDefinitionCall(stmtExpr);
       if (mapCallee != nullptr) {
         const std::string mapPath = ir_lowerer::definitionReturnsBuiltinMap(*mapCallee)
                                         ? inferStructExprPath(stmtExpr, locals)
@@ -384,7 +385,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         !ir_lowerer::isStructConstructorCallShape(stmtExpr)) {
       return std::string{};
     }
-    const Definition *callee = resolveDefinitionCall(stmtExpr);
+    HirDefinitionPtr callee = resolveDefinitionCall(stmtExpr);
     if (callee == nullptr || !ir_lowerer::isStructDefinition(*callee) ||
         sumHelpers.resolveSumDefinitionByPath(callee->fullPath) != nullptr ||
         !ir_lowerer::structNeedsDestroyHelpers(
@@ -428,7 +429,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         destPtrLocal,
         srcPtrLocal,
         innerElementPath,
-        [&](const std::string &path) -> const Definition * {
+        [&](const std::string &path) -> HirDefinitionPtr {
           auto copyIt = defMap.find(path + "/Copy");
           return copyIt == defMap.end() ? nullptr : copyIt->second;
         },
@@ -470,7 +471,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         destPtrLocal,
         srcPtrLocal,
         elementStructPath,
-        [&](const std::string &path) -> const Definition * {
+        [&](const std::string &path) -> HirDefinitionPtr {
           auto copyIt = defMap.find(path + "/Copy");
           return copyIt == defMap.end() ? nullptr : copyIt->second;
         },
@@ -538,8 +539,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding || callExpr.args().size() != 2) {
       return false;
     }
-    const Definition *callee = callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
-                                                     : resolveDefinitionCall(callExpr);
+    HirDefinitionPtr callee = callExpr.isMethodCall ? resolveMethodCallDefinition(callExpr, locals)
+                                                    : resolveDefinitionCall(callExpr);
     return callee != nullptr && isBuiltinVectorElementHelperCall(callExpr, *callee, locals);
   };
 
@@ -560,7 +561,7 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   const auto &isTemporaryStructCopySource = stateOut.isTemporaryStructCopySource;
 
   emitInlineDefinitionCall = [&](const HirExprView &callExpr,
-                                 const Definition &callee,
+                                 const HirDefinitionView &callee,
                                  const LocalMap &callerLocals,
                                  bool requireValue) -> bool {
     // The first inline call emitted owns the "give me the address" request of a consumer of a `Reference` result.

@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineParamHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutStruct.h"
 #include "calls/IrLowererReferenceCallAddress.h"
@@ -23,7 +24,7 @@ namespace primec::ir_lowerer {
 
 bool isBlockPlaceArgumentExpr(
     const HirExprView &expr,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const HirExprView &)> &isElementPlace) {
   return isSimpleCallName(expr, "block") && expr.args().empty() && !expr.bodyArguments().empty() &&
          !expr.bodyArguments().back().isBinding &&
@@ -31,8 +32,8 @@ bool isBlockPlaceArgumentExpr(
 }
 
 // Whether `callee` is declared `return<Reference<T>>`; `referentTypeOut` is the text of T.
-bool definitionReturnsReference(const Definition &callee, std::string &referentTypeOut) {
-  for (const Transform &transform : callee.transforms) {
+bool definitionReturnsReference(const HirDefinitionView &callee, std::string &referentTypeOut) {
+  for (const HirExprTransformView transform : callee.transforms) {
     if (transform.name != "return" || transform.templateArgs.size() != 1) {
       continue;
     }
@@ -59,7 +60,7 @@ bool callReturnsReference(const HirExprView &call,
   }
   // A builtin method has no definition: probe without leaking a resolution error.
   const std::string priorError = error;
-  const Definition *callee =
+  HirDefinitionPtr callee =
       call.isMethodCall ? resolveMethodCall(call) : resolveDefinitionCall(call);
   error = priorError;
   std::string referentType;
@@ -276,17 +277,17 @@ bool isReferenceReturningCallExpr(
       !resolveDefinitionCall) {
     return false;
   }
-  const Definition *callee = resolveDefinitionCall(arg);
+  HirDefinitionPtr callee = resolveDefinitionCall(arg);
   std::string referentType;
   return callee != nullptr && definitionReturnsReference(*callee, referentType);
 }
 
-bool resolveIdentityReferenceForwardParamIndex(const Definition &callee, size_t &indexOut) {
+bool resolveIdentityReferenceForwardParamIndex(const HirDefinitionView &callee, size_t &indexOut) {
   indexOut = 0;
   if (!callee.returnExpr.has_value() || !callee.statements.empty()) {
     return false;
   }
-  const Expr &returnExpr = *callee.returnExpr;
+  const HirExprView returnExpr = *callee.returnExpr;
   if (returnExpr.kind() != Expr::Kind::Name) {
     return false;
   }
@@ -318,7 +319,7 @@ bool peelMapReferenceReceiverExpr(
     if (current->isMethodCall || !resolveDefinitionCall) {
       break;
     }
-    const Definition *callee = resolveDefinitionCall(*current);
+    HirDefinitionPtr callee = resolveDefinitionCall(*current);
     size_t forwardedParamIndex = 0;
     if (callee == nullptr ||
         !resolveIdentityReferenceForwardParamIndex(*callee, forwardedParamIndex) ||

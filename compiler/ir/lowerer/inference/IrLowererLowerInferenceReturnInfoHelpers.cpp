@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
 #include "collections/IrLowererCollectionTypeNames.h"
@@ -28,7 +29,7 @@ bool returnInfoEquals(const ReturnInfo &left, const ReturnInfo &right) {
          left.resultErrorType == right.resultErrorType;
 }
 
-bool isSumDefinitionForReturnInfo(const Definition &definition) {
+bool isSumDefinitionForReturnInfo(const HirDefinitionView &definition) {
   for (const auto &transform : definition.transforms) {
     if (transform.name == "sum") {
       return true;
@@ -49,8 +50,7 @@ bool isSumDefinitionForReturnInfo(const Definition &definition) {
   return false;
 }
 
-bool assignTypeDefinitionReturnInfo(const Definition &definition,
-                                    ReturnInfo &infoOut) {
+bool assignTypeDefinitionReturnInfo(const HirDefinitionView &definition, ReturnInfo &infoOut) {
   if (!isSumDefinitionForReturnInfo(definition)) {
     return false;
   }
@@ -59,26 +59,31 @@ bool assignTypeDefinitionReturnInfo(const Definition &definition,
   return true;
 }
 
-void sortDefinitionsForDeterministicReturnSolve(std::vector<const Definition *> &definitions) {
-  std::stable_sort(definitions.begin(), definitions.end(), [](const Definition *left, const Definition *right) {
-    const int leftLine = left->sourceLine > 0 ? left->sourceLine : std::numeric_limits<int>::max();
-    const int rightLine = right->sourceLine > 0 ? right->sourceLine : std::numeric_limits<int>::max();
-    if (leftLine != rightLine) {
-      return leftLine < rightLine;
-    }
-    const int leftColumn = left->sourceColumn > 0 ? left->sourceColumn : std::numeric_limits<int>::max();
-    const int rightColumn = right->sourceColumn > 0 ? right->sourceColumn : std::numeric_limits<int>::max();
-    if (leftColumn != rightColumn) {
-      return leftColumn < rightColumn;
-    }
-    return left->fullPath < right->fullPath;
-  });
+void sortDefinitionsForDeterministicReturnSolve(std::vector<HirDefinitionPtr> &definitions) {
+  std::stable_sort(
+      definitions.begin(), definitions.end(), [](HirDefinitionPtr left, HirDefinitionPtr right) {
+        const int leftLine =
+            left->sourceLine > 0 ? left->sourceLine : std::numeric_limits<int>::max();
+        const int rightLine =
+            right->sourceLine > 0 ? right->sourceLine : std::numeric_limits<int>::max();
+        if (leftLine != rightLine) {
+          return leftLine < rightLine;
+        }
+        const int leftColumn =
+            left->sourceColumn > 0 ? left->sourceColumn : std::numeric_limits<int>::max();
+        const int rightColumn =
+            right->sourceColumn > 0 ? right->sourceColumn : std::numeric_limits<int>::max();
+        if (leftColumn != rightColumn) {
+          return leftColumn < rightColumn;
+        }
+        return left->fullPath < right->fullPath;
+      });
 }
 
-std::vector<const Definition *> collectReturnInfoComponentDefinitions(
+std::vector<HirDefinitionPtr> collectReturnInfoComponentDefinitions(
     const semantics::ReturnDependencyComponent &component,
-    const std::unordered_map<std::string, const Definition *> &defMap) {
-  std::vector<const Definition *> definitions;
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap) {
+  std::vector<HirDefinitionPtr> definitions;
   definitions.reserve(component.definitionPaths.size());
   for (const std::string &definitionPath : component.definitionPaths) {
     const auto defIt = defMap.find(definitionPath);
@@ -119,7 +124,7 @@ void clearReturnInfoResultValue(ReturnInfo &info) {
 }
 
 bool applySemanticResultValueTypeText(const LowerInferenceReturnInfoSetupInput &input,
-                                      const Definition &definition,
+                                      const HirDefinitionView &definition,
                                       const std::string &valueTypeText,
                                       ReturnInfo &infoOut) {
   const std::string trimmedValueType = trimTemplateTypeText(valueTypeText);
@@ -164,7 +169,7 @@ bool applySemanticResultValueTypeText(const LowerInferenceReturnInfoSetupInput &
 }
 
 bool buildSemanticProductReturnInfo(const LowerInferenceReturnInfoSetupInput &input,
-                                    const Definition &definition,
+                                    const HirDefinitionView &definition,
                                     ReturnInfo &infoOut,
                                     std::string &errorOut) {
   if (assignTypeDefinitionReturnInfo(definition, infoOut)) {
@@ -305,7 +310,7 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
     }
   }
 
-  std::vector<const Definition *> definitions;
+  std::vector<HirDefinitionPtr> definitions;
   definitions.reserve(callableSummaries.size());
 
   for (const auto *entry : callableSummaries) {
@@ -326,7 +331,7 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
   }
   sortDefinitionsForDeterministicReturnSolve(definitions);
 
-  for (const Definition *definition : definitions) {
+  for (HirDefinitionPtr definition : definitions) {
     ReturnInfo info;
     if (!buildSemanticProductReturnInfo(
             returnInfoSetupInput,
@@ -342,7 +347,7 @@ bool precomputeSemanticProductReturnInfoCache(const LowerInferenceGetReturnInfoS
 }
 
 bool runLowerInferenceReturnInfoSetupImpl(const LowerInferenceReturnInfoSetupInput &input,
-                                          const Definition &definition,
+                                          const HirDefinitionView &definition,
                                           ReturnInfo &infoInOut,
                                           bool deferUnknownReturnDependencyErrors,
                                           bool *sawUnresolvedDependencyOut,
@@ -595,20 +600,20 @@ bool precomputeOrderedReturnInfoCache(const LowerInferenceGetReturnInfoSetupInpu
   const std::vector<semantics::ReturnDependencyComponent> returnDependencyOrder =
       semantics::buildReturnDependencyOrder(*input.program);
   for (const semantics::ReturnDependencyComponent &component : returnDependencyOrder) {
-    std::vector<const Definition *> definitions =
+    std::vector<HirDefinitionPtr> definitions =
         collectReturnInfoComponentDefinitions(component, *input.defMap);
     if (definitions.empty()) {
       continue;
     }
 
-    for (const Definition *definition : definitions) {
+    for (HirDefinitionPtr definition : definitions) {
       returnInfoCache.try_emplace(definition->fullPath, ReturnInfo{});
     }
 
     bool changed = false;
     do {
       changed = false;
-      for (const Definition *definition : definitions) {
+      for (HirDefinitionPtr definition : definitions) {
         ReturnInfo nextInfo;
         bool sawUnresolvedDependency = false;
         std::string localError;
@@ -631,7 +636,7 @@ bool precomputeOrderedReturnInfoCache(const LowerInferenceGetReturnInfoSetupInpu
       }
     } while (changed);
 
-    for (const Definition *definition : definitions) {
+    for (HirDefinitionPtr definition : definitions) {
       ReturnInfo finalInfo;
       bool sawUnresolvedDependency = false;
       std::string localError;
@@ -660,7 +665,7 @@ bool precomputeOrderedReturnInfoCache(const LowerInferenceGetReturnInfoSetupInpu
 } // namespace
 
 bool runLowerInferenceReturnInfoSetup(const LowerInferenceReturnInfoSetupInput &input,
-                                      const Definition &definition,
+                                      const HirDefinitionView &definition,
                                       ReturnInfo &infoInOut,
                                       std::string &errorOut) {
   return runLowerInferenceReturnInfoSetupImpl(input, definition, infoInOut, false, nullptr, errorOut);

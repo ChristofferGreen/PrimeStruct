@@ -1,4 +1,5 @@
 #include "core/IrLowererRequirementContractHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <optional>
@@ -8,7 +9,7 @@ namespace primec::ir_lowerer {
 namespace {
 
 // Writes each check: the predicate, and on failure a message naming the definition and the predicate and exit code 3.
-bool emitContractChecks(const Definition &definition,
+bool emitContractChecks(const HirDefinitionView &definition,
                         std::string_view messagePrefix,
                         const std::vector<RequirementContractCheck> &checks,
                         IrFunction &function,
@@ -46,7 +47,7 @@ bool emitContractChecks(const Definition &definition,
 } // namespace
 
 bool emitRequirementContractChecks(
-    const Definition &definition,
+    const HirDefinitionView &definition,
     IrFunction &function,
     const std::function<bool(const HirExprView &)> &emitPredicateExpr,
     const InternRuntimeErrorStringFn &internString,
@@ -64,7 +65,7 @@ bool emitRequirementContractChecks(
                             error);
 }
 
-bool emitEnsureContractChecks(const Definition &definition,
+bool emitEnsureContractChecks(const HirDefinitionView &definition,
                               IrFunction &function,
                               const std::function<bool(const HirExprView &)> &emitPredicateExpr,
                               const InternRuntimeErrorStringFn &internString,
@@ -82,7 +83,7 @@ bool emitEnsureContractChecks(const Definition &definition,
                             error);
 }
 
-bool lowerEnsureContracts(const Definition &callee,
+bool lowerEnsureContracts(const HirDefinitionView &callee,
                           LocalMap &calleeLocals,
                           int32_t returnLocal,
                           LocalInfo::ValueKind returnKind,
@@ -91,7 +92,7 @@ bool lowerEnsureContracts(const Definition &callee,
                           const InternRuntimeErrorStringFn &internString,
                           std::string &error) {
   bool hasEnsure = false;
-  for (const Transform &transform : callee.transforms) {
+  for (const HirExprTransformView transform : callee.transforms) {
     hasEnsure = hasEnsure || transform.name == "ensure";
   }
   if (!hasEnsure) {
@@ -124,7 +125,7 @@ bool lowerEnsureContracts(const Definition &callee,
   return ok;
 }
 
-bool lowerRealCallEnsureContracts(const Definition &callee,
+bool lowerRealCallEnsureContracts(const HirDefinitionView &callee,
                                   LocalMap &calleeLocals,
                                   size_t bodyStart,
                                   int32_t resultLocal,
@@ -134,7 +135,7 @@ bool lowerRealCallEnsureContracts(const Definition &callee,
                                   const InternRuntimeErrorStringFn &internString,
                                   std::string &error) {
   bool hasEnsure = false;
-  for (const Transform &transform : callee.transforms) {
+  for (const HirExprTransformView transform : callee.transforms) {
     hasEnsure = hasEnsure || transform.name == "ensure";
   }
   if (!hasEnsure) {

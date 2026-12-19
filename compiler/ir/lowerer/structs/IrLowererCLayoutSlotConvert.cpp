@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutSlotConvert.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "operators/IrLowererOperatorConversionsAndCallsInternal.h"
@@ -149,14 +150,14 @@ std::optional<bool> tryEmitCLayoutValueIntoSlots(
     const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
     const std::function<int32_t()> &allocTempLocal,
     const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     std::string &error) {
   const std::shared_ptr<const CLayoutStructInfo> layout = cLayoutOfPath(structPath);
   if (layout == nullptr) {
     return std::nullopt;
   }
   CLayoutValue value;
-  const Definition *constructor =
+  HirDefinitionPtr constructor =
       arg.kind() == Expr::Kind::Call && arg.isBraceConstructor && !arg.isFieldAccess
           ? resolveDefinitionCall(arg)
           : nullptr;

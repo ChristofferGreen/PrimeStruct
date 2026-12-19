@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <string_view>
@@ -26,7 +27,7 @@ bool matchesGeneratedSpecializedCollectionType(std::string_view path,
 bool isCollectionVectorConstructorPath(std::string path);
 
 // True when `callee` is one of those constructor helpers.
-bool isCollectionVectorConstructorCallee(const Definition *callee);
+bool isCollectionVectorConstructorCallee(HirDefinitionPtr callee);
 
 // The struct type a binding declared as `declaredTypeName` has once its brace initializer constructs
 // `calleeFullPath`: the callee's own path when the declared name is that path's last segment written without a
@@ -38,7 +39,7 @@ std::string structTypeNameAfterInitializer(const std::string &declaredTypeName,
 // and the two name resolvers of the statement lowerer.
 struct StructInitializerServices {
   const std::unordered_set<std::string> &structNames;
-  const std::unordered_map<std::string, const Definition *> &defMap;
+  const std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   ResolveStructTypeNameFn resolveStructTypeName;
   ExprStringFn resolveExprPath;
 };
@@ -54,7 +55,7 @@ bool resolveStructInitializerSurface(const HirExprView &stmt,
                                      const HirExprView &init,
                                      std::string initStruct,
                                      const StructInitializerServices &services,
-                                     const Definition *&initCallee,
+                                     HirDefinitionPtr &initCallee,
                                      LocalInfo &info,
                                      std::string &error);
 
@@ -63,7 +64,7 @@ bool resolveStructInitializerSurface(const HirExprView &stmt,
 // runs when it ends. Does nothing outside a scope or for a type that needs no destroy.
 void registerOwnedStructLocal(
     LowerSetupStageState &setupStage,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const std::function<int32_t()> &allocTempLocal,
     LocalInfo &ownedInfo);

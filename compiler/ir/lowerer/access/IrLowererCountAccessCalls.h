@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -24,7 +25,7 @@ struct CountAccessServices {
   std::function<LocalInfo::ValueKind(const std::string &)> valueKindFromTypeName;
   std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       resolveStringTableTarget;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
   ExprLocalsPredicateFn isArrayCountCall;
   ExprLocalsPredicateFn isVectorCapacityCall;

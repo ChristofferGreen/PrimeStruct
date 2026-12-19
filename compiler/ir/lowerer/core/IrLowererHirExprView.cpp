@@ -308,6 +308,24 @@ size_t HirExprTransforms::size() const noexcept {
   return list_ != nullptr ? list_->size() : owner_->transformCount();
 }
 
+std::vector<Expr> HirExprViewRange::toVector() const {
+  std::vector<Expr> out;
+  out.reserve(size());
+  for (const HirExprView expr : *this) {
+    out.push_back(expr.toExpr());
+  }
+  return out;
+}
+
+bool HirExprTransforms::anyNamed(const std::string &name) const {
+  for (const HirExprTransformView transform : *this) {
+    if (transform.name == name) {
+      return true;
+    }
+  }
+  return false;
+}
+
 std::vector<Transform> HirExprTransforms::toVector() const {
   std::vector<Transform> out;
   out.reserve(size());

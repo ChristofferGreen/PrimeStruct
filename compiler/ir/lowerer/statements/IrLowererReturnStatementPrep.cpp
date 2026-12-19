@@ -1,4 +1,5 @@
 #include "statements/IrLowererReturnStatementPrep.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
@@ -82,7 +83,7 @@ bool rewriteReturnedVectorPlace(const HirExprView &stmt,
           recordPtrLocal,
           sourceRecordLocal,
           elementStructPath,
-          [&](const std::string &path) -> const Definition * {
+          [&](const std::string &path) -> HirDefinitionPtr {
             auto copyIt = services.defMap.find(path + "/Copy");
             return copyIt == services.defMap.end() ? nullptr : copyIt->second;
           },
@@ -113,7 +114,7 @@ bool rewriteReturnedVectorPlace(const HirExprView &stmt,
 SumReturnResult
 tryEmitResultSumReturn(const HirExprView &returnValueExpr,
                        const LocalMap &locals,
-                       const Definition *returnSumDef,
+                       HirDefinitionPtr returnSumDef,
                        bool returnsStdlibResultSum,
                        const std::function<bool(const HirExprView &)> &returnValueIsPackedResult,
                        const std::function<bool(int32_t, int32_t)> &emitReturnSumStorage,
@@ -278,7 +279,7 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
             ptrLocal,
             srcPtrLocal,
             aggregateStructPath,
-            [&](const std::string &path) -> const Definition * {
+            [&](const std::string &path) -> HirDefinitionPtr {
               auto copyIt = services.defMap.find(path + "/Copy");
               return copyIt == services.defMap.end() ? nullptr : copyIt->second;
             },
@@ -298,7 +299,7 @@ bool stabilizeAggregateReturn(const LocalMap &localsIn,
   returnInfo.valueKind = LocalInfo::ValueKind::Int64;
   returnInfo.structTypeName = aggregateStructPath;
   returnInfo.index = ptrLocal;
-  if (const Definition *returnSumDef = sumHelpers.resolveSumDefinitionByPath(aggregateStructPath);
+  if (HirDefinitionPtr returnSumDef = sumHelpers.resolveSumDefinitionByPath(aggregateStructPath);
       returnSumDef != nullptr && sumHelpers.isStdlibResultSumDefinition(*returnSumDef)) {
     sumHelpers.applyStdlibResultSumInfoToLocal(*returnSumDef, returnInfo);
   }

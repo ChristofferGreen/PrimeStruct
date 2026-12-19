@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "structs/IrLowererCLayoutSlotConvert.h"
 
@@ -34,7 +35,7 @@ std::string_view aliasTarget(std::string_view name) {
   return name;
 }
 
-bool hasLayoutTransform(const Definition &definition) {
+bool hasLayoutTransform(const HirDefinitionView &definition) {
   for (const auto &transform : definition.transforms) {
     if (transform.name == "layout") {
       return true;
@@ -626,7 +627,7 @@ static CLayoutBuildServices buildServicesOf(const StatementServices &s) {
 // its offset and width; a field that is a nested struct is built by its own brace constructor, at its offset.
 static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
                                     const HirExprView &init,
-                                    const Definition &callee,
+                                    const HirDefinitionView &callee,
                                     const std::string &prefix,
                                     const LocalInfo &local,
                                     LocalMap &localsIn) {
@@ -658,7 +659,7 @@ static bool storeCLayoutConstructor(const CLayoutBuildServices &s,
     }
     if (field->isStruct) {
       const HirExprView inner = *orderedArgs[i];
-      const Definition *innerCallee =
+      HirDefinitionPtr innerCallee =
           inner.kind() == Expr::Kind::Call && inner.isBraceConstructor && !inner.isFieldAccess
               ? s.resolveDefinitionCall(inner)
               : nullptr;
@@ -729,7 +730,7 @@ bool emitCLayoutValueAddress(const CLayoutBuildServices &s,
   if (isCLayoutCallExpr(arg, structPath, locals, s.inferStructExprPath)) {
     return s.emitExpr(arg, locals);
   }
-  const Definition *callee =
+  HirDefinitionPtr callee =
       arg.kind() == Expr::Kind::Call && arg.isBraceConstructor && !arg.isFieldAccess
           ? s.resolveDefinitionCall(arg)
           : nullptr;
@@ -765,7 +766,7 @@ bool bindCLayoutParameterFromConstructor(const CLayoutBuildServices &s,
   if (paramInfo.kind == LocalInfo::Kind::Reference) {
     return true;
   }
-  const Definition *callee =
+  HirDefinitionPtr callee =
       init.kind() == Expr::Kind::Call && init.isBraceConstructor && !init.isFieldAccess
           ? s.resolveDefinitionCall(init)
           : nullptr;
@@ -809,7 +810,7 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
     emitCLayoutCopy(instructions, copy, 0, source);
     instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(copy.index)});
   } else if (value.kind() == Expr::Kind::Call && value.isBraceConstructor && !value.isFieldAccess) {
-    const Definition *callee = s.resolveDefinitionCall(value);
+    HirDefinitionPtr callee = s.resolveDefinitionCall(value);
     if (callee == nullptr || callee->fullPath != structPath) {
       s.error = "a layout(c) struct in C layout is returned as a " + structPath +
                 "{...}, a copy or a call result";
@@ -884,7 +885,7 @@ std::optional<bool> tryLowerCLayoutStructBinding(const StatementServices &s,
   if (layout == nullptr) {
     return std::nullopt;
   }
-  const Definition *callee =
+  HirDefinitionPtr callee =
       init.kind() == Expr::Kind::Call ? s.resolveDefinitionCall(init) : nullptr;
   const bool isBuild = init.isBraceConstructor && !init.isFieldAccess && callee != nullptr &&
                        callee->fullPath == info.structTypeName;

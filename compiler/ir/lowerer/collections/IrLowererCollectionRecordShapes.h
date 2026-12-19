@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <string>
@@ -21,12 +22,12 @@ std::string callLeafNameWithoutSuffix(const HirExprView &expr);
 // `array<T>`, or a struct of the canonical collections (`/std/collections/...`), each as written or behind a
 // `Reference` or a `Pointer`. A helper under the collections root that takes or returns one is expanded inline; a helper
 // of that root with scalar parameters and result may be a function of a library.
-bool takesOrReturnsCollectionRecord(const Definition &def,
+bool takesOrReturnsCollectionRecord(const HirDefinitionView &def,
                                     const std::unordered_set<std::string> &structNames);
 
 // The field a stdlib `Vector` accessor reads: `fieldCount` for its `field_count` and `fieldCapacity` for its
 // `field_capacity` (each of a generated instance as well), empty for any other definition. A call of such an
 // accessor lowers to one load of that field of the receiver.
-std::string_view vectorFieldAccessorField(const Definition &callee);
+std::string_view vectorFieldAccessorField(const HirDefinitionView &callee);
 
 } // namespace primec::ir_lowerer

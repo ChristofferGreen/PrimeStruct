@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 #include <string_view>
@@ -14,7 +15,7 @@ namespace primec::ir_lowerer {
 
 bool findEntryDefinition(const Program &program,
                          const std::string &entryPath,
-                         const Definition *&entryDefOut,
+                         HirDefinitionPtr &entryDefOut,
                          std::string &error);
 
 bool validateNoSoftwareNumericTypesForBackendSurface(std::string_view backendSurfaceName,
@@ -59,7 +60,7 @@ bool validateProgramEffectsForBackendSurface(const std::string &entryPath,
                                              std::string_view backendSurfaceName,
                                              std::string &error);
 
-bool resolveEntryMetadataMasks(const Definition &entryDef,
+bool resolveEntryMetadataMasks(const HirDefinitionView &entryDef,
                                const std::string &entryPath,
                                const std::vector<std::string> &defaultEffects,
                                const std::vector<std::string> &entryDefaultEffects,

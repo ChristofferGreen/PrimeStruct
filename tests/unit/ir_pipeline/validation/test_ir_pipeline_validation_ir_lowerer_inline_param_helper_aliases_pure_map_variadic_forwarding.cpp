@@ -843,7 +843,7 @@ TEST_CASE("ir lowerer struct type helpers resolve definition namespace prefixes 
   primec::Definition namespacedDef;
   namespacedDef.fullPath = "/pkg/Foo";
   namespacedDef.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Foo", &namespacedDef},
       {"/pkg/Null", nullptr},
   };

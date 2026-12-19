@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 
@@ -13,7 +14,7 @@ namespace primec::ir_lowerer {
 // What the lowering of a method call that resolves to a definition needs, on top of the direct call services.
 struct MethodDefinitionCallServices {
   const DirectDefinitionCallServices &direct;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
   // Whether `candidate` reads an element of a fresh builtin vector that lives to the end of the statement.
   std::function<bool(const HirExprView &, const LocalMap &)> readsStatementVectorTemporary;

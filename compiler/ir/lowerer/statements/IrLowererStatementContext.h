@@ -1,6 +1,7 @@
 #pragma once
 
 #include "statements/IrLowererStatementServices.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
@@ -20,7 +21,7 @@ bool initializerMakesFreshSoa(const StatementServices &s,
                               const LocalMap &localsIn);
 
 // The definition whose result a `return` statement here returns: the inlined callee, or the function being lowered.
-const Definition *declaredReturnDefinition(const StatementServices &s);
+HirDefinitionPtr declaredReturnDefinition(const StatementServices &s);
 
 // Whether the function being lowered is a real call that returns its result in a block of its caller.
 bool returnsStructInRealCallBlock(const StatementServices &s);
@@ -31,6 +32,6 @@ std::string declaredStructReturnPath(const StatementServices &s);
 
 // The sum definition the declared result names, from the `return` transform or the semantic product; null when the
 // result is no sum.
-const Definition *declaredSumReturnDefinition(const StatementServices &s);
+HirDefinitionPtr declaredSumReturnDefinition(const StatementServices &s);
 
 } // namespace primec::ir_lowerer

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <optional>
@@ -66,7 +67,7 @@ struct StatementServices {
   SumHelpersContext &sumHelpers;
   const CallResolutionAdapters &callResolutionAdapters;
 
-  const std::unordered_map<std::string, const Definition *> &defMap;
+  const std::unordered_map<std::string, HirDefinitionPtr> &defMap;
   const std::unordered_set<std::string> &structNames;
   IrFunction &function;
   bool &sawReturn;
@@ -95,7 +96,7 @@ struct StatementServices {
   const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo;
   const ExprLocalsValueKindFn &inferExprKind;
   const ExprLocalsValueKindFn &inferArrayElementKind;
-  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinition;
   const ExprStringFn &resolveExprPath;
   const ExprLocalsPredicateFn &isEntryArgsName;

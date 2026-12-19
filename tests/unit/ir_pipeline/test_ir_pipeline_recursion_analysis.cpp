@@ -410,7 +410,7 @@ bool ownedParameterShapeEligible(const std::string &structPath,
   primec::Transform structTransform;
   structTransform.name = sum ? "sum" : "struct";
   structDef.transforms.push_back(structTransform);
-  const std::unordered_map<std::string, const primec::Definition *> byPath = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> byPath = {
       {registerDef.fullPath, &registerDef},
       {structDef.fullPath, &structDef},
   };
@@ -433,7 +433,7 @@ libraryParameterBlocker(const std::string &structPath, const std::string &mode, 
   primec::Transform structTransform;
   structTransform.name = sum ? "sum" : "struct";
   structDef.transforms.push_back(structTransform);
-  const std::unordered_map<std::string, const primec::Definition *> byPath = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> byPath = {
       {registerDef.fullPath, &registerDef},
       {structDef.fullPath, &structDef},
   };
@@ -469,7 +469,7 @@ std::string libraryResultBlocker(const std::string &resultType, const std::strin
   primec::Transform typeTransform;
   typeTransform.name = kind;
   typeDef.transforms.push_back(typeTransform);
-  const std::unordered_map<std::string, const primec::Definition *> byPath = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> byPath = {
       {makeFn.fullPath, &makeFn},
       {typeDef.fullPath, &typeDef},
   };
@@ -526,7 +526,7 @@ bool vectorParameterShapeEligible(const std::string &mode, bool referenced) {
   }
   fill.parameters.push_back(param);
   addReturnTransform(fill, "void");
-  const std::unordered_map<std::string, const primec::Definition *> byPath = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> byPath = {
       {fill.fullPath, &fill}};
   const std::unordered_set<std::string> structNames;
   return primec::ir_lowerer::isRealCallShapeEligible(
@@ -558,7 +558,7 @@ bool stringParameterShapeEligible(const std::function<primec::Expr(const primec:
   nameExpr.setKind(primec::Expr::Kind::Name);
   nameExpr.setName("text");
   describe.statements.push_back(makeBody(nameExpr));
-  const std::unordered_map<std::string, const primec::Definition *> byPath = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> byPath = {
       {describe.fullPath, &describe}};
   const std::unordered_set<std::string> structNames;
   return primec::ir_lowerer::isRealCallShapeEligible(

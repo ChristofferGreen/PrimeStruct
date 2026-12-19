@@ -1,4 +1,5 @@
 #include "structs/IrLowererCLayoutStruct.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirFacts.h"
 #include "core/IrLowererHirBindingTypes.h"
@@ -435,7 +436,7 @@ bool resolveAggregatePointerLikeCallExpr(
     return true;
   }
 
-  const Definition *callee = resolveDefinitionCall(expr);
+  HirDefinitionPtr callee = resolveDefinitionCall(expr);
   if (callee == nullptr) {
     return true;
   }
@@ -481,7 +482,7 @@ bool resolveReferenceReturnCallExpr(
     return true;
   }
 
-  const Definition *callee = resolveDefinitionCall(expr);
+  HirDefinitionPtr callee = resolveDefinitionCall(expr);
   if (callee == nullptr) {
     return true;
   }
@@ -1134,7 +1135,7 @@ bool emitConversionsAndCallsMemoryAndPointerExpr(const HirExprView &expr,
       if (builtin == "dereference" && !aggregatePointerLike &&
           pointerExpr.kind() == Expr::Kind::Call && !pointerExpr.isMethodCall &&
           resolveDefinitionCall != nullptr) {
-        const Definition *pointerCallee = resolveDefinitionCall(pointerExpr);
+        HirDefinitionPtr pointerCallee = resolveDefinitionCall(pointerExpr);
         std::string referentType;
         referenceReturn =
             pointerCallee != nullptr && definitionReturnsReference(*pointerCallee, referentType);

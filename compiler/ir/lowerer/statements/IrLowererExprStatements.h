@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -30,7 +31,7 @@ struct ExprStatementServices {
   const ActionFn &pushFileScope;
   const ActionFn &popFileScope;
   const LowerReturnEmitFileScopeCleanupFn &emitFileScopeCleanup;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
   std::function<std::string(const HirExprView &)> resolveExprPath;
   std::function<bool(const std::string &, ReturnInfo &)> getReturnInfo;

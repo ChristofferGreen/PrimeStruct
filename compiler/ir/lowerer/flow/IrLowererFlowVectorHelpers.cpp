@@ -1,4 +1,5 @@
 #include "flow/IrLowererFlowHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 namespace primec::ir_lowerer {
@@ -9,10 +10,11 @@ bool emitVectorDestroySlot(
     int32_t indexLocal,
     LocalInfo::ValueKind indexKind,
     const std::string &structPath,
-    const Definition *destroyHelper,
+    HirDefinitionPtr destroyHelper,
     const LocalMap &localsIn,
     const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::string &error) {
   if (destroyHelper == nullptr) {
@@ -41,19 +43,19 @@ bool emitVectorDestroySlot(
       slotPtrLocal, structPath, destroyHelper, localsIn, emitInlineDefinitionCall, error);
 }
 
-bool emitVectorMoveSlot(
-    std::vector<IrInstruction> &instructions,
-    int32_t dataPtrLocal,
-    int32_t destIndexLocal,
-    int32_t srcIndexLocal,
-    LocalInfo::ValueKind indexKind,
-    const std::string &structPath,
-    const Definition *moveHelper,
-    const LocalMap &localsIn,
-    const std::function<int32_t()> &allocTempLocal,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
-        &emitInlineDefinitionCall,
-    std::string &error) {
+bool emitVectorMoveSlot(std::vector<IrInstruction> &instructions,
+                        int32_t dataPtrLocal,
+                        int32_t destIndexLocal,
+                        int32_t srcIndexLocal,
+                        LocalInfo::ValueKind indexKind,
+                        const std::string &structPath,
+                        HirDefinitionPtr moveHelper,
+                        const LocalMap &localsIn,
+                        const std::function<int32_t()> &allocTempLocal,
+                        const std::function<bool(
+                            const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
+                            &emitInlineDefinitionCall,
+                        std::string &error) {
   if (indexKind != LocalInfo::ValueKind::Int32 &&
       indexKind != LocalInfo::ValueKind::Int64 &&
       (indexKind != LocalInfo::ValueKind::UInt64 && indexKind != LocalInfo::ValueKind::UInt8)) {

@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererLowerInferenceBaseKindHelpers*.cpp units (split out of
 // IrLowererLowerInferenceBaseKindHelpers.cpp without changes, ticket).
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererLowerInferenceBaseKindHelpers.h"
 #include "core/IrLowererHelpers.h"
@@ -378,9 +379,9 @@ inline bool resolveBaseSetupResultExprInfo(const HirExprView &expr,
                                            const ExprLocalsValueKindFn *fallbackInferExprKind,
                                            ResultExprInfo &out) {
   const ResolveMethodCallWithLocalsFn noopResolveMethodCall =
-      [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
+      [](const HirExprView &, const LocalMap &) -> HirDefinitionPtr { return nullptr; };
   const ResolveCallDefinitionFn noopResolveDefinitionCall =
-      [](const HirExprView &) -> const Definition * { return nullptr; };
+      [](const HirExprView &) -> HirDefinitionPtr { return nullptr; };
   const LookupReturnInfoFn noopLookupReturnInfo = [](const std::string &, ReturnInfo &) { return false; };
   const ResolveMethodCallWithLocalsFn &resolveMethodCallFn =
       (resolveMethodCall != nullptr && *resolveMethodCall) ? *resolveMethodCall : noopResolveMethodCall;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <functional>
 #include <string>
@@ -28,7 +29,7 @@ struct HoistedReturnedArray {
 // What the hoist needs from the lowering; built once and shared by every expression.
 struct ReturnedArrayHoistInput {
   LowerSetupStageState &setupStage;
-  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall;
+  const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall;
   const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo;
   const std::function<std::string(const HirExprView &, const LocalMap &)> &inferStructExprPath;
   Int32ProviderFn allocTempLocal;
@@ -40,7 +41,7 @@ struct ReturnedArrayHoistResult {
   LocalMap locals;
   std::vector<HoistedReturnedArray> hoisted;
   // The call returns an array: its result may be one of the hoisted buffers.
-  const Definition *arrayCallee = nullptr;
+  HirDefinitionPtr arrayCallee = nullptr;
   // Lowering a hoisted argument failed (the lowering error is set).
   bool failed = false;
 };

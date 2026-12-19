@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "pipeline/IrLowererLowerSetupStage.h"
 #include "collections/IrLowererCollectionTypeNames.h"
 
@@ -247,7 +248,7 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
         if (reachable.count(path) == 0) {
           continue;
         }
-        const Definition &definition = *stateOut.defMap.at(path);
+        const HirDefinitionView &definition = *stateOut.defMap.at(path);
         if (!stateOut.realCallAllowStructs) {
           errorOut = "linking a library needs a target with the address ABI (the vm, optexe, "
                      "optcpp, cpp, exe, wasm and arm64 "
@@ -371,12 +372,12 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
 }
 
 bool registerRealCallOwnedParameters(
-    const Definition &def,
+    const HirDefinitionView &def,
     LocalMap &bodyLocals,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveStructSlotLayout,
     const ResolveStructTypeNameFn &resolveStructTypeName,
-    const std::function<const Definition *(const std::string &)> &findOwnedSumDefinition,
+    const std::function<HirDefinitionPtr(const std::string &)> &findOwnedSumDefinition,
     const std::function<int32_t()> &allocTempLocal,
     std::vector<IrInstruction> &instructions,
     std::vector<LowerSetupStageState::DropEntry> &dropEntries,
@@ -386,7 +387,7 @@ bool registerRealCallOwnedParameters(
     errorOut = "internal error: no scope for the parameters of real-call target " + def.fullPath;
     return false;
   }
-  for (const Expr &param : def.parameters) {
+  for (const HirExprView param : def.parameters) {
     // A builtin `vector<T>` parameter (a spawned call's): the record's address arrives in one slot. The body needs
     // the element layout to step through it, and owns the vector (destroys its elements and frees the buffer) when
     // the parameter is `copy` or `move`.
@@ -401,7 +402,7 @@ bool registerRealCallOwnedParameters(
       LocalInfo &vectorInfo = vectorIt->second;
       std::string elementStructPath;
       bool elementKnown = false;
-      for (const Transform &transform : param.transforms()) {
+      for (const HirExprTransformView transform : param.transforms()) {
         if (transform.templateArgs.size() != 1) {
           continue;
         }
@@ -468,7 +469,7 @@ bool registerRealCallOwnedParameters(
     // An owned sum (a spawned call's): the body owns its active payload and destroys it, unless it is moved on.
     if (ownedIt != bodyLocals.end() && ownedIt->second.kind == LocalInfo::Kind::Value &&
         !ownedIt->second.structTypeName.empty() && findOwnedSumDefinition) {
-      if (const Definition *sumDef = findOwnedSumDefinition(ownedIt->second.structTypeName);
+      if (HirDefinitionPtr sumDef = findOwnedSumDefinition(ownedIt->second.structTypeName);
           sumDef != nullptr) {
         LocalInfo &sumInfo = ownedIt->second;
         sumInfo.dropFlagLocal = allocTempLocal();

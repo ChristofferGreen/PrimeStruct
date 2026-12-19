@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementDispatch.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererMadeStructNames.h"
 
@@ -142,7 +143,7 @@ bool emitStatementWithTemporaries(const StatementServices &s,
            static_cast<uint64_t>(s.activeInlineContext->ownedResultFlagLocal)});
     } else if (returned.kind() == Expr::Kind::Call && !returned.isBinding &&
                !returned.isMethodCall) {
-      const Definition *returnedCallee = s.resolveDefinitionCall(returned);
+      HirDefinitionPtr returnedCallee = s.resolveDefinitionCall(returned);
       s.activeInlineContext->forwardDefPath =
           returnedCallee != nullptr ? returnedCallee->fullPath : std::string{};
     }

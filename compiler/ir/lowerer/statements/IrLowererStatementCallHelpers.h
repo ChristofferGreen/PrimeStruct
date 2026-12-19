@@ -1,6 +1,7 @@
 #pragma once
 
 #include "flow/IrLowererSharedReturnExits.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <cstdint>
@@ -56,11 +57,12 @@ DispatchStatementEmitResult tryEmitDispatchStatement(
     const HirExprView &stmt,
     const LocalMap &localsIn,
     const ExprStringFn &resolveExprPath,
-    const std::function<const Definition *(const std::string &)> &findDefinitionByPath,
+    const std::function<HirDefinitionPtr(const std::string &)> &findDefinitionByPath,
     const ExprLocalsValueKindFn &inferExprKind,
     const ExprLocalsPredicateFn &emitExpr,
     const Int32ProviderFn &allocTempLocal,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error);
@@ -71,11 +73,12 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     const ActionFn &emitArrayIndexOutOfBounds,
     std::vector<IrInstruction> &instructions,
@@ -87,11 +90,12 @@ DirectCallStatementEmitResult tryEmitDirectCallStatement(
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
     const ExprLocalsPredicateFn &emitExpr,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &, bool)>
+    const std::function<
+        bool(const HirExprView &, const HirDefinitionView &, const LocalMap &, bool)>
         &emitInlineDefinitionCall,
     std::vector<IrInstruction> &instructions,
     std::string &error);
@@ -101,7 +105,7 @@ emitAssignOrExprStatementWithPop(const HirExprView &stmt,
                                  const ExprLocalsPredicateFn &emitExpr,
                                  std::vector<IrInstruction> &instructions);
 bool buildCallableDefinitionCallContext(
-    const Definition &def,
+    const HirDefinitionView &def,
     const std::unordered_set<std::string> &structNames,
     int32_t &nextLocal,
     LocalMap &definitionLocals,
@@ -111,7 +115,7 @@ bool buildCallableDefinitionCallContext(
         &inferParameterLocalInfo,
     std::string &error);
 EntryCallableExecutionResult
-emitEntryCallableExecutionWithCleanup(const Definition &entryDef,
+emitEntryCallableExecutionWithCleanup(const HirDefinitionView &entryDef,
                                       bool definitionReturnsVoid,
                                       bool &sawReturn,
                                       std::optional<OnErrorHandler> &currentOnError,

@@ -1,4 +1,5 @@
 #include "statements/IrLowererStatementCalls.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include "pipeline/IrLowererLowerStatementsCallsStep.h"
@@ -29,14 +30,14 @@ bool lowerCallStatement(const StatementServices &s,
           .allocTempLocal = [&]() { return s.allocTempLocal(); },
           .resolveExprPath =
               [&](const HirExprView &valueExpr) { return s.resolveExprPath(valueExpr); },
-          .findDefinitionByPath = [&](const std::string &path) -> const Definition * {
+          .findDefinitionByPath = [&](const std::string &path) -> HirDefinitionPtr {
             auto it = s.defMap.find(path);
             return it == s.defMap.end() ? nullptr : it->second;
           },
-          .resolveDestroyHelperForStruct = [](const std::string &) -> const Definition * {
+          .resolveDestroyHelperForStruct = [](const std::string &) -> HirDefinitionPtr {
             return nullptr;
           },
-          .resolveMoveHelperForStruct = [](const std::string &) -> const Definition * {
+          .resolveMoveHelperForStruct = [](const std::string &) -> HirDefinitionPtr {
             return nullptr;
           },
           .isArrayCountCall =
@@ -67,7 +68,7 @@ bool lowerCallStatement(const StatementServices &s,
               },
           .emitInlineDefinitionCall =
               [&](const HirExprView &callExpr,
-                  const Definition &callee,
+                  const HirDefinitionView &callee,
                   const LocalMap &callLocals,
                   bool expectValue) {
                 return s.emitInlineDefinitionCall(callExpr, callee, callLocals, expectValue);
@@ -89,7 +90,7 @@ bool lowerCallStatement(const StatementServices &s,
                     destPtrLocal,
                     srcPtrLocal,
                     structPath,
-                    [&](const std::string &path) -> const Definition * {
+                    [&](const std::string &path) -> HirDefinitionPtr {
                       auto copyIt = s.defMap.find(path + "/Copy");
                       return copyIt == s.defMap.end() ? nullptr : copyIt->second;
                     },

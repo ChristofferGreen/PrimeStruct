@@ -418,7 +418,7 @@ main() {
   CHECK(before.exprs > 0);
   CHECK(std::any_of(output.program.definitions.begin(),
                     output.program.definitions.end(),
-                    [](const primec::Definition &definition) {
+                    [](const primec::ir_lowerer::HirDefinitionView &definition) {
                       return !definition.parameters.empty() || !definition.statements.empty() ||
                              definition.returnExpr.has_value();
                     }));
@@ -588,8 +588,7 @@ TEST_CASE("compile pipeline semantic handoff gate reaches lowering and rejects s
   CHECK(std::find(program.imports.begin(), program.imports.end(), "/std/math/*") !=
         program.imports.end());
   const auto *mainDefinition = findSemanticEntry(
-      program.definitions,
-      [](const primec::Definition &definition) {
+      program.definitions, [](const primec::ir_lowerer::HirDefinitionView &definition) {
         return definition.fullPath == "/main";
       });
   REQUIRE(mainDefinition != nullptr);
@@ -984,8 +983,7 @@ main() {
   const auto semanticProductTargets =
       primec::ir_lowerer::buildSemanticProductTargetAdapter(&semanticProgram);
   const auto *mainDefinition = findSemanticEntry(
-      program.definitions,
-      [](const primec::Definition &definition) {
+      program.definitions, [](const primec::ir_lowerer::HirDefinitionView &definition) {
         return definition.fullPath == "/main";
       });
   REQUIRE(mainDefinition != nullptr);

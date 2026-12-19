@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -37,7 +38,7 @@ struct ResultFileCallServices {
   std::function<bool(const HirExprView &, const LocalMap &, int32_t &, size_t &)>
       resolveStringTableTarget;
   ExprLocalsPredicateFn isEntryArgsName;
-  std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       resolveMethodCallDefinition;
 };
 

@@ -36,7 +36,7 @@ TEST_CASE("ir lowerer struct return helpers reject canonical fallback from alias
   returnEntry.templateArgs = {"Entry"};
   canonicalAt.transforms.push_back(returnEntry);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {aliasAt.fullPath, &aliasAt},
       {canonicalAt.fullPath, &canonicalAt},
   };
@@ -98,7 +98,7 @@ TEST_CASE("ir lowerer struct return helpers keep empty result when alias candida
   returnInt.templateArgs = {"i32"};
   canonicalAt.transforms.push_back(returnInt);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {aliasAt.fullPath, &aliasAt},
       {canonicalAt.fullPath, &canonicalAt},
   };
@@ -161,7 +161,7 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector access call 
   canonicalAtUnsafe.namespacePrefix = "/std/collections/vector";
   canonicalAtUnsafe.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalAt.fullPath, &canonicalAt},
       {canonicalAtUnsafe.fullPath, &canonicalAtUnsafe},
   };
@@ -240,7 +240,7 @@ TEST_CASE("ir lowerer struct return helpers keep vector method alias precedence"
   returnCanonicalMarker.templateArgs = {"CanonicalMarker"};
   canonicalAt.transforms.push_back(returnCanonicalMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {aliasAt.fullPath, &aliasAt},
       {canonicalAt.fullPath, &canonicalAt},
   };
@@ -306,7 +306,7 @@ TEST_CASE("ir lowerer struct return helpers reject canonical vector method forwa
   canonicalAtUnsafe.namespacePrefix = "/std/collections/vector";
   canonicalAtUnsafe.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalAt.fullPath, &canonicalAt},
       {canonicalAtUnsafe.fullPath, &canonicalAtUnsafe},
   };
@@ -375,7 +375,7 @@ TEST_CASE("ir lowerer struct return helpers keep bare map access canonical forwa
   returnMarker.templateArgs = {"Marker"};
   canonicalAt.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalAt.fullPath, &canonicalAt},
   };
   std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
@@ -436,7 +436,7 @@ TEST_CASE("ir lowerer struct return helpers keep canonical slash-path map access
   returnMarker.templateArgs = {"Marker"};
   canonicalAt.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalAt.fullPath, &canonicalAt},
   };
   std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
@@ -496,7 +496,7 @@ TEST_CASE("ir lowerer struct return helpers keep canonical map access call forwa
   returnMarker.templateArgs = {"Marker"};
   canonicalAt.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalAt.fullPath, &canonicalAt},
   };
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
@@ -553,7 +553,7 @@ TEST_CASE("ir lowerer struct return helpers reject map access compatibility call
   returnMarker.templateArgs = {"Marker"};
   canonicalAt.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalAt.fullPath, &canonicalAt},
   };
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
@@ -610,7 +610,7 @@ TEST_CASE("ir lowerer struct return helpers reject map tryAt compatibility call 
   returnMarker.templateArgs = {"Marker"};
   canonicalTryAt.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalTryAt.fullPath, &canonicalTryAt},
   };
   const std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;

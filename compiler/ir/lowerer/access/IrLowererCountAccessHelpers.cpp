@@ -1,4 +1,5 @@
 #include "access/IrLowererCountAccessHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "access/IrLowererCountAccessClassifiers.h"
 
@@ -29,7 +30,7 @@
 namespace primec::ir_lowerer {
 using namespace count_access_internal;
 
-bool resolveEntryArgsParameter(const Definition &entryDef,
+bool resolveEntryArgsParameter(const HirDefinitionView &entryDef,
                                bool &hasEntryArgsOut,
                                std::string &entryArgsNameOut,
                                std::string &error) {
@@ -47,7 +48,7 @@ bool resolveEntryArgsParameter(const Definition &entryDef,
     error = "native backend only supports a single array<string> entry parameter";
     return false;
   }
-  const Expr &param = entryDef.parameters.front();
+  const HirExprView param = entryDef.parameters.front();
   if (!isEntryArgsParam(param)) {
     error = "native backend entry parameter must be array<string>";
     return false;
@@ -61,7 +62,7 @@ bool resolveEntryArgsParameter(const Definition &entryDef,
   return true;
 }
 
-bool buildEntryCountAccessSetup(const Definition &entryDef,
+bool buildEntryCountAccessSetup(const HirDefinitionView &entryDef,
                                 EntryCountAccessSetup &out,
                                 std::string &error) {
   out = {};

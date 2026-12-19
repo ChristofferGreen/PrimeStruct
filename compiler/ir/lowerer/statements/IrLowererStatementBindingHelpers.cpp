@@ -1,4 +1,5 @@
 #include "core/IrLowererHirBindingTypes.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "statements/IrLowererStatementBindingHelpers.h"
 
@@ -403,9 +404,9 @@ bool inferCallParameterLocalInfo(
     const ExprPredicateFn &isStringBinding,
     LocalInfo &infoOut,
     std::string &error,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
     const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfo) {
   const ExprPredicateFn noopIsBindingMutable = [](const HirExprView &) { return false; };
   const BindingKindFn noopBindingKind = [](const HirExprView &) { return LocalInfo::Kind::Value; };
@@ -419,11 +420,11 @@ bool inferCallParameterLocalInfo(
   const ExprLocalInfoVisitorFn noopSetReferenceArrayInfo = [](const HirExprView &, LocalInfo &) {};
   const ExprLocalInfoVisitorFn noopApplyStructInfo = [](const HirExprView &, LocalInfo &) {};
   const ExprPredicateFn noopIsStringBinding = [](const HirExprView &) { return false; };
-  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       noopResolveMethodCall =
-          [](const HirExprView &, const LocalMap &) -> const Definition * { return nullptr; };
-  const std::function<const Definition *(const HirExprView &)> noopResolveDefinitionCall =
-      [](const HirExprView &) -> const Definition * { return nullptr; };
+          [](const HirExprView &, const LocalMap &) -> HirDefinitionPtr { return nullptr; };
+  const std::function<HirDefinitionPtr(const HirExprView &)> noopResolveDefinitionCall =
+      [](const HirExprView &) -> HirDefinitionPtr { return nullptr; };
   const std::function<bool(const std::string &, ReturnInfo &)> noopGetReturnInfo =
       [](const std::string &, ReturnInfo &) { return false; };
   const ExprPredicateFn &isBindingMutableFn =
@@ -443,10 +444,10 @@ bool inferCallParameterLocalInfo(
       applyStructValueInfo ? applyStructValueInfo : noopApplyStructInfo;
   const ExprPredicateFn &isStringBindingFn =
       isStringBinding ? isStringBinding : noopIsStringBinding;
-  const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+  const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
       &resolveMethodCallDefinitionFn =
           resolveMethodCallDefinition ? resolveMethodCallDefinition : noopResolveMethodCall;
-  const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCallFn =
+  const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCallFn =
       resolveDefinitionCall ? resolveDefinitionCall : noopResolveDefinitionCall;
   const std::function<bool(const std::string &, ReturnInfo &)> &getReturnInfoFn =
       getReturnInfo ? getReturnInfo : noopGetReturnInfo;
@@ -747,9 +748,9 @@ bool inferCallParameterLocalInfo(
   if (infoOut.errorTypeName == "GfxError" && infoOut.errorHelperNamespacePath.empty() &&
       param.args().size() == 1) {
     const HirExprView initExpr = param.args().front();
-    const Definition *initDef =
-        initExpr.isMethodCall ? resolveMethodCallDefinitionFn(initExpr, localsForKindInference)
-                              : resolveDefinitionCallFn(initExpr);
+    HirDefinitionPtr initDef = initExpr.isMethodCall
+                                   ? resolveMethodCallDefinitionFn(initExpr, localsForKindInference)
+                                   : resolveDefinitionCallFn(initExpr);
     if (initDef != nullptr) {
       if (initDef->fullPath.rfind("/std/gfx/experimental/", 0) == 0) {
         infoOut.errorHelperNamespacePath = "/std/gfx/experimental/GfxError";

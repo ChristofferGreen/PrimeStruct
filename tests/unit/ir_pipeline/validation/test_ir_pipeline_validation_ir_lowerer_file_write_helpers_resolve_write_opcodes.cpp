@@ -395,7 +395,7 @@ main() {
   REQUIRE(parseAndValidate(source, program, error));
   CHECK(error.empty());
 
-  const primec::Definition *mainDef = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr mainDef = nullptr;
   for (const auto &def : program.definitions) {
     if (def.fullPath == "/main") {
       mainDef = &def;
@@ -404,7 +404,7 @@ main() {
   }
   REQUIRE(mainDef != nullptr);
   REQUIRE(mainDef->statements.size() == 2);
-  const primec::Expr &binding = mainDef->statements.front();
+  const primec::ir_lowerer::HirExprView binding = mainDef->statements.front();
   REQUIRE(binding.isBinding);
   REQUIRE(binding.args().size() == 1);
   REQUIRE(binding.args().front().kind() == primec::Expr::Kind::Call);

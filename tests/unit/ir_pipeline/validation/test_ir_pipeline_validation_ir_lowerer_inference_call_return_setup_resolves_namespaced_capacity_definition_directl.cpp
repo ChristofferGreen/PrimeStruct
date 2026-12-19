@@ -8,7 +8,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced capacity d
   receiverCapacityDef.fullPath = "/vector/capacity";
   primec::Definition canonicalCapacityDef;
   canonicalCapacityDef.fullPath = "/std/collections/vector/capacity";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/collections/vector/capacity", &canonicalCapacityDef},
   };
 
@@ -30,7 +30,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced capacity d
   };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &methodExpr,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "capacity" ||
         methodExpr.args().empty()) {
@@ -79,7 +79,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced access def
   receiverAtDef.fullPath = "/vector/at";
   primec::Definition canonicalAtDef;
   canonicalAtDef.fullPath = "/std/collections/vector/at";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/collections/vector/at", &canonicalAtDef},
   };
 
@@ -101,7 +101,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced access def
   };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &methodExpr,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at" ||
         methodExpr.args().empty()) {
@@ -150,7 +150,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced access def
 }
 
 TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access receiver facts") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
 
   primec::SemanticProgram semanticProgram;
   const primec::SymbolId vectorTypeId =
@@ -171,7 +171,9 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
   };
   state.resolveMethodCallDefinition =
       [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
@@ -208,7 +210,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
 }
 
 TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access reorder facts") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
 
   primec::SemanticProgram semanticProgram;
   const primec::SymbolId scalarTypeId =
@@ -240,7 +242,9 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
   };
   state.resolveMethodCallDefinition =
       [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
@@ -283,7 +287,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access r
 TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access stale facts") {
   primec::Definition staleAtDef;
   staleAtDef.fullPath = "/map/at";
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
 
   primec::SemanticProgram semanticProgram;
   const primec::SymbolId scalarTypeId =
@@ -322,7 +326,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access s
   };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &methodExpr,
-          const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &localsIn) -> primec::ir_lowerer::HirDefinitionPtr {
     if (!methodExpr.isMethodCall || methodExpr.name() != "at" || methodExpr.args().empty() ||
         methodExpr.args().front().kind() != primec::Expr::Kind::Name) {
       return nullptr;
@@ -395,7 +399,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects bare semantic access s
 }
 
 TEST_CASE("ir lowerer inference call-return setup uses semantic count tail facts before stale strings") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
 
   primec::SemanticProgram semanticProgram;
   const primec::SymbolId scalarTypeId =
@@ -417,7 +421,9 @@ TEST_CASE("ir lowerer inference call-return setup uses semantic count tail facts
   };
   state.resolveMethodCallDefinition =
       [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
 
   std::string error;
   CHECK(primec::ir_lowerer::runLowerInferenceExprKindCallReturnSetup(
@@ -453,7 +459,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects vector compatibility a
   receiverAtDef.fullPath = "/vector/at";
   primec::Definition arrayAtDef;
   arrayAtDef.fullPath = "/array/at";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/array/at", &arrayAtDef},
   };
 
@@ -475,7 +481,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects vector compatibility a
   };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &methodExpr,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at" ||
         methodExpr.args().empty()) {
@@ -528,7 +534,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced at unsafe 
   receiverAtUnsafeDef.fullPath = "/vector/at_unsafe";
   primec::Definition canonicalAtUnsafeDef;
   canonicalAtUnsafeDef.fullPath = "/std/collections/vector/at_unsafe";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/collections/vector/at_unsafe", &canonicalAtUnsafeDef},
   };
 
@@ -550,7 +556,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves namespaced at unsafe 
   };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &methodExpr,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "at_unsafe" ||
         methodExpr.args().empty()) {
@@ -603,7 +609,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
   receiverCountDef.fullPath = "/map/count";
   primec::Definition canonicalCountDef;
   canonicalCountDef.fullPath = "/std/collections/map/count";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/collections/map/count", &canonicalCountDef},
   };
 
@@ -625,7 +631,7 @@ TEST_CASE("ir lowerer inference call-return setup resolves canonical namespaced 
   };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &methodExpr,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "count" ||
         methodExpr.args().empty()) {
@@ -674,7 +680,7 @@ TEST_CASE("ir lowerer inference call-return setup keeps explicit compatibility m
   receiverCountDef.fullPath = "/map/count";
   primec::Definition canonicalCountDef;
   canonicalCountDef.fullPath = "/std/collections/map/count";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/std/collections/map/count", &canonicalCountDef},
   };
 
@@ -696,7 +702,7 @@ TEST_CASE("ir lowerer inference call-return setup keeps explicit compatibility m
   };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &methodExpr,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     ++resolveMethodCalls;
     if (!resolveReceiverHelper || !methodExpr.isMethodCall || methodExpr.name() != "count" ||
         methodExpr.args().empty()) {
@@ -754,13 +760,13 @@ TEST_CASE("ir lowerer inference call-return setup keeps explicit compatibility m
 }
 
 TEST_CASE("ir lowerer inference call-return setup keeps unresolved compatibility map count without definitions") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   int resolveMethodCalls = 0;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; };
   state.resolveMethodCallDefinition =
       [&](const primec::ir_lowerer::HirExprView &,
-          const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+          const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
     ++resolveMethodCalls;
     return nullptr;
   };
@@ -794,7 +800,7 @@ TEST_CASE("ir lowerer inference call-return setup rejects explicit map aliases a
   canonicalAtDef.fullPath = "/std/collections/map/at";
   primec::Definition canonicalAtUnsafeDef;
   canonicalAtUnsafeDef.fullPath = "/std/collections/map/at_unsafe";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalCountDef.fullPath, &canonicalCountDef},
       {canonicalAtDef.fullPath, &canonicalAtDef},
       {canonicalAtUnsafeDef.fullPath, &canonicalAtUnsafeDef},
@@ -815,8 +821,9 @@ TEST_CASE("ir lowerer inference call-return setup rejects explicit map aliases a
     return false;
   };
   state.resolveMethodCallDefinition =
-      [&defMap](const primec::ir_lowerer::HirExprView &methodExpr,
-                const primec::ir_lowerer::LocalMap &localsIn) -> const primec::Definition * {
+      [&defMap](
+          const primec::ir_lowerer::HirExprView &methodExpr,
+          const primec::ir_lowerer::LocalMap &localsIn) -> primec::ir_lowerer::HirDefinitionPtr {
     (void)localsIn;
     return primec::ir_lowerer::resolveCallDefinitionFromHir(
         methodExpr, defMap, [](const primec::ir_lowerer::HirExprView &expr) {
@@ -908,12 +915,14 @@ TEST_CASE("ir lowerer inference call-return setup rejects explicit map aliases a
 }
 
 TEST_CASE("ir lowerer inference call-return setup answers collection calls from the HIR in scope") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
   state.getReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) { return false; };
   state.resolveMethodCallDefinition =
       [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
 
   struct Entry {
     const char *name;

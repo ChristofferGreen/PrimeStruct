@@ -264,9 +264,13 @@ TEST_CASE("ir lowerer result helpers preserve semantic-id file handle payload me
 
   const auto resolveMethodCall =
       [](const primec::ir_lowerer::HirExprView &,
-         const primec::ir_lowerer::LocalMap &) -> const primec::Definition * { return nullptr; };
+         const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
   const auto resolveDefinitionCall =
-      [](const primec::ir_lowerer::HirExprView &) -> const primec::Definition * { return nullptr; };
+      [](const primec::ir_lowerer::HirExprView &) -> primec::ir_lowerer::HirDefinitionPtr {
+    return nullptr;
+  };
   const auto lookupReturnInfo = [](const std::string &, primec::ir_lowerer::ReturnInfo &) {
     return false;
   };

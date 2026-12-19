@@ -3,6 +3,7 @@
 // Helpers shared by the IrLowererResultMetadataHelpers*.cpp units (split out of
 // IrLowererResultMetadataHelpers.cpp without changes).
 #include "results/IrLowererResultInternal.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <utility>
 #include "bindings/IrLowererBindingTransformHelpers.h"
@@ -87,7 +88,7 @@ inline bool resolveSpecializedExperimentalVectorElementKind(const std::string &t
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
-  const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+  HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
     return false;
   }
@@ -111,10 +112,11 @@ inline bool resolveSpecializedExperimentalVectorElementKind(const std::string &t
   return false;
 }
 
-inline bool resolveSpecializedExperimentalKeyValueFieldKinds(const Definition &structDef,
-                                                 const ResolveCallDefinitionFn &resolveDefinitionCall,
-                                                 LocalInfo::ValueKind &keyKindOut,
-                                                 LocalInfo::ValueKind &valueKindOut) {
+inline bool resolveSpecializedExperimentalKeyValueFieldKinds(
+    const HirDefinitionView &structDef,
+    const ResolveCallDefinitionFn &resolveDefinitionCall,
+    LocalInfo::ValueKind &keyKindOut,
+    LocalInfo::ValueKind &valueKindOut) {
   keyKindOut = LocalInfo::ValueKind::Unknown;
   valueKindOut = LocalInfo::ValueKind::Unknown;
   for (const auto &fieldExpr : structDef.statements) {
@@ -161,7 +163,7 @@ inline bool resolveSpecializedExperimentalKeyValueTypeKinds(const std::string &t
   if (!syntheticExpr.name().empty() && syntheticExpr.name().front() != '/') {
     syntheticExpr.mutableName().insert(syntheticExpr.name().begin(), '/');
   }
-  const Definition *structDef = resolveDefinitionCall(syntheticExpr);
+  HirDefinitionPtr structDef = resolveDefinitionCall(syntheticExpr);
   if (structDef == nullptr || !isStructDefinition(*structDef)) {
     return false;
   }

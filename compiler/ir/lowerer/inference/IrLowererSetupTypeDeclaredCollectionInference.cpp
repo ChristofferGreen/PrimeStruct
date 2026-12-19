@@ -1,4 +1,5 @@
 #include "inference/IrLowererSetupTypeHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <functional>
@@ -37,7 +38,7 @@ std::string normalizeDeclaredCollectionTypeBase(const std::string &base) {
   return base;
 }
 
-bool inferDeclaredReturnCollection(const Definition &definition,
+bool inferDeclaredReturnCollection(const HirDefinitionView &definition,
                                    std::string &collectionNameOut,
                                    std::vector<std::string> &collectionArgsOut) {
   collectionNameOut.clear();
@@ -330,16 +331,16 @@ bool inferDeclaredReturnCollection(const Definition &definition,
       if (stmt.args().size() != 1) {
         return false;
       }
-      valueExpr = &stmt.args().front();
+      valueExpr = HirExprPtr(stmt.args().front());
       sawReturn = true;
       continue;
     }
     if (!sawReturn) {
-      valueExpr = &stmt;
+      valueExpr = HirExprPtr(stmt);
     }
   }
   if (definition.returnExpr.has_value()) {
-    valueExpr = &*definition.returnExpr;
+    valueExpr = definition.returnExpr;
   }
   if (valueExpr != nullptr && inferCollectionFromExpr(*valueExpr)) {
     return true;
@@ -347,7 +348,8 @@ bool inferDeclaredReturnCollection(const Definition &definition,
   return false;
 }
 
-bool inferReceiverTypeFromDeclaredReturn(const Definition &definition, std::string &typeNameOut) {
+bool inferReceiverTypeFromDeclaredReturn(const HirDefinitionView &definition,
+                                         std::string &typeNameOut) {
   typeNameOut.clear();
 
   std::string collectionName;

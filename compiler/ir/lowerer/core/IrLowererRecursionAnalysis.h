@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <unordered_map>
 #include <unordered_set>
@@ -81,7 +82,7 @@ std::unordered_set<std::string> computeRealCallEligibleDefinitionPaths(
 
 // What the real-call shape check needs to know about the program.
 struct RealCallShapeContext {
-  const std::unordered_map<std::string, const Definition *> *definitionsByPath = nullptr;
+  const std::unordered_map<std::string, HirDefinitionPtr> *definitionsByPath = nullptr;
   const std::unordered_set<std::string> *structNames = nullptr;
   // Struct parameters, struct results and `mut` receivers (the VM and the optimizing C++ emitters).
   bool allowStructs = false;
@@ -137,12 +138,13 @@ struct RealCallShapeContext {
 
 // Whether `def` can be lowered once as a function and called (the parameter, receiver and result shapes above),
 // leaving aside how often it is called. A call site whose callee passes this and is not a tiny leaf reserves it.
-bool isRealCallShapeEligible(const Definition &def, const RealCallShapeContext &context);
+bool isRealCallShapeEligible(const HirDefinitionView &def, const RealCallShapeContext &context);
 
 // Why `def` is not eligible as a real call, as text that names the first parameter (or the result or body shape) the
 // address ABI does not take; empty when it is eligible or the context is the scalar ABI. Used to explain a recursive
 // definition that stays inline.
-std::string realCallBlockerReason(const Definition &def, const RealCallShapeContext &context);
+std::string realCallBlockerReason(const HirDefinitionView &def,
+                                  const RealCallShapeContext &context);
 
 // The same answer with a stable code: `code` is hyphenated and never changes spelling (`sum-parameter`,
 // `on-error-handler`, `argument-pack`, `parameter-type`, ...), `text` is realCallBlockerReason's text. Both are empty
@@ -151,7 +153,7 @@ struct RealCallBlocker {
   std::string code;
   std::string text;
 };
-RealCallBlocker realCallBlocker(const Definition &def, const RealCallShapeContext &context);
+RealCallBlocker realCallBlocker(const HirDefinitionView &def, const RealCallShapeContext &context);
 
 // How a spawned call's parameters and result cross to its task on the address ABI targets (IrLowererTaskSpawn.h): a
 // scalar is passed as its value; a struct is copied (or moved) into a heap block by the spawner, since a local
@@ -173,7 +175,7 @@ struct TaskSpawnShape {
 std::optional<Transform> taskParameterTypeTransform(const HirExprView &param);
 // False with the reason in `reasonOut` when `def` cannot run as a task: a `mut`, Pointer, Reference, `string` or
 // collection parameter, or a definition the address ABI does not call.
-bool resolveTaskSpawnShape(const Definition &def,
+bool resolveTaskSpawnShape(const HirDefinitionView &def,
                            const RealCallShapeContext &context,
                            TaskSpawnShape &shapeOut,
                            std::string &reasonOut);
@@ -181,7 +183,7 @@ bool resolveTaskSpawnShape(const Definition &def,
 // A body of at most two statements and this many expression nodes is cheaper inlined than called: it stays inline at
 // every call site unless it is recursive.
 inline constexpr size_t TinyInlineLeafMaxNodes = 12;
-bool isTinyInlineLeaf(const Definition &def);
+bool isTinyInlineLeaf(const HirDefinitionView &def);
 
 // Whether the last path segment names a lifecycle helper (`Create`, `Destroy`, `Copy` or `Move`).
 bool isLifecycleHelperPath(const std::string &path);
@@ -203,11 +205,11 @@ std::string extractParameterTypeNameStatic(const HirExprView &paramExpr);
 // builtin key/value collection, or empty when the program holds no such specialization.
 std::string
 builtinMapStoragePath(const std::vector<std::string> &templateArgs,
-                      const std::unordered_map<std::string, const Definition *> &definitionsByPath);
-std::string realCallStructReturnPath(
-    const Definition &def,
-    const std::unordered_set<std::string> &structNames,
-    const std::unordered_map<std::string, const Definition *> &definitionsByPath,
-    bool includeErrorStructs = false);
+                      const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath);
+std::string
+realCallStructReturnPath(const HirDefinitionView &def,
+                         const std::unordered_set<std::string> &structNames,
+                         const std::unordered_map<std::string, HirDefinitionPtr> &definitionsByPath,
+                         bool includeErrorStructs = false);
 
 } // namespace primec::ir_lowerer

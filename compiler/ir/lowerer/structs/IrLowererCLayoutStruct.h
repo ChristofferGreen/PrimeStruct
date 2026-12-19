@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <optional>
 #include <string>
@@ -192,7 +193,7 @@ std::optional<bool> tryEmitCLayoutReturn(const StatementServices &s,
 // What building a C-layout struct needs from the lowering step that asks (a statement, an inlined parameter).
 struct CLayoutBuildServices {
   const std::unordered_set<std::string> &structNames;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   std::function<bool(const HirExprView &, const LocalMap &)> emitExpr;
   std::function<int32_t()> allocTempLocal;
   std::function<std::string(const HirExprView &, const LocalMap &)> inferStructExprPath;

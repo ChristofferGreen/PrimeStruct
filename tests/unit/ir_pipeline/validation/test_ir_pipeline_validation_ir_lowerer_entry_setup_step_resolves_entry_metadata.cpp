@@ -10,7 +10,7 @@ TEST_CASE("ir lowerer entry setup step resolves entry metadata") {
   entryDef.fullPath = "/main";
   program.definitions.push_back(entryDef);
 
-  const primec::Definition *resolvedEntry = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr resolvedEntry = nullptr;
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
@@ -36,7 +36,7 @@ TEST_CASE("ir lowerer entry setup step rejects missing entry") {
   helperDef.fullPath = "/helper";
   program.definitions.push_back(helperDef);
 
-  const primec::Definition *resolvedEntry = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr resolvedEntry = nullptr;
   uint64_t entryEffectMask = 123;
   uint64_t entryCapabilityMask = 456;
   std::string error;
@@ -66,7 +66,7 @@ TEST_CASE("ir lowerer entry setup step rejects published software numeric prefli
   semanticProgram.publishedLowererPreflightFacts.firstSoftwareNumericTypeId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "decimal");
 
-  const primec::Definition *resolvedEntry = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr resolvedEntry = nullptr;
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
@@ -93,7 +93,7 @@ TEST_CASE("ir lowerer rejects missing semantic-product lowerer preflight softwar
   semanticProgram.entryPath = "/main";
   semanticProgram.publishedLowererPreflightFacts.hasSoftwareNumericType = true;
 
-  const primec::Definition *resolvedEntry = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr resolvedEntry = nullptr;
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
@@ -122,7 +122,7 @@ TEST_CASE("ir lowerer rejects stale semantic-product lowerer preflight software 
   semanticProgram.publishedLowererPreflightFacts.firstSoftwareNumericTypeId =
       static_cast<primec::SymbolId>(semanticProgram.callTargetStringTable.size() + 1u);
 
-  const primec::Definition *resolvedEntry = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr resolvedEntry = nullptr;
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
@@ -151,7 +151,7 @@ TEST_CASE("ir lowerer entry setup step rejects published runtime reflection pref
   semanticProgram.publishedLowererPreflightFacts.firstRuntimeReflectionPathId =
       primec::semanticProgramInternCallTargetString(semanticProgram, "/meta/type_name");
 
-  const primec::Definition *resolvedEntry = nullptr;
+  primec::ir_lowerer::HirDefinitionPtr resolvedEntry = nullptr;
   uint64_t entryEffectMask = 0;
   uint64_t entryCapabilityMask = 0;
   std::string error;
@@ -242,7 +242,7 @@ TEST_CASE("ir lowerer imports structs setup step builds maps and layouts") {
   program.definitions.push_back(entryDef);
 
   primec::IrModule module;
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> structFieldInfoByName;
@@ -278,7 +278,7 @@ TEST_CASE("ir lowerer imports structs setup step rejects unknown field envelopes
   program.definitions.push_back(structDef);
 
   primec::IrModule module;
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> structFieldInfoByName;
@@ -296,7 +296,7 @@ TEST_CASE("ir lowerer locals setup step resolves orchestration adapters") {
   program.definitions.push_back(entryDef);
 
   primec::IrModule module;
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> structFieldInfoByName;
@@ -344,7 +344,7 @@ TEST_CASE("ir lowerer locals setup step rejects unsupported string array return"
   program.definitions.push_back(entryDef);
 
   primec::IrModule module;
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> structFieldInfoByName;
@@ -374,7 +374,7 @@ TEST_CASE("ir lowerer locals setup step rejects unsupported string array return"
 }
 
 TEST_CASE("ir lowerer inference setup bootstrap wires callbacks") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_set<std::string> structNames;
 
@@ -419,7 +419,7 @@ TEST_CASE("ir lowerer inference setup bootstrap wires callbacks") {
 TEST_CASE("ir lowerer inference setup uses semantic pointer facts before stale locals") {
   using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_set<std::string> structNames;
 
@@ -561,7 +561,7 @@ TEST_CASE("ir lowerer inference setup uses semantic pointer facts before stale l
 }
 
 TEST_CASE("ir lowerer inference setup bootstrap validates dependencies") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_set<std::string> structNames;
 
@@ -593,7 +593,7 @@ TEST_CASE("ir lowerer inference setup orchestrates callbacks") {
   program.definitions.emplace_back();
   primec::Definition &callee = program.definitions.back();
   callee.fullPath = "/callee";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &callee},
   };
   std::unordered_map<std::string, std::string> importAliases;
@@ -686,7 +686,7 @@ TEST_CASE("ir lowerer inference setup orchestrates callbacks") {
 }
 
 TEST_CASE("ir lowerer inference setup validates dependencies") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_set<std::string> structNames;
 
@@ -764,7 +764,7 @@ TEST_CASE("ir lowerer inference setup validates dependencies") {
 }
 
 TEST_CASE("ir lowerer inference array-kind setup wires callbacks") {
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_set<std::string> structNames;
 
@@ -829,7 +829,7 @@ TEST_CASE("ir lowerer inference array-kind setup wires callbacks") {
 TEST_CASE("ir lowerer inference array-kind setup uses semantic collection facts before stale locals") {
   using Kind = primec::ir_lowerer::LocalInfo::ValueKind;
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_map<std::string, std::string> importAliases;
   std::unordered_set<std::string> structNames;
 
@@ -1028,7 +1028,7 @@ TEST_CASE("ir lowerer inference array-kind setup uses semantic collection facts 
 
 TEST_CASE("ir lowerer inference array-kind setup validates dependencies") {
   primec::ir_lowerer::LowerInferenceSetupBootstrapState state;
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
 
   std::string error;
   CHECK_FALSE(primec::ir_lowerer::runLowerInferenceArrayKindSetup(

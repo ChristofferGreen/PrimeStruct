@@ -1,4 +1,5 @@
 #include "inference/IrLowererHirReturnFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <string>
@@ -442,9 +443,9 @@ bool resolveResultValueKindFromHir(const HirExprView &callExpr, LocalInfo::Value
   return kindOut != ValueKind::Unknown;
 }
 
-const Definition *
+HirDefinitionPtr
 resolveCallDefinitionFromHir(const HirExprView &callExpr,
-                             const std::unordered_map<std::string, const Definition *> &defMap,
+                             const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                              const ExprStringFn &resolveExprPath) {
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isBinding) {
     return nullptr;

@@ -216,7 +216,7 @@ TEST_CASE("hir method call: a call with no HIR expression is not answered") {
 
 namespace {
 
-using DefinitionMap = std::unordered_map<std::string, const primec::Definition *>;
+using DefinitionMap = std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr>;
 
 primec::Definition makeDefinition(const std::string &path) {
   primec::Definition definition;
@@ -224,7 +224,8 @@ primec::Definition makeDefinition(const std::string &path) {
   return definition;
 }
 
-const primec::Definition *resolveDefinition(const primec::Expr &call, const DefinitionMap &defMap) {
+primec::ir_lowerer::HirDefinitionPtr resolveDefinition(const primec::Expr &call,
+                                                       const DefinitionMap &defMap) {
   return resolveCallDefinitionFromHir(
       call, defMap, [](const primec::ir_lowerer::HirExprView &expr) { return "/" + expr.name(); });
 }

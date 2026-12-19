@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "structs/IrLowererLowerSumHelpers.h"
@@ -17,7 +18,7 @@
 namespace primec::ir_lowerer {
 
 bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
-                                                            const Definition &sumDef,
+                                                            const HirDefinitionView &sumDef,
                                                             const HirExprView &initializer,
                                                             const LocalMap &valueLocals) {
   auto emitLoadSumSlotIndirectForConstruction =
@@ -78,7 +79,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
     return true;
   };
-  auto bindSumPayloadLocal = [&](const Definition &payloadSumDef,
+  auto bindSumPayloadLocal = [&](const HirDefinitionView &payloadSumDef,
                                  const SumVariant &payloadVariant,
                                  int32_t sumPtrLocal,
                                  const std::string &payloadName,
@@ -115,7 +116,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     payloadLocals.emplace(payloadName, payloadInfo);
     return true;
   };
-  auto emitCopySumPayload = [&](const Definition &sourceSumDef,
+  auto emitCopySumPayload = [&](const HirDefinitionView &sourceSumDef,
                                 const SumVariant &sourceVariant,
                                 const SumVariant &targetVariant,
                                 int32_t sourceSumPtrLocal,
@@ -212,7 +213,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         }
         if (valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
             !valueExpr.isFieldAccess) {
-          if (const Definition *constructorSum =
+          if (HirDefinitionPtr constructorSum =
                   resolveSumDefinitionForTypeText(valueExpr.name(), valueExpr.namespacePrefix());
               constructorSum != nullptr && constructorSum->fullPath == sumDef.fullPath) {
             return false;
@@ -231,7 +232,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
           if (resolvedTypeText.empty()) {
             return false;
           }
-          const Definition *candidateSum =
+          HirDefinitionPtr candidateSum =
               resolveSumDefinitionForTypeText(resolvedTypeText, valueExpr.namespacePrefix());
           if (candidateSum == nullptr) {
             candidateSum = resolveSumDefinitionForTypeText(resolvedTypeText,
@@ -252,9 +253,8 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
         }
         if (valueExpr.kind() == Expr::Kind::Call && !valueExpr.isMethodCall &&
             !valueExpr.isFieldAccess) {
-          if (const Definition *callee = resolveDefinitionCall(valueExpr);
-              callee != nullptr) {
-            for (const Transform &transform : callee->transforms) {
+          if (HirDefinitionPtr callee = resolveDefinitionCall(valueExpr); callee != nullptr) {
+            for (const HirExprTransformView transform : callee->transforms) {
               if (transform.name == "return" &&
                   transform.templateArgs.size() == 1 &&
                   typeTextResolvesToTargetSum(transform.templateArgs.front(),
@@ -297,7 +297,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       }
       // A definition returning the stdlib Result sum hands back its sum storage.
       if (initializer.kind() == Expr::Kind::Call && !initializer.isMethodCall) {
-        if (const Definition *callee = resolveDefinitionCall(initializer);
+        if (HirDefinitionPtr callee = resolveDefinitionCall(initializer);
             callee != nullptr && declaredStdlibResultSumReturn(*callee) != nullptr) {
           return std::nullopt;
         }
@@ -347,7 +347,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
     return true;
   };
-  auto emitSelectedSumPayloadIntoLocal = [&](const Definition &selectedSumDef,
+  auto emitSelectedSumPayloadIntoLocal = [&](const HirDefinitionView &selectedSumDef,
                                              const LoweredSumVariantSelection &selection,
                                              const LocalMap &selectedLocals,
                                              int32_t targetBaseLocal) -> bool {
@@ -397,7 +397,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
                 destPtrLocal,
                 srcPtrLocal,
                 selection.payloadLifecyclePath,
-                [&](const std::string &path) -> const Definition * {
+                [&](const std::string &path) -> HirDefinitionPtr {
                   auto copyIt = defMap.find(path + "/Copy");
                   return copyIt == defMap.end() ? nullptr : copyIt->second;
                 },
@@ -521,14 +521,14 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     return emitSelectedSumPayloadIntoLocal(sumDef, selection, resultLocals, targetBaseLocal);
   };
   struct StdlibResultSumSource {
-    const Definition *sumDef = nullptr;
+    HirDefinitionPtr sumDef = nullptr;
     int32_t sumPtrLocal = -1;
   };
   auto resolveSemanticProductResultSumSourceDefinition =
       [&](const HirExprView &sourceExpr,
           const std::string &builtinName,
           const std::string &sourceLabel,
-          const Definition *&sourceSumDefOut) -> std::optional<bool> {
+          HirDefinitionPtr &sourceSumDefOut) -> std::optional<bool> {
     sourceSumDefOut = nullptr;
     if (!hasHirPublishedFacts() || sourceExpr.semanticNodeId == 0) {
       return std::nullopt;
@@ -538,7 +538,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       return std::nullopt;
     }
     auto resolveQueryTypeText = [&](const std::string &typeText,
-                                    SymbolId typeTextId) -> const Definition * {
+                                    SymbolId typeTextId) -> HirDefinitionPtr {
       std::string resolvedTypeText;
       if (hasHirPublishedFacts() && typeTextId != InvalidSymbolId) {
         resolvedTypeText = std::string(hirString(typeTextId));
@@ -550,17 +550,17 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
       if (normalizedTypeText.empty()) {
         return nullptr;
       }
-      const Definition *candidate =
+      HirDefinitionPtr candidate =
           resolveSumDefinitionForTypeText(normalizedTypeText, sourceExpr.namespacePrefix());
       return candidate != nullptr && isStdlibResultSumDefinition(*candidate) ? candidate : nullptr;
     };
-    if (const Definition *candidate =
+    if (HirDefinitionPtr candidate =
             resolveQueryTypeText(queryFact->bindingTypeText, queryFact->bindingTypeTextId);
         candidate != nullptr) {
       sourceSumDefOut = candidate;
       return true;
     }
-    if (const Definition *candidate =
+    if (HirDefinitionPtr candidate =
             resolveQueryTypeText(queryFact->queryTypeText, queryFact->queryTypeTextId);
         candidate != nullptr) {
       sourceSumDefOut = candidate;
@@ -578,7 +578,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     sourceOut = {};
     const std::string sourceLabel =
         sourceDescription.empty() ? "source" : sourceDescription + " source";
-    const Definition *sourceSumDef = nullptr;
+    HirDefinitionPtr sourceSumDef = nullptr;
     if (sourceExpr.kind() == Expr::Kind::Name) {
       auto sourceIt = sourceLocals.find(sourceExpr.name());
       if (sourceIt == sourceLocals.end()) {
@@ -649,7 +649,7 @@ bool SumHelpersContext::emitLoweredSumConstructionIntoLocal(int32_t baseLocal,
     }
     auto tryMaterializePackedResultCallSource = [&]() -> std::optional<bool> {
       if (!sourceExpr.isMethodCall) {
-        if (const Definition *callee = resolveDefinitionCall(sourceExpr);
+        if (HirDefinitionPtr callee = resolveDefinitionCall(sourceExpr);
             callee != nullptr && declaredStdlibResultSumReturn(*callee) != nullptr) {
           return std::nullopt;
         }

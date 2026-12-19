@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "inference/IrLowererHirReturnFacts.h"
 #include "inference/IrLowererLowerInferenceSetup.h"
@@ -102,13 +103,12 @@ bool runLowerInferenceSetupBootstrap(const LowerInferenceSetupBootstrapInput &in
   const auto getBuiltinOperatorName = input.getBuiltinOperatorName;
 
   // The definition a method call calls is the one its HIR expression names; the HIR also says when the call is a builtin.
-  stateOut.resolveMethodCallDefinition = [defMap,
-                                          resolveExprPath](const HirExprView &callExpr,
-                                                           const LocalMap &) -> const Definition * {
+  stateOut.resolveMethodCallDefinition =
+      [defMap, resolveExprPath](const HirExprView &callExpr, const LocalMap &) -> HirDefinitionPtr {
     return resolveCallDefinitionFromHir(callExpr, *defMap, resolveExprPath);
   };
   stateOut.resolveDefinitionCall =
-      [defMap, resolveExprPath](const HirExprView &callExpr) -> const Definition * {
+      [defMap, resolveExprPath](const HirExprView &callExpr) -> HirDefinitionPtr {
     return primec::ir_lowerer::resolveDefinitionCall(callExpr, *defMap, resolveExprPath);
   };
 

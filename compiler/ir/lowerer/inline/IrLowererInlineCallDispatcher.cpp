@@ -1,4 +1,5 @@
 #include "inline/IrLowererInlineCallDispatcher.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -103,8 +104,8 @@ bool InlineCallDispatcher::isStringReceiverBareAccessCall(const HirExprView &cal
          localIt->second.structTypeName.empty();
 }
 
-const Definition *InlineCallDispatcher::resolveDefinitionCallFn(const HirExprView &callExpr) {
-  const Definition *callee =
+HirDefinitionPtr InlineCallDispatcher::resolveDefinitionCallFn(const HirExprView &callExpr) {
+  HirDefinitionPtr callee =
       resolveDefinitionCallFnIn ? resolveDefinitionCallFnIn(callExpr) : nullptr;
   std::string keyValueHelperName;
   if (callee != nullptr &&
@@ -116,7 +117,7 @@ const Definition *InlineCallDispatcher::resolveDefinitionCallFn(const HirExprVie
 }
 
 bool InlineCallDispatcher::emitCanonicalInlineDefinitionCall(const HirExprView &callExpr,
-                                                             const Definition &callee) {
+                                                             const HirDefinitionView &callee) {
   bool emitted = false;
   if (isTypeNamespaceMethodCallForInlineEmit(callExpr, callee, localsIn)) {
     const Expr directCallExpr = makeInlineEmitDirectTypeNamespaceCall(callExpr, callee);
@@ -208,7 +209,7 @@ bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const HirExprView &rec
     return collectionName == "array" || collectionName == "vector" || collectionName == "map" ||
            collectionName == "string";
   }
-  const Definition *receiverDef = resolveDefinitionCallFn(receiverExpr);
+  HirDefinitionPtr receiverDef = resolveDefinitionCallFn(receiverExpr);
   if (receiverDef == nullptr) {
     return false;
   }
@@ -220,11 +221,11 @@ bool InlineCallDispatcher::isCollectionAccessReceiverExpr(const HirExprView &rec
   return false;
 }
 
-const Definition *InlineCallDispatcher::resolveInlineMethodCallee(const HirExprView &callExpr) {
-  const Definition *callee = resolveMethodCallDefinitionFn(callExpr, localsIn);
+HirDefinitionPtr InlineCallDispatcher::resolveInlineMethodCallee(const HirExprView &callExpr) {
+  HirDefinitionPtr callee = resolveMethodCallDefinitionFn(callExpr, localsIn);
   if (callee != nullptr && callExpr.isMethodCall && callExpr.args().size() == 1 &&
       isInternalSoaMetadataHelperPath(callee->fullPath)) {
-    return static_cast<const Definition *>(nullptr);
+    return static_cast<HirDefinitionPtr>(nullptr);
   }
   if (callee == nullptr && callExpr.isMethodCall && hasHirPublishedFacts()) {
     const std::string semanticTarget = findHirMethodCallTarget(callExpr);
@@ -247,7 +248,7 @@ std::optional<InlineCallDispatchResult> InlineCallDispatcher::ruleStringCountMet
       findHirMethodCallTarget(expr) == collection_helpers::kRootedStringCount;
   if (expr.isMethodCall && expr.args().size() == 1 &&
       (isStringCountCallFn(expr, localsIn) || isSemanticStringCountMethod)) {
-    const Definition *stringCountCallee = resolveMethodCallDefinitionFn(expr, localsIn);
+    HirDefinitionPtr stringCountCallee = resolveMethodCallDefinitionFn(expr, localsIn);
     if (stringCountCallee == nullptr) {
       Expr directStringCountExpr = expr.toExpr();
       directStringCountExpr.isMethodCall = false;
@@ -307,7 +308,7 @@ InlineCallDispatchResult InlineCallDispatcher::emitWithCountFallbacks() {
       [&](const HirExprView &receiverExpr) { return isCollectionAccessReceiverExpr(receiverExpr); },
       [&](const HirExprView &callExpr) { return resolveInlineMethodCallee(callExpr); },
       [&](const HirExprView &callExpr) { return resolveDefinitionCallFn(callExpr); },
-      [&](const HirExprView &callExpr, const Definition &callee) {
+      [&](const HirExprView &callExpr, const HirDefinitionView &callee) {
         return emitCanonicalInlineDefinitionCall(callExpr, callee);
       },
       error);

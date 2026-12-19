@@ -1,4 +1,5 @@
 #include "core/IrLowererHirFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirBindingTypes.h"
 #include "results/IrLowererResultInternal.h"
@@ -146,7 +147,7 @@ bool rewritePackedResultKeyValueConstructorExpr(
   if (callExpr.kind() != Expr::Kind::Call || callExpr.isMethodCall) {
     return false;
   }
-  const Definition *callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;
+  HirDefinitionPtr callee = resolveDefinitionCall ? resolveDefinitionCall(callExpr) : nullptr;
   const StdlibSurfaceMetadata *metadata = keyValueConstructorSurfaceMetadataLocal();
   if (callee == nullptr ||
       metadata == nullptr ||
@@ -702,7 +703,7 @@ HirExprPtr resultErrorValueArgument(const HirExprView &expr, std::string &error)
 ResultErrorMethodCallEmitResult
 tryEmitResultErrorCall(const HirExprView &expr,
                        const LocalMap &localsIn,
-                       const std::unordered_map<std::string, const Definition *> &defMap,
+                       const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                        const ResolveResultExprInfoWithLocalsFn &resolveResultExprInfo,
                        const ResolveCallDefinitionFn &resolveDefinitionCall,
                        const std::function<bool(const HirExprView &, const LocalMap &)> &emitExpr,
@@ -764,7 +765,7 @@ tryEmitResultErrorCall(const HirExprView &expr,
       returnsResultOut = true;
       return true;
     }
-    const Definition *calleeDef = resolveDefinitionCall(valueExpr);
+    HirDefinitionPtr calleeDef = resolveDefinitionCall(valueExpr);
     if (calleeDef == nullptr) {
       return true;
     }

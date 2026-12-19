@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructAssign.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -19,7 +20,7 @@ namespace {
 
 using DropEntry = LowerSetupStageState::DropEntry;
 
-const Definition *findCopyHelper(const StructAssignServices &services, const std::string &path) {
+HirDefinitionPtr findCopyHelper(const StructAssignServices &services, const std::string &path) {
   auto helperIt = services.defMap.find(path + "/Copy");
   if (helperIt != services.defMap.end() && helperIt->second != nullptr) {
     return helperIt->second;
@@ -27,7 +28,7 @@ const Definition *findCopyHelper(const StructAssignServices &services, const std
   return nullptr;
 }
 
-const Definition *findDestroyHelper(const StructAssignServices &services, const std::string &path) {
+HirDefinitionPtr findDestroyHelper(const StructAssignServices &services, const std::string &path) {
   return findStackDestroyHelper(services.defMap, path);
 }
 
@@ -307,7 +308,7 @@ bool assignBuiltinVectorLocal(const StructAssignServices &services,
 // `held = held` stays valid), then the payload the local held is destroyed.
 bool assignOwningSum(const StructAssignServices &services,
                      const LocalMap &locals,
-                     const Definition &sumDef,
+                     const HirDefinitionView &sumDef,
                      int32_t destPtrLocal,
                      int32_t srcPtrLocal,
                      int32_t slotCount,
@@ -452,7 +453,7 @@ bool emitStructAssign(const StructAssignServices &services,
     return assignBuiltinVectorLocal(
         services, locals, destPtrLocal, srcPtrLocal, slotCount, rhsExpr, destDropFlagLocal);
   }
-  if (const Definition *sumDef = services.sumHelpers.resolveSumDefinitionByPath(structPath);
+  if (HirDefinitionPtr sumDef = services.sumHelpers.resolveSumDefinitionByPath(structPath);
       sumDef != nullptr && destDropFlagLocal >= 0 &&
       services.sumHelpers.sumPayloadsNeedDestroy(*sumDef)) {
     return assignOwningSum(services,

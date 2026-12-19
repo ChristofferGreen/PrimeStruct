@@ -1,4 +1,5 @@
 #include "pipeline/IrLowererLowerImportsStructsSetup.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <functional>
 
@@ -11,7 +12,7 @@ namespace primec::ir_lowerer {
 bool runLowerImportsStructsSetup(
     const Program &program,
     IrModule &outModule,
-    std::unordered_map<std::string, const Definition *> &defMapOut,
+    std::unordered_map<std::string, HirDefinitionPtr> &defMapOut,
     std::unordered_set<std::string> &structNamesOut,
     std::unordered_map<std::string, std::string> &importAliasesOut,
     std::unordered_map<std::string, std::vector<LayoutFieldBinding>> &structFieldInfoByNameOut,
@@ -22,7 +23,8 @@ bool runLowerImportsStructsSetup(
   structFieldInfoByNameOut.clear();
 
   buildDefinitionMapAndStructNames(program.definitions, defMapOut, structNamesOut);
-  importAliasesOut = primec::buildSyntaxImportAliases(program.imports, program.definitions, defMapOut);
+  importAliasesOut = primec::buildSyntaxImportAliases(
+      program.imports, program.definitions, toDefinitionPointerMap(defMapOut));
 
   auto resolveStructTypePath = [&](const std::string &typeName, const std::string &namespacePrefix) -> std::string {
     return resolveStructTypePathCandidateFromScope(typeName, namespacePrefix, structNamesOut, importAliasesOut);
@@ -41,8 +43,8 @@ bool runLowerImportsStructsSetup(
 
   std::unordered_map<std::string, IrStructLayout> layoutCache;
   std::unordered_set<std::string> layoutStack;
-  std::function<bool(const Definition &, IrStructLayout &)> computeStructLayout;
-  computeStructLayout = [&](const Definition &def, IrStructLayout &layoutOut) -> bool {
+  std::function<bool(const HirDefinitionView &, IrStructLayout &)> computeStructLayout;
+  computeStructLayout = [&](const HirDefinitionView &def, IrStructLayout &layoutOut) -> bool {
     auto computeUncachedLayout = [&](IrStructLayout &layout, std::string &layoutError) -> bool {
       return computeStructLayoutFromFieldInfo(
           def,

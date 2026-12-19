@@ -1,4 +1,5 @@
 #include "calls/IrLowererCallHeadRules.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <utility>
@@ -41,7 +42,7 @@ bool isVectorAccessPath(std::string path) {
 // yields a struct; a declared scalar/string return is a valid `count(...)` operand.
 bool vectorAccessHelperYieldsValue(const CallHeadServices &s, const HirExprView &candidate) {
   const auto &adapters = s.callResolutionAdapters;
-  const Definition *accessCallee = s.resolveDefinitionCall(candidate);
+  HirDefinitionPtr accessCallee = s.resolveDefinitionCall(candidate);
   if (accessCallee == nullptr) {
     // Slash-method receivers (`wrapValues()./<helper>(i)`) do not resolve through resolveDefinitionCall; look the
     // explicit helper path up directly.

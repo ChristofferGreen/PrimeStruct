@@ -18,7 +18,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/map/at") {
           return &f.mapAtArgsPackDef;
         }
@@ -50,14 +50,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/map/at") {
                 return &f.mapAtArgsPackDef;
               }
@@ -81,7 +82,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackUnsafeNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/map/at_unsafe") {
           return &f.mapAtArgsPackUnsafeDef;
         }
@@ -113,14 +114,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/map/at_unsafe") {
                 return &f.mapAtArgsPackUnsafeDef;
               }
@@ -144,7 +146,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackAtRefDirectNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/map/at_ref") {
           return &f.mapAtArgsPackRefDef;
         }
@@ -176,14 +178,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/map/at_ref") {
                 return &f.mapAtArgsPackRefDef;
               }
@@ -207,7 +210,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackAtUnsafeRefDirectNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/map/at_unsafe_ref") {
           return &f.mapAtArgsPackUnsafeRefDef;
         }
@@ -239,14 +242,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/map/at_unsafe_ref") {
                 return &f.mapAtArgsPackUnsafeRefDef;
               }
@@ -270,7 +274,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackAtUnsafeRefGeneratedAliasNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/std/collections/mapAtUnsafeRef__generated") {
           return &f.mapAtUnsafeRefAliasArgsPackDef;
         }
@@ -302,14 +306,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/std/collections/mapAtUnsafeRef__generated") {
                 return &f.mapAtUnsafeRefAliasArgsPackDef;
               }
@@ -333,7 +338,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackAtRefBareNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "at_ref") {
           return &f.mapAtRefAliasArgsPackDef;
         }
@@ -365,14 +370,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "at_ref") {
                 return &f.mapAtRefAliasArgsPackDef;
               }
@@ -396,7 +402,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "mapAtUnsafeRef__generated") {
           return &f.mapAtUnsafeRefAliasArgsPackDef;
         }
@@ -436,14 +442,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "mapAtUnsafeRef__generated") {
                 return &f.mapAtUnsafeRefAliasArgsPackDef;
               }
@@ -467,7 +474,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedInsertStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "mapAtUnsafeRef__generated") {
           return &f.mapAtUnsafeRefAliasArgsPackDef;
         }
@@ -490,7 +497,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackMapAtUnsafeRefGeneratedBareNonLocalReceiverGeneratedMapInsertStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "mapAtUnsafeRef__generated") {
           return &f.mapAtUnsafeRefAliasArgsPackDef;
         }
@@ -513,7 +520,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackAliasNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/std/collections/mapAt") {
           return &f.mapAtAliasArgsPackDef;
         }
@@ -545,14 +552,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/std/collections/mapAt") {
                 return &f.mapAtAliasArgsPackDef;
               }
@@ -576,7 +584,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackUnsafeAliasNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.name() == "/std/collections/mapAtUnsafe") {
           return &f.mapAtUnsafeAliasArgsPackDef;
         }
@@ -608,14 +616,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.name() == "/std/collections/mapAtUnsafe") {
                 return &f.mapAtUnsafeAliasArgsPackDef;
               }
@@ -639,7 +648,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackMethodAliasNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.isMethodCall && callExpr.name() == "at" && callExpr.args().size() == 2) {
           return &f.mapAtAliasArgsPackDef;
         }
@@ -671,14 +680,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "at" && callExpr.args().size() == 2) {
                 return &f.mapAtAliasArgsPackDef;
               }
@@ -702,7 +712,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackUnsafeMethodAliasNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.isMethodCall && callExpr.name() == "at_unsafe" &&
             callExpr.args().size() == 2) {
           return &f.mapAtUnsafeAliasArgsPackDef;
@@ -735,14 +745,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "at_unsafe" &&
                   callExpr.args().size() == 2) {
                 return &f.mapAtUnsafeAliasArgsPackDef;
@@ -767,7 +778,7 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
       EmitResult::NotMatched,
       0,
       f.mapInsertArgsPackAtPascalMethodAliasNonLocalReceiverInferredStmt,
-      [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+      [&](const primec::ir_lowerer::HirExprView &callExpr) -> primec::ir_lowerer::HirDefinitionPtr {
         if (callExpr.isMethodCall && callExpr.name() == "At" && callExpr.args().size() == 2) {
           return &f.mapAtAliasArgsPackDef;
         }
@@ -799,14 +810,15 @@ TEST_CASE("ir lowerer statement call helper emits direct calls: collection and s
               return false;
             },
             [&](const primec::ir_lowerer::HirExprView &callExpr,
-                const primec::ir_lowerer::LocalMap &) -> const primec::Definition * {
+                const primec::ir_lowerer::LocalMap &) -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "insert" &&
                   callExpr.args().size() == 3) {
                 return &f.mapInsertAliasDef;
               }
               return nullptr;
             },
-            [&](const primec::ir_lowerer::HirExprView &callExpr) -> const primec::Definition * {
+            [&](const primec::ir_lowerer::HirExprView &callExpr)
+                -> primec::ir_lowerer::HirDefinitionPtr {
               if (callExpr.isMethodCall && callExpr.name() == "At" && callExpr.args().size() == 2) {
                 return &f.mapAtAliasArgsPackDef;
               }

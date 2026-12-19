@@ -1,4 +1,5 @@
 #include "structs/IrLowererStructTypeHelpers.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 
 #include <algorithm>
@@ -585,7 +586,7 @@ bool resolveVectorPayloadRecordPath(const std::string &typeText, std::string &pa
 bool resolveStructSlotLayoutFromDefinitionFieldIndex(
     const std::string &structPath,
     const StructLayoutFieldIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
     StructSlotLayoutCache &layoutCache,
@@ -593,10 +594,8 @@ bool resolveStructSlotLayoutFromDefinitionFieldIndex(
     StructSlotLayoutInfo &out,
     std::string &error) {
   if (auto defIt = defMap.find(structPath); defIt != defMap.end() && defIt->second != nullptr) {
-    const Definition &def = *defIt->second;
-    const bool isSumDefinition =
-        std::any_of(def.transforms.begin(), def.transforms.end(),
-                    [](const Transform &transform) { return transform.name == "sum"; });
+    const HirDefinitionView &def = *defIt->second;
+    const bool isSumDefinition = def.transforms.anyNamed("sum");
     if (isSumDefinition) {
       int32_t maxPayloadSlots = 0;
       std::vector<SumPayloadLayoutInfo> sumPayloads;
@@ -713,7 +712,7 @@ bool resolveStructFieldSlotFromDefinitionFieldIndex(
     const std::string &structPath,
     const std::string &fieldName,
     const StructLayoutFieldIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
     StructSlotLayoutCache &layoutCache,
@@ -739,7 +738,7 @@ bool resolveStructFieldSlotFromDefinitionFieldIndex(
 
 ResolveStructSlotLayoutFn makeResolveStructSlotLayoutFromDefinitionFieldIndex(
     const StructLayoutFieldIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
     StructSlotLayoutCache &layoutCache,
@@ -773,7 +772,7 @@ ResolveStructSlotLayoutFn makeResolveStructSlotLayoutFromDefinitionFieldIndex(
 
 ResolveStructFieldSlotFn makeResolveStructFieldSlotFromDefinitionFieldIndex(
     const StructLayoutFieldIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
     StructSlotLayoutCache &layoutCache,
@@ -806,14 +805,14 @@ ResolveStructFieldSlotFn makeResolveStructFieldSlotFromDefinitionFieldIndex(
   };
 }
 
-StructSlotResolutionAdapters makeStructSlotResolutionAdapters(
-    const StructLayoutFieldIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ValueKindFromTypeNameFn &valueKindFromTypeName,
-    StructSlotLayoutCache &layoutCache,
-    std::unordered_set<std::string> &layoutStack,
-    std::string &error) {
+StructSlotResolutionAdapters
+makeStructSlotResolutionAdapters(const StructLayoutFieldIndex &fieldIndex,
+                                 const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                                 const ResolveStructTypeNameFn &resolveStructTypeName,
+                                 const ValueKindFromTypeNameFn &valueKindFromTypeName,
+                                 StructSlotLayoutCache &layoutCache,
+                                 std::unordered_set<std::string> &layoutStack,
+                                 std::string &error) {
   StructSlotResolutionAdapters adapters;
   adapters.resolveStructSlotLayout = makeResolveStructSlotLayoutFromDefinitionFieldIndex(
       fieldIndex, defMap, resolveStructTypeName, valueKindFromTypeName, layoutCache, layoutStack, error);
@@ -824,12 +823,12 @@ StructSlotResolutionAdapters makeStructSlotResolutionAdapters(
 
 StructSlotResolutionAdapters makeStructSlotResolutionAdaptersWithOwnedState(
     const StructLayoutFieldIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
     std::string &error) {
   auto fieldIndexOwned = std::make_shared<StructLayoutFieldIndex>(fieldIndex);
-  auto defMapOwned = std::make_shared<std::unordered_map<std::string, const Definition *>>(defMap);
+  auto defMapOwned = std::make_shared<std::unordered_map<std::string, HirDefinitionPtr>>(defMap);
   auto resolveStructTypeNameFn = resolveStructTypeName;
   auto valueKindFromTypeNameFn = valueKindFromTypeName;
   auto *errorPtr = &error;
@@ -881,7 +880,7 @@ StructSlotResolutionAdapters makeStructSlotResolutionAdaptersWithOwnedState(
 
 StructLayoutResolutionAdapters makeStructLayoutResolutionAdaptersWithOwnedSlotState(
     const StructLayoutFieldIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
     std::string &error) {
@@ -983,10 +982,10 @@ void applyStructValueInfoFromBinding(const HirExprView &expr,
   }
 }
 
-std::string inferStructReturnPathFromDefinition(
-    const Definition &def,
-    const ResolveStructTypeNameFn &resolveStructTypeName,
-    const ExprStringFn &inferStructExprPath) {
+std::string
+inferStructReturnPathFromDefinition(const HirDefinitionView &def,
+                                    const ResolveStructTypeNameFn &resolveStructTypeName,
+                                    const ExprStringFn &inferStructExprPath) {
   std::function<std::string(const HirExprView &,
                             const std::unordered_map<std::string, std::string> &)>
       inferValueStructPath;
@@ -1124,7 +1123,7 @@ std::string inferStructReturnPathFromDefinition(
       }
       continue;
     }
-    lastValueStmt = &stmt;
+    lastValueStmt = HirExprPtr(stmt);
     if (!isReturnCall(stmt) || stmt.args().size() != 1) {
       continue;
     }

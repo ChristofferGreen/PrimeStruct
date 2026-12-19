@@ -68,7 +68,7 @@ TEST_CASE("ir lowerer struct layout helpers compute from field info") {
   const std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> structFieldInfoByName = {
       {"/pkg/S", {{"Nested", ""}}},
   };
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/Nested", &nestedDef},
   };
   const auto resolveStructTypePath = [](const std::string &typeName, const std::string &namespacePrefix) {
@@ -76,7 +76,8 @@ TEST_CASE("ir lowerer struct layout helpers compute from field info") {
   };
 
   int nestedCalls = 0;
-  const auto computeStructLayout = [&](const primec::Definition &def, primec::IrStructLayout &layout) {
+  const auto computeStructLayout = [&](const primec::ir_lowerer::HirDefinitionView &def,
+                                       primec::IrStructLayout &layout) {
     ++nestedCalls;
     CHECK(def.fullPath == "/pkg/Nested");
     layout.name = def.fullPath;
@@ -110,12 +111,13 @@ TEST_CASE("ir lowerer struct layout helpers compute from field info diagnostics"
   const auto resolveStructTypePath = [](const std::string &typeName, const std::string &namespacePrefix) {
     return namespacePrefix + "/" + typeName;
   };
-  const auto computeStructLayout = [](const primec::Definition &, primec::IrStructLayout &) { return true; };
+  const auto computeStructLayout = [](const primec::ir_lowerer::HirDefinitionView &,
+                                      primec::IrStructLayout &) { return true; };
 
   primec::IrStructLayout layout;
   std::string error;
   const std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> noFieldInfo;
-  const std::unordered_map<std::string, const primec::Definition *> noDefs;
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> noDefs;
   CHECK_FALSE(primec::ir_lowerer::computeStructLayoutFromFieldInfo(
       structDef, noFieldInfo, resolveStructTypePath, noDefs, computeStructLayout, layout, error));
   CHECK(error == "internal error: missing struct field info for /pkg/S");
@@ -240,7 +242,8 @@ TEST_CASE("ir lowerer struct layout helpers append program layouts") {
   program.definitions.push_back(structB);
 
   std::vector<std::string> calls;
-  const auto computeStructLayout = [&](const primec::Definition &def, primec::IrStructLayout &layout) {
+  const auto computeStructLayout = [&](const primec::ir_lowerer::HirDefinitionView &def,
+                                       primec::IrStructLayout &layout) {
     calls.push_back(def.fullPath);
     layout.name = def.fullPath;
     layout.totalSizeBytes = (def.fullPath == "/pkg/A") ? 4u : 8u;
@@ -278,7 +281,8 @@ TEST_CASE("ir lowerer struct layout helpers append program layout diagnostics") 
 
   std::vector<primec::IrStructLayout> layouts;
   std::string error;
-  const auto explicitError = [&](const primec::Definition &def, primec::IrStructLayout &layout) {
+  const auto explicitError = [&](const primec::ir_lowerer::HirDefinitionView &def,
+                                 primec::IrStructLayout &layout) {
     layout.name = def.fullPath;
     if (def.fullPath == "/pkg/B") {
       error = "layout failure: /pkg/B";
@@ -293,7 +297,8 @@ TEST_CASE("ir lowerer struct layout helpers append program layout diagnostics") 
 
   layouts.clear();
   error.clear();
-  const auto defaultError = [&](const primec::Definition &, primec::IrStructLayout &) { return false; };
+  const auto defaultError = [&](const primec::ir_lowerer::HirDefinitionView &,
+                                primec::IrStructLayout &) { return false; };
   CHECK_FALSE(primec::ir_lowerer::appendProgramStructLayouts(program, defaultError, layouts, error));
   CHECK(error == "failed to compute struct layout: /pkg/A");
   CHECK(layouts.empty());
@@ -620,7 +625,7 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
             callExpr,
             &callee,
             [&](const primec::ir_lowerer::HirExprView &resolvedExpr,
-                const primec::Definition &resolvedCallee) {
+                const primec::ir_lowerer::HirDefinitionView &resolvedCallee) {
               ++emitCalls;
               CHECK(resolvedExpr.name() == "work");
               CHECK(resolvedCallee.fullPath == "/pkg/work");
@@ -633,7 +638,8 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callExpr,
             nullptr,
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               CHECK(false);
               return false;
             },
@@ -650,7 +656,8 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callWithBodyArgs,
             &callee,
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               CHECK(false);
               return false;
             },
@@ -661,7 +668,8 @@ TEST_CASE("ir lowerer call helpers emit resolved inline definition call") {
   CHECK(primec::ir_lowerer::emitResolvedInlineDefinitionCall(
             callExpr,
             &callee,
-            [&](const primec::ir_lowerer::HirExprView &, const primec::Definition &) {
+            [&](const primec::ir_lowerer::HirExprView &,
+                const primec::ir_lowerer::HirDefinitionView &) {
               error = "emit failed";
               return false;
             },

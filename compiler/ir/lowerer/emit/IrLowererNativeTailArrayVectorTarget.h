@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <string>
 
@@ -16,7 +17,7 @@ namespace primec::ir_lowerer {
 // queries and the definition resolver. Built once per lowering.
 struct NativeTailArrayVectorServices {
   TailDispatchContext &helpers;
-  std::function<const Definition *(const HirExprView &)> resolveDefinitionCall;
+  std::function<HirDefinitionPtr(const HirExprView &)> resolveDefinitionCall;
   ResolveStructTypeNameFn resolveStructTypeName;
   ResolveStructSlotLayoutFn resolveStructSlotLayout;
   ResolveStructFieldSlotFn resolveStructFieldSlot;

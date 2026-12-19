@@ -1,4 +1,5 @@
 #include "core/IrLowererHirAstFacts.h"
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include "core/IrLowererHirFacts.h"
 #include "effects/IrLowererLowerEffects.h"
@@ -47,7 +48,7 @@ bool isDefinitionCallableForEffectMetadata(const HirAstCallable &def, const std:
 
 bool findEntryDefinition(const Program &program,
                          const std::string &entryPath,
-                         const Definition *&entryDefOut,
+                         HirDefinitionPtr &entryDefOut,
                          std::string &error) {
   entryDefOut = nullptr;
   for (const auto &def : program.definitions) {
@@ -330,7 +331,7 @@ bool validateProgramEffectsForBackendSurface(const std::string &entryPath,
   return true;
 }
 
-bool resolveEntryMetadataMasks(const Definition &entryDef,
+bool resolveEntryMetadataMasks(const HirDefinitionView &entryDef,
                                const std::string &entryPath,
                                const std::vector<std::string> &defaultEffects,
                                const std::vector<std::string> &entryDefaultEffects,

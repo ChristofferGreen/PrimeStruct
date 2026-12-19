@@ -41,7 +41,7 @@ TEST_CASE("ir lowerer struct return helpers keep map tryAt alias precedence") {
   returnCanonicalMarker.templateArgs = {"CanonicalMarker"};
   canonicalTryAt.transforms.push_back(returnCanonicalMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {aliasTryAt.fullPath, &aliasTryAt},
       {canonicalTryAt.fullPath, &canonicalTryAt},
   };
@@ -100,7 +100,7 @@ TEST_CASE("ir lowerer struct return helpers reject explicit map tryAt method can
   returnMarker.templateArgs = {"Marker"};
   canonicalTryAt.transforms.push_back(returnMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {canonicalTryAt.fullPath, &canonicalTryAt},
   };
   std::unordered_map<std::string, primec::ir_lowerer::LayoutFieldBinding> knownFields;
@@ -170,7 +170,7 @@ TEST_CASE("ir lowerer struct return helpers keep explicit map tryAt method alias
   returnCanonicalMarker.templateArgs = {"CanonicalMarker"};
   canonicalTryAt.transforms.push_back(returnCanonicalMarker);
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {aliasTryAt.fullPath, &aliasTryAt},
       {canonicalTryAt.fullPath, &canonicalTryAt},
   };
@@ -440,7 +440,7 @@ TEST_CASE("ir lowerer struct layout helpers resolve binding type layout") {
   nested.fullPath = "/pkg/Nested";
   nested.namespacePrefix = "/pkg";
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {nested.fullPath, &nested},
   };
   const auto resolveStructTypePath = [](const std::string &typeName, const std::string &namespacePrefix) {
@@ -448,7 +448,9 @@ TEST_CASE("ir lowerer struct layout helpers resolve binding type layout") {
   };
 
   int computeCalls = 0;
-  const auto computeStructLayout = [&](const primec::Definition &def, primec::IrStructLayout &layout, std::string &error) {
+  const auto computeStructLayout = [&](const primec::ir_lowerer::HirDefinitionView &def,
+                                       primec::IrStructLayout &layout,
+                                       std::string &error) {
     ++computeCalls;
     if (def.fullPath == "/pkg/Fail") {
       error = "layout failure";
@@ -502,7 +504,7 @@ TEST_CASE("ir lowerer struct layout helpers resolve binding type layout") {
   primec::Definition failing;
   failing.fullPath = "/pkg/Fail";
   failing.namespacePrefix = "/pkg";
-  const std::unordered_map<std::string, const primec::Definition *> failingMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> failingMap = {
       {failing.fullPath, &failing},
   };
   const primec::ir_lowerer::LayoutFieldBinding failingStruct = {"Fail", ""};

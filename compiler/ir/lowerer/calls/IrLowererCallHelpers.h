@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include "core/IrLowererHirDefinitionView.h"
 #include "core/IrLowererHirExprView.h"
 #include <cstddef>
 #include <string>
@@ -24,7 +25,7 @@ namespace primec::ir_lowerer {
 // faulting.
 inline constexpr size_t DynamicStringTableFlag = size_t{1} << 62;
 
-using ResolveDefinitionCallFn = std::function<const Definition *(const HirExprView &)>;
+using ResolveDefinitionCallFn = std::function<HirDefinitionPtr(const HirExprView &)>;
 using DefinitionExistsFn = std::function<bool(const std::string &)>;
 
 struct CallResolutionAdapters {
@@ -37,44 +38,44 @@ struct EntryCallResolutionSetup {
   bool hasTailExecution = false;
 };
 
-const Definition *
+HirDefinitionPtr
 resolveDefinitionCall(const HirExprView &callExpr,
-                      const std::unordered_map<std::string, const Definition *> &defMap,
+                      const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                       const ExprStringFn &resolveExprPath);
 ResolveDefinitionCallFn
-makeResolveDefinitionCall(const std::unordered_map<std::string, const Definition *> &defMap,
+makeResolveDefinitionCall(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                           const ExprStringFn &resolveExprPath);
 
-CallResolutionAdapters makeCallResolutionAdapters(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases);
+CallResolutionAdapters
+makeCallResolutionAdapters(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                           const std::unordered_map<std::string, std::string> &importAliases);
 // The call path rules the semantic-product coverage checks (compiler/ir/src/product_validation) share with the lowerer.
 bool resolvesToPublishedDefinitionFamilyTarget(const std::string &resolvedPath);
 std::string resolveCallPathFromPublishedLookups(const HirExprView &expr);
 bool isBridgeHelperCall(const HirExprView &expr, const std::string &resolvedPath);
 bool isPublishedCollectionBridgeStdlibSurfaceId(std::optional<StdlibSurfaceId> surfaceId);
 bool isResidualBridgeHelperPath(const std::string &resolvedPath);
-EntryCallResolutionSetup buildEntryCallResolutionSetup(
-    const Definition &entryDef,
-    bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases);
-ExprStringFn makeResolveCallPathFromScope(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::unordered_map<std::string, std::string> &importAliases);
-ExprPredicateFn makeIsTailCallCandidate(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ExprStringFn &resolveExprPath);
-DefinitionExistsFn makeDefinitionExistsByPath(
-    const std::unordered_map<std::string, const Definition *> &defMap);
+EntryCallResolutionSetup
+buildEntryCallResolutionSetup(const HirDefinitionView &entryDef,
+                              bool definitionReturnsVoid,
+                              const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                              const std::unordered_map<std::string, std::string> &importAliases);
+ExprStringFn
+makeResolveCallPathFromScope(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                             const std::unordered_map<std::string, std::string> &importAliases);
+ExprPredicateFn
+makeIsTailCallCandidate(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                        const ExprStringFn &resolveExprPath);
+DefinitionExistsFn
+makeDefinitionExistsByPath(const std::unordered_map<std::string, HirDefinitionPtr> &defMap);
 
 std::string
 resolveCallPathFromScope(const HirExprView &expr,
-                         const std::unordered_map<std::string, const Definition *> &defMap,
+                         const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                          const std::unordered_map<std::string, std::string> &importAliases);
 
 bool isTailCallCandidate(const HirExprView &expr,
-                         const std::unordered_map<std::string, const Definition *> &defMap,
+                         const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
                          const ExprStringFn &resolveExprPath);
 bool isKeyValueStorageStructPath(std::string_view path);
 
@@ -88,8 +89,9 @@ bool hasTailExecutionCandidate(const HirExprViewRange &statements,
                                const ExprPredicateFn &isTailCallCandidate);
 ResolvedInlineCallResult emitResolvedInlineDefinitionCall(
     const HirExprView &callExpr,
-    const Definition *callee,
-    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
+    HirDefinitionPtr callee,
+    const std::function<bool(const HirExprView &, const HirDefinitionView &)>
+        &emitInlineDefinitionCall,
     std::string &error);
 // TODO-5304: test-only. This overload has no LocalMap and no
 // isCollectionAccessReceiverExpr classifier, so it always dispatches into
@@ -108,9 +110,10 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
     const ExprPredicateFn &isArrayCountCall,
     const ExprPredicateFn &isStringCountCall,
     const ExprPredicateFn &isVectorCapacityCall,
-    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const HirDefinitionView &)>
+        &emitInlineDefinitionCall,
     std::string &error);
 InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
     const HirExprView &expr,
@@ -118,9 +121,10 @@ InlineCallDispatchResult tryEmitInlineCallWithCountFallbacks(
     const ExprPredicateFn &isStringCountCall,
     const ExprPredicateFn &isVectorCapacityCall,
     const ExprPredicateFn &isCollectionAccessReceiverExpr,
-    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const HirDefinitionView &)>
+        &emitInlineDefinitionCall,
     std::string &error);
 // The semanticProgram default of nullptr exists only so unit tests can
 // exercise this function's LocalMap-based dispatch logic in isolation from
@@ -135,10 +139,10 @@ InlineCallDispatchResult tryEmitInlineCallDispatchWithLocals(
     const ExprLocalsPredicateFn &isArrayCountCall,
     const ExprLocalsPredicateFn &isStringCountCall,
     const ExprLocalsPredicateFn &isVectorCapacityCall,
-    const std::function<const Definition *(const HirExprView &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &, const LocalMap &)>
         &resolveMethodCallDefinition,
-    const std::function<const Definition *(const HirExprView &)> &resolveDefinitionCall,
-    const std::function<bool(const HirExprView &, const Definition &, const LocalMap &)>
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveDefinitionCall,
+    const std::function<bool(const HirExprView &, const HirDefinitionView &, const LocalMap &)>
         &emitInlineDefinitionCall,
     std::string &error,
     const ExprLocalsValueKindFn &inferExprKind = {});
@@ -203,7 +207,7 @@ CollectionPairTypeInfo resolveCollectionPairTypeInfo(const HirExprView &target,
                                                      const LocalMap &localsIn);
 bool inferForwardedCollectionPairTypeInfo(
     const HirExprView &target,
-    const Definition &callee,
+    const HirDefinitionView &callee,
     const LocalMap &localsIn,
     const ResolveCallCollectionPairTypeInfoFn &resolveCallCollectionPairTypeInfo,
     CollectionPairTypeInfo &targetInfoOut);
@@ -542,8 +546,9 @@ CountMethodFallbackResult tryEmitNonMethodCountFallback(
     const HirExprView &expr,
     const ExprPredicateFn &isArrayCountCall,
     const ExprPredicateFn &isStringCountCall,
-    const std::function<const Definition *(const HirExprView &)> &resolveMethodCallDefinition,
-    const std::function<bool(const HirExprView &, const Definition &)> &emitInlineDefinitionCall,
+    const std::function<HirDefinitionPtr(const HirExprView &)> &resolveMethodCallDefinition,
+    const std::function<bool(const HirExprView &, const HirDefinitionView &)>
+        &emitInlineDefinitionCall,
     std::string &error,
     ExprPredicateFn isCollectionAccessReceiverExpr = {});
 
@@ -557,26 +562,26 @@ bool buildOrderedCallArgumentsWithPackedArgs(const HirExprView &callExpr,
                                              std::vector<HirExprPtr> &packedArgs,
                                              size_t &packedParamIndex,
                                              std::string &error);
-bool definitionHasTransform(const Definition &def, const std::string &transformName);
+bool definitionHasTransform(const HirDefinitionView &def, const std::string &transformName);
 bool isStructConstructorCallShape(const HirExprView &expr);
 bool isStructTransformName(const std::string &name);
-bool isStructDefinition(const Definition &def);
+bool isStructDefinition(const HirDefinitionView &def);
 // The same, answering from the semantic product's type metadata first when the HIR in scope carries it.
-bool isStructDefinitionWithProduct(const Definition &def);
-bool isStructHelperDefinition(const Definition &def,
+bool isStructDefinitionWithProduct(const HirDefinitionView &def);
+bool isStructHelperDefinition(const HirDefinitionView &def,
                               const std::unordered_set<std::string> &structNames,
                               std::string &parentStructPathOut);
 Expr makeStructHelperThisParam(const std::string &structPath, bool isMutable);
 bool isStaticFieldBinding(const HirExprView &expr);
-bool collectInstanceStructFieldParams(const Definition &structDef,
+bool collectInstanceStructFieldParams(const HirDefinitionView &structDef,
                                       std::vector<Expr> &paramsOut,
                                       std::string &error);
-bool buildInlineCallParameterList(const Definition &callee,
+bool buildInlineCallParameterList(const HirDefinitionView &callee,
                                   const std::unordered_set<std::string> &structNames,
                                   std::vector<Expr> &paramsOut,
                                   std::string &error);
 bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
-                                     const Definition &callee,
+                                     const HirDefinitionView &callee,
                                      const std::unordered_set<std::string> &structNames,
                                      const LocalMap &callerLocals,
                                      std::vector<Expr> &paramsOut,
@@ -584,11 +589,11 @@ bool buildInlineCallOrderedArguments(const HirExprView &callExpr,
                                      std::vector<HirExprPtr> &packedArgsOut,
                                      size_t &packedParamIndexOut,
                                      std::string &error);
-const Definition *resolveDefinitionByPath(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::string &definitionPath);
-std::string resolveDefinitionNamespacePrefix(
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const std::string &definitionPath);
+HirDefinitionPtr
+resolveDefinitionByPath(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                        const std::string &definitionPath);
+std::string
+resolveDefinitionNamespacePrefix(const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                                 const std::string &definitionPath);
 
 } // namespace primec::ir_lowerer

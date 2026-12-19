@@ -20,11 +20,17 @@ TEST_CASE("ir lowerer statements/calls step validates dependencies") {
           .allocTempLocal = []() { return 0; },
           .resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
           .findDefinitionByPath =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .resolveDestroyHelperForStruct =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .resolveMoveHelperForStruct =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
           .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
@@ -34,16 +40,16 @@ TEST_CASE("ir lowerer statements/calls step validates dependencies") {
           .resolveStructSlotLayout = {},
           .resolveMethodCallDefinition =
               [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
-                return static_cast<const primec::Definition *>(nullptr);
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
               },
           .resolveDefinitionCall =
               [](const primec::ir_lowerer::HirExprView &) {
-                return static_cast<const primec::Definition *>(nullptr);
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
               },
           .getReturnInfo = [](const std::string &,
                               primec::ir_lowerer::ReturnInfo &) { return false; },
           .emitInlineDefinitionCall = [](const primec::ir_lowerer::HirExprView &,
-                                         const primec::Definition &,
+                                         const primec::ir_lowerer::HirDefinitionView &,
                                          const primec::ir_lowerer::LocalMap &,
                                          bool) { return false; },
           .emitArrayIndexOutOfBounds = []() {},
@@ -72,11 +78,17 @@ TEST_CASE("ir lowerer statements/calls step validates dependencies") {
           .allocTempLocal = []() { return 0; },
           .resolveExprPath = [](const primec::ir_lowerer::HirExprView &) { return std::string(); },
           .findDefinitionByPath =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .resolveDestroyHelperForStruct =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .resolveMoveHelperForStruct =
-              [](const std::string &) { return static_cast<const primec::Definition *>(nullptr); },
+              [](const std::string &) {
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
+              },
           .isArrayCountCall = [](const primec::ir_lowerer::HirExprView &,
                                  const primec::ir_lowerer::LocalMap &) { return false; },
           .isStringCountCall = [](const primec::ir_lowerer::HirExprView &,
@@ -86,16 +98,16 @@ TEST_CASE("ir lowerer statements/calls step validates dependencies") {
           .resolveStructSlotLayout = {},
           .resolveMethodCallDefinition =
               [](const primec::ir_lowerer::HirExprView &, const primec::ir_lowerer::LocalMap &) {
-                return static_cast<const primec::Definition *>(nullptr);
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
               },
           .resolveDefinitionCall =
               [](const primec::ir_lowerer::HirExprView &) {
-                return static_cast<const primec::Definition *>(nullptr);
+                return static_cast<primec::ir_lowerer::HirDefinitionPtr>(nullptr);
               },
           .getReturnInfo = [](const std::string &,
                               primec::ir_lowerer::ReturnInfo &) { return false; },
           .emitInlineDefinitionCall = [](const primec::ir_lowerer::HirExprView &,
-                                         const primec::Definition &,
+                                         const primec::ir_lowerer::HirDefinitionView &,
                                          const primec::ir_lowerer::LocalMap &,
                                          bool) { return false; },
           .emitArrayIndexOutOfBounds = []() {},

@@ -1,4 +1,5 @@
 #include "bindings/IrLowererStorageResolution.h"
+#include "core/IrLowererHirDefinitionView.h"
 
 #include <memory>
 #include <vector>
@@ -17,9 +18,9 @@ bool buildProgramEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResol
     std::vector<std::string> &stringTable,
     IrFunction &function,
     const Program &program,
-    const Definition &entryDef,
+    const HirDefinitionView &entryDef,
     const std::string &entryPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases,
     const std::unordered_set<std::string> &structNames,
     std::size_t structReserveHint,
@@ -47,9 +48,9 @@ bool buildEntryReturnRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSe
     std::vector<std::string> &stringTable,
     IrFunction &function,
     const Program &program,
-    const Definition &entryDef,
+    const HirDefinitionView &entryDef,
     const std::string &entryPath,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases,
     bool hasMathImport,
     const std::unordered_set<std::string> &structNames,
@@ -83,9 +84,9 @@ bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     std::vector<std::string> &stringTable,
     IrFunction &function,
     const Program &program,
-    const Definition &entryDef,
+    const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases,
     bool hasMathImport,
     const std::unordered_set<std::string> &structNames,
@@ -114,9 +115,9 @@ bool buildRuntimeEntrySetupMathTypeStructAndUninitializedResolutionSetup(
 
 bool buildEntrySetupMathTypeStructAndUninitializedResolutionSetup(
     const Program &program,
-    const Definition &entryDef,
+    const HirDefinitionView &entryDef,
     bool definitionReturnsVoid,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const std::unordered_map<std::string, std::string> &importAliases,
     bool hasMathImport,
     const std::unordered_set<std::string> &structNames,
@@ -153,7 +154,7 @@ bool buildSetupMathTypeStructAndUninitializedResolutionSetup(
     const std::unordered_map<std::string, std::string> &importAliases,
     std::size_t structReserveHint,
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     SetupMathTypeStructAndUninitializedResolutionSetup &out,
     std::string &error) {
   out.setupMathAndBindingAdapters = makeSetupMathAndBindingAdapters(hasMathImport);
@@ -175,7 +176,7 @@ bool buildSetupTypeStructAndUninitializedResolutionSetup(
     const std::unordered_map<std::string, std::string> &importAliases,
     std::size_t structReserveHint,
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     SetupTypeStructAndUninitializedResolutionSetup &out,
     std::string &error) {
   out.setupTypeAndStructTypeAdapters =
@@ -198,7 +199,7 @@ bool buildSetupTypeStructAndUninitializedResolutionSetup(
 bool buildStructAndUninitializedResolutionSetup(
     std::size_t structReserveHint,
     const EnumerateStructLayoutFieldsFn &enumerateStructLayoutFields,
-    const std::unordered_map<std::string, const Definition *> &defMap,
+    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
     const ResolveStructTypeNameFn &resolveStructTypeName,
     const ValueKindFromTypeNameFn &valueKindFromTypeName,
     StructAndUninitializedResolutionSetup &out,
@@ -220,12 +221,12 @@ bool buildStructAndUninitializedResolutionSetup(
   return true;
 }
 
-UninitializedResolutionAdapters makeUninitializedResolutionAdapters(
-    const ResolveStructTypeNameFn &resolveStructTypePath,
-    const UninitializedFieldBindingIndex &fieldIndex,
-    const std::unordered_map<std::string, const Definition *> &defMap,
-    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
-    std::string &error) {
+UninitializedResolutionAdapters
+makeUninitializedResolutionAdapters(const ResolveStructTypeNameFn &resolveStructTypePath,
+                                    const UninitializedFieldBindingIndex &fieldIndex,
+                                    const std::unordered_map<std::string, HirDefinitionPtr> &defMap,
+                                    const ResolveStructFieldSlotFn &resolveStructFieldSlot,
+                                    std::string &error) {
   UninitializedResolutionAdapters adapters{};
   adapters.resolveUninitializedTypeInfo = makeResolveUninitializedTypeInfo(resolveStructTypePath, error);
   adapters.resolveUninitializedStorage = makeResolveUninitializedStorageAccessFromDefinitionFieldIndex(

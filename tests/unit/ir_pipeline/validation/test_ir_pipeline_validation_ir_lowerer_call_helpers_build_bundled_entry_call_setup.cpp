@@ -16,7 +16,7 @@ TEST_CASE("ir lowerer call helpers build bundled entry call setup") {
   tailCall.setName("callee");
   entryDef.statements = {tailCall};
 
-  const std::unordered_map<std::string, const primec::Definition *> defMap = {
+  const std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/callee", &callee},
       {"/entry", &entryDef},
   };
@@ -258,7 +258,7 @@ TEST_CASE("frontend syntax helpers build setup import aliases") {
   primec::Definition single;
   single.fullPath = "/single";
   const std::vector<primec::Definition> definitions = {foo, bar, nested, single};
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   for (const auto &def : definitions) {
     defMap.emplace(def.fullPath, &def);
   }
@@ -270,7 +270,8 @@ TEST_CASE("frontend syntax helpers build setup import aliases") {
       "relative",
       "/pkg/bar",
   };
-  const auto aliases = primec::buildSyntaxImportAliases(imports, definitions, defMap);
+  const auto aliases = primec::buildSyntaxImportAliases(
+      imports, definitions, primec::ir_lowerer::toDefinitionPointerMap(defMap));
   CHECK(aliases.size() == 3);
   CHECK(aliases.at("foo") == "/pkg/foo");
   CHECK(aliases.at("bar") == "/pkg/bar");
@@ -300,7 +301,7 @@ TEST_CASE("ir lowerer struct type helpers build definition map and struct names"
       nonStruct,
   };
 
-  std::unordered_map<std::string, const primec::Definition *> defMap;
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap;
   std::unordered_set<std::string> structNames;
   primec::ir_lowerer::buildDefinitionMapAndStructNames(definitions, defMap, structNames);
 
@@ -357,7 +358,7 @@ TEST_CASE("ir lowerer struct type helpers append layout fields from bindings") {
 
   structDef.statements = {firstField, nonBindingStmt, secondField, thirdField};
 
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {"/pkg/S", &structDef},
   };
   const std::unordered_map<std::string, std::vector<primec::ir_lowerer::LayoutFieldBinding>> structFieldInfoByName = {
@@ -420,7 +421,7 @@ TEST_CASE("ir lowerer struct type helpers resolve setup import paths") {
   thingDef.fullPath = "/pkg/Thing";
   primec::Definition rootDef;
   rootDef.fullPath = "/root";
-  std::unordered_map<std::string, const primec::Definition *> defMap = {
+  std::unordered_map<std::string, primec::ir_lowerer::HirDefinitionPtr> defMap = {
       {thingDef.fullPath, &thingDef},
       {rootDef.fullPath, &rootDef},
   };
