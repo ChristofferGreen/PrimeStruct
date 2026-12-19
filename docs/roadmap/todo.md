@@ -1073,9 +1073,10 @@ Open work only; finished history is in `docs/roadmap/todo_finished.md` and `docs
     - the existing comparison clauses keep their messages and tests
   - stop_rule: contract clause parsing, validation and lowering; the `[prove]` transforms are `TODO-7723`.
 
-- [ ] TODO-7957: A build directory configured without `-DCMAKE_BUILD_TYPE` builds unoptimized, and the gate's memory and time checks then fail
+- [~] TODO-7957: A build directory configured without `-DCMAKE_BUILD_TYPE` builds unoptimized, and the gate's memory and time checks then fail
   - owner: ai
   - status: ready
+  - claimed_by: lang-a (worktree-agent-ae649149676cd8950), 2026-12-18
   - created_at: 2026-12-19
   - phase: Build system
   - scope: Repro: `cmake -S . -B /path/to/new-dir && cmake --build /path/to/new-dir` leaves `CMAKE_BUILD_TYPE` empty (no `CMakeLists.txt` or `cmake/` file sets a default), so `primec` links unoptimized (59 MB against 25 MB) and `PrimeStruct_semantic_memory_trend` fails with rss 18.0 MB against a 13.4 MB budget; a full ctest took 4828 s instead of 1013 s. A worker whose build dir cache was regenerated with a bare `cmake -S . -B build-release` (the PCH repair in the lang-a log of 2026-12-18) hit it: its gate looked like several unrelated failures. The cause of the empty cache value itself was not found (a bare configure of an existing Release cache keeps Release), so every path that can recreate the cache needs a default. Set `CMAKE_BUILD_TYPE` to `Release` in the top-level `CMakeLists.txt` when it is unset for a single-config generator (`if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)`), print the choice, and keep the presets and `scripts/compile.sh` as they are.
